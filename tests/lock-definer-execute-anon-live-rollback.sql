@@ -6,6 +6,8 @@
 --   D5 anon calls a public page with a random token → its own answer, not «permission denied»
 --   D6 every revoked function is really closed for anon   D7 a plain reception account still runs a dashboard RPC (its own error, not permission)
 --   D8 a NEW function: anon ✗, authenticated ✓, service_role ✓   D9 every revoked grant is saved for the rollback
+--   D10 the 10 busiest staff RPCs of the gateway scan: authenticated (and service_role for the cron pair) can still execute every overload
+--   D11 a plain reception account calls my_admin_id() as authenticated → its own admin id
 begin;
 savepoint da_live_guard;   -- fails outside an explicit transaction: then nothing below runs and nothing is kept
 create temp table pre as
@@ -24,7 +26,11 @@ create temp table pre as
 --        b) every definer function named in an RLS policy that applies to anon or PUBLIC (a policy calls it as the reading role);
 --        c) every definer function named in a column default of a table anon may INSERT into;
 --        d) every definer function named in the body of a NON-definer function anon can execute (it runs as anon and calls it);
---        e) the RPCs anon really called in the last 14 days (gateway log scan, main chat 9) — listed in v_seen below.
+--        e) v_seen: RPCs a caller WITHOUT a login needs. Gateway scan 2026-12-16 (supabase-envoy; the log keeps only ~13 h, so «not seen»
+--           proves nothing and nothing is closed because of it): 44 anon-executable definers were called, all from signed-in staff pages or
+--           from servers with the service-role key / a user token (digital-chat-reply cron, claude-automation, staff-profile-photo,
+--           patient-verification-review, video worker — checked in the code); the public pages call only class-C functions. So v_seen is
+--           empty; a) – d) carry everything anon needs.
 --   3) Everything else: authenticated and service_role get an EXPLICIT grant when they could execute it before (so revoking PUBLIC changes
 --      nothing for signed-in users — narrowing authenticated is phase 2, not here), then EXECUTE is revoked from PUBLIC and anon.
 --   4) Defaults for new functions created by postgres: no PUBLIC, no anon; authenticated + service_role keep getting EXECUTE (so a future
@@ -61,7 +67,7 @@ declare
     'public.contracting_partner_public_profile(text)',
     'public.hub_public_cards()',
     'public.clinic_reception_my_turn(uuid)'];
-  -- e) called by anon in the last 14 days (gateway log scan) — function NAMES in public; filled from the scan result
+  -- e) called WITHOUT a login (gateway scan 2026-12-16 + code check of every non-browser caller): none outside a) – d)
   v_seen text[] := array[]::text[];
   v_keep_names text[]; f record; n_rev int := 0; n_keep int := 0;
 begin
@@ -197,6 +203,20 @@ begin
     not has_function_privilege('anon', 'public.zz_security_dry_run_default()', 'EXECUTE')
     and has_function_privilege('authenticated', 'public.zz_security_dry_run_default()', 'EXECUTE')
     and has_function_privilege('service_role', 'public.zz_security_dry_run_default()', 'EXECUTE'));
+  select string_agg(p.oid::regprocedure::text, ', ') into bad from pg_proc p join pg_namespace n2 on n2.oid = p.pronamespace
+   where n2.nspname = 'public' and p.proname in ('clinic_reception_workspaces', 'inventory_supply_my_access', 'my_admin_id', 'personal_home_rating_queue',
+         'staff_photo_allowed', 'can_access_leads', 'operations_home_snapshot', 'psychology_snapshot', 'task_add_comment_to', 'save_private_carousel')
+     and exists (select 1 from pre where pre.oid = p.oid and pre.auth_x) and not has_function_privilege('authenticated', p.oid, 'EXECUTE');
+  select coalesce(bad || '; ', '') || coalesce(string_agg(p.oid::regprocedure::text, ', '), '') into bad from pg_proc p join pg_namespace n2 on n2.oid = p.pronamespace
+   where n2.nspname = 'public' and p.proname in ('digital_chat_cron_token_valid', 'digital_chat_claim_due')
+     and exists (select 1 from pre where pre.oid = p.oid and pre.svc_x) and not has_function_privilege('service_role', p.oid, 'EXECUTE');
+  insert into dry values ('D10 busiest staff RPCs open to staff', 'authenticated ✓ (cron pair: service_role ✓)', coalesce(nullif(bad, ''), 'all open'), coalesce(bad, '') = '');
+  begin
+    execute 'set local role authenticated';
+    select public.my_admin_id()::text into err;
+    execute 'reset role';
+  exception when others then execute 'reset role'; err := sqlerrm; end;
+  insert into dry values ('D11 staff call my_admin_id()', 'the plain reception admin id', case when err = rec_admin::text then 'same id' else left(err, 60) end, err = rec_admin::text);
   select count(distinct obj) into n from public.security_grant_saved where migration = '20261216120000' and obj not like 'default:%';
   insert into dry values ('D9 revoked grants saved', '= functions closed (D1 drop)', n || ' saved, ' || (n0 - n1) || ' closed', n = n0 - n1);
 end $t$;

@@ -8,7 +8,11 @@
 --        b) every definer function named in an RLS policy that applies to anon or PUBLIC (a policy calls it as the reading role);
 --        c) every definer function named in a column default of a table anon may INSERT into;
 --        d) every definer function named in the body of a NON-definer function anon can execute (it runs as anon and calls it);
---        e) the RPCs anon really called in the last 14 days (gateway log scan, main chat 9) — listed in v_seen below.
+--        e) v_seen: RPCs a caller WITHOUT a login needs. Gateway scan 2026-12-16 (supabase-envoy; the log keeps only ~13 h, so «not seen»
+--           proves nothing and nothing is closed because of it): 44 anon-executable definers were called, all from signed-in staff pages or
+--           from servers with the service-role key / a user token (digital-chat-reply cron, claude-automation, staff-profile-photo,
+--           patient-verification-review, video worker — checked in the code); the public pages call only class-C functions. So v_seen is
+--           empty; a) – d) carry everything anon needs.
 --   3) Everything else: authenticated and service_role get an EXPLICIT grant when they could execute it before (so revoking PUBLIC changes
 --      nothing for signed-in users — narrowing authenticated is phase 2, not here), then EXECUTE is revoked from PUBLIC and anon.
 --   4) Defaults for new functions created by postgres: no PUBLIC, no anon; authenticated + service_role keep getting EXECUTE (so a future
@@ -46,7 +50,7 @@ declare
     'public.contracting_partner_public_profile(text)',
     'public.hub_public_cards()',
     'public.clinic_reception_my_turn(uuid)'];
-  -- e) called by anon in the last 14 days (gateway log scan) — function NAMES in public; filled from the scan result
+  -- e) called WITHOUT a login (gateway scan 2026-12-16 + code check of every non-browser caller): none outside a) – d)
   v_seen text[] := array[]::text[];
   v_keep_names text[]; f record; n_rev int := 0; n_keep int := 0;
 begin
