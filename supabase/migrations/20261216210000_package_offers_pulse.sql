@@ -85,6 +85,7 @@ begin
   end if;
   return new;
 end $$;
+revoke all on function clinic_reception.package_template_fixed_price() from public, anon, authenticated;
 
 create or replace function public.pricing_package_fixed_price_sync() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public as $$
@@ -101,6 +102,7 @@ begin
   end if;
   return new;
 end $$;
+revoke all on function public.pricing_package_fixed_price_sync() from public, anon, authenticated;
 
 do $$
 declare a constant text := 'price:=round(price*(1+x.profit_margin_percent/100),2);finger:=md5(';
