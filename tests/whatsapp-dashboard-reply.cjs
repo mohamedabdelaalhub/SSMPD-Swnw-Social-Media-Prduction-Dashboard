@@ -74,6 +74,19 @@ async function edge(){
  f=fakeDb();await m.handle(f.db,{action:'lease',limit:5});await m.handle(f.db,{action:'ack',id:'x',status:'sent'});await m.handle(f.db,{action:'templates',templates:[]});
  assert.deepEqual(J(f.log.map(x=>[x.n,x.p])),[['whatsapp_outbox_api',{p_action:'lease',p_payload:{limit:5}}],['whatsapp_outbox_api',{p_action:'ack',p_payload:{id:'x',status:'sent',error:null}}],['whatsapp_outbox_api',{p_action:'templates',p_payload:{templates:[]}}]]);
  assert.equal((await m.handle(fakeDb().db,{action:'drop'})).status,400);
+ // rest.ts: plain-fetch PostgREST client used instead of supabase-js (edge memory, 2026-12-16)
+ {const reqs=[];const ff=async(u,i)=>{reqs.push({u,m:i.method,h:i.headers,b:i.body});const d=u.includes('/admins?')?'[{"id":"A"}]':u.includes('/rpc/')?'{"ok":true,"commands":[]}':'';return {ok:true,status:200,text:async()=>d};};
+  const rc=loadTs('supabase/functions/whatsapp-sync/rest.ts').restClient('https://api.x/',"sk",ff);
+  const s=await m.handle(rc,{direction:'out',wa_id:'201000000001',text:'تمام',by:'human',operator_id:'11111111-1111-4111-8111-111111111111',at:'2026-11-22T18:00:00Z'});assert.equal(s.status,200);
+  assert.deepEqual(reqs.map(r=>r.m),['GET','POST','PATCH']);
+  assert.equal(reqs[0].u,'https://api.x/rest/v1/admins?select=id&id=eq.11111111-1111-4111-8111-111111111111&limit=1');
+  assert.equal(reqs[1].u,'https://api.x/rest/v1/social_messages?on_conflict=id');assert.match(reqs[1].h.Prefer,/resolution=ignore-duplicates/);assert.equal(JSON.parse(reqs[1].b).sent_by,'A');
+  assert.equal(reqs[2].u,'https://api.x/rest/v1/social_messages?conversation_id=eq.whatsapp%3A201000000001&is_page=eq.false&status=eq.new&sent_at=lte.2026-11-22T18%3A00%3A00.000Z');
+  assert.equal(reqs[0].h.apikey,'sk');assert.equal(reqs[0].h.Authorization,'Bearer sk');
+  reqs.length=0;const l=await m.handle(rc,{action:'lease',limit:10});assert.equal(l.status,200);assert.equal(reqs[0].u,'https://api.x/rest/v1/rpc/whatsapp_outbox_api');assert.deepEqual(J(JSON.parse(reqs[0].b)),{p_action:'lease',p_payload:{limit:10}});
+  const bad=loadTs('supabase/functions/whatsapp-sync/rest.ts').restClient('https://api.x',"sk",async()=>({ok:false,status:500,text:async()=>'boom'}));
+  assert.equal((await m.handle(bad,{action:'lease'})).status,500);assert.equal((await m.handle(bad,{direction:'in',wa_id:'201000000001',text:'x'})).status,500);
+  const idx0=fs.readFileSync('supabase/functions/whatsapp-sync/index.ts','utf8');assert.doesNotMatch(idx0,/npm:@supabase\/supabase-js/);}
  const idx=fs.readFileSync('supabase/functions/whatsapp-sync/index.ts','utf8');assert.match(idx,/safeEqual\(req\.headers\.get\("X-WhatsApp-Alert-Secret"\)/);assert.match(idx,/WHATSAPP_ALERT_SECRET/);
  // meta-comments
  const w=loadTs('supabase/functions/meta-comments/whatsapp.ts');const calls=[];const db={rpc:async(n,p)=>{calls.push([n,p]);return {data:n==='whatsapp_templates_list'?[{name:'followup'}]:{ok:true,id:'q1'},error:null};}};
