@@ -34,6 +34,7 @@ do $$ declare d text; begin
   declare fl text := split_part(substring(d from position('fee:=round(' in d)), ';', 1); begin
     if (length(fl)-length(replace(fl,'platform_cut(','')))/length('platform_cut(') > 1
        or (length(fl)-length(replace(fl,'referral_cut','')))/length('referral_cut') > 1
+       or (position('referral_cut' in fl) > 0 and substring(fl from 'clinic_reception\.referral_cut(?:_final)?\([^)]*\)') is null)
        or (position('platform_cut(' in fl) > 0 and position('clinic_reception.platform_cut(o.id,net)' in fl) = 0) then
       raise exception 'خصومات المنصة / الإحالة في سطر الأتعاب مش النسخة المتوقعة (md5 %)', md5(d); end if;
   end;
@@ -133,8 +134,9 @@ do $$ declare d text; begin
     'then included_cost else 0 end-clinic_reception.ortho_lab_take(o.id,net'
     || case when position('clinic_reception.platform_cut(o.id,net)' in split_part(substring(d from position('fee:=round(' in d)), ';', 1)) > 0
             then '-clinic_reception.platform_cut(o.id,net)' else '' end
-    || case when position('clinic_reception.referral_cut' in split_part(substring(d from position('fee:=round(' in d)), ';', 1)) > 0
-            then '-clinic_reception.referral_cut(o.id)' else '' end
+    -- the SAME referral call as the fee line (live: referral_cut_final(o.id,net,included_cost), idempotent) — never a different one,
+    -- so the take base can't read a commission the fee line has not stored yet (Finance 5)
+    || coalesce('-' || substring(split_part(substring(d from position('fee:=round(' in d)), ';', 1) from 'clinic_reception\.referral_cut(?:_final)?\([^)]*\)'), '')
     || '-case when agreement.deduct_material_cost then included_cost else 0 end))*');
   execute d;
 end $$;
@@ -163,6 +165,7 @@ do $$ begin
       select t.amount into take from clinic_reception.ortho_lab_takes t where t.order_id = p_order;
       if coalesce(take, 0) <= 0 then return sh; end if;
       v := (sh->>'value')::numeric;
+      -- evaluated after execution: the referral commission is already stored, so referral_cut() reads the final value
       share_ := least(v, round(greatest(0, v - clinic_reception.platform_cut(p_order, v) - clinic_reception.referral_cut(p_order)
                       - coalesce((sh->>'supplies')::numeric, 0) - take) * (sh->>'rate')::numeric / 100, 2));
       if share_ <= 0 then return null; end if;
