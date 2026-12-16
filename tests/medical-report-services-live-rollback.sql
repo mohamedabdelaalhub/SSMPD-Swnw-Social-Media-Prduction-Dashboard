@@ -60,7 +60,7 @@ begin
 end $$;
 -- <<< body <<<
 do $$
-declare a clinic_prices.audit%rowtype; ws uuid; prov uuid; rec_u uuid; rec uuid; pt uuid; snap jsonb; s jsonb; e jsonb; res jsonb; ok boolean; nt text;
+declare a clinic_prices.audit%rowtype; ws uuid; prov uuid; rec_u uuid; rec uuid; pt uuid; snap jsonb; s jsonb; e jsonb; res jsonb; ok boolean; nt text; snap_err text;
         today date := (now() at time zone 'Africa/Cairo')::date; cnt int;
 begin
   select * into a from clinic_prices.audit where action = 'medical_report_services' and details->>'migration' = '20261216010000';
@@ -104,17 +104,17 @@ begin
     execute 'set local role authenticated';
     snap := public.clinic_reception_snapshot(ws, today, today);
     execute 'reset role';
-  exception when others then execute 'reset role'; snap := null; nt := sqlerrm; end;
+  exception when others then execute 'reset role'; snap := null; snap_err := sqlerrm; end;
   for e in select * from jsonb_array_elements(a.details->'services') loop
     select x into s from jsonb_array_elements(coalesce(snap->'services', '[]')) x where x->>'code' = e->>'code' and coalesce((x->>'active')::boolean, true) limit 1;
     insert into mr_result(step, ok, note) values ('06 reception «تشغيل اليوم» finds ' || (e->>'name') || ' at ' || (e->>'price'),
       s is not null and (s->>'price')::numeric = (e->>'price')::numeric and s->>'department' = 'التقارير الطبية',
-      coalesce(nt, coalesce(s->>'code', '-') || ' / ' || coalesce(s->>'price', 'NOT in snapshot')));
+      coalesce(snap_err, coalesce(s->>'code', '-') || ' / ' || coalesce(s->>'price', 'NOT in snapshot')));
     ok := false; nt := null;
     begin
       execute 'set local role authenticated';
       res := public.clinic_reception_command(ws, 'walk_in', jsonb_build_object('patient_id', pt, 'provider_id', prov, 'service_id', s->>'id',
-               'payer_kind', 'cash', 'confirm_duplicate', true), gen_random_uuid());
+               'payer_kind', 'cash', 'confirm_duplicate', true, 'same_day_ok', true, 'source', 'unknown', 'source_evidence', 'unknown'), gen_random_uuid());
       execute 'reset role';
       -- walk_in books the visit for that service under the unit provider; when it also creates the order, its price must be the list price
       ok := exists (select 1 from clinic_reception.appointments ap where ap.patient_id = pt and ap.provider_id = prov)
