@@ -9502,6 +9502,34 @@
       "reviewed": true
     },
     {
+      "title": "المورد",
+      "labels": [
+        "المورد"
+      ],
+      "text": "اختر المورد المسجل صاحب الفاتورة ليرتبط الالتزام بحسابه. لا تكتب اسم مورد جديد بدل اختيار الموجود.",
+      "article": "purchases",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ابحث برقم فاتورة المورد أو اسم المورد أو رقم الإذن…",
+      "labels": [
+        "ابحث برقم فاتورة المورد أو اسم المورد أو رقم الإذن…"
+      ],
+      "text": "اكتب جزء من رقم فاتورة المورد (زي INV-88415) أو اسم المورد أو رقم إذن الإضافة (GRN-…) أو طلب الشراء (PR-…). القايمة بتتفلتر وانت بتكتب، والبحث بيتجاهل الهمزات والتاء المربوطة.",
+      "article": "supplier-invoices",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "أمر الشراء",
       "labels": [
         "أمر الشراء"
@@ -9811,20 +9839,6 @@
       ],
       "text": "اكتب قيمة الاستقطاع من مستند التسوية المعتمد. صافي السداد يساوي الإجمالي ناقص الاستقطاع، فلا تخصمه مرتين.",
       "article": "payroll",
-      "tabs": [
-        "accounting",
-        "booking_cash"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
-      "title": "المورد",
-      "labels": [
-        "المورد"
-      ],
-      "text": "اختر المورد المسجل صاحب الفاتورة ليرتبط الالتزام بحسابه. لا تكتب اسم مورد جديد بدل اختيار الموجود.",
-      "article": "purchases",
       "tabs": [
         "accounting",
         "booking_cash"
@@ -29752,9 +29766,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2650,
-    "labels": 1954,
-    "files": 243,
-    "groups": 2054
+    "definitions": 2654,
+    "labels": 1955,
+    "files": 244,
+    "groups": 2055
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
