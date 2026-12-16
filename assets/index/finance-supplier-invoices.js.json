@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/finance-supplier-invoices.js",
+  "after": "finance-suppliers.js"
+}
