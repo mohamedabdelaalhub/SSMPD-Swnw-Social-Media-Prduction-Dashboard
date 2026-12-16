@@ -395,6 +395,8 @@
   }
 
   function exportExcel(name, rows) {
+    /* item 17: Excel library on demand — load it, then run this again */
+    if (!window.XLSX && window.SSMPDXlsx) { window.SSMPDXlsx.ready().then(function () { exportExcel(name, rows); }, function (e) { window.SSMPDToast && window.SSMPDToast.error && window.SSMPDToast.error(e.message); }); return; }
     if (!window.XLSX) { window.SSMPDToast && window.SSMPDToast.error && window.SSMPDToast.error("مكتبة Excel غير متاحة"); return; }
     var ws = window.XLSX.utils.aoa_to_sheet(rows);
     var wb = window.XLSX.utils.book_new();
