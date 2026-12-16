@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2650,
-    "labels": 1954,
-    "files": 243,
-    "groups": 2054
+    "definitions": 2654,
+    "labels": 1955,
+    "files": 244,
+    "groups": 2055
   },
   "fields": [
     {
@@ -8306,6 +8306,46 @@
       "tab": "accounting",
       "article": "ledger-guide",
       "text_sha256": "a946b0eb9673ee5b4868602ff111a739bbf81d17a7b395b4339345fe39cb18ce"
+    },
+    {
+      "file": "finance-supplier-invoices.js",
+      "label": "المورد",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "purchases",
+      "text_sha256": "7d645560abaee108b2cf80de96e5c58ef6836cf210d74a26e87729a1f2b14814"
+    },
+    {
+      "file": "finance-supplier-invoices.js",
+      "label": "ابحث برقم فاتورة المورد أو اسم المورد أو رقم الإذن…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-invoices",
+      "text_sha256": "66a5c6961ace7e76cace58b13132111122201fa806d791a42fb704f8c4e64fb9"
+    },
+    {
+      "file": "finance-supplier-invoices.js",
+      "label": "من",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "finance-supplier-invoices.js",
+      "label": "إلى",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
     },
     {
       "file": "finance-suppliers.js",
