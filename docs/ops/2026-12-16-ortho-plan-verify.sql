@@ -5,7 +5,7 @@ begin;
 set local statement_timeout = '120s';
 create temp table ov_res(n serial, chk text, ok boolean, detail text) on commit drop;
 do $$
-declare ws uuid; cu uuid; su uuid; r jsonb; t jsonb; d text;
+declare ws uuid; cu uuid; su uuid; r jsonb; tl jsonb; d text;
 begin
   select id into ws from clinic_reception.workspaces where mode = 'live' and branch_id = public.default_branch_id() limit 1;
   d := pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure);
@@ -35,15 +35,15 @@ begin
   exception when others then r := jsonb_build_object('error', left(sqlerrm, 140)); end;
   perform set_config('role', 'postgres', true);
   select jsonb_agg(jsonb_build_object('code', x->>'code', 'ortho', x->>'orthodontic', 'has_price', x ? 'price', 'sell_from', x->>'sell_from', 'sell_until', x->>'sell_until'))
-    into t from jsonb_array_elements(coalesce(r->'templates', '[]'::jsonb)) x where x->>'code' like 'ORTHO-%';
+    into tl from jsonb_array_elements(coalesce(r->'templates', '[]'::jsonb)) x where x->>'code' like 'ORTHO-%';
   insert into ov_res(chk, ok, detail) values ('03 reception snapshot: ortho templates visible + flagged (the sale form needs orthodontic=true)',
-    r->>'error' is null and jsonb_array_length(coalesce(t, '[]')) = 4 and not exists (select 1 from jsonb_array_elements(t) y where y->>'ortho' is distinct from 'true'),
-    left(coalesce(r->>'error', t::text), 150));
+    r->>'error' is null and jsonb_array_length(coalesce(tl, '[]')) = 4 and not exists (select 1 from jsonb_array_elements(tl) y where y->>'ortho' is distinct from 'true'),
+    left(coalesce(r->>'error', tl::text), 150));
   insert into ov_res(chk, ok, detail) values ('04 reception snapshot: ortho_finish_enabled true, can_manage false (button hidden), money_hidden ' || coalesce(r->>'money_hidden', '-'),
     coalesce((r->>'ortho_finish_enabled')::boolean, false) and coalesce((r->>'can_manage')::boolean, false) = false and r ? 'ortho_lab_taken',
     'can_manage ' || coalesce(r->>'can_manage', '-'));
   insert into ov_res(chk, ok, detail) values ('05 reception snapshot: templates carry a price (needed to fill the plan price) — info', true,
-    coalesce((select string_agg((y->>'code') || ':' || (y->>'has_price'), ' ') from jsonb_array_elements(t) y), '-'));
+    coalesce((select string_agg((y->>'code') || ':' || (y->>'has_price'), ' ') from jsonb_array_elements(tl) y), '-'));
   -- as the workspace manager
   perform set_config('request.jwt.claims', jsonb_build_object('sub', su, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', su::text, true);
