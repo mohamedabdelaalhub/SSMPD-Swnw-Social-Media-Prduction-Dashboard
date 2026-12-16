@@ -12,7 +12,7 @@ const RB=fs.readFileSync('supabase/rollbacks/20261216210000_package_offers_pulse
 const LIVE=fs.readFileSync('tests/package-offers-pulse-live-rollback.sql','utf8');
 assert.equal(LIVE.slice(LIVE.indexOf('-- >>> body >>>\n')+16,LIVE.indexOf('\n-- <<< body <<<')).trim(),MIG.slice(MIG.indexOf('begin;\n')+7,MIG.lastIndexOf('\ncommit;')).trim(),'live body == migration body');
 assert.ok(/rollback;\s*$/.test(LIVE),'live dry-run ends in rollback');
-const AREAS=[['البطن',1180,1200],['البطن والضهر',2150,2100],['البكيني',480,500],['البكيني + لاين + إبط',750,900],['جسم كامل بالبطن',6350,6500],['جسم كامل بدون البطن',4850,5000],['رجلين',2250,2100],['مؤخرة',1080,1100],['موستاج',120,150],['وجه',380,385],['وجه + رقبة',620,600],['يدين',1270,1300],['إبط',380,385],['نصف رجلين',1270,1300],['نصف يدين',980,1000]];
+const AREAS=[['البطن',1180,1200],['البطن والضهر',2150,2100],['البكيني',480,500],['البكيني ولاين البكيني وتحت الإبط',750,900],['الجسم كامل بالبطن والضهر',6350,6500],['الجسم كامل بدون البطن والضهر',4850,5000],['الرجلين بالكامل',2250,2100],['المؤخرة',1080,1100],['الموستاج',120,150],['الوجه',380,385],['الوجه والرقبة',620,600],['اليدين بالكامل',1270,1300],['تحت الإبط',380,385],['نصف الرجلين',1270,1300],['نصف اليدين',980,1000]];
 const SCHEMA=`create role authenticated; create role anon; create schema clinic_prices; create schema clinic_reception;
 create table public.admins(id uuid primary key default gen_random_uuid(),name text,role text,active boolean default true,created_at timestamptz default now());
 create function public.my_admin_id() returns uuid language sql stable as $$select null::uuid$$;
@@ -71,7 +71,7 @@ async function fresh(){const db=new PGlite();await db.exec(SCHEMA);
   insert into public.pricing_services(id,name,booking_code,base_price) values('00000000-0000-0000-0000-0000000000c8','سعر النبضة الواحدة كانديلا','0001228',1),('00000000-0000-0000-0000-0000000000c7','نبضة دايود','0001227',0.5);
   insert into clinic_prices.lists(name,version,mode,fallback,valid_from,valid_to,status,created_by,list_kind) select 'وايت فرايداي',1,'fixed','base','2026-11-24','2026-11-30','active',id,'offer' from public.admins;`);
   for(const [n,p] of [[1000,450],[3000,1350],[5000,2200],[10000,4300]])await db.exec(`insert into public.pricing_packages(name,services_included,booking_visits,booking_validity_days,booking_fixed_price,booking_min_first_percent) values('باكج ليزر كانديلا — ${n} نبضة','[{"service_id":"00000000-0000-0000-0000-0000000000c8","quantity":${n},"visit_no":1}]',1,90,${p},50)`);
-  for(const [a,o] of AREAS)await db.exec(`insert into public.pricing_packages(name,services_included,booking_visits,booking_validity_days,booking_fixed_price) values('عروض المناطق ليزر كانديلا 3 جلسات — ${a}','[]',3,120,${o})`);
+  for(const [a,o] of AREAS)await db.exec(`insert into public.pricing_packages(name,services_included,booking_visits,booking_validity_days,booking_fixed_price) values('عروض المناطق لليزر — كانديلا 3 جلسات — ${a}','[]',3,120,${o})`);
   await db.exec(`insert into public.pricing_packages(name,services_included,booking_visits,booking_validity_days,booking_fixed_price) values('باكج تاني','[]',2,30,999)`);
   return db;}
 (async()=>{
@@ -115,7 +115,7 @@ async function fresh(){const db=new PGlite();await db.exec(SCHEMA);
   await db.exec(RB);
   const back=await q(db,`select booking_fixed_price::float f,booking_validity_days d,booking_min_first_percent::float mf from public.pricing_packages where name like 'باكج ليزر%' order by booking_fixed_price`);
   assert.deepEqual(back.map(x=>[x.f,x.d,x.mf]),[[450,90,50],[1350,90,50],[2200,90,50],[4300,90,50]],'pulse packages restored');
-  assert.equal((await q(db,`select booking_fixed_price::float f from public.pricing_packages where name like '%— موستاج'`))[0].f,120,'area restored');
+  assert.equal((await q(db,`select booking_fixed_price::float f from public.pricing_packages where name like '%— الموستاج'`))[0].f,120,'area restored');
   assert.equal((await q(db,`select count(*)::int n from clinic_prices.lists where name like 'عرض نبضات كانديلا%'`))[0].n,0,'offer lists removed');
   assert.equal((await q(db,`select count(*)::int n from clinic_prices.lists`))[0].n,1,'old offer kept');
   assert.equal((await q(db,`select to_regclass('clinic_prices.package_offers') r`))[0].r,null);

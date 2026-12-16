@@ -7,7 +7,7 @@ create temp table po_result(n serial, step text, ok boolean, note text);
 -- the owner's diff, BEFORE (current live values)
 select 'before' part, p.name, p.booking_fixed_price, p.booking_validity_days, p.booking_min_first_percent, p.booking_visits
   from public.pricing_packages p
- where p.active and (p.name ~ '(كانديلا|ليزر)') order by p.booking_visits, p.name;
+ where p.active and (p.name ~ '(كانديلا|ليزر)') order by p.name;
 -- >>> body >>>
 set local lock_timeout = '5s';
 
@@ -124,10 +124,11 @@ declare actor uuid := coalesce(public.my_admin_id(), (select id from public.admi
                                  {"n":3000,"old":1350,"normal":2250,"offer":1350,"months":3,"days":90},
                                  {"n":5000,"old":2200,"normal":3500,"offer":2200,"months":3,"days":90},
                                  {"n":10000,"old":4300,"normal":6500,"offer":4300,"months":4,"days":120}]';
-  -- area: [token, old live price, sheet price]; the token + old price find exactly one «كانديلا 3 جلسات» package
-  areas constant jsonb := '[["البطن",1180,1200],["البطن والضهر",2150,2100],["البكيني",480,500],["إبط",750,900],["بالبطن",6350,6500],
-                            ["بدون",4850,5000],["رجلين",2250,2100],["مؤخرة",1080,1100],["موستاج",120,150],["وجه",380,385],["رقبة",620,600],
-                            ["يدين",1270,1300],["إبط",380,385],["نصف رجلين",1270,1300],["نصف يدين",980,1000]]';
+  -- area: [the exact name after «3 جلسات — », old live price, sheet price] (live names, read-only 2026-12-16)
+  areas constant jsonb := '[["البطن",1180,1200],["البطن والضهر",2150,2100],["البكيني",480,500],["البكيني ولاين البكيني وتحت الإبط",750,900],
+                            ["الجسم كامل بالبطن والضهر",6350,6500],["الجسم كامل بدون البطن والضهر",4850,5000],["الرجلين بالكامل",2250,2100],
+                            ["المؤخرة",1080,1100],["الموستاج",120,150],["الوجه",380,385],["الوجه والرقبة",620,600],["اليدين بالكامل",1270,1300],
+                            ["تحت الإبط",380,385],["نصف الرجلين",1270,1300],["نصف اليدين",980,1000]]';
   x jsonb; done jsonb := '[]';
 begin
   if actor is null then raise exception 'no actor'; end if;
@@ -155,8 +156,8 @@ begin
   -- the 15 Candela 3-session area packages → the sheet
   for x in select * from jsonb_array_elements(areas) loop
     select count(*), min(p.id::text)::uuid into n, pid from public.pricing_packages p
-     where p.active and p.booking_visits = 3 and p.name ~ '(كانديلا|ليزر)'
-       and position(translate(x->>0, 'أإآ', 'ااا') in translate(p.name, 'أإآ', 'ااا')) > 0 and p.booking_fixed_price = (x->>1)::numeric;
+     where p.active and p.name ~ 'كانديلا' and p.name ~ '3 جلسات'
+       and btrim(regexp_replace(p.name, '^.*3 جلسات\s*[—-]\s*', '')) = x->>0 and p.booking_fixed_price = (x->>1)::numeric;
     if n <> 1 then raise exception 'باكج المنطقة «%» بسعر % لقيته % مرة', x->>0, x->>1, n; end if;
     insert into clinic_prices.package_offer_pkg_backup select id, to_jsonb(p) from public.pricing_packages p where id = pid on conflict do nothing;
     update public.pricing_packages set booking_fixed_price = (x->>2)::numeric where id = pid;
@@ -187,7 +188,7 @@ select 'diff' part, p.name, (b.row_before->>'booking_fixed_price') old_price, p.
        (select string_agg(distinct o.price::text, ',') from clinic_prices.package_offers o where o.pricing_package_id = p.id) offer_price,
        (b.row_before->>'booking_validity_days') old_days, p.booking_validity_months months, (b.row_before->>'booking_min_first_percent') old_first,
        p.booking_min_first_percent new_first
-  from clinic_prices.package_offer_pkg_backup b join public.pricing_packages p on p.id = b.id order by p.booking_visits, p.name;
+  from clinic_prices.package_offer_pkg_backup b join public.pricing_packages p on p.id = b.id order by p.name;
 do $$
 declare today date := (now() at time zone 'Africa/Cairo')::date; pulse uuid; ws uuid; okb boolean; rec_u uuid := gen_random_uuid(); rec uuid; pt uuid; k uuid; ex date;
         tpl uuid; m int; cnt int; v numeric;
@@ -211,7 +212,7 @@ begin
       and (clinic_prices.resolve(pulse, 1, date '2027-01-15')->>'price')::numeric = 1,
     (clinic_prices.resolve(pulse, 1, date '2026-12-20'))::text);
   insert into po_result(step, ok, note) values ('06 15 area packages moved to the sheet',
-    (select count(*) = 15 from clinic_prices.package_offer_pkg_backup b join public.pricing_packages p on p.id = b.id where p.booking_visits = 3), null);
+    (select count(*) = 15 from clinic_prices.package_offer_pkg_backup b join public.pricing_packages p on p.id = b.id where p.name ~ '3 جلسات'), null);
   -- reception: re-sync every live workspace (as the first read of the day would) and read the active template price
   for ws in select id from clinic_reception.workspaces where mode = 'live' loop perform clinic_reception.sync_catalog(ws); end loop;
   select w.id into ws from clinic_reception.workspaces w where w.mode = 'live' order by w.created_at limit 1;
