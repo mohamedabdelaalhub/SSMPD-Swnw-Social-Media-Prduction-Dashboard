@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/contracts/price-quick-set.js",
+  "after": "contract-price-workspace.js"
+}
