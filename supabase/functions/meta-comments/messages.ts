@@ -17,12 +17,13 @@ const WINDOW_MS = 23.5 * 3600e3; // stay inside Meta's 24h standard messaging wi
 export function agentOwnsOf(value: any): Record<string, boolean> {
   return { sono: value?.sono === true, dr_dina: value?.dr_dina === true };
 }
-export async function syncMessages(db: any, brand: string, cfg: any, token: string, report: any, autopilot: boolean, agent = false) {
+export async function syncMessages(db: any, brand: string, cfg: any, token: string, report: any, autopilot: boolean, agent = false, deadline = Infinity) {
   if (!cfg?.facebook_page_id) return;
   if (agent) { autopilot = false; (report.agentOwnsPages ||= []).push(brand); }
   const pageId = cfg.facebook_page_id, igId = cfg.instagram_business_account_id;
   for (const platform of ["messenger", "instagram"] as const) {
     if (platform === "instagram" && !igId) continue;
+    if (Date.now() > deadline) { report.deadline = true; return; } // out of time: the rest of the inbox is read next run
     // Instagram rejects nested messages on the conversations list ("reduce the amount of data"/timeout),
     // so there the messages of each conversation are read one by one.
     const ig = platform === "instagram";
@@ -38,6 +39,7 @@ export async function syncMessages(db: any, brand: string, cfg: any, token: stri
       continue;
     }
     if (ig) for (const conv of r.data.data || []) {
+      if (Date.now() > deadline) { conv.messages = { data: [] }; report.deadline = true; continue; }
       if (conv.updated_time && Date.now() - Date.parse(conv.updated_time) > 3 * 864e5) { conv.messages = { data: [] }; continue; }
       const mr = await gget(`${conv.id}/messages`, { fields: "id,message,from,created_time", limit: "6", access_token: token });
       conv.messages = { data: mr.ok ? mr.data.data || [] : [] };
@@ -46,6 +48,7 @@ export async function syncMessages(db: any, brand: string, cfg: any, token: stri
     const plat = platform === "messenger" ? "facebook" : "instagram";
     const selfIds = new Set([pageId, igId].filter(Boolean));
     for (const conv of r.data.data || []) {
+      if (Date.now() > deadline) { report.deadline = true; break; } // the replies below call the AI: never start another conversation past the deadline
       const msgs = (conv.messages?.data || []).slice().reverse(); // oldest → newest
       if (!msgs.length) continue;
       const rows = msgs.map((m: any) => ({
