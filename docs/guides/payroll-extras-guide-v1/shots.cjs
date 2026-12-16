@@ -62,6 +62,10 @@ async function shot(page, name, marks, fn) {
 }
 const center = (page, sel) => page.locator(sel).first().evaluate(e => e.scrollIntoView({ block: 'center' }));
 const top = (page, sel, up) => page.locator(sel).first().evaluate((e, u) => { e.scrollIntoView({ block: 'start' }); scrollBy(0, -u); document.querySelectorAll('.wp-modal form').forEach(f => { if (f.contains(e)) { f.scrollTop = Math.max(0, f.scrollTop - u); } }); }, up == null ? 90 : up);
+// a field right under the sticky modal header: scroll the modal form back to its top first (store guide lesson)
+const inModal = (page, sel) => page.locator(sel).first().evaluate(e => { const f = e.closest('.wp-modal form'); if (f) f.scrollTop = 0; e.scrollIntoView({ block: 'center', inline: 'center' }); if (f) f.scrollTop = 0; });
+// a picture taller than the phone, never over 1150 px (an 88 mm picture taller than that splits across two A4 pages)
+const tall = (page, h) => page.setViewportSize({ width: W, height: Math.min(h, 1150) });
 const closeModals = page => page.evaluate(() => document.querySelectorAll('.wp-overlay').forEach(x => x.remove()));
 const pick = (page, sel, value) => page.locator(sel).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, value);
 async function open(page, group, sub) { await closeModals(page); await page.click('[data-hr-group="' + group + '"]'); await page.waitForTimeout(250); if (sub) { await page.click('[data-hr-open="' + sub + '"]'); await page.waitForTimeout(400); } await page.evaluate(() => scrollTo(0, 0)); }
@@ -90,8 +94,9 @@ async function open(page, group, sub) { await closeModals(page); await page.clic
     const F = n => '.wp-modal [name="' + n + '"]';
 
     // 1. getting in: the HR groups
-    await shot(page, 'open', [{ sel: '[data-hr-group="today"]', n: 1 }, { sel: '[data-hr-group="money"]', n: 2 }, { sel: '[data-hr-group="end"]', n: 3 }],
-      () => top(page, '[data-hr-group="today"]', 160));
+    await shot(page, 'open', [{ sel: '.hrn-groups', n: 1, pad: 2 }, { sel: '[data-hr-group="money"]', n: 2 }, { sel: '[data-hr-group="end"]', n: 3 }],
+      async () => { await page.locator('[data-hr-group="end"]').evaluate(e => e.scrollIntoView({ block: 'center', inline: 'end' })); await page.evaluate(() => scrollTo(0, 0)); });
+    await page.locator('.hrn-groups').evaluate(g => { g.scrollLeft = 0; g.querySelector('[data-hr-group="today"]').scrollIntoView({ inline: 'start' }); });
 
     // 2. pay rules: «إنهاء الخدمة والإعدادات» ← «الإعدادات» ← «قواعد حساب الأجر»
     await open(page, 'end', 'settings');
@@ -100,7 +105,7 @@ async function open(page, group, sub) { await closeModals(page); await page.clic
     await pick(page, F('person_id'), 'p2');
     await page.fill(F('late_grace'), '15'); await page.fill(F('late_minute'), '1'); await page.fill(F('absence_day'), '250'); await page.fill(F('overtime_hour'), '40');
     await page.fill(F('note'), 'عقد موظف تجربة 2 — بند الحضور');
-    await shot(page, 'rules-form-1', [{ sel: F('person_id'), n: 1 }, { sel: F('supersedes'), n: 2 }, { sel: F('valid_from'), n: 3 }, { sel: F('valid_to'), n: 4 }], () => top(page, F('person_id')));
+    await shot(page, 'rules-form-1', [{ sel: F('person_id'), n: 1 }, { sel: F('supersedes'), n: 2 }, { sel: F('valid_from'), n: 3 }, { sel: F('valid_to'), n: 4 }], () => inModal(page, F('person_id')));
     await shot(page, 'rules-form-2', [{ sel: F('late_grace'), n: 5 }, { sel: F('late_minute'), n: 6 }, { sel: F('absence_day'), n: 7 }, { sel: F('overtime_hour'), n: 8 }], () => center(page, F('late_minute')));
     await shot(page, 'rules-form-3', [{ sel: F('guaranteed_minimum'), n: 9 }, { sel: F('note'), n: 10 }, { sel: '.wp-modal [type=submit]', n: 11 }], () => center(page, F('note')));
     await pick(page, F('person_id'), 'p1'); await pick(page, F('supersedes'), 'r1');
@@ -113,7 +118,7 @@ async function open(page, group, sub) { await closeModals(page); await page.clic
     await page.click('[data-hrp="adjust"]'); await page.waitForSelector(F('kind'));
     await pick(page, F('person_id'), 'p1'); await pick(page, F('kind'), 'bonus'); await page.fill(F('amount'), '500');
     await page.fill(F('note'), 'مكافأة تقييم الشهر — خطاب الإدارة');
-    await shot(page, 'adjust-bonus', [{ sel: F('person_id'), n: 1 }, { sel: F('kind'), n: 2 }, { sel: F('month'), n: 3 }, { sel: F('amount'), n: 4 }], () => top(page, F('person_id')));
+    await shot(page, 'adjust-bonus', [{ sel: F('person_id'), n: 1 }, { sel: F('kind'), n: 2 }, { sel: F('month'), n: 3 }, { sel: F('amount'), n: 4 }], () => inModal(page, F('person_id')));
     await shot(page, 'adjust-ref', [{ sel: F('reference'), n: 5 }, { sel: F('note'), n: 6 }, { sel: '.wp-modal [type=submit]', n: 7 }], () => center(page, F('note')));
     await pick(page, F('kind'), 'commission'); await page.fill(F('amount'), '0'); await pick(page, F('service_id'), 's1');
     await page.fill(F('basis_amount'), '3000'); await page.fill(F('percent'), '10'); await page.fill(F('note'), 'نسبة خدمات الشهر — كشف الخدمات المرفق');
@@ -135,7 +140,8 @@ async function open(page, group, sub) { await closeModals(page); await page.clic
     await page.click('[data-hrp="review"]'); await page.waitForSelector('.wp-modal [data-hrp="review-one"]');
     const waiting = '.wp-modal .wp-item:not(:has(button)) > span:last-of-type';
     await shot(page, 'review-list', [{ sel: '.wp-modal [data-hrp="review-one"][data-id="r2"]', n: 1 }, { sel: '.wp-modal [data-hrp="review-one"][data-id="adj1"]', n: 2 }, { sel: waiting, n: 3 }],
-      () => center(page, '.wp-modal [data-hrp="review-one"][data-id="adj1"]'));
+      async () => { await tall(page, 1150); await inModal(page, '.wp-modal [data-hrp="review-one"][data-id="r2"]'); });
+    await tall(page, H);
     await page.click('.wp-modal [data-hrp="review-one"][data-id="adj1"]'); await page.waitForSelector(F('decision'));
     await pick(page, F('decision'), 'approved'); await page.fill(F('review_note'), 'راجعت الخطاب والمبلغ مطابق');
     await shot(page, 'review-decide', [{ sel: F('decision'), n: 1 }, { sel: F('review_note'), n: 2 }, { sel: '.wp-modal:has([name="decision"]) [type=submit]', n: 3 }], () => center(page, F('review_note')));
@@ -147,7 +153,7 @@ async function open(page, group, sub) { await closeModals(page); await page.clic
     await page.click('[data-custody="new"]'); await page.waitForSelector(F('item_name'));
     await page.fill(F('item_name'), 'لاب توب تجربة 3'); await pick(page, F('category'), 'device'); await page.fill(F('serial_ref'), 'SN-0003'); await page.fill(F('value'), '12000');
     await pick(page, F('holder_id'), 'p2');
-    await shot(page, 'custody-new', [{ sel: F('item_name'), n: 1 }, { sel: F('category'), n: 2 }, { sel: F('serial_ref'), n: 3 }, { sel: F('value'), n: 4 }], () => top(page, F('item_name')));
+    await shot(page, 'custody-new', [{ sel: F('item_name'), n: 1 }, { sel: F('category'), n: 2 }, { sel: F('serial_ref'), n: 3 }, { sel: F('value'), n: 4 }], () => inModal(page, F('item_name')));
     await shot(page, 'custody-new-2', [{ sel: F('holder_id'), n: 5 }, { sel: F('issued_on'), n: 6 }, { sel: '.wp-modal [type=submit]', n: 7 }], () => center(page, F('issued_on')));
     await closeModals(page);
     await shot(page, 'custody-list', [{ sel: '[data-custody="return"][data-id="c1"]', n: 1 }, { sel: '[data-custody="issue"][data-id="c2"]', n: 2 }],
@@ -171,7 +177,9 @@ async function open(page, group, sub) { await closeModals(page); await page.clic
     // 6. unreturned custody in the settlement: «إنهاء الخدمة والإعدادات» ← «إنهاء الخدمة» ← «فتح»
     await open(page, 'end', 'offboarding'); await page.waitForSelector('[data-offb="open"][data-id="o1"]');
     await page.click('[data-offb="open"][data-id="o1"]'); await page.waitForSelector('[data-offb="resolve"][data-id="l2"]');
-    await shot(page, 'offb-sheet', [{ sel: '[data-offb="resolve"][data-id="l2"]', n: 1 }, { sel: '[data-offb="defaults"]', n: 2 }], () => center(page, '[data-offb="resolve"][data-id="l2"]'));
+    await shot(page, 'offb-sheet', [{ sel: '[data-offb="resolve"][data-id="l2"]', n: 1 }, { sel: '[data-offb="defaults"]', n: 2 }],
+      async () => { await tall(page, 1150); await page.locator('[data-offb="resolve"][data-id="l2"]').evaluate(e => { e.scrollIntoView({ block: 'start', inline: 'center' }); scrollBy(0, -90); }); });
+    await tall(page, H);
     await page.click('[data-offb="resolve"][data-id="l2"]'); await page.waitForSelector(F('resolution'));
     await pick(page, F('resolution'), 'deducted'); await page.fill(F('note'), 'لم يُسلِّم اللاب توب');
     await shot(page, 'offb-resolve', [{ sel: F('resolution'), n: 1 }, { sel: F('note'), n: 2 }, { sel: '.wp-modal [type=submit]', n: 3 }], () => center(page, F('note')));
