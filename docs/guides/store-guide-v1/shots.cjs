@@ -80,6 +80,9 @@ async function shot(page, name, marks, fn) {
   } catch (e) { failed.push(name + ': ' + e.message.split('\n')[0]); console.log('FAIL', name, e.message.split('\n')[0]); await clear(page).catch(() => {}); }
 }
 const center = (page, sel) => page.locator(sel).first().evaluate(e => e.scrollIntoView({ block: 'center' }));
+const inModal = (page, sel) => page.locator(sel).first().evaluate(e => { const m = e.closest('.inv-modal,.ic-modal'); if (m) m.scrollTop = 0; e.scrollIntoView({ block: 'center', inline: 'center' }); });
+const wide = (page, sel) => page.locator(sel).first().evaluate(e => e.scrollIntoView({ block: 'center', inline: 'center' }));
+async function tall(page, h, fn) { await page.setViewportSize({ width: W, height: h }); try { await fn(); } finally { await page.setViewportSize({ width: W, height: H }); } }
 const top = (page, sel) => page.locator(sel).first().evaluate(e => { e.scrollIntoView({ block: 'start' }); scrollBy(0, -90); });
 async function closeModals(page) { await page.evaluate(() => document.querySelectorAll('.modal-backdrop').forEach(m => m.remove())); }
 async function go(page, view) {
@@ -123,13 +126,13 @@ async function go(page, view) {
     await page.fill('.inv-modal [name="name"]', 'كمامة طبية 3 طبقات'); await page.fill('.inv-modal [name="category"]', 'مستلزمات');
     await page.fill('.inv-modal [name="unit"]', 'قطعة'); await page.fill('.inv-modal [name="units"]', '50');
     await shot(page, 'item-form-1', [{ sel: '.inv-modal [name="name"]', n: 1 }, { sel: '.inv-modal [name="category"]', n: 2 }, { sel: '.inv-modal [name="unit"]', n: 3 }, { sel: '.inv-modal [name="units"]', n: 4 }],
-      () => top(page, '.inv-modal [name="name"]'));
+      () => inModal(page, '.inv-modal [name="name"]'));
     await page.fill('.inv-modal [name="minimum"]', '100');
     await shot(page, 'item-form-2', [{ sel: '.inv-modal [name="minimum"]', n: 5 }, { sel: '.inv-modal [name="markup"]', n: 6 }, { sel: '.inv-modal [name="price"]', n: 7 }, { sel: '.inv-modal [data-save]', n: 8 }],
       () => center(page, '.inv-modal [name="markup"]'));
     await closeModals(page);
-    await page.click('[data-import-catalog]'); await page.waitForTimeout(400);
-    await shot(page, 'item-excel', [{ sel: '.inv-modal', n: 1, pad: 2 }]);
+    await page.click('[data-import-catalog]'); await page.waitForSelector('.ic-modal');
+    await shot(page, 'item-excel', [{ sel: '.ic-modal', n: 1, pad: 2 }]);
     await closeModals(page);
 
     // 4. selling prices
@@ -158,8 +161,8 @@ async function go(page, view) {
     // 6. issuing for use inside the center
     await page.selectOption('[data-w-location]', 'nurse'); await page.waitForTimeout(500);
     await go(page, 'usage');
-    await shot(page, 'usage', [{ sel: '[data-w-usage] [name="item"]', n: 1 }, { sel: '[data-w-usage] [name="quantity"]', n: 2 }, { sel: '[data-w-usage] [name="note"]', n: 3 }, { sel: '[data-w-usage] button[type="submit"]', n: 4 }],
-      async () => { await page.fill('[data-w-usage] [name="quantity"]', '5'); await page.fill('[data-w-usage] [name="note"]', 'غرفة الكشف 2'); await top(page, '[data-w-usage]'); });
+    await tall(page, 1100, () => shot(page, 'usage', [{ sel: '[data-w-usage] [name="item"]', n: 1 }, { sel: '[data-w-usage] [name="quantity"]', n: 2 }, { sel: '[data-w-usage] [name="note"]', n: 3 }, { sel: '[data-w-usage] button[type="submit"]', n: 4 }],
+      async () => { await page.fill('[data-w-usage] [name="quantity"]', '5'); await page.fill('[data-w-usage] [name="note"]', 'غرفة الكشف 2'); await page.locator('[data-w-usage] button[type="submit"]').first().evaluate(e => { e.scrollIntoView({ block: 'end' }); scrollBy(0, 40); }); }));
     await page.selectOption('[data-w-location]', CENTRAL); await page.waitForTimeout(500);
 
     // 7. suppliers + purchase request + receiving invoice + direct invoice
@@ -170,18 +173,18 @@ async function go(page, view) {
     await go(page, 'requests');
     await shot(page, 'request-list', [{ sel: '[data-new-request]', n: 1 }, { sel: '[data-inv-direct-invoice]', n: 2 }, { sel: '[data-view="suppliers"]', n: 3 }], () => top(page, '[data-new-request]'));
     await page.click('[data-new-request]'); await page.waitForSelector('.inv-modal [name="type"]');
-    await page.selectOption('.inv-modal [name="type"]', 'purchase'); await page.waitForTimeout(200); await page.selectOption('.inv-modal [name="supplier"]', 's1').catch(() => {});
-    await shot(page, 'request-form', [{ sel: '.inv-modal [name="type"]', n: 1 }, { sel: '.inv-modal [name="supplier"]', n: 2 }, { sel: '.inv-modal [data-add-line]', n: 3 }, { sel: '.inv-modal [data-save]', n: 4 }]);
+    await page.selectOption('.inv-modal [name="type"]', 'purchase'); await page.waitForTimeout(200); await page.selectOption('.inv-modal [name="supplier"]', { label: 'مورد تجربة 1' }).catch(() => {});
+    await tall(page, 2400, () => shot(page, 'request-form', [{ sel: '.inv-modal [name="type"]', n: 1 }, { sel: '.inv-modal [name="supplier"]', n: 2 }, { sel: '.inv-modal [data-add-line]', n: 3 }, { sel: '.inv-modal [data-save]', n: 4 }], () => page.evaluate(() => { const m = document.querySelector('.inv-modal'); m.style.maxHeight = 'none'; m.style.overflow = 'visible'; m.closest('.modal-backdrop').scrollTop = 0; })));
     await go(page, 'requests');
-    await shot(page, 'request-approve', [{ sel: '[data-review="r1"][data-approve="1"]', n: 1 }, { sel: '[data-fulfill="r2"][data-kind="purchase"]', n: 2 }], () => center(page, '[data-review="r1"][data-approve="1"]'));
+    await shot(page, 'request-approve', [{ sel: '[data-review="r1"][data-approve="1"]', n: 1 }, { sel: '[data-fulfill="r2"][data-kind="purchase"]', n: 2 }], () => wide(page, '[data-review="r1"][data-approve="1"]'));
     await page.click('[data-fulfill="r2"][data-kind="purchase"]'); await page.waitForTimeout(400);
-    await shot(page, 'receive-invoice', [{ sel: '.inv-modal [name="reference"]', n: 1 }, { sel: '.inv-modal [name="invoice_date"]', n: 2 }, { sel: '.inv-modal [name="cost"]', n: 3 }, { sel: '.inv-modal [data-save]', n: 4 }],
-      () => top(page, '.inv-modal [name="reference"]'));
+    await tall(page, 1500, () => shot(page, 'receive-invoice', [{ sel: '.inv-modal [name="reference"]', n: 1 }, { sel: '.inv-modal [name="invoice_date"]', n: 2 }, { sel: '.inv-modal [name="cost"]', n: 3 }, { sel: '.inv-modal [data-save]', n: 4 }],
+      () => inModal(page, '.inv-modal [name="reference"]')));
     await closeModals(page);
 
     // 8. stock count
     await go(page, 'counts');
-    await shot(page, 'count-list', [{ sel: '[data-w-new-count]', n: 1 }, { sel: '[data-w-monthly]', n: 2 }, { sel: '[data-w-count-edit]', n: 3 }, { sel: '[data-w-count-approve]', n: 4 }], () => top(page, '[data-w-new-count]'));
+    await shot(page, 'count-list', [{ sel: '[data-w-new-count]', n: 1 }, { sel: '[data-w-monthly]', n: 2 }, { sel: '[data-w-count-edit]', n: 3 }, { sel: '[data-w-count-approve]', n: 4 }], async () => { await top(page, '[data-w-new-count]'); await page.locator('[data-w-count-edit]').first().evaluate(e => e.scrollIntoView({ block: 'nearest', inline: 'center' })); });
     await page.click('[data-w-count-edit]'); await page.waitForSelector('[data-w-cline]').catch(() => {});
     await shot(page, 'count-enter', [{ sel: '[data-w-cline] [name="qty"]', n: 1 }, { sel: '.inv-modal [name="submit"]', n: 2 }, { sel: '.inv-modal [data-save]', n: 3 }],
       async () => { await page.fill('[data-w-cline] [name="qty"]', '418').catch(() => {}); });
@@ -190,6 +193,7 @@ async function go(page, view) {
     // 9. write-off
     await go(page, 'items');
     await page.locator('[data-writeoff=""]').first().click(); await page.waitForTimeout(300);
+    await page.fill('.inv-modal [name="qty"]', '2').catch(() => {}); await page.fill('.inv-modal [name="note"]', 'عبوة اتفتحت واتلوثت').catch(() => {});
     await shot(page, 'writeoff', [{ sel: '.inv-modal [name="item"]', n: 1 }, { sel: '.inv-modal [name="kind"]', n: 2 }, { sel: '.inv-modal [name="qty"]', n: 3 }, { sel: '.inv-modal [name="note"]', n: 4 }]);
     await closeModals(page);
     if (errors.length) console.log('page errors', errors.slice(0, 8));
