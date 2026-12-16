@@ -32,6 +32,12 @@ do $$ begin
     alter function clinic_reception.line_relief_supplies_before_ortho(uuid) rename to line_relief_supplies;
   end if;
 end $$;
+do $$ begin
+  if to_regprocedure('clinic_reception.package_waiver_share_before_ortho(uuid)') is not null then
+    drop function clinic_reception.package_waiver_share(uuid);
+    alter function clinic_reception.package_waiver_share_before_ortho(uuid) rename to package_waiver_share;
+  end if;
+end $$;
 drop function clinic_reception.ortho_finish_early(uuid, jsonb, uuid);
 drop function clinic_reception.ortho_lab_take(uuid, numeric);
 drop function clinic_reception.ortho_lab_used(uuid, uuid);

@@ -21,6 +21,14 @@ const MIG = 'supabase/migrations/20261216570000_ortho_installment_plan.sql', RB 
   // stand-ins for live pieces the base chain lacks: approved corrections (requests) and the doctor-waiver supplies base
   await db.exec("create table clinic_reception.requests(id uuid primary key default gen_random_uuid(), subject_id uuid, kind text, status text, amount numeric)");
   await db.exec("create function clinic_reception.line_relief_supplies(p_order uuid) returns numeric language sql stable as $$ select 7::numeric $$");
+  // live fee line shape (20261126200000 / 20261202240000): platform + referral cuts come off the base before the rate
+  await db.exec(`create function clinic_reception.platform_cut(o uuid, n numeric) returns numeric language sql stable as $$ select coalesce(nullif(current_setting('test.cut',true),'')::numeric,0) $$;
+    create function clinic_reception.referral_cut(o uuid) returns numeric language sql stable as $$ select 0::numeric $$;
+    create function clinic_reception.referral_cut_final(o uuid, n numeric, c numeric) returns numeric language sql stable as $$ select 0::numeric $$;
+    create function clinic_reception.package_waiver_share(p_order uuid) returns jsonb language sql stable as $$ select '{"value":2500,"rate":30,"supplies":0,"share":750}'::jsonb $$;`);
+  { const d = (await db.query("select pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure) d")).rows[0].d;
+    const a = 'fee:=round(greatest(0,net-case', b = 'fee:=round(greatest(0,net-clinic_reception.platform_cut(o.id,net)-clinic_reception.referral_cut_final(o.id,net,included_cost)-case';
+    assert.equal(d.split(a).length, 2); await db.exec(d.replace(a, b)); }
   const before = (await db.query("select md5(pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure)) m")).rows[0].m;
   await db.exec(fs.readFileSync(MIG, 'utf8'));
   await assert.rejects(() => db.exec(fs.readFileSync(MIG, 'utf8')), /من قبل/, 'double apply refused');
@@ -61,27 +69,35 @@ const MIG = 'supabase/migrations/20261216570000_ortho_installment_plan.sql', RB 
     await cmd('execute', { id: o.id });
     return (await q('select doctor_fee, net_revenue from clinic_reception.orders where id=$1', [o.id]))[0];
   };
+  // visit 1 has a platform cut of 1000: the fee base is 1500, so the take is 1500 (never more than the base the fee really has)
+  await db.query("select set_config('test.cut','1000',false)");
   let o1 = await visit(1, '07'); await as(1);
-  assert.equal(Number(o1.net_revenue), 2500); assert.equal(Number(o1.doctor_fee), 0, 'visit 1: lab absorbs the whole base');
-  // 3) visit 2: remaining lab 500 → fee (2500-500)*30% = 600; unfunded part stays on the patient
+  await db.query("select set_config('test.cut','0',false)");
+  assert.equal(Number(o1.net_revenue), 2500); assert.equal(Number(o1.doctor_fee), 0, 'visit 1: lab absorbs the whole (cut) base');
+  assert.equal(Number((await q('select amount from clinic_reception.ortho_lab_takes t join clinic_reception.orders o on o.id=t.order_id join clinic_reception.entitlements e on e.id=o.entitlement_id where e.visit_no=1 and e.package_id=$1', [pkg]))[0].amount), 1500, 'take limited to the base after the cut');
+  await as(1);
+  // 3) visit 2: remaining lab 1500 → fee (2500-1500)*30% = 300; unfunded part stays on the patient
   let o2 = await visit(2, '09'); await as(1);
-  assert.equal(Number(o2.doctor_fee), 600, 'visit 2: carried lab 500');
+  assert.equal(Number(o2.doctor_fee), 300, 'visit 2: carried lab 1500');
+  // package waiver share (#1461) on that visit is computed after the take: (2500 − 1500) × 30% = 300
+  assert.equal(Number((await q("select clinic_reception.package_waiver_share(o.id)->>'share' s from clinic_reception.orders o join clinic_reception.entitlements e on e.id=o.entitlement_id where e.visit_no=2 and e.package_id=$1", [pkg]))[0].s), 300);
+  await as(1);
   let s = await snap();
   assert.equal(Number(s.ortho_lab_taken[pkg]), 3000, 'whole lab cost absorbed');
   assert.equal(s.ortho_finish_enabled, true);
   const p = s.packages.find(x => x.id === pkg);
   assert.equal(Number(p.due), 4000, 'unpaid visits stay on the patient (5000 recognized − 1000 deposit)');
   // waiver base (#1459–#1461) loses the same take
-  assert.equal(Number((await q('select clinic_reception.line_relief_supplies(id) v from clinic_reception.orders where entitlement_id=(select id from clinic_reception.entitlements where package_id=$1 and visit_no=1)', [pkg]))[0].v), 2507);
+  assert.equal(Number((await q('select clinic_reception.line_relief_supplies(id) v from clinic_reception.orders where entitlement_id=(select id from clinic_reception.entitlements where package_id=$1 and visit_no=1)', [pkg]))[0].v), 1507);
   await as(1);
   // FIFO: a 3000 payment settles the oldest visit invoice first
   await cmd('collect', { patient_id: patient, package_id: pkg, amount: '3000', method: 'cash', reference: 'INST-2', shift_id: shift });
   const inv = await q("select i.created_at, clinic_reception.due(i.id) d from clinic_reception.invoices i where package_id=$1 order by created_at, id", [pkg]); await as(1);
   assert.deepEqual(inv.map(r => Number(r.d)), [0, 1000], 'oldest invoice settled first');
 
-  // a credit note of half of visit 1's invoice gives back half of its take (1250) to the next visits
+  // a credit note of half of visit 1's invoice gives back half of its take (750) to the next visits
   await q("insert into clinic_reception.requests(subject_id, kind, status, amount) select i.id, 'credit_note', 'approved', 1250 from clinic_reception.invoices i join clinic_reception.orders o on o.id=i.order_id join clinic_reception.entitlements e on e.id=o.entitlement_id where e.package_id=$1 and e.visit_no=1 and i.kind='service'", [pkg]);
-  assert.equal(Number((await q('select clinic_reception.ortho_lab_used($1) u', [pkg]))[0].u), 1750);
+  assert.equal(Number((await q('select clinic_reception.ortho_lab_used($1) u', [pkg]))[0].u), 2250);
   await as(1);
   // 4) «التقويم خلص بدري» — refused for reception (no manage), short reason, unknown doctor
   await as(3);
@@ -89,6 +105,9 @@ const MIG = 'supabase/migrations/20261216570000_ortho_installment_plan.sql', RB 
   await as(1);
   await assert.rejects(() => cmd('ortho_finish_early', { package_id: pkg, provider_id: provider, reason: 'خلص' }), /سبب/);
   await assert.rejects(() => cmd('ortho_finish_early', { package_id: pkg, provider_id: randomUUID(), reason: 'الدكتور أكد إن التقويم خلص' }), /الدكتور/);
+  await q("update clinic_reception.providers set doctor_key=null where id=$1", [provider]); await as(1);
+  await assert.rejects(() => cmd('ortho_finish_early', { package_id: pkg, provider_id: provider, reason: 'الدكتور أكد إن التقويم خلص' }), /مش وحدة/, 'a unit / non-doctor provider is refused');
+  await q("update clinic_reception.providers set doctor_key='DR-ORTHO-TEST' where id=$1", [provider]); await as(1);
   const tok = randomUUID(), payload = { package_id: pkg, provider_id: provider, reason: 'الدكتور أكد إن التقويم خلص بدري' };
   const fin = await cmd('ortho_finish_early', payload, tok);
   assert.equal(fin.final_visit, 3); assert.equal(Number(fin.final_value), 5000);
@@ -98,9 +117,9 @@ const MIG = 'supabase/migrations/20261216570000_ortho_installment_plan.sql', RB 
   assert.equal((await q('select visits from clinic_reception.packages where id=$1', [pkg]))[0].visits, 3);
   assert.equal(ents.reduce((a, e) => a + Number(e.allocated_value), 0), 10000, 'price unchanged');
   await as(1);
-  // 5) the final visit recognizes the remainder through the normal execute path; it absorbs the 1250 given back: (5000 − 1250) × 30% = 1125
+  // 5) the final visit recognizes the remainder through the normal execute path; it absorbs the 750 given back: (5000 − 750) × 30% = 1275
   const o3 = await visit(3, '11'); await as(1);
-  assert.equal(Number(o3.net_revenue), 5000); assert.equal(Number(o3.doctor_fee), 1125);
+  assert.equal(Number(o3.net_revenue), 5000); assert.equal(Number(o3.doctor_fee), 1275);
   await assert.rejects(() => cmd('ortho_finish_early', { package_id: pkg, provider_id: provider, reason: 'تاني مرة بعد التنفيذ' }), /مفيش زيارات/);
 
   // 6) a non-ortho order is untouched (no lab take)
@@ -109,7 +128,8 @@ const MIG = 'supabase/migrations/20261216570000_ortho_installment_plan.sql', RB 
   // 7) rollback restores service_operation byte-for-byte and keeps the data in a backup table; re-apply works
   await db.exec(fs.readFileSync(RB, 'utf8'));
   assert.equal((await db.query("select md5(pg_get_functiondef('clinic_reception.service_operation(uuid,text,jsonb,uuid)'::regprocedure)) m")).rows[0].m, before);
-  assert.equal(Number((await db.query('select sum(amount) s from clinic_reception.ortho_lab_backup')).rows[0].s), 4250);
+  assert.equal(Number((await db.query('select sum(amount) s from clinic_reception.ortho_lab_backup')).rows[0].s), 3750);
+  assert.equal((await db.query("select clinic_reception.package_waiver_share(gen_random_uuid())->>'share' s")).rows[0].s, '750', 'waiver share restored');
   assert.equal(Number((await db.query('select clinic_reception.line_relief_supplies(gen_random_uuid()) v')).rows[0].v), 7, 'waiver base restored');
   await db.exec('drop table clinic_reception.ortho_lab_backup');
   await db.exec(fs.readFileSync(MIG, 'utf8'));

@@ -30,7 +30,7 @@
     var open = (p.lines || []).filter(function (l) { return !n(l.used) && !n(l.recognized); }).sort(function (a, b) { return a.visit_no - b.visit_no; });
     if (open.length < 2) return false;
     var rest = open.reduce(function (a, l) { return a + n(l.allocated_value); }, 0);
-    var docs = (d.providers || []).filter(function (x) { return x.active !== false; }).map(function (x) { return [x.id, x.name]; });
+    var docs = (d.providers || []).filter(function (x) { return x.active !== false && (!('doctor_key' in x) || !!x.doctor_key); }).map(function (x) { return [x.id, x.name]; });
     c.modal('التقويم خلص بدري',
       '<p>الزيارات المتبقية (' + open.length + ') هتتجمع في زيارة ' + open[0].visit_no + ' بقيمة ' + c.money(rest) +
       '. لما تتنفذ، الإيراد ونصيب الدكتور بيتسجلوا عادي، والفلوس اللي متدفعتش بتفضل على المريض: تتحصّل، أو تتشال بموافقة الإدارة (إشعار دائن بمراجعة شخصين). السعر مش بيتغيّر.</p>' +

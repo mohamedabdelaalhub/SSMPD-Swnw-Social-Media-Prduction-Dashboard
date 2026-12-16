@@ -31,6 +31,12 @@ do $$ declare d text; begin
   if (length(d)-length(replace(d,'then included_cost else 0 end)*','')))/length('then included_cost else 0 end)*') <> 1
      or (length(d)-length(replace(d,'fee:=round(','')))/length('fee:=round(') <> 1 then
     raise exception 'سطر أتعاب الطبيب في service_operation اتغيّر (md5 %)', md5(d); end if;
+  declare fl text := split_part(substring(d from position('fee:=round(' in d)), ';', 1); begin
+    if (length(fl)-length(replace(fl,'platform_cut(','')))/length('platform_cut(') > 1
+       or (length(fl)-length(replace(fl,'referral_cut','')))/length('referral_cut') > 1
+       or (position('platform_cut(' in fl) > 0 and position('clinic_reception.platform_cut(o.id,net)' in fl) = 0) then
+      raise exception 'خصومات المنصة / الإحالة في سطر الأتعاب مش النسخة المتوقعة (md5 %)', md5(d); end if;
+  end;
   if (length(d)-length(replace(d,$a$update clinic_reception.packages set payment_schedule=p_payload#>>'{orthodontic_terms,schedule}' where id=v;$a$,'')))
      / length($a$update clinic_reception.packages set payment_schedule=p_payload#>>'{orthodontic_terms,schedule}' where id=v;$a$) <> 1 then
     raise exception 'سطر حفظ جدول التقويم في service_operation اتغيّر (md5 %)', md5(d); end if;
@@ -125,8 +131,10 @@ do $$ declare d text; begin
     $b$update clinic_reception.packages set payment_schedule=p_payload#>>'{orthodontic_terms,schedule}',lab_cost=clinic_reception.ortho_lab_cost(p_payload,tp.price) where id=v;$b$);
   d := replace(d, 'then included_cost else 0 end)*',
     'then included_cost else 0 end-clinic_reception.ortho_lab_take(o.id,net'
-    || case when position('clinic_reception.platform_cut(o.id,net)' in d) > 0 then '-clinic_reception.platform_cut(o.id,net)' else '' end
-    || case when position('clinic_reception.referral_cut' in d) > 0 then '-clinic_reception.referral_cut(o.id)' else '' end
+    || case when position('clinic_reception.platform_cut(o.id,net)' in split_part(substring(d from position('fee:=round(' in d)), ';', 1)) > 0
+            then '-clinic_reception.platform_cut(o.id,net)' else '' end
+    || case when position('clinic_reception.referral_cut' in split_part(substring(d from position('fee:=round(' in d)), ';', 1)) > 0
+            then '-clinic_reception.referral_cut(o.id)' else '' end
     || '-case when agreement.deduct_material_cost then included_cost else 0 end))*');
   execute d;
 end $$;
@@ -140,6 +148,27 @@ do $$ begin
       select clinic_reception.line_relief_supplies_before_ortho(p_order)
            + coalesce((select t.amount from clinic_reception.ortho_lab_takes t where t.order_id = p_order), 0) $f$;
     revoke all on function clinic_reception.line_relief_supplies(uuid) from public, anon, authenticated;
+  end if;
+end $$;
+
+-- package waiver (#1461): the patient's share on an ortho plan visit is computed on the base AFTER the lab take
+do $$ begin
+  if to_regprocedure('clinic_reception.package_waiver_share(uuid)') is not null then
+    alter function clinic_reception.package_waiver_share(uuid) rename to package_waiver_share_before_ortho;
+    create function clinic_reception.package_waiver_share(p_order uuid) returns jsonb
+    language plpgsql stable security definer set search_path = pg_catalog, public as $f$
+    declare sh jsonb := clinic_reception.package_waiver_share_before_ortho(p_order); take numeric; v numeric; share_ numeric;
+    begin
+      if sh is null then return null; end if;
+      select t.amount into take from clinic_reception.ortho_lab_takes t where t.order_id = p_order;
+      if coalesce(take, 0) <= 0 then return sh; end if;
+      v := (sh->>'value')::numeric;
+      share_ := least(v, round(greatest(0, v - clinic_reception.platform_cut(p_order, v) - clinic_reception.referral_cut(p_order)
+                      - coalesce((sh->>'supplies')::numeric, 0) - take) * (sh->>'rate')::numeric / 100, 2));
+      if share_ <= 0 then return null; end if;
+      return sh || jsonb_build_object('share', share_, 'ortho_lab_take', take);
+    end $f$;
+    revoke all on function clinic_reception.package_waiver_share(uuid) from public, anon, authenticated;
   end if;
 end $$;
 
@@ -165,8 +194,8 @@ begin
   select * into pkg from clinic_reception.packages
    where id = (p->>'package_id')::uuid and workspace_id = w and status = 'active' and payment_schedule is not null for update;
   if not found then raise exception 'اختر خطة تقويم نشطة'; end if;
-  select * into doc from clinic_reception.providers where id = (p->>'provider_id')::uuid and workspace_id = w and active;
-  if not found then raise exception 'اختار الدكتور اللي أكّد إن التقويم خلص'; end if;
+  select * into doc from clinic_reception.providers where id = (p->>'provider_id')::uuid and workspace_id = w and active and doctor_key is not null;
+  if not found then raise exception 'اختار الدكتور اللي أكّد إن التقويم خلص (دكتور، مش وحدة)'; end if;
   select * into target from clinic_reception.entitlements
    where package_id = pkg.id and used = 0 and recognized = 0 order by visit_no limit 1 for update;
   if not found then raise exception 'مفيش زيارات متبقية في الخطة'; end if;
@@ -215,8 +244,14 @@ alter function public.snapshot_before_ortho_plan(uuid,date,date) set schema clin
 revoke all on function clinic_reception.snapshot_before_ortho_plan(uuid,date,date) from public, anon, authenticated;
 create function public.clinic_reception_snapshot(p_workspace uuid, p_from date default current_date, p_to date default current_date)
 returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
+declare r jsonb := clinic_reception.snapshot_before_ortho_plan(p_workspace, p_from, p_to); scope text := 'all';
 begin
-  return clinic_reception.snapshot_before_ortho_plan(p_workspace, p_from, p_to) || jsonb_build_object(
+  if to_regprocedure('public.money_scope()') is not null then execute 'select public.money_scope()' into scope; end if;
+  if scope = 'none' then   -- lab cost is a money field: hidden like the other money fields
+    return r || jsonb_build_object('ortho_finish_enabled', true, 'ortho_lab_taken', '{}'::jsonb,
+      'packages', (select coalesce(jsonb_agg(x - 'lab_cost'), '[]'::jsonb) from jsonb_array_elements(coalesce(r->'packages', '[]'::jsonb)) x));
+  end if;
+  return r || jsonb_build_object(
     'ortho_finish_enabled', true,
     'ortho_lab_taken', (select coalesce(jsonb_object_agg(b.id, clinic_reception.ortho_lab_used(b.id)), '{}'::jsonb)
        from clinic_reception.packages b where b.workspace_id = p_workspace and b.lab_cost > 0));
