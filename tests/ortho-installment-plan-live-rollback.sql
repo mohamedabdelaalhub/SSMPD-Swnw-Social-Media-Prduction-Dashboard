@@ -113,6 +113,29 @@ begin
 end $$;
 revoke all on function clinic_reception.ortho_lab_cost(jsonb, numeric) from public, anon, authenticated;
 
+-- lab cost of a plan already absorbed by other orders: each take scaled by the share of its service invoice still standing
+-- (an approved service_void / credit_note gives its part back to the next visits — Finance 5)
+create function clinic_reception.ortho_lab_used(p_package uuid, p_except uuid default null) returns numeric
+language plpgsql stable set search_path = pg_catalog, public as $$
+declare used_ numeric;
+begin
+  if to_regclass('clinic_reception.requests') is null then
+    select coalesce(sum(t.amount),0) into used_ from clinic_reception.ortho_lab_takes t join clinic_reception.orders o on o.id = t.order_id
+     where t.package_id = p_package and t.order_id is distinct from p_except and o.status = 'completed';
+    return used_;
+  end if;
+  execute $q$
+    select coalesce(sum(round(t.amount * greatest(0, 1 - coalesce(c.credited,0) / nullif(i.amount,0)), 2)),0)
+      from clinic_reception.ortho_lab_takes t
+      join clinic_reception.orders o on o.id = t.order_id and o.status = 'completed'
+      left join clinic_reception.invoices i on i.order_id = o.id and i.kind = 'service'
+      left join lateral (select sum(q.amount) credited from clinic_reception.requests q
+                          where q.subject_id = i.id and q.kind in ('credit_note','service_void') and q.status = 'approved') c on true
+     where t.package_id = $1 and t.order_id is distinct from $2 $q$ into used_ using p_package, p_except;
+  return coalesce(used_, 0);
+end $$;
+revoke all on function clinic_reception.ortho_lab_used(uuid, uuid) from public, anon, authenticated;
+
 -- the part of the plan's lab cost taken off THIS order's fee base (visit 1 first, carried until absorbed)
 create function clinic_reception.ortho_lab_take(p_order uuid, p_base numeric) returns numeric
 language plpgsql set search_path = pg_catalog, public as $$
@@ -121,11 +144,10 @@ begin
   select b.* into pkg from clinic_reception.orders o
     join clinic_reception.entitlements e on e.id = o.entitlement_id
     join clinic_reception.packages b on b.id = e.package_id
-   where o.id = p_order and b.payment_schedule is not null and b.lab_cost > 0;
+   where o.id = p_order and b.payment_schedule is not null and b.lab_cost > 0
+   for update of b;   -- two visits finished at once cannot both take the same remainder
   if not found then return 0; end if;
-  select pkg.lab_cost - coalesce(sum(t.amount),0) into left_
-    from clinic_reception.ortho_lab_takes t join clinic_reception.orders o on o.id = t.order_id
-   where t.package_id = pkg.id and t.order_id <> p_order and o.status = 'completed';
+  left_ := pkg.lab_cost - clinic_reception.ortho_lab_used(pkg.id, p_order);
   take := round(greatest(0, least(left_, coalesce(p_base,0))), 2);
   delete from clinic_reception.ortho_lab_takes where order_id = p_order;
   if take > 0 then
@@ -141,8 +163,23 @@ do $$ declare d text; begin
   d := replace(d, $a$update clinic_reception.packages set payment_schedule=p_payload#>>'{orthodontic_terms,schedule}' where id=v;$a$,
     $b$update clinic_reception.packages set payment_schedule=p_payload#>>'{orthodontic_terms,schedule}',lab_cost=clinic_reception.ortho_lab_cost(p_payload,tp.price) where id=v;$b$);
   d := replace(d, 'then included_cost else 0 end)*',
-    'then included_cost else 0 end-clinic_reception.ortho_lab_take(o.id,net-case when agreement.deduct_material_cost then included_cost else 0 end))*');
+    'then included_cost else 0 end-clinic_reception.ortho_lab_take(o.id,net'
+    || case when position('clinic_reception.platform_cut(o.id,net)' in d) > 0 then '-clinic_reception.platform_cut(o.id,net)' else '' end
+    || case when position('clinic_reception.referral_cut' in d) > 0 then '-clinic_reception.referral_cut(o.id)' else '' end
+    || '-case when agreement.deduct_material_cost then included_cost else 0 end))*');
   execute d;
+end $$;
+
+-- doctor waiver (#1459–#1461): the waiver share base loses the same lab take (line_relief_supplies slot — Finance 5)
+do $$ begin
+  if to_regprocedure('clinic_reception.line_relief_supplies(uuid)') is not null then
+    alter function clinic_reception.line_relief_supplies(uuid) rename to line_relief_supplies_before_ortho;
+    create function clinic_reception.line_relief_supplies(p_order uuid) returns numeric
+    language sql stable security definer set search_path = pg_catalog, public as $f$
+      select clinic_reception.line_relief_supplies_before_ortho(p_order)
+           + coalesce((select t.amount from clinic_reception.ortho_lab_takes t where t.order_id = p_order), 0) $f$;
+    revoke all on function clinic_reception.line_relief_supplies(uuid) from public, anon, authenticated;
+  end if;
 end $$;
 
 -- «التقويم خلص بدري»: merge every remaining planned visit into the next unused one
@@ -220,11 +257,8 @@ returns jsonb language plpgsql security definer set search_path = pg_catalog, pu
 begin
   return clinic_reception.snapshot_before_ortho_plan(p_workspace, p_from, p_to) || jsonb_build_object(
     'ortho_finish_enabled', true,
-    'ortho_lab_taken', (select coalesce(jsonb_object_agg(package_id, amt), '{}'::jsonb) from (
-       select t.package_id, sum(t.amount) amt from clinic_reception.ortho_lab_takes t
-         join clinic_reception.orders o on o.id = t.order_id and o.status = 'completed'
-         join clinic_reception.packages b on b.id = t.package_id and b.workspace_id = p_workspace
-        group by t.package_id) z));
+    'ortho_lab_taken', (select coalesce(jsonb_object_agg(b.id, clinic_reception.ortho_lab_used(b.id)), '{}'::jsonb)
+       from clinic_reception.packages b where b.workspace_id = p_workspace and b.lab_cost > 0));
 end $$;
 revoke all on function public.clinic_reception_snapshot(uuid,date,date) from public, anon, authenticated;
 grant execute on function public.clinic_reception_snapshot(uuid,date,date) to authenticated;
@@ -245,6 +279,12 @@ begin
     and clinic_reception.ortho_deposit('{"orthodontic_terms":{"deposit":"20000"}}', 10000) is null, 'ortho_deposit');
   update clinic_reception.packages set lab_cost = 3000 where id = pk;
   t1 := clinic_reception.ortho_lab_take(o1, 2500); t2 := clinic_reception.ortho_lab_take(o2, 2500);
+  if to_regprocedure('clinic_reception.line_relief_supplies_before_ortho(uuid)') is null then
+    insert into op_res(chk, ok, detail) values ('03b waiver base (line_relief_supplies) carries the take', true, 'no waiver rules on this database');
+  else
+    execute 'select clinic_reception.line_relief_supplies($1) - clinic_reception.line_relief_supplies_before_ortho($1)' into e using o1;
+    insert into op_res(chk, ok, detail) values ('03b waiver base (line_relief_supplies) carries the take', e::numeric = 2500, 'difference ' || coalesce(e, '-'));
+  end if;
   insert into op_res(chk, ok, detail) values ('03 lab 3000: visit 1 takes 2500, visit 2 takes the carried 500',
     t1 = 2500 and t2 = 500, case when t1 <> 2500 then 'visit 1 take ' || t1 else 'visit 2 take ' || t2 end);
   insert into op_res(chk, ok, detail) values ('04 re-running a visit''s take is idempotent (no double count)',
@@ -276,6 +316,6 @@ begin
     coalesce((r->>'ortho_finish_enabled')::boolean, false) and (r->'ortho_lab_taken'->>pk::text)::numeric = 3000, left(coalesce(r->>'error', (r->'ortho_lab_taken')::text), 150));
 end $post$;
 
-insert into op_res(chk, ok, detail) select '999 all checks', bool_and(coalesce(ok, false)) and count(*) >= 10, count(*) filter (where ok) || '/' || count(*) from op_res;
+insert into op_res(chk, ok, detail) select '999 all checks', bool_and(coalesce(ok, false)) and count(*) >= 11, count(*) filter (where ok) || '/' || count(*) from op_res;
 select n, chk, ok, detail from op_res order by n;
 rollback;

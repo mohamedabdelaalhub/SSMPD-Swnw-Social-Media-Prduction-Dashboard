@@ -26,8 +26,15 @@ alter function public.snapshot_before_ortho_plan(uuid,date,date) rename to clini
 revoke all on function public.clinic_reception_snapshot(uuid,date,date) from public, anon, authenticated;
 grant execute on function public.clinic_reception_snapshot(uuid,date,date) to authenticated;
 
+do $$ begin
+  if to_regprocedure('clinic_reception.line_relief_supplies_before_ortho(uuid)') is not null then
+    drop function clinic_reception.line_relief_supplies(uuid);
+    alter function clinic_reception.line_relief_supplies_before_ortho(uuid) rename to line_relief_supplies;
+  end if;
+end $$;
 drop function clinic_reception.ortho_finish_early(uuid, jsonb, uuid);
 drop function clinic_reception.ortho_lab_take(uuid, numeric);
+drop function clinic_reception.ortho_lab_used(uuid, uuid);
 drop function clinic_reception.ortho_lab_cost(jsonb, numeric);
 drop function clinic_reception.ortho_deposit(jsonb, numeric);
 drop table clinic_reception.ortho_lab_takes;
