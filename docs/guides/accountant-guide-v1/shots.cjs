@@ -252,9 +252,9 @@ async function manager(browser) {
   await shut(page);
   await click(page, '[data-dcv2-filter="all"]'); await page.waitForTimeout(300);
   await click(page, '[data-dcv2-doc="EMP-T1"] [data-dcv2-toggle]'); await page.waitForSelector('.dcv2-det .dcv2-more', { state: 'attached' });
-  await page.locator('.dcv2-det .dcv2-more').first().evaluate(d => { d.open = true; });
-  await shot(page, 'dc-detail', [{ sel: '.dcv2-det [data-fin-action="doctor-contract-revise"]', n: 1 }, { sel: '.dcv2-det [data-fin-action="doctor-contract-end"]', n: 2 }],
-    () => fit(page, ['.dcv2-det [data-fin-action="doctor-contract-revise"]', '.dcv2-det [data-fin-action="doctor-contract-end"]']));
+  // the contract's «⋯» menu is left CLOSED: on a 390 px phone it opens towards the right edge and half of it falls off the screen
+  // (.dcv2-menu inset-inline-end:0, min-width 200px; reported to the owner) — so the picture marks the «⋯» button and the text names the two items
+  await shot(page, 'dc-detail', [{ sel: '.dcv2-det .dcv2-more > summary', n: 1 }], () => fit(page, ['.dcv2-det .dcv2-more > summary']));
   // «طلبات الصرف» → «راجع»
   await go(page, 'requests', '.fc-rq');
   await shot(page, 'rq-list', [{ sel: '[data-rq-filter="pending"]', n: 1 }, { sel: '[data-fin-action="disbursement-review"]', n: 2 }], () => center(page, '[data-fin-action="disbursement-review"]'));
