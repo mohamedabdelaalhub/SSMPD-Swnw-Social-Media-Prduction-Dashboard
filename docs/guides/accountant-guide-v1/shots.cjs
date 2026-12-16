@@ -109,6 +109,13 @@ const end = (page, sel) => page.locator(sel).first().evaluate(e => e.scrollIntoV
 const set = (page, sel, value) => page.locator(sel).first().evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }, value);
 const tick = (page, sel) => page.locator(sel).first().evaluate(el => { el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); });
 const click = (page, sel) => page.locator(sel).first().evaluate(b => b.click()); // also reaches buttons inside closed dropdowns
+// first VISIBLE match of each selector: bring it in (also inside sideways-scrolling tables), then centre the group on screen
+const fit = (page, sels) => page.evaluate(ss => {
+  const els = ss.map(s => Array.from(document.querySelectorAll(s)).find(e => e.getClientRects().length)).filter(Boolean);
+  els.forEach(e => e.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+  const rs = els.map(e => e.getBoundingClientRect()); if (!rs.length) return;
+  scrollBy(0, (Math.min(...rs.map(r => r.top)) + Math.max(...rs.map(r => r.bottom))) / 2 - innerHeight / 2);
+}, sels);
 const shut = page => page.evaluate(() => document.querySelectorAll('.modal-backdrop').forEach(m => m.remove()));
 
 async function open(browser, host, role, scripts, body) {
@@ -149,8 +156,11 @@ async function accountant(browser) {
   await page.evaluate(() => SSMPDFinanceCash.render(document.getElementById('root')));
   await go(page, 'doctors', '[data-dcv2]');
   await shot(page, 'dc-how', [{ sel: '.dcv2-how > summary', n: 1 }, { sel: '.dcv2-howp ul', n: 2 }],
-    async () => { await page.locator('.dcv2-how').evaluate(d => { d.open = true; }); await top(page, '.dcv2-how'); });
-  await page.locator('.dcv2-how').evaluate(d => { d.open = false; });
+    async () => { await view(page, 1150); await page.locator('.dcv2-how').evaluate(d => { d.open = true; }); await top(page, '.dcv2-how');
+      // on a phone the panel is fixed at top:72px and lies over its own «؟» button: put it just under the button for the picture
+      await page.locator('.dcv2-how').evaluate(d => { const s = d.querySelector('summary').getBoundingClientRect(), p = d.querySelector('.dcv2-howp');
+        if (p && getComputedStyle(p).position === 'fixed') p.style.top = Math.round(s.bottom + 8) + 'px'; }); });
+  await page.locator('.dcv2-how').evaluate(d => { d.open = false; const p = d.querySelector('.dcv2-howp'); if (p) p.style.top = ''; }); await view(page);
   await shot(page, 'dc-list', [{ sel: '[data-fin-action="doctor-contract"]', n: 1 }, { sel: '.dcv2-kpis', n: 2 }, { sel: '[data-dcv2-filter="nocontract"]', n: 3 },
     { sel: '.dcv2-doc[data-dcv2-kind="nocontract"] [data-fin-action="doctor-contract-for"]', n: 4 }], async () => { await view(page, 1150); await top(page, '[data-dcv2]'); });
   await view(page);
@@ -169,9 +179,10 @@ async function accountant(browser) {
   await view(page);
   // «حساب الأطباء» and the statement
   await go(page, 'doctor-accounts', '[data-dav2]');
-  await shot(page, 'da-list', [{ sel: '.dav2-kpis', n: 1 }, { sel: '[data-da-filter="owed"]', n: 2 }, { sel: '.dav2-row .dav2-nums', n: 3 }, { sel: '.dav2-pay', n: 4 }, { sel: '.dav2-stm', n: 5 }],
-    async () => { await view(page, 1150); await top(page, '.dav2-kpis'); });
-  await view(page);
+  await shot(page, 'da-list', [{ sel: '.dav2-kpis', n: 1 }, { sel: '[data-da-filter="owed"]', n: 2 }], () => fit(page, ['.dav2-kpis', '[data-da-filter="owed"]']));
+  const ROW = '.dav2-row[data-da-key="EMP-T1"] ';
+  await shot(page, 'da-row', [{ sel: ROW + '.dav2-nums', n: 1 }, { sel: ROW + '.dav2-pay', n: 2 }, { sel: ROW + '.dav2-stm', n: 3 }],
+    () => fit(page, [ROW + '.dav2-nums', ROW + '.dav2-pay', ROW + '.dav2-stm']));
   await click(page, '.dav2-row[data-da-key="EMP-T1"] .dav2-stm'); await page.waitForSelector('.fc-modal .fc-st-cards');
   await shot(page, 'stm-top', [{ sel: '[data-stmt-branch]', n: 1 }, { sel: '.fc-modal .fc-st-cards', n: 2 }, { sel: '.fc-modal .fc-st-eq', n: 3 }], () => center(page, '.fc-modal .fc-st-cards'));
   await shot(page, 'stm-lists', [{ sel: '.fc-modal h4.fc-st-h', n: 1 }, { sel: '.fc-modal h4.fc-st-h', nth: 1, n: 2 }], async () => { await view(page, 1150); await top(page, '.fc-modal h4.fc-st-h'); });
@@ -208,7 +219,7 @@ async function manager(browser) {
   await click(page, '[data-dcv2-doc="EMP-T1"] [data-dcv2-toggle]'); await page.waitForSelector('.dcv2-det .dcv2-more', { state: 'attached' });
   await page.locator('.dcv2-det .dcv2-more').first().evaluate(d => { d.open = true; });
   await shot(page, 'dc-detail', [{ sel: '.dcv2-det [data-fin-action="doctor-contract-revise"]', n: 1 }, { sel: '.dcv2-det [data-fin-action="doctor-contract-end"]', n: 2 }],
-    () => center(page, '.dcv2-det [data-fin-action="doctor-contract-revise"]'));
+    () => fit(page, ['.dcv2-det [data-fin-action="doctor-contract-revise"]', '.dcv2-det [data-fin-action="doctor-contract-end"]']));
   // «طلبات الصرف» → «راجع»
   await go(page, 'requests', '.fc-rq');
   await shot(page, 'rq-list', [{ sel: '[data-rq-filter="pending"]', n: 1 }, { sel: '[data-fin-action="disbursement-review"]', n: 2 }], () => center(page, '[data-fin-action="disbursement-review"]'));
@@ -219,7 +230,7 @@ async function manager(browser) {
   // the payouts table under «حساب الأطباء»
   await go(page, 'doctor-accounts', '[data-dav2]');
   await shot(page, 'payouts', [{ sel: '[data-fin-action="doctor-payout-receipt"]', n: 1 }, { sel: '[data-fin-action="doctor-payout-review"]', n: 2 }],
-    () => center(page, '[data-fin-action="doctor-payout-receipt"]'));
+    () => fit(page, ['[data-fin-action="doctor-payout-receipt"]', '[data-fin-action="doctor-payout-review"]']));
   // suppliers
   await go(page, 'suppliers', '[data-fin-action="supplier-action"]');
   await shot(page, 'sup-list', [{ sel: '[data-fin-action="open-disbursement"][data-id="supplier_payment"]', n: 1 }, { sel: '[data-fin-action="supplier-action"]', n: 2 },
@@ -236,7 +247,7 @@ async function manager(browser) {
   await shot(page, 'sup-return', [{ sel: '.fc-modal [name="kind"]', n: 1 }, { sel: '.fc-modal [name="receipt"]', n: 2 }, { sel: '.fc-modal [name="quantity"]', n: 3 }, { sel: '.fc-modal [name="reference"]', n: 4 },
     { sel: '.fc-modal [name="note"]', n: 5 }], async () => { await view(page, 1150); await top(page, '.fc-modal [name="kind"]'); });
   await view(page); await shut(page);
-  await shot(page, 'sup-review', [{ sel: '[data-fin-action="supplier-review"]', n: 1 }], () => center(page, '[data-fin-action="supplier-review"]'));
+  await shot(page, 'sup-review', [{ sel: '[data-fin-action="supplier-review"]', n: 1 }], () => fit(page, ['[data-fin-action="supplier-review"]']));
   // «طلب سداد مورد» opens «طلب صرف أو استرداد» on «طلبات الصرف» with the kind chosen
   await click(page, '[data-fin-action="open-disbursement"][data-id="supplier_payment"]'); await page.waitForSelector('.fc-modal [name="supplier_id"]');
   await set(page, '.fc-modal [name="supplier_id"]', 'sup-1'); await set(page, '.fc-modal [name="method"]', 'bank'); await set(page, '.fc-modal [name="amount"]', '5000');
