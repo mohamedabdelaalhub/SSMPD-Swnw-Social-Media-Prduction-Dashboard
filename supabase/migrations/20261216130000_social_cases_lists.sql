@@ -3,7 +3,7 @@
 --   1) «تفاصيل الحالات»: one row per service line (order) of the social-sourced bookings of the period — booking date, patient file / name, doctor,
 --      service, quantity, price, discount, total, contract share (invoices.payer_amount), source, kind (lead / direct). Cancelled orders are left out.
 --   2) «الحجوزات»: one row per social-sourced booking, attended or not (booked / arrived / completed / cancelled / no_show) — booking date, visit date + time,
---      patient file / name, specialty (service department), doctor, service, status, «اتغيّر ميعاده» (a reschedule row exists in clinic_reception.audit),
+--      patient file / name, specialty (service department), doctor, service, status, «اتغيّر ميعاده» + how many times (reschedule rows in clinic_reception.audit — checked live 2026-12-16: every row matches an appointment, audit 'book' 925 vs 928 appointments),
 --      source, who booked (appointments.created_by).
 -- READ-ONLY. ONE function: public.report_social_cases_detail(p_from, p_to, p_branch) → jsonb {cases, cases_total, bookings, bookings_total, money, names, cap}.
 -- The cohort is EXACTLY the one of report_social_cases (20261215800000): live workspaces of the branch filter, booked (appointments.created_at, Cairo day) in the
@@ -73,7 +73,7 @@ begin
   lim as (select *, count(*) over () n from lines order by booked_at desc, appointment_id, order_at limit cap),
   bk as (
     select a.created_at booked_at, a.starts_at, a.id, a.status, pt.file_no, pt.name pname, s.department, pr.name doctor, s.name service, co.src, co.kind,
-           exists (select 1 from clinic_reception.audit au where au.action = 'reschedule' and au.entity_id = a.id) rescheduled,
+           (select count(*) from clinic_reception.audit au where au.action = 'reschedule' and au.entity_id = a.id)::int reschedules,
            ad.name booked_by
       from co
       join clinic_reception.appointments a on a.id = co.appointment_id
@@ -91,7 +91,7 @@ begin
     'cases_total', coalesce((select max(n) from lim), 0),
     'bookings', coalesce((select jsonb_agg(jsonb_build_object('appointment_id', id, 'booked_at', booked_at, 'starts_at', starts_at,
         'file', case when nm then file_no end, 'name', case when nm then pname end, 'specialty', department, 'doctor', doctor, 'service', service,
-        'status', status, 'rescheduled', rescheduled, 'source', src, 'kind', kind, 'booked_by', booked_by) order by starts_at desc, id) from blim), '[]'::jsonb),
+        'status', status, 'rescheduled', reschedules > 0, 'reschedule_count', reschedules, 'source', src, 'kind', kind, 'booked_by', booked_by) order by starts_at desc, id) from blim), '[]'::jsonb),
     'bookings_total', coalesce((select max(n) from blim), 0))
     into v;
   return v;

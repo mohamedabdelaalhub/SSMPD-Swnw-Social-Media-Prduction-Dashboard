@@ -3,7 +3,7 @@
 -- (30/31/32 days ahead) + 2 service lines + invoices + one reschedule audit row, created inside the transaction — it never touches a real booking and prints no real patient data.
 -- Output: ONE table, FAILURES FIRST, ok is the first column, 'actual' cut at 60 chars. Calls run AS the real role (set local role authenticated + jwt sub).
 --   L1 manager runs it   L2 two service lines of the lead booking (totals / discount / contract share)   L3 no-show + cancelled are bookings, not lines
---   L4 «اتغيّر ميعاده» from the audit + who booked   L5 names only with the data permission, no phone   L6 plain reception refused
+--   L4 «اتغيّر ميعاده» + how many times (from the audit) + who booked   L5 names only with the data permission, no phone   L6 plain reception refused
 --   L7 timing 30 / 90 days (< 8 s)   L8 read-only
 begin;
 set local lock_timeout = '5s';
@@ -65,7 +65,7 @@ begin
   lim as (select *, count(*) over () n from lines order by booked_at desc, appointment_id, order_at limit cap),
   bk as (
     select a.created_at booked_at, a.starts_at, a.id, a.status, pt.file_no, pt.name pname, s.department, pr.name doctor, s.name service, co.src, co.kind,
-           exists (select 1 from clinic_reception.audit au where au.action = 'reschedule' and au.entity_id = a.id) rescheduled,
+           (select count(*) from clinic_reception.audit au where au.action = 'reschedule' and au.entity_id = a.id)::int reschedules,
            ad.name booked_by
       from co
       join clinic_reception.appointments a on a.id = co.appointment_id
@@ -83,7 +83,7 @@ begin
     'cases_total', coalesce((select max(n) from lim), 0),
     'bookings', coalesce((select jsonb_agg(jsonb_build_object('appointment_id', id, 'booked_at', booked_at, 'starts_at', starts_at,
         'file', case when nm then file_no end, 'name', case when nm then pname end, 'specialty', department, 'doctor', doctor, 'service', service,
-        'status', status, 'rescheduled', rescheduled, 'source', src, 'kind', kind, 'booked_by', booked_by) order by starts_at desc, id) from blim), '[]'::jsonb),
+        'status', status, 'rescheduled', reschedules > 0, 'reschedule_count', reschedules, 'source', src, 'kind', kind, 'booked_by', booked_by) order by starts_at desc, id) from blim), '[]'::jsonb),
     'bookings_total', coalesce((select max(n) from blim), 0))
     into v;
   return v;
@@ -122,7 +122,7 @@ begin
   insert into clinic_reception.orders(id, workspace_id, visit_id, service_id, provider_id, quantity, price, discount, snapshot, status, created_by) values (o1, ws, va, svc, prov, 1, 400, 0, '{}'::jsonb, 'completed', rec_id);
   insert into clinic_reception.orders(id, workspace_id, visit_id, service_id, provider_id, quantity, price, discount, snapshot, status, created_by) values (o2, ws, va, svc2, prov, 2, 300, 10, '{}'::jsonb, 'completed', rec_id);
   insert into clinic_reception.invoices(workspace_id, patient_id, visit_id, order_id, kind, amount, payer_amount, description) values (ws, pa, va, o1, 'service', 400, 0, 'SCL'), (ws, pa, va, o2, 'service', 540, 100, 'SCL');
-  insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id) values (ws, rec_id, 'reschedule', a_lead);
+  insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id) values (ws, rec_id, 'reschedule', a_lead), (ws, rec_id, 'reschedule', a_lead);
   select count(*) into n0 from clinic_reception.appointments;
 
   perform set_config('request.jwt.claims', jsonb_build_object('sub', gm_uid, 'role', 'authenticated')::text, true);
@@ -141,8 +141,8 @@ begin
     err is null and exists (select 1 from jsonb_array_elements(r->'bookings') e where e->>'appointment_id' = a_dir::text and e->>'status' = 'no_show' and e->>'kind' = 'direct')
     and exists (select 1 from jsonb_array_elements(r->'bookings') e where e->>'appointment_id' = a_can::text and e->>'status' = 'cancelled')
     and not exists (select 1 from jsonb_array_elements(r->'cases') e where e->>'appointment_id' in (a_dir::text, a_can::text)));
-  insert into dry values ('L4 reschedule flag + who booked', 'flag true on the lead booking only, booked_by set', coalesce(err, 'ok'),
-    err is null and exists (select 1 from jsonb_array_elements(r->'bookings') e where e->>'appointment_id' = a_lead::text and (e->>'rescheduled')::boolean and nullif(e->>'booked_by', '') is not null)
+  insert into dry values ('L4 reschedule flag/count + who booked', 'count 2 on the lead booking only, booked_by set', coalesce(err, 'ok'),
+    err is null and exists (select 1 from jsonb_array_elements(r->'bookings') e where e->>'appointment_id' = a_lead::text and (e->>'rescheduled')::boolean and (e->>'reschedule_count')::int = 2 and nullif(e->>'booked_by', '') is not null)
     and exists (select 1 from jsonb_array_elements(r->'bookings') e where e->>'appointment_id' = a_dir::text and not (e->>'rescheduled')::boolean));
   insert into dry values ('L5 names only with the data permission, no phone', 'names=' || nm::text || ' and the fake name matches that', coalesce(err, 'names=' || nm::text),
     err is null and (not nm or exists (select 1 from jsonb_array_elements(r->'cases') e where e->>'appointment_id' = a_lead::text and e->>'name' like 'مريض اختبار SCL%'))

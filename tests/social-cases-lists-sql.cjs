@@ -50,10 +50,10 @@ const book=async({src,leadId,status='booked',lines=[],old=false,resched=false,id
  const v=crypto.randomUUID();await db.query('insert into clinic_reception.visits values($1,$2,$3)',[v,W,a]);
  for(const [k,l] of lines.entries()){const o=crypto.randomUUID();await db.query('insert into clinic_reception.orders(id,visit_id,price,quantity,discount,status,service_id,provider_id,created_at) values($1,$2,$3,$4,$5,$6,$7,$8,now()+($9||\' seconds\')::interval)',[o,v,l.price,l.qty||1,l.disc||0,l.status||'completed',k%2?SV2:SV,k%2?PR2:PR,String(k)]);
   await db.query('insert into clinic_reception.invoices(workspace_id,patient_id,visit_id,order_id,amount,payer_amount) values($1,$2,$3,$4,$5,$6)',[W,p,v,o,l.price*(l.qty||1),l.share||0]);}
- if(resched)await db.query("insert into clinic_reception.audit(action,entity_id) values('reschedule',$1)",[a]);
+ if(resched)for(let i=0;i<(resched===true?1:resched);i++)await db.query("insert into clinic_reception.audit(action,entity_id) values('reschedule',$1)",[a]);
  return a;};
 const L1=await lead();
-const aLead=await book({src:'whatsapp',leadId:L1,status:'completed',idx:1,resched:true,lines:[{price:400},{price:300,qty:2,disc:10,share:100}]}); // lead-driven, 2 lines, rescheduled
+const aLead=await book({src:'whatsapp',leadId:L1,status:'completed',idx:1,resched:2,lines:[{price:400},{price:300,qty:2,disc:10,share:100}]}); // lead-driven, 2 lines, rescheduled
 const aDir=await book({src:'instagram',status:'no_show',idx:2,lines:[{price:350}]});                                                                   // direct social, no-show
 const aCan=await book({src:'facebook',status:'cancelled',idx:3,lines:[{price:500}]});                                                                  // direct social, cancelled → in bookings, NOT in cases
 await book({src:'phone',status:'completed',idx:4,lines:[{price:999}]});                                                                              // not social → nowhere
@@ -68,7 +68,7 @@ assert.equal(byApp(aLead)[0].kind,'lead');assert.equal(byApp(aDir)[0].kind,'dire
 assert.ok(r.cases.every(c=>/^F-1/.test(c.file)&&/^مريض/.test(c.name)),'file + name with permission');assert.equal(r.cases_total,3);
 assert.equal(r.bookings.length,4,'4 social bookings: lead, direct no-show, cancelled, cancelled-order one');
 const b=id=>r.bookings.find(x=>x.appointment_id===id);
-assert.equal(b(aCan).status,'cancelled','cancelled booking is in the bookings list');assert.equal(b(aDir).status,'no_show');assert.equal(b(aLead).rescheduled,true);assert.equal(b(aDir).rescheduled,false,'«اتغيّر ميعاده» only with an audit row');
+assert.equal(b(aCan).status,'cancelled','cancelled booking is in the bookings list');assert.equal(b(aDir).status,'no_show');assert.equal(b(aLead).rescheduled,true);assert.equal(b(aLead).reschedule_count,2,'how many times');assert.equal(b(aDir).reschedule_count,0);assert.equal(b(aDir).rescheduled,false,'«اتغيّر ميعاده» only with an audit row');
 assert.equal(b(aLead).booked_by,'موظفة تجريبية');assert.equal(b(aLead).specialty,'علاج طبيعي');assert.ok(b(aLead).starts_at&&b(aLead).booked_at);assert.equal(r.bookings_total,4);
 assert.ok(r.bookings.every((x,i,a)=>i===0||Date.parse(a[i-1].starts_at)>=Date.parse(x.starts_at)),'newest visit first');
 assert.ok(!JSON.stringify(r).match(/phone|01[0125][0-9]{8}/i),'no phone anywhere');

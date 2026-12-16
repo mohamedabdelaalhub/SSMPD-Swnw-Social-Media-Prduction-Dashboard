@@ -164,7 +164,7 @@
   function bookTable(d) {
     var det = d.detail, nm = !!det.names, rows = dRows(d, "book");
     if (!rows.length) return '<div class="rc-empty">مفيش نتايج.</div>';
-    var st = function (r) { return '<span class="sc-st ' + (BCLS[r.status] || "") + '">' + esc(BSTATUS[r.status] || r.status) + "</span>" + (r.rescheduled ? ' <span class="sc-st sc-st-ch">اتغيّر ميعاده</span>' : ""); };
+    var st = function (r) { return '<span class="sc-st ' + (BCLS[r.status] || "") + '">' + esc(BSTATUS[r.status] || r.status) + "</span>" + (r.rescheduled ? ' <span class="sc-st sc-st-ch">اتغيّر ميعاده' + (num(r.reschedule_count) > 1 ? " " + fmt(r.reschedule_count) + " مرة" : "") + "</span>" : ""); };
     var h = '<div class="rc-tw sc-desktop"><table><thead><tr><th>تاريخ الحجز</th><th><button type="button" class="sc-sort" data-sc="sort-book" aria-label="ترتيب بتاريخ الميعاد">الميعاد <span aria-hidden="true">' + (dt.dir.book === "asc" ? "▲" : "▼") + "</span></button></th>" + (nm ? "<th>المريض</th><th>ملف المريض</th>" : "") + "<th>التخصص</th><th>الدكتور</th><th>الخدمة المحجوزة</th><th>حالة الحجز</th><th>المصدر</th><th>المستخدم</th></tr></thead><tbody>", cards = "";
     rows.forEach(function (r) {
       h += "<tr><td><bdi dir=\"ltr\">" + esc(cairo(r.booked_at)) + '</bdi></td><td><bdi dir="ltr">' + esc(cairo(r.starts_at, true)) + "</bdi></td>" + (nm ? "<td>" + esc(r.name || "—") + "</td><td>" + esc(r.file || "—") + "</td>" : "") + "<td>" + esc(r.specialty) + "</td><td>" + esc(r.doctor) + "</td><td>" + esc(r.service) + "</td><td>" + st(r) + "</td><td>" + esc(srcName(r.source)) + "</td><td>" + esc(r.booked_by || "—") + "</td></tr>";
@@ -186,7 +186,7 @@
     var det = d.detail, mn = !!det.money, nm = !!det.names, kind = dt.tab, lines;
     if (kind === "book") {
       lines = [["تاريخ الحجز", "الميعاد"].concat(nm ? ["المريض", "ملف المريض"] : [], ["التخصص", "الدكتور", "الخدمة المحجوزة", "حالة الحجز", "اتغيّر ميعاده", "المصدر", "المستخدم"])];
-      dRows(d, "book").forEach(function (r) { lines.push([cairo(r.booked_at), cairo(r.starts_at, true)].concat(nm ? [r.name || "", r.file || ""] : [], [r.specialty, r.doctor, r.service, BSTATUS[r.status] || r.status, r.rescheduled ? "نعم" : "", srcName(r.source), r.booked_by || ""])); });
+      dRows(d, "book").forEach(function (r) { lines.push([cairo(r.booked_at), cairo(r.starts_at, true)].concat(nm ? [r.name || "", r.file || ""] : [], [r.specialty, r.doctor, r.service, BSTATUS[r.status] || r.status, r.rescheduled ? (num(r.reschedule_count) > 1 ? fmt(r.reschedule_count) + " مرة" : "نعم") : "", srcName(r.source), r.booked_by || ""])); });
     } else {
       lines = [["تاريخ الحجز"].concat(nm ? ["ملف المريض", "المريض"] : [], ["الطبيب", "الخدمة", "الكمية"], mn ? ["السعر", "الخصم", "الإجمالي", "التحمّل"] : [], ["المصدر", "النوع"])];
       sortedGroups(dRows(d, "cases"), dt.dir.cases).forEach(function (g) { g.forEach(function (r) { lines.push([cairo(r.booked_at)].concat(nm ? [r.file || "", r.name || ""] : [], [r.doctor, r.service, num(r.quantity)], mn ? [num(r.price), num(r.discount), num(r.total), num(r.share)] : [], [srcName(r.source), KIND[r.kind] || r.kind])); }); });

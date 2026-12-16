@@ -16,7 +16,7 @@ const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
       { appointment_id: 'a2', booked_at: '2026-12-12T10:00:00Z', file: names ? 'F-1002' : null, name: names ? 'مريض تجريبي ٢' : null, doctor: 'د. تجريبي ٣', service: 'كشف أسنان', quantity: 1, price: money ? 350 : null, discount: money ? 0 : null, total: money ? 350 : null, share: money ? 0 : null, source: 'instagram', kind: 'direct' }],
     cases_total: 3,
     bookings: [
-      { appointment_id: 'a1', booked_at: '2026-12-14T10:00:00Z', starts_at: '2026-12-16T16:30:00Z', file: names ? 'F-1001' : null, name: names ? 'مريض تجريبي ١' : null, specialty: 'علاج طبيعي', doctor: 'د. تجريبي ١', service: 'كشف علاج طبيعي', status: 'completed', rescheduled: true, source: 'whatsapp', kind: 'lead', booked_by: 'موظفة تجريبية ١' },
+      { appointment_id: 'a1', booked_at: '2026-12-14T10:00:00Z', starts_at: '2026-12-16T16:30:00Z', file: names ? 'F-1001' : null, name: names ? 'مريض تجريبي ١' : null, specialty: 'علاج طبيعي', doctor: 'د. تجريبي ١', service: 'كشف علاج طبيعي', status: 'completed', rescheduled: true, reschedule_count: 2, source: 'whatsapp', kind: 'lead', booked_by: 'موظفة تجريبية ١' },
       { appointment_id: 'a2', booked_at: '2026-12-12T10:00:00Z', starts_at: '2026-12-13T09:00:00Z', file: names ? 'F-1002' : null, name: names ? 'مريض تجريبي ٢' : null, specialty: 'أسنان', doctor: 'د. تجريبي ٣', service: 'كشف أسنان', status: 'no_show', rescheduled: false, source: 'instagram', kind: 'direct', booked_by: 'موظفة تجريبية ٢' },
       { appointment_id: 'a3', booked_at: '2026-12-11T10:00:00Z', starts_at: '2026-12-12T09:00:00Z', file: names ? 'F-1003' : null, name: names ? 'مريض تجريبي ٣' : null, specialty: 'ليزر', doctor: 'د. تجريبي ٤', service: 'جلسة ليزر', status: 'cancelled', rescheduled: false, source: 'facebook', kind: 'direct', booked_by: 'موظفة تجريبية ١' }],
     bookings_total: 5 });
@@ -57,7 +57,7 @@ const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
   await clickSc('detail-pdf'); assert.equal(printed, 1, 'print called'); await tick(1700); assert.ok(!doc.body.classList.contains('sc-printing'), 'print marker removed');
   // bookings tab
   await clickSc('tab-book'); const t2 = body().textContent;
-  for (const s of ['تاريخ الحجز', 'الميعاد', 'المريض', 'ملف المريض', 'التخصص', 'الدكتور', 'الخدمة المحجوزة', 'حالة الحجز', 'المصدر', 'المستخدم', 'حضر', 'لم يحضر', 'إلغاء', 'اتغيّر ميعاده', 'موظفة تجريبية ١']) assert.ok(t2.includes(s), 'bookings: ' + s);
+  for (const s of ['تاريخ الحجز', 'الميعاد', 'المريض', 'ملف المريض', 'التخصص', 'الدكتور', 'الخدمة المحجوزة', 'حالة الحجز', 'المصدر', 'المستخدم', 'حضر', 'لم يحضر', 'إلغاء', 'اتغيّر ميعاده 2 مرة', 'موظفة تجريبية ١']) assert.ok(t2.includes(s), 'bookings: ' + s);
   assert.equal(body().querySelectorAll('.sc-st-ch').length >= 1, true); assert.ok(/معروض 3 من 5/.test(card().textContent), '«معروض X من Y» when capped');
   assert.ok(t2.includes('13:09') || /1[0-9]:[0-9]{2}/.test(t2), 'visit time shown (Cairo)');
   q().value = 'ماجاش'; q().dispatchEvent(new w.Event('input', { bubbles: true })); q().value = 'لم يحضر'; q().dispatchEvent(new w.Event('input', { bubbles: true })); assert.ok(body().textContent.includes('كشف أسنان') && !body().textContent.includes('جلسة ليزر'), 'search by status');
