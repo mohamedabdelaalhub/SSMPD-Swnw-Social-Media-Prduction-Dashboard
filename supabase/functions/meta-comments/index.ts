@@ -30,7 +30,11 @@ const MAX_POST_AGE_DAYS = 30;
 const RUN_BUDGET_MS = Number(Deno.env.get("META_COMMENTS_BUDGET_MS")) || 25000;
 // One run re-reads at most this many posts per brand (oldest-read first): after a Meta pause every post is «stale» at once, and reading
 // them all in one run (2026-12-12: 85 posts) is what made the worker run out (546 WORKER_LIMIT). The rest follow on the next runs.
-const MAX_READS_PER_RUN = Number(Deno.env.get("META_COMMENTS_MAX_READS")) || 15;
+const MAX_READS_PER_RUN = Number(Deno.env.get("META_COMMENTS_MAX_READS")) || 6;
+// Graph requests one brand may make in one run. 2026-12-16: runs died at ~3.6 s with the budget nowhere near used — each HTTPS request (TLS + JSON)
+// costs CPU and the edge worker has a small CPU allowance; a post with 20 comments needs 1 + 20 requests (one per comment with replies).
+// A post is started only while the brand is under this number, so a post is always read completely (never half-read and stamped as read).
+const MAX_GRAPH_CALLS_PER_BRAND = Number(Deno.env.get("META_COMMENTS_MAX_CALLS")) || 40;
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -56,9 +60,10 @@ type Row = Record<string, unknown>;
 // pause is recorded for every sync (and the publisher) to see. Usage at/above SOFT_USAGE_PCT records a short soft pause for the
 // background syncs (publishing is not held by it).
 function pageGet(db: any, brand: string) {
-  let stopped = false, softNoted = false;
-  return async (path: string, params: Record<string, string>): Promise<GraphResult> => {
+  let stopped = false, softNoted = false, calls = 0;
+  const fn = async (path: string, params: Record<string, string>): Promise<GraphResult> => {
     if (stopped) return { ok: false, data: {}, error: "skipped: Meta asked to slow down on this page" };
+    calls++;
     const r = await gget(path, params);
     if (!r.ok && isMetaRateLimit(r.error)) {
       stopped = true;
@@ -69,6 +74,7 @@ function pageGet(db: any, brand: string) {
     }
     return r;
   };
+  return Object.assign(fn, { calls: () => calls });
 }
 
 async function syncBrand(db: any, brand: string, cfg: any, jobs: any[], report: any, deadline = Infinity) {
@@ -157,6 +163,8 @@ async function syncBrand(db: any, brand: string, cfg: any, jobs: any[], report: 
     const out = { rows: [] as Row[], replied: [] as string[], failedRef: null as string | null, permanentRef: null as string | null };
     // Out of time: do not start another post (it is not stamped as read, so the next run takes it first).
     if (Date.now() > deadline) { out.failedRef = job.facebook_post_id || job.instagram_media_id; report.deadline = true; return out; }
+    // Request budget of this brand for this run reached: leave the whole post (not stamped, first in line next run).
+    if (gget.calls() >= MAX_GRAPH_CALLS_PER_BRAND) { out.failedRef = job.facebook_post_id || job.instagram_media_id; report.call_budget = true; return out; }
     if (job.facebook_post_id) {
       const t = await readFbThreads(gget, job.facebook_post_id, token, report.errors, brand);
       if (!t.ok) { if (t.permanent) out.permanentRef = job.facebook_post_id; else out.failedRef = job.facebook_post_id; }
@@ -224,6 +232,7 @@ async function syncBrand(db: any, brand: string, cfg: any, jobs: any[], report: 
     await db.from("social_comments").update({ status: "replied", updated_at: new Date().toISOString() })
       .in("id", answered.slice(i, i + 80)).in("status", ["new", "drafted"]);
   }
+  report.graph_calls = (report.graph_calls || 0) + gget.calls();
 }
 function fbRow(brand: string, job: any, c: any, parent: string | null, isPage: boolean): Row {
   return {

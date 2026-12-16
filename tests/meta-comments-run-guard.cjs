@@ -46,7 +46,7 @@ function fakeDb() {
 
   // ---- 3) index.ts wiring (Deno file: read as text, like the other meta-comments tests) ----
   const idx = read("supabase/functions/meta-comments/index.ts");
-  assert.match(idx, /MAX_READS_PER_RUN = Number\(Deno\.env\.get\("META_COMMENTS_MAX_READS"\)\) \|\| 15/);
+  assert.match(idx, /MAX_READS_PER_RUN = Number\(Deno\.env\.get\("META_COMMENTS_MAX_READS"\)\) \|\| 6/);
   assert.match(idx, /jobs = jobs\.slice\(\)\.sort\(\(a, b\) => readAt\(a\) - readAt\(b\)\);\s*\n\s*if \(jobs\.length > MAX_READS_PER_RUN\)[\s\S]{0,160}jobs = jobs\.slice\(0, MAX_READS_PER_RUN\)/, "oldest-read first, then capped");
   assert.match(idx, /if \(Date\.now\(\) > deadline\) \{ out\.failedRef = /, "deadline checked inside the post pool; the post is not stamped");
   assert.match(idx, /\.order\("published_at", \{ ascending: false \}\)\.limit\(60\)/, "ordered jobs query");
@@ -73,6 +73,14 @@ function fakeDb() {
   const seq = []; for (let i = 0; i < 5; i++) seq.push(await nm(sdb));
   assert.deepEqual(seq, ["read", "reply", "read", "reply", "read"], "strict alternation");
   assert.equal(await nm({ from() { throw new Error("db down"); } }), "read", "store down → read");
+  // ---- 5) request budget per brand per run: a post is started only under the budget (and read completely), calls are counted ----
+  assert.match(idx, /MAX_GRAPH_CALLS_PER_BRAND = Number\(Deno\.env\.get\("META_COMMENTS_MAX_CALLS"\)\) \|\| 40/);
+  assert.match(idx, /calls\+\+;\s*\n\s*const r = await gget\(path, params\);/, "every Graph call of the page is counted");
+  assert.match(idx, /return Object\.assign\(fn, \{ calls: \(\) => calls \}\);/);
+  assert.match(idx, /if \(gget\.calls\(\) >= MAX_GRAPH_CALLS_PER_BRAND\) \{ out\.failedRef = [^;]*; report\.call_budget = true; return out; \}/, "whole post left for the next run, not stamped");
+  assert.match(idx, /report\.graph_calls = \(report\.graph_calls \|\| 0\) \+ gget\.calls\(\);/);
+  const rl = read("supabase/functions/meta-comments/run-log.ts");
+  assert.match(rl, /Deno\?\.cpuUsage\?\.\(\)/); assert.match(rl, /cpu_ms: cpu\(\)/g, "cpu time in the run trace");
   // the sync stays inside the owner's rules: nothing removed — the earlier guards are still there
   assert.match(idx, /RUN_BUDGET_MS/); assert.match(idx, /mapPool\(jobs, 5,/); assert.match(idx, /isPermanentGraphError/);
   console.log("PASS meta-comments run guard: paused page untouched (read/queue/send), per-run read cap oldest-first, deadline inside loops, ordered jobs");
