@@ -1,7 +1,9 @@
 -- Live dry-run of 20261215900000_home_visit_transport («🏠 مواصلات زيارة منزلية») — ONE transaction ending in ROLLBACK (nothing kept,
 -- nothing posted, nothing sent). Fixture inside the transaction only (like tests/shift-expense-items-live-rollback.sql): a THROWAWAY
 -- collection register + shift for a real plain RECEPTION cashier (docs/LIVE-TESTS.md snippet) with 500 cash posted, limits 200 / 500;
--- a THROWAWAY patient with an OPEN home visit (booking flag) and an open NON-home visit in the live workspace. Calls run as that cashier
+-- a THROWAWAY patient with an OPEN home visit (booking flag) and an open NON-home visit in the live workspace. The two bookings are
+-- 'completed' at 03:00 / 03:40 Cairo 30 days ago (separate slots): the same-patient guard, the nursing notifier and the follow-up link only act
+-- on booked / arrived, and the provider gap / fallback guards see a night slot; the visits themselves are open now (what the feature checks). Calls run as that cashier
 -- («authenticated», own JWT). Output: one table + «999 all checks» + timings; a failure prints its sub-condition first (≤ 150 chars).
 begin;
 set local statement_timeout = '120s';
@@ -47,14 +49,14 @@ begin
     insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by)
       values (ws, 'ZZ-DRY-' || left(gen_random_uuid()::text, 8), 'مريض تجربة — يتلغي', '', ca) returning id into pt;
     insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, created_by)
-      values (ws, pt, prov, s1, now() - interval '1 hour', now() - interval '40 minutes', 'arrived', ca) returning id into ap;
+      values (ws, pt, prov, s1, ((current_date - 30)::timestamp + time '03:00') at time zone 'Africa/Cairo', ((current_date - 30)::timestamp + time '03:10') at time zone 'Africa/Cairo', 'completed', ca) returning id into ap;
     insert into clinic_reception.appointment_extras(appointment_id, workspace_id, home, created_by) values (ap, ws, true, ca);
     insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by, opened_at)
       values (ws, ap, pt, 'open', ca, now() - interval '50 minutes') returning id into vi;
     insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, status, created_by)
       values (ws, vi, s1, prov, 0, jsonb_build_object('code', 'DRY', 'name', 'تجربة'), 'completed', ca);
     insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, created_by)
-      values (ws, pt, prov, s1, now() - interval '1 hour', now() - interval '40 minutes', 'arrived', ca) returning id into ap2;
+      values (ws, pt, prov, s1, ((current_date - 30)::timestamp + time '03:40') at time zone 'Africa/Cairo', ((current_date - 30)::timestamp + time '03:50') at time zone 'Africa/Cairo', 'completed', ca) returning id into ap2;
     insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by, opened_at)
       values (ws, ap2, pt, 'open', ca, now() - interval '50 minutes') returning id into vi2;
   exception when others then err := left(sqlstate || ' ' || sqlerrm, 140); end;
@@ -246,7 +248,7 @@ begin
   insert into hv_res(chk, ok, detail) values ('07 spend: no receipt, linked to the visit, reason names it, posted Dr 5216, cash −60', coalesce(dx, '') = '', left(coalesce(nullif(dx, ''), 'ok'), 150));
   t0 := clock_timestamp();
   perform set_config('role', 'authenticated', true);
-  begin r := public.clinic_reception_home_transport(ws, (now() at time zone 'Africa/Cairo')::date - 1, (now() at time zone 'Africa/Cairo')::date);
+  begin r := public.clinic_reception_home_transport(ws, current_date - 31, (now() at time zone 'Africa/Cairo')::date);
   exception when others then r := jsonb_build_object('error', left(sqlerrm, 140)); end;
   perform set_config('role', 'postgres', true);
   tm := tm || 'card ' || round(extract(epoch from clock_timestamp() - t0) * 1000) || 'ms; ';
