@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2639,
-    "labels": 1947,
-    "files": 240,
-    "groups": 2046
+    "definitions": 2643,
+    "labels": 1948,
+    "files": 241,
+    "groups": 2047
   },
   "fields": [
     {
@@ -14189,6 +14189,46 @@
       "tab": "production",
       "article": "price-name-review",
       "text_sha256": "8885a08a9013bc00537cd13c8f85da38509e050aa7e902d8246204d912573c99"
+    },
+    {
+      "file": "price-quick-set.js",
+      "label": "الخدمة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "booking-flow",
+      "text_sha256": "9de357e91f68d929da65d3983a861523a19c2d8ad7c1d86737871b762e1c0325"
+    },
+    {
+      "file": "price-quick-set.js",
+      "label": "السعر الجديد",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "price-quick-set",
+      "text_sha256": "2af50d2ee4f348c89f4db1cf39d590e24619a3ee14d344b6b24e6dd85a7b19c3"
+    },
+    {
+      "file": "price-quick-set.js",
+      "label": "من تاريخ",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "price-quick-set.js",
+      "label": "السبب (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "psychology-workspace.js",

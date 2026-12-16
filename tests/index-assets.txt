@@ -250,6 +250,7 @@ assets/js/contracts/legal-docs.js
 assets/js/contracts/price-import-reader.js
 assets/js/contracts/price-list-governance.js
 assets/js/contracts/price-name-review.js
+assets/js/contracts/price-quick-set.js
 assets/js/contracts/render-contracting-entities.js
 assets/js/contracts/render-org-legal.js
 assets/js/dashboard-help.js
