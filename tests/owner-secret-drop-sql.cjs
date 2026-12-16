@@ -35,9 +35,10 @@ const SUPER_UID = '00000000-0000-4000-8000-0000000000a1', REC_UID = '00000000-00
     -- stub Vault, same names as Supabase Vault (no client grants, like live)
     create table vault.secrets(id uuid primary key default gen_random_uuid(), name text unique, description text, secret text not null);
     create view vault.decrypted_secrets as select id, name, description, secret, secret as decrypted_secret from vault.secrets;
-    create function vault.create_secret(new_secret text, new_name text default null, new_description text default '') returns uuid language sql as $$
+    -- the supabase_vault 0.3.x signatures (as on live)
+    create function vault.create_secret(new_secret text, new_name text default null, new_description text default '', new_key_id uuid default null) returns uuid language sql as $$
       insert into vault.secrets(name, description, secret) values (new_name, new_description, new_secret) returning id $$;
-    create function vault.update_secret(secret_id uuid, new_secret text default null, new_name text default null, new_description text default null) returns void language sql as $$
+    create function vault.update_secret(secret_id uuid, new_secret text default null, new_name text default null, new_description text default null, new_key_id uuid default null) returns void language sql as $$
       update vault.secrets set secret = coalesce(new_secret, secret), name = coalesce(new_name, name), description = coalesce(new_description, description) where id = secret_id $$;
     revoke all on schema vault from public;`);
   const fake = 'sk-ant-test-' + 'x'.repeat(90), fp = v => crypto.createHash('sha256').update(v, 'utf8').digest('hex').slice(0, 8);

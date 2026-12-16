@@ -18,7 +18,8 @@ savepoint sd_live_guard;   -- fails outside an explicit transaction: then nothin
 --       ops-bridge, restarts, verifies and deletes the drop secret;
 --     * writes public.owner_secret_drops: name, 8-character SHA-256 fingerprint, who, when — NEVER the value;
 --     * returns {ok, name, fp, stored_at} only. No function, view or table readable by a client returns the value.
--- Error messages never contain the value. Grants: revoked from public / anon, execute for authenticated (the function checks the role).
+-- Error messages never contain the value; the body runs no dynamic SQL; the screen calls it through PostgREST rpc (bound parameters, which
+-- the server log never prints: log_statement = ddl, log_parameter_max_length_on_error = 0 on live). Grants: revoked from public / anon, execute for authenticated (the function checks the role).
 -- Nothing removed. Rollback: supabase/rollbacks/20261216600000_owner_secret_drop.rollback.sql
 -- Live dry-run (rolled back): tests/owner-secret-drop-live-rollback.sql   PGlite: tests/owner-secret-drop-sql.cjs   Screen: assets/js/owner-secret-drop.js
 set local lock_timeout = '5s';
@@ -26,7 +27,10 @@ set local lock_timeout = '5s';
 do $$ begin
   if to_regprocedure('public.is_super()') is null or to_regprocedure('public.my_admin_id()') is null then
     raise exception 'is_super() / my_admin_id() missing — check the order'; end if;
-  if to_regprocedure('vault.create_secret(text,text,text)') is null then raise exception 'Supabase Vault (vault.create_secret) missing'; end if;
+  -- by name, not by signature: supabase_vault 0.3.x has create_secret(text, text, text, uuid) and update_secret(uuid, text, text, text, uuid)
+  if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'vault' and p.proname = 'create_secret')
+     or not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'vault' and p.proname = 'update_secret') then
+    raise exception 'Supabase Vault (vault.create_secret / vault.update_secret) missing'; end if;
   if to_regprocedure('public.owner_secret_drop(text,text)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
 end $$;
 
