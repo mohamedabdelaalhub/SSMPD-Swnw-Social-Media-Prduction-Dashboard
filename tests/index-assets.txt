@@ -82,6 +82,7 @@ assets/css/ledger-look.css
 assets/css/legal-docs.css
 assets/css/masa-archive.css
 assets/css/mediabuyer-expert.css
+assets/css/medical-report.css
 assets/css/medicines-pricing.css
 assets/css/meetings.css
 assets/css/metaads-expert.css
@@ -117,6 +118,7 @@ assets/css/reception-drawer.css
 assets/css/reception-execute-all.css
 assets/css/reception-follow-ups.css
 assets/css/reception-home-tiles.css
+assets/css/reception-home-transport.css
 assets/css/reception-legacy-package.css
 assets/css/reception-look.css
 assets/css/reception-manual-time.css
@@ -413,6 +415,7 @@ assets/js/patients/patient-actions-nursing.js
 assets/js/patients/patient-actions.js
 assets/js/patients/patient-file-look.js
 assets/js/patients/patient-files-prewarm.js
+assets/js/patients/patient-medical-report.js
 assets/js/patients/patient-profile-ui.js
 assets/js/patients/patient-reception-visits.js
 assets/js/patients/portal-visibility-controls.js
@@ -465,6 +468,7 @@ assets/js/reception/reception-family-legacy.js
 assets/js/reception/reception-follow-up.js
 assets/js/reception/reception-follow-ups.js
 assets/js/reception/reception-home-tiles.js
+assets/js/reception/reception-home-transport.js
 assets/js/reception/reception-late-add.js
 assets/js/reception/reception-later-merge.js
 assets/js/reception/reception-legacy-package.js

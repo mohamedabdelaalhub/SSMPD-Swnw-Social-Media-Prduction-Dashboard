@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2622,
-    "labels": 1934,
-    "files": 238,
-    "groups": 2034
+    "definitions": 2635,
+    "labels": 1943,
+    "files": 239,
+    "groups": 2043
   },
   "fields": [
     {
@@ -13549,6 +13549,116 @@
       "text_sha256": "3bbc779499a12d9b09cffae7324b82fc2b5dc7f8e90655d328d279c09c7f22dd"
     },
     {
+      "file": "patient-medical-report.js",
+      "label": "الطبيب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "64e347f73f878509a653299ddc92452e08558753e25b26c2031002afbc7d558a"
+    },
+    {
+      "file": "patient-medical-report.js",
+      "label": "اسم الطبيب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "6058e625caaf9b71bc79ddbf53a676a46eb42adedf98ce7194aad832bf956faa"
+    },
+    {
+      "file": "patient-medical-report.js",
+      "label": "التخصص",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "8781afaef1012c14a5b9f99b05513e1852e02bb6c191b2fc0b339518d671a4a9"
+    },
+    {
+      "file": "patient-medical-report.js",
+      "label": "التاريخ",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "patient-medical-report.js",
+      "label": "لغة التقرير",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "d35d47e03a97dab9068f5196af53716170de43ecea7432b5a455fe2e1c91bd65"
+    },
+    {
+      "file": "patient-medical-report.js",
+      "label": "اكتب نص التقرير زي ما هيتطبع بالظبط…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "c45da686451892e2a5f59ac4a11b8a17fef0ff633953858b696cf0685b9e7702"
+    },
+    {
+      "file": "patient-medical-report.js",
+      "label": "نص التقرير بالعربي",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "b7e99ca18243e13a770a3680d1862b63996408a2dfd9cc0b1c51daebf32c79df"
+    },
+    {
+      "file": "patient-medical-report.js",
+      "label": "Write the report exactly as it will be printed…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "6d393b6ebb164c5b7531505e83426992acbd74a354e1bad308ac9f7d9633c349"
+    },
+    {
+      "file": "patient-medical-report.js",
+      "label": "نص التقرير بالإنجليزي",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "d1bb1662240c3996ca94027e38167a2f3b96de5cf358dd47d1b99d24e6e10e41"
+    },
+    {
+      "file": "patient-medical-report.js",
+      "label": "اسم الطبيب بالإنجليزي (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "d5756c8cecbf2b1a8d9e0da4bd5b5a8ad3b0e69c29af5468be501bc4597ba277"
+    },
+    {
+      "file": "patient-medical-report.js",
+      "label": "التخصص بالإنجليزي (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "2de899129758bc8330595d10ddb753060eabee7b4c1cafda0efb1586f4a8f017"
+    },
+    {
       "file": "patient360.js",
       "label": "اكتب المعلومة، ولا تفترض سببًا غير مؤكد.",
       "name": "",
@@ -18545,6 +18655,26 @@
       "tab": "reception_services",
       "article": "personal",
       "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "reception-shift-expenses.js",
+      "label": "الزيارة المنزلية",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "home-visit-transport",
+      "text_sha256": "833154a4c43dd12760869db37bdde5a9b07a065e1003f5718253bbe71ce21233"
+    },
+    {
+      "file": "reception-shift-expenses.js",
+      "label": "الزيارة المنزلية (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "home-visit-transport",
+      "text_sha256": "c6bc4f40d86989b279b687c33acf5752c65300ebc2f942b381cde9d2f32b9f24"
     },
     {
       "file": "reception-shift-expenses.js",

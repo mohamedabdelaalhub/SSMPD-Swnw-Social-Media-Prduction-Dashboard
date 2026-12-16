@@ -15414,6 +15414,178 @@
       "reviewed": true
     },
     {
+      "title": "الطبيب",
+      "labels": [
+        "الطبيب",
+        "الطبيب المعالج",
+        "اختر الطبيب"
+      ],
+      "text": "اختار الطبيب الذي يخصه الإجراء فعلًا. في الحجز يلزم تطابق القسم وعقد مؤهل وتواجد، وفي التنفيذ يسجل الطبيب الذي قدم الخدمة.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اسم الطبيب",
+      "labels": [
+        "اسم الطبيب",
+        "اسم الطبيب الموقّع"
+      ],
+      "text": "اكتب الاسم المعتمد للطبيب كما سيظهر في التصميم أو التقرير أو العقد. لا تستخدم اسم موظف بديلًا عن الطبيب المسؤول عن المستند.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "التخصص",
+      "labels": [
+        "التخصص",
+        "مثال: عظام",
+        "التخصص (اختياري — لتمييز التقارير لو أكتر من تقرير لنفس المريض)",
+        "التخصص (اختياري)"
+      ],
+      "text": "اختار التخصص أو القسم الذي تخصه الخدمة أو المادة أو التقرير. في الفلترة يغيّر العرض فقط، وفي الحجز يؤثر على ترشيح الطبيب المطابق للقسم.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "التاريخ",
+      "labels": [
+        "التاريخ",
+        "إلى"
+      ],
+      "text": "حدد بداية أو نهاية الفترة أو اليوم وفق عنوان الحقل ونوع الإدخال. في الفلاتر يغير العرض فقط، وفي العقد أو التواجد يحدد السريان. راجع ترتيب البداية والنهاية والمنطقة الزمنية المكتوبة.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "لغة التقرير",
+      "labels": [
+        "لغة التقرير"
+      ],
+      "text": "«عربي» بيطبع التقرير العربي، و«English» الإنجليزي، و«الاتنين» العربي فوق والإنجليزي تحته في نفس الورقة.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اكتب نص التقرير زي ما هيتطبع بالظبط…",
+      "labels": [
+        "اكتب نص التقرير زي ما هيتطبع بالظبط…"
+      ],
+      "text": "اكتب النص زي ما هيتطبع بالظبط من ورقة الدكتور. السطور الفاضية بتفضل زي ما هي في الطباعة.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "نص التقرير بالعربي",
+      "labels": [
+        "نص التقرير بالعربي"
+      ],
+      "text": "النص اللي بيتطبع في التقرير العربي. مطلوب لو اللغة «عربي» أو «الاتنين».",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "Write the report exactly as it will be printed…",
+      "labels": [
+        "Write the report exactly as it will be printed…"
+      ],
+      "text": "اكتب النص الإنجليزي زي ما هيتطبع بالظبط، من الشمال لليمين.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "نص التقرير بالإنجليزي",
+      "labels": [
+        "نص التقرير بالإنجليزي"
+      ],
+      "text": "النص اللي بيتطبع في التقرير الإنجليزي. مطلوب لو اللغة «English» أو «الاتنين».",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اسم الطبيب بالإنجليزي (اختياري)",
+      "labels": [
+        "اسم الطبيب بالإنجليزي (اختياري)"
+      ],
+      "text": "بيتطبع تحت «Treating physician» في التقرير الإنجليزي. لو فاضي بيتكتب الاسم العربي. بيتملى لوحده لو اتكتب قبل كده للطبيب ده.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "التخصص بالإنجليزي (اختياري)",
+      "labels": [
+        "التخصص بالإنجليزي (اختياري)"
+      ],
+      "text": "بيتطبع في عنوان التقرير الإنجليزي «Medical Report - …» وتحت اسم الطبيب. لو فاضي بيتكتب التخصص العربي.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "اكتب المعلومة، ولا تفترض سببًا غير مؤكد.",
       "labels": [
         "اكتب المعلومة، ولا تفترض سببًا غير مؤكد."
@@ -20376,6 +20548,32 @@
       "reviewed": true
     },
     {
+      "title": "الزيارة المنزلية",
+      "labels": [
+        "الزيارة المنزلية"
+      ],
+      "text": "إجباري مع بند «🏠 مواصلات زيارة منزلية»: اختار الزيارة المنزلية اللي المواصلات اتصرفت ليها (اكتب اسم المريض أو رقم الملف للبحث). المصروف بيتسجّل تكلفة عليها.",
+      "article": "home-visit-transport",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الزيارة المنزلية (إجباري)",
+      "labels": [
+        "الزيارة المنزلية (إجباري)"
+      ],
+      "text": "إجباري مع بند «🏠 مواصلات زيارة منزلية»: اختار الزيارة المنزلية اللي المواصلات اتصرفت ليها. المصروف بيتسجّل تكلفة عليها مش على المريض.",
+      "article": "home-visit-transport",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "المبلغ (جنيه)",
       "labels": [
         "المبلغ (جنيه)"
@@ -23650,41 +23848,6 @@
       "reviewed": true
     },
     {
-      "title": "الطبيب",
-      "labels": [
-        "الطبيب",
-        "الطبيب المعالج",
-        "اختر الطبيب"
-      ],
-      "text": "اختار الطبيب الذي يخصه الإجراء فعلًا. في الحجز يلزم تطابق القسم وعقد مؤهل وتواجد، وفي التنفيذ يسجل الطبيب الذي قدم الخدمة.",
-      "article": "patient-records",
-      "tabs": [
-        "patients",
-        "leads",
-        "reception_services"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
-      "title": "التخصص",
-      "labels": [
-        "التخصص",
-        "مثال: عظام",
-        "التخصص (اختياري — لتمييز التقارير لو أكتر من تقرير لنفس المريض)",
-        "التخصص (اختياري)"
-      ],
-      "text": "اختار التخصص أو القسم الذي تخصه الخدمة أو المادة أو التقرير. في الفلترة يغيّر العرض فقط، وفي الحجز يؤثر على ترشيح الطبيب المطابق للقسم.",
-      "article": "patient-records",
-      "tabs": [
-        "patients",
-        "leads",
-        "reception_services"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
       "title": "ضغط الدم",
       "labels": [
         "ضغط الدم"
@@ -23958,22 +24121,6 @@
       "reviewed": true
     },
     {
-      "title": "اسم الطبيب",
-      "labels": [
-        "اسم الطبيب",
-        "اسم الطبيب الموقّع"
-      ],
-      "text": "اكتب الاسم المعتمد للطبيب كما سيظهر في التصميم أو التقرير أو العقد. لا تستخدم اسم موظف بديلًا عن الطبيب المسؤول عن المستند.",
-      "article": "patient-records",
-      "tabs": [
-        "patients",
-        "leads",
-        "reception_services"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
       "title": "التشخيص",
       "labels": [
         "التشخيص",
@@ -24044,22 +24191,6 @@
         "كومنت العميل (اختياري)"
       ],
       "text": "سجل تعليق المريض أو العميل كما ورد مع الحفاظ على معناه. ميّزه عن ملاحظة الطبيب أو تشخيصه.",
-      "article": "patient-records",
-      "tabs": [
-        "patients",
-        "leads",
-        "reception_services"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
-      "title": "التاريخ",
-      "labels": [
-        "التاريخ",
-        "إلى"
-      ],
-      "text": "حدد بداية أو نهاية الفترة أو اليوم وفق عنوان الحقل ونوع الإدخال. في الفلاتر يغير العرض فقط، وفي العقد أو التواجد يحدد السريان. راجع ترتيب البداية والنهاية والمنطقة الزمنية المكتوبة.",
       "article": "patient-records",
       "tabs": [
         "patients",
@@ -29467,9 +29598,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2622,
-    "labels": 1934,
-    "files": 238,
-    "groups": 2034
+    "definitions": 2635,
+    "labels": 1943,
+    "files": 239,
+    "groups": 2043
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
