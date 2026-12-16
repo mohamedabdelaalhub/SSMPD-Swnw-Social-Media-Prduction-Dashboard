@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/reception/reception-home-transport.js",
+  "after": "reception-masa-money.js"
+}

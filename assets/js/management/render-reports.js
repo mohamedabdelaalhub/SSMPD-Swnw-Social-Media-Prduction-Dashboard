@@ -526,8 +526,10 @@
       cols: [C("service", "الخدمة"), C("specialty", "القسم"), C("orders", "عدد المرات", "int"), C("revenue", "الإيراد", "money"), C("supplies", "مستلزمات فعلي", "money"),
         C("per_visit", "للزيارة", "money"), C("bom_per_visit", "المفروض للزيارة", "money"), C("margin", "بعد المستلزمات", "diff"), C("margin_pct", "%", "pct"),
         C("doctor_fees", "أتعاب الدكتور", "money"), C("net_margin", "بعد أتعاب الدكتور", "diff"), C("net_margin_pct", "% بعد الأتعاب", "pct"),
+        /* «🏠 مواصلات زيارة منزلية» (mig 20261215900000): the drawer transport linked to the visit, split over its executed services */
+        C("transport", "مواصلات منزلية", "money"), C("net_after_transport", "بعد المواصلات", "diff"),
         C("status", "الحالة", "status", { below: "السعر أقل من المستلزمات", missing: "ناقص استهلاك", ok: "تمام", no_supplies: "مالهاش مستلزمات" })],
-      totalKeys: { orders: 1, revenue: 1, supplies: 1, margin: 1, margin_pct: 1, doctor_fees: 1, net_margin: 1, net_margin_pct: 1 },
+      totalKeys: { orders: 1, revenue: 1, supplies: 1, margin: 1, margin_pct: 1, doctor_fees: 1, net_margin: 1, net_margin_pct: 1, transport: 1, net_after_transport: 1 },
       load: function (f) { return rpc("report_service_profit", { p_from: f.from, p_to: f.to, p_branch: f.branch || null }); },
       tiles: function (d) {
         var t = d.totals || {};
