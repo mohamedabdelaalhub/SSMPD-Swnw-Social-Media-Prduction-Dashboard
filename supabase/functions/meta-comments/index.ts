@@ -25,10 +25,12 @@ import { isWhatsApp, queueText, queueTemplate, queueReturn, listTemplates, outbo
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const CRON_SECRET = Deno.env.get("META_PUBLISH_CRON_SECRET");
 const MAX_POST_AGE_DAYS = 30;
-const RUN_BUDGET_MS = Number(Deno.env.get("META_COMMENTS_BUDGET_MS")) || 90000; // soft ceiling; a 70 s run finishes fine, this only stops a run that keeps growing
+// Wall-clock ceiling of one run. 2026-12-16: a run was killed at ~29 s (WORKER_LIMIT 546) with the old 90 s ceiling — the worker's real limit is
+// lower than the old budget, so the budget is now 25 s and a run is split in two halves (see runMode below).
+const RUN_BUDGET_MS = Number(Deno.env.get("META_COMMENTS_BUDGET_MS")) || 25000;
 // One run re-reads at most this many posts per brand (oldest-read first): after a Meta pause every post is «stale» at once, and reading
 // them all in one run (2026-12-12: 85 posts) is what made the worker run out (546 WORKER_LIMIT). The rest follow on the next runs.
-const MAX_READS_PER_RUN = Number(Deno.env.get("META_COMMENTS_MAX_READS")) || 30;
+const MAX_READS_PER_RUN = Number(Deno.env.get("META_COMMENTS_MAX_READS")) || 15;
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -270,7 +272,9 @@ async function autoReply(db: any, report: any) {
   const since = new Date(Date.now() - 7 * 864e5).toISOString();
   const { data: rows } = await db.from("social_comments").select("id,brand,message,commented_at")
     .eq("status", "new").eq("auto_checked", false).eq("author_is_page", false).gte("commented_at", since).limit(200);
+  let n = 0;
   for (const c of rows || []) {
+    if (++n % 10 === 0) await tick();
     const now = new Date().toISOString();
     if (SENSITIVE.test(c.message)) {
       await db.from("social_comments").update({ sensitive: true, auto_checked: true, updated_at: now }).eq("id", c.id);
@@ -327,7 +331,7 @@ async function raiseAiAlert(db: any, text: string) {
 }
 // Autopilot: answer waiting comments directly (owner's decision). Complaints/emergencies get the fixed
 // templates and a red alert in the dashboard; spam is ignored.
-async function autopilotComments(db: any, report: any, agent: any = {}, pausedBrands: Set<string> = new Set()) {
+async function autopilotComments(db: any, report: any, agent: any = {}, pausedBrands: Set<string> = new Set(), deadline = Infinity) {
   const since = new Date(Date.now() - 60 * 864e5).toISOString();
   let q = db.from("social_comments").select("*").in("status", ["new", "drafted"]).eq("author_is_page", false)
     .is("parent_comment_id", null).gte("commented_at", since)
@@ -337,6 +341,8 @@ async function autopilotComments(db: any, report: any, agent: any = {}, pausedBr
   const info = await clinicInfo();
   let consecutive = 0, lastError = "";
   for (const c of data || []) {
+    if (Date.now() > deadline) { report.deadline = true; break; } // never start another AI reply past the run deadline; it waits for the next «reply» run
+    await tick();
     const d0 = await safeDecide({ brand: c.brand, channel: "comment", text: c.message, post: await postContext(db, c), clinicInfo: info });
     const d: any = agentOn(agent, c.brand) ? agentCommentDecision(d0) : d0; // page handed to the WhatsApp agent → «كلّمنا في الرسايل»
     const now = new Date().toISOString();
@@ -395,7 +401,24 @@ async function stage(report: any, name: string, fn: () => Promise<unknown>) {
 async function safeDecide(input: Parameters<typeof decideReply>[0]) {
   try { return await decideReply(input); } catch (e) { return { ok: false as const, error: `decideReply threw: ${String((e as any)?.message || e).slice(0, 200)}` }; }
 }
-async function runSync(db: any, report: any) {
+// A run does HALF of the work (2026-12-16, main chat: «autopilot in its own call», without touching cron): the cron body is {} every few minutes,
+// so the function alternates by itself — «read» = approved replies + read comments of every page + auto-reply from templates;
+// «reply» = approved replies + AI autopilot replies + send them + private messages. «all» = both (staff «sync» button, or body.mode = "all").
+// A cron job that sends {"mode":"read"} / {"mode":"reply"} on its own schedule overrides the alternation (no code change needed later).
+export type RunMode = "all" | "read" | "reply";
+async function nextRunMode(db: any): Promise<RunMode> {
+  try {
+    const { data } = await db.from("social_settings").select("value").eq("key", "comments_run_mode").maybeSingle();
+    const cur: RunMode = data?.value?.next === "reply" ? "reply" : "read";
+    // flipped BEFORE the work, so a run that is killed does not make the next run repeat the same half forever
+    await db.from("social_settings").upsert({ key: "comments_run_mode", value: { next: cur === "read" ? "reply" : "read", last: cur, at: new Date().toISOString() }, updated_at: new Date().toISOString() }, { onConflict: "key" });
+    return cur;
+  } catch { return "read"; }
+}
+const tick = () => new Promise<void>((r) => setTimeout(r, 0)); // lets the worker breathe between rows of a CPU loop
+
+async function runSync(db: any, report: any, mode: RunMode = "all") {
+  report.mode = mode;
   const cutoff = new Date(Date.now() - MAX_POST_AGE_DAYS * 864e5).toISOString();
   const { data: jobs, error } = await db.from("meta_publish_jobs")
     .select("id,brand,content_id,facebook_post_id,instagram_media_id,instagram_permalink")
@@ -423,18 +446,18 @@ async function runSync(db: any, report: any) {
     await stage(report, name, fn);
   };
   await stage(report, "sendApproved", () => sendApproved(db, report, undefined, pausedBrands));
-  for (const [brand, list] of brands) {
+  if (mode !== "reply") for (const [brand, list] of brands) {
     const cfg = (cfgs || []).find((c: any) => c.brand === brand);
     if (pausedBrands.has(brand)) { report.errors.push(`${brand}: paused (Meta asked to slow down)`); continue; }
     await budgeted(`${brand} syncBrand`, () => syncBrand(db, brand, cfg, list, report, deadline));
   }
   // Replies to comments come BEFORE the heavy private-message sync: with the message sync first (~40 s) autoReply/autopilot were skipped every run.
-  await budgeted("autoReply", () => autoReply(db, report));
-  if (auto.comments) {
-    await budgeted("autopilotComments", () => autopilotComments(db, report, agent, pausedBrands));
+  if (mode !== "reply") await budgeted("autoReply", () => autoReply(db, report));
+  if (mode !== "read" && auto.comments) {
+    await budgeted("autopilotComments", () => autopilotComments(db, report, agent, pausedBrands, deadline));
     await budgeted("sendApproved (autopilot)", () => sendApproved(db, report, undefined, pausedBrands)); // replies the autopilot just approved go out in this run
   }
-  for (const [brand] of brands) {
+  if (mode !== "read") for (const [brand] of brands) {
     const cfg = (cfgs || []).find((c: any) => c.brand === brand);
     const token = pageToken(brand);
     if (token && pausedBrands.has(brand)) { report.errors.push(`${brand} syncMessages: paused (Meta asked to slow down)`); continue; }
@@ -517,8 +540,9 @@ Deno.serve(async (req) => {
   }
 
   const report = { seen: 0, sent: 0, errors: [] as string[] };
-  await runSync(db, report);
-  if (!(await autopilotSettings(db)).comments) await stage(report, "autoSuggest", () => autoSuggest(db, report));
+  const mode: RunMode = ["all", "read", "reply"].includes(body.mode) ? body.mode : await nextRunMode(db);
+  await runSync(db, report, mode);
+  if (mode !== "read" && !(await autopilotSettings(db)).comments) await stage(report, "autoSuggest", () => autoSuggest(db, report));
   if (report.errors.length) console.log("meta-comments run errors:", JSON.stringify(report.errors.slice(0, 20))); // visible in function logs
   return reply({ ok: true, ...report });
 });
