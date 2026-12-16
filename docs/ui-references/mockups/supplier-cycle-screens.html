@@ -1,0 +1,125 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تصور: دورة الموردين بالفواتير</title>
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Bold.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W3.woff2") format("woff2");font-weight:300}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W6.woff2") format("woff2");font-weight:600}
+:root{--brand:#0F369D;--accent:#F15A22;--ink:#16212E;--pos:#00B0BD;--neg:#D0402A;--line:#D5DEEE;--muted:#5b6b82;--soft:#F1F4F8}
+*{box-sizing:border-box}body{margin:0;padding:16px;background:#f4f7fc;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:var(--ink);line-height:1.7}
+.frame{max-width:1040px;margin:0 auto 28px;display:grid;gap:12px}
+h2.cap{margin:0;font-size:14px;color:var(--muted);font-weight:600}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:12px;min-width:0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:2px;min-width:0}
+.tile b{font-size:13.5px;color:var(--muted);font-weight:600}.tile .n{font-size:24px;font-weight:700;color:var(--brand);line-height:1.2}.tile .n.red{color:var(--neg)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;font:inherit;min-height:44px;white-space:nowrap;color:var(--ink)}.pri{background:var(--brand);color:#fff;border-color:var(--brand)}
+input,select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;min-width:0;background:#fff}
+input[type=search]{width:100%}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{padding:6px 12px;border-radius:999px;background:var(--soft);font-size:13px;white-space:nowrap}.chip.on{background:var(--brand);color:#fff}
+.badge{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12.5px;white-space:nowrap}
+.b-open{background:#FDECEA;color:var(--neg)}.b-part{background:#FFF3E0;color:#8a4b00}.b-paid{background:#E0F6F8;color:#007A83}
+table{width:100%;border-collapse:collapse;font-size:14px}th{background:var(--brand);color:#fff;font-weight:600;padding:8px;text-align:center}td{border-bottom:1px solid var(--line);padding:8px;text-align:center}td.r{text-align:right}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.cards{display:none;gap:10px}
+.card{border:1px solid var(--line);border-inline-start:5px solid var(--neg);border-radius:12px;padding:10px 12px;display:grid;gap:2px;min-width:0}
+.card.part{border-inline-start-color:#FF8800}.card.paid{border-inline-start-color:var(--pos)}
+.card .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.card small{color:var(--muted)}
+.overlay{background:rgba(22,33,46,.45);border-radius:16px;padding:16px;display:grid;place-items:center}
+.pop{background:#fff;border-radius:16px;width:100%;max-width:760px;padding:14px;display:grid;gap:12px;box-shadow:0 14px 40px rgba(22,33,46,.25);min-width:0}
+.pop header{display:flex;align-items:center;gap:8px}.pop h3{margin:0;font-size:18px}
+.x{margin-inline-start:auto;border:1px solid var(--line);background:#fff;border-radius:10px;width:44px;height:44px;font-size:20px;flex:none}
+dl{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px;background:var(--soft);border-radius:12px;padding:10px}dl div{min-width:0}dt{color:var(--muted);font-size:12.5px}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.sum{display:flex;gap:16px;flex-wrap:wrap;justify-content:flex-end;font-size:15px}.sum b{color:var(--brand)}.sum .red{color:var(--neg)}
+.pick{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;grid-template-columns:auto minmax(0,1fr) 150px;gap:10px;align-items:center}
+.pick.on{border-color:var(--brand);box-shadow:0 0 0 2px rgba(15,54,157,.12)}.pick input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand)}
+.pick small{color:var(--muted)}.pick .amt{width:100%;text-align:left}
+.note{font-size:12.5px;color:#8a4b00;background:#FFF3E0;border-radius:8px;padding:6px 10px}
+.err{font-size:13px;color:var(--neg)}
+.actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:600px){body{padding:10px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.panel,.pop{padding:12px}.wide{display:none}.cards{display:grid}
+ dl{grid-template-columns:repeat(2,minmax(0,1fr))}.pick{grid-template-columns:auto minmax(0,1fr)}.pick .amt{grid-column:1/-1}.overlay{padding:6px}table{font-size:12.5px}th,td{padding:6px 4px}.st th:nth-child(3),.st td:nth-child(3){display:none}.btn{flex:1}}
+</style>
+
+<div class="frame"><h2 class="cap">1) الحسابات ← الموردين ← «فواتير الموردين»: كل فواتير الموردين بإجمالياتها، وبحث برقم الفاتورة أو اسم المورد</h2>
+<div class="panel">
+ <div class="row"><b style="font-size:19px">فواتير الموردين</b><span class="sp"></span><button class="btn">كشف مورد</button><button class="btn pri">طلب سداد مورد</button></div>
+ <div class="tiles">
+  <div class="tile"><b>عدد الفواتير</b><span class="n">3</span></div>
+  <div class="tile"><b>إجمالي الفواتير</b><span class="n">7,960.00</span></div>
+  <div class="tile"><b>المسدد</b><span class="n">2,100.00</span></div>
+  <div class="tile"><b>الباقي للموردين</b><span class="n red">5,625.00</span></div>
+ </div>
+ <input type="search" placeholder="ابحث برقم فاتورة المورد أو اسم المورد…">
+ <div class="chips"><span class="chip on">الكل</span><span class="chip">عليها باقي</span><span class="chip">مسددة</span><span class="chip">الشهر ده</span></div>
+ <table class="wide"><thead><tr><th>رقم فاتورة المورد</th><th>المورد</th><th>التاريخ</th><th>إذن الإضافة</th><th>القيمة</th><th>مرتجع</th><th>المسدد</th><th>الباقي</th><th>الحالة</th></tr></thead><tbody>
+  <tr><td><span class="ltr">INV-88415</span></td><td class="r">شركة النور للمستلزمات الطبية</td><td><span class="ltr">15/12/2026</span></td><td><span class="ltr">GRN-2026-000031</span></td><td>4,360.00</td><td>235.00</td><td>0.00</td><td style="color:#D0402A">4,125.00</td><td><span class="badge b-open">مفتوحة</span></td></tr>
+  <tr><td><span class="ltr">INV-87002</span></td><td class="r">شركة النور للمستلزمات الطبية</td><td><span class="ltr">20/11/2026</span></td><td><span class="ltr">GRN-2026-000024</span></td><td>2,500.00</td><td>0.00</td><td>1,000.00</td><td style="color:#D0402A">1,500.00</td><td><span class="badge b-part">مسدد جزء</span></td></tr>
+  <tr><td><span class="ltr">A-1190</span></td><td class="r">مكتب الفتح للأدوات المكتبية</td><td><span class="ltr">02/12/2026</span></td><td><span class="ltr">GRN-2026-000027</span></td><td>1,100.00</td><td>0.00</td><td>1,100.00</td><td>0.00</td><td><span class="badge b-paid">مسددة</span></td></tr>
+ </tbody></table>
+ <div class="cards">
+  <div class="card"><div class="top"><b class="ltr">INV-88415</b><span class="badge b-open">مفتوحة</span><span class="sp"></span><b style="color:#D0402A">4,125.00</b></div><small>شركة النور للمستلزمات الطبية · <span class="ltr">15/12/2026</span></small><small>القيمة 4,360.00 · مرتجع 235.00 · مسدد 0.00</small></div>
+  <div class="card part"><div class="top"><b class="ltr">INV-87002</b><span class="badge b-part">مسدد جزء</span><span class="sp"></span><b style="color:#D0402A">1,500.00</b></div><small>شركة النور للمستلزمات الطبية · <span class="ltr">20/11/2026</span></small><small>القيمة 2,500.00 · مسدد 1,000.00</small></div>
+  <div class="card paid"><div class="top"><b class="ltr">A-1190</b><span class="badge b-paid">مسددة</span><span class="sp"></span><b>0.00</b></div><small>مكتب الفتح للأدوات المكتبية · <span class="ltr">02/12/2026</span></small><small>القيمة 1,100.00 · مسددة بالكامل</small></div>
+ </div>
+ <div class="note">الضغط على أي فاتورة بيفتح تفاصيلها. الفاتورة بتتعمل لوحدها من الاستلام (إذن الإضافة) — مفيش إدخال تاني. الأرقام مثال للتوضيح.</div>
+</div></div>
+
+<div class="frame"><h2 class="cap">2) تفاصيل الفاتورة: الأصناف من إذن الإضافة + السدادات والمرتجعات اللي اتعملت عليها</h2>
+<div class="overlay"><div class="pop">
+ <header><h3>فاتورة <span class="ltr">INV-88415</span></h3><span class="badge b-open">مفتوحة</span><button class="x" aria-label="قفل">✕</button></header>
+ <dl><div><dt>المورد</dt><dd>شركة النور للمستلزمات الطبية</dd></div><div><dt>تاريخ الفاتورة</dt><dd class="ltr">15/12/2026</dd></div><div><dt>إذن الإضافة</dt><dd class="ltr">GRN-2026-000031</dd></div>
+ <div><dt>طلب الشراء</dt><dd class="ltr">PR-2026-000014</dd></div><div><dt>استلمها</dt><dd>أمين المخزن</dd></div><div><dt>صورة الفاتورة</dt><dd><a href="#">عرض</a></dd></div></dl>
+ <table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>
+  <tr><td class="r">جوانتي لاتكس مقاس M</td><td>20</td><td>95.00</td><td>1,900.00</td></tr>
+  <tr><td class="r">شاش معقم 10×10</td><td>10</td><td>60.00</td><td>600.00</td></tr>
+  <tr><td class="r">سرنجات 5 مل</td><td>12</td><td>110.00</td><td>1,320.00</td></tr>
+  <tr><td class="r">كحول إيثيلي 70%</td><td>12</td><td>45.00</td><td>540.00</td></tr></tbody></table>
+ <b>اللي اتعمل على الفاتورة</b>
+ <table><thead><tr><th>التاريخ</th><th>الحركة</th><th>المستند</th><th>المبلغ</th></tr></thead><tbody>
+  <tr><td><span class="ltr">17/12/2026</span></td><td>مرتجع (2 جوانتي + 1 كحول)</td><td><span class="ltr">DN-2026-000004</span></td><td>235.00 −</td></tr></tbody></table>
+ <div class="sum"><span>القيمة <b>4,360.00</b></span><span>مرتجع <b>235.00</b></span><span>مسدد <b>0.00</b></span><span>الباقي <b class="red">4,125.00</b></span></div>
+ <div class="actions"><button class="btn">طباعة إذن الإضافة</button><button class="btn">مرتجع من الفاتورة دي</button><button class="btn pri">سداد الفاتورة دي</button></div>
+</div></div></div>
+
+<div class="frame"><h2 class="cap">3) كشف حساب المورد بالفواتير: كل فاتورة وسداداتها ومرتجعاتها والباقي عليها</h2>
+<div class="panel">
+ <div class="row"><b style="font-size:18px;min-width:0;flex:1 1 100%">كشف حساب: شركة النور للمستلزمات الطبية</b><span class="sp"></span><select><option>من أول السنة</option></select><button class="btn">طباعة</button><button class="btn" aria-label="رجوع">→ رجوع</button></div>
+ <table class="st"><thead><tr><th>التاريخ</th><th>البيان</th><th>المستند</th><th>عليه (فواتير)</th><th>له (سداد/مرتجع)</th><th>الرصيد</th></tr></thead><tbody>
+  <tr><td><span class="ltr">20/11/2026</span></td><td class="r">فاتورة <span class="ltr">INV-87002</span></td><td><span class="ltr">GRN-2026-000024</span></td><td>2,500.00</td><td></td><td>2,500.00</td></tr>
+  <tr><td><span class="ltr">28/11/2026</span></td><td class="r">سداد على <span class="ltr">INV-87002</span> (جزء)</td><td><span class="ltr">SP-2026-000006</span></td><td></td><td>1,000.00</td><td>1,500.00</td></tr>
+  <tr><td><span class="ltr">15/12/2026</span></td><td class="r">فاتورة <span class="ltr">INV-88415</span></td><td><span class="ltr">GRN-2026-000031</span></td><td>4,360.00</td><td></td><td>5,860.00</td></tr>
+  <tr><td><span class="ltr">17/12/2026</span></td><td class="r">مرتجع على <span class="ltr">INV-88415</span></td><td><span class="ltr">DN-2026-000004</span></td><td></td><td>235.00</td><td>5,625.00</td></tr>
+ </tbody></table>
+ <b>الباقي على كل فاتورة</b>
+ <div class="chips"><span class="chip"><span class="ltr">INV-87002</span>: 1,500.00</span><span class="chip"><span class="ltr">INV-88415</span>: 4,125.00</span><span class="chip on">الإجمالي: 5,625.00</span></div>
+</div></div>
+
+<div class="frame"><h2 class="cap">4) «طلب سداد مورد» الجديد: لازم تختار فاتورة واحدة على الأقل، وتكتب قد إيه من كل فاتورة (ينفع جزء)</h2>
+<div class="overlay"><div class="pop">
+ <header><h3>طلب سداد مورد</h3><button class="x" aria-label="قفل">✕</button></header>
+ <select><option>شركة النور للمستلزمات الطبية — الباقي 5,625.00</option></select>
+ <b>اختار الفواتير اللي هتسددها</b>
+ <label class="pick on"><input type="checkbox" checked><span><b class="ltr">INV-87002</b> · <span class="ltr">20/11/2026</span><br><small>الباقي عليها 1,500.00</small></span><input class="amt" value="1,500.00" aria-label="المبلغ من الفاتورة دي"></label>
+ <label class="pick on"><input type="checkbox" checked><span><b class="ltr">INV-88415</b> · <span class="ltr">15/12/2026</span><br><small>الباقي عليها 4,125.00 — <b style="color:#8a4b00">سداد جزء</b></small></span><input class="amt" value="2,000.00" aria-label="المبلغ من الفاتورة دي"></label>
+ <div class="row"><select style="flex:1"><option>تحويل بنكي</option><option>نقدي</option><option>إنستاباي</option></select><input style="flex:1" placeholder="رقم العملية / المرجع" value="TRX-554210"></div>
+ <input placeholder="ملاحظة" value="سداد الدفعة الأولى من فاتورة ديسمبر">
+ <div class="sum"><span>عدد الفواتير <b>2</b></span><span>إجمالي الطلب <b>3,500.00</b></span><span>هيفضل للمورد <b class="red">2,125.00</b></span></div>
+ <div class="err">مينفعش تبعت الطلب من غير ما تختار فاتورة، ولا مبلغ أكبر من الباقي على الفاتورة.</div>
+ <div class="actions"><button class="btn">إلغاء</button><button class="btn pri">ابعت للاعتماد</button></div>
+ <div class="note">بعد ما المدير المالي يعتمد (حد غير اللي طلب)، يطلع «إذن صرف لمورد» فيه أرقام الفواتير.</div>
+</div></div></div>
+
+<div class="frame"><h2 class="cap">5) «مرتجع لمورد» من فاتورة محددة → «إشعار مدين» مطبوع</h2>
+<div class="overlay"><div class="pop">
+ <header><h3>مرتجع من فاتورة <span class="ltr">INV-88415</span></h3><button class="x" aria-label="قفل">✕</button></header>
+ <table><thead><tr><th>الصنف</th><th>المستلم</th><th>المرتجع</th><th>القيمة</th></tr></thead><tbody>
+  <tr><td class="r">جوانتي لاتكس مقاس M</td><td>20</td><td><input value="2" style="width:70px;text-align:center"></td><td>190.00</td></tr>
+  <tr><td class="r">شاش معقم 10×10</td><td>10</td><td><input value="0" style="width:70px;text-align:center"></td><td>0.00</td></tr>
+  <tr><td class="r">سرنجات 5 مل</td><td>12</td><td><input value="0" style="width:70px;text-align:center"></td><td>0.00</td></tr>
+  <tr><td class="r">كحول إيثيلي 70%</td><td>12</td><td><input value="1" style="width:70px;text-align:center"></td><td>45.00</td></tr></tbody></table>
+ <input placeholder="سبب الإرجاع" value="عبوات تالفة">
+ <div class="sum"><span>إجمالي المرتجع <b>235.00</b></span><span>الباقي على الفاتورة بعده <b class="red">4,125.00</b></span></div>
+ <div class="actions"><button class="btn">إلغاء</button><button class="btn pri">ابعت للاعتماد</button></div>
+ <div class="note">بعد الاعتماد: الكميات تخرج من المخزن، والمبلغ يتخصم من الفاتورة ومن حساب المورد، ويطلع «إشعار مدين» مطبوع.</div>
+</div></div></div>
