@@ -9530,6 +9530,132 @@
       "reviewed": true
     },
     {
+      "title": "المبلغ من الفاتورة دي",
+      "labels": [
+        "المبلغ من الفاتورة دي"
+      ],
+      "text": "المبلغ اللي هتسدده من الفاتورة دي بالجنيه. بيتكتب لوحده بالباقي عليها لما تعلّم عليها، وتقدر تقلله لسداد جزء. مينفعش يزيد عن الباقي على الفاتورة.",
+      "article": "supplier-pay-by-invoice",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "طريقة الدفع",
+      "labels": [
+        "طريقة الدفع"
+      ],
+      "text": "تحويل بنكي أو إنستاباي (لازم رقم العملية)، أو نقدي من وردية مفتوحة، أو شيك (لازم بيانات الشيك). الشيك بيفضل «تحت الصرف» لحد ما يتصرف من البنك.",
+      "article": "supplier-pay-by-invoice",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثال: البنك الأهلي — الحساب الجاري",
+      "labels": [
+        "مثال: البنك الأهلي — الحساب الجاري"
+      ],
+      "text": "اكتب اسم البنك وحساب المركز اللي الشيك مسحوب عليه زي ما هو مكتوب في دفتر الشيكات.",
+      "article": "supplier-pay-by-invoice",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "رقم الشيك",
+      "labels": [
+        "رقم الشيك"
+      ],
+      "text": "رقم الشيك زي ما هو مطبوع عليه. نفس الرقم على نفس الحساب مينفعش يتسجل مرتين (إلا لو الطلب الأول اترفض).",
+      "article": "supplier-pay-by-invoice",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مسحوب على حساب",
+      "labels": [
+        "مسحوب على حساب"
+      ],
+      "text": "البنك والحساب اللي الشيك هيتصرف منه — بيطلع في إذن الصرف المطبوع.",
+      "article": "supplier-pay-by-invoice",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تاريخ الاستحقاق",
+      "labels": [
+        "تاريخ الاستحقاق"
+      ],
+      "text": "الموعد المتفق عليه للسداد، وليس تاريخ إنشاء المستند أو تاريخ القبض الفعلي.",
+      "article": "insurance",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اسم المستفيد",
+      "labels": [
+        "اسم المستفيد"
+      ],
+      "text": "الاسم المكتوب على الشيك. بيتكتب لوحده باسم المورد، وتقدر تعدّله لو الشيك باسم تاني.",
+      "article": "supplier-pay-by-invoice",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "رقم العملية / المرجع",
+      "labels": [
+        "رقم العملية / المرجع"
+      ],
+      "text": "رقم التحويل البنكي أو عملية إنستاباي أو رقم الإيصال النقدي. في الشيك لو سبته فاضي بيتكتب «شيك» + رقمه.",
+      "article": "supplier-pay-by-invoice",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ملاحظة / السبب",
+      "labels": [
+        "ملاحظة / السبب"
+      ],
+      "text": "سطر قصير يوضّح السداد (مثال: سداد فاتورة ديسمبر). 3 حروف على الأقل، وبيظهر للمدير المالي وفي إذن الصرف.",
+      "article": "supplier-pay-by-invoice",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "أمر الشراء",
       "labels": [
         "أمر الشراء"
@@ -29766,9 +29892,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2654,
-    "labels": 1955,
-    "files": 244,
-    "groups": 2055
+    "definitions": 2665,
+    "labels": 1963,
+    "files": 245,
+    "groups": 2064
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

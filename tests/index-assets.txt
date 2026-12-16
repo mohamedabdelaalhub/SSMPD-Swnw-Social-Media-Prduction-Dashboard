@@ -307,6 +307,7 @@ assets/js/finance/finance-staff-settlement.js
 assets/js/finance/finance-staff-tax.js
 assets/js/finance/finance-statement-import.js
 assets/js/finance/finance-supplier-invoices.js
+assets/js/finance/finance-supplier-pay.js
 assets/js/finance/finance-suppliers.js
 assets/js/finance/finance-today.js
 assets/js/finance/finance-treasury.js

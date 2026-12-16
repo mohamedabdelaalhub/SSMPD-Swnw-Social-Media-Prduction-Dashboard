@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2654,
-    "labels": 1955,
-    "files": 244,
-    "groups": 2055
+    "definitions": 2665,
+    "labels": 1963,
+    "files": 245,
+    "groups": 2064
   },
   "fields": [
     {
@@ -8346,6 +8346,116 @@
       "tab": "accounting",
       "article": "ledger-guide",
       "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "المورد",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "purchases",
+      "text_sha256": "7d645560abaee108b2cf80de96e5c58ef6836cf210d74a26e87729a1f2b14814"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "المبلغ من الفاتورة دي",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-by-invoice",
+      "text_sha256": "4e6222b18a1cd0363083fddde9db8df6087572b49c59fda08554214c139eecf8"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "طريقة الدفع",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-by-invoice",
+      "text_sha256": "01b9b6bbd7a485b0709eed768af6c22710999bd4d69da5b8d4891283cd11c12b"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "الوردية النقدية",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "cash-shifts-guide",
+      "text_sha256": "c76df59d8ee5761c6003f4cc2fdda7f7adfd10a1bc9a9d51c5bc45558aa57e0b"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "مثال: البنك الأهلي — الحساب الجاري",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-by-invoice",
+      "text_sha256": "c8173f677c1f28c1ca3918a2422f5790e55f355830c27610074e6e3af940ebaa"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "رقم الشيك",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-by-invoice",
+      "text_sha256": "90ebefdcc1dc47abe06842bcb042229db4f91562d6da3e6000b7f301f7776fee"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "مسحوب على حساب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-by-invoice",
+      "text_sha256": "beaedaf1acba0274913f7d6182537371508cf5610de1d74c40d0ca1ac2c333e2"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "تاريخ الاستحقاق",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "insurance",
+      "text_sha256": "44b819ac968b9c35d4e76020f0a9496424eb1a131a0cb10b3f2199641e06de56"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "اسم المستفيد",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-by-invoice",
+      "text_sha256": "ae33ae1c6a1c664130b1aed7a62a110372a703b3a190a72401a5eefbbf6cc49a"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "رقم العملية / المرجع",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-by-invoice",
+      "text_sha256": "acebc984d62f93f52faaaf8acc3e3d533463cde12133403b3ad2c6d7d269b83e"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "ملاحظة / السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-by-invoice",
+      "text_sha256": "b856a4dc2551dfbf95b75341104ea63bf8d4972700107d6775bcaa8112d1f318"
     },
     {
       "file": "finance-suppliers.js",
