@@ -9656,6 +9656,34 @@
       "reviewed": true
     },
     {
+      "title": "الكمية المرتجعة",
+      "labels": [
+        "الكمية المرتجعة"
+      ],
+      "text": "عدد الوحدات اللي هترجع للمورد من الصنف ده (بنفس وحدة الاستلام). سيبها 0 للأصناف اللي مش راجعة. مينفعش تزيد عن المستلم ناقص اللي اترجع قبل كده.",
+      "article": "supplier-return-by-invoice",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب الإرجاع",
+      "labels": [
+        "سبب الإرجاع"
+      ],
+      "text": "اكتب السبب باختصار (مثال: عبوات تالفة، مقاس غلط، قرب انتهاء الصلاحية). بيظهر للي هيعتمد وفي الإشعار المدين.",
+      "article": "supplier-return-by-invoice",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "أمر الشراء",
       "labels": [
         "أمر الشراء"
@@ -30020,9 +30048,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2673,
-    "labels": 1966,
-    "files": 245,
-    "groups": 2072
+    "definitions": 2675,
+    "labels": 1968,
+    "files": 246,
+    "groups": 2074
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

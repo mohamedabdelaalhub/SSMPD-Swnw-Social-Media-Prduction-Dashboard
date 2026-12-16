@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2673,
-    "labels": 1966,
-    "files": 245,
-    "groups": 2072
+    "definitions": 2675,
+    "labels": 1968,
+    "files": 246,
+    "groups": 2074
   },
   "fields": [
     {
@@ -8456,6 +8456,26 @@
       "tab": "accounting",
       "article": "supplier-pay-by-invoice",
       "text_sha256": "b856a4dc2551dfbf95b75341104ea63bf8d4972700107d6775bcaa8112d1f318"
+    },
+    {
+      "file": "finance-supplier-return.js",
+      "label": "الكمية المرتجعة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-return-by-invoice",
+      "text_sha256": "af4e38f2b838d9076735b52c8e36e5215504fba276ec29c5594f53adb3871a61"
+    },
+    {
+      "file": "finance-supplier-return.js",
+      "label": "سبب الإرجاع",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-return-by-invoice",
+      "text_sha256": "1b8b7b775b5f0fb84e361fea1627685281126e1ecf07fb446d84f390fd8f28ef"
     },
     {
       "file": "finance-suppliers.js",
