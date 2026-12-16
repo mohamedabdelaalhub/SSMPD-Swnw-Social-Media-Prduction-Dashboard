@@ -34,11 +34,11 @@ const SHIFTS = { can_manage: true, today: '2026-12-16', templates: [
   { id: T2, name: 'مسائي', start_time: '15:00', end_time: '23:00', grace_minutes: 10, color: '#F15A22', active: true, overnight: false },
   { id: T3, name: 'ليلي', start_time: '23:00', end_time: '07:00', grace_minutes: 15, color: '#09A0BE', active: true, overnight: true }],
   people: [
-    { id: 'p1', code: 'EMP-000101', full_name: 'موظف تجربة 1', department: 'الاستقبال', job_title: 'موظف استقبال', since: '2026-12-01', days: { 6: T1, 0: T1, 1: T1, 2: T1, 3: T1, 4: T1, 5: null } },
-    { id: 'p2', code: 'EMP-000102', full_name: 'موظف تجربة 2', department: 'الاستقبال', job_title: 'موظف استقبال', since: '2026-12-01', days: { 6: T2, 0: T2, 1: T2, 2: T2, 3: T2, 4: null, 5: T2 } },
+    { id: 'p1', code: 'EMP-000101', full_name: 'موظف تجربة 1', department: 'الاستقبال', since: '2026-12-01', days: { 6: T1, 0: T1, 1: T1, 2: T1, 3: T1, 4: T1, 5: null } },
+    { id: 'p2', code: 'EMP-000102', full_name: 'موظف تجربة 2', department: 'الاستقبال', since: '2026-12-01', days: { 6: T2, 0: T2, 1: T2, 2: T2, 3: T2, 4: null, 5: T2 } },
     // night then morning next day → «راحة أقل من 11 ساعة»
-    { id: 'p3', code: 'EMP-000103', full_name: 'موظف تجربة 3', department: 'التمريض', job_title: 'تمريض', since: '2026-12-01', days: { 6: T3, 0: T1, 1: T1, 2: null, 3: T1, 4: T1, 5: T1 } },
-    { id: 'p4', code: 'EMP-000104', full_name: 'موظف تجربة 4', department: 'التمريض', job_title: 'تمريض', since: null, days: {} }] };
+    { id: 'p3', code: 'EMP-000103', full_name: 'موظف تجربة 3', department: 'التمريض', since: '2026-12-01', days: { 6: T3, 0: T1, 1: T1, 2: null, 3: T1, 4: T1, 5: T1 } },
+    { id: 'p4', code: 'EMP-000104', full_name: 'موظف تجربة 4', department: 'التمريض', since: null, days: {} }] };
 const SWAPS = (me, hr, myPerson) => ({ can_manage: hr, me, my_person_id: myPerson,
   people: PEOPLE.map(p => ({ id: p.id, full_name: p.full_name, code: p.code })),
   swaps: [
@@ -85,6 +85,7 @@ async function open(browser, host, who) {
 async function shot(page, name, marks, fn) {
   try {
     if (fn) await fn();
+    await page.evaluate(() => { const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); });
     await page.waitForTimeout(350); await mark(page, marks || []);
     const miss = await page.evaluate(ms => ms.filter(m => !Array.from(document.querySelectorAll(m.sel)).some(e => e.getClientRects().length)).map(m => m.sel), marks || []);
     if (miss.length) throw new Error('no element for ' + miss.join(' | '));
@@ -98,6 +99,12 @@ const center = (page, sel) => page.locator(sel).first().evaluate(e => e.scrollIn
 // wide HR tables (.wp-table, min-width 560px) scroll sideways on a phone: bring a cell of the far (left) columns into view, no vertical move
 const inl = (page, sel) => page.locator(sel).first().evaluate(e => e.scrollIntoView({ block: 'nearest', inline: 'center' }));
 const top = (page, sel, gap) => page.locator(sel).first().evaluate((e, g) => { e.scrollIntoView({ block: 'start' }); const box = e.closest('.wp-overlay'); if (box) [box].concat(Array.from(box.querySelectorAll('*'))).forEach(x => { if (x.scrollHeight > x.clientHeight + 4 && x.contains(e)) x.scrollTop -= g; }); else scrollBy(0, -g); }, gap == null ? 90 : gap);
+// first field of a modal: scroll the modal back to its very top, so the label is not hidden under the sticky modal header
+const inTop = page => page.evaluate(() => document.querySelectorAll('.wp-overlay, .wp-overlay *').forEach(x => { if (x.scrollHeight > x.clientHeight + 4) x.scrollTop = 0; }));
+// scroll ONLY the nearest sideways-scrolling box (the wide table), and only as far as needed, so the rest of the screen keeps its place
+const side = (page, sel) => page.locator(sel).first().evaluate(e => { for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) { if (x.scrollWidth > x.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(x).overflowX)) {
+  const r = e.getBoundingClientRect(), b = x.getBoundingClientRect(); if (r.left < b.left + 6) x.scrollLeft += r.left - b.left - 6; else if (r.right > b.right - 6) x.scrollLeft += r.right - b.right + 6; return; } } });
+const tall = (page, h) => page.setViewportSize({ width: W, height: Math.min(h, 1150) });
 const closeModals = page => page.evaluate(() => document.querySelectorAll('.wp-overlay').forEach(m => m.remove()));
 const M = s => '.wp-overlay ' + s;
 
@@ -118,7 +125,7 @@ async function manager(browser) {
     () => center(page, '[data-shifts-schedule]'));
   await page.locator('[data-shifts-person] td.n > button[data-shifts=sched][data-id=p4]').click(); await page.waitForSelector(M('[name=fill]'));
   await page.selectOption(M('[name=fill]'), T1);
-  await shot(page, 'schedule-form-1', [{ sel: M('[name=fill]'), n: 1 }, { sel: M('[name=d6]'), n: 2 }], () => top(page, M('[name=fill]')));
+  await shot(page, 'schedule-form-1', [{ sel: M('[name=fill]'), n: 1 }, { sel: M('[name=d6]'), n: 2 }], () => inTop(page));
   await shot(page, 'schedule-form-2', [{ sel: M('[name=d5]'), n: 3 }, { sel: M('[name=valid_from]'), n: 4 }, { sel: M('button[type=submit]'), n: 5 }], () => center(page, M('[name=valid_from]')));
   await closeModals(page);
   // 4. the one-line alerts above the grid
@@ -129,7 +136,7 @@ async function manager(browser) {
     async () => { await top(page, '[data-hr-shift-swaps]', 20); await inl(page, '[data-swap=approve][data-id=s2]'); });
   await page.click('[data-hr-shift-swaps] [data-swap=new]'); await page.waitForSelector(M('[name=requester_id]'));
   await page.selectOption(M('[name=kind]'), 'same_day'); await page.selectOption(M('[name=requester_id]'), 'p1'); await page.selectOption(M('[name=partner_id]'), 'p2'); await page.fill(M('[name=day_a]'), '2026-12-26');
-  await shot(page, 'swap-form', [{ sel: M('[name=kind]'), n: 1 }, { sel: M('[name=requester_id]'), n: 2 }, { sel: M('[name=partner_id]'), n: 3 }, { sel: M('[name=day_a]'), n: 4 }], () => top(page, M('[name=kind]')));
+  await shot(page, 'swap-form', [{ sel: M('[name=kind]'), n: 1 }, { sel: M('[name=requester_id]'), n: 2 }, { sel: M('[name=partner_id]'), n: 3 }, { sel: M('[name=day_a]'), n: 4 }], () => inTop(page));
   await closeModals(page);
   await page.click('[data-swap=approve][data-id=s2]'); await page.waitForSelector(M('[name=note]'));
   await page.fill(M('[name=note]'), 'نفس القسم والتغطية كاملة');
@@ -154,16 +161,16 @@ async function manager(browser) {
   await shot(page, 'req-open', [{ sel: '[data-hr-group=time]', n: 1 }, { sel: '[data-hr-open=requests]', n: 2 }, { sel: '[data-hr-section=requests] [name=person_for_request]', n: 3 }, { sel: '[data-hr-section=requests] [data-wp=request]', n: 4 }],
     () => page.evaluate(() => scrollTo(0, 0)));
   await page.click('[data-hr-section=requests] [data-wp=request]'); await page.waitForSelector(M('[name=kind]'));
-  await shot(page, 'req-types', [{ sel: M('[name=kind]'), n: 1 }, { sel: M('[name=leave_type]'), n: 2 }], () => top(page, M('[name=kind]')));
+  await shot(page, 'req-types', [{ sel: M('[name=kind]'), n: 1 }, { sel: M('[name=leave_type]'), n: 2 }], () => inTop(page));
   await page.fill(M('[name=from_date]'), '2026-12-27'); await page.fill(M('[name=to_date]'), '2026-12-29');
   await shot(page, 'req-leave', [{ sel: M('[name=from_date]'), n: 1 }, { sel: M('[name=to_date]'), n: 2 }, { sel: M('[name=units]'), n: 3 }, { sel: M('[data-leave-days]'), n: 4 }], () => center(page, M('[name=units]')));
   await page.fill(M('[name=note]'), 'إجازة سنوية');
-  await shot(page, 'req-leave-rules', [{ sel: M('[name=note]'), n: 1 }, { sel: M('[name=notice_reason]'), n: 2 }, { sel: M('[data-leave-rules]'), n: 3 }], () => top(page, M('[name=note]')));
+  await shot(page, 'req-leave-rules', [{ sel: M('[name=note]'), n: 1 }, { sel: M('[name=notice_reason]'), n: 2 }, { sel: M('[data-leave-rules]'), n: 3 }], () => top(page, M('[name=note]'), 130));
   await shot(page, 'req-save', [{ sel: M('button[type=submit]'), n: 1 }], () => center(page, M('button[type=submit]')));
   await page.selectOption(M('[name=kind]'), 'permission'); await page.fill(M('[name=from_date]'), '2026-12-17'); await page.fill(M('[name=to_date]'), '2026-12-17'); await page.fill(M('[name=units]'), '2'); await page.fill(M('[name=note]'), 'مشوار ضروري');
-  await shot(page, 'req-permission', [{ sel: M('[name=kind]'), n: 1 }, { sel: M('[name=from_date]'), n: 2 }, { sel: M('[name=units]'), n: 3 }, { sel: M('[name=note]'), n: 4 }], () => top(page, M('[name=kind]')));
+  await shot(page, 'req-permission', [{ sel: M('[name=kind]'), n: 1 }, { sel: M('[name=from_date]'), n: 2 }, { sel: M('[name=units]'), n: 3 }, { sel: M('[name=note]'), n: 4 }], () => inTop(page));
   await page.selectOption(M('[name=kind]'), 'advance'); await page.fill(M('[name=units]'), '2000'); await page.fill(M('[name=note]'), 'مصاريف مدرسة');
-  await shot(page, 'req-advance', [{ sel: M('[name=kind]'), n: 1 }, { sel: M('[name=units]'), n: 2 }, { sel: M('.wp-form > p.wp-wide:last-child'), n: 3 }], () => center(page, M('[name=units]')));
+  await shot(page, 'req-advance', [{ sel: M('[name=kind]'), n: 1 }, { sel: M('[name=units]'), n: 2 }, { sel: M('.wp-form > p.wp-wide:last-child'), n: 3 }], () => inTop(page));
   await closeModals(page);
   // 8. review
   await shot(page, 'req-review-list', [{ sel: '[data-hr-section=requests] [data-wp=request-review][data-id=r1]', n: 1 }], () => center(page, '[data-hr-section=requests] [data-wp=request-review][data-id=r1]'));
@@ -181,16 +188,18 @@ async function employee(browser) {
   await page.waitForSelector('[data-hr-section=requests] [name=person_for_request]', { timeout: 15000 });
   await page.selectOption('[data-hr-section=requests] [name=person_for_request]', 'p2');
   await shot(page, 'my-requests', [{ sel: '[data-hr-open=requests]', n: 1 }, { sel: '[data-hr-section=requests] [name=person_for_request]', n: 2 }, { sel: '[data-hr-section=requests] [data-wp=request]', n: 3 }, { sel: '[data-hr-section=requests] [data-hmi-open=self]', n: 4 }],
-    () => page.evaluate(() => scrollTo(0, 0)));
+    async () => { await tall(page, 1000); await page.evaluate(() => scrollTo(0, 0)); });
+  await page.setViewportSize({ width: W, height: H });
   await shot(page, 'my-status', [{ sel: '[data-hr-section=requests] .wp-table tbody tr:nth-child(2) td:nth-child(5)', n: 1 }, { sel: '[data-hr-section=requests] .wp-table tbody tr:nth-child(3) td:nth-child(5)', n: 2 }],
     () => center(page, '[data-hr-section=requests] .wp-table tbody tr:nth-child(2) td:nth-child(5)'));
   await page.click('[data-hr-open=people]'); await page.waitForTimeout(400);
   await page.click('.wp-card[data-wp=person][data-id=p2]'); await page.waitForSelector('[data-hr-person-panel=overview] .wp-facts');
-  await shot(page, 'my-balance', [{ sel: '[data-hr-open=people]', n: 1 }, { sel: '[data-hr-person-panel=overview] .wp-facts > div:nth-child(9)', n: 2 }], async () => {
-    await center(page, '[data-hr-person-panel=overview] .wp-facts > div:nth-child(9)'); });
+  await shot(page, 'my-balance', [{ sel: '.wp-card[data-wp=person][data-id=p2]', n: 1 }, { sel: '[data-hr-person-panel=overview] .wp-facts > div:nth-child(9)', n: 2 }], async () => {
+    await tall(page, 1150); await page.locator('.wp-card[data-wp=person][data-id=p2]').evaluate(e => { e.scrollIntoView({ block: 'start' }); scrollBy(0, -16); }); });
+  await page.setViewportSize({ width: W, height: H });
   await page.click('[data-hr-open=attendance]'); await page.waitForSelector('[data-hr-shift-swaps] [data-swap]');
   await shot(page, 'my-swaps', [{ sel: '[data-hr-shift-swaps] .wp-note', n: 1 }, { sel: '[data-swap=accept][data-id=s1]', n: 2 }, { sel: '[data-swap=decline][data-id=s1]', n: 3 }, { sel: '[data-hr-shift-swaps] [data-swap=new]', n: 4 }],
-    async () => { await top(page, '[data-hr-shift-swaps]', 20); await inl(page, '[data-swap=accept][data-id=s1]'); });
+    async () => { await top(page, '[data-hr-shift-swaps]', 20); await side(page, '[data-swap=accept][data-id=s1]'); });
   if (page.errors.length) console.log('employee page errors', page.errors.slice(0, 8));
   await page.close();
 }
