@@ -20,7 +20,10 @@ const ROOT = path.resolve(__dirname, '..');
   async function open(width, mode) {
     const page = await browser.newPage({ viewport: { width, height: width < 500 ? 844 : 900 } }), errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    if (mode === 'slow') await page.clock.install();
+    // slow: freeze the page clock before it loads. clock.install() alone lets fake time keep flowing with real time, so on a busy CI
+    // runner the seconds spent loading + fastForward(44000) could pass 45 s and show the message early (flaked on #1517 and #1526).
+    // Paused, the only time that passes is what the test fast-forwards.
+    if (mode === 'slow') { const t0 = Date.UTC(2026, 11, 16, 9, 0, 0); await page.clock.install({ time: t0 }); await page.clock.pauseAt(t0 + 1000); }
     let reloads = 0; page.on('request', r => { if (r.isNavigationRequest()) reloads++; });
     await page.route('**/*', r => {
       const u = new URL(r.request().url());
