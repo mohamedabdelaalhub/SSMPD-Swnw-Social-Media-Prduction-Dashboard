@@ -385,6 +385,7 @@ assets/js/inventory/medicines-pricing.js
 assets/js/inventory/pharmacy-buy.js
 assets/js/inventory/render-inventory.js
 assets/js/latin-digits.js
+assets/js/lazy-load.js
 assets/js/leads/leads-booking-funnel.js
 assets/js/leads/leads-card-facts.js
 assets/js/leads/leads-dashboard-look.js
