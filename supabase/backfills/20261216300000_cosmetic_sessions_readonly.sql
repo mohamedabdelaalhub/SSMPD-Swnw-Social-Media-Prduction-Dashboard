@@ -31,8 +31,8 @@ select 'contract' part, c.doctor_key, c.service_scope, c.status, c.rate, c.valid
  where c.doctor_key in (select pr.doctor_key from clinic_reception.providers pr where translate(pr.name, 'أإآةى', 'اااهي') ~ 'خلود' and pr.doctor_key is not null)
  order by c.status, c.service_scope;
 -- 5. the departments those services sit in, and which doctors' contracts cover them (to see who else performs them)
-select 'dept coverage' part, s.booking_department, c.doctor_key, c.status, c.rate, count(*) services
+select 'dept coverage' part, s.booking_department, c.doctor_key, c.status, max(c.rate) rate, count(*) services
   from public.pricing_services s join clinic_finance.doctor_contracts c on c.status = 'active' and (c.service_scope = s.booking_code or c.service_scope = 'قسم:' || s.booking_department)
  where s.active and translate(lower(s.name), 'أإآةى', 'اااهي') ~ '(كاربوكس|كربوكس|carbox|derma ?booster|ديرما|dermapen|تنضيف|تنظيف)'
- group by 1, 2, 3, 4 order by 1, 2;
+ group by 1, 2, 3, 4 order by 2, 3;
 rollback;
