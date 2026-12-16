@@ -174,11 +174,11 @@ async function go(page, view) {
     await shot(page, 'request-list', [{ sel: '[data-new-request]', n: 1 }, { sel: '[data-inv-direct-invoice]', n: 2 }, { sel: '[data-view="suppliers"]', n: 3 }], () => top(page, '[data-new-request]'));
     await page.click('[data-new-request]'); await page.waitForSelector('.inv-modal [name="type"]');
     await page.selectOption('.inv-modal [name="type"]', 'purchase'); await page.waitForTimeout(200); await page.selectOption('.inv-modal [name="supplier"]', { label: 'مورد تجربة 1' }).catch(() => {});
-    await tall(page, 2400, () => shot(page, 'request-form', [{ sel: '.inv-modal [name="type"]', n: 1 }, { sel: '.inv-modal [name="supplier"]', n: 2 }, { sel: '.inv-modal [data-add-line]', n: 3 }, { sel: '.inv-modal [data-save]', n: 4 }], () => page.evaluate(() => { const m = document.querySelector('.inv-modal'); m.style.maxHeight = 'none'; m.style.overflow = 'visible'; m.closest('.modal-backdrop').scrollTop = 0; })));
+    await tall(page, 1150, () => shot(page, 'request-form', [{ sel: '.inv-modal [name="type"]', n: 1 }, { sel: '.inv-modal [name="supplier"]', n: 2 }, { sel: '.inv-modal [name="item"]', n: 3 }, { sel: '.inv-modal [data-save]', n: 4 }], () => page.evaluate(() => { const m = document.querySelector('.inv-modal'); m.scrollTop = 0; })));
     await go(page, 'requests');
     await shot(page, 'request-approve', [{ sel: '[data-review="r1"][data-approve="1"]', n: 1 }, { sel: '[data-fulfill="r2"][data-kind="purchase"]', n: 2 }], () => wide(page, '[data-review="r1"][data-approve="1"]'));
     await page.click('[data-fulfill="r2"][data-kind="purchase"]'); await page.waitForTimeout(400);
-    await tall(page, 1500, () => shot(page, 'receive-invoice', [{ sel: '.inv-modal [name="reference"]', n: 1 }, { sel: '.inv-modal [name="invoice_date"]', n: 2 }, { sel: '.inv-modal [name="cost"]', n: 3 }, { sel: '.inv-modal [data-save]', n: 4 }],
+    await tall(page, 1150, () => shot(page, 'receive-invoice', [{ sel: '.inv-modal [name="reference"]', n: 1 }, { sel: '.inv-modal [name="invoice_date"]', n: 2 }, { sel: '.inv-modal [name="cost"]', n: 3 }, { sel: '.inv-modal [data-save]', n: 4 }],
       () => inModal(page, '.inv-modal [name="reference"]')));
     await closeModals(page);
 
