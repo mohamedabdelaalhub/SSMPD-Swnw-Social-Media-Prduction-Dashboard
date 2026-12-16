@@ -13,13 +13,14 @@
 --       sync_catalog, which makes a new service version at the resolved price. Orders already placed keep their price (snapshot).
 --     * clinic_prices.audit action 'quick_price' {service, name, old, new, reason, from, item: updated|added, base_updated}.
 --     p_from: null or today (Cairo) only — a future date is refused («لتاريخ بعدين اعمل نسخة قائمة جديدة»): items have no date.
+--     After the change the result also gives charged_today (clinic_prices.resolve): an active offer list can still price it lower.
 --   NOT touched: contract lists, syndicate lists, the reference list, drafts, other services.
 -- Rollback: supabase/rollbacks/20261216100000_price_quick_set.rollback.sql (drops the two functions; prices already changed stay —
 -- each change is in clinic_prices.audit with its old price). Live dry-run: tests/price-quick-set-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 do $$ begin
-  if to_regprocedure('clinic_prices.resolve(uuid,numeric,date)') is null or to_regclass('clinic_prices.audit') is null then
+  if to_regprocedure('clinic_prices.resolve(uuid,numeric,date,uuid)') is null or to_regclass('clinic_prices.audit') is null then
     raise exception 'clinic_prices.resolve / audit مش موجودين'; end if;
   if to_regprocedure('public.price_quick_set(uuid,numeric,date,text)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
 end $$;
@@ -95,12 +96,13 @@ begin
     base_upd := true;
   end if;
   update clinic_prices.lists set revision = revision + 1 where id = l;
+  -- what reception charges today after the change (an active OFFER list can still price it lower: reported, not refused)
   after := clinic_prices.quick_current_price(s.id);
-  if after is distinct from newp then raise exception 'السعر بعد التعديل طلع % بدل % — راجع قائمة المركز', after, newp; end if;
   insert into clinic_prices.audit(actor_id, action, list_id, details)
     values (me, 'quick_price', l, jsonb_build_object('service_id', s.id, 'name', s.name, 'code', s.booking_code, 'old', old, 'new', newp,
-            'reason', why, 'from', today, 'item', how, 'base_updated', base_upd));
-  return jsonb_build_object('service_id', s.id, 'name', s.name, 'old', old, 'new', newp, 'item', how, 'base_updated', base_upd, 'list_id', l);
+            'reason', why, 'from', today, 'item', how, 'base_updated', base_upd, 'charged_today', after));
+  return jsonb_build_object('service_id', s.id, 'name', s.name, 'old', old, 'new', newp, 'item', how, 'base_updated', base_upd, 'list_id', l,
+                            'charged_today', after, 'offer_active', after is distinct from newp);
 end $$;
 revoke all on function public.price_quick_set(uuid, numeric, date, text) from public, anon;
 grant execute on function public.price_quick_set(uuid, numeric, date, text) to authenticated;

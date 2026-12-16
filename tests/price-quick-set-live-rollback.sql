@@ -8,7 +8,7 @@ create temp table qp_result(n serial, step text, ok boolean, note text);
 -- >>> body >>>
 set local lock_timeout = '5s';
 do $$ begin
-  if to_regprocedure('clinic_prices.resolve(uuid,numeric,date)') is null or to_regclass('clinic_prices.audit') is null then
+  if to_regprocedure('clinic_prices.resolve(uuid,numeric,date,uuid)') is null or to_regclass('clinic_prices.audit') is null then
     raise exception 'clinic_prices.resolve / audit مش موجودين'; end if;
   if to_regprocedure('public.price_quick_set(uuid,numeric,date,text)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
 end $$;
@@ -84,12 +84,13 @@ begin
     base_upd := true;
   end if;
   update clinic_prices.lists set revision = revision + 1 where id = l;
+  -- what reception charges today after the change (an active OFFER list can still price it lower: reported, not refused)
   after := clinic_prices.quick_current_price(s.id);
-  if after is distinct from newp then raise exception 'السعر بعد التعديل طلع % بدل % — راجع قائمة المركز', after, newp; end if;
   insert into clinic_prices.audit(actor_id, action, list_id, details)
     values (me, 'quick_price', l, jsonb_build_object('service_id', s.id, 'name', s.name, 'code', s.booking_code, 'old', old, 'new', newp,
-            'reason', why, 'from', today, 'item', how, 'base_updated', base_upd));
-  return jsonb_build_object('service_id', s.id, 'name', s.name, 'old', old, 'new', newp, 'item', how, 'base_updated', base_upd, 'list_id', l);
+            'reason', why, 'from', today, 'item', how, 'base_updated', base_upd, 'charged_today', after));
+  return jsonb_build_object('service_id', s.id, 'name', s.name, 'old', old, 'new', newp, 'item', how, 'base_updated', base_upd, 'list_id', l,
+                            'charged_today', after, 'offer_active', after is distinct from newp);
 end $$;
 revoke all on function public.price_quick_set(uuid, numeric, date, text) from public, anon;
 grant execute on function public.price_quick_set(uuid, numeric, date, text) to authenticated;
@@ -113,6 +114,7 @@ begin
   l := clinic_prices.quick_center_list();
   select s.id, s.name, s.booking_code into sid, sname, scode from clinic_prices.items i join public.pricing_services s on s.id = i.service_id
    where i.list_id = l and s.active and s.booking_enabled and i.discount_percent = 0 and i.discount_amount = 0 and i.fixed_price is not null
+     and clinic_prices.quick_current_price(s.id) = i.fixed_price   -- no active offer on it, so today's charge = the center price
    order by s.name limit 1;
   old := clinic_prices.quick_current_price(sid); newp := old + 1;
   select revision into rev0 from clinic_prices.lists where id = l;

@@ -19,7 +19,7 @@ create table public.pricing_services(id uuid primary key default gen_random_uuid
 create table clinic_prices.lists(id uuid primary key default gen_random_uuid(),name text,list_kind text default 'center',contract_id uuid,status text,deleted_at timestamptz,revision int not null default 1);
 create table clinic_prices.items(id uuid primary key default gen_random_uuid(),list_id uuid not null references clinic_prices.lists(id),service_id uuid not null references public.pricing_services(id),fixed_price numeric,discount_percent numeric not null default 0,discount_amount numeric not null default 0,notes text not null default '',unique(list_id,service_id));
 create table clinic_prices.audit(id bigint generated always as identity primary key,actor_id uuid not null,action text not null,list_id uuid not null,details jsonb not null,created_at timestamptz default now());
-create function clinic_prices.resolve(p_service uuid,p_price numeric,p_day date) returns jsonb language sql stable as $$
+create function clinic_prices.resolve(p_service uuid,p_price numeric,p_day date,p_contract uuid default null) returns jsonb language sql stable as $$
   select jsonb_build_object('price',coalesce((select i.fixed_price*(1-i.discount_percent/100)-i.discount_amount from clinic_prices.items i join clinic_prices.lists l on l.id=i.list_id
     where l.list_kind='center' and l.contract_id is null and l.status='active' and i.service_id=p_service),p_price))$$;`;
 (async()=>{
