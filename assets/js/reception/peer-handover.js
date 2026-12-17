@@ -41,15 +41,22 @@
         return new Promise(function (ok) { w.SSMPDGotMoney.beforeHandover(function () { ok(again()); }); });
       }, again);
     }
-    return Promise.all([rpc("options"), rpc("inbox")]).then(function (r) {
-      var o = r[0] || {}, mine = (r[1] && r[1].outgoing) || [];
+    /* which «مريم»? (owner bug 2026-12-18): the intermediate treasury is named + first; if its holder has no open shift the screen says so
+       (public.clinic_finance_intermediate_holder, 20261218110000 — read-only; an older server just skips the line) */
+    var holderP = Promise.resolve(w.SSMPDDb && w.SSMPDDb.client ? w.SSMPDDb.client.rpc("clinic_finance_intermediate_holder", {}) : null)
+      .then(function (x) { return x && !x.error ? x.data : null; }, function () { return null; });
+    return Promise.all([rpc("options"), rpc("inbox"), holderP]).then(function (r) {
+      var o = r[0] || {}, mine = (r[1] && r[1].outgoing) || [], holder = r[2] || null;
       if (!o.shift) { var b0 = shell("تسليم تحصيل لزميل", '<p>لازم تكون فاتح وردية تحصيل علشان تسلّم منها.</p><div class="shift-reminder-actions"><button type="button" class="btn" data-peer-close>تمام</button></div>', "data-peer-send"); b0.querySelector("[data-peer-close]").onclick = function () { close(b0); }; return; }
-      var cols = opts.only === "main" ? [] : (o.colleagues || []), main = opts.only === "peer" ? null : (o.main || null);
+      var cols = opts.only === "main" ? [] : (o.colleagues || []).slice().sort(function (a, b) { return (b.intermediate ? 1 : 0) - (a.intermediate ? 1 : 0); }), main = opts.only === "peer" ? null : (o.main || null);
+      var interOpen = cols.some(function (c) { return c.intermediate; });
+      var interOff = opts.only !== "main" && holder && holder.register && !holder.open && !interOpen
+        ? '<p class="peer-inter-off" data-peer-inter-off>«' + esc(holder.register) + '» (الخزنة الوسيطة' + (holder.holder ? ' — ' + esc(holder.holder) : '') + ') مش في القايمة: ' + esc(holder.holder || 'أمينتها') + ' لازم تفتح ورديتها الأول. ما تسلّمش لحد تاني بنفس الاسم.</p>' : '';
       var body = '<p>من وردية «' + esc(o.shift.register) + '» — الكاش المتاح للتسليم: <b>' + money(o.shift.available) + '</b>. الفلوس مش هتتنقل غير لما زميلك يعدّها ويدوس «استلمت».</p>' +
         (mine.length ? '<div class="peer-pending">' + mine.map(function (h) { return '<p>تسليم معلّق لـ ' + esc(h.to_name) + ': <b>' + money(h.amount) + '</b> <button type="button" class="btn" data-peer-cancel="' + esc(h.id) + '">إلغاء التسليم</button></p>'; }).join("") + '</div>' : '') +
         (main || opts.only === "peer" ? '' : '<p class="peer-main-off">وردية الخزينة الرئيسية مش مفتوحة دلوقتي، فمش هتظهر في القايمة. لو عايز تسلّم للرئيسية خلّي المسؤول يفتح ورديتها الأول.</p>') +
-        (cols.length || main ? '<form data-peer-form class="peer-form" autocomplete="off"><label>سلّم لـ<select name="to" required><option value="">اختار زميلك أو الخزينة الرئيسية</option>' +
-          (main ? '<option value="main">' + esc(main.register || 'الخزينة الرئيسية') + ' — ' + esc(main.name) + '</option>' : '') + cols.map(function (c) { return '<option value="' + esc(c.shift_id) + '"' + (c.intermediate ? ' data-peer-inter' : '') + '>' + esc(c.name) + ' — ' + esc(c.register) + (c.intermediate ? ' (خزينة وسيطة)' : '') + '</option>'; }).join("") + '</select></label>' +
+        interOff + (cols.length || main ? '<form data-peer-form class="peer-form" autocomplete="off"><label>سلّم لـ<select name="to" required><option value="">اختار زميلك أو الخزينة الرئيسية</option>' +
+          (main ? '<option value="main">' + esc(main.register || 'الخزينة الرئيسية') + ' — ' + esc(main.name) + '</option>' : '') + cols.map(function (c) { return '<option value="' + esc(c.shift_id) + '"' + (c.intermediate ? ' data-peer-inter' : '') + '>' + (c.intermediate ? '★ ' + esc(c.register) + ' (الخزنة الوسيطة) — ' + esc(c.name) : esc(c.name) + ' — ' + esc(c.register)) + '</option>'; }).join("") + '</select></label>' +
           '<p class="peer-main-hint" data-peer-main-hint hidden>التسليم للخزينة الرئيسية بيروح لـ ' + esc(main ? main.name : '') + '، وهو اللي يعدّ ويضغط «استلمت النقد فعليًا — اعتماد» من «الخزائن والورديات». الفلوس بتفضل في عهدتك لحد ما يعتمد.</p>' +
           '<label class="peer-mode"><input type="radio" name="mode" value="part" checked> جزء من التحصيل (وأكمّل ورديتي)</label>' +
           '<label class="peer-mode"><input type="radio" name="mode" value="end"> إنهاء ورديتي وتسليم كل الكاش</label>' +
@@ -82,7 +89,8 @@
       f.addEventListener("change", sync); f.addEventListener("input", sync); sync();
       /* «عهدة المنصات» (mig 20261207100000): the platform share of this drawer leaves it before the end-of-shift count */
       var pcu = null; if (w.SSMPDPlatformShare) w.SSMPDPlatformShare.banner(f.querySelector("[data-pcu-host]"), o.shift.id).then(function (x) { pcu = x; });
-      var token = uuid();
+      var token = uuid(), peerOk = false;
+      f.addEventListener("change", function (e) { if (e.target === f.elements.to) { peerOk = false; var c0 = box.querySelector("[data-peer-confirm]"); if (c0) c0.remove(); } });
       f.onsubmit = function (e) {
         e.preventDefault(); if (state.busy) return; var end = f.elements.mode.value === "end", p = { from_shift: o.shift.id, to_shift: f.elements.to.value, note: f.elements.note.value };
         if (end) { var counts = {}; DEN.forEach(function (k) { counts[k] = Math.max(0, Math.floor(+f.elements["c" + k].value || 0)); }); p.end_shift = true; p.counts = counts; if (!(total() > 0)) {
@@ -92,6 +100,18 @@
             if ((p.note || "").trim().length < 5) { status(box, "الدرج فاضي؟ اكتب السبب في الملاحظة (مثلاً: الفلوس اتسلمت قبل كده) وبعدين دوس سلّم"); f.elements.note.focus(); return; }
           } }
         else p.amount = Number(f.elements.amount.value);
+        /* end of shift to a plain reception colleague (not the main, not the intermediate) — ask once (owner bug 2026-12-18: two «مريم») */
+        var op = f.elements.to.selectedOptions && f.elements.to.selectedOptions[0];
+        if (end && f.elements.to.value !== "main" && op && !op.hasAttribute("data-peer-inter") && !peerOk) {
+          var cf = box.querySelector("[data-peer-confirm]");
+          if (!cf) { cf = d.createElement("div"); cf.className = "peer-confirm"; cf.setAttribute("data-peer-confirm", ""); f.querySelector(".shift-reminder-actions").before(cf); }
+          cf.innerHTML = '<p><b>متأكد؟ دي مش الخزنة الوسيطة.</b> «' + esc(op.textContent) + '» زميل استقبال — كل كاش ورديتك هيروح له هو.</p>' +
+            '<div class="shift-reminder-actions"><button type="button" class="btn btn-primary" data-peer-confirm-yes>أيوه سلّم له</button><button type="button" class="btn" data-peer-confirm-no>لأ، رجوع</button></div>';
+          cf.querySelector("[data-peer-confirm-no]").onclick = function () { cf.remove(); f.elements.to.focus(); };
+          cf.querySelector("[data-peer-confirm-yes]").onclick = function () { cf.remove(); peerOk = true; f.onsubmit({ preventDefault: function () {} }); };
+          return;
+        }
+        peerOk = false;
         /* «عهدة المنصات»: take the platform share out of the drawer first, so the count and the expected cash agree */
         if (end && pcu && Number(pcu.total) > 0 && !p.__pcu) { state.busy = true; status(box, "بنطلّع نسبة المنصات لعهدة " + (pcu.holder || "شروق") + "…");
           w.SSMPDPlatformShare.hand(o.shift.id).then(function (x) { p.__pcu = true; state.busy = false; var hh = x && x.handover; if (hh) toast("اتسلّم لعهدة " + (x.holder || "شروق") + " " + money(hh.total) + " — مستني تأكيدها"); pcu = null; f.onsubmit(e); },
