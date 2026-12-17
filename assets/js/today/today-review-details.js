@@ -111,9 +111,20 @@
   }
 
   /* ---------- the reception case (file, visit, services, invoice, payments, who collected) ---------- */
-  function rxSnapshot(ws, at) {
-    var day = cairoDay(at) || cairoDay();
-    return cached('rx|' + ws + '|' + day, function () { return rpc('clinic_reception_snapshot', { p_workspace: ws, p_from: addDays(day, -14), p_to: day }); });
+  /* owner bug 2026-12-18 («تفاصيل الحالة»: canceling statement due to statement timeout): one 15-day snapshot of the live workspace was too
+     heavy. Now the case's own day first, then 3 days, then 14 — the wider read only when the case isn't found (a failed wide read keeps
+     the narrower result). */
+  function rxSnapshot(ws, at, days) {
+    var day = cairoDay(at) || cairoDay(), back = days == null ? 14 : days;
+    return cached('rx|' + ws + '|' + day + '|' + back, function () { return rpc('clinic_reception_snapshot', { p_workspace: ws, p_from: addDays(day, -back), p_to: day }); });
+  }
+  function rxFind(ws, at, found) {
+    var steps = [0, 3, 14];
+    function step(i, last) {
+      return rxSnapshot(ws, at, steps[i]).then(function (s) { s = obj(s) || {}; return found(s) || i === steps.length - 1 ? s : step(i + 1, s); },
+        function (e) { if (last) return last; throw e; });
+    }
+    return step(0, null);
   }
   function peopleOf(s) { var m = {}; arr(s.people).concat(arr(s.actors)).forEach(function (p) { if (p && p.id) m[p.id] = p.name; }); return m; }
   function collectors(s, invIds) {
@@ -150,7 +161,9 @@
   }
   function rxRequest(it) {
     if (!it.workspace_id) return Promise.resolve(fallback(it));
-    return rxSnapshot(it.workspace_id, it.at).then(function (s) {
+    var hasVisit = function (s) { var req = it.source === 'rx_request' ? by(s.requests, it.id) : null, p = obj(req && req.payload) || {}, inv = req ? by(s.invoices, req.subject_id) : null;
+      return !!(by(s.visits, p.visit_id) || (inv && by(s.visits, inv.visit_id)) || (it.visit_no != null && arr(s.visits).some(function (v) { return String(v.visit_no) === String(it.visit_no); }))); };
+    return rxFind(it.workspace_id, it.at, hasVisit).then(function (s) {
       s = obj(s) || {};
       var req = it.source === 'rx_request' ? by(s.requests, it.id) : null, p = obj(req && req.payload) || {};
       var inv = req ? by(s.invoices, req.subject_id) : null;
