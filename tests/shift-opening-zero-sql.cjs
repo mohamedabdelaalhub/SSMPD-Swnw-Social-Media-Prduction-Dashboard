@@ -44,11 +44,21 @@ try{
  assert.equal(badOpen,500,'reproduces the snapshot of the not-yet-received handover');assert.equal(badCash,500,'the phantom 500 stays owed');
  // the ops cleanup (docs/ops/2026-12-18-phantom-shift-openings.sql) on the phantom: dry-run rolls back, a COMMIT run zeroes it and keeps the old values
  {await owner("create table if not exists clinic_finance.platform_custody(register_id uuid primary key references clinic_finance.registers(id))");
+  await db.exec('reset role');for(const n of ['20261124190000','20261206300000','20261206610000'])await db.exec(mig(n));
+  // a phantom shortage case like the ones the owner's reviews opened: the shift ended with count 0, own difference 0, case -500
+  await owner("update clinic_finance.shifts set ended_at=now(),end_counted=0 where id=$1",[bad]);
+  await owner('alter table clinic_finance.cash_cases disable trigger cash_case_new_difference');
+  const cs=(await owner('insert into clinic_finance.cash_cases(shift_id,difference) values($1,-500) returning id',[bad]))[0].id;
+  await owner('alter table clinic_finance.cash_cases enable trigger cash_case_new_difference');
   const O=fs.readFileSync('docs/ops/2026-12-18-phantom-shift-openings.sql','utf8');assert.match(O,/\nrollback;[^\n]*\n?$/);
   await db.exec('reset role');await db.exec(O);assert.equal(await ob(bad),500,'dry-run changes nothing');
   await db.exec(O.replace(/\nrollback;[^\n]*\n?$/,'\ncommit;\n'));assert.equal(await ob(bad),0);assert.equal(await cash(bad),0,'the phantom is gone');
   const o=(await owner('select old_opening,old_shift_cash,new_shift_cash from clinic_finance.ops_phantom_opening_20261218 where shift_id=$1',[bad]))[0];
-  assert.equal(Number(o.old_opening),500);assert.equal(Number(o.old_shift_cash),500);assert.equal(Number(o.new_shift_cash),0);}
+  assert.equal(Number(o.old_opening),500);assert.equal(Number(o.old_shift_cash),500);assert.equal(Number(o.new_shift_cash),0);
+  const cc=(await owner('select status,carried_duplicate,difference,original_difference from clinic_finance.cash_cases where id=$1',[cs]))[0];
+  assert.equal(cc.status,'decided');assert.equal(cc.carried_duplicate,true);assert.equal(Number(cc.original_difference),-500,'the phantom shortage is closed, nobody charged');
+  const n1=(await owner("select count(*) n from clinic_finance.cash_case_fixes"))[0].n;await db.exec('reset role');await db.exec(O.replace(/\nrollback;[^\n]*\n?$/,'\ncommit;\n'));
+  assert.equal((await owner("select count(*) n from clinic_finance.cash_case_fixes"))[0].n,n1,'a second run changes nothing');}
  // close the bad shift out of the way (fixture only)
  try{await owner("update clinic_finance.shifts set status='reviewed',ended_at=now() where id=$1",[bad]);}catch(e){console.error('UPD',e.message);throw e;}
  // apply the fix

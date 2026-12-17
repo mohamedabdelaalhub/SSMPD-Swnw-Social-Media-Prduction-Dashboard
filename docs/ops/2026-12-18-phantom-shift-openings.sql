@@ -6,6 +6,10 @@
 --           end_expected of the ENDED ones is recomputed (= their own cash lines, what they really moved);
 --   step 3  Zeina's pending end-of-shift handover of 527d45ba (5,710 → «مريم هشام هاشم») is the phantom itself: it is REJECTED with a note
 --           and the shift re-opened for a real count (same effect as the receiver's «رفض»: ended_at / end_counted cleared). Nothing posted.
+--   step 4  cash cases opened since 12-12 whose amount ≠ the shift's own difference (reviews done while the phantom was still in
+--           expected): same rule as 20261206610000 — own 0 → closed as duplicate (no entry, nobody charged); else amount → own; decided /
+--           settled cases are only listed ('skipped') for the owner.
+-- Everything is re-read at run time (no hard-coded amounts); a second run changes nothing.
 -- NOT in this script (separate, owner decides): the intermediate register's real book −2,580 (needs the main custodian's physical count
 -- first), the reception «خزينة مريم» 145 residue (accountant settles it as a cash case), auto-closing fully-handed 'submitted' shifts.
 -- No ledger line is written or deleted: opening_book is a column, not an entry. Register books (treasury_balance) do not change.
@@ -55,7 +59,49 @@ select coalesce(public.my_admin_id(), (select id from public.admins where role =
        'ops_phantom_opening_zeroed', o.shift_id, to_jsonb(o)
   from clinic_finance.ops_phantom_opening_20261218 o;
 
+-- step 4: cash cases on collection shifts opened since 12-12 whose amount is not the shift's OWN difference (the owner reviewed 17 shifts
+-- on 12-17/18 at ~00:00 while their expected still carried the phantom). Same rule and same table as 20261206610000 (cash_case_fixes):
+--   own difference 0  → closed as a carried duplicate, no entry, nobody charged;
+--   own ≠ amount      → amount corrected to the shift's own difference (original kept in original_difference);
+--   already decided / settled → NOT touched, listed as 'skipped' for the owner.
+do $$
+declare c record; own numeric; b jsonb; a jsonb; actor uuid := (select id from public.admins where id = 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92');
+begin
+  for c in select x.*, coalesce(s.is_main, false) is_main
+             from clinic_finance.cash_cases x join clinic_finance.shifts s on s.id = x.shift_id
+             join clinic_finance.registers r on r.id = s.register_id and r.treasury_kind = 'collection'
+            where s.opened_at >= '2026-12-12' and not exists (select 1 from clinic_finance.cash_case_fixes f where f.case_id = x.id)
+            order by s.opened_at, x.id for update of x loop
+    own := clinic_finance.shift_own_difference(c.shift_id);
+    b := (select to_jsonb(y) from clinic_finance.cash_cases y where y.id = c.id);
+    if c.is_main or own is null or own = c.difference then
+      continue;
+    elsif c.status = 'decided' or c.settle_status is not null then
+      insert into clinic_finance.cash_case_fixes(case_id, kind, own_difference, before, reason)
+      values (c.id, 'skipped', own, b, 'ops 2026-12-18: المبلغ ' || c.difference || ' وفرق الوردية نفسها ' || own || ' — عليه قرار/تسوية قبل كده، للمالك يقرر');
+    elsif own = 0 then
+      update clinic_finance.cash_cases set original_difference = difference, carried_duplicate = true, status = 'decided',
+             review_note = coalesce(review_note, 'ops 2026-12-18'), responsibility = 'process_error',
+             responsibility_note = coalesce(responsibility_note, 'رصيد أول الوردية كان منسوخ من تسليم لسه ما اتستلمش — مش من الوردية دي'),
+             decision = 'correct_records',
+             decision_note = 'وهمي — مفيش فرق في الوردية دي (المبلغ ' || c.difference || ' جه من رصيد أول وردية منسوخ). اتقفل من غير قيد — ops 2026-12-18',
+             updated_by = actor, updated_at = now()
+       where id = c.id;
+      a := (select to_jsonb(y) from clinic_finance.cash_cases y where y.id = c.id);
+      insert into clinic_finance.cash_case_fixes(case_id, kind, own_difference, before, after, reason)
+      values (c.id, 'duplicate', 0, b, a, 'ops 2026-12-18: فرق الوردية نفسها صفر — الفرق من رصيد أول وردية وهمي');
+    else
+      update clinic_finance.cash_cases set original_difference = difference, difference = own, updated_by = actor, updated_at = now() where id = c.id;
+      a := (select to_jsonb(y) from clinic_finance.cash_cases y where y.id = c.id);
+      insert into clinic_finance.cash_case_fixes(case_id, kind, own_difference, before, after, reason)
+      values (c.id, 'amount', own, b, a, 'ops 2026-12-18: المبلغ كان ' || c.difference || ' (شامل رصيد أول وردية وهمي) — فرق الوردية نفسها ' || own);
+    end if;
+  end loop;
+end $$;
+
 -- the result (read it before deciding COMMIT)
+select f.kind, f.reason, f.before->>'difference' was, f.own_difference own, left(f.case_id::text, 8) case_id
+  from clinic_finance.cash_case_fixes f where f.reason like 'ops 2026-12-18%' order by f.kind;
 select register, cashier, left(shift_id::text, 8) shift, status, old_opening, old_shift_cash, new_shift_cash, old_end_counted,
        old_handover is not null handover_rejected
   from clinic_finance.ops_phantom_opening_20261218 order by register, saved_at;
