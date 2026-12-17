@@ -52,6 +52,11 @@ try{
   await owner('alter table clinic_finance.cash_cases enable trigger cash_case_new_difference');
   const O=fs.readFileSync('docs/ops/2026-12-18-phantom-shift-openings.sql','utf8');assert.match(O,/\nrollback;[^\n]*\n?$/);
   // a LEGITIMATE carry the count already matched (old difference 0) must be kept, not turned into a fake +300
+  // a reviewed drawer shift with a real −50 count difference and an open cash case on it → «ننضف العجز»: case closed, stored diff 0
+  const dsh=(await owner("insert into clinic_finance.shifts(register_id,cashier_id,token,opening_book,status,ended_at,end_counted,end_expected,counted) values($1,$2,gen_random_uuid(),0,'reviewed',now(),100,150,100) returning id",[r2.id,id(5)]))[0].id;
+  await owner('alter table clinic_finance.cash_cases disable trigger cash_case_new_difference');
+  const dcs=(await owner('insert into clinic_finance.cash_cases(shift_id,difference) values($1,-50) returning id',[dsh]))[0].id;
+  await owner('alter table clinic_finance.cash_cases enable trigger cash_case_new_difference');
   const legit=(await owner("insert into clinic_finance.shifts(register_id,cashier_id,token,opening_book,status,ended_at,end_counted,end_expected,counted) values($1,$2,gen_random_uuid(),300,'reviewed',now(),300,300,300) returning id",[r1.id,id(4)]))[0].id;
   // step 5: two reviewed drawers with opposite old residues (+70 / −70) — zeroed against each other through 1119, nothing else touched
   const rv=async(reg,who,amt)=>{const sh=(await owner("insert into clinic_finance.shifts(register_id,cashier_id,token,opening_book,status,ended_at,end_counted,end_expected,counted) values($1,$2,gen_random_uuid(),0,'reviewed',null,0,0,0) returning id",[reg,who]))[0].id;
@@ -77,7 +82,19 @@ try{
   const cc=(await owner('select status,carried_duplicate,difference,original_difference from clinic_finance.cash_cases where id=$1',[cs]))[0];
   assert.equal(cc.status,'decided');assert.equal(cc.carried_duplicate,true);assert.equal(Number(cc.original_difference),-500,'the phantom shortage is closed, nobody charged');
   const n1=(await owner("select count(*) n from clinic_finance.cash_case_fixes"))[0].n;await db.exec('reset role');await db.exec(O.replace(/\nrollback;[^\n]*\n?$/,'\ncommit;\n'));
-  assert.equal((await owner("select count(*) n from clinic_finance.cash_case_fixes"))[0].n,n1,'a second run changes nothing');}
+  assert.equal((await owner("select count(*) n from clinic_finance.cash_case_fixes"))[0].n,n1,'a second run changes nothing');
+  {const d=(await owner('select status,decision_note from clinic_finance.cash_cases where id=$1',[dcs]))[0];assert.equal(d.status,'decided','open cash case closed');assert.match(d.decision_note,/تنضيف بأمر المالك/);
+   assert.equal(Number((await owner('select end_expected e from clinic_finance.shifts where id=$1',[dsh]))[0].e),100,'stored difference → 0');
+   assert.equal(Number((await owner("select count(*) n from clinic_finance.lines l join clinic_finance.entries e on e.id=l.entry_id where e.description like 'خطأ في النظام — تنضيف%' and l.account not in ('1119','1111','0101010102','0101010103','0101010104')"))[0].n),0,'no P&L line (debts switch off)');}
+  // the reverse brings everything back
+  {const RV=fs.readFileSync('docs/ops/2026-12-18-phantom-shift-openings-reverse.sql','utf8');assert.match(RV,/\nrollback;[^\n]*\n?$/);
+   await db.exec('reset role');await db.exec(RV);assert.equal(await ob(bad),0,'reverse dry-run changes nothing');
+   await db.exec(RV.replace(/\nrollback;[^\n]*\n?$/,'\ncommit;\n'));
+   assert.equal(await ob(bad),500,'opening back');assert.equal(Number((await owner('select end_expected e from clinic_finance.shifts where id=$1',[dsh]))[0].e),150,'stored expected back');
+   assert.notEqual((await owner('select status from clinic_finance.cash_cases where id=$1',[dcs]))[0].status,'decided','case open again');
+   assert.equal(Number((await owner('select difference d from clinic_finance.cash_cases where id=$1',[cs]))[0].d),-500,'step-4 case back');
+   assert.equal(await bookOf(r1.id)-await owedOf(r1.id),res1,'step-5 residue back');
+   await assert.rejects(()=>db.exec(RV.replace(/\nrollback;[^\n]*\n?$/,'\ncommit;\n')),/اترجع قبل كده/);await db.exec('rollback');}}
  // close the bad shift out of the way (fixture only)
  try{await owner("update clinic_finance.shifts set status='reviewed',ended_at=now() where id=$1",[bad]);}catch(e){console.error('UPD',e.message);throw e;}
  // apply the fix
