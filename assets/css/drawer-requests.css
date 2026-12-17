@@ -22,3 +22,9 @@
 .rdr-act{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rdr-act .btn{min-height:48px;font-size:15px;border-radius:12px}.rdr-ok{background:var(--c-positive);color:#fff;border-color:var(--c-positive);font-weight:700}.rdr-no{color:#D0402A;border-color:#E9C2BA;font-weight:700}.rdr-inv{justify-self:start;min-height:44px}
 .rdr-rows{background:rgba(255,255,255,.66);border:1px solid rgba(15,54,157,.1);border-radius:16px;padding:8px 16px}.rdr-row{display:grid;grid-template-columns:90px 1.2fr 100px 1.2fr;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #E4E9F2}.rdr-row:last-child{border:0}.rdr-row small{display:block;color:#5b6b82}
 @media(max-width:760px){.rdr-sum{grid-template-columns:1fr 1fr}.rdr-cards{grid-template-columns:1fr}.rdr-row{grid-template-columns:1fr 1fr}}
+/* owner 2026-12-17 «وليه ظاهر بالشكل دا»: these lists reuse .rse-list, whose grid puts the FIRST item in a 56px time column — here the
+   first item is the title, so it stacked one word per line on a wide screen. A flex row instead: the text takes the free space,
+   the amount / badge / button keep their own width, the note goes on its own line (employee-debt.js, drawer-requests.js). */
+.rse-list.rdr-list li{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .6rem}
+.rse-list.rdr-list li>span:first-child{flex:1 1 14em;min-width:0;overflow-wrap:anywhere}
+.rse-list.rdr-list li>b,.rse-list.rdr-list li>em,.rse-list.rdr-list li>button{flex:none;white-space:nowrap}
