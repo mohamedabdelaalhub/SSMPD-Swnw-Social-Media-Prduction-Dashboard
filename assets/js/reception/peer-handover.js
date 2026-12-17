@@ -34,6 +34,13 @@
   function openSend(opts) {
     opts = opts || {};
     if (d.querySelector("[data-peer-send]")) return Promise.resolve();
+    /* «خدمات مفتوحة عندك» before the handover (owner 2026-12-17, mockup #1542) — soft warning; loads with its screen */
+    if (!opts._gm && w.SSMPDLazy && w.SSMPDReception && w.SSMPDReception.ctx) {
+      var again = function () { var o2 = {}; for (var k in opts) o2[k] = opts[k]; o2._gm = true; return openSend(o2); };
+      return w.SSMPDLazy.script(['assets/js/reception/reception-got-money.js?v=1']).then(function () {
+        return new Promise(function (ok) { w.SSMPDGotMoney.beforeHandover(function () { ok(again()); }); });
+      }, again);
+    }
     return Promise.all([rpc("options"), rpc("inbox")]).then(function (r) {
       var o = r[0] || {}, mine = (r[1] && r[1].outgoing) || [];
       if (!o.shift) { var b0 = shell("تسليم تحصيل لزميل", '<p>لازم تكون فاتح وردية تحصيل علشان تسلّم منها.</p><div class="shift-reminder-actions"><button type="button" class="btn" data-peer-close>تمام</button></div>', "data-peer-send"); b0.querySelector("[data-peer-close]").onclick = function () { close(b0); }; return; }
