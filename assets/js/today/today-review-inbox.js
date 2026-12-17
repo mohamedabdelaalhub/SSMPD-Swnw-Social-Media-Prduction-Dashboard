@@ -423,7 +423,7 @@
     m.addEventListener('click', function (e) { if (e.target === m) m.remove(); });
     d.body.appendChild(m); return m;
   }
-  function dialog(it, approve) {
+  function dialog(it, approve, prefill) {
     var verb = it.group === 'shift' ? 'استلام' : verbOf(it, approve);
     /* owner 2026-12-08 «طب ما يبقى في التفاصيل … اللي محتاجها عشان يراجع»: what to review sits here, before «سبب القرار»
        (today-review-details.js, read-only), and the window has a ✕ (rule 10) */
@@ -448,8 +448,18 @@
         decided('inbox', it.source || it.group);
         toast(it.group === 'shift' ? 'اتسلمت الوردية ✓' : it.source === 'rx_cross_payment' ? (approve ? 'اتسجل إنك اطّلعت ✓' : 'اتسجلت الملاحظة ✓') : (approve ? 'اتعتمد ✓ — الطلب اتشال من القايمة' : 'اترفض — الطلب اتشال من القايمة'));
         load(true);
-      }).catch(function (e2) { btn.disabled = false; err.hidden = false; err.textContent = e2.message || 'حصل خطأ'; });
+      }).catch(function (e2) {
+        btn.disabled = false; err.hidden = false; err.textContent = e2.message || 'حصل خطأ';
+        /* owner bug 2026-12-18 (visit 634): a discount on a line that was cancelled / done can't be approved — one click to reject it,
+           the reason already written (server 20261218100000 lets «رفض» close it) */
+        if (approve && it.source === 'rx_discount' && /ارفض الطلب/.test(err.textContent)) {
+          var out = d.createElement('button'); out.type = 'button'; out.className = 'btn tri-no'; out.setAttribute('data-tri-reject-closed', ''); out.textContent = 'ارفض الطلب';
+          err.appendChild(d.createTextNode(' ')); err.appendChild(out);
+          out.onclick = function () { m.remove(); dialog(it, false, 'الخدمة اتلغت أو اتنفذت — الاستقبال يطلب الخصم تاني على الخدمة اللي لسه مفتوحة'); };
+        }
+      });
     };
+    if (prefill) f.elements.note.value = prefill;
     setTimeout(function () { try { f.elements.note.focus(); } catch (_) {} }, 0);
   }
   function countDialog() {
