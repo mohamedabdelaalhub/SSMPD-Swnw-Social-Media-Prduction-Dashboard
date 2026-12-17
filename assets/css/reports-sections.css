@@ -56,3 +56,9 @@
 .rc-root .rs-trend div.cur i{background:var(--rc-blue)}
 @media (max-width:600px){.rc-root .rs-fields .rc-f{flex:1 1 140px;min-width:0}.rc-root .rs-list{grid-template-columns:1fr}}
 @media print{.rc-root .rs-top,.rc-root .rs-bar,.rc-root .rs-search,.rc-root .rs-ov{display:none!important}}
+/* phase 2 */
+.rc-root .rs-heat{display:grid;gap:3px;align-items:center;font-size:11px;overflow-x:auto}
+.rc-root .rs-heat i{display:block;height:22px;border-radius:5px;min-width:14px}
+.rc-root .rs-hh{text-align:center;color:var(--rc-muted)}.rc-root .rs-hd{color:var(--rc-muted);white-space:nowrap}
+.rc-root .rs-two-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--rc-gap)}
+.rc-root .rs-two-cards .rc-card{margin-bottom:var(--rc-gap)}
