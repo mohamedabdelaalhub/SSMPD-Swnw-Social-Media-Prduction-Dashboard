@@ -149,6 +149,7 @@
       body.querySelector('[data-sinv-st]').onclick = function () { showStatement(v.supplier_id, function () { showInvoice(id); }); };
       body.querySelectorAll('[data-print-dn]').forEach(function (b) { b.onclick = function () { printDoc('print_dn', { id: b.getAttribute('data-print-dn') }, dnHtml); }; });
       if (w.SSMPDSupplierReturn && w.SSMPDSupplierReturn.button) w.SSMPDSupplierReturn.button(body.querySelector('.sinv-actions'), v.id, function () { showInvoice(id); });
+      assetLib().then(function () { w.SSMPDAssetChoice.lineSection(body.querySelector('.sinv-actions'), v, function () { showInvoice(id); }); }).catch(function () { /* no section */ });
     }).catch(function (e) { fail(body, e); });
   }
 
@@ -253,13 +254,22 @@
   }
 
   /* ---------- hook into الحسابات ← الموردين ---------- */
+  /* «مصروف أو أصل ثابت» + «معدلات الإهلاك» (20261217010000): its file loads with its screen (SSMPDLazy, owner rule 2026-12-16) */
+  function assetLib() { return w.SSMPDLazy ? w.SSMPDLazy.script(['assets/js/finance/finance-asset-choice.js?v=1']) : Promise.reject(new Error('تعذر تحميل الشاشة')); }
   function panel(tab, data, h) {
     var html = prior.panel(tab, data, h);
+    if (tab === 'assets') return '<div class="fc-actions" data-asch-entry>' + h.btn('asset-choice', '', 'مصروف أو أصل ثابت') + h.btn('asset-types', '', 'معدلات الإهلاك') +
+      h.btn('asset-pending', '', 'تصنيفات مستنية الاعتماد') + '</div>' + html;
     if (tab !== 'suppliers') return html;
     return '<div class="fc-actions" data-sinv-entry>' + h.btn('supplier-invoices', '', 'فواتير الموردين وكشف الحساب') + '</div>' + html;
   }
   function act(action, id, data, h) {
     if (action === 'supplier-invoices') { open(); return true; }
+    if (action === 'asset-choice' || action === 'asset-types' || action === 'asset-pending') {
+      assetLib().then(function () { var A = w.SSMPDAssetChoice; A.setData(data); if (action === 'asset-choice') A.open(); else if (action === 'asset-types') A.types(); else A.pending(); })
+        .catch(function (e) { alert(e.message); });
+      return true;
+    }
     return prior.act(action, id, data, h);
   }
   w.SSMPDFinanceControls = Object.assign({}, prior, { panel: panel, act: act, __supplierInvoices: true });
