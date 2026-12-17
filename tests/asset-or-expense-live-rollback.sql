@@ -277,7 +277,7 @@ notify pgrst, 'reload schema';
 -- <<< body <<<
 do $$
 declare mk_u uuid := gen_random_uuid(); ck_u uuid := gen_random_uuid(); rc_u uuid := gen_random_uuid();
-        ctx jsonb; ln record; bp jsonb; r jsonb; r2 jsonb; r3 jsonb; nt text; nt2 text; nt3 text; sup uuid; bal0 numeric; acct text; uses int; today date := (now() at time zone 'Africa/Cairo')::date;
+        ctx jsonb; ln record; bp jsonb; mk uuid; it uuid; rcp jsonb; nfix text; r jsonb; r2 jsonb; r3 jsonb; nt text; nt2 text; nt3 text; sup uuid; bal0 numeric; acct text; uses int; today date := (now() at time zone 'Africa/Cairo')::date;
 begin
   insert into auth.users(id, aud, role, email, created_at, updated_at) values
     (mk_u, 'authenticated', 'authenticated', 'ae-mk-dryrun-' || left(mk_u::text, 8) || '@invalid.test', now(), now()),
@@ -287,13 +287,29 @@ begin
     (mk_u, 'ae-mk-dryrun-' || left(mk_u::text, 8) || '@invalid.test', 'تجربة محاسب (rollback)', 'super_admin', true),
     (ck_u, 'ae-ck-dryrun-' || left(ck_u::text, 8) || '@invalid.test', 'تجربة معتمد (rollback)', 'general_manager', true),
     (rc_u, 'ae-rc-dryrun-' || left(rc_u::text, 8) || '@invalid.test', 'تجربة استقبال (rollback)', 'reception', true);
-  -- a received line with stock and free quantity, and an active supplier
-  select m.* into ln from public.inventory_movements m join clinic_finance.supplier_receipts sr on m.reference_id = sr.order_id and m.created_at = sr.created_at
-   where m.movement_type = 'receipt' and m.reference_type = 'purchase' and m.unit_cost > 0 and clinic_finance.asset_line_free(m.id) >= 1
-     and public.inventory_location_balance(m.location_id, m.item_id, m.lot_id, false) >= 1 order by m.created_at limit 1;
-  select id into sup from public.inventory_suppliers where active order by name limit 1;
+  select id into mk from public.admins where user_id = mk_u;
+  -- self-contained test data (rolled back): a throwaway supplier + item, received through the REAL direct supplier invoice
+  begin
+    insert into public.inventory_suppliers(name, active) values ('مورد تجربة (rollback) ' || left(mk_u::text, 8), true) returning id into sup;
+    insert into public.inventory_items(name, base_unit, units_per_pack, created_by) values ('صنف تجربة أصول (rollback) ' || left(mk_u::text, 8), 'وحدة', 1, mk) returning id into it;
+    perform set_config('request.jwt.claims', jsonb_build_object('sub', mk_u, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', mk_u::text, true);
+    execute 'set local role authenticated';
+    rcp := public.inventory_direct_invoice('save', jsonb_build_object('supplier_id', sup, 'location_id', '00000000-0000-4000-8000-000000000001',
+      'reference', 'DRY-AE-' || left(mk_u::text, 6), 'invoice_date', today, 'token', gen_random_uuid(),
+      'lines', jsonb_build_array(jsonb_build_object('item_id', it, 'quantity', 3, 'package_cost', 10))));
+    execute 'reset role';
+    select m.* into ln from public.inventory_movements m join clinic_finance.supplier_receipts sr on m.reference_id = sr.order_id and m.created_at = sr.created_at
+     where sr.id = (rcp->>'id')::uuid and m.item_id = it and m.movement_type = 'receipt';
+    nfix := null;
+  exception when others then
+    nfix := sqlerrm;
+    begin execute 'reset role'; exception when others then null; end;
+  end;
   select a.code into acct from clinic_finance.accounts a where a.kind = 'expense' and not exists (select 1 from clinic_finance.accounts b where b.code like a.code || '%' and b.code <> a.code) order by a.code limit 1;
-  insert into ae_result(step, ok, note) values ('00 test data: a free received line, a supplier, a leaf expense account', ln.id is not null and sup is not null and acct is not null, acct);
+  insert into ae_result(step, ok, note) values ('00 test data: a throwaway supplier invoice line (3 units × 10) received through inventory_direct_invoice, a leaf expense account',
+    nfix is null and ln.id is not null and acct is not null and clinic_finance.asset_line_free(ln.id) = 3, coalesce(nfix, acct));
+  if nfix is not null or ln.id is null or acct is null then return; end if;
 
   -- 01 reception refused
   perform set_config('request.jwt.claims', jsonb_build_object('sub', rc_u, 'role', 'authenticated')::text, true);
