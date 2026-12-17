@@ -8,7 +8,7 @@
 --       - her shift still OPEN → «أيوه استلمتها» runs the EXISTING public.clinic_reception_command 'collect' / 'collect_multi' AS HER,
 --         on HER open shift (the command itself requires cashier = caller) — the same posting, receipt and allocation as «حصّل»;
 --         the presser and the request id go into the payment note + audit;
---       - her shift already handed over → «أيوه» marks it 'confirmed_closed' and calls clinic_finance.cross_shift_collect_settle(id)
+--       - her shift already handed over → «أيوه» marks it 'confirmed_closed' and calls clinic_finance.cross_shift_collect_settle(request, finance shift, amount, actor, mode, note, invoice)
 --         when Finance has installed it (cash-case settlement b1 / 4119 reclass b2); until then it waits in the accounts queue (b3).
 --       - «لأ» (reason) → 'denied': nothing posted, the visit is due again for the presser, the accounts get a notification.
 --     Pending > 24 h → the accounts queue: a finance reviewer (clinic_finance.can_review, ≠ presser) decides.
@@ -75,6 +75,20 @@ language sql stable security definer set search_path = pg_catalog, public as $$
   select a.id from public.admins a where a.active and (a.role in ('financial_manager','accountant')
     or exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role in ('financial_manager','accountant'))) $$;
 revoke all on function clinic_reception.cross_shift_accounts() from public, anon, authenticated;
+
+-- Finance 5's settlement (b1 cash case / b2 4119 reclass; it also writes the reception payment + allocation, source 'cross_shift',
+-- so 1122 is credited once). Called only after this file's own role / maker ≠ checker checks; dynamic so this file applies before it.
+create function clinic_reception.cross_shift_settle(r clinic_reception.cross_shift_collects, p_actor uuid, p_mode text, p_note text) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare res jsonb; fin uuid; inv uuid;
+begin
+  select s.finance_shift_id into fin from clinic_reception.shifts s where s.id = r.target_shift_id;
+  select i.id into inv from clinic_reception.invoices i where i.visit_id = r.visit_id and clinic_reception.due(i.id) > 0 order by i.created_at limit 1;
+  execute 'select clinic_finance.cross_shift_collect_settle($1, $2, $3, $4, $5, $6, $7)' into res
+    using r.id, fin, r.amount, p_actor, coalesce(p_mode, 'auto'), p_note, inv;
+  return coalesce(res, '{}'::jsonb);
+end $$;
+revoke all on function clinic_reception.cross_shift_settle(clinic_reception.cross_shift_collects, uuid, text, text) from public, anon, authenticated;
 
 create function public.clinic_reception_cross_shift(p_workspace uuid, p_action text, p_payload jsonb default '{}', p_token uuid default null)
 returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
@@ -165,9 +179,16 @@ begin
       perform clinic_reception.cross_shift_notify(r.presser_id, 'اتأكدت ✓ — ' || r.amount || ' ج اتسجلت على وردية زميلتك');
     else
       update clinic_reception.cross_shift_collects set status = 'confirmed_closed', decided_by = me, decided_at = now() where id = r.id;
-      if to_regprocedure('clinic_finance.cross_shift_collect_settle(uuid)') is not null then
-        execute 'select clinic_finance.cross_shift_collect_settle($1)' into res using r.id;
-        update clinic_reception.cross_shift_collects set status = 'settled', outcome = res where id = r.id;
+      if to_regprocedure('clinic_finance.cross_shift_collect_settle(uuid,uuid,numeric,uuid,text,text,uuid)') is not null then
+        res := clinic_reception.cross_shift_settle(r, me, 'auto', null);
+        if coalesce((res->>'ok')::boolean, false) then
+          update clinic_reception.cross_shift_collects set status = 'settled', outcome = res where id = r.id;
+        else
+          update clinic_reception.cross_shift_collects set outcome = res where id = r.id;
+          for a in select clinic_reception.cross_shift_accounts() loop
+            perform clinic_reception.cross_shift_notify(a, 'تحصيل اتأكد على وردية اتسلّمت (' || r.amount || ' ج.م) — محتاج قرار الحسابات');
+          end loop;
+        end if;
       else
         for a in select clinic_reception.cross_shift_accounts() loop
           perform clinic_reception.cross_shift_notify(a, 'تحصيل اتأكد على وردية اتسلّمت (' || r.amount || ' ج) — محتاج تسوية من الحسابات');
@@ -187,9 +208,11 @@ begin
     if not (r.status = 'confirmed_closed' or (r.status = 'pending' and r.created_at < now() - interval '24 hours')) then
       raise exception 'الطلب ده لسه مع صاحبة الوردية'; end if;
     if coalesce((p_payload->>'approve')::boolean, false) then
-      if to_regprocedure('clinic_finance.cross_shift_collect_settle(uuid)') is null then
+      if to_regprocedure('clinic_finance.cross_shift_collect_settle(uuid,uuid,numeric,uuid,text,text,uuid)') is null then
         raise exception 'تسوية الحسابات لسه مش متركبة — سوّيها من «تسوية فروق الخزن»'; end if;
-      execute 'select clinic_finance.cross_shift_collect_settle($1)' into res using r.id;
+      res := clinic_reception.cross_shift_settle(r, me, coalesce(nullif(p_payload->>'mode', ''), 'auto'), nullif(trim(coalesce(p_payload->>'note','')), ''));
+      if not coalesce((res->>'ok')::boolean, false) then
+        raise exception 'التسوية الأوتوماتيك مش ممكنة: % — اختار b1 أو b2 أو ارفض', coalesce(res->>'reason', '-'); end if;
       update clinic_reception.cross_shift_collects set status = 'settled', decided_by = me, decided_at = now(), outcome = res, reason = nullif(trim(coalesce(p_payload->>'note','')), '') where id = r.id;
     else
       if length(trim(coalesce(p_payload->>'note', ''))) < 3 then raise exception 'اكتب السبب'; end if;

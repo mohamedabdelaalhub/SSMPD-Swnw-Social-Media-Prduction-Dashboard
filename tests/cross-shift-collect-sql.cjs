@@ -67,8 +67,10 @@ const MIG = 'supabase/migrations/20261217600000_cross_shift_collect.sql', RB = '
   await as(3); await assert.rejects(() => xs('decide', { id: r3.id, approve: false, note: 'لا' }), /للحسابات/);
   await as(1); await assert.rejects(() => xs('decide', { id: r3.id, approve: false, note: 'رفض' }), /انت اللي قدّمته/, 'maker ≠ checker');
   // with the finance settle function installed → approve settles
-  await db.exec('reset role'); await db.exec("create schema if not exists clinic_finance; create function clinic_finance.cross_shift_collect_settle(p uuid) returns jsonb language sql as $$ select jsonb_build_object('settled', p) $$;");
-  await as(4); assert.equal((await xs('decide', { id: r3.id, approve: true })).status, 'settled');
+  await db.exec('reset role'); await db.exec(`create schema if not exists clinic_finance; alter table clinic_reception.shifts add column if not exists finance_shift_id uuid;
+    create function clinic_finance.cross_shift_collect_settle(p uuid, s uuid, a numeric, actor uuid, m text, n text, inv uuid) returns jsonb language sql as $$ select case when m = 'auto' then jsonb_build_object('ok', false, 'mode', 'needs_accountant', 'reason', 'no case') else jsonb_build_object('ok', true, 'mode', m, 'request', p, 'amount', a) end $$;`);
+  await as(4); await assert.rejects(() => xs('decide', { id: r3.id, approve: true }), /مش ممكنة/, 'auto finds no case → the accountant must pick');
+  assert.equal((await xs('decide', { id: r3.id, approve: true, mode: 'b1' })).status, 'settled');
   // 4) rollback keeps a backup of the requests, restores the bell constraint; re-apply works
   await db.exec('reset role'); await db.exec(fs.readFileSync(RB, 'utf8'));
   assert.equal(Number((await db.query('select count(*) c from clinic_reception.cross_shift_collects_backup')).rows[0].c), 3);

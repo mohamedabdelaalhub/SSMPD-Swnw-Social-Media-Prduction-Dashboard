@@ -215,7 +215,17 @@
       var t = e.target.closest('button'); if (!t) return;
       if (t.hasAttribute('data-gm-yes')) { t.disabled = true; act('confirm', { id: t.getAttribute('data-gm-yes') }, 'اتسجلت على ورديتك ✓'); }
       else if (t.hasAttribute('data-gm-no')) reason('ليه لأ؟', function (why) { act('deny', { id: t.getAttribute('data-gm-no'), reason: why }, 'اترفض — رجعت للي سجّلها'); });
-      else if (t.hasAttribute('data-gm-ok')) act('decide', { id: t.getAttribute('data-gm-ok'), approve: true }, 'اتسوّت ✓');
+      else if (t.hasAttribute('data-gm-ok')) {
+        var rid = t.getAttribute('data-gm-ok');
+        rpc(c, 'decide', { id: rid, approve: true }).then(function () { toast('اتسوّت ✓', 'success'); xs.at = 0; if (c.refresh) c.refresh(); else load(c, host); }).catch(function (er) {
+          var m = (er && er.message) || '';
+          if (m.indexOf('مش ممكنة') < 0) { toast(m || 'حصل خطأ', 'error'); return; }
+          var b = sheet('التسوية الأوتوماتيك مش ممكنة', '<p class="gm-warn">' + esc(m) + '</p>' +
+            '<div class="gm-btns"><button type="button" class="btn btn-primary" data-gm-mode="b1">من فرق الوردية (لسه متسوّاش)</button>' +
+            '<button type="button" class="btn" data-gm-mode="b2">من إيراد زيادة الخزنة (اتسوّى قبل كده)</button></div>', 'data-gm-modes');
+          b.addEventListener('click', function (ev) { var mb = ev.target.closest('[data-gm-mode]'); if (!mb) return; close(b); act('decide', { id: rid, approve: true, mode: mb.getAttribute('data-gm-mode') }, 'اتسوّت ✓'); });
+        });
+      }
       else if (t.hasAttribute('data-gm-ref')) reason('سبب الرفض', function (why) { act('decide', { id: t.getAttribute('data-gm-ref'), approve: false, note: why }, 'اترفضت'); });
     });
   }

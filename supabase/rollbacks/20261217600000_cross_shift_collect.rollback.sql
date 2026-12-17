@@ -6,6 +6,7 @@ create table clinic_reception.cross_shift_collects_backup as select * from clini
 alter table clinic_reception.cross_shift_collects_backup enable row level security;
 revoke all on clinic_reception.cross_shift_collects_backup from public, anon, authenticated;
 drop function public.clinic_reception_cross_shift(uuid, text, jsonb, uuid);
+drop function clinic_reception.cross_shift_settle(clinic_reception.cross_shift_collects, uuid, text, text);
 drop function clinic_reception.cross_shift_accounts();
 drop function clinic_reception.cross_shift_notify(uuid, text);
 drop table clinic_reception.cross_shift_collects;
