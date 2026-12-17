@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>بيان الحالات — تصوّر</title>
-<!-- Owner 2026-12-17 «ابدأ الشكل المبدئي لقسم بيان الحالات … وعايز الفلترة باليوم أو الفترة اللي أحددها من الكالندر».
-     Mockup only (rule: mockup → owner approves → build). Fake numbers. Patients appear by file number only. -->
+<title>بيان الحالات وتوزيع الإيرادات — تصوّر</title>
+<!-- Owner 2026-12-17 «ابدأ الشكل المبدئي لقسم بيان الحالات … وعايز الفلترة باليوم أو الفترة اللي أحددها من الكالندر»,
+     then «بلاش اللغة العامية في التقارير … وعايز برضو سيكشن تقارير توزيع الدخل». Mockup only (mockup → owner approves → build).
+     Report text in Modern Standard Arabic. Fake numbers. Patients appear by file number only. -->
 <style>
 @font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W3.woff2) format("woff2");font-weight:400}
 @font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W6.woff2) format("woff2");font-weight:700}
@@ -106,261 +107,321 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
  .sc{box-shadow:none;border:1px solid var(--line);page-break-inside:avoid;break-inside:avoid;page-break-after:always;max-width:430px;margin:0 auto}
  .sc[data-s="2"]{zoom:.7}
 }
+.part{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:0;min-height:40px}
+.part h2{margin:0;font-size:18px}.part span{color:var(--muted);font-size:12.5px}
+.donut-wrap{display:flex;align-items:center;gap:14px}
+.donut{width:132px;height:132px;border-radius:50%;flex:none;display:grid;place-items:center}
+.donut::after{content:attr(data-c);width:86px;height:86px;border-radius:50%;background:#fff;display:grid;place-items:center;text-align:center;font-weight:700;font-size:13px;white-space:pre-line;line-height:1.4}
+.lg{display:grid;gap:4px;font-size:12.5px;flex:1;min-width:0}
+.lg div{display:flex;align-items:center;gap:6px}.lg i{width:10px;height:10px;border-radius:3px;flex:none}
+.lg b{margin-inline-start:auto}
+.trend{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;align-items:end;height:92px;padding-top:4px}
+.trend div{display:grid;gap:3px;justify-items:center;font-size:11.5px;color:var(--muted);align-self:end}
+.trend i{display:block;width:70%;border-radius:6px 6px 2px 2px;background:#B9C9EE}
+.trend div.cur i{background:var(--blue)}
+@media print{.sc[data-s="17"]{zoom:.8}}
 </style></head><body>
 <header class="page-head">
- <h1>بيان الحالات — تصوّر (قبل التنفيذ)</h1>
- <p>قسم واحد جوه «التقارير» فيه كل تقارير الحالات والدخل، فوقهم شريط فلترة واحد بيمشي على كل التقارير: يوم أو فترة من الكالندر، والفرع، والقسم، والدكتور، والموظف. الأرقام هنا تجريبية، والمرضى بيظهروا برقم الملف بس.</p>
- <div class="legend"><span class="tag old">موجود</span><span class="muted">تقرير شغال النهارده، بيظهر هنا كمان وبيفضل في مكانه القديم</span>
- <span class="tag new">جديد</span><span class="muted">تقرير جديد هيتعمل بعد موافقتك</span></div>
+ <h1>بيان الحالات وتوزيع الإيرادات — تصوّر (قبل التنفيذ)</h1>
+ <p>قسمان داخل «التقارير». في أعلى كل قسم شريط تصفية واحد يُطبَّق على جميع تقاريره: يوم واحد أو فترة من التقويم، والفرع، والقسم، والطبيب، والموظف. الأرقام تجريبية، ويظهر المرضى برقم الملف فقط.</p>
+ <div class="legend"><span class="tag old">موجود</span><span class="muted">تقرير متاح حاليًا، يظهر هنا أيضًا ويبقى في مكانه الأصلي</span>
+ <span class="tag new">جديد</span><span class="muted">تقرير جديد يُنفَّذ بعد الموافقة</span></div>
 </header>
 <main class="wrap">
 
-<!-- 1. entry point -->
+<div class="part"><h2>أولًا: بيان الحالات</h2><span>13 تقريرًا</span></div>
+
 <section class="sc" data-s="1">
- <p class="cap">1) فين هتلاقيه</p>
- <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>التقارير</h2><button class="ib" aria-label="قفل">✕</button></div>
- <div class="rep" style="border-color:var(--blue);background:#F3F6FD"><span class="n">📋</span><span class="t"><b>بيان الحالات</b><span>13 تقرير للحالات والدخل في مكان واحد</span></span><span class="tag new">جديد</span><span class="go">‹</span></div>
- <p class="grp">زي ما هي النهارده</p>
+ <p class="cap">1) موضع القسمين في «التقارير»</p>
+ <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>التقارير</h2><button class="ib" aria-label="إغلاق">✕</button></div>
+ <div class="rep" style="border-color:var(--blue);background:#F3F6FD"><span class="n">📋</span><span class="t"><b>بيان الحالات</b><span>13 تقريرًا عن الحالات في مكان واحد</span></span><span class="tag new">جديد</span><span class="go">‹</span></div>
+ <div class="rep" style="border-color:var(--blue);background:#F3F6FD"><span class="n">📊</span><span class="t"><b>توزيع الإيرادات</b><span>ملخص و8 تصنيفات للإيرادات</span></span><span class="tag new">جديد</span><span class="go">‹</span></div>
+ <p class="grp">الأقسام الحالية (دون تغيير)</p>
  <div class="rep"><span class="n">1</span><span class="t"><b>التشغيل</b><span>حالاتي اليوم، الغياب، الإشغال، وقت الانتظار…</span></span><span class="go">‹</span></div>
- <div class="rep"><span class="n">2</span><span class="t"><b>الخزنة والإيرادات</b><span>الإقفال اليومي، إيرادات التخصصات والدكاترة…</span></span><span class="go">‹</span></div>
- <div class="rep"><span class="n">3</span><span class="t"><b>الدكاترة</b><span>المستحقات، يوم الدكتور…</span></span><span class="go">‹</span></div>
+ <div class="rep"><span class="n">2</span><span class="t"><b>الخزينة والإيرادات</b><span>الإقفال اليومي، إيرادات التخصصات والأطباء…</span></span><span class="go">‹</span></div>
+ <div class="rep"><span class="n">3</span><span class="t"><b>الأطباء</b><span>المستحقات، يوم الطبيب…</span></span><span class="go">‹</span></div>
  <div class="rep"><span class="n">4</span><span class="t"><b>التأمين والتعاقدات</b><span>المطالبات، ربحية الجهات…</span></span><span class="go">‹</span></div>
- <p class="ok">التقارير القديمة <b>مش هتتشال ولا هتتنقل</b>. «بيان الحالات» بيجمع اللي يخص الحالات منها في مكان واحد، وبيضيف الجديد.</p>
+ <p class="ok">التقارير الحالية <b>لا تُحذف ولا تُنقل</b>. القسمان الجديدان يجمعان ما يخص الحالات والإيرادات في مكان واحد، ويضيفان التقارير الجديدة.</p>
 </section>
 
-<!-- 2. section home -->
 <section class="sc" data-s="2">
- <p class="cap">2) قسم «بيان الحالات»: الفلترة فوق وبتمشي على كل التقارير</p>
- <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>بيان الحالات</h2><button class="ib" aria-label="قفل">✕</button></div>
+ <p class="cap">2) قسم «بيان الحالات»: التصفية في الأعلى وتُطبَّق على جميع التقارير</p>
+ <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>بيان الحالات</h2><button class="ib" aria-label="إغلاق">✕</button></div>
  <div class="fb">
-  <div class="date">📅 <span>الشهر ده</span><small><span class="num">1 – 17</span> ديسمبر <span class="num">2026</span></small></div>
-  <div class="chips"><span class="chip set">الفرع: حدائق الأهرام ▾</span><span class="chip">القسم ▾</span><span class="chip">الدكتور ▾</span><span class="chip">الموظف ▾</span></div>
-  <div class="seg"><span>يوم بيوم</span><span>شهر بشهر</span><span class="on">إجمالي</span></div>
+  <div class="date">📅 <span>هذا الشهر</span><small><span class="num">1 – 17</span> ديسمبر <span class="num">2026</span></small></div>
+  <div class="chips"><span class="chip set">الفرع: حدائق الأهرام ▾</span><span class="chip">القسم ▾</span><span class="chip">الطبيب ▾</span><span class="chip">الموظف ▾</span></div>
+  <div class="seg"><span>يومي</span><span>شهري</span><span class="on">إجمالي</span></div>
  </div>
- <div class="search">🔍<input placeholder="دوّر على تقرير…"></div>
+ <div class="search">🔍<input placeholder="ابحث عن تقرير…"></div>
  <p class="grp">أ) التفاصيل</p>
  <div class="rep"><span class="n">1</span><span class="t"><b>بيان الحالات التفصيلي</b><span>كل حالة في سطر</span></span><span class="tag new">جديد</span></div>
- <p class="grp">ب) لكل شخص أو مكان</p>
- <div class="rep"><span class="n">2</span><span class="t"><b>حالات ودخل كل موظف</b></span><span class="tag new">جديد</span></div>
- <div class="rep"><span class="n">3</span><span class="t"><b>حالات كل قسم</b><span>+ تقسيم شهر بشهر</span></span><span class="tag old">موجود</span></div>
- <div class="rep"><span class="n">4</span><span class="t"><b>حالات كل دكتور</b><span>+ متوسط الحالة، جديد ومتابعة</span></span><span class="tag old">موجود</span></div>
- <div class="rep"><span class="n">5</span><span class="t"><b>حسب الجهة</b><span>كاش، تأمين، تعاقدات</span></span><span class="tag old">موجود</span></div>
- <div class="rep"><span class="n">6</span><span class="t"><b>حسب مصدر المريض</b></span><span class="tag old">موجود</span></div>
- <p class="grp">ج) مقارنة واتجاه</p>
- <div class="rep"><span class="n">7</span><span class="t"><b>شهر قصاد شهر / سنة قصاد سنة</b></span><span class="tag new">جديد</span></div>
- <div class="rep"><span class="n">8</span><span class="t"><b>أكتر الخدمات طلباً</b></span><span class="tag new">جديد</span></div>
- <div class="rep"><span class="n">9</span><span class="t"><b>أوقات الزحمة</b></span><span class="tag new">جديد</span></div>
+ <p class="grp">ب) حسب الشخص أو الجهة</p>
+ <div class="rep"><span class="n">2</span><span class="t"><b>حالات وإيرادات كل موظف</b></span><span class="tag new">جديد</span></div>
+ <div class="rep"><span class="n">3</span><span class="t"><b>حالات كل قسم</b><span>مع تقسيم شهري</span></span><span class="tag old">موجود</span></div>
+ <div class="rep"><span class="n">4</span><span class="t"><b>حالات كل طبيب</b><span>مع متوسط الحالة والمرضى الجدد والمتابعة</span></span><span class="tag old">موجود</span></div>
+ <div class="rep"><span class="n">5</span><span class="t"><b>الحالات حسب جهة الدفع</b><span>نقدي، تأمين، تعاقدات</span></span><span class="tag old">موجود</span></div>
+ <div class="rep"><span class="n">6</span><span class="t"><b>الحالات حسب مصدر المريض</b></span><span class="tag old">موجود</span></div>
+ <p class="grp">ج) المقارنة والاتجاه</p>
+ <div class="rep"><span class="n">7</span><span class="t"><b>مقارنة شهرية / سنوية</b></span><span class="tag new">جديد</span></div>
+ <div class="rep"><span class="n">8</span><span class="t"><b>الخدمات الأكثر طلبًا</b></span><span class="tag new">جديد</span></div>
+ <div class="rep"><span class="n">9</span><span class="t"><b>ساعات الذروة</b></span><span class="tag new">جديد</span></div>
  <div class="rep"><span class="n">10</span><span class="t"><b>متوسط قيمة الحالة</b></span><span class="tag new">جديد</span></div>
- <p class="grp">د) اللي ماكملش</p>
- <div class="rep"><span class="n">11</span><span class="t"><b>الخصومات لكل موظف</b></span><span class="tag new">جديد</span></div>
- <div class="rep"><span class="n">12</span><span class="t"><b>الغياب والإلغاء + خدمات اتنفذت ومتفوترتش</b></span><span class="tag old">موجود</span></div>
- <div class="rep"><span class="n">13</span><span class="t"><b>مرضى ماجوش للمتابعة</b></span><span class="tag new">جديد</span></div>
+ <p class="grp">د) الحالات غير المكتملة</p>
+ <div class="rep"><span class="n">11</span><span class="t"><b>الخصومات حسب الموظف</b></span><span class="tag new">جديد</span></div>
+ <div class="rep"><span class="n">12</span><span class="t"><b>الغياب والإلغاء + خدمات منفذة غير مفوترة</b></span><span class="tag old">موجود</span></div>
+ <div class="rep"><span class="n">13</span><span class="t"><b>عملاء لم يعودوا للمتابعة</b></span><span class="tag new">جديد</span></div>
 </section>
 
-<!-- 3. calendar -->
 <section class="sc" data-s="3">
- <p class="cap">3) اختيار اليوم أو الفترة من الكالندر</p>
+ <p class="cap">3) اختيار يوم أو فترة من التقويم</p>
  <div class="sheet">
   <div class="handle"></div>
-  <div class="top"><h2>الفترة</h2><button class="ib" aria-label="قفل">✕</button></div>
-  <div class="chips" style="flex-wrap:wrap"><span class="chip">اليوم</span><span class="chip">امبارح</span><span class="chip">الأسبوع ده</span><span class="chip on">الشهر ده</span><span class="chip">الشهر اللي فات</span><span class="chip">من الأول</span></div>
+  <div class="top"><h2>الفترة</h2><button class="ib" aria-label="إغلاق">✕</button></div>
+  <div class="chips" style="flex-wrap:wrap"><span class="chip">اليوم</span><span class="chip">أمس</span><span class="chip">هذا الأسبوع</span><span class="chip on">هذا الشهر</span><span class="chip">الشهر الماضي</span><span class="chip">منذ البداية</span></div>
   <div class="seg"><span>يوم واحد</span><span class="on">فترة</span></div>
-  <div class="mon"><button class="ib" aria-label="الشهر اللي فات">›</button><span>ديسمبر <span class="num">2026</span></span><button class="ib" aria-label="الشهر الجاي">‹</button></div>
+  <div class="mon"><button class="ib" aria-label="الشهر السابق">›</button><span>ديسمبر <span class="num">2026</span></span><button class="ib" aria-label="الشهر التالي">‹</button></div>
   <div class="cal" id="cal"></div>
-  <div class="two"><div class="fld"><span>من</span><b class="num">1 / 12 / 2026</b></div><div class="fld"><span>لحد</span><b class="num">17 / 12 / 2026</b></div></div>
-  <p class="muted" style="margin:0">دوسة على يوم = يوم واحد. دوسة على يوم وبعدين يوم تاني = الفترة اللي بينهم.</p>
-  <div class="btns"><button class="btn p">طبّق (17 يوم)</button><button class="btn">إلغاء</button></div>
+  <div class="two"><div class="fld"><span>من</span><b class="num">1 / 12 / 2026</b></div><div class="fld"><span>إلى</span><b class="num">17 / 12 / 2026</b></div></div>
+  <p class="muted" style="margin:0">اختيار يوم واحد يعرض ذلك اليوم فقط، واختيار يومين يعرض الفترة بينهما.</p>
+  <div class="btns"><button class="btn p">تطبيق (<span class="num">17</span> يومًا)</button><button class="btn">إلغاء</button></div>
  </div>
 </section>
 
-<!-- 4. searchable select -->
 <section class="sc" data-s="4">
- <p class="cap">4) اختيار دكتور أو موظف: بحث بالكتابة</p>
+ <p class="cap">4) اختيار طبيب أو موظف بالبحث</p>
  <div class="sheet">
   <div class="handle"></div>
-  <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>الدكتور</h2><button class="ib" aria-label="قفل">✕</button></div>
+  <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>الطبيب</h2><button class="ib" aria-label="إغلاق">✕</button></div>
   <div class="search">🔍<input value="أحم"></div>
-  <div class="opt"><span>كل الدكاترة</span></div>
-  <div class="opt on"><span>د. <mark>أحم</mark>د سامي · أسنان</span><span>✓</span></div>
-  <div class="opt"><span>د. <mark>أحم</mark>د فؤاد · علاج طبيعي</span></div>
-  <div class="opt"><span>د. هبة <mark>أحم</mark>د · جلدية</span></div>
-  <p class="muted" style="margin:0">البحث بالاسم أو الكود، ومش بيفرّق بين أ وإ وا. نفس الشكل للفرع والقسم والموظف.</p>
+  <div class="opt"><span>جميع الأطباء</span></div>
+  <div class="opt on"><span>د. <mark>أحم</mark>د سامي · الأسنان</span><span>✓</span></div>
+  <div class="opt"><span>د. <mark>أحم</mark>د فؤاد · العلاج الطبيعي</span></div>
+  <div class="opt"><span>د. هبة <mark>أحم</mark>د · الجلدية</span></div>
+  <p class="muted" style="margin:0">البحث بالاسم أو الكود، دون تفرقة بين أ وإ وا. الشكل نفسه للفرع والقسم والموظف.</p>
  </div>
 </section>
 
-<!-- 5. report 1 -->
 <section class="sc" data-s="5">
  <p class="cap">5) تقرير 1 · كل حالة في سطر</p>
  <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>بيان الحالات التفصيلي</h2><span class="tag new">جديد</span></div>
- <div class="chips"><span class="chip set">📅 <span class="num">1–17</span> ديسمبر</span><span class="chip set">حدائق الأهرام</span><span class="chip">القسم ▾</span><span class="chip">الدكتور ▾</span></div>
- <div class="kpis"><div class="kpi hero"><span>عدد الحالات</span><b class="num">1,284</b></div><div class="kpi"><span>الصافي</span><b class="num">573,530</b></div></div>
- <div class="search">🔍<input placeholder="دوّر برقم الملف أو الخدمة…"></div>
+ <div class="chips"><span class="chip set">📅 <span class="num">1–17</span> ديسمبر</span><span class="chip set">حدائق الأهرام</span><span class="chip">القسم ▾</span><span class="chip">الطبيب ▾</span></div>
+ <div class="kpis"><div class="kpi hero"><span>عدد الحالات</span><b class="num">1,284</b></div><div class="kpi"><span>صافي الإيراد</span><b class="num">573,530</b></div></div>
+ <div class="search">🔍<input placeholder="ابحث برقم الملف أو الخدمة…"></div>
  <div class="rows" id="r1"></div>
  <div class="tot"><span>الصافي<br><small>الإجمالي <span class="num">612,450</span> · الخصم <span class="num">38,920</span> · <span class="num">1,284</span> حالة</small></span><span class="num" style="font-size:20px">573,530</span></div>
  <div class="btns"><button class="btn">⬇ Excel</button><button class="btn">⬇ PDF</button></div>
- <p class="muted" style="margin:0">على الكمبيوتر بيظهر جدول كامل: التاريخ · رقم الملف · الخدمة · القسم · الدكتور · الموظف · الإجمالي · الخصم · الصافي · طريقة الدفع · كاش/تأمين.</p>
+ <p class="muted" style="margin:0">على شاشة الحاسوب يظهر جدول كامل: التاريخ · رقم الملف · الخدمة · القسم · الطبيب · الموظف · الإجمالي · الخصم · الصافي · طريقة الدفع · نقدي/تأمين.</p>
 </section>
 
-<!-- 6. report 2 -->
 <section class="sc" data-s="6">
- <p class="cap">6) تقرير 2 · لكل موظف</p>
- <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>حالات ودخل كل موظف</h2><span class="tag new">جديد</span></div>
- <div class="tw"><table><thead><tr><th>الموظف</th><th class="n">حالات</th><th class="n">الإجمالي</th><th class="n">الخصم</th><th class="n">الصافي</th></tr></thead>
+ <p class="cap">6) تقرير 2 · حسب الموظف</p>
+ <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>حالات وإيرادات كل موظف</h2><span class="tag new">جديد</span></div>
+ <div class="tw"><table><thead><tr><th>الموظف</th><th class="n">الحالات</th><th class="n">الإجمالي</th><th class="n">الخصم</th><th class="n">الصافي</th></tr></thead>
  <tbody id="r2"></tbody><tfoot><tr><td>الإجمالي</td><td class="n num">1,284</td><td class="n num">612,450</td><td class="n num">38,920</td><td class="n num">573,530</td></tr></tfoot></table></div>
  <div class="btns"><button class="btn">⬇ Excel</button><button class="btn">⬇ PDF</button></div>
 </section>
 
-<!-- 7. report 3 -->
 <section class="sc" data-s="7">
- <p class="cap">7) تقرير 3 · لكل قسم، شهر بشهر</p>
+ <p class="cap">7) تقرير 3 · حسب القسم، شهريًا</p>
  <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>حالات كل قسم</h2><span class="tag old">موجود</span></div>
- <div class="seg"><span>يوم بيوم</span><span class="on">شهر بشهر</span><span>إجمالي</span></div>
+ <div class="seg"><span>يومي</span><span class="on">شهري</span><span>إجمالي</span></div>
  <div class="tw"><table><thead><tr><th>القسم</th><th class="n">أكتوبر</th><th class="n">نوفمبر</th><th class="n">ديسمبر*</th></tr></thead><tbody id="r3"></tbody></table></div>
- <p class="muted" style="margin:0">كل خانة = عدد الحالات وتحتها الصافي. * ديسمبر لحد يوم 17. الموجود النهارده بيدّي الإجمالي بس؛ <span class="tag new">جديد</span> هنا هو التقسيم شهر بشهر.</p>
+ <p class="muted" style="margin:0">في كل خانة: عدد الحالات وتحته صافي الإيراد. * ديسمبر حتى يوم <span class="num">17</span>. التقرير الحالي يعرض الإجمالي فقط، و<span class="tag new">جديد</span> هنا هو التقسيم الشهري.</p>
  <div class="btns"><button class="btn">⬇ Excel</button><button class="btn">⬇ PDF</button></div>
 </section>
 
-<!-- 8. report 4 -->
 <section class="sc" data-s="8">
- <p class="cap">8) تقرير 4 · لكل دكتور</p>
- <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>حالات كل دكتور</h2><span class="tag old">موجود</span></div>
+ <p class="cap">8) تقرير 4 · حسب الطبيب</p>
+ <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>حالات كل طبيب</h2><span class="tag old">موجود</span></div>
  <div class="rows" id="r4"></div>
- <p class="muted" style="margin:0">الموجود: الزيارات والإجمالي والخصم والصافي. <span class="tag new">جديد</span>: متوسط الحالة، وعدد المرضى الجداد قصاد المتابعة.</p>
+ <p class="muted" style="margin:0">الموجود حاليًا: الزيارات والإجمالي والخصم والصافي. <span class="tag new">جديد</span>: متوسط قيمة الحالة، وعدد المرضى الجدد مقابل المتابعة.</p>
  <div class="btns"><button class="btn">⬇ Excel</button><button class="btn">⬇ PDF</button></div>
 </section>
 
-<!-- 9. reports 5 + 6 -->
 <section class="sc" data-s="9">
- <p class="cap">9) تقرير 5 و6 · زي ما هما النهارده</p>
- <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>حسب الجهة</h2><span class="tag old">موجود</span></div>
- <div class="bar"><div class="l"><span>كاش</span><b class="num">382,140 · 66%</b></div><div class="t"><i style="width:66%"></i></div></div>
- <div class="bar"><div class="l"><span>تأمين ومصر للتأمين</span><b class="num">121,700 · 21%</b></div><div class="t"><i style="width:21%"></i></div></div>
+ <p class="cap">9) تقريرا 5 و6 · كما هما حاليًا</p>
+ <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>الحالات حسب جهة الدفع</h2><span class="tag old">موجود</span></div>
+ <div class="bar"><div class="l"><span>نقدي</span><b class="num">382,140 · 66%</b></div><div class="t"><i style="width:66%"></i></div></div>
+ <div class="bar"><div class="l"><span>تأمين</span><b class="num">121,700 · 21%</b></div><div class="t"><i style="width:21%"></i></div></div>
  <div class="bar"><div class="l"><span>تعاقدات (نقابات وشركات)</span><b class="num">69,690 · 13%</b></div><div class="t"><i style="width:13%"></i></div></div>
- <div class="top" style="margin-top:6px"><h2>حسب مصدر المريض</h2><span class="tag old">موجود</span></div>
- <div class="bar"><div class="l"><span>فيسبوك وإنستجرام</span><b class="num">512 حالة</b></div><div class="t"><i class="o" style="width:40%"></i></div></div>
+ <div class="top" style="margin-top:6px"><h2>الحالات حسب مصدر المريض</h2><span class="tag old">موجود</span></div>
+ <div class="bar"><div class="l"><span>فيسبوك وإنستجرام</span><b><span class="num">512</span> حالة</b></div><div class="t"><i class="o" style="width:40%"></i></div></div>
  <div class="bar"><div class="l"><span>ترشيح من مريض</span><b class="num">318</b></div><div class="t"><i class="o" style="width:25%"></i></div></div>
- <div class="bar"><div class="l"><span>جه من الشارع</span><b class="num">241</b></div><div class="t"><i class="o" style="width:19%"></i></div></div>
+ <div class="bar"><div class="l"><span>زيارة مباشرة</span><b class="num">241</b></div><div class="t"><i class="o" style="width:19%"></i></div></div>
  <div class="bar"><div class="l"><span>جوجل وواتساب</span><b class="num">213</b></div><div class="t"><i class="o" style="width:16%"></i></div></div>
  <div class="btns"><button class="btn">⬇ Excel</button><button class="btn">⬇ PDF</button></div>
 </section>
 
-<!-- 10. report 7 -->
 <section class="sc" data-s="10">
- <p class="cap">10) تقرير 7 · مقارنة</p>
- <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>شهر قصاد شهر</h2><span class="tag new">جديد</span></div>
- <div class="seg"><span class="on">شهر قصاد شهر</span><span>سنة قصاد سنة</span></div>
- <p class="muted" style="margin:0">1–17 ديسمبر قصاد 1–17 نوفمبر (نفس عدد الأيام علشان المقارنة تبقى عادلة)</p>
- <div class="tw"><table><thead><tr><th>القسم</th><th class="n">حالات</th><th class="n">التغيير</th><th class="n">الصافي</th><th class="n">التغيير</th></tr></thead><tbody id="r7"></tbody></table></div>
+ <p class="cap">10) تقرير 7 · المقارنة</p>
+ <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>مقارنة شهرية / سنوية</h2><span class="tag new">جديد</span></div>
+ <div class="seg"><span class="on">مقارنة شهرية</span><span>مقارنة سنوية</span></div>
+ <p class="muted" style="margin:0">من 1 إلى 17 ديسمبر مقابل من 1 إلى 17 نوفمبر (عدد الأيام نفسه لعدالة المقارنة)</p>
+ <div class="tw"><table><thead><tr><th>القسم</th><th class="n">الحالات</th><th class="n">التغير</th><th class="n">الصافي</th><th class="n">التغير</th></tr></thead><tbody id="r7"></tbody></table></div>
  <div class="btns"><button class="btn">⬇ Excel</button><button class="btn">⬇ PDF</button></div>
 </section>
 
-<!-- 11. report 8 -->
 <section class="sc" data-s="11">
- <p class="cap">11) تقرير 8 · أكتر الخدمات طلباً</p>
- <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>أكتر الخدمات طلباً</h2><span class="tag new">جديد</span></div>
- <div class="seg"><span class="on">بالعدد</span><span>بالدخل</span></div>
+ <p class="cap">11) تقرير 8 · الخدمات الأكثر طلبًا</p>
+ <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>الخدمات الأكثر طلبًا</h2><span class="tag new">جديد</span></div>
+ <div class="seg"><span class="on">حسب العدد</span><span>حسب الإيراد</span></div>
  <div id="r8" class="rows"></div>
  <div class="btns"><button class="btn">⬇ Excel</button><button class="btn">⬇ PDF</button></div>
 </section>
 
-<!-- 12. report 9 -->
 <section class="sc" data-s="12">
- <p class="cap">12) تقرير 9 · أوقات الزحمة</p>
- <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>أوقات الزحمة</h2><span class="tag new">جديد</span></div>
- <p class="muted" style="margin:0">عدد الحالات في كل ساعة من كل يوم في الأسبوع. الأغمق = أزحم.</p>
+ <p class="cap">12) تقرير 9 · ساعات الذروة</p>
+ <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>ساعات الذروة</h2><span class="tag new">جديد</span></div>
+ <p class="muted" style="margin:0">عدد الحالات في كل ساعة من كل يوم في الأسبوع. اللون الأغمق يعني ازدحامًا أكبر.</p>
  <div class="heat" id="heat"></div>
- <div class="scale"><span>هادي</span><i style="background:#EEF2FC"></i><i style="background:#B9C9EE"></i><i style="background:#6F8FD8"></i><i style="background:#0F369D"></i><span>زحمة</span></div>
- <p class="ok">أزحم وقت: <b>التلات من 6 لـ 8 بالليل</b> (متوسط <span class="num">14</span> حالة في الساعة).</p>
+ <div class="scale"><span>أقل</span><i style="background:#EEF2FC"></i><i style="background:#B9C9EE"></i><i style="background:#6F8FD8"></i><i style="background:#0F369D"></i><span>أكثر</span></div>
+ <p class="ok">ذروة الأسبوع: <b>الثلاثاء من 6 إلى 8 مساءً</b> (بمتوسط <span class="num">14</span> حالة في الساعة).</p>
  <div class="btns"><button class="btn">⬇ Excel</button><button class="btn">⬇ PDF</button></div>
 </section>
 
-<!-- 13. report 10 -->
 <section class="sc" data-s="13">
  <p class="cap">13) تقرير 10 · متوسط قيمة الحالة</p>
  <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>متوسط قيمة الحالة</h2><span class="tag new">جديد</span></div>
- <div class="kpis"><div class="kpi hero"><span>متوسط الحالة (صافي)</span><b class="num">447</b></div><div class="kpi"><span>الشهر اللي فات</span><b class="num">421 <small class="pos">▲ 6%</small></b></div></div>
+ <div class="kpis"><div class="kpi hero"><span>متوسط الحالة (صافي)</span><b class="num">447</b></div><div class="kpi"><span>الشهر الماضي</span><b class="num">421 <small class="pos">▲ 6%</small></b></div></div>
  <div id="r10" class="rows"></div>
  <div class="btns"><button class="btn">⬇ Excel</button><button class="btn">⬇ PDF</button></div>
 </section>
 
-<!-- 14. report 11 -->
 <section class="sc" data-s="14">
  <p class="cap">14) تقرير 11 · الخصومات</p>
- <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>الخصومات لكل موظف</h2><span class="tag new">جديد</span></div>
- <div class="tw"><table><thead><tr><th>الموظف</th><th class="n">حالات بخصم</th><th class="n">مبلغ الخصم</th><th class="n">% من الإجمالي</th></tr></thead><tbody id="r11"></tbody>
+ <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>الخصومات حسب الموظف</h2><span class="tag new">جديد</span></div>
+ <div class="tw"><table><thead><tr><th>الموظف</th><th class="n">حالات بخصم</th><th class="n">قيمة الخصم</th><th class="n">من الإجمالي</th></tr></thead><tbody id="r11"></tbody>
  <tfoot><tr><td>الإجمالي</td><td class="n num">214</td><td class="n num">38,920</td><td class="n num">6.4%</td></tr></tfoot></table></div>
- <p class="note">النسبة اللي فوق <b class="num">8%</b> بتظهر باللون البرتقالي علشان تاخد بالك منها. ده تنبيه بس، مفيش حاجة بتتقفل.</p>
+ <p class="note">تظهر النسبة التي تتجاوز <b class="num">8%</b> باللون البرتقالي للتنبيه فقط، دون أي إيقاف.</p>
  <div class="btns"><button class="btn">⬇ Excel</button><button class="btn">⬇ PDF</button></div>
 </section>
 
-<!-- 15. report 12 -->
 <section class="sc" data-s="15">
- <p class="cap">15) تقرير 12 · زي ما هو النهارده</p>
+ <p class="cap">15) تقرير 12 · كما هو حاليًا</p>
  <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>الغياب والإلغاء</h2><span class="tag old">موجود</span></div>
- <div class="kpis"><div class="kpi"><span>ماجوش</span><b class="num">96 <small class="muted">· 7%</small></b></div><div class="kpi"><span>اتلغوا</span><b class="num">58 <small class="muted">· 4%</small></b></div></div>
- <div class="top"><h2>خدمات اتنفذت ومتفوترتش</h2><span class="tag old">موجود</span></div>
- <div class="row"><div class="l1"><span class="num">F-2318</span><span class="num">350</span></div><div class="l2"><span>جلسة علاج طبيعي · د. أحمد فؤاد</span><span class="num">15 ديسمبر · من يومين</span></div></div>
- <div class="row"><div class="l1"><span class="num">F-1977</span><span class="num">600</span></div><div class="l2"><span>حشو عصب · د. أحمد سامي</span><span class="num">12 ديسمبر · من 5 أيام</span></div></div>
+ <div class="kpis"><div class="kpi"><span>لم يحضروا</span><b class="num">96 <small class="muted">· 7%</small></b></div><div class="kpi"><span>أُلغيت</span><b class="num">58 <small class="muted">· 4%</small></b></div></div>
+ <div class="top"><h2>خدمات منفذة غير مفوترة</h2><span class="tag old">موجود</span></div>
+ <div class="row"><div class="l1"><span class="num">F-2318</span><span class="num">350</span></div><div class="l2"><span>جلسة علاج طبيعي · د. أحمد فؤاد</span><span><span class="num">15</span> ديسمبر · منذ يومين</span></div></div>
+ <div class="row"><div class="l1"><span class="num">F-1977</span><span class="num">600</span></div><div class="l2"><span>علاج عصب · د. أحمد سامي</span><span><span class="num">12</span> ديسمبر · منذ <span class="num">5</span> أيام</span></div></div>
  <div class="btns"><button class="btn">⬇ Excel</button><button class="btn">⬇ PDF</button></div>
 </section>
 
-<!-- 16. report 13 -->
 <section class="sc" data-s="16">
- <p class="cap">16) تقرير 13 · المتابعات اللي فاتت</p>
- <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>مرضى ماجوش للمتابعة</h2><span class="tag new">جديد</span></div>
- <p class="muted" style="margin:0">مرضى كان ليهم ميعاد متابعة في الفترة دي ومحجزوش ولا جم. رقم الملف بس.</p>
- <div class="kpis"><div class="kpi hero"><span>متابعات فاتت</span><b class="num">63</b></div><div class="kpi"><span>من إجمالي المتابعات</span><b class="num">18%</b></div></div>
- <div class="search">🔍<input placeholder="دوّر برقم الملف…"></div>
+ <p class="cap">16) تقرير 13 · المتابعات الفائتة</p>
+ <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>عملاء لم يعودوا للمتابعة</h2><span class="tag new">جديد</span></div>
+ <p class="muted" style="margin:0">مرضى كان لهم موعد متابعة خلال الفترة ولم يحجزوا أو يحضروا. يظهر رقم الملف فقط.</p>
+ <div class="kpis"><div class="kpi hero"><span>متابعات فائتة</span><b class="num">63</b></div><div class="kpi"><span>من إجمالي المتابعات</span><b class="num">18%</b></div></div>
+ <div class="search">🔍<input placeholder="ابحث برقم الملف…"></div>
  <div class="rows" id="r13"></div>
  <div class="btns"><button class="btn">⬇ Excel</button><button class="btn">⬇ PDF</button></div>
 </section>
 
+<div class="part"><h2>ثانيًا: توزيع الإيرادات</h2><span>ملخص و8 تصنيفات</span></div>
+
+<section class="sc" data-s="17">
+ <p class="cap">17) قسم «توزيع الإيرادات»: شريط التصفية نفسه</p>
+ <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>توزيع الإيرادات</h2><button class="ib" aria-label="إغلاق">✕</button></div>
+ <div class="fb">
+  <div class="date">📅 <span>هذا الشهر</span><small><span class="num">1 – 17</span> ديسمبر <span class="num">2026</span></small></div>
+  <div class="chips"><span class="chip set">الفرع: الكل ▾</span><span class="chip">القسم ▾</span><span class="chip">الطبيب ▾</span><span class="chip">الموظف ▾</span></div>
+  <div class="seg"><span>يومي</span><span>شهري</span><span class="on">إجمالي</span></div>
+ </div>
+ <div class="search">🔍<input placeholder="ابحث عن تقرير…"></div>
+ <div class="rep" style="border-color:var(--blue);background:#F3F6FD"><span class="n">∑</span><span class="t"><b>ملخص توزيع الإيرادات</b><span>الإجمالي والخصم والصافي مع أهم التقسيمات</span></span><span class="tag new">جديد</span></div>
+ <div id="dlist" style="display:grid;gap:12px"></div>
+</section>
+
+<section class="sc" data-s="18">
+ <p class="cap">18) الملخص</p>
+ <div class="top"><button class="ib" aria-label="رجوع">→</button><h2>ملخص توزيع الإيرادات</h2><span class="tag new">جديد</span></div>
+ <div class="kpis"><div class="kpi"><span>إجمالي الإيراد</span><b class="num">612,450</b></div><div class="kpi"><span>الخصومات</span><b class="num neg">38,920</b></div></div>
+ <div class="kpi hero"><span>صافي الإيراد · 1–17 ديسمبر</span><b class="num">573,530</b><small style="display:block;color:#C9D5F5">▲ 8% عن الفترة نفسها من الشهر الماضي</small></div>
+ <p class="grp">حسب جهة الدفع</p>
+ <div class="donut-wrap"><div class="donut" id="sd1"></div><div class="lg" id="sl1"></div></div>
+ <p class="grp">حسب طريقة الدفع</p>
+ <div class="donut-wrap"><div class="donut" id="sd2"></div><div class="lg" id="sl2"></div></div>
+ <p class="grp">حسب القسم</p>
+ <div id="sbars" class="rows"></div>
+ <div class="btns"><button class="btn">⬇ Excel</button><button class="btn">⬇ PDF</button></div>
+</section>
+<!-- distribution screens 19–26 are generated below -->
+<div id="dist" style="display:contents"></div>
+
 </main>
 <script>
 (function(){
- function f(n){return n.toLocaleString('en-US')}
+ function f(n){return Math.round(n).toLocaleString('en-US')}
  function $(id){return document.getElementById(id)}
+ var C=['#0F369D','#00B0BD','#F15A22','#16212E','#8FA6DE','#B9C1CF'];
  // calendar: Dec 2026 starts on a Tuesday; week starts Saturday
- var c=$('cal'),h='س ح ن ث ر خ ج'.split(' '),s='';h.forEach(function(x){s+='<div class="h">'+x+'</div>'});
+ var s='';'س ح ن ث ر خ ج'.split(' ').forEach(function(x){s+='<div class="h">'+x+'</div>'});
  [28,29,30].forEach(function(d){s+='<div class="d x num">'+d+'</div>'});
  for(var d=1;d<=31;d++){var k=d===1?'s':d===17?'e today':d<17?'in':'';s+='<div class="d '+k+' num">'+d+'</div>'}
- c.innerHTML=s;
- // report 1 rows
- var r1=[['17 ديسمبر · 13:10','F-2431','كشف أسنان','أسنان','د. أحمد سامي','مروة',300,0,'كاش',0],
-  ['17 ديسمبر · 12:45','F-0988','جلسة علاج طبيعي','علاج طبيعي','د. أحمد فؤاد','كريم',350,50,'فيزا',0],
-  ['17 ديسمبر · 12:20','F-2210','كشف جلدية','جلدية','د. هبة أحمد','مروة',400,0,'تأمين',1],
-  ['17 ديسمبر · 11:55','F-1764','تنظيف جير','أسنان','د. أحمد سامي','سارة',500,100,'إنستاباي',0]];
- $('r1').innerHTML=r1.map(function(r){return '<div class="row"><div class="l1"><span><span class="num">'+r[1]+'</span> · '+r[2]+'</span><span class="num">'+f(r[6]-r[7])+'</span></div><div class="l2"><span>'+r[3]+' · '+r[4]+' · '+r[5]+'</span><span class="num">'+r[0]+'</span></div><div class="l2"><span><span class="pill'+(r[9]?' ins':'')+'">'+(r[9]?'تأمين':'كاش')+'</span> <span class="pill">'+r[8]+'</span></span><span class="num">'+(r[7]?'قبل الخصم '+f(r[6])+' · خصم '+f(r[7]):'من غير خصم')+'</span></div></div>'}).join('');
- // report 2
- var r2=[['مروة (استقبال)',412,198300,9850],['كريم (استقبال)',366,171900,12400],['سارة (استقبال)',301,139550,10120],['ندى (كول سنتر)',205,102700,6550]];
+ $('cal').innerHTML=s;
+ var r1=[['17','13:10','F-2431','كشف أسنان','الأسنان','د. أحمد سامي','مروة',300,0,'نقدًا',0],
+  ['17','12:45','F-0988','جلسة علاج طبيعي','العلاج الطبيعي','د. أحمد فؤاد','كريم',350,50,'بطاقة',0],
+  ['17','12:20','F-2210','كشف جلدية','الجلدية','د. هبة أحمد','مروة',400,0,'تأمين',1],
+  ['17','11:55','F-1764','تنظيف جير','الأسنان','د. أحمد سامي','سارة',500,100,'إنستاباي',0]];
+ $('r1').innerHTML=r1.map(function(r){return '<div class="row"><div class="l1"><span><span class="num">'+r[2]+'</span> · '+r[3]+'</span><span class="num">'+f(r[7]-r[8])+'</span></div><div class="l2"><span>'+r[4]+' · '+r[5]+' · '+r[6]+'</span><span><span class="num">'+r[0]+'</span> ديسمبر · <span class="num">'+r[1]+'</span></span></div><div class="l2"><span>'+(r[10]?'<span class="pill ins">تأمين</span>':'<span class="pill">'+r[9]+'</span>')+'</span><span>'+(r[8]?'قبل الخصم <span class="num">'+f(r[7])+'</span> · خصم <span class="num">'+f(r[8])+'</span>':'بدون خصم')+'</span></div></div>'}).join('');
+ var r2=[['مروة (الاستقبال)',412,198300,9850],['كريم (الاستقبال)',366,171900,12400],['سارة (الاستقبال)',301,139550,10120],['ندى (مركز الاتصال)',205,102700,6550]];
  $('r2').innerHTML=r2.map(function(r){return '<tr><td>'+r[0]+'</td><td class="n num">'+f(r[1])+'</td><td class="n num">'+f(r[2])+'</td><td class="n num neg">'+f(r[3])+'</td><td class="n num">'+f(r[2]-r[3])+'</td></tr>'}).join('');
- // report 3
- var r3=[['أسنان',[612,248300],[655,262100],[388,171400]],['علاج طبيعي',[540,151200],[571,163800],[352,104600]],['جلدية',[410,139400],[398,135300],[241,86900]],['باطنة',[402,96500],[430,103200],[303,72800]]];
+ var r3=[['الأسنان',[612,248300],[655,262100],[388,171400]],['العلاج الطبيعي',[540,151200],[571,163800],[352,104600]],['الجلدية',[410,139400],[398,135300],[241,86900]],['الباطنة',[402,96500],[430,103200],[303,72800]]];
  $('r3').innerHTML=r3.map(function(r){return '<tr><td>'+r[0]+'</td>'+[1,2,3].map(function(i){return '<td class="n"><b class="num">'+f(r[i][0])+'</b><br><span class="muted num">'+f(r[i][1])+'</span></td>'}).join('')+'</tr>'}).join('');
- // report 4
- var r4=[['د. أحمد سامي','أسنان',388,171400,442,121,267],['د. أحمد فؤاد','علاج طبيعي',352,104600,297,64,288],['د. هبة أحمد','جلدية',241,86900,361,98,143],['د. محمود ربيع','باطنة',303,72800,240,141,162]];
- $('r4').innerHTML=r4.map(function(r){return '<div class="row"><div class="l1"><span>'+r[0]+' <span class="muted">· '+r[1]+'</span></span><span class="num">'+f(r[3])+'</span></div><div class="l2"><span><span class="num">'+r[2]+'</span> حالة · متوسط <b class="num">'+r[4]+'</b></span><span>جداد <b class="num">'+r[5]+'</b> · متابعة <b class="num">'+r[6]+'</b></span></div></div>'}).join('');
- // report 7
- var r7=[['أسنان',388,352,171400,152900],['علاج طبيعي',352,361,104600,104900],['جلدية',241,214,86900,73100],['باطنة',303,322,72800,77400]];
+ var r4=[['د. أحمد سامي','الأسنان',388,171400,442,121,267],['د. أحمد فؤاد','العلاج الطبيعي',352,104600,297,64,288],['د. هبة أحمد','الجلدية',241,86900,361,98,143],['د. محمود ربيع','الباطنة',303,72800,240,141,162]];
+ $('r4').innerHTML=r4.map(function(r){return '<div class="row"><div class="l1"><span>'+r[0]+' <span class="muted">· '+r[1]+'</span></span><span class="num">'+f(r[3])+'</span></div><div class="l2"><span><span class="num">'+r[2]+'</span> حالة · المتوسط <b class="num">'+r[4]+'</b></span><span>جدد <b class="num">'+r[5]+'</b> · متابعة <b class="num">'+r[6]+'</b></span></div></div>'}).join('');
+ var r7=[['الأسنان',388,352,171400,152900],['العلاج الطبيعي',352,361,104600,104900],['الجلدية',241,214,86900,73100],['الباطنة',303,322,72800,77400]];
  function pc(a,b){var p=Math.round((a-b)/b*100);return '<td class="n num '+(p>0?'pos':p<0?'neg':'')+'">'+(p>0?'▲ +':p<0?'▼ ':'')+p+'%</td>'}
  $('r7').innerHTML=r7.map(function(r){return '<tr><td>'+r[0]+'</td><td class="n num">'+r[1]+'</td>'+pc(r[1],r[2])+'<td class="n num">'+f(r[3])+'</td>'+pc(r[3],r[4])+'</tr>'}).join('');
- // report 8
- var r8=[['كشف أسنان',214,64200],['جلسة علاج طبيعي',198,69300],['كشف جلدية',156,62400],['كشف باطنة',149,29800],['تنظيف جير',92,46000],['حشو عصب',61,36600]];
+ var r8=[['كشف أسنان',214,64200],['جلسة علاج طبيعي',198,69300],['كشف جلدية',156,62400],['كشف باطنة',149,29800],['تنظيف جير',92,46000],['علاج عصب',61,36600]];
  $('r8').innerHTML=r8.map(function(r,i){return '<div class="bar"><div class="l"><span><b class="num">'+(i+1)+'.</b> '+r[0]+'</span><b class="num">'+r[1]+' · '+f(r[2])+'</b></div><div class="t"><i style="width:'+Math.round(r[1]/214*100)+'%"></i></div></div>'}).join('');
- // heat
- var days='سبت حد اتنين تلات أربع خميس جمعة'.split(' '),hm=$('heat'),hs='<div></div>'+days.map(function(d){return '<div class="hh">'+d+'</div>'}).join('');
+ var days='السبت الأحد الاثنين الثلاثاء الأربعاء الخميس الجمعة'.split(' '),hs='<div></div>'+days.map(function(d){return '<div class="hh" style="font-size:10px">'+d+'</div>'}).join('');
  var cols=['#F6F8FC','#EEF2FC','#D6E0F6','#B9C9EE','#94ACE3','#6F8FD8','#3E62BB','#0F369D'];
- for(var hr=10;hr<=22;hr+=2){hs+='<div class="hh num">'+hr+':00</div>';for(var dd=0;dd<7;dd++){var v=dd===6?(hr>=14?2:0):Math.round(2+ (hr>=16&&hr<=20?4:1)+ (dd===3?1.5:0)+ (hr===18?1:0)+((dd*3+hr)%3)/2);v=Math.min(7,Math.max(0,v));hs+='<div class="c" style="background:'+cols[v]+'"></div>'}}
- hm.innerHTML=hs;
- // report 10
- var r10=[['أسنان',442],['جلدية',361],['علاج طبيعي',297],['باطنة',240]];
- $('r10').innerHTML=r10.map(function(r){return '<div class="bar"><div class="l"><span>'+r[0]+'</span><b class="num">'+r[1]+'</b></div><div class="t"><i style="width:'+Math.round(r[1]/442*100)+'%"></i></div></div>'}).join('');
- // report 11
- var r11=[['كريم (استقبال)',71,12400,7.2],['سارة (استقبال)',58,10120,9.1],['مروة (استقبال)',52,9850,5.0],['ندى (كول سنتر)',33,6550,6.4]];
- $('r11').innerHTML=r11.map(function(r){return '<tr><td>'+r[0]+'</td><td class="n num">'+r[1]+'</td><td class="n num">'+f(r[2])+'</td><td class="n num" style="'+(r[3]>8?'color:#B23F12;font-weight:700':'')+'">'+r[3].toFixed(1)+'%</td></tr>'}).join('');
- // report 13
- var r13=[['F-1532','علاج طبيعي · د. أحمد فؤاد','كان المفروض 9 ديسمبر','آخر زيارة 25 نوفمبر'],['F-2077','أسنان · د. أحمد سامي','كان المفروض 11 ديسمبر','آخر زيارة 27 نوفمبر'],['F-0841','جلدية · د. هبة أحمد','كان المفروض 14 ديسمبر','آخر زيارة 16 نوفمبر']];
- $('r13').innerHTML=r13.map(function(r){return '<div class="row"><div class="l1"><span class="num">'+r[0]+'</span><span class="pill" style="background:#FFF1EA;color:#B23F12">'+r[2]+'</span></div><div class="l2"><span>'+r[1]+'</span><span>'+r[3]+'</span></div></div>'}).join('');
+ for(var hr=10;hr<=22;hr+=2){hs+='<div class="hh num">'+hr+':00</div>';for(var dd=0;dd<7;dd++){var v=dd===6?(hr>=14?2:0):Math.round(2+(hr>=16&&hr<=20?4:1)+(dd===3?1.5:0)+(hr===18?1:0)+((dd*3+hr)%3)/2);v=Math.min(7,Math.max(0,v));hs+='<div class="c" style="background:'+cols[v]+'"></div>'}}
+ $('heat').innerHTML=hs;
+ $('r10').innerHTML=[['الأسنان',442],['الجلدية',361],['العلاج الطبيعي',297],['الباطنة',240]].map(function(r){return '<div class="bar"><div class="l"><span>'+r[0]+'</span><b class="num">'+r[1]+'</b></div><div class="t"><i style="width:'+Math.round(r[1]/442*100)+'%"></i></div></div>'}).join('');
+ $('r11').innerHTML=[['كريم (الاستقبال)',71,12400,7.2],['سارة (الاستقبال)',58,10120,9.1],['مروة (الاستقبال)',52,9850,5.0],['ندى (مركز الاتصال)',33,6550,6.4]].map(function(r){return '<tr><td>'+r[0]+'</td><td class="n num">'+r[1]+'</td><td class="n num">'+f(r[2])+'</td><td class="n num" style="'+(r[3]>8?'color:#B23F12;font-weight:700':'')+'">'+r[3].toFixed(1)+'%</td></tr>'}).join('');
+ $('r13').innerHTML=[['F-1532','العلاج الطبيعي · د. أحمد فؤاد','9','25 نوفمبر'],['F-2077','الأسنان · د. أحمد سامي','11','27 نوفمبر'],['F-0841','الجلدية · د. هبة أحمد','14','16 نوفمبر']].map(function(r){return '<div class="row"><div class="l1"><span class="num">'+r[0]+'</span><span class="pill" style="background:#FFF1EA;color:#B23F12">الموعد: <span class="num">'+r[2]+'</span> ديسمبر</span></div><div class="l2"><span>'+r[1]+'</span><span>آخر زيارة <span class="num">'+r[3].split(' ')[0]+'</span> '+r[3].split(' ')[1]+'</span></div></div>'}).join('');
+
+ // ---- revenue distribution ----
+ // [name, gross, discount] ; net = gross - discount. Totals: 612,450 / 38,920 / 573,530
+ var D=[
+  {k:'dept',t:'توزيع الإيرادات حسب القسم',st:'old',src:'تقرير «إيرادات التخصصات والأطباء» الحالي',chart:'bars',rows:[['الأسنان',184000,12600],['الأشعة والتحاليل',146450,8620],['العلاج الطبيعي',112300,7700],['الجلدية',92600,5700],['الباطنة',77100,4300]]},
+  {k:'doc',t:'توزيع الإيرادات حسب الطبيب',st:'old',src:'تقرير «إيرادات التخصصات والأطباء» الحالي',chart:'bars',search:1,rows:[['د. أحمد سامي',184000,12600],['أطباء الأشعة والتحاليل',146450,8620],['د. أحمد فؤاد',112300,7700],['د. هبة أحمد',92600,5700],['د. محمود ربيع',77100,4300]]},
+  {k:'emp',t:'توزيع الإيرادات حسب الموظف',st:'new',src:'جديد (التقرير الحالي «إنتاجية الموظفين» يعرض التحصيل فقط)',chart:'bars',search:1,rows:[['مروة (الاستقبال)',198300,9850],['كريم (الاستقبال)',171900,12400],['سارة (الاستقبال)',139550,10120],['ندى (مركز الاتصال)',102700,6550]]},
+  {k:'svc',t:'توزيع الإيرادات حسب الخدمة',st:'old',src:'تقرير «ربح كل خدمة» الحالي',chart:'bars',search:1,rows:[['جلسة علاج طبيعي',69300,4800],['كشف أسنان',64200,2100],['كشف جلدية',62400,1900],['أشعة سينية',58000,2400],['تنظيف جير',46000,3200],['خدمات أخرى (42 خدمة)',312550,24520]]},
+  {k:'payer',t:'توزيع الإيرادات حسب جهة الدفع',st:'old',src:'تقرير «ربحية الجهات» الحالي',chart:'donut',rows:[['نقدي',405000,22860],['تأمين',128900,7200],['تعاقدات',78550,8860]]},
+  {k:'pay',t:'توزيع الإيرادات حسب طريقة الدفع',st:'old',src:'من «الإقفال اليومي للخزينة» الحالي (يُجمَّع للفترة)',chart:'donut',netOnly:1,rows:[['نقدًا',251300,0],['بطاقة',148700,0],['إنستاباي',121900,0],['تحويل بنكي',51630,0]]},
+  {k:'src',t:'توزيع الإيرادات حسب مصدر المريض',st:'old',src:'تقرير «مصادر المرضى» الحالي',chart:'donut',rows:[['فيسبوك وإنستجرام',245100,15700],['ترشيح من مريض',152300,8900],['زيارة مباشرة',116200,7300],['جوجل وواتساب',98850,7020]]},
+  {k:'br',t:'توزيع الإيرادات حسب الفرع',st:'old',src:'تقرير «أرباح وخسائر الفرع» الحالي',chart:'donut',rows:[['حدائق الأهرام',428700,27230],['الفرع الثاني',183750,11690]]}
+ ];
+ var MONTHS=[['سبتمبر',905400],['أكتوبر',948200],['نوفمبر',1012600],['ديسمبر*',573530]];
+ function donut(rows,el,lg,center){var tot=rows.reduce(function(a,r){return a+(r[1]-r[2])},0),a=0,st=[];
+  rows.forEach(function(r,i){var p=(r[1]-r[2])/tot*100;st.push(C[i%C.length]+' '+a+'% '+(a+p)+'%');a+=p});
+  el.style.background='conic-gradient('+st.join(',')+')';el.setAttribute('data-c',center||'الصافي\n'+f(tot));
+  lg.innerHTML=rows.map(function(r,i){return '<div><i style="background:'+C[i%C.length]+'"></i><span>'+r[0]+'</span><b class="num">'+Math.round((r[1]-r[2])/tot*100)+'%</b></div>'}).join('')}
+ // list on the section home
+ $('dlist').innerHTML=D.map(function(d,i){return '<div class="rep"><span class="n">'+(i+1)+'</span><span class="t"><b>'+d.t.replace('توزيع الإيرادات ','')+'</b></span><span class="tag '+d.st+'">'+(d.st==='new'?'جديد':'موجود')+'</span></div>'}).join('');
+ // summary
+ donut(D[4].rows,$('sd1'),$('sl1'));donut(D[5].rows,$('sd2'),$('sl2'));
+ $('sbars').innerHTML=D[0].rows.map(function(r){var n=r[1]-r[2];return '<div class="bar"><div class="l"><span>'+r[0]+'</span><b class="num">'+f(n)+' · '+Math.round(n/573530*100)+'%</b></div><div class="t"><i style="width:'+Math.round(n/171400*100)+'%"></i></div></div>'}).join('');
+ // one screen per classification
+ $('dist').outerHTML=D.map(function(d,i){
+  var tot=d.rows.reduce(function(a,r){return a+(r[1]-r[2])},0),g=d.rows.reduce(function(a,r){return a+r[1]},0),dc=d.rows.reduce(function(a,r){return a+r[2]},0),mx=Math.max.apply(null,d.rows.map(function(r){return r[1]-r[2]}));
+  var h='<section class="sc" data-s="'+(19+i)+'"><p class="cap">'+(19+i)+') توزيع '+(i+1)+' من 8</p>';
+  h+='<div class="top"><button class="ib" aria-label="رجوع">→</button><h2>'+d.t+'</h2><span class="tag '+d.st+'">'+(d.st==='new'?'جديد':'موجود')+'</span></div>';
+  h+='<div class="chips"><span class="chip set">📅 <span class="num">1–17</span> ديسمبر</span><span class="chip">الفرع ▾</span><span class="chip">القسم ▾</span><span class="chip">الطبيب ▾</span><span class="chip">الموظف ▾</span></div>';
+  if(d.search)h+='<div class="search">🔍<input placeholder="ابحث بالاسم…"></div>';
+  if(d.chart==='donut')h+='<div class="donut-wrap"><div class="donut" data-i="'+i+'"></div><div class="lg" data-i="'+i+'"></div></div>';
+  else h+='<div class="rows">'+d.rows.map(function(r,j){var n=r[1]-r[2];return '<div class="bar"><div class="l"><span>'+r[0]+'</span><b class="num">'+Math.round(n/tot*100)+'%</b></div><div class="t"><i style="width:'+Math.round(n/mx*100)+'%;background:'+C[j%C.length]+'"></i></div></div>'}).join('')+'</div>';
+  h+='<div class="tw"><table><thead><tr><th>'+d.t.replace('توزيع الإيرادات حسب ','').replace(/^(.)/,function(c){return c})+'</th>'+(d.netOnly?'':'<th class="n">الإجمالي</th><th class="n">الخصم</th>')+'<th class="n">الصافي</th><th class="n">النسبة</th></tr></thead><tbody>';
+  h+=d.rows.map(function(r){var n=r[1]-r[2];return '<tr><td style="white-space:normal">'+r[0]+'</td>'+(d.netOnly?'':'<td class="n num">'+f(r[1])+'</td><td class="n num neg">'+f(r[2])+'</td>')+'<td class="n num"><b>'+f(n)+'</b></td><td class="n num">'+(n/tot*100).toFixed(1)+'%</td></tr>'}).join('');
+  h+='</tbody><tfoot><tr><td>الإجمالي</td>'+(d.netOnly?'':'<td class="n num">'+f(g)+'</td><td class="n num">'+f(dc)+'</td>')+'<td class="n num">'+f(tot)+'</td><td class="n num">100%</td></tr></tfoot></table></div>';
+  if(d.netOnly)h+='<p class="muted" style="margin:0">الخصم لا يُوزَّع على طرق الدفع، لذا يظهر الصافي المحصَّل فقط.</p>';
+  h+='<p class="grp">الاتجاه الشهري (صافي الإيراد)</p><div class="trend">'+MONTHS.map(function(m,j){var v=j===3?m[1]:m[1]*(1+((i+j)%3-1)*0.02);return '<div class="'+(j===3?'cur':'')+'"><span class="num">'+f(v/1000)+'K</span><i style="height:'+Math.round(v/1040000*60)+'px"></i><span>'+m[0]+'</span></div>'}).join('')+'</div>';
+  h+='<p class="muted" style="margin:0">* ديسمبر حتى يوم <span class="num">17</span>. المصدر: '+d.src+'.</p>';
+  h+='<div class="btns"><button class="btn">⬇ Excel</button><button class="btn">⬇ PDF</button></div></section>';
+  return h}).join('');
+ D.forEach(function(d,i){if(d.chart==='donut')donut(d.rows,document.querySelector('.donut[data-i="'+i+'"]'),document.querySelector('.lg[data-i="'+i+'"]'))});
 })();
 </script>
 </body></html>
