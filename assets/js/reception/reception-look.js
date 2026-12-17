@@ -37,9 +37,10 @@ function pill(o,c){var k=o.status==='completed'?'done':o.status==='cancelled'?'c
 function gmBlock(c,v,open,due){var O=w.SSMPDOwed,me=w.SSMPDAuth&&w.SSMPDAuth.currentAdmin,cs=!!(me&&(me.role==='customer_service'||(me.extra_roles||[]).indexOf('customer_service')>-1)),can=cs||(O&&O._t&&O._t.canCollect&&O._t.canCollect());/* decision 4: + customer service */if(!can||w.SSMPDMoneyHidden)return '';
  if(!w.SSMPDGotMoney&&w.SSMPDLazy)w.SSMPDLazy.script(['assets/js/reception/reception-got-money.js?v=1']).catch(function(){});
  var G=w.SSMPDGotMoney,o=G?G.owes(c,v.id):null,lbl=G?G.paidLabel(c,v):'';
+ var xl=G&&G.badgeFor?G.badgeFor(c,v):'';if(xl)return '<p class="rv-gm-paid" data-gm-paid>'+c.esc(xl)+'</p>';
  if(lbl)return '<p class="rv-gm-paid" data-gm-paid>'+c.esc(lbl)+'</p>';
  if(!open&&!(+due>0)&&!(o&&o.total>0))return '';
- return '<div class="rv-gm"><button type="button" class="btn rv-btn rv-main rv-gm-btn" data-rx-action="got_money" data-id="'+c.esc(v.id)+'">💰 استلمت فلوس</button></div>';}
+ return '<div class="rv-gm"><button type="button" class="btn rv-btn rv-main rv-gm-btn" data-rx-action="got_money" data-id="'+c.esc(v.id)+'">💰 استلمت فلوس</button><button type="button" class="btn rv-btn gm-alt" data-rx-action="got_money_other" data-id="'+c.esc(v.id)+'">الفلوس اتسلمت في وردية حد تاني</button></div>';}
 function moneyAct(a){return window.SSMPDMoneyHidden&&/^(collect|credit_apply)/.test(a);}
 function mainBtn(action,id,text,extra){if(moneyAct(action))return '';return '<button type="button" class="btn rv-btn rv-main'+(extra||'')+'" data-rx-action="'+action+'" data-id="'+id+'">'+text+'</button>';}
 function plainBtn(action,id,text,extra){if(moneyAct(action))return '';return '<button type="button" class="btn rv-btn'+(extra||'')+'" data-rx-action="'+action+'" data-id="'+id+'">'+text+'</button>';}

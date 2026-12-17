@@ -17,7 +17,8 @@
     '.gm-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.gm-head h3{margin:0;font-size:16px;color:var(--c-primary,#0F369D)}' +
     '.gm-x{width:40px;height:40px;border-radius:10px;border:1px solid #D5DEEE;background:#fff;font-size:16px}.gm-warn{background:#FFF1E9;color:#8F3410;border-radius:12px;padding:10px 12px;margin:0;line-height:1.8}' +
     '.gm-row{border:1px solid #E3E9F5;border-radius:12px;padding:10px;display:grid;gap:8px}.gm-row.gm-done{background:#F6FBFC}.gm-t{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}' +
-    '.gm-btns{display:flex;gap:8px;flex-wrap:wrap}.gm-btns .btn{flex:1;min-height:44px}.gm-ans{font-weight:700;color:#00838D}.gm-ans.gm-no{color:#8F3410}.gm-left,.gm-soft{margin:0;color:#5b6577;font-size:12.5px}';
+    '.gm-btns{display:flex;gap:8px;flex-wrap:wrap}.gm-pick{text-align:right;font:inherit;background:#fff;cursor:pointer;width:100%}.gm-in{min-height:44px;border:1px solid #D5DEEE;border-radius:10px;padding:6px 12px;font:inherit;font-size:16px;width:100%;box-sizing:border-box}.gm-f{display:grid;gap:4px;font-weight:600}.gm-ok{background:#E3F7F9;color:#00646C;border-radius:12px;padding:8px 12px;margin:0}.gm-inbox{background:#fff;border:2px solid #F15A22;border-radius:16px;padding:12px;display:grid;gap:8px;margin:0 0 12px}.gm-inbox h4{margin:0;color:#B4431A}.gm-chip{font-size:11.5px;border-radius:999px;padding:2px 10px;background:#EEF2FC;color:#0F369D}.gm-alt{margin-top:6px;width:100%;min-height:42px}'+
+    '.gm-btns .btn{flex:1;min-height:44px}.gm-ans{font-weight:700;color:#00838D}.gm-ans.gm-no{color:#8F3410}.gm-left,.gm-soft{margin:0;color:#5b6577;font-size:12.5px}';
   (function () { if (d.getElementById('gm-css')) return; var st = d.createElement('style'); st.id = 'gm-css'; st.textContent = CSS; d.head.appendChild(st); })();
   function n(x) { return Number(x) || 0; }
   function r2(x) { return Math.round(n(x) * 100) / 100; }
@@ -134,5 +135,97 @@
     paint();
   }
 
-  w.SSMPDGotMoney = { open: open, owes: owes, paidLabel: paidLabel, beforeHandover: beforeHandover, _t: { myRows: myRows } };
+
+  /* ── «الفلوس اتسلمت في وردية حد تاني» (screens 5–7, mig 20261217600000; legs: Finance 5) ── */
+  function rpc(c, action, payload) {
+    var db = w.SSMPDDb && w.SSMPDDb.client;
+    if (!db || !db.rpc) return Promise.reject(new Error('مفيش اتصال'));
+    return Promise.resolve(db.rpc('clinic_reception_cross_shift', { p_workspace: c.workspace || (data(c).workspace || {}).id, p_action: action, p_payload: payload || {},
+      p_token: w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : String(Date.now()) + Math.random() }))
+      .then(function (r) { if (r && r.error) throw r.error; return r ? r.data : null; });
+  }
+  var xs = { list: null, at: 0 };
+  function sheet(title, inner, attr) {
+    var box = d.createElement('div'); box.className = 'gm-overlay'; box.setAttribute(attr || 'data-gm-x', '');
+    box.innerHTML = '<div class="gm-sheet" role="dialog" aria-modal="true"><div class="gm-head"><h3>' + esc(title) + '</h3><button type="button" class="gm-x" data-gm-close aria-label="قفل">✕</button></div>' + inner + '</div>';
+    d.body.appendChild(box);
+    box.addEventListener('click', function (e) { var t = e.target.closest('[data-gm-close]'); if (t) close(box); });
+    return box;
+  }
+  function hhmm(t) { try { return new Date(t).toLocaleString('ar-EG-u-nu-latn', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }); } catch (e) { return ''; } }
+  function other(visitId, c) {
+    var o = owes(c, visitId); if (!o || o.total <= 0) { toast('مفيش فلوس مطلوبة على الزيارة دي', 'info'); return false; }
+    var box = sheet('الفلوس اتسلمت في وردية حد تاني', '<input class="in gm-in" type="search" data-gm-q placeholder="دوّر بالاسم…" aria-label="دوّر على الوردية"><div data-gm-shifts><p class="gm-soft">بيحمّل الورديات…</p></div><p class="gm-soft">ورديات آخر 48 ساعة — الأحدث فوق.</p>', 'data-gm-other');
+    var all = [];
+    function paint() {
+      var qv = (box.querySelector('[data-gm-q]').value || '').trim(), host = box.querySelector('[data-gm-shifts]');
+      var rows = all.filter(function (s) { return !qv || String(s.cashier || '').indexOf(qv) > -1; });
+      host.innerHTML = rows.length ? rows.map(function (s) {
+        return '<button type="button" class="gm-row gm-pick" data-gm-shift="' + esc(s.id) + '"><span class="gm-t"><b>' + esc(s.cashier || '') + '</b><span class="gm-chip">' + (s.status === 'open' ? 'مفتوحة' : 'اتسلّمت') + '</span></span>' +
+          '<span class="gm-soft">من ' + esc(hhmm(s.opened_at)) + (s.closed_at ? ' → ' + esc(hhmm(s.closed_at)) : ' — لسه شغالة') + '</span></button>';
+      }).join('') : '<p class="gm-soft">مفيش ورديات تانية في آخر 48 ساعة.</p>';
+    }
+    box.querySelector('[data-gm-q]').addEventListener('input', paint);
+    rpc(c, 'shifts').then(function (list) { all = list || []; paint(); }).catch(function (e) { box.querySelector('[data-gm-shifts]').innerHTML = '<p class="gm-warn">' + esc(e.message || 'حصل خطأ') + '</p>'; });
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-gm-shift]'); if (!b) return;
+      var s = all.filter(function (x) { return x.id === b.getAttribute('data-gm-shift'); })[0]; if (!s) return;
+      var sh = box.querySelector('.gm-sheet');
+      sh.innerHTML = '<div class="gm-head"><h3>' + esc(s.cashier) + '</h3><button type="button" class="gm-x" data-gm-close aria-label="قفل">✕</button></div>' +
+        '<label class="gm-f">المبلغ<input class="in gm-in" type="number" min="1" step="0.01" data-gm-amt value="' + esc(o.total) + '"></label>' +
+        '<p class="gm-ok">كاش — هتتحسب على <b>وردية ' + esc(s.cashier) + '</b>، مش على ورديتك. ورديتك مش هتتغيّر.</p>' +
+        '<p class="gm-soft">لو الدفع كان فيزا أو إنستا باي أو محفظة: سجّله على ورديتك بـ«💰 استلمت فلوس» مع رقم العملية.</p>' +
+        '<p class="gm-soft">' + (s.status === 'open' ? 'ورديتها مفتوحة: بيوصلها تنبيه، ولما تدوس «أيوه استلمتها» الفلوس بتتسجل على ورديتها.' : 'ورديتها اتسلّمت: بيوصلها تنبيه تأكّد، ولو محدش ردّ خلال يوم بيروح للحسابات.') + '</p>' +
+        '<div class="gm-btns"><button type="button" class="btn btn-primary" data-gm-send>سجّل</button><button type="button" class="btn" data-gm-close>إلغاء</button></div><p class="gm-warn" data-gm-err hidden></p>';
+      sh.querySelector('[data-gm-send]').onclick = function () {
+        var bt = this, amt = Number(sh.querySelector('[data-gm-amt]').value); bt.disabled = true;
+        rpc(c, 'request', { visit_id: visitId, shift_id: s.id, amount: amt, method: 'cash' }).then(function () {
+          close(box); xs.at = 0; toast('اتبعت ✓ — مستني تأكيد ' + s.cashier, 'success'); if (c.refresh) c.refresh();
+        }).catch(function (er) { bt.disabled = false; var el = sh.querySelector('[data-gm-err]'); el.hidden = false; el.textContent = er.message || 'حصل خطأ'; });
+      };
+    });
+    return true;
+  }
+  function badgeFor(c, v) {
+    var m = xs.list && xs.list.visits && xs.list.visits[v.id]; if (!m) return '';
+    if (m.status === 'pending' || m.status === 'confirmed_closed') return 'مستنية تأكيد وردية ' + (m.cashier || '');
+    return 'مدفوعة ✓ — في وردية ' + (m.cashier || '');
+  }
+  function inbox(c, host) {
+    var L = xs.list || {}, mine = L.for_me || [], queue = L.queue || [];
+    var old = host.querySelector('[data-gm-inbox]'); if (old) old.remove();
+    if (!mine.length && !queue.length) return;
+    var div = d.createElement('section'); div.className = 'gm-inbox'; div.setAttribute('data-gm-inbox', '');
+    div.innerHTML = (mine.length ? '<h4>تحصيل على ورديتك — محتاج تأكيدك</h4>' + mine.map(function (x) {
+      return '<div class="gm-row" data-gm-req="' + esc(x.id) + '"><div class="gm-t"><b>ملف ' + esc(x.file_no || '') + '</b><span>' + money(x.amount) + ' ج كاش</span></div>' +
+        '<span class="gm-soft">' + esc(hhmm(x.created_at)) + ' — سجّلها ' + esc(x.presser || '') + '</span>' +
+        '<div class="gm-btns"><button type="button" class="btn btn-primary" data-gm-yes="' + esc(x.id) + '">أيوه استلمتها</button><button type="button" class="btn" data-gm-no="' + esc(x.id) + '">لأ</button></div></div>';
+    }).join('') : '') + (queue.length ? '<h4>تحصيل على وردية تانية — قرار الحسابات</h4>' + queue.map(function (x) {
+      return '<div class="gm-row" data-gm-q-row="' + esc(x.id) + '"><div class="gm-t"><b>' + esc(x.cashier || '') + '</b><span>' + money(x.amount) + ' ج</span></div>' +
+        '<span class="gm-soft">' + (x.status === 'confirmed_closed' ? 'اتأكدت على وردية اتسلّمت — محتاجة تسوية' : 'محدش ردّ من أكتر من يوم') + ' — سجّلها ' + esc(x.presser || '') + '</span>' +
+        '<div class="gm-btns"><button type="button" class="btn btn-primary" data-gm-ok="' + esc(x.id) + '">سوّيها</button><button type="button" class="btn" data-gm-ref="' + esc(x.id) + '">ارفض</button></div></div>';
+    }).join('') : '');
+    host.insertBefore(div, host.firstChild);
+    function act(action, payload, okMsg) { return rpc(c, action, payload).then(function () { toast(okMsg, 'success'); xs.at = 0; if (c.refresh) c.refresh(); else load(c, host); }).catch(function (e) { toast(e.message || 'حصل خطأ', 'error'); }); }
+    function reason(title, cb) {
+      var b = sheet(title, '<label class="gm-f">السبب<input class="in gm-in" data-gm-why></label><div class="gm-btns"><button type="button" class="btn btn-primary" data-gm-why-ok>تمام</button><button type="button" class="btn" data-gm-close>إلغاء</button></div>', 'data-gm-reason');
+      b.querySelector('[data-gm-why-ok]').onclick = function () { var v = b.querySelector('[data-gm-why]').value.trim(); if (v.length < 3) { b.querySelector('[data-gm-why]').focus(); return; } close(b); cb(v); };
+    }
+    div.addEventListener('click', function (e) {
+      var t = e.target.closest('button'); if (!t) return;
+      if (t.hasAttribute('data-gm-yes')) { t.disabled = true; act('confirm', { id: t.getAttribute('data-gm-yes') }, 'اتسجلت على ورديتك ✓'); }
+      else if (t.hasAttribute('data-gm-no')) reason('ليه لأ؟', function (why) { act('deny', { id: t.getAttribute('data-gm-no'), reason: why }, 'اترفض — رجعت للي سجّلها'); });
+      else if (t.hasAttribute('data-gm-ok')) act('decide', { id: t.getAttribute('data-gm-ok'), approve: true }, 'اتسوّت ✓');
+      else if (t.hasAttribute('data-gm-ref')) reason('سبب الرفض', function (why) { act('decide', { id: t.getAttribute('data-gm-ref'), approve: false, note: why }, 'اترفضت'); });
+    });
+  }
+  function load(c, host) {
+    return rpc(c, 'list').then(function (l) { xs.list = l || {}; xs.at = Date.now(); if (host) inbox(c, host); return xs.list; }).catch(function () { return null; });
+  }
+  function decorate(c, section) {
+    var host = d.querySelector('#root .rx-shell, #root') || d.body;
+    if (!xs.at || Date.now() - xs.at > 60000) load(c, host); else inbox(c, host);
+  }
+
+  w.SSMPDGotMoney = { open: open, owes: owes, paidLabel: paidLabel, beforeHandover: beforeHandover, other: other, decorate: decorate, badgeFor: badgeFor, _t: { myRows: myRows, xs: xs, load: load, inbox: inbox } };
 })(window, document);
