@@ -34,7 +34,7 @@ function doctor(c,v){var o=ordersOf(c,v)[0];return o?c.lookup('providers',o.prov
 function pill(o,c){var k=o.status==='completed'?'done':o.status==='cancelled'?'cancel':'wait';return '<span class="rv-pill '+k+'">'+c.esc(o.snapshot&&o.snapshot.name||c.lookup('services',o.service_id))+'</span>';}
 /* «💰 استلمت فلوس» (owner 2026-12-17): any visit state while something is owed; «مدفوعة ✓ — استلمها …» once covered. The feature file
    loads with this screen (SSMPDLazy, owner rule 2026-12-16); until it is there the button still works (the click loads it). */
-function gmBlock(c,v,open,due){var O=w.SSMPDOwed,me=w.SSMPDAuth&&w.SSMPDAuth.currentAdmin,cs=!!(me&&(me.role==='customer_service'||(me.extra_roles||[]).indexOf('customer_service')>-1)),can=cs||(O&&O._t&&O._t.canCollect&&O._t.canCollect());/* decision 4: + customer service */if(!can||w.SSMPDMoneyHidden)return '';
+function gmBlock(c,v,open,due){var O=w.SSMPDOwed,can=O&&O._t&&O._t.canCollect&&O._t.canCollect();/* same gate as «حصّل» (main 10: never offer what the server refuses) */if(!can||w.SSMPDMoneyHidden)return '';
  if(!w.SSMPDGotMoney&&w.SSMPDLazy)w.SSMPDLazy.script(['assets/js/reception/reception-got-money.js?v=1']).catch(function(){});
  var G=w.SSMPDGotMoney,o=G?G.owes(c,v.id):null,lbl=G?G.paidLabel(c,v):'';
  var xl=G&&G.badgeFor?G.badgeFor(c,v):'';if(xl)return '<p class="rv-gm-paid" data-gm-paid>'+c.esc(xl)+'</p>';

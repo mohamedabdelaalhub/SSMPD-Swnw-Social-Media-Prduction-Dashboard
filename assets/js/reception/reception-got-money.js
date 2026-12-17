@@ -23,7 +23,7 @@
   function n(x) { return Number(x) || 0; }
   function r2(x) { return Math.round(n(x) * 100) / 100; }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function money(x) { return r2(x).toLocaleString('ar-EG-u-nu-latn'); }
+  function money(x) { return w.SSMPDMoney && w.SSMPDMoney.format ? w.SSMPDMoney.format(x, { unit: 'ج.م' }) : String(r2(x)) + ' ج.م'; }
   function toast(m, k) { if (w.SSMPDToast && w.SSMPDToast.show) w.SSMPDToast.show(m, k || 'info'); }
   function me() { var a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; return a && a.id; }
   function data(c) { return (c && c.data) || {}; }
@@ -104,7 +104,7 @@
       rows.map(function (o) {
         var pt = (data(c).patients || []).filter(function (p) { return p.id === o.visit.patient_id; })[0] || {};
         var what = o.pending.map(function (x) { return (x.snapshot && x.snapshot.name) || 'خدمة'; }).concat(o.due.map(function (i) { return i.description || 'فاتورة'; })).join(' + ');
-        return '<div class="gm-row" data-gm-row="' + esc(o.visit.id) + '"><div class="gm-t"><b>ملف ' + esc(pt.file_no || '') + ' — ' + esc(what) + '</b><span>' + money(o.total) + ' ج</span></div>' +
+        return '<div class="gm-row" data-gm-row="' + esc(o.visit.id) + '"><div class="gm-t"><b>ملف ' + esc(pt.file_no || '') + ' — ' + esc(what) + '</b><span>' + money(o.total) + '</span></div>' +
           '<div class="gm-btns"><button type="button" class="btn btn-primary" data-gm-have="' + esc(o.visit.id) + '">الفلوس معايا</button>' +
           '<button type="button" class="btn" data-gm-not="' + esc(o.visit.id) + '">ماتدفعتش لسه</button></div><span class="gm-ans" hidden></span></div>';
       }).join('') +
