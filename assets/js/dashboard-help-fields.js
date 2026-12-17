@@ -16487,6 +16487,19 @@
       "reviewed": true
     },
     {
+      "title": "اكتب «امسح» علشان تأكّد",
+      "labels": [
+        "اكتب «امسح» علشان تأكّد"
+      ],
+      "text": "للسوبر أدمن والمدير العام بس. اكتب كلمة «امسح» بالظبط علشان زرار «نضّف كله» يشتغل — ده بيمسح تجربة كل الموظفين ومش بترجع.",
+      "article": "practice-keep-data",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "المستخدم",
       "labels": [
         "المستخدم"
@@ -30214,9 +30227,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2694,
-    "labels": 1978,
-    "files": 248,
-    "groups": 2086
+    "definitions": 2695,
+    "labels": 1979,
+    "files": 249,
+    "groups": 2087
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2694,
-    "labels": 1978,
-    "files": 248,
-    "groups": 2086
+    "definitions": 2695,
+    "labels": 1979,
+    "files": 249,
+    "groups": 2087
   },
   "fields": [
     {
@@ -14493,6 +14493,16 @@
       "tab": "reception_services",
       "article": "pharmacy-buy",
       "text_sha256": "97dc69cbc24932625f4dcebcf13805a9f84b68066f5399c4a84722c65b0cbb1c"
+    },
+    {
+      "file": "practice-mode.js",
+      "label": "اكتب «امسح» علشان تأكّد",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "practice-keep-data",
+      "text_sha256": "c2fb43748208f29a066994110dd12403d0db1e5808741c5a96dca32435756ced"
     },
     {
       "file": "price-list-governance.js",
