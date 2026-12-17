@@ -29,7 +29,7 @@ const HTML = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-
     assert(!fetched.includes('/assets/js/management/business-intelligence-report-sections.js'), 'the sections file is not loaded with the dashboard');
     await page.evaluate(() => {
       const codes = ['revenue_by_doctor', 'entity_profitability', 'patient_sources', 'no_show_by_doctor', 'unbilled_services', 'service_profit', 'cash_closing',
-        'case_statement', 'cases_by_employee', 'cases_compare'];
+        'case_statement', 'cases_by_employee', 'cases_compare', 'cases_by_department', 'cases_by_doctor', 'top_services', 'peak_hours', 'avg_case_value', 'discounts_by_employee', 'lost_followups'];
       const cat = { reports: codes.map((c, i) => ({ code: c, title: 'تقرير ' + c, area: c.startsWith('case') ? 'cases' : 'cash', sensitive: false, allowed: c !== 'service_profit' })),
         branches: [{ id: 'b1', name: 'حدائق الأهرام' }, { id: 'b2', name: 'الفرع الثاني' }], is_owner: false };
       const opts = { specialties: ['الأسنان', 'الجلدية'], doctors: [{ id: '00000000-0000-4000-8000-0000000000d1', name: 'د. أحمد سامي' }], employees: [{ id: '00000000-0000-4000-8000-0000000000e1', name: 'مروة' }] };
@@ -44,6 +44,13 @@ const HTML = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-
         report_cases_by_employee: { group: (a.p_filters || {}).group, rows: [{ employee_id: 'e1', employee: 'مروة', period: '2026-12', cases: 2, services: 3, gross: 1100, discount: 100, net: 1000, discount_pct: 9.1 }], totals: { cases: 2, services: 3, gross: 1100, discount: 100, net: 1000, discount_pct: 9.1 }, options: opts },
         report_cases_compare: { previous: { from: '2026-11-01', to: '2026-11-17' }, rows: [{ name: 'الأسنان', cases_cur: 3, cases_prev: 2, cases_pct: 50, net_cur: 900, net_prev: 600, net_pct: 50 }], totals: { cases_cur: 3, cases_prev: 2, cases_pct: 50, net_cur: 900, net_prev: 600, net_pct: 50 }, options: opts },
         report_revenue_by_doctor: rev(a || {}),
+        report_cases_by_department: { group: 'total', rows: [{ name: 'الأسنان', period: null, visits: 3, services: 4, gross: 1000, discount: 100, net: 900, avg_case: 300, new_patients: 1, returning_patients: 2 }], totals: { visits: 3, services: 4, gross: 1000, discount: 100, net: 900, avg_case: 300, new_patients: 1, returning_patients: 2 }, options: opts },
+        report_cases_by_doctor: { group: 'total', rows: [{ name: 'د. أحمد سامي', specialty: 'الأسنان', period: null, visits: 3, services: 4, gross: 1000, discount: 100, net: 900, avg_case: 300, new_patients: 1, returning_patients: 2 }], totals: { visits: 3, services: 4, gross: 1000, discount: 100, net: 900, avg_case: 300, new_patients: 1, returning_patients: 2 }, options: opts },
+        report_top_services: { order: 'count', rows: [{ rank: 1, service: 'كشف جلدية', specialty: 'الجلدية', services: 2, cases: 2, gross: 800, discount: 40, net: 760, share: 52.1 }], totals: { services: 4, cases: 3, gross: 1600, discount: 140, net: 1460, distinct_services: 3 }, options: opts },
+        report_peak_hours: { cells: [{ dow: 2, hour: 18, cases: 6, avg: 2 }, { dow: 4, hour: 11, cases: 2, avg: 0.7 }], peak: { dow: 2, hour: 18, cases: 6, avg: 2 }, totals: { cases: 8, days: 17 }, options: opts },
+        report_avg_case_value: { previous: { from: '2026-11-01', to: '2026-11-17' }, rows: [{ name: 'الأسنان', cases: 1, net: 700, avg: 700, prev_avg: 285, pct: 145.6 }], totals: { cases: 3, net: 1460, avg: 486.67, prev_avg: 285, pct: 70.8 }, options: opts },
+        report_discounts_by_employee: { threshold: 8, rows: [{ employee_id: 'e1', employee: 'مروة', cases: 2, cases_discounted: 1, discount: 100, gross: 1100, pct: 9.1 }], totals: { cases: 2, cases_discounted: 1, discount: 100, gross: 1100, pct: 9.1 }, options: opts },
+        report_lost_followups: { until: '2026-12-16', rows: [{ patient_file: 'F-5555', doctor: 'د. أحمد سامي', specialty: 'الأسنان', due_date: '2026-12-09', last_visit: '2026-11-25', attempts: 2, days_late: 8 }], totals: { missed: 1, due: 3, pct: 33.3 }, options: opts },
         report_entity_profitability: { rows: [], totals: {} }, report_patient_sources: { rows: [{ source: 'whatsapp', revenue: 700 }, { source: 'walk_in', revenue: 300 }], totals: {} },
         report_no_show_by_doctor: { rows: [], totals: {} }, report_unbilled_services: { rows: [], totals: {} },
         report_cash_closing: { rows: [], totals: { cash: 600, pos: 300, instapay: 100, bank: 0 } } }[n];
@@ -68,8 +75,9 @@ const HTML = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-
     assert.equal(await page.locator('h1').innerText(), 'بيان الحالات');
     assert(await page.isVisible('.rs-x[aria-label="إغلاق"]') && await page.isVisible('.rc-back[data-rs="home"]'), '✕ and back');
     const items = await page.locator('.rs-item').evaluateAll(els => els.map(e => [e.getAttribute('data-title'), e.querySelector('.rs-tag').textContent, e.tagName]));
-    assert.deepEqual(items.map(i => i[0]), ['بيان الحالات التفصيلي', 'حالات وإيرادات كل موظف', 'حالات كل قسم', 'حالات كل طبيب', 'الحالات حسب جهة الدفع', 'الحالات حسب مصدر المريض', 'مقارنة شهرية / سنوية', 'الغياب والإلغاء', 'خدمات منفذة غير مفوترة']);
-    assert.deepEqual(items.map(i => i[1]), ['جديد', 'جديد', 'موجود', 'موجود', 'موجود', 'موجود', 'جديد', 'موجود', 'موجود']);
+    assert.deepEqual(items.map(i => i[0]), ['بيان الحالات التفصيلي', 'حالات وإيرادات كل موظف', 'حالات كل قسم', 'حالات كل طبيب', 'الحالات حسب جهة الدفع', 'الحالات حسب مصدر المريض',
+      'مقارنة شهرية / سنوية', 'الخدمات الأكثر طلبًا', 'ساعات الذروة', 'متوسط قيمة الحالة', 'الخصومات حسب الموظف', 'الغياب والإلغاء', 'خدمات منفذة غير مفوترة', 'عملاء لم يعودوا للمتابعة']);
+    assert.deepEqual(items.map(i => i[1]), ['جديد', 'جديد', 'موجود', 'موجود', 'موجود', 'موجود', 'جديد', 'جديد', 'جديد', 'جديد', 'جديد', 'موجود', 'موجود', 'جديد']);
     await noScroll('cases section'); await latin('cases section'); await shot('2-cases-section');
     // search
     await page.fill('[data-rs-q]', 'مقارنه'); // ة/ه folded
@@ -127,16 +135,33 @@ const HTML = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-
     await page.selectOption('.rc-filters [data-f="mode"]', 'year'); c = await lastCall('report_cases_compare'); assert.equal(c[1].p_filters.mode, 'year');
     await page.selectOption('.rc-filters [data-f="dim"]', 'doctor'); c = await lastCall('report_cases_compare'); assert.equal(c[1].p_filters.dim, 'doctor');
     await page.click('[data-act="csv"]'); await page.click('.rc-back[data-act="home"]'); await page.waitForSelector('.rs-bar');
+    // phase 2 reports: each opens with the section filters, its own filter reloads, Excel works, «رجوع» comes back
+    for (const [title, rpc, own, val, key, check] of [
+      ['حالات كل قسم', 'report_cases_by_department', 'group', 'day', 'group', /مرضى جدد[\s\S]*مرضى متابعة/],
+      ['حالات كل طبيب', 'report_cases_by_doctor', 'group', 'total', 'group', /متوسط الحالة/],
+      ['الخدمات الأكثر طلبًا', 'report_top_services', 'order', 'revenue', 'order', /الخدمة الأولى[\s\S]*كشف جلدية/],
+      ['ساعات الذروة', 'report_peak_hours', null, null, null, /ذروة الأسبوع[\s\S]*الثلاثاء 6:00 م[\s\S]*خريطة الأسبوع/],
+      ['متوسط قيمة الحالة', 'report_avg_case_value', 'dim', 'doctor', 'dim', /▲ \+70\.8% عن الشهر الماضي/],
+      ['الخصومات حسب الموظف', 'report_discounts_by_employee', null, null, null, /تنبيه فقط: نسبة الخصم تتجاوز 8% لدى: مروة \(9\.1%\)/],
+      ['عملاء لم يعودوا للمتابعة', 'report_lost_followups', null, null, null, /متابعات فائتة[\s\S]*F-5555/]]) {
+      await clear(); await page.click(`.rs-item[data-title="${title}"]`); await page.waitForSelector('.rc-tw table');
+      c = await lastCall(rpc); assert.equal(c[1].p_branch, 'b1', title);
+      if (rpc !== 'report_lost_followups') assert.equal(c[1].p_filters.employee_id, '00000000-0000-4000-8000-0000000000e1', title + ': section employee');
+      else assert(!('employee_id' in c[1].p_filters) && !(await page.locator('.rc-filters [data-f="employee"]').count()), 'follow-ups: no employee filter');
+      assert.match(await v.innerText(), check, title);
+      if (own) { await page.selectOption(`.rc-filters [data-f="${own}"]`, val); c = await lastCall(rpc); assert.equal(c[1].p_filters[key], val, title + ': own filter'); }
+      await page.click('[data-act="csv"]'); await noScroll(title); await latin(title); if (rpc === 'report_peak_hours') await shot('6-peak-hours');
+      await page.click('.rc-back[data-act="home"]'); await page.waitForSelector('.rs-bar');
+    }
     // EXISTING reports open from the section with its period (clamped to a year for «منذ البداية») and come back
     await page.click('[data-rs="cal"]'); await page.click('[data-pre="all"]'); await page.click('[data-cal="ok"]');
-    for (const [title, rpc] of [['حالات كل قسم', 'report_revenue_by_doctor'], ['حالات كل طبيب', 'report_revenue_by_doctor'], ['الحالات حسب جهة الدفع', 'report_entity_profitability'],
+    for (const [title, rpc] of [['الحالات حسب جهة الدفع', 'report_entity_profitability'],
       ['الحالات حسب مصدر المريض', 'report_patient_sources'], ['الغياب والإلغاء', 'report_no_show_by_doctor'], ['خدمات منفذة غير مفوترة', 'report_unbilled_services']]) {
       await clear(); await page.click(`.rs-item[data-title="${title}"]`); await page.waitForSelector('.rc-filters');
       await page.waitForFunction(n => window.calls.some(x => x[0] === n), rpc);
       c = await lastCall(rpc);
       const span = (new Date(c[1].p_to) - new Date(c[1].p_from)) / 864e5;
       assert(span <= 366 && c[1].p_branch === 'b1', title + ': a year at most, the section branch');
-      if (rpc === 'report_revenue_by_doctor') assert.deepEqual(c[1].p_filters, { specialty: 'الأسنان', provider_id: '00000000-0000-4000-8000-0000000000d1' });
       await page.click('.rc-back[data-act="home"]'); await page.waitForSelector('.rs-bar');
     }
     await page.click('.rs-x[data-rs="home"]'); await page.waitForSelector('.rs-open-sec');
@@ -145,11 +170,12 @@ const HTML = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-
     await page.click('.rs-open-sec[data-sec="dist"]'); await page.waitForSelector('.rs-item');
     assert.equal(await page.locator('h1').innerText(), 'توزيع الإيرادات');
     const dist = await page.locator('.rs-item').evaluateAll(e => e.map(x => [x.getAttribute('data-title'), x.tagName]));
-    assert.deepEqual(dist.map(d => d[0]), ['حسب القسم', 'حسب الطبيب', 'حسب الخدمة', 'حسب جهة الدفع', 'حسب طريقة الدفع', 'حسب مصدر المريض', 'حسب الفرع']);
-    assert.equal(dist[2][1], 'DIV', 'service_profit not allowed → locked, no button');
+    assert.deepEqual(dist.map(d => d[0]), ['ملخص توزيع الإيرادات', 'حسب القسم', 'حسب الطبيب', 'حسب الموظف', 'حسب الخدمة', 'حسب جهة الدفع', 'حسب طريقة الدفع', 'حسب مصدر المريض', 'حسب الفرع']);
+    assert.deepEqual(await page.locator('.rs-item .rs-tag').allInnerTexts(), ['جديد', 'موجود', 'موجود', 'جديد', 'موجود', 'موجود', 'موجود', 'موجود', 'موجود']);
+    assert.equal(dist[4][1], 'DIV', 'service_profit not allowed → locked, no button');
     assert.match(await page.locator('.rs-item[data-title="حسب الخدمة"]').innerText(), /غير متاح لك/);
     await page.click('[data-rs="cal"]'); await page.click('[data-pre="month"]'); await page.click('[data-cal="ok"]');
-    for (const [title, rpc, n] of [['حسب القسم', 'report_revenue_by_doctor', 5], ['حسب الطبيب', 'report_revenue_by_doctor', 5], ['حسب جهة الدفع', 'report_revenue_by_doctor', 5],
+    for (const [title, rpc, n] of [['ملخص توزيع الإيرادات', 'report_revenue_by_doctor', 6], ['حسب الموظف', 'report_cases_by_employee', 5], ['حسب القسم', 'report_revenue_by_doctor', 5], ['حسب الطبيب', 'report_revenue_by_doctor', 5], ['حسب جهة الدفع', 'report_revenue_by_doctor', 5],
       ['حسب طريقة الدفع', 'report_cash_closing', 5], ['حسب مصدر المريض', 'report_patient_sources', 5], ['حسب الفرع', 'report_revenue_by_doctor', 5]]) {
       await clear(); await page.click(`.rs-item[data-title="${title}"]`);
       await page.waitForSelector('#rs-dist .rc-tw table');
@@ -160,11 +186,13 @@ const HTML = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-
       await page.click('[data-act="xls"]');
       await noScroll(title); await latin(title); await shot('5-dist-' + rpc + '-' + n + '-' + title.length);
       if (title === 'حسب الطبيب') assert.match(await v.innerText(), /لا يدعم هذا التوزيع التصفية حسب: الموظف/);
+      if (title === 'حسب الموظف') assert.doesNotMatch(await v.innerText(), /لا يدعم هذا التوزيع/);
+      if (title === 'ملخص توزيع الإيرادات') { assert.match(await v.innerText(), /حسب جهة الدفع[\s\S]*حسب طريقة الدفع[\s\S]*الصافي حسب القسم/); assert.equal(await page.locator('.rs-donut').count(), 2); await shot('7-summary'); }
       await page.click('.rc-back[data-rs="sec"]'); await page.waitForSelector('.rs-item');
     }
     await page.click('.rs-item[data-title="حسب القسم"]'); await page.waitForSelector('#rs-dist table');
     await page.click('.rs-x[data-rs="home"]'); await page.waitForSelector('.rs-open-sec');
     assert.deepEqual(errors, []);
-    console.log('PASS case statement sections (390): lazy plugin, home cards, ✕/back, calendar (presets, day, range, arrows, ✕, Esc), filters + grouping, search, 3 new reports with section filters + own filters + Excel, 6 existing reports clamped to a year with back, 6 distributions (chart, table, trend, Excel), locked shows no button, digits 0-9.');
+    console.log('PASS case statement sections (390): lazy plugin, home cards, ✕/back, calendar (presets, day, range, arrows, ✕, Esc), filters + grouping, search, 10 new reports with section filters + own filters + Excel, 4 existing reports clamped to a year with back, summary + 7 distributions (chart, table, trend, Excel), locked shows no button, digits 0-9.');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

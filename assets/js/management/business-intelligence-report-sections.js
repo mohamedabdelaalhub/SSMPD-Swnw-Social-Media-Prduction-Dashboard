@@ -16,7 +16,9 @@
     doctor_referral: "تحويل من طبيب", unknown: "غير معروف", walk_in: "حضور مباشر" };
   var MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
   var SINCE = "2020-01-01";
-  var NEW = { case_statement: 1, cases_by_employee: 1, cases_compare: 1 };
+  var NEW = { case_statement: 1, cases_by_employee: 1, cases_compare: 1, cases_by_department: 1, cases_by_doctor: 1, top_services: 1, peak_hours: 1,
+    avg_case_value: 1, discounts_by_employee: 1, lost_followups: 1 };
+  var WEEK = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
   var COLORS = ["#0F369D", "#00B0BD", "#F15A22", "#16212E", "#8FA6DE", "#B9C1CF", "#5B6577", "#D6E0F6"];
 
   function C(k, l, t, map) { return { k: k, l: l, t: t || "text", map: map }; }
@@ -97,19 +99,136 @@
     notice: function (d) { var p = d.previous || {}; return p.from ? "الفترة السابقة للمقارنة: من " + dateAr(p.from) + " إلى " + dateAr(p.to) + " (عدد الأيام نفسه)." : ""; }
   };
 
+  // ── phase 2 (20261217110000) ──────────────────────────────────────────────────────────────────────────
+  var GROUP = function (f) { return seg("group", f, ["التجميع", ["total", "إجمالي"], ["month", "شهري"], ["day", "يومي"]]); };
+  function withGroup(f) { var x = pf(f); x.group = f.group || "total"; return x; }
+  function breakdown(rpcName, dim) {
+    return {
+      sub: dim === "doctor" ? "الزيارات والإيراد لكل طبيب، مع متوسط قيمة الحالة وعدد المرضى الجدد والمتابعة." : "الزيارات والإيراد لكل قسم، مع متوسط قيمة الحالة وعدد المرضى الجدد والمتابعة.",
+      range: true, extraFilters: caseFilters(GROUP),
+      cols: [C("name", dim === "doctor" ? "الطبيب" : "القسم")].concat(dim === "doctor" ? [C("specialty", "القسم")] : []).concat([C("period", "الفترة"), C("visits", "الزيارات", "int"),
+        C("services", "الخدمات", "int"), C("gross", "الإجمالي", "money"), C("discount", "الخصم", "money"), C("net", "الصافي", "money"), C("avg_case", "متوسط الحالة", "money"),
+        C("new_patients", "مرضى جدد", "int"), C("returning_patients", "مرضى متابعة", "int")]),
+      totalKeys: { visits: 1, services: 1, gross: 1, discount: 1, net: 1, avg_case: 1, new_patients: 1, returning_patients: 1 },
+      load: function (f) { return A.rpc(rpcName, { p_from: f.from, p_to: f.to, p_branch: f.branch || null, p_filters: withGroup(f) }); },
+      tiles: function (d) {
+        var t = d.totals || {};
+        return [{ l: "صافي الإيراد", v: A.money(t.net), hero: true, sub: fmtNum(t.visits) + " زيارة" }, { l: "متوسط قيمة الحالة", v: A.money(t.avg_case) },
+          { l: "مرضى جدد", v: fmtNum(t.new_patients) }, { l: "مرضى متابعة", v: fmtNum(t.returning_patients) }];
+      },
+      notice: function () { return "المريض الجديد: أول زيارة مكتملة له كانت داخل الفترة المختارة."; }
+    };
+  }
+  DEFS.cases_by_department = breakdown("report_cases_by_department", "specialty");
+  DEFS.cases_by_doctor = breakdown("report_cases_by_doctor", "doctor");
+  DEFS.top_services = {
+    sub: "الخدمات المكتملة مرتبة حسب العدد أو حسب الإيراد، مع نسبة كل خدمة من الصافي.",
+    range: true, extraFilters: caseFilters(function (f) { return seg("order", f, ["الترتيب", ["count", "حسب العدد"], ["revenue", "حسب الإيراد"]]); }),
+    cols: [C("rank", "الترتيب", "int"), C("service", "الخدمة"), C("specialty", "القسم"), C("services", "العدد", "int"), C("cases", "الحالات", "int"), C("gross", "الإجمالي", "money"),
+      C("discount", "الخصم", "money"), C("net", "الصافي", "money"), C("share", "من الصافي", "pct")],
+    totalKeys: { services: 1, cases: 1, gross: 1, discount: 1, net: 1 },
+    load: function (f) { var x = pf(f); x.order = f.order || "count"; return A.rpc("report_top_services", { p_from: f.from, p_to: f.to, p_branch: f.branch || null, p_filters: x }); },
+    tiles: function (d) {
+      var t = d.totals || {}, top = (d.rows || [])[0];
+      return [{ l: "الخدمة الأولى", v: top ? top.service : "—", hero: true, sub: top ? fmtNum(top.services) + " مرة · " + A.money(top.net) : "" }, { l: "عدد الخدمات المنفذة", v: fmtNum(t.services) },
+        { l: "خدمات مختلفة", v: fmtNum(t.distinct_services) }, { l: "صافي الإيراد", v: A.money(t.net) }];
+    }
+  };
+  DEFS.peak_hours = {
+    sub: "عدد الحالات في كل ساعة من كل يوم في الأسبوع (وقت فتح الزيارة)، ومتوسط الحالات في الساعة.",
+    range: true, extraFilters: caseFilters(),
+    cols: [C("day_name", "اليوم"), C("hour_label", "الساعة"), C("cases", "الحالات", "int"), C("avg", "متوسط الحالات في الساعة")],
+    totalKeys: { cases: 1 },
+    load: function (f) {
+      return A.rpc("report_peak_hours", { p_from: f.from, p_to: f.to, p_branch: f.branch || null, p_filters: pf(f) }).then(function (d) {
+        d.rows = (d.cells || []).slice().sort(function (a, b) { return num(b.cases) - num(a.cases) || a.dow - b.dow || a.hour - b.hour; })
+          .map(function (c) { return { day_name: WEEK[c.dow], hour_label: hourLabel(c.hour), cases: c.cases, avg: fmtNum(c.avg) }; });
+        return d;
+      });
+    },
+    tiles: function (d) {
+      var pk = d.peak, t = d.totals || {};
+      return [{ l: "ذروة الأسبوع", v: pk ? WEEK[pk.dow] + " " + hourLabel(pk.hour) : "—", hero: true, sub: pk ? "بمتوسط " + fmtNum(pk.avg) + " حالة في الساعة" : "" },
+        { l: "عدد الحالات", v: fmtNum(t.cases) }, { l: "أيام الفترة", v: fmtNum(t.days) }];
+    },
+    extraHtml: function (d) { return heatHtml(d.cells || []); }
+  };
+  function hourLabel(h) { h = +h; var s = h < 12 ? "ص" : "م", x = h % 12 === 0 ? 12 : h % 12; return x + ":00 " + s; }
+  function heatHtml(cells) {
+    if (!cells.length) return "";
+    var hours = cells.map(function (c) { return c.hour; }), lo = Math.min.apply(null, hours), hi = Math.max.apply(null, hours), mx = Math.max.apply(null, cells.map(function (c) { return num(c.avg); })) || 1;
+    var order = [6, 0, 1, 2, 3, 4, 5], shades = ["#F6F8FC", "#E3EAF8", "#C6D4F1", "#9DB3E6", "#6F8FD8", "#3E62BB", "#0F369D"];
+    var h = '<div class="rc-card"><div class="rc-ch"><h3>خريطة الأسبوع<small>الأغمق = حالات أكثر</small></h3></div><div class="rs-heat" style="grid-template-columns:64px repeat(' + (hi - lo + 1) + ',minmax(14px,1fr))"><span></span>';
+    for (var x = lo; x <= hi; x++) h += '<span class="rs-hh">' + (x % 12 === 0 ? 12 : x % 12) + "</span>";
+    order.forEach(function (dw) {
+      h += '<span class="rs-hd">' + WEEK[dw] + "</span>";
+      for (var y = lo; y <= hi; y++) {
+        var c = cells.filter(function (z) { return z.dow === dw && z.hour === y; })[0], v = c ? num(c.avg) : 0, k = v ? Math.min(6, 1 + Math.floor(v / mx * 5.999)) : 0;
+        h += '<i style="background:' + shades[k] + '" title="' + esc(WEEK[dw] + " " + hourLabel(y) + ": " + (c ? c.cases : 0)) + '"></i>';
+      }
+    });
+    return h + '</div><p class="rs-hint">الأرقام أعلى الخريطة هي الساعات (من ' + esc(hourLabel(lo)) + " إلى " + esc(hourLabel(hi)) + ").</p></div>";
+  }
+  DEFS.avg_case_value = {
+    sub: "صافي الإيراد مقسومًا على عدد الحالات، لكل قسم أو طبيب، مقارنةً بالأيام نفسها من الشهر الماضي.",
+    range: true, extraFilters: caseFilters(function (f) { return seg("dim", f, ["حسب", ["specialty", "القسم"], ["doctor", "الطبيب"]]); }),
+    cols: [C("name", "القسم / الطبيب"), C("cases", "الحالات", "int"), C("net", "الصافي", "money"), C("avg", "متوسط الحالة", "money"), C("prev_avg", "متوسط الشهر الماضي", "money"), C("pct", "التغير", "pct")],
+    totalKeys: { cases: 1, net: 1, avg: 1, prev_avg: 1, pct: 1 },
+    load: function (f) { var x = pf(f); x.dim = f.dim || "specialty"; return A.rpc("report_avg_case_value", { p_from: f.from, p_to: f.to, p_branch: f.branch || null, p_filters: x }); },
+    tiles: function (d) {
+      var t = d.totals || {};
+      return [{ l: "متوسط قيمة الحالة (صافي)", v: A.money(t.avg), hero: true, sub: t.pct == null ? "" : (t.pct > 0 ? "▲ +" : t.pct < 0 ? "▼ " : "") + fmtNum(t.pct) + "% عن الشهر الماضي" },
+        { l: "متوسط الشهر الماضي", v: A.money(t.prev_avg) }, { l: "عدد الحالات", v: fmtNum(t.cases) }, { l: "صافي الإيراد", v: A.money(t.net) }];
+    },
+    notice: function (d) { var p = d.previous || {}; return p.from ? "المقارنة مع الفترة من " + dateAr(p.from) + " إلى " + dateAr(p.to) + "." : ""; }
+  };
+  DEFS.discounts_by_employee = {
+    sub: "الحالات التي عليها خصم، وقيمة الخصم ونسبته من الإجمالي لكل موظف.",
+    range: true, extraFilters: caseFilters(),
+    cols: [C("employee", "الموظف"), C("cases", "الحالات", "int"), C("cases_discounted", "حالات بخصم", "int"), C("discount", "قيمة الخصم", "money"), C("gross", "الإجمالي", "money"), C("pct", "نسبة الخصم", "pct")],
+    totalKeys: { cases: 1, cases_discounted: 1, discount: 1, gross: 1, pct: 1 },
+    load: function (f) { return A.rpc("report_discounts_by_employee", { p_from: f.from, p_to: f.to, p_branch: f.branch || null, p_filters: pf(f) }); },
+    tiles: function (d) {
+      var t = d.totals || {};
+      return [{ l: "إجمالي الخصومات", v: A.money(t.discount), hero: true, sub: t.pct == null ? "" : fmtNum(t.pct) + "% من الإجمالي" }, { l: "حالات بخصم", v: fmtNum(t.cases_discounted) },
+        { l: "عدد الحالات", v: fmtNum(t.cases) }, { l: "الإجمالي قبل الخصم", v: A.money(t.gross) }];
+    },
+    notice: function (d) {
+      var lim = num(d.threshold) || 8, over = (d.rows || []).filter(function (r) { return num(r.pct) > lim; }).map(function (r) { return r.employee + " (" + fmtNum(r.pct) + "%)"; });
+      return over.length ? "تنبيه فقط: نسبة الخصم تتجاوز " + lim + "% لدى: " + over.join("، ") + "." : "";
+    }
+  };
+  DEFS.lost_followups = {
+    sub: "تذكيرات «متابعة مطلوبة» المستحقة في الفترة التي لم يُحجز لها ولم يحضر المريض بعدها. يظهر رقم الملف فقط.",
+    range: true, extraFilters: function (f, o) { return caseFilters()(f, o).replace(/<label class="rc-f"><span>الموظف[\s\S]*$/, ""); },
+    cols: [C("patient_file", "رقم الملف"), C("doctor", "الطبيب"), C("specialty", "القسم"), C("due_date", "موعد المتابعة", "date"), C("last_visit", "آخر زيارة", "date"),
+      C("attempts", "محاولات الاتصال", "int"), C("days_late", "أيام التأخير", "int")],
+    totalKeys: {},
+    load: function (f) { var x = pf(f); delete x.employee_id; return A.rpc("report_lost_followups", { p_from: f.from, p_to: f.to, p_branch: f.branch || null, p_filters: x }); },
+    tiles: function (d) {
+      var t = d.totals || {};
+      return [{ l: "متابعات فائتة", v: fmtNum(t.missed), hero: true }, { l: "من إجمالي المتابعات المستحقة", v: t.pct == null ? "—" : fmtNum(t.pct) + "%", sub: fmtNum(t.due) + " متابعة مستحقة" }];
+    },
+    notice: function (d) { return d.until ? "تُحسب المتابعات المستحقة حتى " + dateAr(d.until) + " (أمس)." : ""; }
+  };
+
   // ── the sections ─────────────────────────────────────────────────────────────────────────────────────
   // item: [code (permission), title, sub, isNew, open]
   var CASES = [
     ["أ) التفاصيل", [["case_statement", "بيان الحالات التفصيلي", "كل حالة في سطر", true]]],
     ["ب) حسب الشخص أو الجهة", [["cases_by_employee", "حالات وإيرادات كل موظف", "الحالات والإجمالي والخصم والصافي", true],
-      ["revenue_by_doctor", "حالات كل قسم", "الزيارات والإيراد لكل قسم", false], ["revenue_by_doctor", "حالات كل طبيب", "الزيارات والإيراد لكل طبيب", false],
+      ["cases_by_department", "حالات كل قسم", "مع تقسيم شهري ومتوسط الحالة والمرضى الجدد", false], ["cases_by_doctor", "حالات كل طبيب", "مع متوسط الحالة والمرضى الجدد والمتابعة", false],
       ["entity_profitability", "الحالات حسب جهة الدفع", "التأمين والتعاقدات", false], ["patient_sources", "الحالات حسب مصدر المريض", "المواعيد والحضور والإيراد لكل مصدر", false]]],
-    ["ج) المقارنة والاتجاه", [["cases_compare", "مقارنة شهرية / سنوية", "مقابل الأيام نفسها من الفترة السابقة", true]]],
-    ["د) الحالات غير المكتملة", [["no_show_by_doctor", "الغياب والإلغاء", "لكل طبيب", false], ["unbilled_services", "خدمات منفذة غير مفوترة", "خدمات اكتملت دون فاتورة", false]]]
+    ["ج) المقارنة والاتجاه", [["cases_compare", "مقارنة شهرية / سنوية", "مقابل الأيام نفسها من الفترة السابقة", true], ["top_services", "الخدمات الأكثر طلبًا", "حسب العدد أو الإيراد", true],
+      ["peak_hours", "ساعات الذروة", "الحالات في كل ساعة من أيام الأسبوع", true], ["avg_case_value", "متوسط قيمة الحالة", "مقابل الشهر الماضي", true]]],
+    ["د) الحالات غير المكتملة", [["discounts_by_employee", "الخصومات حسب الموظف", "قيمة الخصم ونسبته", true], ["no_show_by_doctor", "الغياب والإلغاء", "لكل طبيب", false],
+      ["unbilled_services", "خدمات منفذة غير مفوترة", "خدمات اكتملت دون فاتورة", false], ["lost_followups", "عملاء لم يعودوا للمتابعة", "متابعات مستحقة لم يُحجز لها", true]]]
   ];
   var DIST = [
+    ["sum", "revenue_by_doctor", "ملخص توزيع الإيرادات", "summary", ["specialty", "provider"], true],
     ["dept", "revenue_by_doctor", "توزيع الإيرادات حسب القسم", "bars", ["specialty", "provider"]],
     ["doctor", "revenue_by_doctor", "توزيع الإيرادات حسب الطبيب", "bars", ["specialty", "provider"]],
+    ["emp", "cases_by_employee", "توزيع الإيرادات حسب الموظف", "bars", ["specialty", "provider", "employee"], true],
     ["service", "service_profit", "توزيع الإيرادات حسب الخدمة", "bars", []],
     ["payer", "revenue_by_doctor", "توزيع الإيرادات حسب جهة الدفع", "donut", ["specialty", "provider"]],
     ["pay", "cash_closing", "توزيع الإيرادات حسب طريقة الدفع", "donut", []],
@@ -183,7 +302,7 @@
     if (kind === "cases") CASES.forEach(function (g) {
       h += '<div class="rs-grp"><h2>' + esc(g[0]) + '</h2><div class="rs-list">' + g[1].map(function (it) { return itemHtml(it, n++); }).join("") + "</div></div>";
     });
-    else h += '<div class="rs-grp"><h2>التصنيفات</h2><div class="rs-list">' + DIST.map(function (x) { return itemHtml([x[1], x[2].replace("توزيع الإيرادات ", ""), "", false], n++); }).join("") + "</div></div>";
+    else h += '<div class="rs-grp"><h2>التصنيفات</h2><div class="rs-list">' + DIST.map(function (x) { return itemHtml([x[1], x[2].replace("توزيع الإيرادات ", ""), x[0] === "sum" ? "الإجمالي والخصم والصافي مع أهم التقسيمات" : "", !!x[5]], n++); }).join("") + "</div></div>";
     h += '<p class="rs-empty" hidden>لا يوجد تقرير بهذا الاسم.</p>';
     return h;
   }
@@ -290,6 +409,10 @@
   }
   function loader(key, f, from, to) {
     var br = f.branch || null;
+    if (key === "emp") return A.rpc("report_cases_by_employee", { p_from: from, p_to: to, p_branch: br, p_filters: pf(f) }).then(function (d) {
+      return { rows: (d.rows || []).map(function (r) { return { name: r.employee, gross: num(r.gross), discount: num(r.discount), net: num(r.net) }; }) };
+    });
+    if (key === "sum") return loader("dept", f, from, to);
     if (key === "dept" || key === "doctor") return A.rpc("report_revenue_by_doctor", revArgs(f, from, to)).then(function (d) { return { rows: sumRows(d.rows || [], key === "dept" ? "specialty" : "doctor") }; });
     if (key === "payer") return A.rpc("report_revenue_by_doctor", revArgs(f, from, to)).then(function (d) {
       var t = d.totals || {}; return { netOnly: true, rows: [{ name: "نقدي (يدفعه المريض)", net: num(t.net) - num(t.insurance) }, { name: "تأمين وتعاقدات (تدفعه الجهات)", net: num(t.insurance) }],
@@ -334,9 +457,26 @@
     root.querySelector('[data-rs="sec"]').onclick = function () { showSection(S.st, root, "dist"); };
     root.querySelector('[data-rs="home"]').onclick = function () { A.showHome(root); };
     var seq = S.st.seq, ms = monthsBack(f.to);
+    var extra = key !== "sum" ? Promise.resolve({}) : Promise.all([loader("payer", f, from, f.to).catch(function () { return null; }),
+      allowed(S.st, "cash_closing") ? loader("pay", f, from, f.to).catch(function () { return null; }) : Promise.resolve(null)]).then(function (z) { return { payer: z[0], pay: z[1] }; });
     Promise.all([loader(key, f, from, f.to), Promise.all(ms.map(function (m) { return loader(key, f, m.from, m.to).then(function (r) { return r.rows.reduce(function (a, z) { return a + num(z.net); }, 0); }).catch(function () { return null; }); }))])
+      .then(function (res) { return extra.then(function (ex) { res[0].extra = ex; return res; }); })
       .then(function (res) { if (seq !== S.st.seq) return; paintDist(x, res[0], ms, res[1], from); })
       .catch(function (e) { if (seq !== S.st.seq) return; var h = root.querySelector("#rs-dist"); if (h) h.innerHTML = '<div class="rc-error" role="alert">' + esc(A.errMsg(e)) + "</div>"; });
+  }
+  function donutHtml(rows) {
+    rows = rows.filter(function (r) { return num(r.net) > 0; });
+    var tot = rows.reduce(function (a, r) { return a + num(r.net); }, 0), a = 0;
+    if (!tot) return '<div class="rc-empty">لا توجد بيانات.</div>';
+    var st = rows.map(function (r, i) { var p = num(r.net) / tot * 100, s = COLORS[i % COLORS.length] + " " + a.toFixed(2) + "% " + (a + p).toFixed(2) + "%"; a += p; return s; });
+    return '<div class="rs-donut-wrap"><div class="rs-donut" style="background:conic-gradient(' + st.join(",") + ')"><span>الصافي<br><b>' + fmtNum(Math.round(tot)) + '</b></span></div><div class="rs-lg">' +
+      rows.map(function (r, i) { return '<div><i style="background:' + COLORS[i % COLORS.length] + '"></i><span>' + esc(r.name) + "</span><b>" + (num(r.net) / tot * 100).toFixed(1) + "%</b></div>"; }).join("") + "</div></div>";
+  }
+  function summaryBlocks(ex) {
+    var h = '<div class="rs-two-cards">';
+    h += '<div class="rc-card"><div class="rc-ch"><h3>حسب جهة الدفع</h3></div>' + (ex.payer ? donutHtml(ex.payer.rows) : '<div class="rc-empty">غير متاح.</div>') + "</div>";
+    h += '<div class="rc-card"><div class="rc-ch"><h3>حسب طريقة الدفع<small>التحصيلات</small></h3></div>' + (ex.pay ? donutHtml(ex.pay.rows) : '<div class="rc-empty">غير متاح لك.</div>') + "</div>";
+    return h + "</div>";
   }
   function paintDist(x, data, ms, trend, from) {
     var host = S.root.querySelector("#rs-dist"); if (!host) return;
@@ -346,7 +486,8 @@
     var pct = function (v) { return tot ? (num(v) / tot * 100) : 0; }, h = '<div class="rc-printable"><div class="rc-print-head"><b>' + esc(x[2]) + "</b><span>من " + esc(dateAr(from)) + " إلى " + esc(dateAr(S.f.to)) + "</span></div>";
     h += '<div class="rc-tiles">' + (data.netOnly ? "" : '<div class="rc-card rc-tile"><div class="rc-l">الإجمالي</div><div class="rc-v">' + esc(A.money(g)) + '</div></div><div class="rc-card rc-tile rc-neg"><div class="rc-l">الخصومات</div><div class="rc-v">' + esc(A.money(dc)) + "</div></div>") +
       '<div class="rc-card rc-tile rc-hero"><div class="rc-l">الصافي</div><div class="rc-v">' + esc(A.money(tot)) + '</div><div class="rc-sub">' + rows.length + " بند</div></div></div>";
-    h += '<div class="rc-card"><div class="rc-ch"><h3>النسبة من الصافي</h3></div>';
+    if (x[0] === "sum") h += summaryBlocks(data.extra || {});
+    h += '<div class="rc-card"><div class="rc-ch"><h3>' + (x[0] === "sum" ? "الصافي حسب القسم" : "النسبة من الصافي") + "</h3></div>";
     if (x[3] === "donut") {
       var a = 0, st = rows.map(function (r, i) { var p = pct(r.net), s = COLORS[i % COLORS.length] + " " + a.toFixed(2) + "% " + (a + p).toFixed(2) + "%"; a += p; return s; });
       h += '<div class="rs-donut-wrap"><div class="rs-donut" style="background:conic-gradient(' + st.join(",") + ')"><span>الصافي<br><b>' + fmtNum(Math.round(tot)) + '</b></span></div><div class="rs-lg">' +
@@ -356,7 +497,7 @@
       h += '<div class="rc-hb">' + rows.slice(0, 12).map(function (r, i) { return '<div class="rc-r"><span>' + esc(r.name) + '</span><div class="rc-tr"><i style="width:' + Math.max(2, num(r.net) / mx * 100).toFixed(1) + "%;background:" + COLORS[i % COLORS.length] + '"></i></div><span>' + pct(r.net).toFixed(1) + "%</span></div>"; }).join("") + "</div>";
     }
     h += "</div>";
-    var head = [x[2].replace("توزيع الإيرادات حسب ", "")].concat(data.netOnly ? [] : ["الإجمالي", "الخصم"]).concat(["الصافي", "النسبة"]);
+    var head = [x[0] === "sum" ? "القسم" : x[2].replace("توزيع الإيرادات حسب ", "")].concat(data.netOnly ? [] : ["الإجمالي", "الخصم"]).concat(["الصافي", "النسبة"]);
     var body = rows.map(function (r) { return [r.name].concat(data.netOnly ? [] : [fmtNum(r.gross), fmtNum(r.discount)]).concat([fmtNum(r.net), pct(r.net).toFixed(1) + "%"]); });
     var foot = ["الإجمالي"].concat(data.netOnly ? [] : [fmtNum(g), fmtNum(dc)]).concat([fmtNum(tot), "100%"]);
     S.table = { head: head, rows: body, foot: foot };
