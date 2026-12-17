@@ -59,7 +59,9 @@ try{
   await owner('alter table clinic_finance.cash_cases enable trigger cash_case_new_difference');
   // a shortage already referred «على الموظف» is a DEBT → the owner: «المديونيات تفضل» — untouched
   const esh=(await owner("insert into clinic_finance.shifts(register_id,cashier_id,token,opening_book,status,ended_at,end_counted,end_expected,counted) values($1,$2,gen_random_uuid(),0,'reviewed',now(),10,40,10) returning id",[r1.id,id(4)]))[0].id;
+  await owner('alter table clinic_finance.cash_cases disable trigger cash_case_new_difference');
   const ecs=(await owner("insert into clinic_finance.cash_cases(shift_id,difference,status,responsibility,responsible_id,decision) values($1,-30,'responsibility','employee',$2,'refer_management') returning id",[esh,id(4)]))[0].id;
+  await owner('alter table clinic_finance.cash_cases enable trigger cash_case_new_difference');
   const legit=(await owner("insert into clinic_finance.shifts(register_id,cashier_id,token,opening_book,status,ended_at,end_counted,end_expected,counted) values($1,$2,gen_random_uuid(),300,'reviewed',now(),300,300,300) returning id",[r1.id,id(4)]))[0].id;
   // step 5: two reviewed drawers with opposite old residues (+70 / −70) — zeroed against each other through 1119, nothing else touched
   const rv=async(reg,who,amt)=>{const sh=(await owner("insert into clinic_finance.shifts(register_id,cashier_id,token,opening_book,status,ended_at,end_counted,end_expected,counted) values($1,$2,gen_random_uuid(),0,'reviewed',null,0,0,0) returning id",[reg,who]))[0].id;
