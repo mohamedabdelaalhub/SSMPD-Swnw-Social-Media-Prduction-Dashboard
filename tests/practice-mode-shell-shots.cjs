@@ -1,7 +1,7 @@
 // Not a CI test — in-shell screenshots of «وضع التجربة» (owner rule 2026-12-13): the real dashboard (index.html, every real script and
 // stylesheet, header, sidebar) at 1440 / 1024 / 390, signed in as super admin; the reception RPCs run on PGlite (helpers/reception.cjs,
 // a trial workspace standing for the training space), everything else on an empty fake. Presses «تجربة» → banner + reception; then
-// «ابدأ تدريب جديد» (two taps) and «✕ اخرج من التجربة»; prints what it saw. usage: node tests/practice-mode-shell-shots.cjs <outDir>
+// «🧹 تنظيف نظام التجربة كله» (typed «امسح») and «✕ اخرج من التجربة»; prints what it saw. usage: node tests/practice-mode-shell-shots.cjs <outDir>
 const fs = require('fs'), path = require('path'), { chromium } = require('./helpers/page-playwright.cjs'), boot = require('./helpers/reception.cjs');
 const ROOT = path.resolve(__dirname, '..'), OUT = process.argv[2] || '/tmp/practice-shots';
 const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png' };
@@ -37,8 +37,9 @@ const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html
     const seen = await page.evaluate(() => ({ banner: !!document.querySelector('[data-practice-banner]'), bannerVisible: !!document.querySelector('[data-practice-banner]').getBoundingClientRect().height,
       hidden: ['#tabs-bar', '#notif-bell-btn', '#global-search-toggle', '#menu-toggle-btn', '[data-practice-toggle]'].filter(s => { const e = document.querySelector(s); return !e || getComputedStyle(e).display === 'none'; }),
       ox: document.documentElement.scrollWidth - innerWidth, view: document.getElementById('view-container').getAttribute('data-practice-view') }));
-    const rs = page.locator('[data-practice-reset]'); await rs.click(); await page.screenshot({ path: `${OUT}/2-reset-armed-${width}.png` }); await rs.click();
-    await page.waitForFunction(() => /اتعمل تدريب جديد/.test((document.querySelector('[data-practice-msg]') || {}).textContent || ''));
+    const rs = page.locator('[data-practice-reset]'); await rs.click(); await page.locator('[data-practice-dlg-word]').fill('امسح');
+    await page.screenshot({ path: `${OUT}/2-reset-confirm-${width}.png` }); await page.locator('[data-practice-dlg-yes]').click();
+    await page.waitForFunction(() => /اتنضف نظام التجربة/.test((document.querySelector('[data-practice-msg]') || {}).textContent || ''));
     await page.locator('[data-practice-exit]').click(); await page.waitForTimeout(2500);
     const after = await page.evaluate(() => ({ banner: !!document.querySelector('[data-practice-banner]'), practiceOn: document.body.classList.contains('practice-on') }));
     report.push({ width, seen, after, calls: [...new Set(calls)].filter(c => /training/.test(c)), errors: errors.slice(0, 5) });
