@@ -35,7 +35,7 @@ function pill(o,c){var k=o.status==='completed'?'done':o.status==='cancelled'?'c
 /* «💰 استلمت فلوس» (owner 2026-12-17): any visit state while something is owed; «مدفوعة ✓ — استلمها …» once covered. The feature file
    loads with this screen (SSMPDLazy, owner rule 2026-12-16); until it is there the button still works (the click loads it). */
 function gmBlock(c,v,open,due){var O=w.SSMPDOwed,can=O&&O._t&&O._t.canCollect&&O._t.canCollect();/* same gate as «حصّل» (main 10: never offer what the server refuses) */if(!can||w.SSMPDMoneyHidden)return '';
- if(!w.SSMPDGotMoney&&w.SSMPDLazy)w.SSMPDLazy.script(['assets/js/reception/reception-got-money.js?v=1']).catch(function(){});
+ if(!w.SSMPDGotMoney&&w.SSMPDLazy)w.SSMPDLazy.script(['assets/js/reception/reception-got-money.js?v=h-860365706601']).catch(function(){});
  var G=w.SSMPDGotMoney,o=G?G.owes(c,v.id):null,lbl=G?G.paidLabel(c,v):'';
  var xl=G&&G.badgeFor?G.badgeFor(c,v):'';if(xl)return '<p class="rv-gm-paid" data-gm-paid>'+c.esc(xl)+'</p>';
  if(lbl)return '<p class="rv-gm-paid" data-gm-paid>'+c.esc(lbl)+'</p>';
