@@ -3,6 +3,7 @@
 // reception when complete, and (c) hands the conversation to a human on: a medical question, an emergency,
 // a complaint, an explicit request for a person, or two unclear answers in a row.
 // Pure functions only (testable in Node, imported by messages.ts).
+import { OFF_TOPIC_LINE } from "./scope-guard.mjs";
 
 const AR = "٠١٢٣٤٥٦٧٨٩", FA = "۰۱۲۳۴۵۶۷۸۹";
 export const digits = (s) => String(s ?? "").replace(/[٠-٩]/g, (c) => AR.indexOf(c)).replace(/[۰-۹]/g, (c) => FA.indexOf(c));
@@ -112,6 +113,8 @@ export function advance(prev, text, ctx = {}) {
   const toHandoff = (reason, reply, alert = false) => { s.stage = "handoff"; s.handoff_reason = reason; return out({ handoff: reason, reply, alert }); };
 
   if (humanRequested(t)) return toHandoff("human", MSG.human);
+  // Personal / romantic / off-topic (scope guard, 2026-12-17): ONE fixed neutral line, then the thread is a hand-off (silent bot) and staff are notified.
+  if (cat === "off_topic") return toHandoff("off_topic", OFF_TOPIC_LINE);
   if (cat === "medical_sensitive") return toHandoff("medical", handoffReply(ctx));
   if (cat === "emergency") return toHandoff("emergency", null, true);   // caller sends the approved emergency template + red alert
   if (cat === "complaint") return toHandoff("complaint", null, true);   // caller sends the approved complaint template + red alert
