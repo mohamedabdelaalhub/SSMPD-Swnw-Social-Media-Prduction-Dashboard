@@ -1,7 +1,7 @@
 -- Live dry-run of 20261218100000_discount_review_closed_service — ONE transaction ending in ROLLBACK (nothing kept).
 -- Throwaway fixtures in the live workspace (an appointment, a visit, two orders, two discount requests by one admin), reviewed by ANOTHER
 -- admin straight through clinic_reception.service_operation (10%, so no finance_review gate): before = «رفض» on a cancelled line refused;
--- after = «رفض» closes it (order untouched), «اعتماد» explains, an open line still approves. Output: one table + «999 all checks»;
+-- after = «رفض» closes it (order untouched), «اعتماد» explains, an open line still approves, a cancelled line closes its pending discount. Output: one table + «999 all checks»;
 -- a failure prints its sub-condition first (≤ 150 chars).
 begin;
 set local statement_timeout = '120s';
@@ -41,6 +41,8 @@ do $$ declare d text := pg_get_functiondef('clinic_reception.service_operation(u
   a text := $a$if not exists(select 1 from clinic_reception.orders where id=dr.order_id and status='ordered') then raise exception 'الخدمة لم تعد قابلة للخصم';end if;$a$;
 begin
   if to_regclass('clinic_reception.discount_review_saved_defs') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if exists (select 1 from information_schema.columns where table_schema = 'clinic_reception' and table_name = 'discount_requests' and column_name = 'review_note') then
+    raise exception 'discount_requests.review_note موجود من قبل'; end if;
   if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 then raise exception 'سطر مراجعة الخصم في service_operation اتغيّر (md5 %)', md5(d); end if;
 end $$;
 
@@ -56,6 +58,23 @@ do $$ declare d text := pg_get_functiondef('clinic_reception.service_operation(u
 begin
   execute replace(d, a, b);
 end $$;
+
+alter table clinic_reception.discount_requests add column review_note text;
+
+create function clinic_reception.close_line_discounts() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  if old.status = 'ordered' and (new.status is distinct from 'ordered' or new.service_id is distinct from old.service_id) then
+    update clinic_reception.discount_requests
+       set status = 'rejected',
+           review_note = case when new.status = 'ordered' then 'اتقفل — الخدمة اتغيّرت' else 'اتقفل — الخدمة اتلغت' end
+     where order_id = new.id and status = 'pending';
+  end if;
+  return new;
+end $$;
+revoke all on function clinic_reception.close_line_discounts() from public, anon, authenticated;
+create trigger trg_close_line_discounts after update of status, service_id on clinic_reception.orders
+  for each row execute function clinic_reception.close_line_discounts();
 
 -- <<< body <<<
 
@@ -74,6 +93,16 @@ begin
     and (select status = 'cancelled' and coalesce(discount, 0) = 0 from clinic_reception.orders where id = o1), t);
   t := pg_temp.dr_try(ws, 'discount_review', jsonb_build_object('id', r2, 'approve', true), u2);
   insert into dr_res(chk, ok, detail) values ('04 an open line still approves', t = 'ok' and (select discount from clinic_reception.orders where id = o2) = 10, t);
+  declare o3 uuid; r3 uuid; begin
+    insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, created_by)
+      select workspace_id, visit_id, service_id, provider_id, 50, '{"name":"dry-run"}', created_by from clinic_reception.orders where id = o2 returning id into o3;
+    insert into clinic_reception.discount_requests(workspace_id, order_id, percent, reason, created_by, status)
+      select workspace_id, o3, 10, 'dry-run', created_by, 'pending' from clinic_reception.discount_requests where id = r2 returning id into r3;
+    update clinic_reception.orders set status = 'cancelled' where id = o3;
+    insert into dr_res(chk, ok, detail) values ('05 a cancelled line closes its pending discount by itself',
+      (select status = 'rejected' and review_note = 'اتقفل — الخدمة اتلغت' from clinic_reception.discount_requests where id = r3),
+      (select status || ' / ' || coalesce(review_note, '-') from clinic_reception.discount_requests where id = r3));
+  end;
 end $chk$;
 
 insert into dr_res(chk, ok, detail) select '999 all checks', bool_and(ok), count(*) filter (where ok) || '/' || count(*) from dr_res;
