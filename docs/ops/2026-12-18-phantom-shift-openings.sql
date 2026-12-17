@@ -2,7 +2,8 @@
 -- Cause and code fix: supabase/migrations/20261218010000_shift_opening_zero.sql (collection drawers open at 0 from now on).
 -- This script cleans the shifts that were ALREADY opened with a copied opening_book:
 --   step 1  save every value it touches (clinic_finance.ops_phantom_opening_20261218 — kept after COMMIT for audit / undo);
---   step 2  opening_book → 0 on EVERY non-main shift of a 'collection' register, reviewed ones too (platform custody excluded);
+--   step 2  opening_book → 0 on non-main 'collection' shifts (platform custody excluded) that are still running, or whose stored
+--           difference gets SMALLER without the copied opening (a carry the count already matched is kept and listed);
 --           stored end_expected and the reception mirror row (expected / difference — the «الخزن والورديات» screen and its
 --           «الفرق في كل الورديات» tile) lose the same copied opening; counted is never changed;
 --   step 3  Zeina's pending end-of-shift handover of 527d45ba (5,710 → «مريم هشام هاشم») is the phantom itself: it is REJECTED with a note
@@ -38,7 +39,24 @@ select s.id, r.name, a.name, s.status, s.opening_book, s.end_expected, s.ended_a
   join public.admins a on a.id = s.cashier_id
  where not coalesce(s.is_main, false) and s.opening_book <> 0   -- ALL statuses: reviewed shifts too (their stored expected / difference carry it)
    and not exists (select 1 from clinic_finance.platform_custody pc where pc.register_id = s.register_id)
+   -- only where the copy is the error: a shift that is still running (no count yet), or one whose stored difference gets SMALLER without
+   -- the opening. A legitimate carry that the count already included (old difference ≈ 0) would turn into a fake ± — those are kept as is.
+   and (s.ended_at is null and s.status = 'open'
+        or abs(coalesce((select rs.difference from clinic_reception.shifts rs where rs.finance_shift_id = s.id and rs.difference is not null limit 1),
+                        s.end_counted - s.end_expected) + s.opening_book)
+           < abs(coalesce((select rs.difference from clinic_reception.shifts rs where rs.finance_shift_id = s.id and rs.difference is not null limit 1),
+                          s.end_counted - s.end_expected)))
 on conflict (shift_id) do nothing;
+-- for the owner: the rows deliberately LEFT as they are (copied opening but the count already matched it)
+select r.name register, a.name cashier, left(s.id::text, 8) shift, s.status, s.opening_book kept_opening,
+       coalesce((select rs.difference from clinic_reception.shifts rs where rs.finance_shift_id = s.id and rs.difference is not null limit 1),
+                s.end_counted - s.end_expected) difference_kept
+  from clinic_finance.shifts s
+  join clinic_finance.registers r on r.id = s.register_id and r.treasury_kind = 'collection'
+  join public.admins a on a.id = s.cashier_id
+ where not coalesce(s.is_main, false) and s.opening_book <> 0
+   and not exists (select 1 from clinic_finance.ops_phantom_opening_20261218 o where o.shift_id = s.id)
+ order by 1, s.opened_at;
 
 -- step 3 first (it needs the old values): Zeina's phantom handover
 update clinic_finance.ops_phantom_opening_20261218 o set old_handover = to_jsonb(h)

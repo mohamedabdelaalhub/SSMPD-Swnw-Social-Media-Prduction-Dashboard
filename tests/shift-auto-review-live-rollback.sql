@@ -1,5 +1,6 @@
 -- LIVE DRY-RUN of 20261218020000_shift_auto_review.sql — everything ROLLS BACK. Run as postgres on the live DB after (or with) 20261218010000.
--- Self-contained: a throwaway ended shift on a real idle collection drawer + a throwaway end-of-shift peer handover; failures sort first.
+-- Self-contained: a throwaway ended shift on a real idle collection drawer + a throwaway end-of-shift peer handover to a colleague's open
+-- shift that has no pending handover; failures sort first.
 begin;
 set local lock_timeout = '5s';
 create temp table t_res(step text, ok boolean, detail text) on commit drop;
@@ -89,18 +90,21 @@ do $$ declare src clinic_finance.registers%rowtype; who uuid; rcv uuid; s uuid; 
    order by r.name limit 1;
   if src.id is null then raise exception 'مفيش خزينة تحصيل مسؤولها فاضي للتجربة'; end if;
   who := src.assigned_to;
-  select x.id, x.cashier_id into rs, rcv from clinic_finance.shifts x where x.status = 'open' and x.ended_at is null and not x.is_main and x.cashier_id <> who order by x.opened_at desc limit 1;
+  select x.id, x.cashier_id into rs, rcv from clinic_finance.shifts x where x.status = 'open' and x.ended_at is null and not x.is_main and x.cashier_id <> who
+     and not exists (select 1 from clinic_finance.peer_handovers p where (p.from_shift = x.id or p.to_shift = x.id) and p.status = 'pending')
+   order by x.opened_at desc limit 1;
   if rs is null then raise exception 'مفيش وردية مفتوحة لزميل يستلم في التجربة'; end if;
   insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (src.id, who, gen_random_uuid(), 0) returning id into s;
   update clinic_finance.shifts set ended_at = now(), end_counted = 0 where id = s;
   insert into clinic_finance.peer_handovers(from_shift, to_shift, amount, end_of_shift, note, created_by, token)
     values (s, rs, 1, true, 'dry-run', who, gen_random_uuid()) returning id into h;
-  update clinic_finance.shifts set status = 'submitted' where id = s;
-  select status into st from clinic_finance.shifts where id = s;
-  insert into t_res values ('01 pending handover keeps it submitted', st = 'submitted', 'status=' || st);
+  -- the real order inside «استلمت»: the handover is accepted, then the ended sender shift is submitted
   update clinic_finance.peer_handovers set status = 'accepted', decided_by = rcv, decided_at = now() where id = h;
+  select status into st from clinic_finance.shifts where id = s;
+  insert into t_res values ('01 not closed before it is submitted', st = 'open', 'status=' || st);
+  update clinic_finance.shifts set status = 'submitted' where id = s;
   select status, reviewed_by into st, rb from clinic_finance.shifts where id = s;
-  insert into t_res values ('02 receipt closes it', st = 'reviewed' and rb = rcv, 'status=' || st || ' by receiver=' || (rb = rcv)::text);
+  insert into t_res values ('02 receipt + submit closes it, by the receiver', st = 'reviewed' and rb = rcv, 'status=' || st || ' by receiver=' || coalesce((rb = rcv)::text, 'null'));
   insert into t_res values ('03 audited', exists (select 1 from clinic_finance.audit where entity_id = s and action = 'shift_reviewed' and detail->>'auto' = 'true'), '');
 exception when others then insert into t_res values ('00 fixture', false, sqlerrm);
 end $$;
