@@ -8,7 +8,7 @@
   var R = window.SSMPDRenderReports;
   if (!R || !R._api || window.SSMPDReportSections) return;
   var A = R._api, DEFS = R._defs, esc = A.esc, fmtNum = A.fmtNum, num = A.num;
-  if (window.SSMPDLazy) window.SSMPDLazy.css("assets/css/reports-sections.css?v=1").catch(function () {});
+  if (window.SSMPDLazy) window.SSMPDLazy.css("assets/css/reports-sections.css?v=h-6d0e6a90af53").catch(function () {});
 
   var PAY = { cash: "نقدًا", pos: "بطاقة", instapay: "إنستاباي", bank: "تحويل بنكي", wallet: "محفظة" };
   var PAYER = { cash: "نقدي", insurance: "تأمين", contract: "تعاقد", package: "باقة" };

@@ -913,7 +913,7 @@
     state = { seq: 0, catalog: null };
     container.innerHTML = '<div class="rc-root" dir="rtl"><div class="rc-empty">بيحمّل…</div></div>';
     var root = q(container, ".rc-root");
-    var plugin = window.SSMPDLazy ? window.SSMPDLazy.script("assets/js/management/business-intelligence-report-sections.js?v=1").catch(function () { return null; }) : Promise.resolve();
+    var plugin = window.SSMPDLazy ? window.SSMPDLazy.script("assets/js/management/business-intelligence-report-sections.js?v=h-70af97ce20f1").catch(function () { return null; }) : Promise.resolve();
     Promise.all([rpc("report_catalog"), plugin]).then(function (x) { return x[0]; }).then(function (cat) {
       state.catalog = cat && cat.reports ? cat : { reports: [], branches: [] };
       return rpc("report_target_can_propose").catch(function () { return false; }).then(function (ok) { state.canTargets = ok === true; wire(root);
