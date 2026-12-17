@@ -4,6 +4,8 @@
  *   open      : green open safe (the employee's reception cash shift is open).
  *   close_due : yellow safe whose door keeps closing — shift time over / punched out / left open from an earlier day.
  *   hidden    : nothing (punched out or shift closed; it comes back at the next scheduled shift).
+ *   handed    : the cash was already handed over and the receiver hasn't confirmed yet (20261218120000, owner rule «اللي سلّم ما
+ *               يتسألش تاني») — a quiet safe «سلّمت ورديتك — مستنية استلام …», never «اقفل ورديتك» or «تسليم».
  * Buttons only navigate (SSMPDReception.openShiftOpen); nothing is opened or closed without the employee's own action. */
 (function (w, d) {
   "use strict";
@@ -24,7 +26,8 @@
     need_open: { title: "افتح وردية اليوم", fab: "افتح وردية اليوم", btn: "فتح الوردية", form: true },
     open: { fab: "ورديتك مفتوحة — اضغط لعرض الورديات" },
     close_due: { title: "اقفل ورديتك", fab: "اقفل الوردية", btn: "روح للورديات", form: false },
-    open_menu: { title: "ورديتك مفتوحة", btn: "عرض الورديات", form: false }
+    open_menu: { title: "ورديتك مفتوحة", btn: "عرض الورديات", form: false },
+    handed: { title: "سلّمت ورديتك", fab: "سلّمت ورديتك — مستنية الاستلام", btn: "تمام", form: false }
   };
   function text(r) {
     if (r.state === "close_due") {
@@ -32,6 +35,7 @@
       if (r.reason === "punched_out") return "إنت بصمت انصراف وورديتك لسه مفتوحة. اقفل الوردية واكتب الكاش اللي معاك.";
       return "شيفتك خلص الساعة " + time(r.exp_end) + " وورديتك لسه مفتوحة. اقفل الوردية واكتب الكاش اللي معاك.";
     }
+    if (r.state === "handed") return "سلّمت ورديتك — مستنية استلام " + (r.receiver || "زميلك") + ". مش محتاج تعمل حاجة تانية؛ أول ما يأكد الاستلام الرسالة دي هتختفي.";
     if (r.state === "open_menu") return "تقدر تشوف ورديتك، أو تدوس «تسليم» وتسلّم جزء من تحصيلك أو كل الكاش للخزينة الرئيسية أو لزميل فاتح ورديته (لو ماشي بدري أو الشيفت خلص).";
     if (r.reason === "punched") return "إنت بصمت حضور الساعة " + time(r.first_in) + ". افتح وردية اليوم علشان تقدر تحصّل فلوس المرضى.";
     return "شيفتك بدأ الساعة " + time(r.exp_start) + ". افتح وردية اليوم علشان تقدر تحصّل فلوس المرضى.";
@@ -56,20 +60,22 @@
     if (d.querySelector("[data-shift-reminder]")) return;
     var c = COPY[r.state], box = d.createElement("div");
     box.className = "shift-reminder-backdrop"; box.setAttribute("data-shift-reminder", "");
-    box.innerHTML = '<div class="shift-reminder is-' + r.state + '" role="dialog" aria-modal="true" aria-labelledby="shift-reminder-title">' +
+    box.innerHTML = '<div class="shift-reminder is-' + r.state + '" role="dialog" aria-modal="true" aria-labelledby="shift-reminder-title" style="position:relative">' +
+      '<button type="button" class="modal-close" data-shift-x aria-label="إغلاق" style="position:absolute;top:10px;inset-inline-end:10px">✕</button>' +
       '<div class="shift-reminder-icon">' + SAFE + '</div><h2 id="shift-reminder-title"></h2><p></p>' +
       '<div class="shift-reminder-actions"><button type="button" class="btn btn-primary" data-shift-open></button>' +
-      (r.state !== "need_open" && w.SSMPDPeerHandover ? '<button type="button" class="btn" data-shift-peer>تسليم</button>' : '') +
+      (r.state !== "need_open" && r.state !== "handed" && w.SSMPDPeerHandover ? '<button type="button" class="btn" data-shift-peer>تسليم</button>' : '') +
       '<button type="button" class="btn" data-shift-later>بعدين</button></div></div>';
     box.querySelector("h2").textContent = c.title; box.querySelector("p").textContent = text(r);
     var open = box.querySelector("[data-shift-open]"); open.textContent = c.btn;
     d.body.appendChild(box); open.focus(); fab(a, state.data);
     function later() { if (r.state === "need_open") snooze(a); remove("[data-shift-reminder]"); fab(a, state.data); }
-    box.querySelector("[data-shift-later]").onclick = later;
+    box.querySelector("[data-shift-later]").onclick = later; box.querySelector("[data-shift-x]").onclick = later;   /* rule 10: ✕ always */
     var peer = box.querySelector("[data-shift-peer]");   /* owner 2026-11-18: hand the collected cash to a colleague instead */
     if (peer) peer.onclick = function () { remove("[data-shift-reminder]"); fab(a, state.data); (w.SSMPDPeerHandover.openChoice || w.SSMPDPeerHandover.openSend)(); };
     box.addEventListener("keydown", function (e) { if (e.key === "Escape") later(); });
     open.onclick = function () {
+      if (r.state === "handed") { later(); return; }
       open.disabled = true;
       go(c.form).then(function () { if (r.state === "need_open") snooze(a); remove("[data-shift-reminder]"); fab(a, state.data); })
         .catch(function (err) { open.disabled = false; box.querySelector("p").textContent = (err && err.message) || "تعذر فتح شاشة الورديات"; });
@@ -80,7 +86,8 @@
     if (!r || r.state === "hidden" || !COPY[r.state] || d.querySelector("[data-shift-reminder]")) { if (el) el.parentNode.removeChild(el); return; }
     if (!el) { el = d.createElement("button"); el.type = "button"; el.setAttribute("data-shift-fab", ""); el.innerHTML = SAFE; d.body.appendChild(el); }
     el.className = "shift-fab is-" + r.state;
-    el.setAttribute("aria-label", COPY[r.state].fab); el.title = COPY[r.state].fab;
+    var lbl = r.state === "handed" ? "سلّمت ورديتك — مستنية استلام " + (r.receiver || "زميلك") : COPY[r.state].fab;
+    el.setAttribute("aria-label", lbl); el.title = lbl;
     el.onclick = function () {
       if (r.state !== "open") { popup(a, r); return; }
       if (!w.SSMPDPeerHandover) { go(false).catch(function () {}); return; }
