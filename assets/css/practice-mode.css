@@ -15,3 +15,19 @@ body.practice-on [data-sa-fab], body.practice-on [data-sia-fab], body.practice-o
 body.practice-on .practice-toggle { display: none !important; }
 body.practice-on .topbar { border-bottom: 3px solid var(--c-alert); }
 @media (max-width: 520px) { .practice-banner { padding: 8px 16px; font-size: 13px; } .practice-banner .btn { flex: 1 1 auto; } }
+/* keep-data confirm windows (20261217700000): «🗑️ مسح الداتا كلها» + the manager «🧹 تنظيف نظام التجربة كله» */
+.practice-banner .practice-wipe, .practice-banner .practice-reset { color: var(--c-negative); font-weight: 700; }
+.practice-dlg-back { position: fixed; inset: 0; z-index: 1000; background: rgba(22,33,46,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.practice-dlg { background: #fff; color: var(--c-dark); border-radius: 16px; padding: 16px; width: 100%; max-width: 460px; display: grid; gap: 10px; box-shadow: 0 8px 30px rgba(22,33,46,.18); }
+.practice-dlg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 15px; }
+.practice-dlg p { margin: 0; font-size: 14px; line-height: 1.8; }
+.practice-dlg-warn { background: #FDECEA; color: #8F1F12; border-radius: 12px; padding: 10px 12px; }
+.practice-dlg-note { background: #FFF8E6; border-radius: 12px; padding: 10px 12px; font-size: 13px !important; }
+.practice-dlg-err:empty { display: none; }
+.practice-dlg-err { color: var(--c-negative); font-weight: 700; }
+.practice-dlg-type { display: grid; gap: 6px; font-size: 14px; }
+.practice-dlg-type input { min-height: 40px; border: 1px solid #D5DEEE; border-radius: 10px; padding: 6px 10px; font: inherit; }
+.practice-dlg-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.practice-dlg-btns .btn { flex: 1 1 140px; min-height: 40px; }
+.practice-dlg .btn.danger { background: var(--c-negative); border-color: var(--c-negative); color: #fff; }
+.practice-dlg .btn.danger:disabled { opacity: .5; }
