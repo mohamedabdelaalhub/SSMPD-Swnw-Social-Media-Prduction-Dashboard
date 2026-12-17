@@ -4707,8 +4707,8 @@
       "title": "وردية الاستقبال المفتوحة",
       "labels": [
         "وردية الاستقبال المفتوحة",
-        "وردية الكاش أو الفيزا",
-        "الوردية النقدية"
+        "الوردية النقدية",
+        "وردية الكاش أو الفيزا"
       ],
       "text": "اختر وردية مفتوحة للمستخدم والخزينة المناسبة. الكاش والفيزا يحتاجان وردية بحسب المسار، وعدم ظهور وردية لا يعالج بإدخال معرّف يدوي.",
       "article": "cash-shifts-guide",
@@ -5230,6 +5230,188 @@
       "reviewed": true
     },
     {
+      "title": "اتدفع منين",
+      "labels": [
+        "اتدفع منين"
+      ],
+      "text": "آجل على المورد: الجهاز اتشرى على الحساب (اكتب رقم فاتورة المورد). الخزينة: اتدفع كاش من وردية مفتوحة. البنك: اتدفع تحويل أو شيك. من المخزن: الصنف دخل المخزن من فاتورة مورد وهيخرج منه.",
+      "article": "asset-or-expense",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المورد",
+      "labels": [
+        "المورد"
+      ],
+      "text": "اختر المورد المسجل صاحب الفاتورة ليرتبط الالتزام بحسابه. لا تكتب اسم مورد جديد بدل اختيار الموجود.",
+      "article": "purchases",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "رقم فاتورة المورد",
+      "labels": [
+        "رقم فاتورة المورد"
+      ],
+      "text": "انقل رقم فاتورة أو إيصال المورد كما هو على المستند. هذا الرقم يربط تكلفة التوريد وحساب المورد ويختلف عن كود التشغيلة.",
+      "article": "purchases",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اسم الجهاز أو الأصل",
+      "labels": [
+        "اسم الجهاز أو الأصل"
+      ],
+      "text": "اسم واضح يتعرف بيه في سجل الأصول، ويفضّل مكانه (مثال: جهاز ضغط إلكتروني — عيادة الباطنة).",
+      "article": "asset-or-expense",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تمن الشراء",
+      "labels": [
+        "تمن الشراء"
+      ],
+      "text": "التمن الكامل بالجنيه زي ما في فاتورة المورد أو الإيصال. لو من المخزن بيتحسب لوحده من الكمية وسعر الاستلام.",
+      "article": "asset-or-expense",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "نوع الأصل",
+      "labels": [
+        "نوع الأصل"
+      ],
+      "text": "في شاشة الربط حدد نوع السجل ومرجعه في الاستقبال ومرجعه الأصلي بالنظام. طابق الطرفين من سجلاتهما، ولا تخترع معرّفًا أو تعيد إنشاء السجل لإتمام الربط.",
+      "article": "integration-guide",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "بدأ يشتغل من",
+      "labels": [
+        "بدأ يشتغل من"
+      ],
+      "text": "اليوم اللي الجهاز بدأ يتستخدم فيه.",
+      "article": "finance-request-plain",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "قيمته في الآخر (لو هيتباع)",
+      "labels": [
+        "قيمته في الآخر (لو هيتباع)"
+      ],
+      "text": "المبلغ المتوقع لو اتباع في الآخر. غالبًا صفر. لازم يكون أقل من التمن، والإهلاك بيتحسب على (التمن − القيمة دي).",
+      "article": "asset-or-expense",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تعديل المعدل",
+      "labels": [
+        "تعديل المعدل"
+      ],
+      "text": "علّم عليه لو الأصل ده عمره مختلف عن عمر نوعه في «معدلات الإهلاك». اكتب العمر الجديد وسبب التعديل؛ المدير المالي بيشوف المعدلين جنب بعض.",
+      "article": "asset-or-expense",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "العمر بالسنين",
+      "labels": [
+        "العمر بالسنين"
+      ],
+      "text": "عدد السنين اللي الأصل هيتهلك عليها. المعدل السنوي = 100% ÷ العدد، والإهلاك الشهري = (التمن − القيمة في الآخر) ÷ (السنين × 12).",
+      "article": "asset-or-expense",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب التعديل (إجباري)",
+      "labels": [
+        "سبب التعديل (إجباري)"
+      ],
+      "text": "اكتبي ليه التعديل ده هو الصح (5 حروف على الأقل). السبب بيظهر للمدير المالي وهو بيعتمد، وبيتسجّل في السجل.",
+      "article": "accounting-corrections",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "حساب مصروف الجهاز",
+      "labels": [
+        "حساب مصروف الجهاز"
+      ],
+      "text": "الحساب اللي المبلغ هيتسجل عليه لو اخترت «مصروف». بتظهر الحسابات الفرعية بس (مش العناوين الكبيرة).",
+      "article": "asset-or-expense",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ابحث بنوع الأصل…",
+      "labels": [
+        "ابحث بنوع الأصل…"
+      ],
+      "text": "اكتب جزء من اسم نوع الأصل (مثال: ضغط، أثاث، ليزر) والجدول بيتفلتر.",
+      "article": "depreciation-rates",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "مرجع مستند شركة التحصيل",
       "labels": [
         "مرجع مستند شركة التحصيل"
@@ -5630,20 +5812,6 @@
         "هيشتغل كام شهر"
       ],
       "text": "عدد الشهور اللي الجهاز أو الأصل هيفضل شغال فيها، علشان تكلفته تتوزع عليها.",
-      "article": "finance-request-plain",
-      "tabs": [
-        "accounting",
-        "booking_cash"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
-      "title": "بدأ يشتغل من",
-      "labels": [
-        "بدأ يشتغل من"
-      ],
-      "text": "اليوم اللي الجهاز بدأ يتستخدم فيه.",
       "article": "finance-request-plain",
       "tabs": [
         "accounting",
@@ -6814,20 +6982,6 @@
         "مثلاً: المريض جاي استشارة بعد كشف 1/12 — مش كشف جديد"
       ],
       "text": "مثال للسبب: اكتبي اللي اتأكدتي منه في الزيارة.",
-      "article": "accounting-corrections",
-      "tabs": [
-        "accounting",
-        "booking_cash"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
-      "title": "سبب التعديل (إجباري)",
-      "labels": [
-        "سبب التعديل (إجباري)"
-      ],
-      "text": "اكتبي ليه التعديل ده هو الصح (5 حروف على الأقل). السبب بيظهر للمدير المالي وهو بيعتمد، وبيتسجّل في السجل.",
       "article": "accounting-corrections",
       "tabs": [
         "accounting",
@@ -9499,20 +9653,6 @@
       "forms": [
         "بيانات إيصال الدفع"
       ],
-      "reviewed": true
-    },
-    {
-      "title": "المورد",
-      "labels": [
-        "المورد"
-      ],
-      "text": "اختر المورد المسجل صاحب الفاتورة ليرتبط الالتزام بحسابه. لا تكتب اسم مورد جديد بدل اختيار الموجود.",
-      "article": "purchases",
-      "tabs": [
-        "accounting",
-        "booking_cash"
-      ],
-      "forms": [],
       "reviewed": true
     },
     {
@@ -30048,9 +30188,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2675,
-    "labels": 1968,
-    "files": 246,
-    "groups": 2074
+    "definitions": 2690,
+    "labels": 1976,
+    "files": 247,
+    "groups": 2084
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
