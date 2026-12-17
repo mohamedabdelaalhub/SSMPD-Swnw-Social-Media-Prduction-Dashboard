@@ -102,9 +102,11 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
   cSel.innerHTML='<option value="">اختار الجهة</option>'+list.map(function(c){return '<option value="'+esc(c.contract_id)+'"'+(c.blocked?' disabled':'')+'>'+esc(c.entity_name+(c.category==='unions'?' — لائحة خاصة':'')+(c.blocked?' (الخدمة دي مش في قايمة أسعار الجهة)':c.price!=null?' — '+money(c.price):''))+'</option>';}).join('');
   if(keep&&list.some(function(c){return c.contract_id===keep&&!c.blocked;}))cSel.value=keep;
   cEmpty.hidden=!!list.length;cSel.setCustomValidity(list.length?'':'مفيش عقود متفعّلة — الحسابات تفعّل العقد الأول');}
- function fillUnions(){var list=(opts&&opts.unions)||[],keep=E.payer_union.value||(ap&&(ap.payer_entity_name||ap.discount_org_name))||'';
+ /* a refill (service / day changed on another step) keeps what was picked — «أخرى…» included (owner bug 2026-12-17: the list went back to
+    «اختار» unseen on step 2, so «سجّل الحجز» did nothing) */
+ function fillUnions(){var list=(opts&&opts.unions)||[],was=uSel.value,keep=E.payer_union.value||(ap&&(ap.payer_entity_name||ap.discount_org_name))||'';
   uSel.innerHTML='<option value="">اختار</option>'+list.map(function(u){return '<option value="'+esc(u.name)+'">'+esc(u.name)+'</option>';}).join('')+'<option value="'+OTHER+'">أخرى… (اكتب الاسم)</option>';
-  if(keep){if(list.some(function(u){return u.name===keep;}))uSel.value=keep;else{uSel.value=OTHER;E.payer_union_other.value=keep;}}syncUnion();}
+  if(keep){if(list.some(function(u){return u.name===keep;}))uSel.value=keep;else{uSel.value=OTHER;E.payer_union_other.value=keep;}}else if(was===OTHER)uSel.value=OTHER;syncUnion();}
  function load(){var k=(E.service_id.value||'')+'|'+day();if(k===optKey)return;optKey=k;var my=++seq;
   options(ws,E.service_id.value,day()).then(function(o){if(my!==seq)return;opts=o;fillContracts();fillUnions();paint();}).catch(function(e){if(my!==seq)return;optKey='';opts={contracts:[],unions:[]};fillContracts();fillUnions();cEmpty.hidden=false;cEmpty.textContent=(e&&e.message)||'تعذر تحميل الجهات';});}
  /* entity first → its list drives the service search */
