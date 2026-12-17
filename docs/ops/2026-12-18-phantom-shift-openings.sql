@@ -16,7 +16,7 @@
 --           no P&L); stops if the residues don't net to 0.  step 6 lists remaining per-shift differences only (no change).
 --   «ننضف المديونيات والعجز فقط» (owner 2026-12-18): step 6a every open cash case on a collection drawer → decided, no entry, nobody
 --           charged; 6b stored differences of ENDED collection shifts → 0 (finance end_expected := end_counted; reception expected :=
---           counted, difference := 0); step 7 employee shortage debts (switch clear_employee_debts, default OFF); step 8 the intermediate's
+--           counted, difference := 0); no debt is touched (owner: «المديونيات تفضل»); step 8 the intermediate's
 --           negative residue filled from the running drawer shift holding that exact amount (switch move_645, default ON; main untouched).
 --           Every old value is in clinic_finance.ops_cleanup_20261218. Running shifts are never touched by 6–8.
 -- Undo: docs/ops/2026-12-18-phantom-shift-openings-reverse.sql (entries reversed, rows restored, newest first).
@@ -118,7 +118,8 @@ begin
     b := (select to_jsonb(y) from clinic_finance.cash_cases y where y.id = c.id);
     if c.is_main or own is null or own = c.difference then
       continue;
-    elsif c.status = 'decided' or c.settle_status is not null then
+    elsif c.status = 'decided' or c.settle_status is not null
+          or coalesce(c.responsibility = 'employee' and c.decision = 'refer_management', false) then   -- a debt «على الموظف» stays
       insert into clinic_finance.cash_case_fixes(case_id, kind, own_difference, before, reason)
       values (c.id, 'skipped', own, b, 'ops 2026-12-18: المبلغ ' || c.difference || ' وفرق الوردية نفسها ' || own || ' — عليه قرار/تسوية قبل كده، للمالك يقرر');
     elsif own = 0 then
@@ -142,11 +143,10 @@ begin
 end $$;
 
 -- ======================= «ننضف المديونيات والعجز فقط» (owner 2026-12-18, main chat 10) =======================
--- SWITCHES (owner): clear_employee_debts — the employee shortage debts (1142 / clinic_finance.employee_debts); move_645 — the reception
--- Mariam open shift's 645 is booked into the intermediate «خزينة مريم — الحسابات» (−645) so nobody owes it, main treasury untouched.
+-- Scope (owner 2026-12-18 «لا العجز فقط المديونيات تفضل»): shortages / differences only; EVERY debt stays (1142, employee_debts, a case
+-- already settled or being settled «على الموظف», patients, doctors, suppliers). SWITCH move_645: the reception Mariam running shift owes
+-- 645 that the intermediate «خزينة مريم — الحسابات» (−645) already handed to main — booked across so no cashier owes it; main untouched.
 create temp table t_sw on commit drop as select
-  false as clear_employee_debts,         -- true = write the employee shortage debts off (needs the owner: «المديونيات» includes them?)
-  '5227'::text as debt_writeoff_account, -- 5227 «عجز خزينة» (expense) — or '3199' if the owner wants it outside P&L
   true  as move_645,                     -- false = leave the ±645 as is (her drawer then still owes 645)
   'خطأ في النظام — تنضيف بأمر المالك 2026-12-18'::text as why,
   coalesce((select id from public.admins where id = 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92'),
@@ -167,57 +167,37 @@ insert into clinic_finance.ops_cleanup_20261218(step, tbl, row_id, before)
 select 'case', 'clinic_finance.cash_cases', c.id::text, to_jsonb(c)
   from clinic_finance.cash_cases c join clinic_finance.shifts s on s.id = c.shift_id
   join clinic_finance.registers r on r.id = s.register_id and r.treasury_kind = 'collection'
- where not coalesce(s.is_main, false) and (c.status <> 'decided' or c.settle_status = 'pending');
+ where not coalesce(s.is_main, false) and (c.status <> 'decided' or c.settle_status = 'pending')
+   and c.settle_kind is distinct from 'shortage_employee'          -- «على الموظف» (settled or being settled) = a debt → untouched
+   and not coalesce(c.responsibility = 'employee' and c.decision = 'refer_management', false);
 update clinic_finance.cash_cases c set status = 'decided', decision = 'correct_records', responsibility = coalesce(c.responsibility, 'process_error'),
        decision_note = (select why from t_sw) || ' — اتقفل من غير قيد ومن غير تحميل على حد',
        settle_status = case when c.settle_status = 'pending' then 'rejected' else c.settle_status end,
        updated_by = (select actor from t_sw), updated_at = now()
  where c.id::text in (select row_id from clinic_finance.ops_cleanup_20261218 where step = 'case');
--- step 6b: the stored differences the screens show / add up → 0 (only ENDED collection shifts; running shifts are not touched):
+-- step 6b: the stored differences the screens show / add up → 0 (only ENDED collection shifts; running shifts are not touched; a shift
+--          whose shortage became an employee debt keeps its difference — the debt stays):
 --   finance:   end_expected := end_counted  (finance-cash.js «الفرق» = end_counted − end_expected)
 --   reception: expected := counted, difference := 0  (reception-shifts-view.js «الفرق» / «الفرق في كل الورديات»)
 insert into clinic_finance.ops_cleanup_20261218(step, tbl, row_id, before)
 select 'diff', 'clinic_finance.shifts', s.id::text, to_jsonb(s)
   from clinic_finance.shifts s join clinic_finance.registers r on r.id = s.register_id and r.treasury_kind = 'collection'
- where not coalesce(s.is_main, false) and s.ended_at is not null and s.end_counted is not null and s.end_expected is distinct from s.end_counted;
+ where not coalesce(s.is_main, false) and s.ended_at is not null and s.end_counted is not null and s.end_expected is distinct from s.end_counted
+   and not exists (select 1 from clinic_finance.cash_cases cx where cx.shift_id = s.id
+                    and (cx.settle_kind = 'shortage_employee' or cx.responsibility = 'employee' and cx.decision = 'refer_management'));
 update clinic_finance.shifts s set end_expected = s.end_counted
  where s.id::text in (select row_id from clinic_finance.ops_cleanup_20261218 where step = 'diff' and tbl = 'clinic_finance.shifts');
 insert into clinic_finance.ops_cleanup_20261218(step, tbl, row_id, before)
 select 'diff', 'clinic_reception.shifts', rs.id::text, to_jsonb(rs)
   from clinic_reception.shifts rs join clinic_finance.shifts s on s.id = rs.finance_shift_id
   join clinic_finance.registers r on r.id = s.register_id and r.treasury_kind = 'collection'
- where not coalesce(s.is_main, false) and rs.status <> 'open' and coalesce(rs.difference, 0) <> 0;
+ where not coalesce(s.is_main, false) and rs.status <> 'open' and coalesce(rs.difference, 0) <> 0
+   and not exists (select 1 from clinic_finance.cash_cases cx where cx.shift_id = s.id
+                    and (cx.settle_kind = 'shortage_employee' or cx.responsibility = 'employee' and cx.decision = 'refer_management'));
 update clinic_reception.shifts rs set expected = rs.counted, difference = 0
  where rs.id::text in (select row_id from clinic_finance.ops_cleanup_20261218 where step = 'diff' and tbl = 'clinic_reception.shifts');
 
--- step 7 (switch clear_employee_debts, default OFF): the employee shortage debts — listed always, written off only when switched on
-select 'employee debts (1142)' t, coalesce(sum(l.debit - l.credit), 0) balance_1142 from clinic_finance.lines l where l.account = '1142';
-create temp table t_debts(row jsonb) on commit drop;
-do $$ begin if to_regclass('clinic_finance.employee_debts') is not null then
-  execute 'insert into t_debts select to_jsonb(d) from clinic_finance.employee_debts d'; end if; end $$;
-select 'employee_debts rows' t, row from t_debts;
-do $$
-declare b numeric; e uuid; sw t_sw%rowtype; st text;
-begin
-  select * into sw from t_sw;
-  if not sw.clear_employee_debts or to_regclass('clinic_finance.employee_debts') is null then return; end if;
-  b := round(coalesce((select sum(debit - credit) from clinic_finance.lines where account = '1142'), 0), 2);
-  if b <> 0 then
-    insert into clinic_finance.entries(source, source_id, description, shift_id, created_by)
-    values ('manual_reversal', gen_random_uuid(), sw.why || ' — شطب مديونيات عجز الموظفين', null, sw.actor) returning id into e;
-    insert into clinic_finance.lines(entry_id, account, debit, credit) values
-      (e, sw.debt_writeoff_account, greatest(b, 0), greatest(-b, 0)), (e, '1142', greatest(-b, 0), greatest(b, 0));
-    insert into clinic_finance.ops_cleanup_20261218(step, entry_id, note) values ('debt_entry', e, '1142 ' || b);
-  end if;
-  select case when d like '%''cancelled''%' then 'cancelled' when d like '%''written_off''%' then 'written_off' end into st
-    from (select pg_get_constraintdef(oid) d from pg_constraint where conrelid = 'clinic_finance.employee_debts'::regclass and contype = 'c'
-           and pg_get_constraintdef(oid) ~ '\mstatus\M') x limit 1;
-  if st is not null then
-    insert into clinic_finance.ops_cleanup_20261218(step, tbl, row_id, before)
-      select 'debt', 'clinic_finance.employee_debts', d.id::text, to_jsonb(d) from clinic_finance.employee_debts d where d.status not in ('cancelled', 'written_off', 'paid', 'settled');
-    execute format('update clinic_finance.employee_debts set status = %L where id::text in (select row_id from clinic_finance.ops_cleanup_20261218 where step = %L)', st, 'debt');
-  end if;
-end $$;
+-- (no step 7: the owner 2026-12-18 «لا العجز فقط المديونيات تفضل» — every debt stays: 1142, employee_debts, «على الموظف»)
 
 -- step 8 (switch move_645, default ON): the intermediate's negative residue is filled from the reception drawer whose RUNNING shift holds
 -- exactly that amount (reception Mariam 86863ef2: 645) — both books → 0, nobody owes it, the main treasury is NOT touched.
@@ -250,7 +230,7 @@ begin
     insert into clinic_finance.ops_cleanup_20261218(step, entry_id, note) values ('move_in', e, ir.name || ' ' || amt);
   end loop;
 end $$;
-select 'step 7/8 notes' t, step, note from clinic_finance.ops_cleanup_20261218 where note is not null order by id;
+select 'step 8 notes' t, step, note from clinic_finance.ops_cleanup_20261218 where note is not null order by id;
 
 -- step 5 («رجّع كل الخزن صفر», owner 2026-12-18 — scope: COLLECTION drawers only, not the main treasury, not platform custody):
 -- a register book residue (book − cash its not-reviewed shifts still hold) left ≠ 0 after steps 1–4 is moved between the collection drawers themselves through the transit account 1119, so the

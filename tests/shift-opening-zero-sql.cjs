@@ -57,6 +57,9 @@ try{
   await owner('alter table clinic_finance.cash_cases disable trigger cash_case_new_difference');
   const dcs=(await owner('insert into clinic_finance.cash_cases(shift_id,difference) values($1,-50) returning id',[dsh]))[0].id;
   await owner('alter table clinic_finance.cash_cases enable trigger cash_case_new_difference');
+  // a shortage already referred «على الموظف» is a DEBT → the owner: «المديونيات تفضل» — untouched
+  const esh=(await owner("insert into clinic_finance.shifts(register_id,cashier_id,token,opening_book,status,ended_at,end_counted,end_expected,counted) values($1,$2,gen_random_uuid(),0,'reviewed',now(),10,40,10) returning id",[r1.id,id(4)]))[0].id;
+  const ecs=(await owner("insert into clinic_finance.cash_cases(shift_id,difference,status,responsibility,responsible_id,decision) values($1,-30,'responsibility','employee',$2,'refer_management') returning id",[esh,id(4)]))[0].id;
   const legit=(await owner("insert into clinic_finance.shifts(register_id,cashier_id,token,opening_book,status,ended_at,end_counted,end_expected,counted) values($1,$2,gen_random_uuid(),300,'reviewed',now(),300,300,300) returning id",[r1.id,id(4)]))[0].id;
   // step 5: two reviewed drawers with opposite old residues (+70 / −70) — zeroed against each other through 1119, nothing else touched
   const rv=async(reg,who,amt)=>{const sh=(await owner("insert into clinic_finance.shifts(register_id,cashier_id,token,opening_book,status,ended_at,end_counted,end_expected,counted) values($1,$2,gen_random_uuid(),0,'reviewed',null,0,0,0) returning id",[reg,who]))[0].id;
@@ -85,6 +88,9 @@ try{
   assert.equal((await owner("select count(*) n from clinic_finance.cash_case_fixes"))[0].n,n1,'a second run changes nothing');
   {const d=(await owner('select status,decision_note from clinic_finance.cash_cases where id=$1',[dcs]))[0];assert.equal(d.status,'decided','open cash case closed');assert.match(d.decision_note,/تنضيف بأمر المالك/);
    assert.equal(Number((await owner('select end_expected e from clinic_finance.shifts where id=$1',[dsh]))[0].e),100,'stored difference → 0');
+   assert.equal((await owner('select status from clinic_finance.cash_cases where id=$1',[ecs]))[0].status,'responsibility','employee debt case untouched');
+   assert.equal(Number((await owner('select difference d from clinic_finance.cash_cases where id=$1',[ecs]))[0].d),-30,'its amount untouched too');
+   assert.equal(Number((await owner('select end_expected e from clinic_finance.shifts where id=$1',[esh]))[0].e),40,'its difference stays');
    assert.equal(Number((await owner("select count(*) n from clinic_finance.lines l join clinic_finance.entries e on e.id=l.entry_id where e.description like 'خطأ في النظام — تنضيف%' and l.account not in ('1119','1111','0101010102','0101010103','0101010104')"))[0].n),0,'no P&L line (debts switch off)');}
   // the reverse brings everything back
   {const RV=fs.readFileSync('docs/ops/2026-12-18-phantom-shift-openings-reverse.sql','utf8');assert.match(RV,/\nrollback;[^\n]*\n?$/);
