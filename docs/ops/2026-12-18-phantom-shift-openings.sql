@@ -42,6 +42,9 @@ select s.id, r.name, a.name, s.status, s.opening_book, s.end_expected, s.ended_a
    -- only where the copy is the error: a shift that is still running (no count yet), or one whose stored difference gets SMALLER without
    -- the opening. A legitimate carry that the count already included (old difference ≈ 0) would turn into a fake ± — those are kept as is.
    and (s.ended_at is null and s.status = 'open'
+        -- Zeina 527d45ba: ended with the copied 5,710 counted and handed (pending) — the owner confirmed she collected 0 that shift;
+        -- step 3 rejects that handover and re-opens the shift, so it is treated as still running
+        or s.id::text like '527d45ba%' and exists (select 1 from clinic_finance.peer_handovers h where h.from_shift = s.id and h.status = 'pending' and h.end_of_shift)
         or abs(coalesce((select rs.difference from clinic_reception.shifts rs where rs.finance_shift_id = s.id and rs.difference is not null limit 1),
                         s.end_counted - s.end_expected) + s.opening_book)
            < abs(coalesce((select rs.difference from clinic_reception.shifts rs where rs.finance_shift_id = s.id and rs.difference is not null limit 1),
