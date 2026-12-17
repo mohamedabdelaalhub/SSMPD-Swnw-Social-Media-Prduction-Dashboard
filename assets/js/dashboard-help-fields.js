@@ -18682,6 +18682,32 @@
       "reviewed": true
     },
     {
+      "title": "دوّر على الوردية",
+      "labels": [
+        "دوّر على الوردية"
+      ],
+      "text": "اكتب اسم الزميل اللي الفلوس اتسلمت في ورديته. القايمة فيها ورديات آخر 48 ساعة بس، الأحدث فوق.",
+      "article": "cross-shift-collect",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "دوّر بالاسم…",
+      "labels": [
+        "دوّر بالاسم…"
+      ],
+      "text": "اكتب جزء من اسم الموظف عشان القايمة تصغر وتلاقيه أسرع. البحث بيقرا الحروف زي «ة» و«ه» واحد.",
+      "article": "sia-genie-bird",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "دوّر في الخدمات المنسية",
       "labels": [
         "دوّر في الخدمات المنسية",
@@ -30188,9 +30214,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2690,
-    "labels": 1976,
-    "files": 247,
-    "groups": 2084
+    "definitions": 2694,
+    "labels": 1978,
+    "files": 248,
+    "groups": 2086
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

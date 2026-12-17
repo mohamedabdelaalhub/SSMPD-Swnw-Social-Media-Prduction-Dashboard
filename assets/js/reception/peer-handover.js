@@ -37,7 +37,7 @@
     /* «خدمات مفتوحة عندك» before the handover (owner 2026-12-17, mockup #1542) — soft warning; loads with its screen */
     if (!opts._gm && w.SSMPDLazy && w.SSMPDReception && w.SSMPDReception.ctx) {
       var again = function () { var o2 = {}; for (var k in opts) o2[k] = opts[k]; o2._gm = true; return openSend(o2); };
-      return w.SSMPDLazy.script(['assets/js/reception/reception-got-money.js?v=h-860365706601']).then(function () {
+      return w.SSMPDLazy.script(['assets/js/reception/reception-got-money.js?v=h-70a73c0709d6']).then(function () {
         return new Promise(function (ok) { w.SSMPDGotMoney.beforeHandover(function () { ok(again()); }); });
       }, again);
     }

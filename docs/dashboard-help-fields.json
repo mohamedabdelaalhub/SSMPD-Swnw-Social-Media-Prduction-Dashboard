@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2690,
-    "labels": 1976,
-    "files": 247,
-    "groups": 2084
+    "definitions": 2694,
+    "labels": 1978,
+    "files": 248,
+    "groups": 2086
   },
   "fields": [
     {
@@ -16601,6 +16601,46 @@
       "tab": "reception_services",
       "article": "follow-ups",
       "text_sha256": "c0edd5c53ed9c7c4bf2e18f784f76fe4c74a7aa96666563f1a27453b2f028ece"
+    },
+    {
+      "file": "reception-got-money.js",
+      "label": "دوّر على الوردية",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "cross-shift-collect",
+      "text_sha256": "416bfab9764cba95d34375f1962d310ec564d5ad7a0da558990a57f4091444ef"
+    },
+    {
+      "file": "reception-got-money.js",
+      "label": "دوّر بالاسم…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "sia-genie-bird",
+      "text_sha256": "ec18a6bca4e14383dbb6071908aed0b3e085283bba0fbb7c8adccc7afa808aa1"
+    },
+    {
+      "file": "reception-got-money.js",
+      "label": "المبلغ",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "collections",
+      "text_sha256": "125776655945829a368efb4a81dbc0efc7321372b5cd97b419805d08b8d6744d"
+    },
+    {
+      "file": "reception-got-money.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "reception-late-add.js",
