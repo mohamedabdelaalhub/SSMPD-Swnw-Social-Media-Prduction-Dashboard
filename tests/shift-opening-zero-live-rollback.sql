@@ -33,10 +33,16 @@ revoke all on function clinic_finance.shift_opening_zero() from public, anon, au
 create trigger ab_shift_opening_zero before insert on clinic_finance.shifts
   for each row execute function clinic_finance.shift_opening_zero();
 -- <<< body <<<
-do $$ declare reg uuid; mreg uuid; who uuid; s uuid; ob numeric; acc text; begin
-  select id into who from public.admins where active order by id limit 1;
-  select account_code into acc from clinic_finance.registers where treasury_kind = 'collection' and account_code is not null limit 1;
-  insert into clinic_finance.registers(name, treasury_kind, account_code) values ('dry-run drawer ' || gen_random_uuid(), 'collection', acc) returning id into reg;
+do $$ declare reg uuid; mreg uuid; who uuid; s uuid; ob numeric; src clinic_finance.registers%rowtype; begin
+  -- a real collection drawer whose custodian has no open shift — the throwaway shift rolls back with everything else
+  select * into src from clinic_finance.registers r where r.treasury_kind = 'collection' and r.assigned_to is not null
+     and exists (select 1 from public.admins a where a.id = r.assigned_to and a.active)
+     and not exists (select 1 from clinic_finance.shifts x where (x.cashier_id = r.assigned_to or x.register_id = r.id) and x.status = 'open' and x.ended_at is null and not x.is_main)
+     and not exists (select 1 from clinic_finance.platform_custody pc where pc.register_id = r.id)
+   order by r.name limit 1;
+  if src.id is null then raise exception 'مفيش خزينة تحصيل مسؤولها فاضي (من غير وردية مفتوحة) للتجربة'; end if;
+  who := src.assigned_to;
+  reg := src.id;   -- a throwaway shift on that drawer (its custodian has no open shift, so the open-shift indexes allow it)
   insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (reg, who, gen_random_uuid(), 5710) returning id, opening_book into s, ob;
   insert into t_res values ('01 collection drawer opens at 0', ob = 0, 'opening_book=' || ob);
   select id into mreg from clinic_finance.registers where treasury_kind = 'main' limit 1;
@@ -46,7 +52,9 @@ do $$ declare reg uuid; mreg uuid; who uuid; s uuid; ob numeric; acc text; begin
       insert into t_res values ('02 main shift keeps its opening', ob = 123, 'opening_book=' || ob);
     exception when others then insert into t_res values ('02 main shift keeps its opening', true, 'skipped: ' || sqlerrm); end;
   end if;
-  insert into t_res values ('03 existing shifts untouched', not exists (select 1 from clinic_finance.shifts x where x.status = 'open' and x.opening_book = 0 and x.id <> s and false), 'no update statement in the migration');
+  update clinic_finance.shifts set ended_at = now() where id = s;   -- let the drawer open again (fixture only, rolled back)
+  insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (reg, who, gen_random_uuid(), 0) returning opening_book into ob;
+  insert into t_res values ('03 a zero opening stays zero', ob = 0, 'opening_book=' || ob);
 exception when others then insert into t_res values ('00 fixture', false, sqlerrm);
 end $$;
 select step, case when ok then 'PASS' else 'FAIL' end result, detail from t_res order by ok, step;

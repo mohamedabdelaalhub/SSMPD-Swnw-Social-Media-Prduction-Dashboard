@@ -2,11 +2,12 @@
 -- Cause and code fix: supabase/migrations/20261218010000_shift_opening_zero.sql (collection drawers open at 0 from now on).
 -- This script cleans the shifts that were ALREADY opened with a copied opening_book:
 --   step 1  save every value it touches (clinic_finance.ops_phantom_opening_20261218 — kept after COMMIT for audit / undo);
---   step 2  opening_book → 0 on every NOT-reviewed, non-main shift of a 'collection' register (platform custody excluded);
---           end_expected of the ENDED ones is recomputed (= their own cash lines, what they really moved);
+--   step 2  opening_book → 0 on EVERY non-main shift of a 'collection' register, reviewed ones too (platform custody excluded);
+--           stored end_expected and the reception mirror row (expected / difference — the «الخزن والورديات» screen and its
+--           «الفرق في كل الورديات» tile) lose the same copied opening; counted is never changed;
 --   step 3  Zeina's pending end-of-shift handover of 527d45ba (5,710 → «مريم هشام هاشم») is the phantom itself: it is REJECTED with a note
 --           and the shift re-opened for a real count (same effect as the receiver's «رفض»: ended_at / end_counted cleared). Nothing posted.
---   step 4  cash cases opened since 12-12 whose amount ≠ the shift's own difference (reviews done while the phantom was still in
+--   step 4  cash cases on shifts opened since 12-06 whose amount ≠ the shift's own difference (reviews done while the phantom was still in
 --           expected): same rule as 20261206610000 — own 0 → closed as duplicate (no entry, nobody charged); else amount → own; decided /
 --           settled cases are only listed ('skipped') for the owner.
 -- Everything is re-read at run time (no hard-coded amounts); a second run changes nothing.
@@ -16,6 +17,8 @@
 -- DRY-RUN by default: it ends with ROLLBACK. For the real run replace the last line with COMMIT — only after the owner's words.
 -- Undo (after a COMMIT): update clinic_finance.shifts s set opening_book = o.old_opening, end_expected = o.old_end_expected,
 --   ended_at = o.old_ended_at, end_counted = o.old_end_counted from clinic_finance.ops_phantom_opening_20261218 o where o.shift_id = s.id;
+--   update clinic_reception.shifts rs set expected = (o.old_reception->>'expected')::numeric, difference = (o.old_reception->>'difference')::numeric
+--     from clinic_finance.ops_phantom_opening_20261218 o where rs.id = (o.old_reception->>'id')::uuid;
 --   + the handover back to 'pending' (old row saved in the same table, column old_handover).
 begin;
 set local lock_timeout = '5s';
@@ -23,7 +26,8 @@ set local lock_timeout = '5s';
 create table if not exists clinic_finance.ops_phantom_opening_20261218 (
   shift_id uuid primary key, register text, cashier text, status text,
   old_opening numeric, old_end_expected numeric, old_ended_at timestamptz, old_end_counted numeric, old_shift_cash numeric,
-  new_shift_cash numeric, old_handover jsonb, saved_at timestamptz not null default now());
+  new_shift_cash numeric, old_handover jsonb, old_reception jsonb, saved_at timestamptz not null default now());
+alter table clinic_finance.ops_phantom_opening_20261218 add column if not exists old_reception jsonb;
 revoke all on clinic_finance.ops_phantom_opening_20261218 from public, anon, authenticated;
 
 -- step 1: the affected shifts
@@ -32,7 +36,7 @@ select s.id, r.name, a.name, s.status, s.opening_book, s.end_expected, s.ended_a
   from clinic_finance.shifts s
   join clinic_finance.registers r on r.id = s.register_id and r.treasury_kind = 'collection'
   join public.admins a on a.id = s.cashier_id
- where not coalesce(s.is_main, false) and s.status <> 'reviewed' and s.opening_book <> 0
+ where not coalesce(s.is_main, false) and s.opening_book <> 0   -- ALL statuses: reviewed shifts too (their stored expected / difference carry it)
    and not exists (select 1 from clinic_finance.platform_custody pc where pc.register_id = s.register_id)
 on conflict (shift_id) do nothing;
 
@@ -50,8 +54,16 @@ update clinic_finance.shifts s set ended_at = null, end_counted = null, end_expe
 -- step 2
 update clinic_finance.shifts s set opening_book = 0
   from clinic_finance.ops_phantom_opening_20261218 o where o.shift_id = s.id;
-update clinic_finance.shifts s set end_expected = clinic_finance.shift_cash(s.id)
-  from clinic_finance.ops_phantom_opening_20261218 o where o.shift_id = s.id and s.ended_at is not null;
+-- stored figures: the old opening is taken out of what was saved at the end (NOT recomputed — later handover entries must not leak in)
+update clinic_finance.shifts s set end_expected = o.old_end_expected - o.old_opening
+  from clinic_finance.ops_phantom_opening_20261218 o where o.shift_id = s.id and s.ended_at is not null and o.old_end_expected is not null;
+-- the reception mirror row («الخزن والورديات»: الفعلي / الفرق / «الفرق في كل الورديات») stores expected + difference at its close
+update clinic_finance.ops_phantom_opening_20261218 o set old_reception = to_jsonb(rs)
+  from clinic_reception.shifts rs where rs.finance_shift_id = o.shift_id and o.old_reception is null;
+update clinic_reception.shifts rs set expected = rs.expected - o.old_opening, difference = rs.counted - (rs.expected - o.old_opening)
+  from clinic_finance.ops_phantom_opening_20261218 o
+ where rs.finance_shift_id = o.shift_id and rs.expected is not null and rs.counted is not null
+   and (o.old_reception->>'expected')::numeric = rs.expected;   -- only once
 update clinic_finance.ops_phantom_opening_20261218 o set new_shift_cash = clinic_finance.shift_cash(o.shift_id);
 
 insert into clinic_finance.audit(actor, action, entity_id, detail)
@@ -59,7 +71,7 @@ select coalesce(public.my_admin_id(), (select id from public.admins where role =
        'ops_phantom_opening_zeroed', o.shift_id, to_jsonb(o)
   from clinic_finance.ops_phantom_opening_20261218 o;
 
--- step 4: cash cases on collection shifts opened since 12-12 whose amount is not the shift's OWN difference (the owner reviewed 17 shifts
+-- step 4: cash cases on collection shifts opened since 12-06 (after 20261206610000) whose amount is not the shift's OWN difference (the owner reviewed 17 shifts
 -- on 12-17/18 at ~00:00 while their expected still carried the phantom). Same rule and same table as 20261206610000 (cash_case_fixes):
 --   own difference 0  → closed as a carried duplicate, no entry, nobody charged;
 --   own ≠ amount      → amount corrected to the shift's own difference (original kept in original_difference);
@@ -70,7 +82,7 @@ begin
   for c in select x.*, coalesce(s.is_main, false) is_main
              from clinic_finance.cash_cases x join clinic_finance.shifts s on s.id = x.shift_id
              join clinic_finance.registers r on r.id = s.register_id and r.treasury_kind = 'collection'
-            where s.opened_at >= '2026-12-12' and not exists (select 1 from clinic_finance.cash_case_fixes f where f.case_id = x.id)
+            where s.opened_at >= '2026-12-06' and not exists (select 1 from clinic_finance.cash_case_fixes f where f.case_id = x.id)
             order by s.opened_at, x.id for update of x loop
     own := clinic_finance.shift_own_difference(c.shift_id);
     b := (select to_jsonb(y) from clinic_finance.cash_cases y where y.id = c.id);
@@ -105,6 +117,10 @@ select f.kind, f.reason, f.before->>'difference' was, f.own_difference own, left
 select register, cashier, left(shift_id::text, 8) shift, status, old_opening, old_shift_cash, new_shift_cash, old_end_counted,
        old_handover is not null handover_rejected
   from clinic_finance.ops_phantom_opening_20261218 order by register, saved_at;
+select rs_cashier, count(*) shifts, sum(old_diff) diff_before, sum(new_diff) diff_after from (
+  select a.name rs_cashier, (o.old_reception->>'difference')::numeric old_diff, rs.difference new_diff
+    from clinic_finance.ops_phantom_opening_20261218 o join clinic_reception.shifts rs on rs.id = (o.old_reception->>'id')::uuid
+    join public.admins a on a.id = rs.cashier_id) x group by 1 order by 1;
 select r.name register, clinic_finance.treasury_balance(r.id) book_unchanged,
        (select coalesce(sum(clinic_finance.shift_cash(s.id)), 0) from clinic_finance.shifts s where s.register_id = r.id and s.status <> 'reviewed') owed_now
   from clinic_finance.registers r where r.treasury_kind = 'collection' order by 1;
