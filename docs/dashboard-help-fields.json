@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2675,
-    "labels": 1968,
-    "files": 246,
-    "groups": 2074
+    "definitions": 2690,
+    "labels": 1976,
+    "files": 247,
+    "groups": 2084
   },
   "fields": [
     {
@@ -4564,6 +4564,156 @@
       "tab": "accounting",
       "article": "accounting-rcm-approval-cases",
       "text_sha256": "c926dabfe01fabe988a8f96dcf9a820975d507964a76c24744aeb1a825968fcf"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "اتدفع منين",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "asset-or-expense",
+      "text_sha256": "53e97659b5ca24044f6f290caa6084cd62c84d51933056ec5ebf4c7c3e96997c"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "المورد",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "purchases",
+      "text_sha256": "7d645560abaee108b2cf80de96e5c58ef6836cf210d74a26e87729a1f2b14814"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "رقم فاتورة المورد",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "purchases",
+      "text_sha256": "2a2c2692cdcd1a329e2a0c89c9d7c0f862d55beb2cff144a8a55df6956c8094d"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "الوردية النقدية",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "cash-shifts-guide",
+      "text_sha256": "c76df59d8ee5761c6003f4cc2fdda7f7adfd10a1bc9a9d51c5bc45558aa57e0b"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "اسم الجهاز أو الأصل",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "asset-or-expense",
+      "text_sha256": "47610500128a06e85c25be426e7cd6455467e8ed809ea0148a39318586a39afb"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "تمن الشراء",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "asset-or-expense",
+      "text_sha256": "f885d52ab3a2dc77c1af223808f94873ffd6a9666158994116ac981f0034614c"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "نوع الأصل",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "integration-guide",
+      "text_sha256": "c6036dfa7a6cef9f7c51beacda2cc5c475da76f772b4a114af3fa9a4d21c8c8c"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "بدأ يشتغل من",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "finance-request-plain",
+      "text_sha256": "8e9d2b15150683578ae884adf5c80db2a327c3e9033d5088a63af105ba4f6253"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "قيمته في الآخر (لو هيتباع)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "asset-or-expense",
+      "text_sha256": "3fa7b106c007e62ebd45e91130e2ef903051e339e532a7d4bed4519cd4288d9f"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "تعديل المعدل",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "asset-or-expense",
+      "text_sha256": "766b92a34d06b7ae74f42eff2238db0fbefd98a8d83eac3efb420c82f0b750ff"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "العمر بالسنين",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "asset-or-expense",
+      "text_sha256": "008ab7711870419082d41931f963173ba3be35b3957472f59174460a75070fee"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "سبب التعديل (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "19ca030b571bc20eff35a2893f8086ccb00afd0e48ec08b826b50b563e928e8a"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "حساب مصروف الجهاز",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "asset-or-expense",
+      "text_sha256": "7ff48afc7f140849ee42627bac16361e1a4bee5241788ffc781beb55841b1b07"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "بحث",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "fcfcf93d2d0bde74aa0a1934993d34ae9f117562d8c56a3a563761ba68e24990"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "ابحث بنوع الأصل…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "depreciation-rates",
+      "text_sha256": "a0548e90985925841448e9d4aa415559ecce2f6988bf7f31ec24448d64fb673c"
     },
     {
       "file": "finance-bank.js",

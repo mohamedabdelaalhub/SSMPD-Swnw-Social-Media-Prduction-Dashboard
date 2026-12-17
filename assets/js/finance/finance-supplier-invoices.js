@@ -255,7 +255,7 @@
 
   /* ---------- hook into الحسابات ← الموردين ---------- */
   /* «مصروف أو أصل ثابت» + «معدلات الإهلاك» (20261217010000): its file loads with its screen (SSMPDLazy, owner rule 2026-12-16) */
-  function assetLib() { return w.SSMPDLazy ? w.SSMPDLazy.script(['assets/js/finance/finance-asset-choice.js?v=1']) : Promise.reject(new Error('تعذر تحميل الشاشة')); }
+  function assetLib() { return w.SSMPDLazy ? w.SSMPDLazy.script(['assets/js/finance/finance-asset-choice.js?v=h-d1b08e986d35']) : Promise.reject(new Error('تعذر تحميل الشاشة')); }
   function panel(tab, data, h) {
     var html = prior.panel(tab, data, h);
     if (tab === 'assets') return '<div class="fc-actions" data-asch-entry>' + h.btn('asset-choice', '', 'مصروف أو أصل ثابت') + h.btn('asset-types', '', 'معدلات الإهلاك') +
