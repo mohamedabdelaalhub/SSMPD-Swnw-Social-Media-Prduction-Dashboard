@@ -31,7 +31,7 @@ ${USAGE};create trigger clinic_finance_inventory_usage after insert on public.in
   const set=(s,v)=>{const e=$(s);e.value=v;e.dispatchEvent(new w.Event('input'));e.dispatchEvent(new w.Event('change'));};
   // the accountant registers the BP device on credit, with «تعديل المعدل»
   assert.equal(C.act('asset-choice','',D,h),true);await tick(150);
-  assert.ok(lazy.some(u=>/finance-asset-choice\.js\?v=1$/.test(u)),'loaded with its screen');
+  assert.ok(lazy.some(u=>/finance-asset-choice\.js\?v=[A-Za-z0-9-]+$/.test(u)),'loaded with its screen');
   assert.ok($('[data-asch-close]'),'✕');assert.equal($('[data-fund]').value,'supplier');
   $('[data-send]').click();await tick();assert.match($('[data-err]').textContent,/اكتب التمن/);
   set('[data-cost]','2360');set('[data-name]','جهاز ضغط إلكتروني');$('[data-send]').click();await tick();assert.match($('[data-err]').textContent,/رقم فاتورة المورد/);
