@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>تصوّر مقترح — دورة الكاش اليومية المبسّطة</title>
+<!-- Mockup only (finance audit 2026-12-18, docs/audits/2026-12-18-finance-audit.md §4). Nothing here is built; shown to the owner first. -->
+<style>
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W3.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../assets/fonts/Hiragino-W6.woff2") format("woff2");font-weight:600}
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url("../../../assets/fonts/BigVesta-Bold.woff2") format("woff2");font-weight:700}
+:root{--blue:#0F369D;--orange:#F15A22;--ink:#16212E;--c-positive:#00B0BD;--red:#D0402A;--bg:#EEF0F3;--muted:#6B7480;--line:#E3E6EB;--blue-soft:#E8EDF8;--orange-soft:#FDEEE7;--pos-soft:#E0F5F7;--red-soft:#FBE9E6}
+*{box-sizing:border-box;margin:0;padding:0}
+@page{size:A4 landscape;margin:0}
+body{font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:var(--ink);background:#fff;font-size:13px;line-height:1.55}
+.page{width:297mm;height:210mm;padding:12mm 14mm;page-break-after:always;display:flex;flex-direction:column;gap:6mm;overflow:hidden}
+.page:last-child{page-break-after:auto}
+.ph{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--blue);padding-bottom:3mm}
+.ph h2{font-size:20px;color:var(--blue)}
+.ph span{font-size:12px;color:var(--muted)}
+.row{display:flex;gap:9mm;justify-content:center;flex:1;align-items:flex-start}
+.slot{display:flex;flex-direction:column;align-items:center;gap:3mm;width:78mm}
+.cap{font-size:12px;color:var(--ink);text-align:center;min-height:15mm}
+.cap b{color:var(--blue)}
+.phone{width:72mm;height:140mm;background:var(--bg);border:2.5px solid var(--ink);border-radius:9mm;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 8px;background:#fff;border-bottom:1px solid var(--line)}
+.bar h3{font-size:14px;font-weight:600}
+.ic{width:28px;height:28px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--ink);font-weight:600}
+.body{padding:10px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card{background:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 1px 2px rgba(22,33,46,.06)}
+.lbl{font-size:12px;color:var(--muted)}
+.big{font-size:28px;font-weight:600;color:var(--ink);direction:ltr;text-align:right}
+.mid{font-size:16px;font-weight:600}
+.kv{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border-bottom:0}
+.kv b,.big,b[style*="direction:ltr"]{direction:ltr;unicode-bidi:isolate}
+.btn{display:block;text-align:center;border-radius:12px;padding:10px;font-weight:600;font-size:14px}
+.btn.p{background:var(--blue);color:#fff}
+.btn.d{background:var(--ink);color:#fff}
+.btn.s{background:var(--blue-soft);color:var(--blue)}
+.btn.o{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn.sm{padding:6px 8px;font-size:12px;border-radius:10px}
+.foot{margin-top:auto;display:flex;flex-direction:column;gap:6px}
+.chip{display:inline-block;white-space:nowrap;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}
+.chip.w{background:var(--orange-soft);color:var(--orange)}
+.chip.ok{background:var(--pos-soft);color:#007F88}
+.chip.b{background:var(--blue-soft);color:var(--blue)}
+.chip.r{background:var(--red-soft);color:var(--red)}
+.note{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+.den{background:var(--bg);border-radius:10px;padding:4px;text-align:center;font-size:12px}
+.den b{display:block;font-size:14px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.item .t{font-size:13px;font-weight:600}
+.item .s{font-size:12px;color:var(--muted)}
+.acts{display:flex;gap:6px;margin-top:6px}
+.acts .btn{flex:1}
+.sheet{position:absolute;inset:auto 0 0 0;background:#fff;border-radius:18px 18px 0 0;padding:8px 12px 12px;box-shadow:0 -6px 20px rgba(22,33,46,.15);display:flex;flex-direction:column;gap:8px}
+.handle{width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto}
+.dim{position:absolute;inset:0;background:rgba(22,33,46,.35)}
+.halo{width:44px;height:44px;border-radius:50%;background:var(--pos-soft);color:#007F88;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;margin:0 auto}
+/* cover */
+.cover h1{font-size:28px;color:var(--blue)}
+.cover .lead{font-size:16px;max-width:240mm}
+.flow{display:flex;align-items:stretch;gap:4mm;justify-content:center;margin-top:2mm}
+.step{background:var(--bg);border-radius:20px;padding:5mm;width:58mm;display:flex;flex-direction:column;gap:2mm}
+.step h4{font-size:16px;color:var(--blue)}
+.step .btns{display:flex;flex-direction:column;gap:2mm;margin-top:auto}
+.arrow{align-self:center;font-size:28px;color:var(--orange);font-weight:700}
+.cols{display:flex;gap:8mm}
+.cols>div{flex:1;background:var(--bg);border-radius:20px;padding:5mm}
+.cols h4{font-size:16px;margin-bottom:2mm}
+.cols li{margin-inline-start:5mm;font-size:13px;margin-bottom:1mm}
+.small{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- ============ Page 1: cover ============ -->
+<section class="page cover">
+  <div class="ph"><h1>تصوّر مقترح: دورة الكاش اليومية المبسّطة</h1><span>تصوّر للعرض فقط — لا يُنفَّذ شيء قبل موافقة المالك · 2026-12-18</span></div>
+  <p class="lead">الهدف: أن يكون لكل شخص زرٌّ واحد واضح في كل خطوة، ورقمٌ واحد لا يتعارض مع شاشة أخرى، وألّا يبقى أي طلب معلّقًا بلا شخص مسؤول عن اعتماده أو رفضه.</p>
+  <div class="flow">
+    <div class="step"><h4>1. موظفة الاستقبال</h4><div class="small">تبدأ ورديتها من صفر، وترى رقمًا واحدًا: «في درجك الآن».</div><div class="btns"><span class="btn p sm">افتح ورديتي</span><span class="btn d sm">سلّم درجي</span></div></div>
+    <div class="arrow">←</div>
+    <div class="step"><h4>2. الخزينة الوسيطة (مريم)</h4><div class="small">تستلم التسليمات بضغطة، وتصرف في حدود ما في خزينتها فعلًا.</div><div class="btns"><span class="btn p sm">استلمت</span><span class="btn d sm">سلّم للرئيسية</span></div></div>
+    <div class="arrow">←</div>
+    <div class="step"><h4>3. الخزينة الرئيسية</h4><div class="small">تستلم من الوسيطة، ثم تُجري العدّ اليومي.</div><div class="btns"><span class="btn p sm">استلمت</span><span class="btn s sm">عدّ الرئيسية</span></div></div>
+    <div class="arrow">←</div>
+    <div class="step"><h4>4. المدير المالي</h4><div class="small">صندوق مراجعة واحد يضم كل ما ينتظر قرارًا.</div><div class="btns"><span class="btn p sm">اعتمد</span><span class="btn o sm">ارفض</span></div></div>
+  </div>
+  <div class="cols">
+    <div><h4>ما الذي يتغيّر</h4><ul>
+      <li>عند الضغط على «سلّم درجي» تنتهي الوردية وتُغلق فورًا، وينتقل المبلغ إلى «في الطريق» فلا يُحسب في الدرج مرتين.</li>
+      <li>لا يُعاد أي تسليم إلى موظفة غادرت؛ أي فرق يُسجَّل في «فروق الخزينة» لورديتها هي فقط.</li>
+      <li>الخزينة الوسيطة لا تصرف إلا مما في خزينتها فعلًا، بعد خصم ما هو في الطريق إلى الرئيسية.</li>
+      <li>العجز المحمَّل «على الموظف» يُسجَّل دَينًا يظهر في المرتب ويُخصم مرة واحدة.</li>
+    </ul></div>
+    <div><h4>ما الذي لا يتغيّر</h4><ul>
+      <li>لا يُفتح ولا يُغلق ولا يُسلَّم شيء من تلقاء نفسه؛ كل خطوة بضغطة الموظف نفسه.</li>
+      <li>الاعتماد دائمًا من شخص غير صاحب الطلب.</li>
+      <li>لا يُحذف أي زر أو شاشة حالية إلا بأمر صريح من المالك (القاعدة 11)؛ الشاشات الجديدة تُضاف أولًا ثم يقرر المالك.</li>
+      <li>الأرقام بالإنجليزية 0-9، ولكل شاشة زر ✕ أو رجوع.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ============ Page 2: cashier ============ -->
+<section class="page">
+  <div class="ph"><h2>أولًا: موظفة الاستقبال — زرّان فقط</h2><span>الشاشات 1–3</span></div>
+  <div class="row">
+    <div class="slot">
+      <div class="phone">
+        <div class="bar"><span class="ic">✕</span><h3>ورديتي</h3><span class="ic">→</span></div>
+        <div class="body">
+          <div class="card"><div class="lbl">حالة الوردية</div><div class="mid">لا توجد وردية مفتوحة</div><div class="note">ستبدأ الوردية من 0 جنيه، والدرج فارغ.</div></div>
+          <div class="card"><div class="lbl">آخر تسليم</div><div class="item"><div><div class="t">الوسيطة — مريم</div><div class="s">أمس 10:05 م</div></div><span class="chip ok">تم الاستلام</span></div></div>
+          <div class="foot"><span class="btn p">افتح ورديتي</span></div>
+        </div>
+      </div>
+      <div class="cap"><b>1. بداية اليوم.</b> زر واحد. الوردية تبدأ دائمًا من صفر، فلا يُطالَب أحد بمبلغ سلّمه من قبل.</div>
+    </div>
+    <div class="slot">
+      <div class="phone">
+        <div class="bar"><span class="ic">✕</span><h3>ورديتي · منذ 09:00 ص</h3><span class="ic">→</span></div>
+        <div class="body">
+          <div class="card"><div class="lbl">في درجك الآن (نقدي)</div><div class="big">4,250</div><div class="note">هذا هو الرقم نفسه الذي ستراه عند التسليم وعند المراجعة.</div></div>
+          <div class="card">
+            <div class="kv"><span>تحصيل نقدي</span><b>5,100</b></div>
+            <div class="kv"><span>مصروفات الوردية</span><b><bdi dir="ltr">-600</bdi></b></div>
+            <div class="kv"><span>مبالغ مُرتجعة</span><b><bdi dir="ltr">-250</bdi></b></div>
+          </div>
+          <div class="card"><div class="lbl">ينتظر قرارًا</div><div class="item"><div class="t">مصروف كهرباء 350</div><span class="chip w">عند المدير المالي</span></div><div class="note">يمكنك التسليم؛ الطلب يبقى في صندوق المراجعة ولا يتعطّل.</div></div>
+          <div class="foot"><span class="btn d">سلّم درجي</span></div>
+        </div>
+      </div>
+      <div class="cap"><b>2. أثناء الوردية.</b> رقم واحد كبير، وتحته من أين جاء. التحصيل والصرف من الشاشات الحالية كما هي.</div>
+    </div>
+    <div class="slot">
+      <div class="phone">
+        <div class="bar"><span class="ic">✕</span><h3>ورديتي</h3><span class="ic">→</span></div>
+        <div class="body"><div class="card"><div class="big">4,250</div></div></div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <div class="handle"></div>
+          <div class="item"><span class="mid">سلّم درجي</span><span class="ic">✕</span></div>
+          <div class="card" style="background:var(--blue-soft)"><div class="lbl">التسليم إلى</div><div class="t">الخزينة الوسيطة — مريم</div><div class="note">مختارة تلقائيًا · تغيير</div></div>
+          <div class="lbl">عدّ الفئات</div>
+          <div class="grid">
+            <div class="den">200<b>15</b></div><div class="den">100<b>10</b></div><div class="den">50<b>4</b></div>
+            <div class="den">20<b>1</b></div><div class="den">10<b>1</b></div><div class="den">5<b>0</b></div>
+          </div>
+          <div class="kv"><span>عددتِ</span><b>4,230</b></div>
+          <div class="kv"><span>المفروض</span><b>4,250</b></div>
+          <div class="kv"><span>الفرق</span><b style="color:var(--red)"><bdi dir="ltr">-20</bdi></b></div>
+          <span class="btn d">سلّم الآن</span>
+        </div>
+      </div>
+      <div class="cap"><b>3. التسليم.</b> عدّ مرة واحدة، والوجهة مختارة. الضغط على «سلّم الآن» يُنهي الوردية ويُغلقها فورًا.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Page 3: cashier done + intermediate ============ -->
+<section class="page">
+  <div class="ph"><h2>ثانيًا: بعد التسليم، والخزينة الوسيطة</h2><span>الشاشات 4–6</span></div>
+  <div class="row">
+    <div class="slot">
+      <div class="phone">
+        <div class="bar"><span class="ic">✕</span><h3>تم التسليم</h3><span class="ic">→</span></div>
+        <div class="body">
+          <div class="card" style="text-align:center"><div class="halo">✓</div><div class="mid">سلّمتِ 4,230 جنيه</div><div class="note">ورديتك أُغلقت. المبلغ الآن «في الطريق» إلى مريم ولم يعد محسوبًا في درجك.</div></div>
+          <div class="card"><div class="item"><div class="t">فرق <bdi dir="ltr">-20</bdi></div><span class="chip w">في فروق الخزينة</span></div><div class="note">يخصّ ورديتك اليوم فقط، ويقرّر فيه المدير المالي. لن يُطلب منك التسليم مرة أخرى.</div></div>
+          <div class="foot"><span class="btn o">تمام</span></div>
+        </div>
+      </div>
+      <div class="cap"><b>4. انتهى دورها.</b> لا إعادة جرد ولا تذكير بعد التسليم، حتى لو تأخّر الاستلام.</div>
+    </div>
+    <div class="slot">
+      <div class="phone">
+        <div class="bar"><span class="ic">✕</span><h3>تسليمات بانتظارك</h3><span class="ic">→</span></div>
+        <div class="body">
+          <div class="card"><div class="item"><div><div class="t">زينة — درج الاستقبال 1</div><div class="s">اليوم 10:05 م</div></div><b class="mid" style="direction:ltr">4,230</b></div>
+            <div class="acts"><span class="btn p sm">استلمت</span><span class="btn o sm">استلمت مبلغًا مختلفًا</span></div></div>
+          <div class="card"><div class="item"><div><div class="t">مازن — درج الاستقبال 2</div><div class="s">اليوم 10:20 م</div></div><b class="mid" style="direction:ltr">5,400</b></div>
+            <div class="acts"><span class="btn p sm">استلمت</span><span class="btn o sm">استلمت مبلغًا مختلفًا</span></div></div>
+          <div class="card"><div class="item"><div><div class="t">منار — درج الاستقبال 3</div><div class="s">تسليم بصفر · «لم يكن هناك تحصيل»</div></div><b class="mid">0</b></div>
+            <div class="acts"><span class="btn p sm">استلمت 0</span></div></div>
+          <div class="foot"><span class="note">لا يوجد زر «رفض»: أي اختلاف يُسجَّل فرقًا على وردية المُسلِّمة.</span></div>
+        </div>
+      </div>
+      <div class="cap"><b>5. مريم تستلم.</b> زر واحد لكل تسليم. التسليم لا يحتاج أن تكون وردية المُسلِّمة أو المستلِمة ما زالت مفتوحة.</div>
+    </div>
+    <div class="slot">
+      <div class="phone">
+        <div class="bar"><span class="ic">✕</span><h3>تسليمات بانتظارك</h3><span class="ic">→</span></div>
+        <div class="body"><div class="card"><div class="t">مازن — 5,400</div></div></div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <div class="handle"></div>
+          <div class="item"><span class="mid">استلمت مبلغًا مختلفًا</span><span class="ic">✕</span></div>
+          <div class="kv"><span>المُسلَّم حسب مازن</span><b>5,400</b></div>
+          <div class="card" style="background:var(--bg)"><div class="lbl">المبلغ الذي عددتِه فعلًا</div><div class="big">5,350</div></div>
+          <div class="kv"><span>الفرق</span><b style="color:var(--red)"><bdi dir="ltr">-50</bdi></b></div>
+          <div class="note">يدخل خزينتك 5,350، ويُسجَّل فرق <bdi dir="ltr">-50</bdi> على وردية مازن في «فروق الخزينة».</div>
+          <span class="btn d">تأكيد الاستلام</span>
+        </div>
+      </div>
+      <div class="cap"><b>6. اختلاف المبلغ.</b> لا يعود التسليم إلى مازن؛ الفرق يذهب مباشرة إلى المدير المالي.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Page 4: intermediate treasury + main ============ -->
+<section class="page">
+  <div class="ph"><h2>ثالثًا: خزينة مريم، والخزينة الرئيسية</h2><span>الشاشات 7–9</span></div>
+  <div class="row">
+    <div class="slot">
+      <div class="phone">
+        <div class="bar"><span class="ic">✕</span><h3>الخزينة الوسيطة</h3><span class="ic">→</span></div>
+        <div class="body">
+          <div class="card"><div class="lbl">في خزينتك الآن</div><div class="big">18,780</div></div>
+          <div class="card">
+            <div class="kv"><span>في الطريق إليكِ (لم تستلميه بعد)</span><b>0</b></div>
+            <div class="kv"><span>في الطريق منكِ إلى الرئيسية</span><b><bdi dir="ltr">-10,000</bdi></b></div>
+            <div class="kv"><span>طلبات صرف بانتظار الاعتماد</span><b><bdi dir="ltr">-2,500</bdi></b></div>
+            <div class="kv"><span><b style="color:var(--blue)">المتاح للصرف</b></span><b style="color:var(--blue)">6,280</b></div>
+          </div>
+          <div class="foot"><span class="btn s">طلب صرف (أطباء · كهرباء · منصات)</span><span class="btn d">سلّم للرئيسية</span></div>
+        </div>
+      </div>
+      <div class="cap"><b>7. خزينة مريم.</b> «المتاح للصرف» يخصم ما هو في الطريق والطلبات المعلّقة، فلا يمكن أن تصبح الخزينة بالسالب.</div>
+    </div>
+    <div class="slot">
+      <div class="phone">
+        <div class="bar"><span class="ic">✕</span><h3>سلّم للرئيسية</h3><span class="ic">→</span></div>
+        <div class="body">
+          <div class="card" style="background:var(--blue-soft)"><div class="lbl">التسليم إلى</div><div class="t">الخزينة الرئيسية — أمين الخزينة</div></div>
+          <div class="card"><div class="lbl">المبلغ</div><div class="big">10,000</div><div class="note">جزء من الخزينة، وورديتك تبقى مفتوحة بالباقي.</div></div>
+          <div class="card"><div class="item"><span class="t">سلّم كل الخزينة وأغلق الوردية</span><span class="chip b">اختياري</span></div><div class="note">عند الإغلاق يُطلب عدّ الفئات مثل شاشة 3.</div></div>
+          <div class="foot"><span class="btn d">سلّم الآن</span></div>
+        </div>
+      </div>
+      <div class="cap"><b>8. التوريد للرئيسية.</b> الزر نفسه الذي تستخدمه موظفة الاستقبال: جزء أو الكل.</div>
+    </div>
+    <div class="slot">
+      <div class="phone">
+        <div class="bar"><span class="ic">✕</span><h3>الخزينة الرئيسية</h3><span class="ic">→</span></div>
+        <div class="body">
+          <div class="card"><div class="lbl">تسليمات بانتظارك</div>
+            <div class="item"><div><div class="t">الخزينة الوسيطة — مريم</div><div class="s">اليوم 10:40 م</div></div><b class="mid" style="direction:ltr">10,000</b></div>
+            <div class="acts"><span class="btn p sm">استلمت</span><span class="btn o sm">استلمت مبلغًا مختلفًا</span></div></div>
+          <div class="card"><div class="lbl">رصيد الرئيسية بعد الاستلام</div><div class="big">152,300</div></div>
+          <div class="foot"><span class="btn s">عدّ الرئيسية (اليومي)</span></div>
+        </div>
+      </div>
+      <div class="cap"><b>9. الخزينة الرئيسية.</b> النمط نفسه: «استلمت»، ثم العدّ اليومي كما هو اليوم.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Page 5: finance manager ============ -->
+<section class="page">
+  <div class="ph"><h2>رابعًا: المدير المالي — صندوق مراجعة واحد</h2><span>الشاشتان 10–11</span></div>
+  <div class="row">
+    <div class="slot">
+      <div class="phone">
+        <div class="bar"><span class="ic">✕</span><h3>للمراجعة اليوم</h3><span class="ic">→</span></div>
+        <div class="body">
+          <div><span class="chip b">الكل 3</span> <span class="chip w">فروق 1</span> <span class="chip w">صرف 2</span> <span class="chip o" style="color:var(--muted)">مرتجعات 0</span> <span class="chip" style="color:var(--muted)">سندات 0</span></div>
+          <div class="card"><div class="item"><div><div class="t">فرق خزينة — مازن</div><div class="s">وردية اليوم فقط</div></div><b style="color:var(--red);direction:ltr"><bdi dir="ltr">-50</bdi></b></div><div class="acts"><span class="btn p sm">قرّر</span></div></div>
+          <div class="card"><div class="item"><div><div class="t">صرف طبيب — من خزينة مريم</div><div class="s">طلب مريم</div></div><b style="direction:ltr">2,500</b></div><div class="acts"><span class="btn p sm">اعتمد</span><span class="btn o sm">ارفض</span></div></div>
+          <div class="card"><div class="item"><div><div class="t">مصروف كهرباء — درج 1</div><div class="s">طلب زينة · الوردية أُغلقت</div></div><b style="direction:ltr">350</b></div><div class="acts"><span class="btn p sm">اعتمد</span><span class="btn o sm">ارفض</span></div></div>
+          <div class="foot"><span class="note">كل طلب له «اعتمد» و«ارفض» يعملان حتى بعد إغلاق الوردية.</span></div>
+        </div>
+      </div>
+      <div class="cap"><b>10. صندوق واحد.</b> كل ما ينتظر قرارًا في مكان واحد، والعدد في الشارة يساوي عدد البنود في القائمة.</div>
+    </div>
+    <div class="slot">
+      <div class="phone">
+        <div class="bar"><span class="ic">✕</span><h3>للمراجعة اليوم</h3><span class="ic">→</span></div>
+        <div class="body"><div class="card"><div class="t">فرق خزينة — مازن</div></div></div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <div class="handle"></div>
+          <div class="item"><span class="mid">فرق خزينة — مازن</span><span class="ic">✕</span></div>
+          <div class="kv"><span>المُسلَّم</span><b>5,400</b></div>
+          <div class="kv"><span>المستلَم فعلًا (مريم)</span><b>5,350</b></div>
+          <div class="kv"><span>فرق ورديته هو</span><b style="color:var(--red)"><bdi dir="ltr">-50</bdi></b></div>
+          <span class="btn s">مصروف على المركز</span>
+          <span class="btn o">على الموظف — دَين يظهر في المرتب</span>
+          <span class="btn o">يحتاج مراجعة (اكتب السبب)</span>
+          <div class="note">«على الموظف» يُنشئ دَينًا باسم مازن يظهر في شاشة المرتب ويُخصم مرة واحدة.</div>
+        </div>
+      </div>
+      <div class="cap"><b>11. قرار الفرق.</b> رقم واحد هو فرق ورديته فقط، وثلاثة اختيارات واضحة.</div>
+    </div>
+    <div class="slot">
+      <div class="phone" style="background:#fff">
+        <div class="bar"><span class="ic">✕</span><h3>ملخص التصوّر</h3><span class="ic">→</span></div>
+        <div class="body">
+          <div class="card" style="background:var(--bg)"><div class="t">موظفة الاستقبال</div><div class="note">«افتح ورديتي» · «سلّم درجي»</div></div>
+          <div class="card" style="background:var(--bg)"><div class="t">الخزينة الوسيطة</div><div class="note">«استلمت» · «طلب صرف» · «سلّم للرئيسية»</div></div>
+          <div class="card" style="background:var(--bg)"><div class="t">الخزينة الرئيسية</div><div class="note">«استلمت» · «عدّ الرئيسية»</div></div>
+          <div class="card" style="background:var(--bg)"><div class="t">المدير المالي</div><div class="note">«اعتمد» · «ارفض» · «قرّر» في صندوق واحد</div></div>
+          <div class="note">بعد موافقة المالك: يُنفَّذ على مراحل، وتبقى الشاشات الحالية متاحة حتى يأمر المالك بإزالة أيٍّ منها.</div>
+        </div>
+      </div>
+      <div class="cap"><b>الخلاصة.</b> من نحو خمس شاشات وثلاثة طرق تسليم إلى زرّين للكاشير وزر واحد للمستلِم.</div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
