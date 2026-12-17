@@ -222,7 +222,9 @@
         return '<tr><td>' + (k + 1) + '</td><td><span class="ltr">' + P.esc(i.reference) + '</span></td><td><span class="ltr">' + P.day(i.invoice_date) + '</span></td><td>' + P.money(Number(i.total) - Number(i.returns || 0)) +
           '</td><td>' + P.money(i.before) + '</td><td>' + P.money(i.this) + '</td><td>' + P.money(rest) + (rest <= 0 ? ' <span class="tag">مسدّدة بالكامل</span>' : '') + '</td></tr>'; }),
         '<tr><td colspan="5" style="text-align:left"><b>إجمالي هذه الدفعة</b></td><td><b>' + P.money(v.amount) + '</b></td><td></td></tr>')
-      : '<div class="box"><h4>الفواتير المسدَّدة</h4><p>هذه الدفعة سُجّلت قبل ربط السداد بأرقام الفواتير، فهي غير مربوطة بفاتورة محددة.</p></div>';
+      : ((v.openings || []).length ? '' : '<div class="box"><h4>الفواتير المسدَّدة</h4><p>هذه الدفعة سُجّلت قبل ربط السداد بأرقام الفواتير، فهي غير مربوطة بفاتورة محددة.</p></div>');
+    if ((v.openings || []).length) invBlock += P.table(['م', 'البند', 'قيمة الرصيد', 'هذه الدفعة'], v.openings.map(function (o, k) {
+        return '<tr><td>' + (k + 1) + '</td><td style="text-align:right">' + P.esc(o.reference) + '</td><td>' + P.money(o.total) + '</td><td>' + P.money(o.this) + '</td></tr>'; }));
     var meta = [['المورد', v.supplier], ['تاريخ الصرف', P.day(v.at), 1], ['طريقة الدفع', METHOD[v.method] || v.method || '—']];
     if (ch) meta = meta.concat([['رقم الشيك', ch.no, 1], ['مسحوب على', ch.bank], ['تاريخ الاستحقاق', P.day(ch.due_date), 1], ['اسم المستفيد', ch.payee]]);
     else meta.push(['رقم العملية / المرجع', v.reference, 1]);
