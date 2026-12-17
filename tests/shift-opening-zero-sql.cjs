@@ -53,11 +53,27 @@ try{
   const O=fs.readFileSync('docs/ops/2026-12-18-phantom-shift-openings.sql','utf8');assert.match(O,/\nrollback;[^\n]*\n?$/);
   // a LEGITIMATE carry the count already matched (old difference 0) must be kept, not turned into a fake +300
   const legit=(await owner("insert into clinic_finance.shifts(register_id,cashier_id,token,opening_book,status,ended_at,end_counted,end_expected,counted) values($1,$2,gen_random_uuid(),300,'reviewed',now(),300,300,300) returning id",[r1.id,id(4)]))[0].id;
+  // step 5: two reviewed drawers with opposite old residues (+70 / −70) — zeroed against each other through 1119, nothing else touched
+  const rv=async(reg,who,amt)=>{const sh=(await owner("insert into clinic_finance.shifts(register_id,cashier_id,token,opening_book,status,ended_at,end_counted,end_expected,counted) values($1,$2,gen_random_uuid(),0,'reviewed',null,0,0,0) returning id",[reg,who]))[0].id;
+    const e=(await owner("insert into clinic_finance.entries(source,source_id,description,shift_id,created_by) values('fixture',gen_random_uuid(),'old residue',$1,$2) returning id",[sh,who]))[0].id;
+    if(amt)await owner("insert into clinic_finance.lines(entry_id,account,debit,credit) values($1,'1111',$2,0),($1,'4110',0,$2)",[e,amt]);return sh;};
+  const endIt=sh=>owner("update clinic_finance.shifts set ended_at=now() where id=$1",[sh]);
+  const ra=await rv(r1.id,id(4),70);const rb2=await rv(rm.id,id(6),0);
+  {const e=(await owner("insert into clinic_finance.entries(source,source_id,description,shift_id,created_by) values('treasury_transfer_out',gen_random_uuid(),'old residue',$1,$2) returning id",[rb2,id(6)]))[0].id;
+   await owner("insert into clinic_finance.lines(entry_id,account,debit,credit) values($1,'4110',70,0),($1,'1111',0,70)",[e]);}
+  await endIt(ra);await endIt(rb2);
+  const bookOf=async reg=>Number((await owner("select clinic_finance.treasury_balance($1) b",[reg]))[0].b);
+  const owedOf=async reg=>Number((await owner("select coalesce(sum(clinic_finance.shift_cash(id)),0) o from clinic_finance.shifts where register_id=$1 and status<>'reviewed'",[reg]))[0].o);
+  const res1=await bookOf(r1.id)-await owedOf(r1.id), resm=await bookOf(rm.id)-await owedOf(rm.id);
   await db.exec('reset role');await db.exec(O);assert.equal(await ob(bad),500,'dry-run changes nothing');
   await db.exec(O.replace(/\nrollback;[^\n]*\n?$/,'\ncommit;\n'));assert.equal(await ob(bad),0);assert.equal(await cash(bad),0,'the phantom is gone');
   const o=(await owner('select old_opening,old_shift_cash,new_shift_cash from clinic_finance.ops_phantom_opening_20261218 where shift_id=$1',[bad]))[0];
   assert.equal(Number(o.old_opening),500);assert.equal(Number(o.old_shift_cash),500);assert.equal(Number(o.new_shift_cash),0);
   assert.equal(await ob(legit),300,'a carry the count matched is kept');
+  assert.equal(await bookOf(r1.id)-await owedOf(r1.id),0,'r1 residue zeroed');assert.equal(await bookOf(rm.id)-await owedOf(rm.id),0,'rm residue zeroed');
+  assert.ok(res1!==0||resm!==0,'there was a residue to zero');
+  assert.equal(Number((await owner("select coalesce(sum(l.debit-l.credit),0) n from clinic_finance.lines l where l.account='1119'"))[0].n),Number((await owner("select coalesce(sum(l.debit-l.credit),0) n from clinic_finance.lines l join clinic_finance.entries e on e.id=l.entry_id where l.account='1119' and e.description not like 'خطأ في النظام — تصفير الخزن%'"))[0].n),'step 5 nets to 0 on 1119');
+  assert.equal(Number((await owner("select count(*) n from clinic_finance.lines l join clinic_finance.entries e on e.id=l.entry_id where e.description like 'خطأ في النظام — تصفير الخزن%' and l.account not in ('1119','1111','0101010102','0101010103','0101010104')"))[0].n),0,'no revenue / expense / main line');
   const cc=(await owner('select status,carried_duplicate,difference,original_difference from clinic_finance.cash_cases where id=$1',[cs]))[0];
   assert.equal(cc.status,'decided');assert.equal(cc.carried_duplicate,true);assert.equal(Number(cc.original_difference),-500,'the phantom shortage is closed, nobody charged');
   const n1=(await owner("select count(*) n from clinic_finance.cash_case_fixes"))[0].n;await db.exec('reset role');await db.exec(O.replace(/\nrollback;[^\n]*\n?$/,'\ncommit;\n'));

@@ -12,15 +12,18 @@
 --           expected): same rule as 20261206610000 — own 0 → closed as duplicate (no entry, nobody charged); else amount → own; decided /
 --           settled cases are only listed ('skipped') for the owner.
 -- Everything is re-read at run time (no hard-coded amounts); a second run changes nothing.
--- NOT in this script (separate, owner decides): the intermediate register's real book −2,580 (needs the main custodian's physical count
--- first), the reception «خزينة مريم» 145 residue (accountant settles it as a cash case), auto-closing fully-handed 'submitted' shifts.
--- No ledger line is written or deleted: opening_book is a column, not an entry. Register books (treasury_balance) do not change.
+--   step 5  «رجّع كل الخزن صفر»: a collection-register book left ≠ 0 is moved between collection drawers via 1119 (balanced, no main,
+--           no P&L); stops if the residues don't net to 0.  step 6 lists remaining per-shift differences only (no change).
+-- NOT in this script: settling any remaining per-shift difference (step 6 only lists them), anything on the main treasury.
+-- Steps 1–4 write no ledger line (opening_book is a column). Step 5 writes the only entries: balanced pairs through 1119 between
+-- collection drawers (saved in clinic_finance.ops_register_zero_20261218); register books outside the collection drawers never change.
 -- DRY-RUN by default: it ends with ROLLBACK. For the real run replace the last line with COMMIT — only after the owner's words.
 -- Undo (after a COMMIT): update clinic_finance.shifts s set opening_book = o.old_opening, end_expected = o.old_end_expected,
 --   ended_at = o.old_ended_at, end_counted = o.old_end_counted from clinic_finance.ops_phantom_opening_20261218 o where o.shift_id = s.id;
 --   update clinic_reception.shifts rs set expected = (o.old_reception->>'expected')::numeric, difference = (o.old_reception->>'difference')::numeric
 --     from clinic_finance.ops_phantom_opening_20261218 o where rs.id = (o.old_reception->>'id')::uuid;
---   + the handover back to 'pending' (old row saved in the same table, column old_handover).
+--   + the handover back to 'pending' (old row saved in the same table, column old_handover);
+--   + step 5: insert reversing entries for each clinic_finance.ops_register_zero_20261218.entry_id (swap debit/credit), never delete.
 begin;
 set local lock_timeout = '5s';
 
@@ -98,7 +101,7 @@ select coalesce(public.my_admin_id(), (select id from public.admins where role =
 --   own ≠ amount      → amount corrected to the shift's own difference (original kept in original_difference);
 --   already decided / settled → NOT touched, listed as 'skipped' for the owner.
 do $$
-declare c record; own numeric; b jsonb; a jsonb; actor uuid := (select id from public.admins where id = 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92');
+declare c record; own numeric; b jsonb; a jsonb; actor uuid := coalesce((select id from public.admins where id = 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92'), (select id from public.admins where role = 'super_admin' and active order by id limit 1));
 begin
   for c in select x.*, coalesce(s.is_main, false) is_main
              from clinic_finance.cash_cases x join clinic_finance.shifts s on s.id = x.shift_id
@@ -131,6 +134,81 @@ begin
     end if;
   end loop;
 end $$;
+
+-- step 5 («رجّع كل الخزن صفر», owner 2026-12-18 — scope: COLLECTION drawers only, not the main treasury, not platform custody):
+-- a register book residue (book − cash its not-reviewed shifts still hold) left ≠ 0 after steps 1–4 is moved between the collection drawers themselves through the transit account 1119, so the
+-- books end at 0 WITHOUT touching the main treasury or any revenue / expense account. Allowed only when the residues add up to exactly 0
+-- otherwise step 5 is SKIPPED with a message (that would need main / P&L — owner decides); steps 1–4 still apply.
+-- Precondition for the real run (owner): the reception Mariam drawer does not physically hold that 645 (it is the money her open shift
+-- received from colleagues, which the intermediate already handed to the main treasury twice).
+-- Entries: on each register's latest shift — out: source 'treasury_transfer_out' (Dr 1119 / Cr drawer), in: source 'treasury_binding'
+-- (Dr drawer / Cr 1119); both sources are the ones the ended-shift / cash-line guards already allow for custody moves.
+create table if not exists clinic_finance.ops_register_zero_20261218 (register_id uuid primary key, register text, book_before numeric, shift_id uuid, entry_id uuid, saved_at timestamptz not null default now());
+revoke all on clinic_finance.ops_register_zero_20261218 from public, anon, authenticated;
+create temp table t_residue on commit drop as
+select r.id register_id, r.name,
+       round(clinic_finance.treasury_balance(r.id)
+             - (select coalesce(sum(clinic_finance.shift_cash(s.id)), 0) from clinic_finance.shifts s where s.register_id = r.id and s.status <> 'reviewed'), 2) book,
+       (select x.id from clinic_finance.shifts x where x.register_id = r.id order by x.opened_at desc limit 1) last_shift
+  from clinic_finance.registers r
+ where r.treasury_kind = 'collection' and not exists (select 1 from clinic_finance.platform_custody pc where pc.register_id = r.id)
+   and round(clinic_finance.treasury_balance(r.id)
+             - (select coalesce(sum(clinic_finance.shift_cash(s.id)), 0) from clinic_finance.shifts s where s.register_id = r.id and s.status <> 'reviewed'), 2) <> 0;
+create temp table t_res5(step text, detail text) on commit drop;
+-- residue = book − what the not-reviewed shifts still hold (cash a running shift really holds is NOT residue)
+select name register, book residue_before_step5, left(last_shift::text, 8) on_shift from t_residue order by book desc;
+do $$
+declare x record; e uuid; actor uuid := coalesce((select id from public.admins where id = 'bd5a528f-af8d-4ada-afe9-ce64e68b1d92'), (select id from public.admins where role = 'super_admin' and active order by id limit 1)); total numeric;
+  why text := 'خطأ في النظام — تصفير الخزن بأمر المالك 2026-12-18';
+begin
+  select coalesce(sum(book), 0) into total from t_residue;
+  if not exists (select 1 from t_residue) then return; end if;
+  if total <> 0 then   -- STOP step 5 only (steps 1–4 stay): this would need the main treasury or P&L — owner decides
+    insert into t_res5 values ('step 5 NOT done', 'رصيد خزن التحصيل المتبقي مش بيصفّر بين بعضه (المجموع ' || total || ') — محتاج الخزينة الرئيسية أو حساب إيراد/مصروف: قرار المالك');
+    return;
+  end if;
+  if exists (select 1 from t_residue where last_shift is null) then raise exception 'خزنة من غير ولا وردية'; end if;
+  for x in select * from t_residue loop
+    if x.book > 0 then
+      insert into clinic_finance.entries(source, source_id, description, shift_id, created_by)
+      values ('treasury_transfer_out', x.register_id, why || ' — ' || x.name, x.last_shift, actor) returning id into e;
+      insert into clinic_finance.lines(entry_id, account, debit, credit) values (e, '1119', x.book, 0), (e, '1111', 0, x.book);
+    else
+      insert into clinic_finance.entries(source, source_id, description, shift_id, created_by)
+      values ('treasury_binding', x.register_id, why || ' — ' || x.name, x.last_shift, actor) returning id into e;
+      insert into clinic_finance.lines(entry_id, account, debit, credit) values (e, '1111', -x.book, 0), (e, '1119', 0, -x.book);
+    end if;
+    insert into clinic_finance.ops_register_zero_20261218(register_id, register, book_before, shift_id, entry_id) values (x.register_id, x.name, x.book, x.last_shift, e);
+    insert into clinic_finance.audit(actor, action, entity_id, detail)
+    values (actor, 'ops_register_zeroed', x.register_id, jsonb_build_object('book_before', x.book, 'entry', e, 'reason', why));
+  end loop;
+end $$;
+
+-- step 6 (LISTED ONLY — nothing changed): per-shift differences that are left on collection shifts since 12-06 after steps 1–5.
+-- They are each shift's own count − its own cash lines (the cash-case rule): real as recorded. «Zero» for them is a decision per case
+-- (a shortage closed «خطأ في النظام» without charging anyone = no entry; a settlement = an expense / income entry → P&L). Not done here.
+select a.name cashier, left(s.id::text, 8) shift, s.status, clinic_finance.shift_own_difference(s.id) own_difference,
+       (select rs.difference from clinic_reception.shifts rs where rs.finance_shift_id = s.id limit 1) reception_difference,
+       (select c.status || coalesce(' / ' || c.settle_status, '') from clinic_finance.cash_cases c where c.shift_id = s.id) cash_case
+  from clinic_finance.shifts s
+  join clinic_finance.registers r on r.id = s.register_id and r.treasury_kind = 'collection'
+  join public.admins a on a.id = s.cashier_id
+ where not coalesce(s.is_main, false) and s.opened_at >= '2026-12-06'
+   and (coalesce(clinic_finance.shift_own_difference(s.id), 0) <> 0
+        or coalesce((select rs.difference from clinic_reception.shifts rs where rs.finance_shift_id = s.id limit 1), 0) <> 0)
+ order by a.name, s.opened_at;
+
+select * from t_res5;
+-- final checks: every collection drawer book 0, nothing owed, no pending handover, which shifts are still open
+select r.name register, clinic_finance.treasury_balance(r.id) book_after,
+       (select coalesce(sum(clinic_finance.shift_cash(s.id)), 0) from clinic_finance.shifts s where s.register_id = r.id and s.status <> 'reviewed') owed_after,
+       (select count(*) from clinic_finance.peer_handovers h join clinic_finance.shifts s on s.id = h.from_shift where s.register_id = r.id and h.status = 'pending')
+     + (select count(*) from clinic_finance.treasury_transfers t join clinic_finance.shifts s on s.id = t.from_shift where s.register_id = r.id and t.status = 'pending') pending_handovers,
+       (select string_agg(a.name || ' ' || left(s.id::text, 8) || ' ' || s.status || case when s.ended_at is null then '' else ' (ended)' end, ', ')
+          from clinic_finance.shifts s join public.admins a on a.id = s.cashier_id where s.register_id = r.id and s.status <> 'reviewed') not_reviewed_shifts
+  from clinic_finance.registers r where r.treasury_kind = 'collection' order by 1;
+select coalesce(sum(l.debit - l.credit), 0) transit_1119_change_from_step5 from clinic_finance.lines l join clinic_finance.entries e on e.id = l.entry_id
+ where l.account = '1119' and e.description like 'خطأ في النظام — تصفير الخزن%';
 
 -- the result (read it before deciding COMMIT)
 select f.kind, f.reason, f.before->>'difference' was, f.own_difference own, left(f.case_id::text, 8) case_id
