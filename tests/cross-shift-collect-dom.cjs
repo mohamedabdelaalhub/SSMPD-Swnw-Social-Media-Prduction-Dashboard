@@ -19,7 +19,7 @@ async function boot(listResp){const dom=new JSDOM('<main id="root"></main>',{url
  const shifts=[{id:'shN',cashier_id:'n',cashier:'موظفة الليل',status:'open',opened_at:iso(now-10*3600e3)},{id:'shE',cashier_id:'e',cashier:'موظفة المسا',status:'submitted',opened_at:iso(now-20*3600e3),closed_at:iso(now-12*3600e3)}];
  w.SSMPDDb={receptionBootstrap:async()=>'w',receptionSnapshot:async()=>snap(),receptionCommand:async()=>({id:'x'}),
   client:{rpc:async(n,a)=>{if(n!=='clinic_reception_cross_shift')return {data:null,error:{message:'x'}};calls.push(a);
-   if(a.p_action==='shifts')return {data:shifts,error:null};if(a.p_action==='list')return {data:listResp,error:null};if(a.p_action==='decide'&&a.p_payload.approve&&!a.p_payload.mode&&a.p_payload.id==='r3b')return {data:null,error:{message:'التسوية الأوتوماتيك مش ممكنة: no case — اختار b1 أو b2 أو ارفض'}};return {data:{id:'r1',status:'pending'},error:null};}}};
+   if(a.p_action==='shifts')return {data:shifts,error:null};if(a.p_action==='list')return {data:listResp,error:null};return {data:{id:'r1',status:'pending'},error:null};}}};
  for(const f of ['lazy-load','reception/reception-owed','reception/reception-got-money','reception/reception-controls','reception/reception-services','reception/reception-look','reception/reception-workspace'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
  let ctx=null;const P=w.SSMPDReceptionModules.panel;w.SSMPDReceptionModules.panel=(sec,c)=>{ctx=c;return P(sec,c);};
  const q=x=>w.document.querySelector(x),wait=async fn=>{for(let n=0;n<200;n++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error('wait: '+fn.toString().slice(0,80)+' | '+errors.join(';'));};
@@ -52,10 +52,7 @@ t.q('[data-gm-why]').value='مستلمتش حاجة';t.q('[data-gm-why-ok]').cli
 t.q('[data-gm-ok="r3"]').click();await tick();assert(t.calls.some(c=>c.p_action==='decide'&&c.p_payload.id==='r3'&&c.p_payload.approve===true));
 t.q('[data-gm-ref="r4"]').click();await t.wait(()=>t.q('[data-gm-reason]'));t.q('[data-gm-why]').value='مفيش إثبات';t.q('[data-gm-why-ok]').click();await tick();
 assert(t.calls.some(c=>c.p_action==='decide'&&c.p_payload.id==='r4'&&c.p_payload.approve===false&&c.p_payload.note==='مفيش إثبات'));
-// auto settlement impossible → the accountant picks b1 / b2
-t.w.document.querySelector('[data-gm-ok="r3"]').setAttribute('data-gm-ok','r3b');t.q('[data-gm-ok="r3b"]').click();await t.wait(()=>t.q('[data-gm-modes]'));
-assert(t.q('[data-gm-modes] [data-gm-close]'),'✕');t.q('[data-gm-mode="b1"]').click();await tick();
-assert(t.calls.some(c=>c.p_action==='decide'&&c.p_payload.id==='r3b'&&c.p_payload.mode==='b1'));
+assert(!t.q('[data-gm-ok="r4"]'),'no «سوّيها» while nobody confirmed');
 // the reason window has ✕
 t.q('[data-gm-no="r2"]').click();await t.wait(()=>t.q('[data-gm-reason] [data-gm-close]'));t.q('[data-gm-reason] [data-gm-close]').click();assert(!t.q('[data-gm-reason]'));
 // the visit badge

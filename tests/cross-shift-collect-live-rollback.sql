@@ -105,17 +105,14 @@ revoke all on function clinic_reception.cross_shift_accounts() from public, anon
 
 -- Finance 5's settlement (b1 cash case / b2 4119 reclass; it also writes the reception payment + allocation, source 'cross_shift',
 -- so 1122 is credited once). Called only after this file's own role / maker ≠ checker checks; dynamic so this file applies before it.
-create function clinic_reception.cross_shift_settle(r clinic_reception.cross_shift_collects, p_actor uuid, p_mode text, p_note text) returns jsonb
+create function clinic_reception.cross_shift_settle(r clinic_reception.cross_shift_collects) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
-declare res jsonb; fin uuid; inv uuid;
+declare res jsonb;
 begin
-  select s.finance_shift_id into fin from clinic_reception.shifts s where s.id = r.target_shift_id;
-  select i.id into inv from clinic_reception.invoices i where i.visit_id = r.visit_id and clinic_reception.due(i.id) > 0 order by i.created_at limit 1;
-  execute 'select clinic_finance.cross_shift_collect_settle($1, $2, $3, $4, $5, $6, $7)' into res
-    using r.id, fin, r.amount, p_actor, coalesce(p_mode, 'auto'), p_note, inv;
-  return coalesce(res, '{}'::jsonb);
+  execute 'select clinic_finance.cross_shift_collect_settle($1)' into res using r.id;   -- reads this row; raises on b3
+  return coalesce(res, '{}'::jsonb) || jsonb_build_object('ok', true);
 end $$;
-revoke all on function clinic_reception.cross_shift_settle(clinic_reception.cross_shift_collects, uuid, text, text) from public, anon, authenticated;
+revoke all on function clinic_reception.cross_shift_settle(clinic_reception.cross_shift_collects) from public, anon, authenticated;
 
 create function public.clinic_reception_cross_shift(p_workspace uuid, p_action text, p_payload jsonb default '{}', p_token uuid default null)
 returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
@@ -143,9 +140,10 @@ begin
                  from clinic_reception.cross_shift_collects x where x.workspace_id = p_workspace and x.target_cashier_id = me and x.status = 'pending'), '[]'::jsonb),
       'mine', coalesce((select jsonb_agg(to_jsonb(x) || jsonb_build_object('cashier', (select name from public.admins where id = x.target_cashier_id)) order by x.created_at desc)
                  from clinic_reception.cross_shift_collects x where x.workspace_id = p_workspace and x.presser_id = me and x.created_at > now() - interval '7 days'), '[]'::jsonb),
-      'visits', coalesce((select jsonb_object_agg(x.visit_id, jsonb_build_object('status', x.status, 'cashier', (select name from public.admins where id = x.target_cashier_id), 'amount', x.amount))
-                 from clinic_reception.cross_shift_collects x where x.workspace_id = p_workspace and x.status in ('pending','confirmed','confirmed_closed','settled')
-                   and x.created_at > now() - interval '7 days'), '{}'::jsonb),
+      'visits', coalesce((select jsonb_object_agg(z.visit_id, jsonb_build_object('status', z.status, 'cashier', (select name from public.admins where id = z.target_cashier_id), 'amount', z.amount))
+                 from (select distinct on (x.visit_id) x.* from clinic_reception.cross_shift_collects x
+                        where x.workspace_id = p_workspace and x.status in ('pending','confirmed','confirmed_closed','settled') and x.created_at > now() - interval '7 days'
+                        order by x.visit_id, x.created_at desc) z), '{}'::jsonb),
       'queue', case when accounts then coalesce((select jsonb_agg(to_jsonb(x) || jsonb_build_object('presser', (select name from public.admins where id = x.presser_id),
                  'cashier', (select name from public.admins where id = x.target_cashier_id)) order by x.created_at)
                  from clinic_reception.cross_shift_collects x where x.workspace_id = p_workspace
@@ -206,16 +204,17 @@ begin
       perform clinic_reception.cross_shift_notify(r.presser_id, 'اتأكدت ✓ — ' || r.amount || ' ج اتسجلت على وردية زميلتك');
     else
       update clinic_reception.cross_shift_collects set status = 'confirmed_closed', decided_by = me, decided_at = now() where id = r.id;
-      if to_regprocedure('clinic_finance.cross_shift_collect_settle(uuid,uuid,numeric,uuid,text,text,uuid)') is not null then
-        res := clinic_reception.cross_shift_settle(r, me, 'auto', null);
-        if coalesce((res->>'ok')::boolean, false) then
+      if to_regprocedure('clinic_finance.cross_shift_collect_settle(uuid)') is not null then
+        begin   -- a b3 refusal (no case / amount > surplus) must not undo her «أيوه»: it stays confirmed_closed for the accounts
+          res := clinic_reception.cross_shift_settle(r);
           update clinic_reception.cross_shift_collects set status = 'settled', outcome = res where id = r.id;
-        else
+        exception when others then
+          res := jsonb_build_object('settle_error', left(sqlerrm, 200));
           update clinic_reception.cross_shift_collects set outcome = res where id = r.id;
           for a in select clinic_reception.cross_shift_accounts() loop
             perform clinic_reception.cross_shift_notify(a, 'تحصيل اتأكد على وردية اتسلّمت (' || r.amount || ' ج.م) — محتاج قرار الحسابات');
           end loop;
-        end if;
+        end;
       else
         for a in select clinic_reception.cross_shift_accounts() loop
           perform clinic_reception.cross_shift_notify(a, 'تحصيل اتأكد على وردية اتسلّمت (' || r.amount || ' ج) — محتاج تسوية من الحسابات');
@@ -235,11 +234,11 @@ begin
     if not (r.status = 'confirmed_closed' or (r.status = 'pending' and r.created_at < now() - interval '24 hours')) then
       raise exception 'الطلب ده لسه مع صاحبة الوردية'; end if;
     if coalesce((p_payload->>'approve')::boolean, false) then
-      if to_regprocedure('clinic_finance.cross_shift_collect_settle(uuid,uuid,numeric,uuid,text,text,uuid)') is null then
+      if to_regprocedure('clinic_finance.cross_shift_collect_settle(uuid)') is null then
         raise exception 'تسوية الحسابات لسه مش متركبة — سوّيها من «تسوية فروق الخزن»'; end if;
-      res := clinic_reception.cross_shift_settle(r, me, coalesce(nullif(p_payload->>'mode', ''), 'auto'), nullif(trim(coalesce(p_payload->>'note','')), ''));
-      if not coalesce((res->>'ok')::boolean, false) then
-        raise exception 'التسوية الأوتوماتيك مش ممكنة: % — اختار b1 أو b2 أو ارفض', coalesce(res->>'reason', '-'); end if;
+      if r.status = 'pending' then   -- nobody answered: no cash case can exist for an unconfirmed amount
+        raise exception 'صاحبة الوردية لسه ما ردّتش — كلّمها، أو ارفض'; end if;
+      res := clinic_reception.cross_shift_settle(r);   -- a b3 refusal raises here and the accountant sees the reason
       update clinic_reception.cross_shift_collects set status = 'settled', decided_by = me, decided_at = now(), outcome = res, reason = nullif(trim(coalesce(p_payload->>'note','')), '') where id = r.id;
     else
       if length(trim(coalesce(p_payload->>'note', ''))) < 3 then raise exception 'اكتب السبب'; end if;

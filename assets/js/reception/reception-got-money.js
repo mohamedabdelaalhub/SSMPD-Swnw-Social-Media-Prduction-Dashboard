@@ -203,7 +203,7 @@
     }).join('') : '') + (queue.length ? '<h4>تحصيل على وردية تانية — قرار الحسابات</h4>' + queue.map(function (x) {
       return '<div class="gm-row" data-gm-q-row="' + esc(x.id) + '"><div class="gm-t"><b>' + esc(x.cashier || '') + '</b><span>' + money(x.amount) + '</span></div>' +
         '<span class="gm-soft">' + (x.status === 'confirmed_closed' ? 'اتأكدت على وردية اتسلّمت — محتاجة تسوية' : 'محدش ردّ من أكتر من يوم') + ' — سجّلها ' + esc(x.presser || '') + '</span>' +
-        '<div class="gm-btns"><button type="button" class="btn btn-primary" data-gm-ok="' + esc(x.id) + '">سوّيها</button><button type="button" class="btn" data-gm-ref="' + esc(x.id) + '">ارفض</button></div></div>';
+        '<div class="gm-btns">' + (x.status === 'confirmed_closed' ? '<button type="button" class="btn btn-primary" data-gm-ok="' + esc(x.id) + '">سوّيها</button>' : '<span class="gm-soft">لسه محدش أكّد — كلّم صاحبة الوردية، أو ارفض</span>') + '<button type="button" class="btn" data-gm-ref="' + esc(x.id) + '">ارفض</button></div></div>';
     }).join('') : '');
     host.insertBefore(div, host.firstChild);
     function act(action, payload, okMsg) { return rpc(c, action, payload).then(function () { toast(okMsg, 'success'); xs.at = 0; if (c.refresh) c.refresh(); else load(c, host); }).catch(function (e) { toast(e.message || 'حصل خطأ', 'error'); }); }
@@ -215,17 +215,7 @@
       var t = e.target.closest('button'); if (!t) return;
       if (t.hasAttribute('data-gm-yes')) { t.disabled = true; act('confirm', { id: t.getAttribute('data-gm-yes') }, 'اتسجلت على ورديتك ✓'); }
       else if (t.hasAttribute('data-gm-no')) reason('ليه لأ؟', function (why) { act('deny', { id: t.getAttribute('data-gm-no'), reason: why }, 'اترفض — رجعت للي سجّلها'); });
-      else if (t.hasAttribute('data-gm-ok')) {
-        var rid = t.getAttribute('data-gm-ok');
-        rpc(c, 'decide', { id: rid, approve: true }).then(function () { toast('اتسوّت ✓', 'success'); xs.at = 0; if (c.refresh) c.refresh(); else load(c, host); }).catch(function (er) {
-          var m = (er && er.message) || '';
-          if (m.indexOf('مش ممكنة') < 0) { toast(m || 'حصل خطأ', 'error'); return; }
-          var b = sheet('التسوية الأوتوماتيك مش ممكنة', '<p class="gm-warn">' + esc(m) + '</p>' +
-            '<div class="gm-btns"><button type="button" class="btn btn-primary" data-gm-mode="b1">من فرق الوردية (لسه متسوّاش)</button>' +
-            '<button type="button" class="btn" data-gm-mode="b2">من إيراد زيادة الخزنة (اتسوّى قبل كده)</button></div>', 'data-gm-modes');
-          b.addEventListener('click', function (ev) { var mb = ev.target.closest('[data-gm-mode]'); if (!mb) return; close(b); act('decide', { id: rid, approve: true, mode: mb.getAttribute('data-gm-mode') }, 'اتسوّت ✓'); });
-        });
-      }
+      else if (t.hasAttribute('data-gm-ok')) act('decide', { id: t.getAttribute('data-gm-ok'), approve: true }, 'اتسوّت ✓');
       else if (t.hasAttribute('data-gm-ref')) reason('سبب الرفض', function (why) { act('decide', { id: t.getAttribute('data-gm-ref'), approve: false, note: why }, 'اترفضت'); });
     });
   }

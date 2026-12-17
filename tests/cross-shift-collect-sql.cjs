@@ -57,23 +57,31 @@ const MIG = 'supabase/migrations/20261217600000_cross_shift_collect.sql', RB = '
   assert.equal((await xs('deny', { id: r2.id, reason: 'مستلمتش حاجة' })).status, 'denied');
   assert.equal((await q("select count(*)::int c from clinic_reception.payments where patient_id=$1", [pts[1 % pts.length].id]))[0].c, pts.length > 1 ? 0 : 1);
   assert((await q("select count(*)::int c from public.staff_notifications where recipient_admin_id=$1", [id(4)]))[0].c >= 1, 'accounts alerted');
+  // Finance 5's settle (stub): first a b3 refusal, later a success
+  await db.exec('reset role'); await db.exec(`create schema if not exists clinic_finance; alter table clinic_reception.shifts add column if not exists finance_shift_id uuid;
+    create table clinic_finance.settle_ok(ok boolean); insert into clinic_finance.settle_ok values (false);
+    create function clinic_finance.cross_shift_collect_settle(p uuid) returns jsonb language plpgsql as $$ begin if not (select ok from clinic_finance.settle_ok) then raise exception 'no surplus case for this shift'; end if; return jsonb_build_object('mode','b1','request',p); end $$;`);
+  await as(1);
   // 3) handed-over target shift → confirmed_closed → accounts queue; no finance settle yet → approve refused, refuse needs a note
   await as(2); await cmd('shift_close', { id: night, counted: 600 });
   await as(1); const r3 = await xs('request', { visit_id: v2, shift_id: night, amount: 300 });
   assert.equal(r3.shift_open, false);
-  await as(2); assert.equal((await xs('confirm', { id: r3.id })).status, 'confirmed_closed');
+  await as(2); assert.equal((await xs('confirm', { id: r3.id })).status, 'confirmed_closed', 'a b3 refusal does not undo her «أيوه»');
+  assert.match((await q('select outcome->>\'settle_error\' e from clinic_reception.cross_shift_collects where id=$1', [r3.id]))[0].e, /no surplus case/);
   await as(4); const qd = await xs('list'); assert(qd.queue.some(x => x.id === r3.id), 'in the accounts queue');
-  await assert.rejects(() => xs('decide', { id: r3.id, approve: true }), /تسوية الحسابات/);
   await as(3); await assert.rejects(() => xs('decide', { id: r3.id, approve: false, note: 'لا' }), /للحسابات/);
   await as(1); await assert.rejects(() => xs('decide', { id: r3.id, approve: false, note: 'رفض' }), /انت اللي قدّمته/, 'maker ≠ checker');
-  // with the finance settle function installed → approve settles
-  await db.exec('reset role'); await db.exec(`create schema if not exists clinic_finance; alter table clinic_reception.shifts add column if not exists finance_shift_id uuid;
-    create function clinic_finance.cross_shift_collect_settle(p uuid, s uuid, a numeric, actor uuid, m text, n text, inv uuid) returns jsonb language sql as $$ select case when m = 'auto' then jsonb_build_object('ok', false, 'mode', 'needs_accountant', 'reason', 'no case') else jsonb_build_object('ok', true, 'mode', m, 'request', p, 'amount', a) end $$;`);
-  await as(4); await assert.rejects(() => xs('decide', { id: r3.id, approve: true }), /مش ممكنة/, 'auto finds no case → the accountant must pick');
-  assert.equal((await xs('decide', { id: r3.id, approve: true, mode: 'b1' })).status, 'settled');
+  // a stale pending request (> 24 h): approve refused (nobody confirmed), refuse allowed
+  await as(1); const v3 = await visitFor(0, '08'); const r5 = await xs('request', { visit_id: v3, shift_id: night, amount: 100 });
+  await q("update clinic_reception.cross_shift_collects set created_at = now() - interval '25 hours' where id = $1", [r5.id]);
+  await as(4); await assert.rejects(() => xs('decide', { id: r5.id, approve: true }), /ما ردّتش/);
+  assert.equal((await xs('decide', { id: r5.id, approve: false, note: 'محدش رد' })).status, 'refused');
+  await as(4); await assert.rejects(() => xs('decide', { id: r3.id, approve: true }), /no surplus case/, 'b3: the accountant sees the reason');
+  await q('update clinic_finance.settle_ok set ok = true'); await as(4);
+  assert.equal((await xs('decide', { id: r3.id, approve: true })).status, 'settled');
   // 4) rollback keeps a backup of the requests, restores the bell constraint; re-apply works
   await db.exec('reset role'); await db.exec(fs.readFileSync(RB, 'utf8'));
-  assert.equal(Number((await db.query('select count(*) c from clinic_reception.cross_shift_collects_backup')).rows[0].c), 3);
+  assert.equal(Number((await db.query('select count(*) c from clinic_reception.cross_shift_collects_backup')).rows[0].c), 4);
   assert((await db.query("select pg_get_constraintdef(oid) d from pg_constraint where conname='staff_notifications_kind_check'")).rows[0].d.indexOf('cross_shift_collect') < 0);
   await db.exec('drop table clinic_reception.cross_shift_collects_backup'); await db.exec(fs.readFileSync(MIG, 'utf8'));
   console.log('PASS cross-shift collect SQL: picker, refusals, open shift confirm = her own collect, deny + alerts, handed-over → accounts, maker ≠ checker, settle hook, rollback.');
