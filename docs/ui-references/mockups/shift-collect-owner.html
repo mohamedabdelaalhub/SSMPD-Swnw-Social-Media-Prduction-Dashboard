@@ -94,7 +94,52 @@ label.f{display:grid;gap:4px;font-size:13px;font-weight:600}.in{min-height:44px;
  <p class="note">«الفلوس معايا» = نفس «استلمت فلوس» بالظبط، على ورديتك. «ماتدفعتش لسه» = المبلغ يفضل على المريض زي ما هو.</p>
 </section>
 
-<section class="sc dec" aria-label="5">
+<section class="sc" aria-label="5">
+ <h2>5) الصبح: الخدمة مش مدفوعة وانت مستلمتش فلوس <button class="x" aria-label="قفل">✕</button></h2>
+ <p class="where">بعد «إنهاء الزيارة» — نافذة «حصّل» الموجودة، وجنبها زرار جديد.</p>
+ <div class="card">
+  <div class="top"><b>مريضة — ملف 1042</b><span class="chip warn">مطلوب 600 ج</span></div>
+  <p class="muted" style="margin:0">المريضة بتقول إنها دفعت بالليل، والموظفة مدستش «استلمت فلوس».</p>
+  <div class="btns"><button class="btn p" style="flex:1">حصّل 600 ج (أنا اللي استلمت)</button></div>
+  <div class="new"><button class="btn big" style="border-color:var(--c-primary);color:var(--c-primary)">الفلوس اتسلمت في وردية حد تاني</button></div>
+ </div>
+ <div class="new" style="display:grid;gap:8px">
+  <input class="in" placeholder="دوّر بالاسم…" style="font-size:14px">
+  <div class="row"><div class="t"><b>موظفة الليل</b><span class="chip">مفتوحة</span></div><span class="muted">من 9 بالليل — لسه شغالة</span></div>
+  <div class="row"><div class="t"><b>موظفة الليل (امبارح)</b><span class="chip ok">اتسلّمت</span></div><span class="muted">9 بالليل → 8 الصبح — سلّمت الساعة 8:10</span></div>
+  <div class="row"><div class="t"><b>موظفة المسا</b><span class="chip ok">اتسلّمت</span></div><span class="muted">2 الضهر → 9 بالليل امبارح</span></div>
+  <p class="muted" style="margin:0">ورديات آخر 48 ساعة — الأحدث فوق.</p>
+ </div>
+</section>
+
+<section class="sc" aria-label="6">
+ <h2>6) اخترت الوردية — المبلغ والطريقة <button class="x" aria-label="قفل">✕</button></h2>
+ <p class="where">بعد ما تختار «موظفة الليل».</p>
+ <div class="new" style="display:grid;gap:10px">
+  <label class="f">المبلغ<input class="in" value="600"></label>
+  <div class="meth"><span class="on">كاش</span><span>فيزا</span><span>إنستا باي</span><span>محفظة</span></div>
+  <p class="okbox">هتتحسب على <b>وردية موظفة الليل</b>، مش على ورديتك. ورديتك مش هتتغيّر.</p>
+  <div class="btns"><button class="btn p" style="flex:1">سجّل</button><button class="btn">إلغاء</button></div>
+ </div>
+ <p class="note"><b>لو ورديتها لسه مفتوحة:</b> المبلغ بيتضاف لورديتها على طول، وهي بيوصلها تنبيه «اتسجل على ورديتك 600 ج — ملف 1042 (سجّلتها موظفة الصبح)».</p>
+ <p class="note"><b>لو ورديتها اتسلّمت خلاص:</b> المبلغ بيبقى «تحصيل على وردية سابقة — مستني تأكيدها»، ومحدش يأكّد بالنيابة عنها.</p>
+ <div class="card"><div class="top"><b>مريضة — ملف 1042</b><span class="chip ok new">مدفوعة ✓ — في وردية موظفة الليل</span></div></div>
+</section>
+
+<section class="sc" aria-label="7">
+ <h2>7) موظفة الليل بتأكّد بضغطة <button class="x" aria-label="قفل">✕</button></h2>
+ <p class="where">على شاشتها (🔔 الجرس + كارت فوق في الاستقبال) — هي بس اللي تقدر ترد.</p>
+ <div class="new" style="display:grid;gap:8px">
+  <div class="row"><div class="t"><b>تحصيل على ورديتك السابقة</b><span>600 ج كاش</span></div>
+   <span class="muted">ملف 1042 — امبارح 11:40 بالليل — سجّلته موظفة الصبح</span>
+   <div class="btns"><button class="btn g" style="flex:1">أيوه استلمتها</button><button class="btn d" style="flex:1">لأ</button></div></div>
+ </div>
+ <p class="okbox"><b>أيوه:</b> المبلغ بيتحسب على ورديتها، وزيادة الوردية بتتسوى.</p>
+ <p class="warnbox"><b>لأ:</b> الخدمة بترجع «مطلوب 600 ج» عند موظفة الصبح علشان تحصّلها، والحسابات بيوصلها تنبيه.</p>
+ <p class="note"><b>لو محدش رد خلال يوم:</b> بتروح للمحاسب يقرر.</p>
+</section>
+
+<section class="sc dec" aria-label="8">
  <h2>قرارات محتاجة رأيك قبل التنفيذ</h2>
  <ol>
   <li><b>الكاش قبل الخدمة:</b> يوم 2026-12-14 قررت إن الكاش اللي بيتاخد قبل الخدمة يفضل «في إيد» اللي أخده من غير تسجيل لحد «إنهاء الزيارة» (زرار «💵 كاش قبل الخدمة»). التصوّر ده بيسجّله على طول على وردية اللي استلمه. نمشي بالجديد للكاش كمان؟</li>
