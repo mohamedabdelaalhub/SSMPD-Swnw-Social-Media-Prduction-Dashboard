@@ -197,11 +197,11 @@
     if (!mine.length && !queue.length) return;
     var div = d.createElement('section'); div.className = 'gm-inbox'; div.setAttribute('data-gm-inbox', '');
     div.innerHTML = (mine.length ? '<h4>تحصيل على ورديتك — محتاج تأكيدك</h4>' + mine.map(function (x) {
-      return '<div class="gm-row" data-gm-req="' + esc(x.id) + '"><div class="gm-t"><b>ملف ' + esc(x.file_no || '') + '</b><span>' + money(x.amount) + ' ج كاش</span></div>' +
+      return '<div class="gm-row" data-gm-req="' + esc(x.id) + '"><div class="gm-t"><b>ملف ' + esc(x.file_no || '') + '</b><span>' + money(x.amount) + ' كاش</span></div>' +
         '<span class="gm-soft">' + esc(hhmm(x.created_at)) + ' — سجّلها ' + esc(x.presser || '') + '</span>' +
         '<div class="gm-btns"><button type="button" class="btn btn-primary" data-gm-yes="' + esc(x.id) + '">أيوه استلمتها</button><button type="button" class="btn" data-gm-no="' + esc(x.id) + '">لأ</button></div></div>';
     }).join('') : '') + (queue.length ? '<h4>تحصيل على وردية تانية — قرار الحسابات</h4>' + queue.map(function (x) {
-      return '<div class="gm-row" data-gm-q-row="' + esc(x.id) + '"><div class="gm-t"><b>' + esc(x.cashier || '') + '</b><span>' + money(x.amount) + ' ج</span></div>' +
+      return '<div class="gm-row" data-gm-q-row="' + esc(x.id) + '"><div class="gm-t"><b>' + esc(x.cashier || '') + '</b><span>' + money(x.amount) + '</span></div>' +
         '<span class="gm-soft">' + (x.status === 'confirmed_closed' ? 'اتأكدت على وردية اتسلّمت — محتاجة تسوية' : 'محدش ردّ من أكتر من يوم') + ' — سجّلها ' + esc(x.presser || '') + '</span>' +
         '<div class="gm-btns"><button type="button" class="btn btn-primary" data-gm-ok="' + esc(x.id) + '">سوّيها</button><button type="button" class="btn" data-gm-ref="' + esc(x.id) + '">ارفض</button></div></div>';
     }).join('') : '');
