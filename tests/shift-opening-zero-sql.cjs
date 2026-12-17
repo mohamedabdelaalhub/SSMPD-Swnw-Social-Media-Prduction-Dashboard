@@ -66,15 +66,26 @@ try{
  {const T=fs.readFileSync('tests/shift-opening-zero-live-rollback.sql','utf8');const lb=T.split('-- >>> body >>>\n')[1].split('\n-- <<< body <<<')[0];
   assert.equal(lb,M.split('\nbegin;\n')[1].split('\ncommit;')[0],'live dry-run body == migration body');assert.match(T,/\nrollback;\s*$/);}
  await db.exec(M);await assert.rejects(()=>db.exec(M),/تم تطبيق/);await db.exec('rollback');
+ const M2=mig('20261218020000');
+ {const T=fs.readFileSync('tests/shift-auto-review-live-rollback.sql','utf8');const lb=T.split('-- >>> body >>>\n')[1].split('\n-- <<< body <<<')[0];
+  assert.equal(lb,M2.split('\nbegin;\n')[1].split('\ncommit;')[0],'auto-review live dry-run body == migration body');assert.match(T,/\nrollback;\s*$/);}
+ await db.exec(M2);await assert.rejects(()=>db.exec(M2),/تم تطبيق/);await db.exec('rollback');
  // the same story again on drawer r1: collect 300, end-of-shift handover pending, next shift opens before the receipt
  await collect(s1,300,4);await as(4);h=await ph('request',{from_shift:s1,to_shift:sm,end_shift:true,counts:{'100':3}});
  await as(4);const good=await call('clinic_booking_shift',['open',{register_id:r1.id},key()]);
  assert.equal(await ob(good),0,'a collection drawer opens at 0');assert.equal(await cash(good),0);
  await as(6);await ph('accept',{id:h.id,counted:300});
  assert.equal(await cash(good),0,'after the receipt the new shift still owes nothing');
- assert.equal(await cash(sm),800,'the receiver holds both handovers');
+ {const r=(await owner('select status,reviewed_by,review_note from clinic_finance.shifts where id=$1',[s1]))[0];
+  assert.equal(r.status,'reviewed','the handed shift is closed the moment its receipt is confirmed');assert.equal(r.reviewed_by,id(6),'closed by the receiver, not the cashier');
+  assert.match(r.review_note,/تلقائي بعد الاستلام/);
+  assert.equal((await owner("select count(*) n from clinic_finance.audit where action='shift_reviewed' and entity_id=$1 and (detail->>'auto')='true'",[s1]))[0].n,1,'audited like a manual review');}
+ // a mid-shift handover (not the end) never closes the shift
+ await collect(good,40,4);await as(4);let hm=await ph('request',{from_shift:good,to_shift:sm,amount:40});await as(6);await ph('accept',{id:hm.id,counted:40});
+ assert.equal((await owner('select status from clinic_finance.shifts where id=$1',[good]))[0].status,'open');
+ assert.equal(await cash(sm),840,'the receiver holds both end handovers + the mid-shift 40');
  // the new shift's own collection is all it owes
- await collect(good,120,4);assert.equal(await cash(good),120);
+ await collect(good,120,4);assert.equal(await cash(good),120,'own collections only (40 in, 40 handed, 120 in)');
  // the main treasury still carries its book (not a collection register)
  const guards=(await owner("select tgname from pg_trigger where tgrelid='clinic_finance.shifts'::regclass and not tgisinternal and tgname<>'ab_shift_opening_zero'")).map(r=>r.tgname);
  for(const g of guards)await owner(`alter table clinic_finance.shifts disable trigger ${g}`);
@@ -89,8 +100,10 @@ try{
  for(const g of guards)await owner(`alter table clinic_finance.shifts enable trigger ${g}`);
  assert.equal(Number((await owner('select sum(debit-credit) n from clinic_finance.lines'))[0].n),0,'ledger balanced');
  // exact rollback
+ await db.exec('reset role');await db.exec(fs.readFileSync('supabase/rollbacks/20261218020000_shift_auto_review.rollback.sql','utf8'));
+ assert.equal((await db.query("select count(*) n from pg_trigger where tgname='zz_shift_auto_review'")).rows[0].n,0);assert.equal((await db.query("select to_regprocedure('clinic_finance.shift_auto_review(uuid,uuid)') r")).rows[0].r,null);
  await db.exec('reset role');await db.exec(fs.readFileSync('supabase/rollbacks/20261218010000_shift_opening_zero.rollback.sql','utf8'));
  assert.equal((await db.query("select to_regprocedure('clinic_finance.shift_opening_zero()') r")).rows[0].r,null);
  assert.equal((await db.query("select count(*) n from pg_trigger where tgname='ab_shift_opening_zero'")).rows[0].n,0);
- console.log('PASS shift opening zero: reproduced the phantom carry, fixed (opens at 0, receipt keeps it 0, own collections only), main + platform custody untouched, exact rollback');
+ console.log('PASS shift opening zero + auto review: reproduced the phantom carry, fixed (opens at 0, receipt keeps it 0, own collections only), handed shift closed by the receiver at receipt (audited), mid-shift handover keeps it open, main + platform custody untouched, ops dry-run/commit/idempotent, exact rollbacks');
 }finally{await db.close();}})().catch(e=>{console.error(e);process.exit(1);});
