@@ -189,7 +189,7 @@ function enhance(root,form,ctx){
  function fieldsOf(n){return Array.prototype.filter.call(form.elements,function(el){return el.closest('[data-bw-pane]')===panes[n]&&!(quick&&!el.closest('[data-bw-keep]'));});}
  function visible(el){return !!(el.getClientRects&&el.getClientRects().length);}
  function bad(msg){errBox.textContent=msg;errBox.hidden=!msg;}
- function check(n,report){bad('');var list=fieldsOf(n);for(var i=0;i<list.length;i++){var el=list[i];if(pkgOn&&el.name==='payer_kind')continue;if(el.willValidate&&!el.checkValidity()){if(report){if(visible(el))el.reportValidity();else{var l=el.closest('label,fieldset,section');bad((l&&(l.querySelector('legend,b,span')||{}).textContent||'في خانة ناقصة')+' — '+(el.validationMessage||'كمّل الخانة دي'));}}return false;}}
+ function check(n,report){bad('');var list=fieldsOf(n);for(var i=0;i<list.length;i++){var el=list[i];if(pkgOn&&el.name==='payer_kind')continue;if(el.willValidate&&!el.checkValidity()){if(report){var l=el.closest('label,fieldset,section');bad((l&&(l.querySelector('legend,b,span')||{}).textContent||'في خانة ناقصة')+' — '+(el.validity&&el.validity.valueMissing?'لازم تختار أو تكتب هنا':(el.validationMessage||'كمّل الخانة دي')));if(visible(el))el.reportValidity();}return false;}}
   if(n===1&&form.elements.source&&!quick){var v=form.elements.source.value,src=form.querySelector('[data-rx-src]');if(!v||v==='unknown'){if(report&&src){src.classList.add('is-bad');var er=src.querySelector('[data-rx-src-err]');if(er)er.hidden=false;try{src.scrollIntoView({block:'center'});}catch(_){}bad('اختار مصدر الحجز الأول — المريض جه منين؟');}return false;}
    if(v==='doctor_referral'){var rk=form.querySelector('input[name="referrer_kind"]:checked');if(!rk||!rk.value){if(report)bad('اختار الدكتور المحوِّل — من المركز أو من بره');return false;}}}
   return true;}
@@ -241,6 +241,12 @@ function enhance(root,form,ctx){
  /* Enter = «التالي» on steps 1–3 (a field that uses Enter itself — search lists — keeps it) */
  form.addEventListener('keydown',function(e){if(e.key!=='Enter'||e.defaultPrevented||quick||step===4||e.isComposing)return;var t=e.target;if(!t||t.tagName==='TEXTAREA'||t.tagName==='BUTTON'||t.type==='submit')return;if(!t.closest('[data-bw-pane]'))return;e.preventDefault();next();});
  /* «سجّل الحجز»: a step that is still missing something opens instead of saving */
+ /* the browser checks the form BEFORE «submit» fires: a missing field on a hidden step used to block the save with no message at all
+    (owner bug 2026-12-17). So the check runs on the click itself, and any field the browser still refuses opens its step with a message. */
+ var invArmed=false;submit.addEventListener('click',function(e){var n=stepWithInvalid();if(!n){invArmed=true;setTimeout(function(){invArmed=false;},0);return;}e.preventDefault();e.stopImmediatePropagation();if(!quick){step=n;seen=Math.max(seen,n);paint();}check(n,true);},true);
+ var invShown=false;form.addEventListener('invalid',function(e){if(!invArmed||invShown)return;invShown=true;setTimeout(function(){invShown=false;},0);var el=e.target,p=el.closest&&el.closest('[data-bw-pane]'),n=p?+p.getAttribute('data-bw-pane'):0;
+  if(n&&!quick&&n!==step){step=n;seen=Math.max(seen,n);paint();}if(visible(el))return;var l=el.closest('label,fieldset,section');
+  bad((l&&(l.querySelector('legend,b,span')||{}).textContent||'في خانة ناقصة')+' — '+(el.validity&&el.validity.valueMissing?'لازم تختار أو تكتب هنا':(el.validationMessage||'كمّل الخانة دي')));},true);
  root.addEventListener('submit',function(e){var n=stepWithInvalid();if(n){if(!quick){step=n;seen=Math.max(seen,n);paint();}check(n,true);e.preventDefault();e.stopImmediatePropagation();return;}submitting=true;},true);
  if(status)new MutationObserver(function(){if(status.textContent.trim()){submitting=false;}}).observe(status,{childList:true,characterData:true,subtree:true});
  /* saved (the modal goes away only after a successful save): its draft is done */
