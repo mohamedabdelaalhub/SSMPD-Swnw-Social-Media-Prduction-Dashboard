@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>استلمت فلوس — تصوّر</title>
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W3.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W6.woff2) format("woff2");font-weight:700}
+:root{--c-primary:#0F369D;--c-alert:#F15A22;--c-ink:#16212E;--c-positive:#00B0BD;--c-negative:#D0402A}
+body{background:#F4F6FB;margin:0;padding:16px;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:var(--c-ink)}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:18px;grid-template-columns:1fr;align-items:stretch}@media (min-width:900px){.wrap{grid-template-columns:1fr 1fr}}.sc{align-content:start}
+h1{font-size:18px;margin:0;grid-column:1/-1;color:var(--c-primary)}.lead{grid-column:1/-1;margin:0;color:#5b6577;font-size:13px;line-height:1.9}
+.sc{background:#fff;border-radius:18px;box-shadow:0 2px 14px rgba(15,54,157,.08);padding:16px;display:grid;gap:10px;min-width:0}
+.sc h2{margin:0;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.x{width:36px;height:36px;border-radius:10px;border:1px solid #D5DEEE;background:#fff;font-size:15px;flex:none}
+.where{font-size:11.5px;color:#5b6577;background:#F6F8FD;border-radius:10px;padding:6px 10px;margin:0}
+.new{outline:2px dashed var(--c-alert);outline-offset:3px;border-radius:12px}
+.card{border:1px solid #E3E9F5;border-radius:14px;padding:12px;display:grid;gap:8px}
+.card .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}.card b{font-size:14px}
+.chip{font-size:11.5px;border-radius:999px;padding:2px 10px;background:#EEF2FC;color:var(--c-primary)}
+.chip.warn{background:#FFF1E9;color:#B4431A}.chip.ok{background:#E3F7F9;color:#00838D}
+.svc{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:6px 0;border-top:1px solid #F0F3FA;align-items:center;flex-wrap:wrap}
+.btns{display:flex;gap:8px;flex-wrap:wrap}.btn{min-height:40px;border-radius:10px;padding:6px 14px;border:1px solid #D5DEEE;background:#fff;font:inherit;font-size:13.5px}
+.btn.p{background:var(--c-primary);border-color:var(--c-primary);color:#fff}.btn.big{min-height:48px;font-size:15px;font-weight:700;width:100%}
+.btn.g{background:var(--c-positive);border-color:var(--c-positive);color:#fff}.btn.d{color:var(--c-negative);border-color:#F1C6BE}.btn.dim{color:#8a93a3}
+label.f{display:grid;gap:4px;font-size:13px;font-weight:600}.in{min-height:44px;border:1px solid #D5DEEE;border-radius:10px;padding:6px 12px;font:inherit;font-size:16px;background:#fff;box-sizing:border-box;width:100%}
+.meth{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.meth span{border:1px solid #D5DEEE;border-radius:10px;text-align:center;padding:9px 2px;font-size:13px}.meth span.on{border-color:var(--c-primary);background:#EEF2FC;color:var(--c-primary);font-weight:700}
+.note{background:#FFF8E6;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.8;margin:0}
+.okbox{background:#E3F7F9;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.8;margin:0;color:#00646C}
+.warnbox{background:#FFF1E9;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.8;margin:0;color:#8F3410}
+.row{border:1px solid #E3E9F5;border-radius:12px;padding:10px;display:grid;gap:8px}.row .t{display:flex;justify-content:space-between;gap:8px;font-size:13px;flex-wrap:wrap}
+.row.done{background:#F6FBFC}.ans{font-size:12px;color:#00838D;font-weight:700}
+.dec{grid-column:1/-1}.dec ol{margin:0;padding-inline-start:20px;font-size:13px;line-height:2}
+.muted{color:#5b6577;font-size:12px}.toast{background:#16212E;color:#fff;border-radius:12px;padding:10px 14px;font-size:13px}
+@media print{body{background:#fff;padding:0}.wrap{display:block}.sc,.lead,h1{break-after:page;page-break-after:always;box-shadow:none;margin:0 auto 0;max-width:390px}h1{break-after:avoid;page-break-after:avoid}.lead{break-after:page}}
+@page{size:120mm 230mm;margin:8mm}
+</style></head><body>
+<div class="wrap">
+<h1>«استلمت فلوس» — الفلوس تتحسب على اللي استلمها — تصوّر (قبل التنفيذ)</h1>
+<p class="lead">المشكلة: موظفة الليل بتستلم الفلوس ومتقفلش الخدمة، والصبح زميلتها تقفلها، فالتحصيل بيتحسب على وردية الصبح. النتيجة زيادة في الليل ونقص في الصبح. الحل: 3 حاجات بس، كلها زراير من غير بحث. الإطار البرتقالي المتقطّع = حاجة جديدة. الأسماء والأرقام هنا تجريبية.</p>
+
+<section class="sc" aria-label="1">
+ <h2>1) كارت المريض — زرار «استلمت فلوس» دايمًا موجود <button class="x" aria-label="قفل">✕</button></h2>
+ <p class="where">مكانه: «النهارده» ← كارت المريض اللي وصل (نفس الكارت اللي فيه «+ إضافة خدمة» و«تنفيذ» و«إنهاء الزيارة»).</p>
+ <div class="card">
+  <div class="top"><b>مريضة — ملف 1042</b><span class="chip warn">مستني تحصيل 600 ج</span></div>
+  <div class="svc"><span>جلسة ليزر — د. جلدية</span><span class="chip">لسه متنفذتش</span></div>
+  <div class="svc"><span>كشف جلدية</span><span class="chip ok">اتنفذ</span></div>
+  <div class="new"><button class="btn g big">💰 استلمت فلوس</button></div>
+  <div class="btns"><button class="btn">+ إضافة خدمة</button><button class="btn">تنفيذ</button><button class="btn">إنهاء الزيارة</button></div>
+ </div>
+ <p class="note">الزرار ظاهر في أي حالة: قبل التنفيذ، بعده، أو بعد إنهاء الزيارة لو لسه فيه فلوس. مش محتاج تدوّر على المريض في شاشة تانية.</p>
+</section>
+
+<section class="sc" aria-label="2">
+ <h2>2) دوست «استلمت فلوس» <button class="x" aria-label="قفل">✕</button></h2>
+ <p class="where">نافذة صغيرة فوق الكارت — نفس المريض والزيارة متختارين لوحدهم.</p>
+ <div class="new" style="display:grid;gap:10px">
+  <label class="f">المبلغ اللي استلمته<input class="in" value="600"></label>
+  <p class="muted" style="margin:0">مكتوب لوحده = المطلوب دلوقتي (ليزر 450 + كشف 150). تقدر تغيّره.</p>
+  <div class="meth"><span class="on">كاش</span><span>فيزا</span><span>إنستا باي</span><span>محفظة</span></div>
+  <p class="okbox">الفلوس دي هتتحسب على <b>ورديتك إنت</b> (موظفة الليل — وردية 9 بالليل). حتى لو حد تاني قفل الخدمة بعدين.</p>
+  <div class="btns"><button class="btn p" style="flex:1">سجّل</button><button class="btn">إلغاء</button></div>
+ </div>
+ <p class="note">لو الخدمة لسه مقفلتش، السيستم بيحفظ المبلغ للمريض على الزيارة دي لوحده (من غير ما تكتب أي حاجة زيادة)، ولما الخدمة تتنفذ بيتخصم منه.</p>
+</section>
+
+<section class="sc" aria-label="3">
+ <h2>3) الصبح: زميلتها بتقفل الخدمة <button class="x" aria-label="قفل">✕</button></h2>
+ <p class="where">نفس الكارت — الصبح، وردية تانية.</p>
+ <div class="card">
+  <div class="top"><b>مريضة — ملف 1042</b><span class="chip ok new">مدفوعة ✓</span></div>
+  <div class="svc"><span>جلسة ليزر — د. جلدية</span><button class="btn p">تنفيذ</button></div>
+  <p class="okbox new">اتدفعت 600 ج — استلمتها موظفة الليل (كاش، 11:40 بالليل). مفيش تحصيل مطلوب منك.</p>
+  <div class="btns"><button class="btn">إنهاء الزيارة</button></div>
+ </div>
+ <div class="toast new">اتقفلت ✓ — الخدمة مدفوعة من قبل. مفيش فلوس اتسجلت على ورديتك.</div>
+ <p class="note">بعد «تنفيذ» و«إنهاء الزيارة» مش هتطلع نافذة «حصّل». وردية الصبح متتأثرش، ووردية الليل فيها الـ600 اللي استلمتها فعلاً.</p>
+</section>
+
+<section class="sc" aria-label="4">
+ <h2>4) قبل «تسليم الوردية» — «خدمات مفتوحة عندك» <button class="x" aria-label="قفل">✕</button></h2>
+ <p class="where">«سلّم» ← قبل عدّ الفلوس — أول خطوة في نافذة التسليم الموجودة.</p>
+ <div class="new" style="display:grid;gap:8px">
+  <p class="warnbox">فيه 3 خدمات اتفتحت في ورديتك ولسه مقفلتش. قول في كل واحدة: الفلوس معاك ولا لأ؟</p>
+  <div class="row"><div class="t"><b>ملف 1042 — جلسة ليزر</b><span>450 ج</span></div>
+   <div class="btns"><button class="btn g" style="flex:1">الفلوس معايا</button><button class="btn" style="flex:1">ماتدفعتش لسه</button></div></div>
+  <div class="row done"><div class="t"><b>ملف 2210 — حقنة + محلول</b><span>320 ج</span></div><span class="ans">✓ الفلوس معايا — اتسجلت على ورديتك</span></div>
+  <div class="row done"><div class="t"><b>ملف 3118 — كشف أطفال</b><span>250 ج</span></div><span class="ans" style="color:#8F3410">✓ ماتدفعتش لسه — هتفضل على المريض</span></div>
+  <p class="muted" style="margin:0">لسه 1 محتاج رد.</p>
+  <div class="btns"><button class="btn p" style="flex:1">كمّل التسليم</button></div>
+  <p class="note" style="margin:0">دلوقتي: تنبيه بس — تقدر تكمّل. (الإدارة تقدر تخلّيه إجباري بعدين: مفيش تسليم قبل ما كل سطر ياخد رد.)</p>
+ </div>
+ <p class="note">«الفلوس معايا» = نفس «استلمت فلوس» بالظبط، على ورديتك. «ماتدفعتش لسه» = المبلغ يفضل على المريض زي ما هو.</p>
+</section>
+
+<section class="sc" aria-label="5">
+ <h2>5) الصبح: الخدمة مش مدفوعة وانت مستلمتش فلوس <button class="x" aria-label="قفل">✕</button></h2>
+ <p class="where">بعد «إنهاء الزيارة» — نافذة «حصّل» الموجودة، وجنبها زرار جديد.</p>
+ <div class="card">
+  <div class="top"><b>مريضة — ملف 1042</b><span class="chip warn">مطلوب 600 ج</span></div>
+  <p class="muted" style="margin:0">المريضة بتقول إنها دفعت بالليل، والموظفة مدستش «استلمت فلوس».</p>
+  <div class="btns"><button class="btn p" style="flex:1">حصّل 600 ج (أنا اللي استلمت)</button></div>
+  <div class="new"><button class="btn big" style="border-color:var(--c-primary);color:var(--c-primary)">الفلوس اتسلمت في وردية حد تاني</button></div>
+ </div>
+ <div class="new" style="display:grid;gap:8px">
+  <input class="in" placeholder="دوّر بالاسم…" style="font-size:14px">
+  <div class="row"><div class="t"><b>موظفة الليل</b><span class="chip">مفتوحة</span></div><span class="muted">من 9 بالليل — لسه شغالة</span></div>
+  <div class="row"><div class="t"><b>موظفة الليل (امبارح)</b><span class="chip ok">اتسلّمت</span></div><span class="muted">9 بالليل → 8 الصبح — سلّمت الساعة 8:10</span></div>
+  <div class="row"><div class="t"><b>موظفة المسا</b><span class="chip ok">اتسلّمت</span></div><span class="muted">2 الضهر → 9 بالليل امبارح</span></div>
+  <p class="muted" style="margin:0">ورديات آخر 48 ساعة — الأحدث فوق.</p>
+ </div>
+</section>
+
+<section class="sc" aria-label="6">
+ <h2>6) اخترت الوردية — المبلغ والطريقة <button class="x" aria-label="قفل">✕</button></h2>
+ <p class="where">بعد ما تختار «موظفة الليل».</p>
+ <div class="new" style="display:grid;gap:10px">
+  <label class="f">المبلغ<input class="in" value="600"></label>
+  <div class="meth"><span class="on">كاش</span><span>فيزا</span><span>إنستا باي</span><span>محفظة</span></div>
+  <p class="okbox">هتتحسب على <b>وردية موظفة الليل</b>، مش على ورديتك. ورديتك مش هتتغيّر.</p>
+  <div class="btns"><button class="btn p" style="flex:1">سجّل</button><button class="btn">إلغاء</button></div>
+ </div>
+ <p class="note"><b>لو ورديتها لسه مفتوحة:</b> المبلغ بيتضاف لورديتها على طول، وهي بيوصلها تنبيه «اتسجل على ورديتك 600 ج — ملف 1042 (سجّلتها موظفة الصبح)».</p>
+ <p class="note"><b>لو ورديتها اتسلّمت خلاص:</b> المبلغ بيبقى «تحصيل على وردية سابقة — مستني تأكيدها»، ومحدش يأكّد بالنيابة عنها.</p>
+ <div class="card"><div class="top"><b>مريضة — ملف 1042</b><span class="chip ok new">مدفوعة ✓ — في وردية موظفة الليل</span></div></div>
+</section>
+
+<section class="sc" aria-label="7">
+ <h2>7) موظفة الليل بتأكّد بضغطة <button class="x" aria-label="قفل">✕</button></h2>
+ <p class="where">على شاشتها (🔔 الجرس + كارت فوق في الاستقبال) — هي بس اللي تقدر ترد.</p>
+ <div class="new" style="display:grid;gap:8px">
+  <div class="row"><div class="t"><b>تحصيل على ورديتك السابقة</b><span>600 ج كاش</span></div>
+   <span class="muted">ملف 1042 — امبارح 11:40 بالليل — سجّلته موظفة الصبح</span>
+   <div class="btns"><button class="btn g" style="flex:1">أيوه استلمتها</button><button class="btn d" style="flex:1">لأ</button></div></div>
+ </div>
+ <p class="okbox"><b>أيوه:</b> المبلغ بيتحسب على ورديتها، وزيادة الوردية بتتسوى.</p>
+ <p class="warnbox"><b>لأ:</b> الخدمة بترجع «مطلوب 600 ج» عند موظفة الصبح علشان تحصّلها، والحسابات بيوصلها تنبيه.</p>
+ <p class="note"><b>لو محدش رد خلال يوم:</b> بتروح للمحاسب يقرر.</p>
+</section>
+
+<section class="sc dec" aria-label="8">
+ <h2>قرارات محتاجة رأيك قبل التنفيذ</h2>
+ <ol>
+  <li><b>الكاش قبل الخدمة:</b> يوم 2026-12-14 قررت إن الكاش اللي بيتاخد قبل الخدمة يفضل «في إيد» اللي أخده من غير تسجيل لحد «إنهاء الزيارة» (زرار «💵 كاش قبل الخدمة»). التصوّر ده بيسجّله على طول على وردية اللي استلمه. نمشي بالجديد للكاش كمان؟</li>
+  <li><b>الزراير القديمة:</b> «💵 دفع مقدّم» و«💵 كاش قبل الخدمة» يفضلوا جنب «استلمت فلوس»، ولا «استلمت فلوس» يبقى هو الزرار الوحيد؟ (مش هنشيل حاجة غير بأمرك.)</li>
+  <li><b>«خدمات مفتوحة عندك»:</b> تنبيه بس دلوقتي (يقدر يكمّل)، ولا إجباري من أول يوم؟</li>
+  <li><b>مين يشوف الزرار:</b> الاستقبال + خدمة العملاء + المدير العام + السوبر أدمن (نفس اللي بيحصّلوا النهارده)؟</li>
+ </ol>
+</section>
+</div>
+</body></html>
