@@ -1,7 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { decideReply, clinicInfo, withContact } from "./ai.ts";
-import { syncMessages, sendManualMessage, suggestMessage, agentOwnsOf } from "./messages.ts";
+import { syncMessages, syncOneConversation, sendManualMessage, suggestMessage, agentOwnsOf } from "./messages.ts";
+import { instantAllowed } from "../_shared/instant-messenger.ts";
 import { agentOn, messagesAutopilot, agentCommentDecision } from "./agent.mjs";
 import { cleanText, saveCommentRows, releaseStuckSending, sendApprovedComments } from "./comment-store.ts";
 import { readFbThreads } from "./fb-comments.ts";
@@ -374,6 +375,26 @@ async function autopilotComments(db: any, report: any, agent: any = {}, pausedBr
     report.autopilot = (report.autopilot || 0) + 1;
   }
 }
+// INSTANT Messenger reply (2026-12-18): called by meta-messenger-webhook (X-Cron-Secret) when a customer writes. Same rules as the poll — scope guard, booking flow,
+// 24h window, cooldown, agent hand-over — for ONE conversation (1 Graph call). Rollout switch: META_INSTANT_REPLIES / META_INSTANT_PSIDS (_shared/instant-messenger.ts).
+// The poll stays the safety net; the claim (public.social_claim_message) stops the two paths from answering the same message twice. Nothing of the message is returned.
+async function instantMessage(db: any, body: any) {
+  const psid = String(body?.psid || "").replace(/\D/g, "").slice(0, 40), pageId = String(body?.page_id || "").replace(/\D/g, "").slice(0, 40);
+  if (!instantAllowed(Deno.env.get("META_INSTANT_REPLIES"), Deno.env.get("META_INSTANT_PSIDS"), psid)) return { ok: true, skipped: "off_or_not_allowed" };
+  if (!psid || !pageId) return { ok: false, error: "page_id and psid required" };
+  const { data: cfgs } = await db.from("meta_brand_config").select("*").eq("facebook_page_id", pageId).limit(1);
+  const cfg = (cfgs || [])[0];
+  if (!cfg) return { ok: true, skipped: "unknown_page" };
+  const brand: string = cfg.brand, token = pageToken(brand);
+  if (!token) return { ok: false, error: "no page token" };
+  if (await cooldownUntil(db, brand)) return { ok: true, skipped: "cooldown" }; // Meta asked us to leave the page alone: the poll (also paused) takes it later
+  const auto = await autopilotSettings(db), agent = await agentSettings(db).catch(() => agentOwnsOf(null));
+  if (!messagesAutopilot(auto.messages, agent, brand)) return { ok: true, skipped: agentOn(agent, brand) ? "agent_owns" : "autopilot_off" };
+  const report: any = { seen: 0, sent: 0, errors: [] as string[] };
+  await syncOneConversation(db, brand, cfg, token, report, true, psid);
+  if (report.instantGraphError && isMetaRateLimit(report.instantGraphError)) await setCooldown(db, brand, { hard: true, reason: String(report.instantGraphError), source: "meta-comments-instant" });
+  return { ok: true, brand, instant: report.instant || 0, replied: report.messagesReplied || 0, claimSkipped: report.claimSkipped || 0, errors: (report.errors || []).slice(0, 5).map((e: unknown) => String(e).slice(0, 120)) };
+}
 async function autopilotSettings(db: any): Promise<{ comments: boolean; messages: boolean }> {
   const { data } = await db.from("social_settings").select("value").eq("key", "autopilot").maybeSingle();
   return { comments: data?.value?.comments !== false, messages: data?.value?.messages !== false };
@@ -548,6 +569,7 @@ Deno.serve(async (req) => {
     return reply({ ok: true, ...report });
   }
 
+  if (body.action === "instant_message") return reply(await instantMessage(db, body)); // cron secret only (we are past the staff branch)
   const report = { seen: 0, sent: 0, errors: [] as string[] };
   const mode: RunMode = ["all", "read", "reply"].includes(body.mode) ? body.mode : await nextRunMode(db);
   await runSync(db, report, mode);
