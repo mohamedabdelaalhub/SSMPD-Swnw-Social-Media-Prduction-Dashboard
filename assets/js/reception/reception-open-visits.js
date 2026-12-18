@@ -22,10 +22,11 @@
     '.ov-l2{font-size:12px;color:#6B7686;line-height:1.7}.ov-badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}' +
     '.ov-badge.old{background:var(--c-negative,#D0402A);color:#fff}.ov-badge.today{background:#FFF3EC;color:#A2400F}' +
     '.ov-btns{display:flex;gap:8px}.ov-btns .btn{flex:1;min-height:40px}.ov-note{font-size:12px;color:#5B6777;background:#F5F7FC;border-radius:10px;padding:8px 10px;margin:0}' +
-    '.ov-foot{display:grid;gap:8px;padding:0 16px 16px}.ov-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:8px 0 0;' +
+    '.ov-more{width:100%;min-height:40px}.ov-foot{display:grid;gap:8px;padding:0 16px 16px}.ov-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:8px 0 0;' +
     'background:#FDECEA;border:1px solid var(--c-negative,#D0402A);color:#8E2A1B;border-radius:12px;padding:8px 12px;font:inherit;font-weight:700;text-align:right;cursor:pointer}';
   function css() { if (d.getElementById('ov-css')) return; var s = d.createElement('style'); s.id = 'ov-css'; s.textContent = CSS; d.head.appendChild(s); }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function age(r) { var n = Number(r && r.age_days); return isFinite(n) ? n : (r && r.before_today ? 1 : 0); }
   function client() { return w.SSMPDDb && w.SSMPDDb.client; }
   function time(iso) {
     try { return new Date(iso).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }); }
@@ -59,23 +60,28 @@
   function open(rows, opts) {
     opts = opts || {}; css();
     var old = d.querySelector('[data-ov]'); if (old) old.remove();
+    /* the last 2 work days first; older ones folded under «عرض الأقدم (N)» (old trial leftovers must not bury today's) */
+    var recent = rows.filter(function (r) { return !(age(r) > 1); }), older = rows.filter(function (r) { return age(r) > 1; });
     var back = d.createElement('div'); back.className = 'ov-back'; back.setAttribute('data-ov', opts.onContinue ? 'end' : 'list');
     back.innerHTML = '<div class="ov" role="dialog" aria-modal="true" aria-labelledby="ov-t">' +
       '<div class="ov-head"><b id="ov-t">' + (opts.onContinue ? 'إغلاق الوردية' : 'زيارات مفتوحة') + '</b><button type="button" class="ov-x" data-ov-x aria-label="إغلاق">✕</button></div>' +
-      '<div class="ov-body"><p class="ov-warn" data-ov-count>زيارات مفتوحة بها خدمات لم تُنفَّذ (' + rows.length + ')</p>' +
-      rows.map(function (r, i) {
-        var names = (r.services || []).map(function (s) { return s.name || 'خدمة'; }).join('، ');
-        return '<div class="ov-row" data-ov-row="' + esc(r.visit_id) + '"><div class="ov-l1"><span>' + esc(names) + '</span>' +
-          (r.before_today ? '<span class="ov-badge old" data-ov-old>مفتوحة منذ أمس</span>' : '<span class="ov-badge today">اليوم</span>') + '</div>' +
-          '<div class="ov-l2">ملف ' + esc(r.file_no || '—') + ' · زيارة ' + esc(r.visit_no) + ' · فُتحت ' + esc(time(r.opened_at)) +
-          (r.opened_by ? ' · بواسطة ' + esc(r.opened_by) : '') + '</div>' +
-          '<div class="ov-btns"><button type="button" class="btn btn-primary" data-ov-go="exec" data-i="' + i + '" title="يفتح الزيارة في يومها لتنفيذ الخدمة">نفّذ</button>' +
-          '<button type="button" class="btn" data-ov-go="finish" data-i="' + i + '" title="يفتح الزيارة في يومها لإنهائها">إنهاء</button></div></div>';
-      }).join('') +
+      '<div class="ov-body"><p class="ov-warn" data-ov-count>زيارات مفتوحة بها خدمات لم تُنفَّذ (' + recent.length + ')</p>' +
+      recent.map(function (r) { return rowHtml(r, rows.indexOf(r)); }).join('') +
+      (older.length ? '<button type="button" class="btn ov-more" data-ov-more aria-expanded="false">عرض الأقدم (' + older.length + ')</button>' +
+        '<div data-ov-older hidden>' + older.map(function (r) { return rowHtml(r, rows.indexOf(r)); }).join('') + '</div>' : '') +
       '<p class="ov-note">«نفّذ» و«إنهاء» يفتحان الزيارة في يومها بأزرارها المعتادة. «إنهاء» يطلب سبب إلغاء الخدمة غير المنفّذة كما هو معمول به حالياً.' +
       (opts.onContinue ? ' القائمة للتنبيه فقط، ويمكن إغلاق الوردية بشكل طبيعي.' : '') + '</p></div>' +
       '<div class="ov-foot">' + (opts.onContinue ? '<button type="button" class="btn btn-primary" data-ov-continue>متابعة إغلاق الوردية</button>' : '') +
       '<button type="button" class="btn" data-ov-back>رجوع</button></div></div>';
+    function rowHtml(r, i) {
+        var names = (r.services || []).map(function (s) { return s.name || 'خدمة'; }).join('، ');
+        return '<div class="ov-row" data-ov-row="' + esc(r.visit_id) + '"><div class="ov-l1"><span>' + esc(names) + '</span>' +
+          (r.before_today ? '<span class="ov-badge old" data-ov-old>' + (age(r) > 1 ? 'مفتوحة منذ ' + age(r) + ' أيام' : 'مفتوحة منذ أمس') + '</span>' : '<span class="ov-badge today">اليوم</span>') + '</div>' +
+          '<div class="ov-l2">ملف ' + esc(r.file_no || '—') + ' · زيارة ' + esc(r.visit_no) + ' · فُتحت ' + esc(time(r.opened_at)) +
+          (r.opened_by ? ' · بواسطة ' + esc(r.opened_by) : '') + '</div>' +
+          '<div class="ov-btns"><button type="button" class="btn btn-primary" data-ov-go="exec" data-i="' + i + '" title="يفتح الزيارة في يومها لتنفيذ الخدمة">نفّذ</button>' +
+          '<button type="button" class="btn" data-ov-go="finish" data-i="' + i + '" title="يفتح الزيارة في يومها لإنهائها">إنهاء</button></div></div>';
+    }
     d.body.appendChild(back);
     function close() { d.removeEventListener('keydown', key, true); back.remove(); }
     function key(e) { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); } }
@@ -83,6 +89,8 @@
     back.querySelector('[data-ov-x]').onclick = close;
     back.querySelector('[data-ov-back]').onclick = close;
     back.addEventListener('click', function (e) { if (e.target === back) close(); });
+    var more = back.querySelector('[data-ov-more]');
+    if (more) more.onclick = function () { var box = back.querySelector('[data-ov-older]'), shown = box.hidden; box.hidden = !shown; more.setAttribute('aria-expanded', String(shown)); more.textContent = (shown ? 'إخفاء الأقدم (' : 'عرض الأقدم (') + older.length + ')'; };
     var cont = back.querySelector('[data-ov-continue]'); if (cont) cont.onclick = function () { close(); opts.onContinue(); };
     Array.prototype.forEach.call(back.querySelectorAll('[data-ov-go]'), function (b) { b.onclick = function () { close(); goVisit(rows[+b.getAttribute('data-i')]); }; });
     var f = back.querySelector(cont ? '[data-ov-continue]' : '[data-ov-back]'); if (f && f.focus) f.focus();
@@ -90,7 +98,7 @@
   }
   /* «اقفل ورديتي وسلّم»: warning first, then next() */
   function beforeEnd(next) {
-    return list(true).then(function (rows) { if (!rows || !rows.length) return next(); open(rows, { onContinue: next }); });
+    return list(true).then(function (rows) { if (!rows || !rows.some(function (r) { return !(age(r) > 1); })) return next(); open(rows, { onContinue: next }); });
   }
   /* red line in «درجي» while a visit from an earlier work day is still open with a waiting service */
   function banner(host) {
@@ -98,7 +106,7 @@
     return list(false).then(function (rows) {
       if (!host.isConnected) return null;
       var old = host.querySelector('[data-ov-banner]'); if (old) old.remove();
-      var oldRows = (rows || []).filter(function (r) { return r.before_today; });
+      var oldRows = (rows || []).filter(function (r) { return r.before_today && age(r) === 1; });
       if (!oldRows.length) return null;
       css();
       var b = d.createElement('button'); b.type = 'button'; b.className = 'ov-banner'; b.setAttribute('data-ov-banner', '');

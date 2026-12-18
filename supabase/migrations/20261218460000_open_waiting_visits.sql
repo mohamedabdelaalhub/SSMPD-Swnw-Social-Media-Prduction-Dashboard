@@ -5,8 +5,10 @@
 -- ONE read-only function for the shift-close list and the board badge «مفتوحة منذ أمس»:
 --   public.clinic_reception_open_waiting_visits(p_workspace) → jsonb array (newest work day last, max 200) of the workspace's OPEN visits
 --   that still have at least one 'ordered' (not executed) service, any day: visit_id, visit_no, appointment_id, patient_id, file_no
---   (no name / phone), services [{id, name}], opened_at, work_day, before_today (work day earlier than today's), opened_by (staff name).
--- Gated by clinic_reception.access(p_workspace, 'view') (reception members / managers of that workspace). No write, no snapshot change.
+--   (no name / phone), services [{id, name}], opened_at, work_day, before_today (work day earlier than today's), age_days (work days
+--   since), opened_by (staff name). The screen shows the last 2 work days and folds older ones under «عرض الأقدم (N)».
+-- Gated by clinic_reception.access(p_workspace, 'view') — the same gate as the reception snapshot (workspace members / managers, and on the
+-- live workspace also nursing / sono_doctor by role, 20261022194140). No write, no snapshot change.
 -- Rollback: supabase/rollbacks/20261218460000_open_waiting_visits.rollback.sql — live dry-run: tests/open-waiting-visits-live-rollback.sql
 begin;
 do $$ begin
@@ -27,6 +29,7 @@ begin
                             from clinic_reception.orders o where o.visit_id = v.id and o.status = 'ordered'),
              'opened_at', v.opened_at, 'work_day', clinic_reception.business_day(v.opened_at),
              'before_today', clinic_reception.business_day(v.opened_at) < today,
+             'age_days', today - clinic_reception.business_day(v.opened_at),
              'opened_by', coalesce((select a.name from public.admins a where a.id = v.opened_by), '')) x
       from clinic_reception.visits v
      where v.workspace_id = p_workspace and v.status = 'open'

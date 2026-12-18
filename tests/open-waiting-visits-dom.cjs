@@ -14,8 +14,8 @@ w.SSMPDReception={workspace:()=>'ws-live',openAppointment:(id,day)=>{opened.push
 w.SSMPDDb={client:{rpc:(n,a)=>{rpcs.push([n,a]);return Promise.resolve(fail?{data:null,error:{message:'x'}}:{data:rows,error:null});}}};
 w.eval(fs.readFileSync('assets/js/reception/reception-open-visits.js','utf8'));
 const OV=w.SSMPDOpenVisits;
-const R=[{visit_id:'v639',visit_no:639,appointment_id:'a639',file_no:'P-2026-000123',services:[{id:'o1',name:'حقنة عضل'}],opened_at:'2026-12-17T22:12:00Z',work_day:'2026-12-17',before_today:true,opened_by:'موظفة استقبال 1'},
- {visit_id:'v655',visit_no:655,appointment_id:'a655',file_no:'P-2026-000456',services:[{id:'o2',name:'كشف جلدية'},{id:'o3',name:'تحليل'}],opened_at:'2026-12-18T14:40:00Z',work_day:'2026-12-18',before_today:false,opened_by:'موظف 2'}];
+const R=[{visit_id:'v639',visit_no:639,appointment_id:'a639',file_no:'P-2026-000123',services:[{id:'o1',name:'حقنة عضل'}],opened_at:'2026-12-17T22:12:00Z',work_day:'2026-12-17',before_today:true,age_days:1,opened_by:'موظفة استقبال 1'},
+ {visit_id:'v655',visit_no:655,appointment_id:'a655',file_no:'P-2026-000456',services:[{id:'o2',name:'كشف جلدية'},{id:'o3',name:'تحليل'}],opened_at:'2026-12-18T14:40:00Z',work_day:'2026-12-18',before_today:false,age_days:0,opened_by:'موظف 2'}];
 const box=()=>d.querySelector('[data-ov]');
 (async()=>{
  // 1) shift close with open visits: list (end mode); each way out without «متابعة» sends nothing on
@@ -41,6 +41,14 @@ const box=()=>d.querySelector('[data-ov]');
  rows=R;OV.reset();const bn=await OV.banner(host);assert(bn&&host.querySelector('[data-rd-home] [data-ov-banner]'),'banner inside the drawer card');assert.match(bn.textContent,/زيارات مفتوحة منذ أمس \(1\)/);
  bn.click();assert.equal(box().getAttribute('data-ov'),'list');assert.equal(box().querySelector('[data-ov-continue]'),null,'no «متابعة» outside shift close');box().querySelector('[data-ov-x]').click();
  await OV.banner(host);assert.equal(host.querySelectorAll('[data-ov-banner]').length,1,'redraw keeps one banner');
+ // 5b) old leftovers (> 2 work days): folded under «عرض الأقدم (N)»; alone they neither stop the shift close nor light the banner
+ const OLD={visit_id:'v500',visit_no:500,appointment_id:'a500',file_no:'P-2026-000777',services:[{id:'o9',name:'جلسة قديمة'}],opened_at:'2026-11-20T10:00:00Z',work_day:'2026-11-20',before_today:true,age_days:28,opened_by:'موظف 3'};
+ rows=[R[0],OLD];OV.reset();{await OV.beforeEnd(()=>{});const b=box();assert.match(b.querySelector('[data-ov-count]').textContent,/\(1\)/,'count = recent only');
+  const more=b.querySelector('[data-ov-more]');assert.match(more.textContent,/عرض الأقدم \(1\)/);assert(b.querySelector('[data-ov-older]').hidden,'older folded');
+  more.click();assert(!b.querySelector('[data-ov-older]').hidden);assert.match(more.textContent,/إخفاء الأقدم/);assert.match(b.querySelector('[data-ov-row="v500"]').textContent,/مفتوحة منذ 28 أيام/);
+  b.querySelector('[data-ov-row="v500"] [data-ov-go="exec"]').click();await tick();assert.deepEqual(opened.pop(),['a500','2026-11-20'],'older row still opens its visit');}
+ rows=[OLD];OV.reset();{let went=0;await OV.beforeEnd(()=>{went++;});assert.equal(went,1,'only old leftovers → straight on');assert.equal(box(),null);}
+ const host2=d.createElement('div');host2.innerHTML='<section data-rd-home></section>';d.body.appendChild(host2);OV.reset();assert.equal(await OV.banner(host2),null,'no banner for old leftovers only');
  // 6) the drawer wires it: ACT.end goes through beforeEnd; every draw calls banner (lazy, ?v=1)
  const src=fs.readFileSync('assets/js/reception/reception-drawer.js','utf8');
  assert(/end:function\(\)\{var go=function\(\)\{gotoTab\('booking_cash'\);return pressWhenReady\('\[data-fin-action="treasury-end"\]','اقفل ورديتي وسلّم'\);\};.*return ovLoad\(\)\.then\(function\(OV\)\{return OV\?OV\.beforeEnd\(go\):go\(\);\}\);\},/.test(src),'«اقفل ورديتي وسلّم» → list → the same end');
