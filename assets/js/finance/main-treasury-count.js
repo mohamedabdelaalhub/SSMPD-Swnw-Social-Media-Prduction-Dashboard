@@ -13,7 +13,7 @@ function money(v){return window.SSMPDMoney.format(v,{locale:'ar-EG-u-nu-latn'});
 function stamp(v){if(!v)return '—';var t=new Date(v);if(isNaN(t))return '—';return t.toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit'})+' '+t.toLocaleTimeString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'});}
 function uuid(){if(w.crypto&&w.crypto.randomUUID)return w.crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,function(){return (Math.random()*16|0).toString(16);});}
 function rpc(name,args){var db=w.SSMPDDb;if(!db||!db.client)return Promise.reject(Error('تعذر الاتصال'));return Promise.resolve(db.client.rpc(name,args||{})).then(function(r){if(!r||r.error)throw (r&&r.error)||Error('تعذر التحميل');return r.data;});}
-function errText(e){var m=e&&(e.message||e.details)||'';return /[؀-ۿ]/.test(m)?m:'حصلت مشكلة ومقدرناش نكمل — جرّب تاني';}
+function errText(e){if(e&&e.hint==='open_main_shift'&&!/افتح وردية/.test(e.message||''))return 'افتح وردية الخزينة الرئيسية باسمك قبل الاستلام';var m=e&&(e.message||e.details)||'';return /[؀-ۿ]/.test(m)?m:'حصلت مشكلة ومقدرناش نكمل — جرّب تاني';}
 
 /* the box */
 function html(v){
@@ -128,7 +128,7 @@ function wire(box,v,o){
    .then(function(){try{document.dispatchEvent(new CustomEvent('swnw:approval-decided',{detail:{from:'main-custody',source:'transfer'}}));}catch(_){}});}
  function lazy(){return w.SSMPDLazy?(w.SSMPDLazy.css('assets/css/handover-inbox.css?v=1'),w.SSMPDLazy.script(['assets/js/finance/finance-handover-inbox.js?v=1'])):Promise.resolve();}
  box.querySelectorAll('[data-mcu-count]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-mcu-count'),t=(cu.pending||[]).filter(function(x){return String(x.id)===id;})[0]||{};
-  lazy().then(function(){w.SSMPDHandoverInbox.countSheet({title:'استلام تسليم '+(t.from||''),explain:'يدخل الخزينة الرئيسية المبلغ الذي عددته.',submit:function(v,note){return receive(id,v,note).catch(function(e){throw Error(errText(e));});},onError:function(er,el,root){var ob=box.querySelector('[data-mc-open]');if(ob)w.SSMPDHandoverInbox.openShiftButton(el,root,function(){ob.click();});},onDone:function(){done('تم تسجيل الاستلام — شكرًا.');}});},function(e){status.textContent=errText(e);});};});
+  lazy().then(function(){w.SSMPDHandoverInbox.countSheet({title:'استلام تسليم '+(t.from||''),explain:'يدخل الخزينة الرئيسية المبلغ الذي عددته.',submit:function(v,note){return receive(id,v,note).catch(function(e){var x=Error(errText(e));x.hint=e&&e.hint;throw x;});},onError:function(er,el,root){var ob=box.querySelector('[data-mc-open]');if(ob)w.SSMPDHandoverInbox.openShiftButton(el,root,function(){ob.click();},er);},onDone:function(){done('تم تسجيل الاستلام — شكرًا.');}});},function(e){status.textContent=errText(e);});};});
  box.querySelectorAll('[data-mcu-zero]').forEach(function(b){b.onclick=function(){b.disabled=true;status.textContent='جاري الاستلام…';
   receive(b.getAttribute('data-mcu-zero'),0,'').then(function(){done('تم تسجيل الاستلام — شكرًا.');},function(e){b.disabled=false;status.textContent=errText(e);});};});
  var sn=box.querySelector('[data-mcu-seen]');if(sn)sn.onclick=function(){sn.disabled=true;custodyRpc('seen').then(function(){done('');}).catch(function(e){sn.disabled=false;status.textContent=errText(e);});};

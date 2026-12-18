@@ -11,14 +11,14 @@ function win(html){const w=new JSDOM(html||'<div id="b"></div>',{runScripts:'out
  w.SSMPDToast={show(){},error(){}};return {w,d:w.document,loaded};}
 (async()=>{
  /* ---- 1. main-treasury-count.js ---- */
- let {w,d,loaded}=win();const calls=[];let fail=null;
+ let {w,d,loaded}=win();const calls=[];let fail=null,failHint;
  const count={configured:true,register_id:'R',register:'الخزينة الرئيسية',is_custodian:true,can_review:false,open_shift:null,last_count:null,pending_reviews:0,overdue_reviews:0,pending:[],can_count:false,can_open:true};
  const pend=[{id:'T1',at:now,from:'هبة',register:'خزينة استقبال 1',end_of_shift:true,mine:false},{id:'T2',at:now,from:'مريم',register:'خزينة مريم',mine:false}];
  let caps={accept_counted:true,blind_receipt:true};
  w.SSMPDDb={client:{rpc:(n,a)=>{calls.push([n,JSON.parse(JSON.stringify(a||{}))]);
   if(n==='clinic_finance_main_count_status')return Promise.resolve({data:{...count,caps}});
   if(n==='clinic_finance_main_custody')return Promise.resolve({data:{configured:true,is_custodian:true,holder:{id:'fm',mine:true,since:now,name:'أ/محمود'},can_take:false,pending:caps?pend:pend.map(p=>({...p,amount:1250})),taken_from_me:[],log:[],caps}});
-  if(n==='clinic_finance_treasury_command'&&fail)return Promise.resolve({error:{message:fail}});
+  if(n==='clinic_finance_treasury_command'&&fail)return Promise.resolve({error:{message:fail,hint:failHint}});
   return Promise.resolve({data:{}});}}};
  w.eval(fs.readFileSync('assets/js/finance/main-treasury-count.js','utf8'));const box=d.getElementById('b');await w.SSMPDMainCount.mount(box,{});
  const pb=box.querySelector('[data-mcu-pending]');assert.ok(pb,'«تسليمات بانتظارك» on the main box');assert.match(pb.textContent,/تسليمات بانتظارك/);
@@ -32,6 +32,9 @@ function win(html){const w=new JSDOM(html||'<div id="b"></div>',{runScripts:'out
  sh.querySelector('[data-hib-counted]').value='1250';sh.querySelector('[data-hib-confirm]').click();await tick(40);
  const ob=sh.querySelector('[data-hib-open-shift]');assert.ok(ob,'«افتح الوردية» next to the refusal');ob.click();await tick(40);
  assert.ok(calls.some(c=>c[0]==='clinic_finance_open_shift'&&c[1].p_register==='R'),'it opens the main shift (existing open)');assert.ok(!d.querySelector('[data-hib-sheet]'));
+ // the same refusal recognised by its hint (Finance 6: hint 'open_main_shift'), whatever the wording
+ fail='Main shift required';failHint='open_main_shift';box.querySelector('[data-mcu-count="T1"]').click();await tick();sh=d.querySelector('[data-hib-sheet]');
+ sh.querySelector('[data-hib-counted]').value='5';sh.querySelector('[data-hib-confirm]').click();await tick(40);assert.ok(sh.querySelector('[data-hib-open-shift]'),'hint alone shows «افتح الوردية»');sh.__close();failHint=undefined;
  fail=null;await w.SSMPDMainCount.mount(box,{});box.querySelector('[data-mcu-count="T1"]').click();await tick();sh=d.querySelector('[data-hib-sheet]');
  sh.querySelector('[data-hib-counted]').value='1250';sh.querySelector('[data-hib-note]').value='ورقة مقطوعة';sh.querySelector('[data-hib-confirm]').click();await tick(40);
  assert.deepEqual(tr().pop(),{id:'T1',approve:true,counted:1250,note:'ورقة مقطوعة'},'blind count → transfer_review with counted');

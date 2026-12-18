@@ -116,8 +116,9 @@
     inp.focus(); return root;
   }
   /* P4: «افتح وردية الخزينة الرئيسية باسمك قبل الاستلام» → a «افتح الوردية» button next to the message (the caller opens it) */
-  function openShiftButton(errEl, root, open) {
-    if (!/افتح وردية/.test(errEl.textContent) || errEl.querySelector('[data-hib-open-shift]')) return;
+  function needsShift(er, text) { return !!(er && er.hint === 'open_main_shift') || /افتح وردية/.test(text || (er && er.message) || ''); }
+  function openShiftButton(errEl, root, open, er) {
+    if (!needsShift(er, errEl.textContent) || errEl.querySelector('[data-hib-open-shift]')) return;
     var b = d.createElement('button'); b.type = 'button'; b.className = 'calm-btn outline'; b.setAttribute('data-hib-open-shift', ''); b.textContent = 'افتح الوردية';
     b.onclick = function () { root.__close(); open(); }; errEl.appendChild(d.createTextNode(' ')); errEl.appendChild(b);
   }
@@ -179,5 +180,5 @@
     return root;
   }
 
-  w.SSMPDHandoverInbox = { prep: prep, mine: mine, caps: caps, list: list, cardHtml: cardHtml, mount: mount, feed: feed, popup: popup, open: openWindow, sheet: sheet, countSheet: countSheet, openShiftButton: openShiftButton, refresh: refresh };
+  w.SSMPDHandoverInbox = { prep: prep, mine: mine, caps: caps, list: list, cardHtml: cardHtml, mount: mount, feed: feed, popup: popup, open: openWindow, sheet: sheet, countSheet: countSheet, openShiftButton: openShiftButton, needsShift: needsShift, refresh: refresh };
 })(window, document);

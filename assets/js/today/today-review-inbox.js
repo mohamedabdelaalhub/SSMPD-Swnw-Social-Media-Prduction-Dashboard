@@ -37,7 +37,7 @@
   function client() { return w.SSMPDDb && w.SSMPDDb.client; }
   function rpc(name, args) {
     var c = client(); if (!c) return Promise.reject(new Error('مفيش اتصال'));
-    return Promise.resolve(c.rpc(name, args || {})).then(function (r) { if (r && r.error) throw new Error(r.error.message || 'حصل خطأ'); return r ? r.data : null; });
+    return Promise.resolve(c.rpc(name, args || {})).then(function (r) { if (r && r.error) { var e = new Error(r.error.message || 'حصل خطأ'); e.hint = r.error.hint; throw e; } return r ? r.data : null; });
   }
   /* «اقفل الموافقات على المالي» (owner 2026-11-29, mig 20261129240000): reception money requests are decided only by the finance reviewer */
   var MONEY_KINDS = ['refund', 'service_void', 'method_fix', 'credit_note', 'package_cancel', 'receipt_amount_fix', 'doctor_payout', 'supplier_payout', 'expense', 'fund',
@@ -432,12 +432,12 @@
       .then(function () { state.hidden[key(it)] = Date.now(); paint(); decided('inbox', 'handover'); toast('تم تسجيل الاستلام — شكرًا.'); load(true); });
   }
   function blindDialog(it, zero) {
-    if (zero) return blindReceive(it, 0, '').catch(function (e) { toast(e.message || 'حصل خطأ', true); if (/افتح وردية/.test(e.message || '')) countDialog(); });
+    if (zero) return blindReceive(it, 0, '').catch(function (e) { toast(e.message || 'حصل خطأ', true); if (e.hint === 'open_main_shift' || /افتح وردية/.test(e.message || '')) countDialog(); });
     var L = w.SSMPDLazy; if (!L) return toast('حدّث الصفحة', true);
     L.css('assets/css/handover-inbox.css?v=1');
     return L.script(['assets/js/finance/finance-handover-inbox.js?v=1']).then(function () {
       w.SSMPDHandoverInbox.countSheet({ title: 'استلام تسليم ' + (it.by || ''), explain: 'يدخل الخزينة الرئيسية المبلغ المعدود.', submit: function (v, note) { return blindReceive(it, v, note); },
-        onError: function (er, errEl, root) { w.SSMPDHandoverInbox.openShiftButton(errEl, root, countDialog); } });
+        onError: function (er, errEl, root) { w.SSMPDHandoverInbox.openShiftButton(errEl, root, countDialog, er); } });
     }, function (e) { toast(e.message, true); });
   }
   function dialog(it, approve, prefill) {
