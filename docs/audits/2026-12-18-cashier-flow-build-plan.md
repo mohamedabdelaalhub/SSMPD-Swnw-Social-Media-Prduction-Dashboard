@@ -28,7 +28,7 @@ P6 hide old paths: only after P1–P5 are live AND the owner names each item
   - «استلمت 0» stays as it is.
 - **Screen.** A new card on `finance-intermediate.js` (the intermediate page) and the 🔔 bell, with «استلمت» / «استلمت مبلغًا مختلفًا» (sheet with amount + difference) / «استلمت 0». Reuse the `peer-handover.js` inbox data; don't fork it.
 - **Tests.** PGlite: equal, more, less and zero amounts, plus a giver who has already left. DOM: press all three buttons as Mariam (intermediate role) in live mode, and press ✕ on the sheet.
-- **Removed / hidden — ask the owner:** the receiver's **«ارفض»** on peer handovers. A reject today reopens the giver's shift (F3), and the mockup has none. Proposal: hide it for intermediate receivers only.
+- **Hidden — ORDERED (owner 2026-12-18):** the receiver's **«ارفض»** on handovers to Mariam (intermediate). It is replaced by «استلمت مبلغًا مختلفًا» / «استلمت 0». It is hidden, not deleted, until P2 is live and verified (see P6).
 
 ## P3 — intermediate «المتاح للصرف» + «سلّم للرئيسية» · server **Finance 5**, screen **UI expert 3** · depends on P0, P2
 - **Server.** One read function `clinic_finance.intermediate_available(shift)` = `shift_available` − pending payout requests on that shift (T11). Every intermediate payout path checks it at request and at approval:
@@ -47,7 +47,7 @@ P6 hide old paths: only after P1–P5 are live AND the owner names each item
 - **Server.** `clinic_finance_treasury_command` 'transfer_review' (20261019001000) accepts `counted`, with the same rule as P2: a difference opens a case on that handover. «عدّ الرئيسية» = the existing `clinic_finance_count_check` / main count (`main-treasury-count.js`). No change apart from this: a pending voucher or platform settlement must block the count (T5).
 - **Screen.** `main-treasury-count.js`: a «تسليمات بانتظارك» card (the same component as P2) above the count.
 - **Tests.** PGlite for equal and different amounts. DOM as the main custodian.
-- **Removed / hidden — ask the owner:** **«ارفض»** on handovers to the main (today `transfer_review approve:false` leaves the giver needing 'reopen_end', F3).
+- **Hidden — ORDERED (owner 2026-12-18):** **«ارفض»** on handovers to the main, replaced by «استلمت مبلغًا مختلفًا» / «استلمت 0». It is hidden, not deleted, until P4 is live and verified.
 
 ## P5 — the FM's single inbox «للمراجعة اليوم» · server **Finance 5**, screen **UI expert 3** · depends on P1 (for the debt choice)
 - **Server.** The review-inbox feed (20261122250000_review_inbox + 20261214230000 / 20261215540000 additions) gains the sources that are missing today. The badge count comes from the same rows, which is the server side of #1550.
@@ -62,15 +62,19 @@ P6 hide old paths: only after P1–P5 are live AND the owner names each item
   - the cash-case sheet with three choices: «مصروف على المركز» = `shortage_expense`, «على الموظف — دَين يظهر في المرتب» = `shortage_employee` (P1), and «يحتاج مراجعة (اكتب السبب)» = stays open with the note;
   - surplus cases keep «إيراد».
 - **Tests.** For every source, a DOM test presses approve and reject as the FM, live mode. A SQL test checks that the badge count equals the number of list rows. Requests from a closed shift can still be approved.
-- **Ask the owner:** a cash-case settlement today needs **two people** (request + review, 20261124190000). The mockup shows one decision by the FM. Keep both steps, or let the FM decide in one step when she isn't the cashier?
+- **DECIDED (owner 2026-12-18):** a cash-case settlement stays **two people** (request + review, 20261124190000). The FM's «قرّر» files the request, a second reviewer approves it in the same inbox, and P5 lists both steps.
 - **Removed / hidden:** nothing (the old «فروق الخزينة» page stays).
 
-## P6 — hide old paths (only on the owner's named order, rule 11) · owner: the chat that built the replacement
-List for the main chat to ask, item by item. Nothing here is done by default:
-1. «جرد وإغلاق» (`finance-cash.js:173`) and reception «إغلاق وعد النقدية» on **collection** drawers. Finance 5's #1558 already blocks counts > 0; the question is hiding the buttons.
-2. «ارفض» on peer handovers (P2) and on handovers to the main (P4).
-3. The separate peer «تسليم تحصيل لزميل» destination list, once «سلّم درجي» preselects the intermediate.
-4. The cashier's 'reopen_end' «إعادة الجرد» once no reject path remains.
+## P6 — hide old paths · ORDERED by the owner (2026-12-18, «موافق»), exactly these items · owner: the chat that built each replacement
+Hide in the screen only, for the roles named. The server paths stay in place until the replacing flow is live and verified on the live
+server. After that, removing code needs another explicit order (rule 11). Each PR lists the hidden items under «اللي اتشال».
+1. «جرد وإغلاق» (`finance-cash.js:173`) and reception «إغلاق وعد النقدية» (`reception-shifts-view.js:20`, `reception-services.js:229`) on
+   **collection** drawers. Only «سلّم درجي» remains. Owner: Reception 2, after its «أقفل / كمّل» flow is live. Main and platform custody keep their buttons.
+2. «ارفض» on handovers to Mariam (P2) and to the main (P4). Owner: UI expert 3, with P2 / P4.
+3. The separate «تسليم تحصيل لزميل» destination list (`peer-handover.js`). «سلّم درجي» preselects the intermediate. Owner: Reception 2.
+4. The cashier's «إعادة الجرد» (`reopen_end`). Owner: Reception 2, once no reject path is left (after 2).
+
+Not ordered, so it stays visible: the old «فروق الخزينة» page and every main or custody button.
 
 ## Open money items not in this plan (from the audit, need their own owners)
 R4 pre-service holds in owed · J1 credit note on a voided service · D1/D3 doctor payout reduction and the payroll debt double count ·
