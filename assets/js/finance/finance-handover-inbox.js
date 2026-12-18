@@ -142,7 +142,7 @@
   function mount(host, onChange) {
     if (!host) return Promise.resolve();
     return Promise.all([prep(), rpc('inbox', {})]).then(function (r) {
-      last = r[1]; paintBell(); if (!host.isConnected) return;
+      last = r[1]; if (!host.isConnected) return;
       host.innerHTML = cardHtml(r[1]);
       wire(host, list(r[1]), function () { refresh(); if (onChange) onChange(); else mount(host); });
     }, function (e) { host.innerHTML = '<section class="int-card hib-card" data-hib-card><h4>تسليمات بانتظارك</h4><p class="fc-empty">' + esc(e.message || 'تعذّر التحميل') + '</p></section>'; });

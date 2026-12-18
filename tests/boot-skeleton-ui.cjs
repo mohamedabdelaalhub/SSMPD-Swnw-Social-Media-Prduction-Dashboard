@@ -3,7 +3,7 @@
 // page paints, instead of a white page while the dashboard's files download (first paint 18 s → about 3 s on a slow phone, see
 // docs/perf). The page is built from the template here (scripts/build-index.mjs), so the test covers the PR before index.html is
 // regenerated. Checks, at 390 and 1280:
-//   1. while the files load: «بيحمل الداشبورد…» + the hint, the message box hidden, digits 0-9, inside the screen;
+//   1. while the files load: the logo + «جاري التحميل…», the message box hidden, digits 0-9, inside the screen;
 //   2. a dashboard file fails: «التحميل وقف» + a plain message + «إعادة المحاولة» (reloads the page);
 //   3. still loading after 45 s: the «بياخد وقت أطول» message + «إعادة المحاولة»;
 //   4. the real app starts (smoke-test fixture): the skeleton is gone, replaced by the dashboard.
@@ -43,8 +43,9 @@ const ROOT = path.resolve(__dirname, '..');
     for (const width of [390, 1280]) {
       // 1. loading
       let { page } = await open(width, 'loading');
-      assert.equal((await page.textContent('[data-boot-text]')).trim(), 'بيحمل الداشبورد…');
-      assert(await page.isVisible('[data-boot-hint]'), 'hint shown');
+      assert.equal((await page.textContent('[data-boot-text]')).trim(), 'جاري التحميل…');
+      assert(await page.isVisible('.boot-logo'), 'logo shown');
+      assert(!/تقيل|أسرع|بتاخد شوية/.test(await page.textContent('[data-boot]')), 'no heavy-first-load sentence');
       assert(!(await page.isVisible('[data-boot-msg]')), 'no message while it is loading normally');
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scroll @' + width);
       assert.doesNotMatch(await page.textContent('[data-boot]'), /[٠-٩]/);
@@ -54,7 +55,6 @@ const ROOT = path.resolve(__dirname, '..');
       await page.waitForSelector('[data-boot-msg]:not([hidden])');
       assert.equal((await page.textContent('[data-boot-text]')).trim(), 'التحميل وقف');
       assert.match(await page.textContent('[data-boot-msg-text]'), /ما اتحمّلش/);
-      assert(!(await page.isVisible('[data-boot-hint]')), 'the hint goes away');
       const box = await page.locator('[data-boot-retry]').boundingBox(), vh = width < 500 ? 844 : 900;
       assert(box && box.y + box.height <= vh, '«إعادة المحاولة» on screen without scrolling @' + width);
       const before = f.reloads(); await page.click('[data-boot-retry]'); await page.waitForTimeout(400);
