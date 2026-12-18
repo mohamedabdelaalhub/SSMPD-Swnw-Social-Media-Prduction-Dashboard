@@ -63,7 +63,18 @@ const MSG = {
   unclear2: "هنحوّل حضرتك لزميل من فريقنا يكمل معاك 🙏",
   human: "تمام، زميل من فريقنا هيكمل معاك في أقرب وقت 🙏",
   medical: "وصلتنا رسالتك 🌿 فريقنا هيتواصل معاك في أقرب وقت يا فندم.",
+  // a greeting (or a message after a long silence) starts fresh — never counted as a «didn't understand» and never a hand-off (owner 2026-12-18)
+  welcome: "أهلاً وسهلاً بحضرتك في مركز عيادات سونو التخصصية 🌿 نقدر نساعد حضرتك إزاي؟",
+  welcomeAgain: "أهلاً بحضرتك 🌿",
 };
+// the conversation counts as «stale» when the page's last message is older than this: a pending question («رقم موبايل حضرتك؟») is not continued
+export const STALE_MS = 6 * 3600e3;
+const GREETING_RE = /^(?:ال)?(?:سلام\s*عليكم(?:\s*ورحمة\s*الله(?:\s*وبركاته)?)?|السلام\s*عليكم|سلام|مساء\s*(?:ال)?(?:خير|نور|الفل)|صباح\s*(?:ال)?(?:خير|نور|الفل)|اهلا|أهلا|اهلاً|أهلاً|اهلين|أهلين|مرحبا|مرحباً|هاي|هلو|هالو|هلا|ازيك|إزيك|ازيكم|إزيكم|عامل\s*ايه|عاملين\s*ايه|hello|hi|hey|good\s*(?:morning|evening))(?:\s+(?:يا\s+)?(?:دكتور(?:ة)?|فندم|حضرتك|بشمهندس|استاذ|أستاذ|جماعة|كلكم|بيكم|عليكم))?$/i;
+// a short greeting and nothing else (no question / number / service / request)
+export function isGreeting(text) {
+  const t = String(text ?? "").replace(/[\u064B-\u065F\u0640]/g, "").replace(/[!.،,؟?🌿🙏❤️💙\s]+$/g, "").replace(/^[\s🌿🙏❤️💙]+/g, "").replace(/\s+/g, " ").trim();
+  return !!t && t.length <= 40 && GREETING_RE.test(t);
+}
 
 // Hand-off wording (owner 2026-11-22: «ممكن نخليهم بدايل بدل رسالة واحدة»). The old single sentence was
 // «شكراً لسؤال حضرتك 🌿 وكيل بشري من فريقنا هيكمل معاك في أقرب وقت.». These four were chosen by the owner; the variant is picked
@@ -127,6 +138,15 @@ export function advance(prev, text, ctx = {}) {
   if (cat === "emergency") return toHandoff("emergency", null, true);   // caller sends the approved emergency template + red alert
   if (cat === "complaint") return toHandoff("complaint", null, true);   // caller sends the approved complaint template + red alert
   if (cat === "thanks" || cat === "spam") return out({ passthrough: true });
+
+  // FRESH START (owner 2026-12-18): a greeting, or any message after a long silence, must not continue a stale «waiting for your phone» state and must never count as
+  // «didn't understand» / hand off. Greeting → welcome (keeping what we already know); inside a live booking exchange the pending question is repeated after the welcome.
+  const stale = Number(ctx.gapMs) > STALE_MS;
+  if (stale) s.unclear = 0;
+  if (!ctx.firstContact && isGreeting(t)) {
+    if (stale || !s.expect) { if (stale) s.expect = null; return out({ reply: MSG.welcome }); }
+    return out({ reply: MSG.welcomeAgain + "\n" + askOf(s.expect) });
+  }
 
   if (!s.name && ctx.profileName) { const pn = looksLikeRealName(ctx.profileName); if (pn) { s.name = pn; s.name_source = "facebook"; } }
   if (!s.service && ctx.defaultService) s.service = ctx.defaultService;
