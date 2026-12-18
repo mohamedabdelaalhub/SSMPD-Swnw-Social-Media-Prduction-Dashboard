@@ -56,6 +56,7 @@ function page(caps){
  b.click();await tick(40);const win=P.q('[data-hib-window]');assert.ok(win,'bell opens the window');assert.ok(win.querySelector('[data-hib-row]'),'same rows in the window');
  win.querySelector('.modal-close[data-hib-close]').click();assert.ok(!P.q('[data-hib-window]'),'✕ closes the window');
  HI.feed({incoming:[ROWS[3]]});assert.ok(!P.q('[data-hib-bell]'),'no count when nothing is Mariam\'s');
+ HI.feed({incoming:[{...ROWS[3],to_intermediate:true},{...ROWS[0],to_intermediate:false}]});assert.equal(P.q('[data-hib-bell]').textContent,'1','#1564 to_intermediate wins over the name');
  // the global popup (peer-handover.js poll) → our popup, no «رفض»; «لاحقًا» and ✕ close it
  P.w.eval(fs.readFileSync('assets/js/reception/peer-handover.js','utf8'));
  P.calls.length=0;P.w.SSMPDDb.client.rpc=(orig=>async(fn,a)=>fn==='clinic_finance_peer_handover'&&a.p_action==='inbox'?{data:{incoming:[ROWS[1]],caps:{accept_counted:true}}}:orig(fn,a))(P.w.SSMPDDb.client.rpc);

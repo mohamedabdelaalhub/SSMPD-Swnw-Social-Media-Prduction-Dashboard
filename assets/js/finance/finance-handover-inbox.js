@@ -33,7 +33,8 @@
     var c = client(); if (!c) return Promise.resolve(null);
     return Promise.resolve(c.rpc('clinic_finance_intermediate_holder', {})).then(function (r) { holder = (r && !r.error && r.data) || null; holderAt = Date.now(); return holder; }, function () { return holder; });
   }
-  function mine(h) { return !!h && (h.to_intermediate === true || (!!holder && !!holder.register && h.to_register === holder.register)); }
+  function mine(h) { if (!h) return false; if (typeof h.to_intermediate === 'boolean') return h.to_intermediate;   // #1564 marks every row
+    return !!holder && !!holder.register && h.to_register === holder.register; }   // older server: match the register name
   function caps(inbox, h) { return !!((h && h.accept_counted === true) || (inbox && inbox.caps && inbox.caps.accept_counted === true)); }
   /* owner «سيب العدّ الأعمى زي ما هو»: if the server asks for a blind receipt, the sent amount is not shown before the count */
   function blind(inbox, h) { return caps(inbox, h) || !!(inbox && inbox.caps && inbox.caps.blind_receipt === true); }   // owner «موافق»: blind by default once the server takes any count
