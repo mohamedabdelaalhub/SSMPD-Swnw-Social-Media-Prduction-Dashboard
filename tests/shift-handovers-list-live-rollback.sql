@@ -1,7 +1,7 @@
 -- Live dry-run of 20261218170000_shift_handovers_list — ONE transaction ending in ROLLBACK (nothing kept, nothing written).
 -- As a plain RECEPTION account (docs/LIVE-TESTS.md snippet): «my shifts» answers without an error; for the latest ended finance shift of
 -- ANOTHER cashier it returns only {shift_id, ended, mine, pending_count} (no amounts); as a finance account the same shift comes with its
--- items and total line; anon has no execute. Output: one table + «999 all checks».
+-- items and total line; the cashier's own shift never carries the expected amount / difference (blind count); anon has no execute. Output: one table + «999 all checks».
 begin;
 set local statement_timeout = '60s';
 create temp table sh_res(n serial, chk text, ok boolean, detail text) on commit drop;
@@ -33,7 +33,7 @@ declare me uuid := public.my_admin_id(); boss boolean; out jsonb := '[]'::jsonb;
 begin
   if me is null or not exists (select 1 from public.admins where id = me and active) then raise exception 'سجل الدخول تاني' using errcode = '42501'; end if;
   boss := public.has_role('super_admin') or public.has_role('general_manager') or public.has_role('financial_manager') or public.has_role('accountant');
-  for s in select fs.id, fs.cashier_id, (fs.ended_at is not null or fs.status <> 'open') as ended
+  for s in select fs.id, fs.cashier_id, (fs.ended_at is not null or fs.status <> 'open') as ended, fs.status = 'reviewed' as reviewed
              from clinic_finance.shifts fs
             where (p_shifts is null and fs.cashier_id = me and fs.status <> 'reviewed' and not fs.is_main)
                or fs.id = any ((coalesce(p_shifts, '{}'::uuid[]))[1:60])
@@ -48,10 +48,15 @@ begin
                'to', coalesce((select r.name from clinic_finance.registers r where r.id = tt.to_register), 'الخزينة الرئيسية'),
                'difference', nullif(to_jsonb(tt)->>'difference', '')::numeric, 'expected', nullif(to_jsonb(tt)->>'expected_amount', '')::numeric)
         from clinic_finance.treasury_transfers tt where tt.from_shift = s.id) q;
+    -- blind count (owner 2026-12-18 «سيب العدّ الأعمى زي ما هو»): the cashier sees what was handed, never the expected amount or the
+    -- difference while the shift is not reviewed — only finance / management do
+    if not boss and s.cashier_id = me and not s.reviewed then
+      select coalesce(jsonb_agg(i - 'difference' - 'expected'), '[]'::jsonb) into items from jsonb_array_elements(items) i;
+    end if;
     out := out || jsonb_build_array(case when boss or s.cashier_id = me then jsonb_build_object(
         'shift_id', s.id, 'ended', s.ended, 'mine', s.cashier_id = me, 'items', items,
         'total', coalesce((select sum((i->>'amount')::numeric) from jsonb_array_elements(items) i where i->>'status' in ('pending', 'accepted', 'approved')), 0),
-        'net_difference', coalesce((select sum((i->>'difference')::numeric) from jsonb_array_elements(items) i where i->>'status' in ('accepted', 'approved') and i->>'difference' is not null), 0),
+        'net_difference', case when boss or s.reviewed then coalesce((select sum((i->>'difference')::numeric) from jsonb_array_elements(items) i where i->>'status' in ('accepted', 'approved') and i->>'difference' is not null), 0) end,
         'pending', coalesce((select sum((i->>'amount')::numeric) from jsonb_array_elements(items) i where i->>'status' = 'pending'), 0),
         'pending_count', (select count(*) from jsonb_array_elements(items) i where i->>'status' = 'pending'))
       else jsonb_build_object('shift_id', s.id, 'ended', s.ended, 'mine', false,
@@ -83,7 +88,11 @@ begin
   r := pg_temp.sh_as(fu, array[other]);
   insert into sh_res(chk, ok, detail) values ('03 finance account → items + total line',
     jsonb_typeof(r) = 'array' and r->0 ? 'items' and r->0 ? 'total' and r->0 ? 'net_difference' and jsonb_array_length(r->0->'items') > 0, left(r::text, 120));
-  insert into sh_res(chk, ok, detail) values ('04 anon has no execute', not has_function_privilege('anon', 'public.clinic_reception_shift_handovers(uuid[])', 'execute'), '');
+  r := pg_temp.sh_as(cu, null);
+  insert into sh_res(chk, ok, detail) values ('04 blind count: the cashier''s own shift has no expected / difference / net difference',
+    not exists (select 1 from jsonb_array_elements(r) e where (e->>'net_difference') is not null
+                or exists (select 1 from jsonb_array_elements(coalesce(e->'items', '[]'::jsonb)) i where i ? 'difference' or i ? 'expected')), left(r::text, 120));
+  insert into sh_res(chk, ok, detail) values ('05 anon has no execute', not has_function_privilege('anon', 'public.clinic_reception_shift_handovers(uuid[])', 'execute'), '');
 end $chk$;
 
 insert into sh_res(chk, ok, detail) select '999 all checks', bool_and(ok), count(*) filter (where ok) || '/' || count(*) from sh_res;

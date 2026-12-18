@@ -26,16 +26,19 @@ const u=n=>'10000000-0000-4000-8000-00000000000'+n;
  await as(1);let r=await call(null);assert.equal(r.length,1,'null = my own unreviewed shift only');let e=r[0];
  assert.equal(e.shift_id,Z);assert.equal(e.ended,false);assert.equal(e.mine,true);assert.equal(e.items.length,4);
  assert.deepEqual(e.items.map(x=>[x.kind,x.status,+x.amount,x.to]),[['peer','accepted',3000,'مريم'],['peer','pending',5710,'مريم'],['peer','rejected',100,'مريم'],['main','approved',500,'الخزينة الرئيسية']]);
- assert.equal(+e.total,9210,'handed = pending + received (rejected excluded)');assert.equal(+e.pending,5710);assert.equal(e.pending_count,1);assert.equal(+e.net_difference,0,'no difference column yet → 0');
+ assert.equal(+e.total,9210,'handed = pending + received (rejected excluded)');assert.equal(+e.pending,5710);assert.equal(e.pending_count,1);assert.equal(e.net_difference,null,'blind count: no net difference for the cashier');
  // a colleague's shift: only ended + pending count
  await as(3);r=await call([Z,Q]);const z=r.find(x=>x.shift_id===Z);assert.deepEqual(Object.keys(z).sort(),['ended','mine','pending_count','shift_id'],'no amounts of a colleague');assert.equal(z.pending_count,1);
  // finance role sees all
  await as(2);r=await call([Z]);assert.equal(r[0].items.length,4);
  // ended + pending → ended true; Finance 5's difference column read when present
  await db.query("update clinic_finance.shifts set ended_at=now() where id=$1",[Z]);await db.exec("alter table clinic_finance.peer_handovers add column difference numeric, add column expected_amount numeric;update clinic_finance.peer_handovers set difference=-20,expected_amount=3020 where status='accepted'");
- await as(1);e=(await call([Z]))[0];assert.equal(e.ended,true,'ended shift');assert.equal(+e.net_difference,-20,'net difference of received handovers');assert.equal(+e.items[0].difference,-20);assert.equal(+e.items[0].expected,3020);
+ await as(1);e=(await call([Z]))[0];assert.equal(e.ended,true,'ended shift');
+ assert.equal(e.net_difference,null,'blind count: cashier never gets the net difference before review');assert(!('difference' in e.items[0])&&!('expected' in e.items[0]),'nor per-handover difference / expected');
+ await as(2);e=(await call([Z]))[0];assert.equal(+e.net_difference,-20,'finance: net difference of received handovers');assert.equal(+e.items[0].difference,-20);assert.equal(+e.items[0].expected,3020);
+ await db.query("update clinic_finance.shifts set status='reviewed' where id=$1",[Z]);await as(1);e=(await call([Z]))[0];assert.equal(+e.net_difference,-20,'after review the cashier sees it');
  await as(null);await assert.rejects(()=>call(null),/سجل الدخول/);await as(4);await assert.rejects(()=>call(null),/سجل الدخول/,'inactive refused');
  assert.equal((await one("select has_function_privilege('anon','public.clinic_reception_shift_handovers(uuid[])','execute') x")).x,false);
  await db.exec(RB);assert.equal((await one("select to_regprocedure('public.clinic_reception_shift_handovers(uuid[])') x")).x,null);
- console.log('PASS shift handovers list: own shift rows + one total line (rejected excluded), colleague → ended + count only, finance sees all, ended flag, Finance 5 difference read when present, signed-out / inactive / anon refused, double apply refused, rollback removes it');
+ console.log('PASS shift handovers list: own shift rows + one total line, blind count (no expected / difference for the cashier before review) (rejected excluded), colleague → ended + count only, finance sees all, ended flag, Finance 5 difference read when present, signed-out / inactive / anon refused, double apply refused, rollback removes it');
 })().catch(e=>{console.error(e);process.exit(1);});

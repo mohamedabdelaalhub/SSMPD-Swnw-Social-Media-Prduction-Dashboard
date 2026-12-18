@@ -48,12 +48,14 @@
     if ((x.status !== 'accepted' && x.status !== 'approved') || x.difference == null) return x.status === 'pending' ? 'يظهر بعد العدّ' : '—';
     var n = Number(x.difference); return '<span dir="ltr">' + esc(money(n)) + '</span> — ' + (n === 0 ? 'مطابق' : n > 0 ? 'زيادة' : 'عجز');
   }
+  /* blind count (owner 2026-12-18 «سيب العدّ الأعمى زي ما هو»): the server leaves out the difference / net difference for the cashier
+     before review (net_difference null) — then there is no difference column and no «صافي الفرق» at all */
   function table(e) {
-    var items = e.items || [];
-    return '<table><thead><tr><th>#</th><th>المبلغ</th><th>إلى</th><th>الحالة</th><th>الفرق عند العدّ</th></tr></thead><tbody>' +
-      items.map(function (x, i) { var st = ST[x.status] || [x.status, 'off']; return '<tr data-shh-row="' + esc(x.status) + '"><td>' + (i + 1) + '</td><td dir="ltr">' + esc(money(x.amount)) + '</td><td>' + esc(x.to || '') + '</td><td><span class="shh-chip ' + st[1] + '">' + esc(st[0]) + '</span></td><td>' + diffCell(x) + '</td></tr>'; }).join('') +
-      '<tr class="shh-total" data-shh-total><td colspan="2">الإجمالي المسلَّم: <span dir="ltr">' + esc(money(e.total)) + '</span></td><td colspan="3">صافي الفرق: <span dir="ltr">' + esc(money(e.net_difference)) + '</span>' +
-      (Number(e.pending) > 0 ? ' · بانتظار الاستلام: <span dir="ltr">' + esc(money(e.pending)) + '</span>' : '') + '</td></tr></tbody></table>';
+    var items = e.items || [], diff = e.net_difference != null, n = diff ? 5 : 4;
+    return '<table><thead><tr><th>#</th><th>المبلغ</th><th>إلى</th><th>الحالة</th>' + (diff ? '<th>الفرق عند العدّ</th>' : '') + '</tr></thead><tbody>' +
+      items.map(function (x, i) { var st = ST[x.status] || [x.status, 'off']; return '<tr data-shh-row="' + esc(x.status) + '"><td>' + (i + 1) + '</td><td dir="ltr">' + esc(money(x.amount)) + '</td><td>' + esc(x.to || '') + '</td><td><span class="shh-chip ' + st[1] + '">' + esc(st[0]) + '</span></td>' + (diff ? '<td>' + diffCell(x) + '</td>' : '') + '</tr>'; }).join('') +
+      '<tr class="shh-total" data-shh-total><td colspan="2">الإجمالي المسلَّم: <span dir="ltr">' + esc(money(e.total)) + '</span></td><td colspan="' + (n - 2) + '">' +
+      [diff ? 'صافي الفرق: <span dir="ltr">' + esc(money(e.net_difference)) + '</span>' : '', Number(e.pending) > 0 ? 'بانتظار الاستلام: <span dir="ltr">' + esc(money(e.pending)) + '</span>' : ''].filter(Boolean).join(' · ') + '</td></tr></tbody></table>';
   }
   function block(e) { style(); if (!e || !(e.items || []).length) return ''; return '<div class="shh" data-shh><b>تسليمات هذه الوردية</b>' + table(e) + '</div>'; }
   function toggle(e) {

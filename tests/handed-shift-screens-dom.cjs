@@ -12,6 +12,7 @@
 //       gets «مفتوحة — تسليم N بانتظار الاستلام»; each row «▾ التسليمات (N) — الإجمالي X» opens the table. Sample data only.
 const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 const tick=ms=>new Promise(r=>setTimeout(r,ms||30));
+const CASHIER=e=>Object.assign({},e,{net_difference:null,items:e.items.map(x=>{const y=Object.assign({},x);delete y.difference;return y;})});
 const ENTRY_RUN={shift_id:'fs-1',ended:false,mine:true,items:[{kind:'peer',id:'h1',amount:3000,to:'مريم (الحسابات)',status:'accepted',difference:0},{kind:'peer',id:'h2',amount:5710,to:'مريم (الحسابات)',status:'pending',difference:null}],total:8710,net_difference:0,pending:5710,pending_count:1};
 function boot(answers){
  const dom=new JSDOM('<!doctype html><html dir="rtl"><head></head><body><div id="home"></div><div id="bar"></div></body></html>',{url:'https://x.test/',runScripts:'outside-only'});
@@ -51,11 +52,12 @@ function boot(answers){
  // (3) «درجي»
  for(const state of ['handed','open']){
   const t=boot(n=>{if(n==='clinic_reception_shift_reminder')return state==='handed'?{state:'handed',receiver:'مريم (الحسابات)'}:{state:'open',opened_at:new Date().toISOString()};
-   if(n==='clinic_reception_shift_handovers')return [state==='handed'?Object.assign({},ENTRY_RUN,{ended:true}):ENTRY_RUN];return {};});
+   if(n==='clinic_reception_shift_handovers')return [CASHIER(state==='handed'?Object.assign({},ENTRY_RUN,{ended:true}):ENTRY_RUN)];return {};});
   t.w.eval(fs.readFileSync('assets/js/reception/reception-drawer.js','utf8'));const home=t.d.getElementById('home'),bar=t.d.getElementById('bar');
   await t.w.SSMPDReceptionDrawer.mountHome(home);await t.w.SSMPDReceptionDrawer.mountBar(bar);await tick(80);
   const tbl=home.querySelector('[data-shh]');assert(tbl,state+': handovers table');assert.equal(tbl.querySelectorAll('tbody tr').length,3,'2 rows + total');
-  assert.match(tbl.querySelector('[data-shh-total]').textContent,/الإجمالي المسلَّم: 8710\.00 ج\.م/);assert.match(tbl.querySelector('[data-shh-total]').textContent,/صافي الفرق: 0\.00 ج\.م/);assert.match(tbl.textContent,/بانتظار الاستلام/);
+  assert.match(tbl.querySelector('[data-shh-total]').textContent,/الإجمالي المسلَّم: 8710\.00 ج\.م/);assert.match(tbl.textContent,/بانتظار الاستلام/);
+  assert.doesNotMatch(tbl.textContent,/الفرق/,'blind count: the cashier sees no difference / net difference');
   if(state==='handed'){
    assert.match(home.textContent,/تم التسليم — بانتظار الاستلام/);assert.match(home.textContent,/تم تسليم الوردية إلى مريم \(الحسابات\)/);assert.doesNotMatch(home.textContent+bar.textContent,/اقفل|ميعاد القفل/,'never «اقفل» again');
    assert.equal(home.querySelector('[data-rd="end"],[data-rd="peer"]'),null,'no «تسليم» tiles');assert.match(bar.textContent,/تم التسليم — بانتظار الاستلام/);
@@ -75,7 +77,7 @@ function boot(answers){
   assert.equal(root.querySelector('.rsv-tile[data-rsv-f="open"] b').textContent,'1','«ورديات مفتوحة» no longer counts it');assert.equal(root.querySelector('.rsv-tile[data-rsv-f="handed"] b').textContent,'1','own tile');
   assert.match(B.textContent,/مفتوحة — تسليم 1 بانتظار الاستلام/);assert(B.querySelector('[data-rx-action="shift_close"]'),'a running shift keeps its close button');
   const det=B.querySelector('[data-shh-more]');assert.match(det.querySelector('summary').textContent,/التسليمات \(2\) — الإجمالي 8710\.00 ج\.م/);assert.equal(det.open,false,'collapsed');
-  det.querySelector('summary').click();assert.equal(det.open,true);assert(det.querySelector('[data-shh-total]'),'the total line');
+  det.querySelector('summary').click();assert.equal(det.open,true);assert(det.querySelector('[data-shh-total]'),'the total line');assert.match(det.textContent,/صافي الفرق: 0\.00 ج\.م/,'finance view keeps the difference');
   root.querySelector('.rsv-tile[data-rsv-f="handed"]').click();assert.equal(A.hidden,false);assert.equal(B.hidden,true,'tile filters to the handed ones');}
- console.log('PASS handed-shift screens (reception): «أقفل / كمّل» after a non-ending handover (✕/Esc/كمّل keep; أقفل → end_empty; missing → note + «سلّم» end form; close_with_cash → «سلّم» part form; end handover → no question); «درجي» handed + «فتح وردية جديدة», running transit line + table with one total; «الخزن والورديات» handed group/tile, no close button, running chip, expandable table');process.exit(0);
+ console.log('PASS handed-shift screens (reception): «أقفل / كمّل» after a non-ending handover (✕/Esc/كمّل keep; أقفل → end_empty; missing → note + «سلّم» end form; close_with_cash → «سلّم» part form; end handover → no question); «درجي» handed + «فتح وردية جديدة», running transit line + table with one total (blind count: no difference for the cashier); «الخزن والورديات» handed group/tile, no close button, running chip, expandable table');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});
