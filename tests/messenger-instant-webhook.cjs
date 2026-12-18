@@ -37,7 +37,7 @@ const ENV_ON = { MESSENGER_WEBHOOK_VERIFY_TOKEN: 'vt', META_APP_SECRET: SECRET, 
   r = await post(w.handler, page(msg('111'))); assert.equal(r.status, 200); assert.equal(await r.text(), 'ok');
   assert.equal(w.fetches.length, 1); const f = w.fetches[0];
   assert.equal(f.url, BASE + '/functions/v1/meta-comments'); assert.equal(f.init.method, 'POST'); assert.equal(f.init.headers['X-Cron-Secret'], CRON);
-  assert.deepEqual(JSON.parse(f.init.body), { action: 'instant_message', page_id: '351361291398271', psid: '111' }); assert.ok(!f.init.body.includes('احجز'), 'no message text is forwarded');
+  assert.deepEqual(JSON.parse(f.init.body), { action: 'instant_message', page_id: '351361291398271', psid: '111', platform: 'messenger' }); assert.ok(!f.init.body.includes('احجز'), 'no message text is forwarded');
   // duplicate events inside one delivery → one call; two different customers → two calls
   w.fetches.length = 0; await post(w.handler, page(msg('111'), msg('111'), msg('333'))); assert.deepEqual(w.fetches.map(x => JSON.parse(x.init.body).psid), ['111', '333']);
   // replay of the same delivery → calls again (the claim + message status downstream make it harmless), but never throws
@@ -45,8 +45,11 @@ const ENV_ON = { MESSENGER_WEBHOOK_VERIFY_TOKEN: 'vt', META_APP_SECRET: SECRET, 
   // never for: echoes of our own sends, events without a message (read/delivery/postback), the page itself, Instagram, non-page objects
   w.fetches.length = 0;
   await post(w.handler, page(msg('111', { is_echo: true }))); await post(w.handler, page({ sender: { id: '111' }, read: { watermark: 1 } })); await post(w.handler, page({ sender: { id: '111' }, postback: { payload: 'x' } }));
-  await post(w.handler, page({ sender: { id: '351361291398271' }, message: { mid: 'e', text: 'x' } })); await post(w.handler, { object: 'instagram', entry: [{ id: 'IG1', messaging: [msg('444')] }] });
-  assert.equal(w.fetches.length, 0, 'echo / read / postback / page-as-sender / instagram: no trigger');
+  await post(w.handler, page({ sender: { id: '351361291398271' }, message: { mid: 'e', text: 'x' } }));
+  assert.equal(w.fetches.length, 0, 'echo / read / postback / page-as-sender: no trigger');
+  await post(w.handler, { object: 'instagram', entry: [{ id: '17841400000000001', messaging: [msg('444')] }] });
+  assert.equal(w.fetches.length, 1, 'Instagram DM → one instant call'); assert.deepEqual(JSON.parse(w.fetches[0].init.body), { action: 'instant_message', page_id: '17841400000000001', psid: '444', platform: 'instagram' }); w.fetches.length = 0;
+  await post(w.handler, { object: 'user', entry: [{ id: 'X', messaging: [msg('555')] }] }); assert.equal(w.fetches.length, 0, 'unknown object: no trigger');
   // allowlist: only the listed PSIDs (a test account the owner controls)
   w = boot({ ...ENV_ON, META_INSTANT_REPLIES: 'allowlist', META_INSTANT_PSIDS: ' 999 , 888' }); await post(w.handler, page(msg('111'), msg('888'), msg('999')));
   assert.deepEqual(w.fetches.map(x => JSON.parse(x.init.body).psid), ['888', '999'], 'allowlist: only listed PSIDs');

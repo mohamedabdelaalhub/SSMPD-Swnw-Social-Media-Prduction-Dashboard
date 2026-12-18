@@ -31,16 +31,16 @@ const idOnly = (v: unknown) => { const s = String(v ?? "").replace(/[^\d]/g, "")
 function triggerInstant(body: any) {
   try {
     const mode = Deno.env.get("META_INSTANT_REPLIES"), psids = Deno.env.get("META_INSTANT_PSIDS"), cron = Deno.env.get("META_PUBLISH_CRON_SECRET"), base = Deno.env.get("SUPABASE_URL");
-    if (instantMode(mode) === "off" || !cron || !base || body?.object !== "page") return;
+    if (instantMode(mode) === "off" || !cron || !base || (body?.object !== "page" && body?.object !== "instagram")) return;
     const seen = new Set<string>();
     for (const entry of body?.entry || []) for (const ev of entry?.messaging || []) {
       const m = ev?.message, page = idOnly(entry?.id), psid = idOnly(ev?.sender?.id);
       if (!m || m.is_echo || !page || !psid || psid === page) continue;       // only what a customer wrote
       if (!instantAllowed(mode, psids, psid)) continue;
-      const k = page + ":" + psid; if (seen.has(k)) continue; seen.add(k);
+      const k = body.object + ":" + page + ":" + psid; if (seen.has(k)) continue; seen.add(k);
       const p = fetch(base.replace(/\/+$/, "") + "/functions/v1/meta-comments", {
         method: "POST", headers: { "Content-Type": "application/json", "X-Cron-Secret": cron },
-        body: JSON.stringify({ action: "instant_message", page_id: page, psid }), signal: AbortSignal.timeout(25000)
+        body: JSON.stringify({ action: "instant_message", page_id: page, psid, platform: body.object === "instagram" ? "instagram" : "messenger" }), signal: AbortSignal.timeout(25000)
       }).then((r) => r.text().catch(() => "")).catch(() => "");
       const rt = (globalThis as any).EdgeRuntime;
       if (rt?.waitUntil) rt.waitUntil(p);
