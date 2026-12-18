@@ -88,7 +88,7 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
       const s = flow.state;
       const row = { conversation_id: conv.id, platform: plat, brand, sender_id: recipient, stage: s.stage, name: s.name, name_source: s.name_source || null, phone: s.phone, service: s.service,
         preferred_time: s.preferred_time, expect: s.expect, unclear: s.unclear, handoff_reason: s.handoff_reason, updated_at: now,
-        ...((flow.handoff || flow.ready) && !st?.handoff_at ? { handoff_at: now } : {}) };
+        ...((flow.handoff || flow.ready) && (!st?.handoff_at || flow.reopened) ? { handoff_at: now } : flow.reopened ? { handoff_at: null } : {}) };
       let leadId = st?.lead_id || null;
       const where = platform === "messenger" ? "ماسنجر" : "انستجرام";
       const leadMsg = `حجز ${serviceLabel(s.service)}${s.preferred_time ? " — الوقت المفضل: " + s.preferred_time : ""}`;

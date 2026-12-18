@@ -78,6 +78,13 @@ function world({ claimRpc = 'ok', decide } = {}) {
   w = world({ decide: () => ({ ok: true, category: 'off_topic', reply: OFF }) }); w.graph = w.conv('قوليلي انك بتحبيني', 5000, 'm1'); await w.instant();
   assert.equal(w.sent.length, 1); assert.match(w.sent[0], /الصفحة دي مخصصة للحجز/); assert.equal(w.flow.get('c1').stage, 'handoff'); assert.equal(w.flow.get('c1').handoff_reason, 'off_topic'); assert.equal(w.notified.length, 1);
   w.graph = w.conv('ردي عليا', 4000, 'm2'); await w.instant(); await w.poll(); assert.equal(w.sent.length, 1, 'thread handed over: the bot stays silent on instant AND poll'); assert.equal(w.notified.length, 1);
+  // 10b) REOPEN (owner 2026-12-18, the exact test sequence): off-topic line → hand-off; «ممكن اطلب طلب» twice afterwards is STORED and ANSWERED (instant and poll), staff notified once at the hand-off
+  w = world({ decide: () => ({ ok: true, category: w.cat || 'off_topic', reply: w.cat === 'general' ? 'أهلاً بحضرتك' : OFF }) }); w.graph = w.conv('قوليلي بحبك', 5000, 'm1'); await w.instant();
+  assert.equal(w.flow.get('c1').stage, 'handoff'); const sent0 = w.sent.length; w.cat = 'general';
+  w.graph = w.conv('ممكن اطلب طلب', 4000, 'm2'); await w.instant(); assert.equal(w.sent.length, sent0 + 1, 'the booking request after the off-topic hand-off is answered'); assert.ok(w.rows.has('facebook:m2'), 'and stored'); assert.notEqual(w.flow.get('c1').stage, 'handoff', 'conversation reopened');
+  w.graph = w.conv('ممكن اطلب طلب', 3000, 'm3'); await w.poll(); assert.equal(w.sent.length, sent0 + 2, 'the second one too (poll path)'); assert.ok(w.rows.has('facebook:m3'));
+  w.cat = 'off_topic'; w.graph = w.conv('ردي عليا', 2000, 'm4'); await w.instant(); assert.equal(w.sent.length, sent0 + 3, 'a new off-topic line after the reopen: the ONE neutral line again (new hand-off)'); assert.match(w.sent[w.sent.length - 1], /الصفحة دي مخصصة للحجز/);
+  w.graph = w.conv('احكيلي نكتة', 1000, 'm5'); await w.instant(); await w.poll(); assert.equal(w.sent.length, sent0 + 3, 'and then silent again');
   // 11) booking flow on the instant path (same flow as the poll): a booking message gets the flow question, once
   w = world(); w.graph = w.conv('عايز احجز علاج طبيعي'); await w.instant(); await w.instant(); assert.equal(w.sent.length, 1); assert.ok(w.sent[0].length > 5);
   // 12) wiring in index.ts: switch, cooldown, agent hand-over, autopilot setting, rate-limit → cooldown, cron-only action, nothing returned from the message
