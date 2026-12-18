@@ -52,21 +52,24 @@ function open(c,o){o=o||{};c=c||latest;
  function loc(){var el=root.querySelector('[data-ss-loc]');return el?el.value:'';}
  function item(id){return (st.ctx.items||[]).find(function(i){return i.id===id;});}
  function avail(it,l){return Number(((it&&it.stock)||{})[l]||0);}
+ /* the store that actually has the most supplies (request #6: the window opened on the first store — often an empty one — so every other store's items read «مش موجود») */
+ function bestLoc(){var best='',top=-1;(st.ctx.locations||[]).forEach(function(l){var n=(st.ctx.items||[]).filter(function(t){return avail(t,l.id)>0;}).length;if(n>top){top=n;best=l.id;}});return best;}
+ function whereElse(t,l){var o=(st.ctx.locations||[]).filter(function(x){return x.id!==l&&avail(t,x.id)>0;}).map(function(x){return '«'+x.name+'»';});return o.length?' (مش في المخزن ده — موجود في '+o.join('، ')+'، غيّر المخزن)':' (مش موجود في المخزن ده)';}
  function total(){return st.lines.reduce(function(a,x){var it=item(x.item_id);return a+(it?Math.round(Number(x.quantity||0)*Number(it.sale_price)*100)/100:0);},0);}
  function patientHtml(){
   if(st.patient)return '<div class="ss-pat" data-ss-patient><span><strong>'+esc(st.patient.name)+'</strong> — ملف <bdi dir="ltr">'+esc(st.patient.file_no)+'</bdi></span>'+
    (appt?'':'<button type="button" class="btn" data-ss-change>تغيير المريض</button>')+'</div>';
   return '<label>المريض<input type="search" data-ss-q placeholder="اسم المريض أو رقم ملفه أو تليفونه" autocomplete="off" value="'+esc(st.q)+'"></label><div class="ss-hits" data-ss-hits>'+
    st.hits.map(function(p){return '<button type="button" class="btn" data-ss-pick="'+esc(p.id)+'">'+esc(p.name)+' — ملف <bdi dir="ltr">'+esc(p.file_no)+'</bdi>'+(p.phone?' · <bdi dir="ltr">'+esc(p.phone)+'</bdi>':'')+'</button>';}).join('')+'</div>';}
- function linesHtml(){var l=loc()||((st.ctx.locations||[])[0]||{}).id;
+ function linesHtml(){var l=loc()||bestLoc();
   return st.lines.map(function(x,i){var it=item(x.item_id),price=it?Number(it.sale_price):0,a=it?avail(it,l):null;
    return '<tr data-ss-line="'+i+'"><td><select data-ss-item required aria-label="الصنف"><option value="">اختار الصنف</option>'+(st.ctx.items||[]).map(function(t){var n=avail(t,l);
-     return '<option value="'+esc(t.id)+'"'+(t.id===x.item_id?' selected':'')+(n>0||t.id===x.item_id?'':' disabled')+'>'+esc(t.name)+' — '+money(t.sale_price)+' ج.م'+(n>0?'':' (مش موجود في المخزن ده)')+'</option>';}).join('')+'</select></td>'+
+     return '<option value="'+esc(t.id)+'"'+(t.id===x.item_id?' selected':'')+(n>0||t.id===x.item_id?'':' disabled')+'>'+esc(t.name)+' — '+money(t.sale_price)+' ج.م'+(n>0?'':whereElse(t,l))+'</option>';}).join('')+'</select></td>'+
     '<td><input type="number" data-ss-qty min="0.001" step="0.001" inputmode="decimal" required value="'+esc(x.quantity)+'" aria-label="الكمية"></td>'+
     '<td dir="ltr">'+(it?money(price):'—')+'</td><td dir="ltr" data-ss-amount>'+(it?money(Math.round(Number(x.quantity||0)*price*100)/100):'—')+'</td>'+
     '<td dir="ltr"'+(it&&Number(x.quantity)>a?' class="ss-bad"':'')+'>'+(it?qty(a):'—')+'</td>'+
     '<td>'+(st.lines.length>1?'<button type="button" class="btn" data-ss-drop="'+i+'" aria-label="شيل الصنف">شيل</button>':'')+'</td></tr>';}).join('');}
- function draw(){var keepLoc=loc(),note=(root.querySelector('[data-ss-note]')||{}).value||'',ok=!!(root.querySelector('[data-ss-ok]')||{}).checked;
+ function draw(){var keepLoc=loc()||bestLoc(),note=(root.querySelector('[data-ss-note]')||{}).value||'',ok=!!(root.querySelector('[data-ss-ok]')||{}).checked;
   var locs=st.ctx.locations||[];
   root.innerHTML=patientHtml()+
    '<label>المخزن اللي هيتصرف منه<select data-ss-loc required>'+locs.map(function(l){return '<option value="'+esc(l.id)+'"'+(l.id===keepLoc?' selected':'')+'>'+esc(l.name)+'</option>';}).join('')+'</select></label>'+
