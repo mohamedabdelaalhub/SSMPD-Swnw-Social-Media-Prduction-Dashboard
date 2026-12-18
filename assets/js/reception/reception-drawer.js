@@ -105,7 +105,19 @@ function run(k){if(k==='ecmsg'){if(ecAllowed())w.SSMPDExpensesClaims.openCapture
 var TILES=[['collect','＋','حصّل من مريض','كشف أو خدمة'],['expense','−','مصروف من الوردية','اشتريت حاجة للعيادة'],['payout','↩','طلب صرف من الدرج','دكتور أو مورد أو استرداد'],
  ['advance','◷','مقدم حجز','مريض دافع عربون'],['peer','⇄','سلّم كاش لزميل','من غير ما تقفل'],['mydetail','☰','تحصيلاتي بالتفصيل','كل إيصال ومريض وخصم'],['end','✓','اقفل ورديتي وسلّم','العد بيتعمل هنا']];
 function tiles(){return TILES.filter(function(t){return (t[0]!=='payout'||payoutApi())&&(t[0]!=='mydetail'||myDetailApi());});}
+/* «تم التسليم — بانتظار الاستلام» (owner «موافق» 2026-12-18, mockup handed-shift-status.html; state 'handed' from 20261218120000):
+   the handed shift is never shown as open and never asks «اقفل / تسليم» again; «فتح وردية جديدة» opens the next one as usual. */
+function handedHtml(s){return '<div class="rd-closed is-handed" data-rd-handed><span><b>تم التسليم — بانتظار الاستلام</b><small>تم تسليم الوردية إلى '+esc(s.receiver||'المستلم')+' — بانتظار تأكيد الاستلام.</small></span><button type="button" class="btn rd-open" data-rd="open_shift">فتح وردية جديدة</button></div>';}
+/* «تسليمات هذه الوردية» under the strip — every handover of my shift with ONE total line (shift-handovers.js, loads with this card) */
+function handovers(host,s){if(!host||!(isOpen(s)||(s&&s.state==='handed')))return;
+ function go(){w.SSMPDShiftHandovers.load(null).then(function(m){if(!m||!host.isConnected)return;var want=s.state==='handed',e=null;
+   Object.keys(m).forEach(function(k){var x=m[k];if(x&&!!x.ended===want&&(x.items||[]).length&&!e)e=x;});if(!e||host.querySelector('[data-shh]'))return;
+   var card=host.querySelector('[data-rd-home],[data-rd-bar]');if(!card)return;var box=d.createElement('div');box.setAttribute('data-rd-shh','');
+   box.innerHTML=(Number(e.pending)>0&&!want?'<p class="rd-st" data-rd-transit>بانتظار الاستلام: <b dir="ltr">'+esc(w.SSMPDMoney?w.SSMPDMoney.format(e.pending,{unit:'ج.م'}):e.pending+' ج.م')+'</b> ('+Number(e.pending_count)+' تسليم)</p>':'')+w.SSMPDShiftHandovers.block(e);
+   (card.matches('[data-rd-bar]')?card.parentNode:card).appendChild(box);},function(){});}
+ if(w.SSMPDShiftHandovers){go();return;}if(w.SSMPDLazy)w.SSMPDLazy.script(['assets/js/reception/shift-handovers.js?v=1']).then(function(){if(w.SSMPDShiftHandovers)go();},function(){});}
 function strip(s){
+ if(s&&s.state==='handed')return handedHtml(s);
  if(s&&s.state==='need_open')return '<div class="rd-closed"><span><b>مفيش وردية مفتوحة ليك</b><small>لازم تفتح ورديتك قبل أي تحصيل أو مصروف.</small></span><button type="button" class="btn rd-open" data-rd="open_shift">افتح ورديتي</button></div>';
  if(s&&s.state==='hidden'&&s.why==='closed')return '<div class="rd-closed is-done"><span><b>ورديتك اتقفلت النهارده ✓</b><small>لو هتشتغل تاني افتح وردية جديدة.</small></span><button type="button" class="btn" data-rd="open_shift">افتح وردية</button></div>';
  var st=isOpen(s)?'ورديتك مفتوحة من '+hhmm(s.opened_at)+(s.state==='close_due'?' — <b class="rd-due">ميعاد القفل جه</b>':''):'';
@@ -115,19 +127,20 @@ function wire(host){host.querySelectorAll('[data-rd]').forEach(function(b){b.onc
 /* home hero strip */
 function mountHome(host){var a=me();if(!host)return Promise.resolve();if(!eligible(a)){host.hidden=true;host.innerHTML='';return Promise.resolve();}
  var serial=(host.__rd=(host.__rd||0)+1);host.hidden=false;
- function draw(s){if(host.__rd!==serial||!host.isConnected)return;host.innerHTML='<section class="rd-card" data-rd-home aria-label="درجي"><div class="rd-h"><b>درجي</b><button type="button" class="rd-want" data-rd="want">إجراءات سريعة</button></div>'+strip(s)+'</section>';wire(host);}
+ function draw(s){if(host.__rd!==serial||!host.isConnected)return;host.innerHTML='<section class="rd-card" data-rd-home aria-label="درجي"><div class="rd-h"><b>درجي</b><button type="button" class="rd-want" data-rd="want">إجراءات سريعة</button></div>'+strip(s)+'</section>';wire(host);handovers(host,s);}
  draw(cache&&cache.v);return shiftState().then(draw);}
 
 /* «تشغيل اليوم» bar */
 function mountBar(host){var a=me();if(!host)return Promise.resolve();if(!eligible(a)){host.innerHTML='';host.hidden=true;return Promise.resolve();}
  var serial=(host.__rd=(host.__rd||0)+1);host.hidden=false;
  function draw(s){if(host.__rd!==serial||!host.isConnected)return;
+  if(s&&s.state==='handed'){host.innerHTML='<div class="rd-bar is-closed" data-rd-bar><b>درجي</b><span class="rd-chip" data-rd-handed>تم التسليم — بانتظار الاستلام</span><button type="button" class="btn rd-open" data-rd="open_shift">فتح وردية جديدة</button></div>';wire(host);handovers(host,s);return;}
   if(s&&s.state==='need_open'){host.innerHTML='<div class="rd-bar is-closed" data-rd-bar><b>درجي</b><span class="rd-chip warn">مفيش وردية مفتوحة</span><button type="button" class="btn rd-open" data-rd="open_shift">افتح ورديتي</button></div>';wire(host);return;}
   var chip=isOpen(s)?'<span class="rd-chip'+(s.state==='close_due'?' warn':' ok')+'">'+(s.state==='close_due'?'ميعاد القفل جه':'مفتوحة من '+esc(hhmm(s.opened_at)))+'</span>':'';
   var more=[payoutApi()?['payout','طلب صرف من الدرج']:null,['peer','سلّم كاش لزميل'],['refund','رجّع مقدم لمريض'],['want','إجراءات سريعة']].filter(Boolean);
   host.innerHTML='<div class="rd-bar" data-rd-bar><b>درجي</b>'+chip+'<button type="button" class="btn" data-rd="collect">＋ حصّل</button><button type="button" class="btn" data-rd="expense">− مصروف</button><button type="button" class="btn" data-rd="advance">◷ مقدم</button>'+(myDetailApi()?'<button type="button" class="btn rd-mineb" data-rd="mydetail">☰ تحصيلاتي</button>':'')+
    '<details class="rd-more"><summary class="btn" aria-label="حركات تانية">⋯</summary><div>'+more.map(function(m){return '<button type="button" class="btn" data-rd="'+m[0]+'">'+esc(m[1])+'</button>';}).join('')+'</div></details>'+
-   '<button type="button" class="btn rd-endb" data-rd="end">اقفل وسلّم</button></div>';wire(host);}
+   '<button type="button" class="btn rd-endb" data-rd="end">اقفل وسلّم</button></div>';wire(host);handovers(host,s);}
  draw(cache&&cache.v);return shiftState().then(draw);}
 
 /* «إجراءات سريعة» — plain sentences that open the action directly */

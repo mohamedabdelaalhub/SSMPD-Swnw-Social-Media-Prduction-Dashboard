@@ -84,6 +84,7 @@
         var zero = end && zeroOk() && !(total() > 0); f.querySelector("[data-peer-zero]").hidden = !zero;
         f.querySelector("[data-peer-note-label]").textContent = zero ? "السبب (إجباري لو الدرج فاضي)" : "ملاحظة (اختياري)";
       }
+      if (opts.mode === "end") { var em = f.querySelector('input[name=mode][value=end]'); if (em) em.checked = true; }   // «سلّم» from «أقفل الوردية» (shift-handovers.js)
       if ((opts.to === "main" || opts.only === "main") && main) f.elements.to.value = "main";   // opened from a «سلّم الكاش» nudge / «تسليم للخزينة الرئيسية»
       else if (opts.only === "peer" && cols.length === 1) f.elements.to.value = cols[0].shift_id;
       f.addEventListener("change", sync); f.addEventListener("input", sync); sync();
@@ -127,14 +128,24 @@
           Promise.resolve(w.SSMPDDb.financeTreasuryCommand(cmd[0], cmd[1], token)).then(function (r) {
             close(box); toast(end && !(total() > 0) ? "ورديتك اتقفلت بصفر — الفرق راح للمراجعة في «فروق الخزينة»، ومحدش بيتخصم منه تلقائي" : "اتبعت للخزينة الرئيسية — مستني " + main.name + " يعدّ ويأكد الاستلام" + (end ? " (" + money(total()) + ")" : " (" + money(p.amount) + ")"));
             if (w.SSMPDShiftReminder) w.SSMPDShiftReminder.refresh();
+            if (!end) askClose(o.shift.id, main.name, p.amount);
           }, function (err) { status(box, (err && err.message) || "تعذر التسليم"); }).then(function () { state.busy = false; });
           return;
         }
-        rpc("request", p, token).then(function (h) { close(box); toast(Number(h.amount) === 0 ? "اتبعت لـ " + h.to_name + " إن ورديتك انتهت بصفر — مستني يأكد الاستلام، ومفيش فلوس بتتنقل" : "اتبعت لـ " + h.to_name + " — مستني يأكد الاستلام (" + money(h.amount) + ")"); if (w.SSMPDShiftReminder) w.SSMPDShiftReminder.refresh(); },
+        rpc("request", p, token).then(function (h) { close(box); toast(Number(h.amount) === 0 ? "اتبعت لـ " + h.to_name + " إن ورديتك انتهت بصفر — مستني يأكد الاستلام، ومفيش فلوس بتتنقل" : "اتبعت لـ " + h.to_name + " — مستني يأكد الاستلام (" + money(h.amount) + ")"); if (w.SSMPDShiftReminder) w.SSMPDShiftReminder.refresh(); if (!end && Number(h.amount) > 0) askClose(o.shift.id, h.to_name, h.amount); },
           function (err) { status(box, err.message); }).then(function () { state.busy = false; });
         }
       };
     }).catch(function (e) { toast(e.message || "تعذر فتح التسليم"); });
+  }
+
+  /* «أقفل الوردية / كمّل الوردية» right after a handover that did not end the shift (owner «موافق» 2026-12-18, mockup
+     handed-shift-status.html @4c8f5eba) — shift-handovers.js loads with this step */
+  function askClose(shiftId, toName, amount) {
+    function go() { w.SSMPDShiftHandovers.afterSend({ shiftId: shiftId, toName: toName, amount: amount,
+      reopen: function (end) { openSend(end ? { mode: "end" } : {}); }, onClosed: function () { if (w.SSMPDShiftReminder) w.SSMPDShiftReminder.refresh(); } }); }
+    if (w.SSMPDShiftHandovers) { go(); return; }
+    if (w.SSMPDLazy) w.SSMPDLazy.script(["assets/js/reception/shift-handovers.js?v=1"]).then(function () { if (w.SSMPDShiftHandovers) go(); }, function () {});
   }
 
   function incoming(h) {
