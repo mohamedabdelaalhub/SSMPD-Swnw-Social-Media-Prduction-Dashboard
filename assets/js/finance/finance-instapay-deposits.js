@@ -264,6 +264,7 @@
     Array.prototype.forEach.call(host.querySelectorAll('[data-ipd-proof]'), function (b) { b.onclick = function () { if (w.SSMPDPaymentProof && w.SSMPDPaymentProof.open) w.SSMPDPaymentProof.open(b.getAttribute('data-ipd-proof')); }; });
   }
   function excel(T) {
+    /* item 17: Excel library on demand — wait for it once; if it can't load, the CSV below is used as before */if(!(w.XLSX&&w.XLSX.utils)&&w.SSMPDXlsx&&!excel.__wait){excel.__wait=1;var __go=function(){excel(T);excel.__wait=0;};w.SSMPDXlsx.ready().then(__go,__go);return 'xlsx';}
     var name = 'تقرير التوريدات ' + rep.from + ' — ' + rep.to;
     if (w.XLSX && w.XLSX.utils) { var ws = w.XLSX.utils.aoa_to_sheet([T.head].concat(T.rows)), wb = w.XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; w.XLSX.utils.book_append_sheet(wb, ws, 'التوريدات'); w.XLSX.writeFile(wb, name + '.xlsx'); return 'xlsx'; }
     var csv = '﻿' + [T.head].concat(T.rows).map(function (r) { return r.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');

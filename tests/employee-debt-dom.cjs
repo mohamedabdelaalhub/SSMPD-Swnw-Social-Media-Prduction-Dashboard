@@ -75,7 +75,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./h
  card().querySelector('[data-emd-convert]').click();await tick();await tick();m=d.querySelector('.rx-modal');
  m.querySelector('footer [type=submit]').click();await tick();await tick();await tick();
  c=calls.filter(x=>x[2]==='request').pop();assert.deepEqual([c[0],c[3].kind,c[3].payment_id,c[3].months,c[3].first_month],['mazen','convert','pay-195',1,'2026-12-01']);assert.match(c[3].reason,/بالغلط/);
- await tick();await tick();assert.equal(card().querySelectorAll('li').length,2,'my two requests listed');assert.match(card().textContent,/مستني موافقة/);
+ await tick();await tick();assert.equal(card().querySelectorAll('li').length,2,'my two requests listed');assert.equal(card().querySelectorAll('[data-emd-mine]').length,2,'each says «طلبك»');assert.match(card().querySelector('[data-emd-mine]').textContent,/^طلبك$/);assert.match(card().querySelector('[data-emd-mine-note]').textContent,/زمايلك مش بيشوفوها/,'only my own (owner 2026-12-18)');assert.match(card().textContent,/مستني موافقة/);
  // «الغي» on my pending request
  card().querySelector('[data-emd-cancel="d2"]').click();await tick();await tick();await tick();assert.equal(calls.filter(x=>x[2]==='cancel').pop()[0],'mazen');assert.match(card().textContent,/اتلغى/);
  card().querySelector('[data-emd-convert]').click();await tick();await tick();m=d.querySelector('.rx-modal');m.querySelector('footer [type=submit]').click();await tick();await tick();await tick();

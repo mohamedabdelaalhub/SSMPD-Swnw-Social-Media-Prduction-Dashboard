@@ -10,6 +10,17 @@
   var STATUS = { booked: "محجوز", arrived: "وصل", completed: "اتم", no_show: "ماجاش", cancelled: "ملغي" };
   var LSTATUS = { new: "جديد", in_progress: "قيد المتابعة", interested_undecided: "مهتم ومتردد", rejected: "رفض", no_response: "مفيش رد", invalid_number: "رقم غلط", booked: "تم الحجز", booked_on_system: "محجوز على السيستم", service_done: "الخدمة اتعملت" };
   var last = null, caseQ = "", leadQ = "";
+  var dt = { tab: "cases", q: { cases: "", book: "" }, dir: { cases: "desc", book: "desc" } }; // detailed lists: active tab, search, date sort
+  var BSTATUS = { booked: "محجوز", arrived: "حضر (وصل)", completed: "حضر", no_show: "لم يحضر", cancelled: "إلغاء" };
+  var BCLS = { booked: "sc-st-wait", arrived: "sc-st-ok", completed: "sc-st-ok", no_show: "sc-st-no", cancelled: "sc-st-no" };
+  var CAIRO = typeof Intl !== "undefined" ? new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : null;
+  function cairo(v, withTime) {
+    if (!v) return "—";
+    var d = new Date(v); if (isNaN(d.getTime())) return String(v).slice(0, 10);
+    if (!CAIRO) return String(v).slice(0, withTime ? 16 : 10).replace("T", " ");
+    var o = {}; CAIRO.formatToParts(d).forEach(function (x) { o[x.type] = x.value; });
+    return o.year + "-" + o.month + "-" + o.day + (withTime ? " " + (o.hour === "24" ? "00" : o.hour) + ":" + o.minute : "");
+  }
 
   function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
   function fmt(v) { return v == null ? "—" : num(v).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
@@ -110,6 +121,85 @@
       '<div class="rc-acts no-print"><button type="button" class="rc-btn rc-sec" data-sc="cases-csv">تصدير الحالات Excel</button></div>');
   }
 
+  // ── the two detailed lists (owner 2026-12-16): «تفاصيل الحالات» (service lines) and «الحجوزات» (one row per booking) ──
+  function sortedGroups(rows, dir) {
+    var order = [], by = {};
+    rows.forEach(function (r) { if (!by[r.appointment_id]) { by[r.appointment_id] = []; order.push(r.appointment_id); } by[r.appointment_id].push(r); });
+    order.sort(function (a, b) { var x = Date.parse(by[a][0].booked_at) || 0, y = Date.parse(by[b][0].booked_at) || 0; return dir === "asc" ? x - y : y - x; });
+    return order.map(function (id) { return by[id]; });
+  }
+  function dText(r, kind) {
+    return norm([r.name, r.file, r.doctor, r.service, r.specialty, srcName(r.source), KIND[r.kind], kind === "book" ? (BSTATUS[r.status] || r.status) : "", r.booked_by].join(" "));
+  }
+  function dRows(d, kind) {
+    var det = d.detail || {}, q = norm(dt.q[kind]), list = (kind === "cases" ? det.cases : det.bookings) || [];
+    list = list.filter(function (r) { return !q || dText(r, kind).indexOf(q) >= 0; });
+    if (kind === "book") list = list.slice().sort(function (a, b) { var x = Date.parse(a.starts_at) || 0, y = Date.parse(b.starts_at) || 0; return dt.dir.book === "asc" ? x - y : y - x; });
+    return list;
+  }
+  function casesTable(d) {
+    var det = d.detail, mn = !!det.money, groups = sortedGroups(dRows(d, "cases"), dt.dir.cases), nm = !!det.names;
+    if (!groups.length) return '<div class="rc-empty">مفيش نتايج.</div>';
+    var G = { price: 0, disc: 0, tot: 0, share: 0 }, h = '<div class="rc-tw sc-desktop"><table><thead><tr><th><button type="button" class="sc-sort" data-sc="sort-cases" aria-label="ترتيب بتاريخ الحجز">تاريخ الحجز <span aria-hidden="true">' + (dt.dir.cases === "asc" ? "▲" : "▼") + "</span></button></th>" +
+      (nm ? "<th>ملف المريض</th><th>المريض</th>" : "") + "<th>الطبيب</th><th>الخدمة</th><th class=\"rc-n\">الكمية</th>" + (mn ? '<th class="rc-n">السعر</th><th class="rc-n">الخصم</th><th class="rc-n">الإجمالي</th><th class="rc-n">التحمّل</th>' : "") + "<th>المصدر</th><th>النوع</th></tr></thead><tbody>";
+    var cards = "", span = 3 + (nm ? 2 : 0);
+    groups.forEach(function (g) {
+      var sp = 0, sd = 0, st = 0, ss = 0;
+      g.forEach(function (r) {
+        var gross = num(r.price) * num(r.quantity); sp += gross; sd += num(r.discount); st += num(r.total); ss += num(r.share);
+        h += "<tr><td><bdi dir=\"ltr\">" + esc(cairo(r.booked_at)) + "</bdi></td>" + (nm ? "<td>" + esc(r.file || "—") + "</td><td>" + esc(r.name || "—") + "</td>" : "") + "<td>" + esc(r.doctor) + "</td><td>" + esc(r.service) + '</td><td class="rc-n">' + fmt(r.quantity) + "</td>" +
+          (mn ? '<td class="rc-n">' + fmt(r.price) + '</td><td class="rc-n">' + fmt(r.discount) + '</td><td class="rc-n">' + fmt(r.total) + '</td><td class="rc-n">' + fmt(r.share) + "</td>" : "") + "<td>" + esc(srcName(r.source)) + "</td><td>" + esc(KIND[r.kind] || r.kind) + "</td></tr>";
+        cards += '<div class="sc-cardm"><h4><span>' + esc(nm ? (r.name || "—") : r.service) + '</span><bdi dir="ltr">' + esc(cairo(r.booked_at)) + "</bdi></h4>" +
+          (nm ? '<div class="sc-row"><span>الملف</span><b>' + esc(r.file || "—") + "</b></div>" : "") + '<div class="sc-row"><span>الخدمة</span><b>' + esc(r.service) + '</b></div><div class="sc-row"><span>الطبيب</span><b>' + esc(r.doctor) + '</b></div><div class="sc-row"><span>الكمية</span><b>' + fmt(r.quantity) + "</b></div>" +
+          (mn ? '<div class="sc-row"><span>السعر</span><b>' + fmt(r.price) + '</b></div><div class="sc-row"><span>الخصم</span><b>' + fmt(r.discount) + '</b></div><div class="sc-row"><span>الإجمالي</span><b>' + fmt(r.total) + '</b></div><div class="sc-row"><span>التحمّل</span><b>' + fmt(r.share) + "</b></div>" : "") +
+          '<div class="sc-row"><span>المصدر / النوع</span><b>' + esc(srcName(r.source)) + " · " + esc(KIND[r.kind] || r.kind) + "</b></div></div>";
+      });
+      G.price += sp; G.disc += sd; G.tot += st; G.share += ss;
+      if (g.length > 1 || mn) h += '<tr class="sc-sub"><td colspan="' + span + '">إجمالي الحالة</td><td></td>' + (mn ? '<td class="rc-n">' + fmt(sp) + '</td><td class="rc-n">' + fmt(sd) + '</td><td class="rc-n">' + fmt(st) + '</td><td class="rc-n">' + fmt(ss) + "</td>" : "") + "<td></td><td></td></tr>";
+    });
+    if (mn) h += '<tr class="sc-grand"><td colspan="' + span + '">الإجمالي العام</td><td></td><td class="rc-n">' + fmt(G.price) + '</td><td class="rc-n">' + fmt(G.disc) + '</td><td class="rc-n">' + fmt(G.tot) + '</td><td class="rc-n">' + fmt(G.share) + "</td><td></td><td></td></tr>";
+    h += "</tbody></table></div>";
+    return h + '<div class="sc-cards">' + cards + (mn ? '<div class="sc-cardm sc-grand-m"><h4><span>الإجمالي العام</span><b>' + fmt(G.tot) + "</b></h4></div>" : "") + "</div>";
+  }
+  function bookTable(d) {
+    var det = d.detail, nm = !!det.names, rows = dRows(d, "book");
+    if (!rows.length) return '<div class="rc-empty">مفيش نتايج.</div>';
+    var st = function (r) { return '<span class="sc-st ' + (BCLS[r.status] || "") + '">' + esc(BSTATUS[r.status] || r.status) + "</span>" + (r.rescheduled ? ' <span class="sc-st sc-st-ch">اتغيّر ميعاده' + (num(r.reschedule_count) > 1 ? " " + fmt(r.reschedule_count) + " مرة" : "") + "</span>" : ""); };
+    var h = '<div class="rc-tw sc-desktop"><table><thead><tr><th>تاريخ الحجز</th><th><button type="button" class="sc-sort" data-sc="sort-book" aria-label="ترتيب بتاريخ الميعاد">الميعاد <span aria-hidden="true">' + (dt.dir.book === "asc" ? "▲" : "▼") + "</span></button></th>" + (nm ? "<th>المريض</th><th>ملف المريض</th>" : "") + "<th>التخصص</th><th>الدكتور</th><th>الخدمة المحجوزة</th><th>حالة الحجز</th><th>المصدر</th><th>المستخدم</th></tr></thead><tbody>", cards = "";
+    rows.forEach(function (r) {
+      h += "<tr><td><bdi dir=\"ltr\">" + esc(cairo(r.booked_at)) + '</bdi></td><td><bdi dir="ltr">' + esc(cairo(r.starts_at, true)) + "</bdi></td>" + (nm ? "<td>" + esc(r.name || "—") + "</td><td>" + esc(r.file || "—") + "</td>" : "") + "<td>" + esc(r.specialty) + "</td><td>" + esc(r.doctor) + "</td><td>" + esc(r.service) + "</td><td>" + st(r) + "</td><td>" + esc(srcName(r.source)) + "</td><td>" + esc(r.booked_by || "—") + "</td></tr>";
+      cards += '<div class="sc-cardm"><h4><span>' + esc(nm ? (r.name || "—") : r.service) + "</span><span>" + st(r) + '</span></h4><div class="sc-row"><span>الميعاد</span><b><bdi dir="ltr">' + esc(cairo(r.starts_at, true)) + "</bdi></b></div>" +
+        '<div class="sc-row"><span>الخدمة</span><b>' + esc(r.service) + '</b></div><div class="sc-row"><span>الدكتور / التخصص</span><b>' + esc(r.doctor) + " · " + esc(r.specialty) + '</b></div><div class="sc-row"><span>المصدر</span><b>' + esc(srcName(r.source)) + '</b></div><div class="sc-row"><span>حجزه</span><b>' + esc(r.booked_by || "—") + '</b></div><div class="sc-row"><span>تاريخ الحجز' + (nm ? " / الملف" : "") + '</span><b><bdi dir="ltr">' + esc(cairo(r.booked_at)) + "</bdi>" + (nm ? " · " + esc(r.file || "—") : "") + "</b></div></div>";
+    });
+    return h + '</tbody></table></div><div class="sc-cards">' + cards + "</div>";
+  }
+  function detailBody(d) { return dt.tab === "book" ? bookTable(d) : casesTable(d); }
+  function detailCard(d) {
+    var det = d.detail; if (!det) return "";
+    var kind = dt.tab, total = num(kind === "book" ? det.bookings_total : det.cases_total), shown = ((kind === "book" ? det.bookings : det.cases) || []).length;
+    var more = total > shown ? " — معروض " + fmt(shown) + " من " + fmt(total) : "";
+    return '<div class="rc-card sc-sec sc-detail" data-sc-detail><div class="rc-ch"><h3>' + (kind === "book" ? "الحجوزات" : "تفاصيل الحالات") + "<small>" + (kind === "book" ? "سطر لكل حجز، حضر أو لا — ترتيب بتاريخ الميعاد" : "سطر لكل خدمة — ترتيب بتاريخ الحجز") + more + '</small></h3><div class="rc-acts no-print"><button type="button" class="rc-btn rc-sec" data-sc="detail-csv">تصدير Excel</button><button type="button" class="rc-btn rc-sec" data-sc="detail-pdf">PDF</button></div></div>' +
+      '<div class="sc-tabs no-print" role="tablist"><button type="button" role="tab" class="sc-tab' + (kind === "cases" ? " on" : "") + '" aria-selected="' + (kind === "cases") + '" data-sc="tab-cases">تفاصيل الحالات</button><button type="button" role="tab" class="sc-tab' + (kind === "book" ? " on" : "") + '" aria-selected="' + (kind === "book") + '" data-sc="tab-book">الحجوزات</button></div>' +
+      '<input type="search" class="sc-search no-print" data-sc="detail-q" placeholder="' + (kind === "book" ? "ابحث بالاسم أو الملف أو الدكتور أو الخدمة" : "ابحث بالاسم أو الملف أو الطبيب أو الخدمة") + '" aria-label="بحث في القايمة" value="' + esc(dt.q[kind]) + '"><div data-sc-body="detail">' + detailBody(d) + "</div></div>";
+  }
+  function detailCsv(d) {
+    var det = d.detail, mn = !!det.money, nm = !!det.names, kind = dt.tab, lines;
+    if (kind === "book") {
+      lines = [["تاريخ الحجز", "الميعاد"].concat(nm ? ["المريض", "ملف المريض"] : [], ["التخصص", "الدكتور", "الخدمة المحجوزة", "حالة الحجز", "اتغيّر ميعاده", "المصدر", "المستخدم"])];
+      dRows(d, "book").forEach(function (r) { lines.push([cairo(r.booked_at), cairo(r.starts_at, true)].concat(nm ? [r.name || "", r.file || ""] : [], [r.specialty, r.doctor, r.service, BSTATUS[r.status] || r.status, r.rescheduled ? (num(r.reschedule_count) > 1 ? fmt(r.reschedule_count) + " مرة" : "نعم") : "", srcName(r.source), r.booked_by || ""])); });
+    } else {
+      lines = [["تاريخ الحجز"].concat(nm ? ["ملف المريض", "المريض"] : [], ["الطبيب", "الخدمة", "الكمية"], mn ? ["السعر", "الخصم", "الإجمالي", "التحمّل"] : [], ["المصدر", "النوع"])];
+      sortedGroups(dRows(d, "cases"), dt.dir.cases).forEach(function (g) { g.forEach(function (r) { lines.push([cairo(r.booked_at)].concat(nm ? [r.file || "", r.name || ""] : [], [r.doctor, r.service, num(r.quantity)], mn ? [num(r.price), num(r.discount), num(r.total), num(r.share)] : [], [srcName(r.source), KIND[r.kind] || r.kind])); }); });
+    }
+    return "﻿" + lines.map(function (l) { return l.map(csvCell).join(","); }).join("\r\n");
+  }
+  function repaintDetail() {
+    var host = document.querySelector("[data-sc-detail]"); if (!host || !last || !last.detail) return;
+    var q = host.querySelector('[data-sc="detail-q"]'), keep = q && document.activeElement === q;
+    host.outerHTML = detailCard(last);
+    if (keep) { var nq = document.querySelector('[data-sc="detail-q"]'); if (nq) { nq.focus(); try { nq.setSelectionRange(nq.value.length, nq.value.length); } catch (e) { /* not a text control in this browser */ } } }
+  }
+
   function csvCell(v) { var s = String(v == null ? "" : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
   function casesCsv(d) {
     var mn = !!d.money, head = ["تاريخ الحجز", "الاسم", "النوع", "المصدر", "الحملة", "الحالة"].concat(mn ? ["اتفوتر", "اتحصّل"] : []);
@@ -129,8 +219,12 @@
     cols: [C("source", "المصدر", "status", SRC), C("kind", "النوع", "status", KIND), C("bookings", "حجوزات", "int"), C("attended", "حضروا", "int"), C("paid_cases", "دفعوا", "int"), C("collected", "اتحصّل", "money")],
     totalKeys: {},
     load: function (f) {
-      return Promise.resolve(window.SSMPDDb.client.rpc("report_social_cases", { p_from: f.from, p_to: f.to, p_branch: f.branch || null })).then(function (r) {
-        if (r && r.error) throw r.error; var d = (r && r.data) || {}; d.rows = d.by_source || []; d.totals = {}; last = d; caseQ = ""; leadQ = ""; return d;
+      var args = { p_from: f.from, p_to: f.to, p_branch: f.branch || null };
+      var call = function (n) { return Promise.resolve(window.SSMPDDb.client.rpc(n, args)).then(function (r) { if (r && r.error) throw r.error; return r && r.data; }); };
+      // the two detailed lists come from their own RPC; if it is not there yet the summary still opens (the lists just don't show)
+      return Promise.all([call("report_social_cases"), call("report_social_cases_detail").catch(function () { return null; })]).then(function (res) {
+        var d = res[0] || {}; d.rows = d.by_source || []; d.totals = {}; d.detail = res[1] && typeof res[1] === "object" ? res[1] : null;
+        last = d; caseQ = ""; leadQ = ""; dt.q = { cases: "", book: "" }; return d;
       });
     },
     tiles: function (d) {
@@ -141,7 +235,7 @@
     },
     extraHtml: function (d) {
       last = d;
-      return messagesAndFunnel(d) + moneyCard(d) + campaignCard(d) + followCard(d) + unbookedCard(d) + casesCard(d) +
+      return messagesAndFunnel(d) + detailCard(d) + moneyCard(d) + campaignCard(d) + followCard(d) + unbookedCard(d) + casesCard(d) +
         '<p class="rc-hint">صرف الإعلانات هنا صرف ميتا بس. التقرير ده مش بيحل محل «بيان الحالة» القديم.</p>';
     }
   };
@@ -149,12 +243,26 @@
   document.addEventListener("input", function (ev) {
     var t = ev.target; if (!t || !t.getAttribute || !last) return;
     var k = t.getAttribute("data-sc"), host;
+    if (k === "detail-q") { dt.q[dt.tab] = t.value; host = document.querySelector('[data-sc-body="detail"]'); if (host) host.innerHTML = detailBody(last); return; }
     if (k === "case-q") { caseQ = t.value; host = document.querySelector('[data-sc-body="case"]'); if (host) host.innerHTML = casesBody(last); }
     if (k === "lead-q") { leadQ = t.value; host = document.querySelector('[data-sc-body="lead"]'); if (host) host.innerHTML = unbookedBody(last); }
   });
   document.addEventListener("click", function (ev) {
+    var tgt = ev.target && ev.target.closest ? ev.target.closest("[data-sc]") : null, act = tgt && tgt.getAttribute("data-sc");
+    if (last && last.detail && act) {
+      if (act === "tab-cases" || act === "tab-book") { dt.tab = act === "tab-book" ? "book" : "cases"; return repaintDetail(); }
+      if (act === "sort-cases") { dt.dir.cases = dt.dir.cases === "asc" ? "desc" : "asc"; return repaintDetail(); }
+      if (act === "sort-book") { dt.dir.book = dt.dir.book === "asc" ? "desc" : "asc"; return repaintDetail(); }
+      if (act === "detail-csv") return download("social-" + dt.tab + "-" + String(last.from || "") + "-" + String(last.to || "") + ".csv", detailCsv(last));
+      if (act === "detail-pdf") {
+        var card = document.querySelector("[data-sc-detail]"); if (!card) return;
+        card.classList.add("sc-pt"); document.body.classList.add("sc-printing");
+        var done = function () { card.classList.remove("sc-pt"); document.body.classList.remove("sc-printing"); window.removeEventListener("afterprint", done); };
+        window.addEventListener("afterprint", done); window.print(); setTimeout(done, 1500); return;
+      }
+    }
     var b = ev.target && ev.target.closest ? ev.target.closest('[data-sc="cases-csv"]') : null;
     if (b && last) download("social-cases-" + String(last.from || "") + "-" + String(last.to || "") + ".csv", casesCsv(last));
   });
-  R._socialCases = { casesCsv: function () { return casesCsv(last); }, caseRows: function () { return caseRows(last); } };
+  R._socialCases = { casesCsv: function () { return casesCsv(last); }, caseRows: function () { return caseRows(last); }, detailCsv: function () { return detailCsv(last); } };
 })();

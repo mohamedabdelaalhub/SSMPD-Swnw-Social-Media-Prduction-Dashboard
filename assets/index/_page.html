@@ -5,10 +5,57 @@
 <!-- @assets head-top -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>لوحة إنتاج المحتوى — Swnw</title>
+<!-- «بيحمل» (owner 2026-12-16, speed checklist items 1 + 22): the dashboard's scripts take a while on a phone's first open, and the
+     page used to stay white until all of them arrived. This skeleton shows at once, in the brand look; the app replaces #app-root
+     when it starts (login or the dashboard), so nothing else changes. If loading takes far longer than normal, or a file fails, it
+     says so in plain words with «إعادة المحاولة». Inline on purpose: it must not wait for any file. -->
+<style id="boot-css">
+.boot{min-height:100vh;min-height:100dvh;box-sizing:border-box;background:#F4F6FB;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:#16212E;direction:rtl}
+.boot *{box-sizing:border-box}
+.boot-top{background:#fff;display:flex;align-items:center;justify-content:center;padding:28px 16px 18px;border-bottom:1px solid #E3E9F4}
+.boot-logo{height:62px;width:auto;max-width:70vw}
+.boot-top b{color:#fff;font-size:16px;font-weight:700}
+.boot-main{max-width:1180px;margin:0 auto;padding:18px 16px 40px;display:grid;gap:14px}
+.boot-status{justify-content:center;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;color:#0F369D}
+.boot-dot{width:10px;height:10px;border-radius:50%;background:#F15A22;flex:none;animation:boot-pulse 1.1s ease-in-out infinite}
+.boot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.boot-card{background:#fff;border:1px solid #E3E9F4;border-radius:16px;padding:14px;display:grid;gap:10px;min-height:96px}
+.boot-wide{grid-column:span 2;min-height:170px}
+.boot-bar{height:12px;border-radius:999px;background:linear-gradient(90deg,#E8EDF6 0%,#F4F6FB 50%,#E8EDF6 100%);background-size:200% 100%;animation:boot-shine 1.4s linear infinite}
+.boot-bar.w40{width:40%}.boot-bar.w60{width:60%}.boot-bar.w80{width:80%}.boot-bar.big{height:22px;width:45%}
+.boot-msg{background:#fff;border:1px solid #F7C8B5;border-inline-start:4px solid #F15A22;border-radius:14px;padding:14px 16px;display:grid;gap:10px}
+.boot-msg p{margin:0;font-size:14px;line-height:1.8}
+.boot-msg[hidden]{display:none}
+.boot.is-stopped .boot-dot,.boot.is-stopped .boot-bar{animation:none}
+.boot-msg button{justify-self:start;font:inherit;font-weight:700;font-size:15px;min-height:44px;padding:8px 20px;border-radius:12px;border:0;background:#0F369D;color:#fff;cursor:pointer}
+.boot-msg button:focus-visible{outline:3px solid #F15A22;outline-offset:2px}
+@keyframes boot-shine{to{background-position:-200% 0}}
+@keyframes boot-pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.boot-bar,.boot-dot{animation:none}}
+@media (max-width:860px){.boot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.boot-wide{grid-column:1/-1;min-height:140px}}
+</style>
 <!-- @assets head -->
 </head>
 <body>
-<div id="app-root"></div>
+<div id="app-root"><div class="boot" data-boot role="status" aria-live="polite">
+<div class="boot-top"><img class="boot-logo" src="assets/img/logo.svg" alt="Swnw" width="175" height="62"></div>
+<div class="boot-main">
+<div class="boot-status"><span class="boot-dot" aria-hidden="true"></span><span data-boot-text>جاري التحميل…</span></div>
+<div class="boot-msg" data-boot-msg hidden><p data-boot-msg-text></p><button type="button" data-boot-retry>إعادة المحاولة</button></div>
+<div class="boot-grid" aria-hidden="true">
+<div class="boot-card"><div class="boot-bar w60"></div><div class="boot-bar big"></div></div>
+<div class="boot-card"><div class="boot-bar w60"></div><div class="boot-bar big"></div></div>
+<div class="boot-card"><div class="boot-bar w60"></div><div class="boot-bar big"></div></div>
+<div class="boot-card"><div class="boot-bar w60"></div><div class="boot-bar big"></div></div>
+<div class="boot-card boot-wide"><div class="boot-bar w40"></div><div class="boot-bar w80"></div><div class="boot-bar w60"></div><div class="boot-bar w80"></div></div>
+<div class="boot-card boot-wide"><div class="boot-bar w40"></div><div class="boot-bar w80"></div><div class="boot-bar w60"></div><div class="boot-bar w80"></div></div>
+</div>
+</div></div></div>
+<script>/* the skeleton's own guard: still here after 45 s, or a dashboard file failed → a plain message + «إعادة المحاولة» (reloads the page) */
+(function(){var shown=false;function boot(){return document.querySelector('[data-boot]');}
+function say(t){var b=boot();if(!b||shown)return;shown=true;var m=b.querySelector('[data-boot-msg]');b.querySelector('[data-boot-msg-text]').textContent=t;m.hidden=false;b.querySelector('[data-boot-text]').textContent='التحميل وقف';b.classList.add('is-stopped');b.querySelector('[data-boot-retry]').onclick=function(){location.reload();};}
+setTimeout(function(){say('التحميل بياخد وقت أطول من العادي. اتأكد إن النت شغال، وبعدين دوس «إعادة المحاولة».');},45000);
+window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName==='SCRIPT'&&/assets\/js\/|config\.js|supabase/.test(t.src||''))say('في ملف من ملفات الداشبورد ما اتحمّلش (غالباً النت فصل لحظة). دوس «إعادة المحاولة».');},true);})();</script>
 <!-- @assets body -->
 </body>
 </html>

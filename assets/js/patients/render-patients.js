@@ -1598,7 +1598,8 @@
       '<div class="field"><label>الأمراض المزمنة</label><input id="dr-illnesses" value="' + escapeHtml(r.chronic_illnesses || '') + '"></div>' +
       '<div class="field"><label>مخطط الأسنان (اضغط على السن لتحديد مكانه)</label>' +
       '<div id="td-canvas" style="position:relative;display:inline-block;border:1px solid var(--c-border);border-radius:8px;overflow:hidden;cursor:crosshair;">' +
-      '<img id="td-img" src="assets/img/dental-teeth-chart.png" style="display:block;width:680px;max-width:100%;" draggable="false"></div>' +
+      /* speed item 2 (owner 2026-12-16): same picture, lossless WebP (360 KB → 118 KB); the printed report keeps the PNG */
+      '<img id="td-img" src="assets/img/dental-teeth-chart.webp" style="display:block;width:680px;max-width:100%;" draggable="false"></div>' +
       '<div id="td-list" style="margin-top:8px;"></div></div>' +
       '<div class="field" style="margin-top:6px;"><label>أشعة الأسنان المرفقة (عدد مفتوح — اختار كذا صورة مرة واحدة)</label>' +
       (isEdit ?
@@ -1793,7 +1794,8 @@
       '<div class="field"><label>تاريخ مرضي بالعائلة</label><input id="pr-family" value="' + escapeHtml(r.family_history || '') + '"></div>' +
       '<div class="field"><label>نقاط الألم (اضغط على الرسم لتحديد مكان الألم)</label>' +
       '<div id="pp-canvas" style="position:relative;display:inline-block;border:1px solid var(--c-border);border-radius:8px;overflow:hidden;cursor:crosshair;">' +
-      '<img id="pp-img" src="assets/img/physio-body-diagram.png" style="display:block;width:680px;max-width:100%;" draggable="false"></div>' +
+      /* speed item 2 (owner 2026-12-16): same picture, lossless WebP (181 KB → 103 KB); the printed report keeps the PNG */
+      '<img id="pp-img" src="assets/img/physio-body-diagram.webp" style="display:block;width:680px;max-width:100%;" draggable="false"></div>' +
       '<div id="pp-list" style="margin-top:8px;"></div></div>' +
       '<div class="field"><label>Diagnosis (تشخيص الحالة بشكل عام)</label><textarea id="pr-diagnosis" rows="2" placeholder="تشخيص الحالة العام — منفصل عن تحديد نقط الـ area على الرسم">' + escapeHtml(r.diagnosis || '') + '</textarea></div>' +
       '<div class="field" style="margin-top:6px;"><label>صور أشعة/فحوصات مرفقة (عدد مفتوح — اختار كذا صورة مرة واحدة)</label>' +
@@ -3018,6 +3020,10 @@
     T.show("بيجهّز ملف Excel…");
     fetchAllFilteredPatients().then(function (patients) {
       if (!patients.length) { T.show("مفيش نتائج للتصدير", "error"); return; }
+      /* item 17: Excel library on demand */
+      return (window.SSMPDXlsx ? window.SSMPDXlsx.ready() : Promise.resolve()).then(function () { return patients; });
+    }).then(function (patients) {
+      if (!patients) return;
       var rows = patients.map(function (p) {
         return {
           "كود المريض": p.patient_code || "", "الاسم": p.full_name || "", "الهاتف": p.phone || "",
@@ -4392,6 +4398,8 @@
     // ICD-11 (2026-12-04): the diagnosis forms + their prints, for tests/icd11-diagnosis-dom.cjs
     clinicalForms: { prescription: openPrescriptionFormModal, labRequest: openLabRequestFormModal, radiologyRequest: openRadiologyRequestFormModal,
       printPrescription: printPrescription, printLabRequest: printLabRequest, printRadiologyRequest: printRadiologyRequest },
+    // speed item 2 (2026-12-16): the dental / physio report forms, for tests/report-diagrams-webp-ui.cjs
+    reportForms: { dental: openDentalReportFormModal, physio: openPhysioReportFormModal },
     specialistForms:{speechAssessment:openSpeechProfileFormModal,psychologyAssessment:openPsychologyProfileFormModal,speechSession:openSpeechSessionFormModal,psychologySession:openPsychologySessionFormModal},
     render: render, openSearch: openSearch, openCreate: function(onCreated) { openNewPatientModal(null,onCreated); },
     openPatientById: function (id) { openPatientModal(null, null, id); },
