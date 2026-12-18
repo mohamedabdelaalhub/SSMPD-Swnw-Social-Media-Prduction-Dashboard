@@ -175,8 +175,8 @@
       /* handovers TO the intermediate treasury → «تسليمات بانتظارك» (finance-handover-inbox.js, lazy; build plan P2): bell count + its own popup */
       if (w.SSMPDHandoverInbox && !list.length) w.SSMPDHandoverInbox.feed(r);
       if (list.length && w.SSMPDLazy) {
-        w.SSMPDLazy.css("assets/css/handover-inbox.css?v=1");
-        return w.SSMPDLazy.script(["assets/js/finance/finance-handover-inbox.js?v=1"]).then(function () {
+        w.SSMPDLazy.css("assets/css/handover-inbox.css?v=h-76ea0e94e269");
+        return w.SSMPDLazy.script(["assets/js/finance/finance-handover-inbox.js?v=h-aaeb89adbaca"]).then(function () {
           var HI = w.SSMPDHandoverInbox; return HI.prep().then(function () {
             HI.feed(r);
             if (!next) nudges(); else if (HI.mine(next)) HI.popup(next, r, function () { state.seen[next.id] = Date.now(); }); else incoming(next);
