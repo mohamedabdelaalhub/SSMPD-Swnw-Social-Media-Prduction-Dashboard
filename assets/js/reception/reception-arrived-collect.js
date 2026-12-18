@@ -13,6 +13,16 @@ function names(orders){return orders.map(function(o){return (o.snapshot&&o.snaps
 async function run(appointmentId,getContext){
  var c=getContext(),p=plan(c.data,appointmentId);
  if(!p.visit){toast('الزيارة لسه مش ظاهرة — اعمل تحديث وجرب تاني','warning');return 'no_visit';}
+ /* owner 2026-12-18 (variant A, mockup execute-before-collect.html): services still waiting → «نفِّذها أولاً» window first —
+    «✓ نفّذ وحصّل» = the same «تنفيذ» / «تنفيذ الكل» window as «إنهاء الزيارة» (#1167), then the normal «حصّل» below; «رجوع» / ✕ = nothing.
+    Advance money before the service stays on its own buttons (the «وصل» window, «💵 دفع مقدّم», «💵 كاش قبل الخدمة»). */
+ var EV=w.SSMPDEmptyVisit;
+ if(p.pending.length&&EV&&EV.askCollect&&EV.executeStep){
+  var rows=p.pending.map(function(o){return {id:o.id,name:(o.snapshot&&o.snapshot.name)||'خدمة'};});
+  if(await EV.askCollect(rows)!=='execute')return 'back';
+  if(!await EV.executeStep(c,p.visit.id,rows))return 'not_executed';
+  if(c.load)try{await c.load();}catch(e){}
+  c=getContext();p=plan(c.data,appointmentId);if(!p.visit)return 'executed';}
  /* owner 2026-12-04 «خلّي زرار التحصيل ياخد الفلوس بس من غير تنفيذ»: nothing is executed here any more. Services not executed yet →
     the money is taken as the patient's credit («تحصيل عند الوصول», arrival-collect.js) and used by itself at «تنفيذ». */
  if(w.SSMPDArrivalCollect&&w.SSMPDArrivalCollect.collectVisit)return w.SSMPDArrivalCollect.collectVisit(c,p.visit.id);

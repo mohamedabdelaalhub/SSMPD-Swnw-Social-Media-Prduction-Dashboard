@@ -98,6 +98,30 @@
       var def = back.querySelector('[data-emv-exec]'); if (def && def.focus) def.focus();
     });
   }
+  /* «حصّل» on a visit whose services still wait (owner 2026-12-18, variant A — mockup execute-before-collect.html): formal text,
+     «✓ نفّذ وحصّل» (default) / «رجوع» / ✕ / Esc / a click outside → 'execute' | 'back'. No «اقفل من غير تنفيذ» here. */
+  function askCollect(rows) {
+    css();
+    return new Promise(function (done) {
+      var names = rows.map(function (o) { return o.name || 'خدمة'; }).join('، ');
+      var back = d.createElement('div'); back.className = 'emv-back'; back.setAttribute('data-empty-visit', 'collect');
+      back.innerHTML = '<div class="emv" role="alertdialog" aria-modal="true" aria-labelledby="emv-c-title" aria-describedby="emv-c-msg">' +
+        '<div class="emv-head"><span id="emv-c-title">⚠ توجد (' + rows.length + ') خدمة لم تُنفَّذ بعد — نفِّذها أولاً</span><button type="button" class="emv-x" data-emv-x aria-label="إغلاق">✕</button></div>' +
+        '<div class="emv-body"><p class="emv-msg" id="emv-c-msg" data-emv-msg>الخدمات غير المنفّذة: ' + esc(names) + '.</p>' +
+        '<p class="emv-note" data-emv-collect-note>التحصيل يتم بعد تنفيذ الخدمة. المبلغ المحصّل عند الوصول (إن وُجد) يُخصم تلقائياً عند التنفيذ.</p>' +
+        '<div class="emv-btns"><button type="button" class="btn btn-primary" data-emv-exec>✓ نفّذ وحصّل</button>' +
+        '<button type="button" class="btn" data-emv-back>رجوع</button></div></div></div>';
+      d.body.appendChild(back);
+      function finish(v) { d.removeEventListener('keydown', key, true); back.remove(); done(v); }
+      function key(e) { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); finish('back'); } }
+      d.addEventListener('keydown', key, true);
+      back.querySelector('[data-emv-exec]').onclick = function () { finish('execute'); };
+      back.querySelector('[data-emv-back]').onclick = function () { finish('back'); };
+      back.querySelector('[data-emv-x]').onclick = function () { finish('back'); };
+      back.addEventListener('click', function (e) { if (e.target === back) finish('back'); });
+      var def = back.querySelector('[data-emv-exec]'); if (def && def.focus) def.focus();
+    });
+  }
   /* wait for the window an action opens, then until it closes → Promise<boolean opened> */
   function watch(before) {
     return new Promise(function (done) {
@@ -166,5 +190,6 @@
   }
   /* «إلغاء الطلب»: order → Promise<boolean> */
   function cancelOk(order) { return order && order.entitlement_id ? ask('pkg') : Promise.resolve(true); }
-  w.SSMPDEmptyVisit = { ask: ask, isEmpty: isEmpty, finishOk: finishOk, cancelOk: cancelOk, askOpen: askOpen, after: after, TEXT: TEXT };
+  w.SSMPDEmptyVisit = { ask: ask, isEmpty: isEmpty, finishOk: finishOk, cancelOk: cancelOk, askOpen: askOpen, after: after, TEXT: TEXT,
+    askCollect: askCollect, executeStep: executeStep };
 })(window);
