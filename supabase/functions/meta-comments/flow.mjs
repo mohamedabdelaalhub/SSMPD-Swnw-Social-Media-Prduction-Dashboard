@@ -65,7 +65,6 @@ const MSG = {
   medical: "وصلتنا رسالتك 🌿 فريقنا هيتواصل معاك في أقرب وقت يا فندم.",
   // a greeting (or a message after a long silence) starts fresh — never counted as a «didn't understand» and never a hand-off (owner 2026-12-18)
   welcome: "أهلاً وسهلاً بحضرتك في مركز عيادات سونو التخصصية 🌿 نقدر نساعد حضرتك إزاي؟",
-  welcomeDrDina: "أهلاً وسهلاً بحضرتك في صفحة د. دينا حسني، استشاري المخ والأعصاب 🌿 نقدر نساعد حضرتك إزاي؟",   // the Dr. Dina page greets as Dr. Dina's page, Sono as the Sono center
   welcomeAgain: "أهلاً بحضرتك 🌿",
 };
 // the conversation counts as «stale» when the page's last message is older than this: a pending question («رقم موبايل حضرتك؟») is not continued
@@ -145,7 +144,7 @@ export function advance(prev, text, ctx = {}) {
   const stale = Number(ctx.gapMs) > STALE_MS;
   if (stale) s.unclear = 0;
   if (!ctx.firstContact && isGreeting(t)) {
-    if (stale || !s.expect) { if (stale) s.expect = null; return out({ reply: ctx.brand === "dr_dina" ? MSG.welcomeDrDina : MSG.welcome }); }
+    if (stale || !s.expect) { if (stale) s.expect = null; return out({ reply: MSG.welcome }); }
     return out({ reply: MSG.welcomeAgain + "\n" + askOf(s.expect) });
   }
 

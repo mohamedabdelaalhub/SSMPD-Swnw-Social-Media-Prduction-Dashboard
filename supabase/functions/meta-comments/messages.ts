@@ -84,7 +84,7 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
       return;
     }
     const gapMs = lastPage >= 0 && msgs[lastPage]?.created_time && latest.created_time ? Date.parse(latest.created_time) - Date.parse(msgs[lastPage].created_time) : undefined;   // silence since the page's last message
-    const flow = advance(st, waitingText, { category: decision.category, firstContact: !st && lastPage < 0, gapMs, brand, seed: conv.id, defaultService: brand === "sono" ? "physiotherapy" : undefined, profileName: latest.from?.name });
+    const flow = advance(st, waitingText, { category: decision.category, firstContact: !st && lastPage < 0, gapMs, seed: conv.id, defaultService: brand === "sono" ? "physiotherapy" : undefined, profileName: latest.from?.name });
     if (flow.silent) { await db.from("social_messages").update({ status: "skipped", category: "handoff", updated_at: now }).in("id", ids); return; }
     if (flow.passthrough) { /* thanks: keep decideReply's text, no state change */ }
     else {
