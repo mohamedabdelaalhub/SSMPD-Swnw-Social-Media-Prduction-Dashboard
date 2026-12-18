@@ -97,7 +97,7 @@
       if (it.source === 'cash_voucher') parts.push((it.voucher_no != null ? 'رقم ' + it.voucher_no + ' · ' : '') + (it.recipient || '') + (it.reference ? ' · ' + it.reference : ''));
       if (it.register) parts.push(it.register);
     }
-    if (it.source === 'late_handover') parts.push((it.from_register || it.register || '') + ((it.to_register || it.to_name) ? ' ← ' + (it.to_register || it.to_name) : ''));
+    if (it.source === 'late_handover') parts.push((it.from || '') + ' ← ' + (it.to || '') + (it.register ? ' · ' + it.register : '') + (it.to_shift_open === false ? ' · وردية المستلم اتقفلت' : ''));
     return parts.join(' · ') || title(it);
   }
   var EFFECT = {
@@ -156,9 +156,9 @@
       return '<button type="button" class="tri-chip' + (k ? '' : ' is-zero') + '" data-tri-chip="' + c[0] + '" aria-pressed="' + (cur === c[0]) + '"' + (k || c[0] === 'all' ? '' : ' disabled') + '>' + c[1] + ' <b>' + k + '</b></button>';
     }).join('') + '</div>';
   }
-  var NO_AMOUNT = { family_legacy: 1, patient_note: 1, follow_up_ext: 1, late_handover: 1 };   /* no money in these requests: no «0» amount */
+  var NO_AMOUNT = { family_legacy: 1, patient_note: 1, follow_up_ext: 1 };   /* no money in these requests: no «0» amount */
   var NO_AMOUNT_RX = { visit_edit: 1 };   /* «تعديل زيارة»: the fee move is in «قبل / بعد», not one amount */
-  function noAmount(it) { return !!(NO_AMOUNT[it.source] || (it.source === 'rx_request' && NO_AMOUNT_RX[it.kind])); }
+  function noAmount(it) { return !!((it.source === 'late_handover' && it.amount == null) || NO_AMOUNT[it.source] || (it.source === 'rx_request' && NO_AMOUNT_RX[it.kind])); }
   var REPORT_KIND = { service: 'خدمة غلط', medicine: 'دوا غلط', price: 'سعر غلط', source: 'مصدر غلط', other: 'تاني' };
   var DRAWER_KIND = { advance: 'صرف سلفة من الدرج', incentive: 'صرف حافز من الدرج', supplier: 'صرف لمورد من الدرج' };
   /* reception requests added to the orange card (owner 2026-12-09, mig 20261209300000): what each decision does */

@@ -15,7 +15,7 @@ function fixture(){return {visible:true,can_review:true,treasury:{configured:tru
   {source:'cash_case',id:'k1',amount:50,difference:-50,sent:5400,counted:5350,receiver:'مريم',register:'خزنة استقبال 1',by:'مازن',at:now(),mine:false,kinds:['shortage_expense','shortage_employee']},
   {source:'cash_case',id:'k2',amount:20,difference:20,register:'خزنة استقبال 2',by:'زينة',at:now(),mine:false,settle_status:'rejected',last_note:'الإيصال ناقص'},
   {source:'cash_case',id:'k4',amount:30,difference:-30,register:'خزنة استقبال 2',by:'هبة',at:now(),mine:false,kinds:['shortage_expense']},
-  {source:'late_handover',id:'L1',amount:null,hours:14.5,from_register:'خزنة استقبال 1',to_register:'الخزينة الوسيطة',by:'هبة',at:now(),mine:true},
+  {source:'late_handover',kind:'peer',id:'L1',amount:null,hours:14,from:'هبة',to:'مريم',register:'الخزينة الوسيطة',at:now(),late:true,to_shift_open:false,readonly:true,mine:true},
   {source:'cash_case',id:'k3',amount:10,difference:-10,register:'خزنة استقبال 1',by:'أنا',at:now(),mine:true},
   {source:'cash_case_settle',kind:'shortage_expense',id:'c1',amount:80,difference:-80,register:'خزنة الاستقبال',reason:'عجز',at:now(),by:'المحاسب',mine:false,approve_blocked:null,note_required:true},
   {source:'doctor_payout',id:'p1',amount:2500,doctor:'د. سامي',at:now(),by:'مريم',mine:false},
@@ -87,7 +87,7 @@ async function decide(t,k,kind,note){item(t,k).querySelector('[data-tri-case]').
  {const c=last(t,'clinic_finance_case_decide')[1];assert.equal(c.p_id,'k4');assert.equal(c.p_choice,'needs_review');assert.equal(c.p_note,'محتاج نراجع الكاميرا');}
  /* late handovers: the handover row is tagged; late_handover is read-only and shows no amount */
  assert.match(t.d.querySelector('[data-tri-item="handover:H9"]').textContent,/متأخر 13 ساعة/);
- const L1=item(t,'late_handover:L1');assert(L1,'late handover listed');assert.match(L1.textContent,/تسليم مستني استلام من 14 ساعة/);assert.match(L1.textContent,/خزنة استقبال 1 ← الخزينة الوسيطة/);
+ const L1=item(t,'late_handover:L1');assert(L1,'late handover listed');assert.match(L1.textContent,/تسليم مستني استلام من 14 ساعة/);assert.match(L1.textContent,/هبة ← مريم · الخزينة الوسيطة · وردية المستلم اتقفلت/);
  assert.ok(!L1.querySelector('[data-tri-do],[data-tri-case]'),'read-only');assert.ok(L1.querySelector('[data-tri-late]'));assert.ok(!L1.querySelector('.tri-amt'),'no amount (blind count)');
  /* the second person still approves the settlement from the same inbox (two-person settlement, owner 2026-12-18) */
  assert.ok(item(t,'cash_case_settle:c1').querySelector('[data-tri-do="approve"]'),'settlement approval stays');
