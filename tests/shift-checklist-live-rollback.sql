@@ -294,11 +294,16 @@ begin
                 order by t.list, t.hidden_at is not null, t.position, t.created_at), '[]') from public.shift_checklist_tasks t));
 end $$;
 
-revoke all on function public.shift_checklist_eval(text, date, uuid), public.shift_checklist_state(uuid, date, text) from public, anon, authenticated;
-revoke all on function public.shift_checklist_mine(), public.shift_checklist_tick(uuid, boolean, text), public.shift_checklist_followup(date, date),
-  public.shift_checklist_admin(text, jsonb) from public, anon;
-grant execute on function public.shift_checklist_mine(), public.shift_checklist_tick(uuid, boolean, text), public.shift_checklist_followup(date, date),
-  public.shift_checklist_admin(text, jsonb) to authenticated;
+revoke all on function public.shift_checklist_eval(text, date, uuid) from public, anon, authenticated;
+revoke all on function public.shift_checklist_state(uuid, date, text) from public, anon, authenticated;
+revoke all on function public.shift_checklist_mine() from public, anon;
+grant execute on function public.shift_checklist_mine() to authenticated;
+revoke all on function public.shift_checklist_tick(uuid, boolean, text) from public, anon;
+grant execute on function public.shift_checklist_tick(uuid, boolean, text) to authenticated;
+revoke all on function public.shift_checklist_followup(date, date) from public, anon;
+grant execute on function public.shift_checklist_followup(date, date) to authenticated;
+revoke all on function public.shift_checklist_admin(text, jsonb) from public, anon;
+grant execute on function public.shift_checklist_admin(text, jsonb) to authenticated;
 -- <<< body <<<
 
 create function pg_temp.sc_as(u uuid, q text) returns jsonb language plpgsql as $f$
