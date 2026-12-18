@@ -84,7 +84,7 @@
         var zero = end && zeroOk() && !(total() > 0); f.querySelector("[data-peer-zero]").hidden = !zero;
         f.querySelector("[data-peer-note-label]").textContent = zero ? "السبب (إجباري لو الدرج فاضي)" : "ملاحظة (اختياري)";
       }
-      if (opts.mode === "end") { var em = f.querySelector('input[name=mode][value=end]'); if (em) em.checked = true; }   // «سلّم» from «أقفل الوردية» (shift-handovers.js)
+      if (opts.mode === "end") { var em = f.querySelector('input[name=mode][value=end]'); if (em) em.checked = true; }   // «سلّم» from «أقفل الوردية» (reception-shift-handovers.js)
       if ((opts.to === "main" || opts.only === "main") && main) f.elements.to.value = "main";   // opened from a «سلّم الكاش» nudge / «تسليم للخزينة الرئيسية»
       else if (opts.only === "peer" && cols.length === 1) f.elements.to.value = cols[0].shift_id;
       f.addEventListener("change", sync); f.addEventListener("input", sync); sync();
@@ -140,12 +140,12 @@
   }
 
   /* «أقفل الوردية / كمّل الوردية» right after a handover that did not end the shift (owner «موافق» 2026-12-18, mockup
-     handed-shift-status.html @4c8f5eba) — shift-handovers.js loads with this step */
+     handed-shift-status.html @4c8f5eba) — reception-shift-handovers.js loads with this step */
   function askClose(shiftId, toName, amount) {
     function go() { w.SSMPDShiftHandovers.afterSend({ shiftId: shiftId, toName: toName, amount: amount,
       reopen: function (end) { openSend(end ? { mode: "end" } : {}); }, onClosed: function () { if (w.SSMPDShiftReminder) w.SSMPDShiftReminder.refresh(); } }); }
     if (w.SSMPDShiftHandovers) { go(); return; }
-    if (w.SSMPDLazy) w.SSMPDLazy.script(["assets/js/reception/shift-handovers.js?v=1"]).then(function () { if (w.SSMPDShiftHandovers) go(); }, function () {});
+    if (w.SSMPDLazy) w.SSMPDLazy.script(["assets/js/reception/reception-shift-handovers.js?v=1"]).then(function () { if (w.SSMPDShiftHandovers) go(); }, function () {});
   }
 
   function incoming(h) {

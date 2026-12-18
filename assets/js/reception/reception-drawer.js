@@ -108,14 +108,14 @@ function tiles(){return TILES.filter(function(t){return (t[0]!=='payout'||payout
 /* «تم التسليم — بانتظار الاستلام» (owner «موافق» 2026-12-18, mockup handed-shift-status.html; state 'handed' from 20261218120000):
    the handed shift is never shown as open and never asks «اقفل / تسليم» again; «فتح وردية جديدة» opens the next one as usual. */
 function handedHtml(s){return '<div class="rd-closed is-handed" data-rd-handed><span><b>تم التسليم — بانتظار الاستلام</b><small>تم تسليم الوردية إلى '+esc(s.receiver||'المستلم')+' — بانتظار تأكيد الاستلام.</small></span><button type="button" class="btn rd-open" data-rd="open_shift">فتح وردية جديدة</button></div>';}
-/* «تسليمات هذه الوردية» under the strip — every handover of my shift with ONE total line (shift-handovers.js, loads with this card) */
+/* «تسليمات هذه الوردية» under the strip — every handover of my shift with ONE total line (reception-shift-handovers.js, loads with this card) */
 function handovers(host,s){if(!host||!(isOpen(s)||(s&&s.state==='handed')))return;
  function go(){w.SSMPDShiftHandovers.load(null).then(function(m){if(!m||!host.isConnected)return;var want=s.state==='handed',e=null;
    Object.keys(m).forEach(function(k){var x=m[k];if(x&&!!x.ended===want&&(x.items||[]).length&&!e)e=x;});if(!e||host.querySelector('[data-shh]'))return;
    var card=host.querySelector('[data-rd-home],[data-rd-bar]');if(!card)return;var box=d.createElement('div');box.setAttribute('data-rd-shh','');
    box.innerHTML=(Number(e.pending)>0&&!want?'<p class="rd-st" data-rd-transit>بانتظار الاستلام: <b dir="ltr">'+esc(w.SSMPDMoney?w.SSMPDMoney.format(e.pending,{unit:'ج.م'}):e.pending+' ج.م')+'</b> ('+Number(e.pending_count)+' تسليم)</p>':'')+w.SSMPDShiftHandovers.block(e);
    (card.matches('[data-rd-bar]')?card.parentNode:card).appendChild(box);},function(){});}
- if(w.SSMPDShiftHandovers){go();return;}if(w.SSMPDLazy)w.SSMPDLazy.script(['assets/js/reception/shift-handovers.js?v=1']).then(function(){if(w.SSMPDShiftHandovers)go();},function(){});}
+ if(w.SSMPDShiftHandovers){go();return;}if(w.SSMPDLazy)w.SSMPDLazy.script(['assets/js/reception/reception-shift-handovers.js?v=1']).then(function(){if(w.SSMPDShiftHandovers)go();},function(){});}
 function strip(s){
  if(s&&s.state==='handed')return handedHtml(s);
  if(s&&s.state==='need_open')return '<div class="rd-closed"><span><b>مفيش وردية مفتوحة ليك</b><small>لازم تفتح ورديتك قبل أي تحصيل أو مصروف.</small></span><button type="button" class="btn rd-open" data-rd="open_shift">افتح ورديتي</button></div>';

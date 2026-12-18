@@ -44,7 +44,7 @@ function boot(answers){
  // (2) server without end_empty → note + «سلّم» (counted end form); close_with_cash → message + «سلّم» (part form)
  for(const kind of ['missing','cash']){
   const t=boot(n=>n==='clinic_finance_end_empty'?{error:kind==='missing'?{code:'PGRST202',message:'Could not find the function public.clinic_finance_end_empty'}:{message:'في الدرج 200.00 — سلّمها الأول',hint:'close_with_cash'}}:{});
-  t.w.eval(fs.readFileSync('assets/js/reception/shift-handovers.js','utf8'));const reopened=[];
+  t.w.eval(fs.readFileSync('assets/js/reception/reception-shift-handovers.js','utf8'));const reopened=[];
   t.w.SSMPDShiftHandovers.afterSend({shiftId:'fs-1',toName:'مريم',amount:100,reopen:e=>reopened.push(e)});t.d.querySelector('[data-shh-close-shift]').click();await tick(60);
   const st=t.d.querySelector('[data-shh-st]').textContent;assert.match(st,kind==='missing'?/غير متاح بعد/:/سلّمها الأول/);
   t.d.querySelector('[data-shh-hand]').click();assert.deepEqual(reopened,[kind==='missing'],'«سلّم» reopens the right form');assert.equal(t.d.querySelector('[data-shh-after]'),null);

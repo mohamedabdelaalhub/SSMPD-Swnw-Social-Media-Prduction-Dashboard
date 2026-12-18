@@ -51,11 +51,11 @@
     body.appendChild(wrap); body.__rsvDone = true;
     var sm = host.querySelector('details.rx-more-tools > summary'); if (sm && !/\(\d+\)/.test(sm.textContent)) sm.textContent = 'أدوات إضافية (' + btns.length + ')';
   }
-  /* «تسليمات هذه الوردية» / «تم التسليم — بانتظار الاستلام» (owner «موافق» 2026-12-18) — shift-handovers.js loads with this screen */
+  /* «تسليمات هذه الوردية» / «تم التسليم — بانتظار الاستلام» (owner «موافق» 2026-12-18) — reception-shift-handovers.js loads with this screen */
   function handovers(root) {
     if (!root || !root.querySelector('[data-rsv-fin]')) return;
     if (w.SSMPDShiftHandovers) { w.SSMPDShiftHandovers.decorateShifts(root); return; }
-    if (w.SSMPDLazy) w.SSMPDLazy.script(['assets/js/reception/shift-handovers.js?v=1']).then(function () { if (w.SSMPDShiftHandovers) w.SSMPDShiftHandovers.decorateShifts(root); }, function () {});
+    if (w.SSMPDLazy) w.SSMPDLazy.script(['assets/js/reception/reception-shift-handovers.js?v=1']).then(function () { if (w.SSMPDShiftHandovers) w.SSMPDShiftHandovers.decorateShifts(root); }, function () {});
   }
   function decorate(c) { if (c && c.host && c.host.querySelector('[data-rsv]')) { regroup(c.host); handovers(c.host.querySelector('[data-rsv]')); } }
   if (!w.__rsvBound) {
