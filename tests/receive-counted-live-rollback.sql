@@ -99,7 +99,7 @@ do $$ declare a1 record; a2 record; s uuid; rs uuid; e uuid; h uuid; res jsonb; 
     execute 'set local role authenticated';
     res := public.clinic_finance_peer_handover('inbox', '{}'::jsonb, null);
     insert into t_res values ('01 inbox caps + blind receipt (no amount on her row)', coalesce((res->'caps'->>'blind_receipt')::boolean, false)
-      and not exists (select 1 from jsonb_array_elements(res->'incoming') e where e->>'id' = h::text and (e ? 'amount' or e ? 'counts')), coalesce(res->>'caps', 'none'));
+      and not exists (select 1 from jsonb_array_elements(res->'incoming') ie where ie->>'id' = h::text and (ie ? 'amount' or ie ? 'counts')), coalesce(res->>'caps', 'none'));
     res := public.clinic_finance_peer_handover('accept', jsonb_build_object('id', h, 'counted', 9), gen_random_uuid());
     execute 'reset role';
   exception when others then get stacked diagnostics msg = message_text; execute 'reset role'; insert into t_res values ('02 accept 9 of 10', false, msg); end;
