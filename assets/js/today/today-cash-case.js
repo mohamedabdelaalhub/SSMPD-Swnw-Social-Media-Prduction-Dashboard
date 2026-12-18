@@ -1,19 +1,21 @@
 /* «قرار الفرق» — the cash-case sheet of the FM single inbox «للمراجعة اليوم» (P5, cashier-flow plan 2026-12-18 §P5, mockup screen 13,
    owner «موافق» 0141ed1). Lazy: today-review-inbox.js loads it on «قرّر».
    One number (this case's difference, signed) and clear choices:
-     shortage → «مصروف على المركز» (shortage_expense) · «على الموظف — دَين يظهر في المرتب» (shortage_employee, only when the server allows it)
-     surplus  → «إيراد فروق زيادة الخزينة» (surplus_income)
-     «يحتاج مراجعة (اكتب السبب)» → only when the server offers it (row.can_hold), otherwise a pointer to «فروق الخزن».
-   Settlement stays TWO people (owner 2026-12-18): «قرّر» files the request (clinic_finance_case_settle 'request' {id, kind, note}); a second
-   reviewer approves it in the same inbox (source cash_case_settle). Rows come from clinic_review_inbox requests[] with source 'cash_case'
-   (provisional name, Finance 6). ✕ and «رجوع» always (rule 10). */
+     shortage → «مصروف على المركز» (center) · «على الموظف — دَين يظهر في المرتب» (employee, unless kinds[] leaves it out)
+     surplus  → «إيراد فروق زيادة الخزينة» (center)
+     «يحتاج مراجعة (اكتب السبب)» → needs_review (the note is recorded, the case stays open).
+   One call: clinic_finance_case_decide(p_id, p_choice center|employee|needs_review, p_note ≥3, p_token) — Finance 6 #1582; it runs the
+   missing case steps and files the settlement request. Settlement stays TWO people (owner 2026-12-18): a second reviewer approves it in
+   the same inbox (source cash_case_settle, #1579). Rows: clinic_review_inbox requests[] source 'cash_case'. ✕ and «رجوع» always (rule 10). */
 (function (w, d) {
   'use strict';
   var LOCALE = 'ar-EG-u-nu-latn';
-  var KIND = {
-    shortage_expense: { label: 'مصروف على المركز', hint: 'يتسجّل العجز مصروفًا على المركز («مصروف عجز الخزينة»).' },
-    shortage_employee: { label: 'على الموظف — دَين يظهر في المرتب', hint: 'يُنشأ دَين باسم الموظف يظهر في شاشة المرتب ويُخصم منه.' },
-    surplus_income: { label: 'إيراد فروق زيادة الخزينة', hint: 'تتسجّل الزيادة إيرادًا («إيراد فروق زيادة الخزينة»).' }
+  /* clinic_finance_case_decide p_choice (Finance 6 #1582): it runs the missing case steps, then files the settlement request */
+  var CHOICE = {
+    center_short: { choice: 'center', label: 'مصروف على المركز', hint: 'يتسجّل العجز مصروفًا على المركز («مصروف عجز الخزينة»).' },
+    employee: { choice: 'employee', label: 'على الموظف — دَين يظهر في المرتب', hint: 'يُسجَّل العجز دَينًا على كاشير الوردية، ويظهر في شاشة المرتب ويُخصم منه.' },
+    center_surplus: { choice: 'center', label: 'إيراد فروق زيادة الخزينة', hint: 'تتسجّل الزيادة إيرادًا («إيراد فروق زيادة الخزينة»).' },
+    needs_review: { choice: 'needs_review', label: 'يحتاج مراجعة (اكتب السبب)', hint: 'تفضل الحالة مفتوحة، ويتسجّل السبب لحد ما تتراجع.' }
   };
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function money(v) { return w.SSMPDMoney ? w.SSMPDMoney.format(v, { locale: LOCALE }) : String(v); }
@@ -23,27 +25,28 @@
     var c = w.SSMPDDb && w.SSMPDDb.client; if (!c || typeof c.rpc !== 'function') return Promise.reject(new Error('مفيش اتصال'));
     return Promise.resolve(c.rpc(name, args || {})).then(function (r) { if (r && r.error) { var e = new Error(r.error.message || 'حصل خطأ'); e.hint = r.error.hint; throw e; } return r ? r.data : null; });
   }
-  /* the kinds this case accepts: the server's list when it sends one, else by the sign (employee only when the server says so) */
-  function kinds(it) {
-    if (Array.isArray(it.kinds) && it.kinds.length) return it.kinds.filter(function (k) { return KIND[k]; });
-    return Number(it.difference) > 0 ? ['surplus_income'] : ['shortage_expense'];
+  /* the choices for this case: a surplus → income or review; a shortage → center, employee (unless the server's kinds[] leave it out), review */
+  function choices(it) {
+    if (Number(it.difference) > 0) return ['center_surplus', 'needs_review'];
+    var emp = !Array.isArray(it.kinds) || it.kinds.indexOf('shortage_employee') >= 0;
+    return ['center_short'].concat(emp ? ['employee'] : [], ['needs_review']);
   }
   function open(it, o) {
     o = o || {};
-    var diff = Number(it.difference != null ? it.difference : -Number(it.amount || 0)), ks = kinds(it), hold = it.can_hold === true;
+    var diff = Number(it.difference != null ? it.difference : -Number(it.amount || 0)), ks = choices(it);
     var facts = '';
     if (it.sent != null) facts += '<div class="tcc-row"><span>المُسلَّم</span>' + '<bdi dir="ltr">' + money(it.sent) + '</bdi></div>';
     if (it.counted != null) facts += '<div class="tcc-row"><span>المستلَم فعلًا' + (it.receiver ? ' (' + esc(it.receiver) + ')' : '') + '</span><bdi dir="ltr">' + money(it.counted) + '</bdi></div>';
     facts += '<div class="tcc-row tcc-diff"><span>' + (it.sent != null ? 'فرق هذا التسليم' : 'الفرق') + '</span>' + signed(diff) + '</div>';
-    var choices = ks.map(function (k) { return '<button type="button" class="btn tcc-pick" data-tcc-kind="' + k + '" aria-pressed="false">' + esc(KIND[k].label) + '</button>'; }).join('') +
-      (hold ? '<button type="button" class="btn tcc-pick tcc-hold" data-tcc-kind="hold" aria-pressed="false">يحتاج مراجعة (اكتب السبب)</button>' : '');
+    var picks = ks.map(function (k) { return '<button type="button" class="btn tcc-pick' + (k === 'needs_review' ? ' tcc-hold' : '') + '" data-tcc-kind="' + k + '" aria-pressed="false">' + esc(CHOICE[k].label) + '</button>'; }).join('');
+    var prev = (it.settle_status === 'rejected' ? '<p class="tri-note tcc-prev">التسوية السابقة اترفضت — قرّر من جديد.</p>' : '') + (it.last_note ? '<p class="tri-muted tcc-prev">آخر ملاحظة: «' + esc(it.last_note) + '»</p>' : '');
     var m = d.createElement('div'); m.className = 'tri-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('dir', 'rtl'); m.setAttribute('data-tcc', '');
     m.innerHTML = '<div class="tri-box tcc-box"><div class="tri-ch tri-dh"><h3>فرق خزينة — ' + esc(it.by || '') + '</h3><button type="button" class="tri-x" data-tcc-x aria-label="قفل">✕</button></div>' +
       '<p class="tri-muted">' + esc(it.register || '') + (it.shift_label ? ' · ' + esc(it.shift_label) : '') + '</p>' +
       '<div class="tcc-facts">' + facts + '</div>' +
-      '<div class="tcc-picks" role="group" aria-label="القرار">' + choices + '</div>' +
+      prev + '<div class="tcc-picks" role="group" aria-label="القرار">' + picks + '</div>' +
       '<p class="tri-note" data-tcc-hint hidden></p>' +
-      (hold ? '' : '<p class="tri-muted tcc-more">للمراجعة التفصيلية: «الحسابات» ← «فروق الخزن».</p>') +
+      '<p class="tri-muted tcc-more">المسار الكامل للحالة في «الحسابات» ← «فروق الخزن».</p>' +
       '<form data-tcc-form hidden><label>سبب القرار (إجباري)<input name="note" maxlength="300" placeholder="مثلًا: راجعت الوردية"></label>' +
       '<p class="tri-err" data-tcc-err hidden></p><div class="tri-acts"><button type="submit" class="btn tri-ok" data-tcc-go>تأكيد</button><button type="button" class="btn" data-tcc-back>رجوع</button></div></form>' +
       '<div class="tri-acts" data-tcc-foot><button type="button" class="btn" data-tcc-back>رجوع</button></div></div>';
@@ -57,7 +60,7 @@
       b.onclick = function () {
         pick = b.getAttribute('data-tcc-kind');
         Array.prototype.forEach.call(m.querySelectorAll('[data-tcc-kind]'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
-        hint.hidden = false; hint.textContent = pick === 'hold' ? 'تفضل الحالة مفتوحة مع السبب لحد ما تتراجع.' : KIND[pick].hint + ' بعد «تأكيد» يعتمدها شخص تاني من نفس الصندوق.';
+        hint.hidden = false; hint.textContent = CHOICE[pick].hint + (pick === 'needs_review' ? '' : ' بعد «تأكيد» يعتمدها شخص تاني من نفس الصندوق.');
         f.hidden = false; foot.hidden = true; err.hidden = true; f.elements.note.focus();
       };
     });
@@ -66,11 +69,13 @@
       var note = String(f.elements.note.value || '').trim();
       if (note.length < 3) { err.hidden = false; err.textContent = 'اكتب سبب القرار (3 حروف على الأقل)'; return; }
       var go = f.querySelector('[data-tcc-go]'); go.disabled = true; err.hidden = true;
-      var call = pick === 'hold' ? rpc('clinic_finance_case_settle', { p_action: 'hold', p_payload: { id: it.id, note: note }, p_token: uuid() })
-        : rpc('clinic_finance_case_settle', { p_action: 'request', p_payload: { id: it.id, kind: pick, note: note }, p_token: uuid() });
-      call.then(function () { m.remove(); if (o.onDone) o.onDone(pick); }, function (er) { go.disabled = false; err.hidden = false; err.textContent = er.message || 'تعذّر تنفيذ الطلب'; });
+      var call = rpc('clinic_finance_case_decide', { p_id: it.id, p_choice: CHOICE[pick].choice, p_note: note, p_token: uuid() });
+      call.then(function (r) { m.remove(); if (o.onDone) o.onDone(CHOICE[pick].choice, r); }, function (er) {
+        go.disabled = false; err.hidden = false; err.textContent = er.message || 'تعذّر تنفيذ الطلب';
+        if (er.hint === 'case_settled' || er.hint === 'case_choice') { if (o.onStale) o.onStale(); } /* the case moved: show the message, then reload the inbox */
+      });
     };
     return m;
   }
-  w.SSMPDCashCase = { open: open, kinds: kinds };
+  w.SSMPDCashCase = { open: open, choices: choices };
 })(window, document);
