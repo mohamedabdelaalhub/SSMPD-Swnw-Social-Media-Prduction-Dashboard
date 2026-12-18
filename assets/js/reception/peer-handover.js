@@ -145,7 +145,7 @@
     function go() { w.SSMPDShiftHandovers.afterSend({ shiftId: shiftId, toName: toName, amount: amount,
       reopen: function (end) { openSend(end ? { mode: "end" } : {}); }, onClosed: function () { if (w.SSMPDShiftReminder) w.SSMPDShiftReminder.refresh(); } }); }
     if (w.SSMPDShiftHandovers) { go(); return; }
-    if (w.SSMPDLazy) w.SSMPDLazy.script(["assets/js/reception/reception-shift-handovers.js?v=1"]).then(function () { if (w.SSMPDShiftHandovers) go(); }, function () {});
+    if (w.SSMPDLazy) w.SSMPDLazy.script(["assets/js/reception/reception-shift-handovers.js?v=h-efb90032ac95"]).then(function () { if (w.SSMPDShiftHandovers) go(); }, function () {});
   }
 
   function incoming(h) {

@@ -55,7 +55,7 @@
   function handovers(root) {
     if (!root || !root.querySelector('[data-rsv-fin]')) return;
     if (w.SSMPDShiftHandovers) { w.SSMPDShiftHandovers.decorateShifts(root); return; }
-    if (w.SSMPDLazy) w.SSMPDLazy.script(['assets/js/reception/reception-shift-handovers.js?v=1']).then(function () { if (w.SSMPDShiftHandovers) w.SSMPDShiftHandovers.decorateShifts(root); }, function () {});
+    if (w.SSMPDLazy) w.SSMPDLazy.script(['assets/js/reception/reception-shift-handovers.js?v=h-efb90032ac95']).then(function () { if (w.SSMPDShiftHandovers) w.SSMPDShiftHandovers.decorateShifts(root); }, function () {});
   }
   function decorate(c) { if (c && c.host && c.host.querySelector('[data-rsv]')) { regroup(c.host); handovers(c.host.querySelector('[data-rsv]')); } }
   if (!w.__rsvBound) {

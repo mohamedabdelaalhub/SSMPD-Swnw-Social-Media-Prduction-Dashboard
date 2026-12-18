@@ -115,7 +115,7 @@ function handovers(host,s){if(!host||!(isOpen(s)||(s&&s.state==='handed')))retur
    var card=host.querySelector('[data-rd-home],[data-rd-bar]');if(!card)return;var box=d.createElement('div');box.setAttribute('data-rd-shh','');
    box.innerHTML=(Number(e.pending)>0&&!want?'<p class="rd-st" data-rd-transit>بانتظار الاستلام: <b dir="ltr">'+esc(w.SSMPDMoney?w.SSMPDMoney.format(e.pending,{unit:'ج.م'}):e.pending+' ج.م')+'</b> ('+Number(e.pending_count)+' تسليم)</p>':'')+w.SSMPDShiftHandovers.block(e);
    (card.matches('[data-rd-bar]')?card.parentNode:card).appendChild(box);},function(){});}
- if(w.SSMPDShiftHandovers){go();return;}if(w.SSMPDLazy)w.SSMPDLazy.script(['assets/js/reception/reception-shift-handovers.js?v=1']).then(function(){if(w.SSMPDShiftHandovers)go();},function(){});}
+ if(w.SSMPDShiftHandovers){go();return;}if(w.SSMPDLazy)w.SSMPDLazy.script(['assets/js/reception/reception-shift-handovers.js?v=h-efb90032ac95']).then(function(){if(w.SSMPDShiftHandovers)go();},function(){});}
 function strip(s){
  if(s&&s.state==='handed')return handedHtml(s);
  if(s&&s.state==='need_open')return '<div class="rd-closed"><span><b>مفيش وردية مفتوحة ليك</b><small>لازم تفتح ورديتك قبل أي تحصيل أو مصروف.</small></span><button type="button" class="btn rd-open" data-rd="open_shift">افتح ورديتي</button></div>';
