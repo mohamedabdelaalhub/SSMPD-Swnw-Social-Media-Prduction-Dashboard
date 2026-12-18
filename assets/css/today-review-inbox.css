@@ -82,3 +82,13 @@
 .tri-grp-body[hidden]{display:none}
 /* phones: keep «استلام» / «اعتماد» clear of the floating shelf (46px at left:12px) */
 @media (max-width:520px){body.fd-has-dock .tri-fold>.tri{padding-inline-end:52px}}
+/* P5 «للمراجعة اليوم» (plan 2026-12-18 §P5, mockup screens 12–13): chips with counts over the requests + the cash-case sheet (today-cash-case.js) */
+.tri-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.tri-chip{border:1px solid #D6DEEE;background:#fff;color:#0F369D;border-radius:99px;padding:4px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;min-height:32px}
+.tri-chip b{font-weight:700}.tri-chip[aria-pressed="true"]{background:#0F369D;border-color:#0F369D;color:#fff}.tri-chip.is-zero{color:#8A94A6;cursor:default}
+.tcc-facts{display:grid;gap:6px;margin:8px 0 12px;padding:10px 12px;border:1px solid #E3E8F2;border-radius:12px;background:#F7F9FD}
+.tcc-row{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px}.tcc-row.tcc-diff{font-size:16px;font-weight:700;border-top:1px solid #E3E8F2;padding-top:6px}
+.tcc-picks{display:grid;gap:8px}.tcc-pick{min-height:44px;font-weight:700;text-align:center;white-space:normal}
+.tcc-pick[aria-pressed="true"]{background:#0F369D;border-color:#0F369D;color:#fff}.tcc-hold{border-color:#F15A22;color:#F15A22}
+.tcc-more{font-size:12px;margin:8px 0 0}
+[data-tcc] [hidden]{display:none!important}
