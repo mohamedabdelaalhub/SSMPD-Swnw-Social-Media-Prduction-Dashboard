@@ -28,7 +28,7 @@ function page(caps){
 (async()=>{
  /* ---- 1. server takes a different counted: no «رفض» ---- */
  let P=page(true);const box=P.d.getElementById('host');await P.w.SSMPDFinanceIntermediate.load(box);await tick(40);
- assert.deepEqual(P.loaded,['assets/js/finance/handover-inbox.js'],'component loads lazily with the page');
+ assert.deepEqual(P.loaded,['assets/js/finance/finance-handover-inbox.js'],'component loads lazily with the page');
  let card=P.q('[data-hib-card]');assert.ok(card,'card on the intermediate page');
  assert.match(card.querySelector('h4').textContent,/تسليمات بانتظارك\s*3/,'count = Mariam\'s rows only (the plain peer row is not hers)');
  assert.equal(card.querySelectorAll('[data-hib-row]').length,3);assert.equal(card.querySelectorAll('[data-hib-reject]').length,0,'«رفض» hidden (owner 2026-12-18)');
@@ -45,10 +45,11 @@ function page(caps){
  card.querySelector('[data-hib-row="h2"] [data-hib-diff]').click();sh=P.q('[data-hib-sheet]');sh.querySelector('footer [data-hib-close]').click();assert.ok(!P.q('[data-hib-sheet]'),'رجوع closes the sheet');
  card.querySelector('[data-hib-row="h2"] [data-hib-diff]').click();sh=P.q('[data-hib-sheet]');const inp=sh.querySelector('[data-hib-counted]');
  sh.querySelector('form').dispatchEvent(new P.w.Event('submit',{cancelable:true}));assert.match(sh.querySelector('.int-err').textContent,/اكتب المبلغ/,'empty count refused');
- inp.value='5350';inp.dispatchEvent(new P.w.Event('input'));assert.equal(sh.querySelector('[data-hib-diffv]').textContent,'-50');
- assert.match(sh.querySelector('[data-hib-explain]').textContent,/يدخل خزينتك 5,350 ج\.م، ويُسجَّل عجز 50 ج\.م على وردية مازن/);
+ assert.ok(!sh.querySelector('[data-hib-diffv]'),'blind count: no live difference while counting');
+ inp.value='5350';sh.querySelector('[data-hib-confirm]').click();await tick(20);assert.match(sh.querySelector('.int-err').textContent,/سبب الاختلاف/,'a different count needs a reason');
  sh.querySelector('form').elements.note.value='ورقة 50 ناقصة';sh.querySelector('[data-hib-confirm]').click();await tick(40);
- assert.deepEqual(P.acc().pop(),['accept','h2',5350,'ورقة 50 ناقصة'],'difference: counted 5350');assert.ok(!P.q('[data-hib-sheet]'),'sheet closes after confirm');assert.match(P.toasts.pop(),/عجز 50/);
+ assert.deepEqual(P.acc().pop(),['accept','h2',5350,'ورقة 50 ناقصة'],'difference: counted 5350 + reason');assert.ok(!P.q('[data-hib-sheet]'),'sheet closes after confirm');
+ const tt=P.toasts.pop();assert.match(tt,/أُرسل الفرق إلى المراجعة/);assert.ok(!/عجز|زيادة/.test(tt),'no difference figure to the counter');
  // «استلمت 0»
  P.q('[data-hib-row="h3"] [data-hib-zero]').click();await tick(40);assert.deepEqual(P.acc().pop(),['accept','h3',0,''],'«استلمت 0» sends counted 0');
  assert.match(P.q('[data-hib-card]').textContent,/لا توجد تسليمات بانتظارك/);
@@ -68,6 +69,10 @@ function page(caps){
  card.querySelector('[data-hib-row="h2"] [data-hib-reject]').click();let rs=P.q('[data-hib-reject-sheet]');assert.ok(rs);rs.querySelector('.modal-close').click();assert.ok(!P.q('[data-hib-reject-sheet]'),'✕ closes');
  card.querySelector('[data-hib-row="h2"] [data-hib-reject]').click();rs=P.q('[data-hib-reject-sheet]');const rf=rs.querySelector('form');rf.elements.note.value='x';rf.dispatchEvent(new P.w.Event('submit',{cancelable:true}));assert.match(rs.textContent,/اكتب سبب الرفض/);
  rf.elements.note.value='المبلغ ناقص';rs.querySelector('[data-hib-reject-go]').click();await tick(40);assert.deepEqual(P.acc().pop(),['reject','h2',undefined,'المبلغ ناقص']);
+ /* ---- 2b. blind receipt (future caps.blind_receipt): no amount, one «عُدّ واستلم» ---- */
+ P=page(true);P.setInbox({incoming:ROWS.slice(0,2),caps:{accept_counted:true,blind_receipt:true}});await P.w.SSMPDFinanceIntermediate.load(P.d.getElementById('host'));await tick(40);card=P.q('[data-hib-card]');
+ assert.ok(!card.querySelector('.hib-amt'),'amount hidden');assert.ok(!/4,230/.test(card.textContent));assert.equal(card.querySelectorAll('[data-hib-count]').length,2);assert.ok(!card.querySelector('[data-hib-ok],[data-hib-reject]'));
+ card.querySelector('[data-hib-row="h1"] [data-hib-count]').click();sh=P.q('[data-hib-sheet]');assert.ok(!/4,230/.test(sh.textContent),'sheet blind');sh.querySelector('[data-hib-counted]').value='4230';sh.querySelector('[data-hib-confirm]').click();await tick(40);assert.deepEqual(P.acc().pop(),['accept','h1',4230,'']);
  /* ---- 3. not the cashier → no card ---- */
  P=page(true);ST.me={cashier:false,approver:true};await P.w.SSMPDFinanceIntermediate.load(P.d.getElementById('host'));await tick(30);assert.ok(!P.q('[data-hib-card]'),'approvers see no receive card');assert.deepEqual(P.loaded,[]);
  console.log('handover-inbox-dom: ok');process.exit(0);

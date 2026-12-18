@@ -51,7 +51,7 @@ function html(s){var me=s.me||{},wk=s.week||{},sh=s.shift,cashier=!!(me.cashier&
     {l:'اتصرف الأسبوع ده',n:money(paid),u:'ج.م',s:'أطباء '+money(wk.doctors)+' · مصروفات '+money(wk.electricity)+' · موردين '+money(wk.suppliers)+' · منصات '+money(wk.platforms),c:'warn',zero:!paid,cls:'int-s'},
     {l:'اتورّد للبنك',n:money(wk.deposited),u:'ج.م',s:(+wk.deposits_pending?'مستني تأكيد '+money(wk.deposits_pending):'التسليم للرئيسية الأربعاء'),zero:!(+wk.deposited),cls:'int-s'},
     {l:'صافي الأسبوع',n:sg(net),u:'ج.م',s:'استلمت − اتصرف − اتورّد',c:net>=0?'pos':'neg',zero:!net,cls:'int-s'}]});
- /* «تسليمات بانتظارك» (owner «موافق» 2026-12-18, build plan P2) — filled by the lazily loaded handover-inbox.js */
+ /* «تسليمات بانتظارك» (owner «موافق» 2026-12-18, build plan P2) — filled by the lazily loaded finance-handover-inbox.js */
  if(me.cashier)h+='<div data-int-inbox></div>';
  if(cashier)h+='<div class="int-pay"><b>صرف من خزنتي</b><div class="int-pay-b"><button type="button" class="calm-btn soft" data-int-doctor>صرف لطبيب</button><button type="button" class="calm-btn soft" data-int-elec>مصروف</button><button type="button" class="calm-btn soft" data-int-supplier>سداد مورد</button><button type="button" class="calm-btn soft" data-int-platform>سداد منصة</button></div>'+
   '<small>أي مصروف بطلب (مصروفات، موردين، معمل، أسنان، ليزر، سوشيال، نسب، أطباء، منصات) يتصرف من خزنتك: الحد هو الكاش اللي في الخزينة بس، وكل صرفة بيعتمدها محمود أو المدير العام أو المالك. فوق '+money(s.alert_amount)+' بيوصلهم تنبيه (من غير منع). من الشاشات التانية اختاري ورديتك كمصدر الكاش.</small></div>';
@@ -101,7 +101,7 @@ function wire(box,s){var q=function(sel){return box.querySelector(sel);},on=func
  on('[data-int-deposit]',function(){if(w.SSMPDInstapay&&w.SSMPDInstapay.cashier)w.SSMPDInstapay.cashier({onDone:function(){load(box);},onClose:function(){load(box);}});else toast('شاشة التوريد مش محمّلة — حدّث الصفحة','error');});
  on('[data-int-main]',function(){if(w.SSMPDPeerHandover&&w.SSMPDPeerHandover.openSend)w.SSMPDPeerHandover.openSend();else toast('شاشة التسليم مش محمّلة — حدّث الصفحة','error');});
  on('[data-int-elec]',function(){elecModal(box,s);});
- var ib=q('[data-int-inbox]');if(ib&&w.SSMPDLazy){w.SSMPDLazy.css('assets/css/handover-inbox.css?v=1');w.SSMPDLazy.script(['assets/js/finance/handover-inbox.js?v=1']).then(function(){if(w.SSMPDHandoverInbox)w.SSMPDHandoverInbox.mount(ib,function(){load(box);});},function(e){ib.innerHTML='<p class="fc-empty">'+esc(e.message)+'</p>';});}
+ var ib=q('[data-int-inbox]');if(ib&&w.SSMPDLazy){w.SSMPDLazy.css('assets/css/handover-inbox.css?v=1');w.SSMPDLazy.script(['assets/js/finance/finance-handover-inbox.js?v=1']).then(function(){if(w.SSMPDHandoverInbox)w.SSMPDHandoverInbox.mount(ib,function(){load(box);});},function(e){ib.innerHTML='<p class="fc-empty">'+esc(e.message)+'</p>';});}
  on('[data-int-platform]',function(){platformModal(box,s);});
  on('[data-int-supplier]',function(){if(goTab('suppliers'))toast('اعمل السداد من هنا (نقدي) واختار ورديتك «'+((s.register||{}).name||'')+'» كمصدر الكاش');else toast('افتح «الموردون والمرتجعات»','warning');});
  on('[data-int-doctor]',function(){if(goTab('doctors'))toast('اعمل الصرف من هنا واختار ورديتك «'+((s.register||{}).name||'')+'» كمصدر الكاش');else toast('افتح «الأطباء والأتعاب»','warning');});
