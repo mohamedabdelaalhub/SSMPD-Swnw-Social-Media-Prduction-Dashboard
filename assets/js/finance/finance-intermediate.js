@@ -19,7 +19,9 @@ function money(n){return window.SSMPDMoney.format(n);}
 function dt(iso){try{return new Date(iso).toLocaleString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}catch(_){return '';}}
 function client(){return w.SSMPDDb&&w.SSMPDDb.client;}
 function uuid(){return (w.crypto&&w.crypto.randomUUID)?w.crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,function(c){return (c^Math.random()*16>>c/4).toString(16);});}
-function call(fn,args){var c=client();if(!c)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.rpc(fn,args)).then(function(r){if(r&&r.error)throw new Error(r.error.message||'تعذر');return r?r.data:null;});}
+/* P3 refusals (server hints, Finance 6 #1569): over «المتاح للصرف» / requests still waiting */
+var HINT={pending_payouts:'اعتمد أو ارفض الطلبات المنتظرة أولًا.',intermediate_available:'المبلغ أكبر من «المتاح للصرف» في خزينتك.'};
+function call(fn,args){var c=client();if(!c)return Promise.reject(new Error('تعذر الاتصال'));return Promise.resolve(c.rpc(fn,args)).then(function(r){if(r&&r.error){var hm=HINT[r.error.hint];var er=new Error(hm?hm+(r.error.message&&r.error.message!==hm?' '+r.error.message:''):(r.error.message||'تعذر'));er.hint=r.error.hint;throw er;}return r?r.data:null;});}
 function rpc(a,p,token){return call('clinic_finance_intermediate',{p_action:a,p:p||{},p_token:token||null});}
 function toast(m,k){if(w.SSMPDToast&&w.SSMPDToast.show)w.SSMPDToast.show(m,k||'success');else if(k==='error')w.alert(m);}
 function today(){return new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});}
@@ -43,7 +45,8 @@ function html(s){var me=s.me||{},wk=s.week||{},sh=s.shift,cashier=!!(me.cashier&
   '<button type="button" class="calm-btn outline int-back" data-int-back aria-label="رجوع">← رجوع</button></div></div>';
  if(me.cashier&&!sh)h+='<div class="int-note is-warn" data-int-noshift><span>مفيش وردية مفتوحة على خزنتك — الاستلام من زمايلك والصرف محتاجين وردية مفتوحة طول الأسبوع.</span><button type="button" class="calm-btn primary" data-int-open>افتح ورديتك</button></div>';
  var net=(+wk.received||0)-paid-(+wk.deposited||0),sg=function(v){return (v>0?'+':v<0?'−':'')+money(Math.abs(v));};
- h+=hk({cls:'int-hk',c:'#0F369D',label:'في الخزينة دلوقتي',n:sh?money(sh.cash):'—',u:sh?'ج.م':'',zero:!sh,
+ var av=!!(sh&&sh.pending_payouts!=null);   // P3 server (#1569): shift.cash = «المتاح للصرف»
+ h+=hk({cls:'int-hk',c:'#0F369D',label:av?'المتاح للصرف':'في الخزينة دلوقتي',n:sh?money(sh.cash):'—',u:sh?'ج.م':'',zero:!sh,
    chip:'صافي الأسبوع <bdi dir="ltr">'+sg(net)+'</bdi> ج.م',chipc:net>=0?'ok':'warn',
    bar:[['أطباء',+wk.doctors||0,'#0F369D'],['موردين',+wk.suppliers||0,'#5B3E96'],['منصات',+wk.platforms||0,'#F15A22'],['مصروفات',(+wk.electricity||0)+(+wk.other_paid||0),'#98A2B3']],
    foot:'اتصرف الأسبوع ده '+money(paid)+' ج.م'+(paid?' متوزّعة كده':'')+' · '+(sh?'وردية من '+esc(dt(sh.opened_at)):'مفيش وردية مفتوحة'),
@@ -51,6 +54,13 @@ function html(s){var me=s.me||{},wk=s.week||{},sh=s.shift,cashier=!!(me.cashier&
     {l:'اتصرف الأسبوع ده',n:money(paid),u:'ج.م',s:'أطباء '+money(wk.doctors)+' · مصروفات '+money(wk.electricity)+' · موردين '+money(wk.suppliers)+' · منصات '+money(wk.platforms),c:'warn',zero:!paid,cls:'int-s'},
     {l:'اتورّد للبنك',n:money(wk.deposited),u:'ج.م',s:(+wk.deposits_pending?'مستني تأكيد '+money(wk.deposits_pending):'التسليم للرئيسية الأربعاء'),zero:!(+wk.deposited),cls:'int-s'},
     {l:'صافي الأسبوع',n:sg(net),u:'ج.م',s:'استلمت − اتصرف − اتورّد',c:net>=0?'pos':'neg',zero:!net,cls:'int-s'}]});
+ /* P3 (owner «موافق» 2026-12-18): what makes «المتاح للصرف» — in transit to me (count only: blind receipt), in transit from me, pending requests;
+    «في الخزينة الآن» only when the server sends it (reviewers — blind count for the cashier) */
+ if(av)h+='<div class="int-avail" data-int-avail>'+(sh.in_drawer!=null?'<div><span>في الخزينة الآن</span><b dir="ltr">'+money(sh.in_drawer)+' ج.م</b></div>':'')+
+  '<div data-int-av-in><span>في الطريق إليك</span><b>'+(+sh.incoming_count?esc(sh.incoming_count)+(+sh.incoming_count===1?' تسليم':' تسليمات')+(sh.incoming_amount!=null?' · <bdi dir="ltr">'+money(sh.incoming_amount)+'</bdi> ج.م':''):'لا يوجد')+'</b></div>'+
+  '<div data-int-av-out><span>في الطريق منك</span><b dir="ltr">'+money(sh.in_transit_out)+' ج.م</b></div>'+
+  '<div data-int-av-pend><span>طلبات صرف معلّقة</span><b dir="ltr">'+money(sh.pending_payouts)+' ج.م</b></div>'+
+  '<small>المتاح للصرف = ما في الخزينة − ما في الطريق منك − طلبات الصرف المعلّقة؛ لا يقل عن صفر.</small></div>';
  /* «تسليمات بانتظارك» (owner «موافق» 2026-12-18, build plan P2) — filled by the lazily loaded finance-handover-inbox.js */
  if(me.cashier)h+='<div data-int-inbox></div>';
  if(cashier)h+='<div class="int-pay"><b>صرف من خزنتي</b><div class="int-pay-b"><button type="button" class="calm-btn soft" data-int-doctor>صرف لطبيب</button><button type="button" class="calm-btn soft" data-int-elec>مصروف</button><button type="button" class="calm-btn soft" data-int-supplier>سداد مورد</button><button type="button" class="calm-btn soft" data-int-platform>سداد منصة</button></div>'+
@@ -77,7 +87,7 @@ function modal(title,body,save,label){var root=d.createElement('div');root.class
  root.querySelectorAll('[data-int-close]').forEach(function(b){b.onclick=close;});
  var key=uuid(),f=root.querySelector('form');f.onsubmit=function(e){e.preventDefault();var v={};new FormData(f).forEach(function(val,k){v[k]=val;});var btn=f.querySelector('[type=submit]');btn.disabled=true;
    Promise.resolve().then(function(){return save(v,key);}).then(function(){close();},function(er){btn.disabled=false;f.querySelector('.int-err').textContent=er.message||'تعذر';});};return root;}
-function elecModal(box,s){return modal('مصروف — من خزنتي','<p>من الكاش اللي في خزنتك (<b dir="ltr">'+money(s.shift.cash)+'</b>). الصرف بيحصل لما محمود أو المدير العام أو المالك يعتمد.</p>'+
+function elecModal(box,s){return modal('مصروف — من خزنتي','<p>'+(s.shift.pending_payouts!=null?'المتاح للصرف من خزينتك':'من الكاش اللي في خزنتك')+' (<b dir="ltr">'+money(s.shift.cash)+'</b>). الصرف بيحصل لما محمود أو المدير العام أو المالك يعتمد.</p>'+
   '<label>المبلغ<input name="amount" type="number" min="0.01" step="0.01" max="'+esc(s.shift.cash)+'" required inputmode="decimal"></label>'+
   '<label>البند<select name="category" required>'+CAT.map(function(c){return '<option value="'+c[0]+'">'+esc(c[1])+'</option>';}).join('')+'</select></label>'+
   '<label>البيان<input name="reason" required minlength="3" maxlength="300" placeholder="مثلاً: شحن كارت الكهربا / فاتورة النت"></label>'+
@@ -99,7 +109,7 @@ function wire(box,s){var q=function(sel){return box.querySelector(sel);},on=func
  on('[data-int-open]',function(){if(!goTab('shifts'))toast('افتح «الخزائن والورديات» وافتح وردية على خزنتك','warning');});
  on('[data-int-csv]',function(el){el.disabled=true;rpc('report',{}).then(function(r){csv(r);el.disabled=false;},function(e){el.disabled=false;toast(e.message||'تعذر','error');});});
  on('[data-int-deposit]',function(){if(w.SSMPDInstapay&&w.SSMPDInstapay.cashier)w.SSMPDInstapay.cashier({onDone:function(){load(box);},onClose:function(){load(box);}});else toast('شاشة التوريد مش محمّلة — حدّث الصفحة','error');});
- on('[data-int-main]',function(){if(w.SSMPDPeerHandover&&w.SSMPDPeerHandover.openSend)w.SSMPDPeerHandover.openSend();else toast('شاشة التسليم مش محمّلة — حدّث الصفحة','error');});
+ on('[data-int-main]',function(){if(w.SSMPDPeerHandover&&w.SSMPDPeerHandover.openSend)w.SSMPDPeerHandover.openSend(s.shift&&s.shift.pending_payouts!=null?{only:'main'}:undefined);else toast('شاشة التسليم مش محمّلة — حدّث الصفحة','error');});
  on('[data-int-elec]',function(){elecModal(box,s);});
  var ib=q('[data-int-inbox]');if(ib&&w.SSMPDLazy){w.SSMPDLazy.css('assets/css/handover-inbox.css?v=h-76ea0e94e269');w.SSMPDLazy.script(['assets/js/finance/finance-handover-inbox.js?v=h-aaeb89adbaca']).then(function(){if(w.SSMPDHandoverInbox)w.SSMPDHandoverInbox.mount(ib,function(){load(box);});},function(e){ib.innerHTML='<p class="fc-empty">'+esc(e.message)+'</p>';});}
  on('[data-int-platform]',function(){platformModal(box,s);});
