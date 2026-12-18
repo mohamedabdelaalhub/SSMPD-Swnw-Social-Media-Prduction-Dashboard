@@ -378,6 +378,8 @@
     if(window.SSMPDDashboardHelp)window.SSMPDDashboardHelp.mount({tab:function(){return currentTab;},tabs:function(){var a=window.SSMPDAuth.currentAdmin;return a?Object.keys(TAB_LABELS).filter(function(t){return R.canSeeTab(a,t);}):[];},navigate:switchTab});
     setupNotifications(admin);
     setupKudos(admin);
+    /* «مشرف النظام (اطّلاع فقط)» (owner 2026-12-18): his screen layer loads only for him (lazy — nobody else downloads it) */
+    if (R.isSupervisor && R.isSupervisor(admin) && window.SSMPDLazy) window.SSMPDLazy.script('assets/js/system-supervisor.js?v=1').then(function () { if (window.SSMPDSupervisor) window.SSMPDSupervisor.mount(admin); }).catch(function () {});
 
     // نرجّع آخر تاب كان مفتوح (لو لسه موجود ومسموح للدور ده) بدل ما نرجع دايماً للشاشة الافتراضية
     // — كده الريفريش/رجوع للصفحة (F5) ما يرجعش المستخدم للرئيسية من غير داعي
