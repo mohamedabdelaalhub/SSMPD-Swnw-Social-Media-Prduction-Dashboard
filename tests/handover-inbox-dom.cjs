@@ -41,7 +41,7 @@ function page(caps){
  sh.querySelector('.modal-close[data-hib-close]').click();assert.ok(!P.q('[data-hib-sheet]'),'✕ closes the sheet');
  card.querySelector('[data-hib-row="h2"] [data-hib-count]').click();sh=P.q('[data-hib-sheet]');sh.querySelector('footer [data-hib-close]').click();assert.ok(!P.q('[data-hib-sheet]'),'رجوع closes the sheet');
  card.querySelector('[data-hib-row="h2"] [data-hib-count]').click();sh=P.q('[data-hib-sheet]');
- sh.querySelector('form').dispatchEvent(new P.w.Event('submit',{cancelable:true}));await tick(20);assert.match(sh.querySelector('.int-err').textContent,/اكتبي المبلغ/,'empty count refused');
+ sh.querySelector('form').dispatchEvent(new P.w.Event('submit',{cancelable:true}));await tick(20);assert.match(sh.querySelector('.int-err').textContent,/اكتب المبلغ المعدود/,'empty count refused');
  sh.querySelector('[data-hib-counted]').value='5350';sh.querySelector('[data-hib-confirm]').click();await tick(40);
  assert.deepEqual(P.acc().pop(),['accept','h2',5350,''],'counted sent, no reason required');assert.ok(!P.q('[data-hib-sheet]'),'sheet closes after confirm');
  let tt=P.toasts.pop();assert.match(tt,/تم تسجيل الاستلام من مازن — شكرًا/);assert.ok(!/فرق|عجز|زيادة/.test(tt),'no difference to the receiver');
