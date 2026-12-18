@@ -8,7 +8,8 @@ const WARN='تنبيه: هذه الشاشة تعمل على البيانات ا�
 (async()=>{const dom=new JSDOM('<main id="view-container"></main>',{runScripts:'outside-only',url:'https://example.test'}),w=dom.window,doc=w.document;
  const calls=[];w.SSMPDAuth={currentAdmin:{id:'owner',role:'super_admin'}};w.SSMPDRoles={canSeeTab:()=>true,canModuleAction:()=>true};w.SSMPDToast={error:()=>{},show:()=>{}};
  const sup=[{id:'s1',name:'جوانتي تجربة',unit:'قطعة',unit_cost:5,consumption_per_patient:1}],svc=[{id:'v1',name:'خدمة تجربة',category:'التحاليل',base_price:100,supplies_used:[],profit_margin_percent:0,active:true}],
-  pkg=[{id:'p1',name:'باكج تجربة',services_included:[{service_id:'v1',quantity:1,visit_no:1}],profit_margin_percent:0,booking_enabled:false}];
+  pkg=[{id:'p1',name:'باكج تجربة',services_included:[{service_id:'v1',quantity:1,visit_no:1}],profit_margin_percent:0,booking_enabled:false,active:true},
+       {id:'p2',name:'باكج موقوف تجربة',services_included:[{service_id:'v1',quantity:1,visit_no:1}],profit_margin_percent:0,booking_enabled:false,active:false}];
  w.SSMPDDb={listPricingSupplies:async()=>sup,listPricingServices:async()=>svc,listPricingPackages:async()=>pkg,pricingDoctorContracts:async()=>[],
   savePricingSupply:async p=>{calls.push(['save-supply',p.id]);return p;},savePricingService:async p=>{calls.push(['save-service',p.id]);return p;},savePricingPackage:async p=>{calls.push(['save-package',p.id]);return p;},
   deletePricingSupply:async id=>{calls.push(['del-supply',id]);},deletePricingService:async id=>{calls.push(['del-service',id]);},deletePricingPackage:async id=>{calls.push(['del-package',id]);}};
@@ -33,5 +34,13 @@ const WARN='تنبيه: هذه الشاشة تعمل على البيانات ا�
   host.querySelector(del).click();await settle();assert.match(dlg().textContent,/تأكيد حذف/);dlg().querySelector('[data-live-no]').click();await settle();assert.equal(calls.length,0,sec+': delete «رجوع»');
   host.querySelector(del).click();await settle();dlg().querySelector('[data-live-yes]').click();await settle();assert.deepEqual(calls.pop(),['del-'+kind,kind==='supply'?'s1':kind==='service'?'v1':'p1']);
  }
- dom.window.close();console.log('PASS pricing live warning (super_admin): fixed warning on المستلزمات / الخدمات / الباكجز and next to every save; save + delete confirm «حفظ على النظام الفعلي» (رجوع / ✕ / Esc / outside = nothing); same calls as before');
+ // stopped packages (owner 2026-12-18 «اخفي الباقات»): hidden by default under «عرض الباكدجات الموقوفة (1)», one tap shows them with «موقوف»
+ if(q('[data-acc-back]')){q('[data-acc-back]').click();await settle();}q('[data-acc-section="packages"]').click();await settle();
+ const stoppedRow=()=>host.querySelector('[data-edit-package="p2"]').closest('tr');
+ assert.equal(stoppedRow().hidden,true,'stopped package hidden');assert.equal(host.querySelector('[data-edit-package="p1"]').closest('tr').hidden,false);
+ assert.equal(host.querySelector('.kpi-card .value').textContent,'1','count = active packages only');
+ const tg=host.querySelector('[data-pkg-toggle]');assert.equal(tg.textContent,'عرض الباكدجات الموقوفة (1)');
+ tg.click();assert.equal(stoppedRow().hidden,false);assert.match(stoppedRow().textContent,/موقوف/);assert.equal(tg.textContent,'إخفاء الباكدجات الموقوفة (1)');
+ tg.click();assert.equal(stoppedRow().hidden,true,'hidden again');assert.equal(pkg.length,2,'nothing deleted');assert.equal(calls.length,0,'toggle sends nothing');
+ dom.window.close();console.log('PASS pricing live warning (super_admin): fixed warning on المستلزمات / الخدمات / الباكجز and next to every save; save + delete confirm «حفظ على النظام الفعلي» (رجوع / ✕ / Esc / outside = nothing); same calls as before; stopped packages folded under «عرض الباكدجات الموقوفة»');
 })().catch(e=>{console.error(e);process.exitCode=1;});

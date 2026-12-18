@@ -643,12 +643,16 @@
 
   // ============ ٢) الباكجز ============
   function renderPackagesScreen(subView, container) {
-    var totalValue = state.packages.reduce(function (s, p) { return s + packageTotals(p).finalTotal; }, 0);
-    var calcPackages = state.packages.filter(function (p) { return !packageTotals(p).fixed; });
+    /* owner 2026-12-18 «اخفي الباقات الأربعة»: a stopped package (active = false) is hidden, not deleted — folded under
+       «عرض الباكدجات الموقوفة (N)»; one tap shows them with a «موقوف» mark. The numbers count the active ones only. */
+    var allPackages = state.packages, stopped = allPackages.filter(function (p) { return p.active === false; });
+    var activePackages = allPackages.filter(function (p) { return p.active !== false; });
+    var totalValue = activePackages.reduce(function (s, p) { return s + packageTotals(p).finalTotal; }, 0);
+    var calcPackages = activePackages.filter(function (p) { return !packageTotals(p).fixed; });
     var avgMargin = calcPackages.length ? calcPackages.reduce(function (s, p) { return s + num(p.profit_margin_percent); }, 0) / calcPackages.length : 0;
 
     var html = '<div class="kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px;">' +
-      '<div class="kpi-card"><div class="label">باكجات مُجهّزة</div><div class="value">' + state.packages.length + '</div></div>' +
+      '<div class="kpi-card"><div class="label">باكجات مُجهّزة</div><div class="value">' + activePackages.length + '</div></div>' +
       '<div class="kpi-card"><div class="label">متوسط نسبة الربح</div><div class="value small acc-num">' + fmt(avgMargin) + '%</div></div>' +
       '<div class="kpi-card"><div class="label">إجمالي قيمة الباكجات</div><div class="value small acc-num">' + fmt(totalValue) + '</div></div>' +
       '</div>';
@@ -658,22 +662,30 @@
       '<div class="acc-actions"><button class="btn" id="acc-print-packages">🖨 طباعة</button> ' +
       '<button class="btn" id="acc-export-packages">⬇ Excel</button> ' +
       '<button class="btn btn-primary" id="acc-add-package">+ إضافة باكج</button></div></div>' +
-      (state.packages.length ?
+      (allPackages.length ?
         '<div style="overflow-x:auto;"><table class="simple acc-table"><thead><tr>' +
         '<th>الباكج</th><th>طريقة السعر</th><th>عدد الخدمات</th><th>الإجمالي الفرعي</th><th>نسبة الربح</th>' +
         "<th> <!--ssmpd-i18n:%D9%82%D9%8A%D9%85%D8%A9%20%D8%A7%D9%84%D8%B1%D8%A8%D8%AD-->قيمة الربح</th><th>الإجمالي النهائي</th><th></th></tr></thead><tbody>" +
-        state.packages.map(function (p) {
-          var t = packageTotals(p);
-          return '<tr><td>' + p.name + '</td><td>' + (t.fixed ? '<span class="acc-price-mode is-fixed">ثابت</span>' : '<span class="acc-price-mode">محسوب</span>') + '</td><td class="acc-col-num">' + (p.services_included || []).length + '</td>' +
+        allPackages.map(function (p) {
+          var t = packageTotals(p), off = p.active === false;
+          return '<tr' + (off ? ' data-pkg-stopped hidden' : '') + '><td>' + p.name + (off ? ' <span class="acc-price-mode" data-pkg-off style="background:#FDECEA;color:#8E2A1B">موقوف</span>' : '') + '</td><td>' + (t.fixed ? '<span class="acc-price-mode is-fixed">ثابت</span>' : '<span class="acc-price-mode">محسوب</span>') + '</td><td class="acc-col-num">' + (p.services_included || []).length + '</td>' +
             '<td class="acc-col-num">' + numSpan(t.subtotal) + '</td><td class="acc-col-num">' + (t.fixed ? '—' : pill("acc-margin", fmt(t.margin) + "%")) + '</td>' +
             '<td class="acc-col-num">' + (t.fixed ? '—' : pill("acc-profit", fmt(t.profitValue))) + '</td>' +
             '<td class="acc-col-num">' + pill("acc-final", fmt(t.finalTotal)) + '</td>' +
             '<td><button class="btn-link" data-edit-package="' + p.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button> " +
             '<button class="btn-link" data-del-package="' + p.id + "\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button></td></tr>";
-        }).join("") + '</tbody></table></div>'
+        }).join("") + '</tbody></table></div>' +
+        (stopped.length ? '<button type="button" class="btn" data-pkg-toggle aria-expanded="false" style="margin-top:8px">عرض الباكدجات الموقوفة (' + stopped.length + ')</button>' : '')
         : '<div class="acc-empty"><span class="acc-empty-icon">📦</span>لسه مفيش باكجات — جمّع أي مجموعة خدمات وحدد نسبة ربح الباكج نفسه</div>') +
       '</div>';
     subView.innerHTML = liveNote('top') + html;
+    var pkgToggle = subView.querySelector('[data-pkg-toggle]');
+    if (pkgToggle) pkgToggle.onclick = function () {
+      var show = pkgToggle.getAttribute('aria-expanded') !== 'true';
+      subView.querySelectorAll('[data-pkg-stopped]').forEach(function (r) { r.hidden = !show; });
+      pkgToggle.setAttribute('aria-expanded', String(show));
+      pkgToggle.textContent = (show ? 'إخفاء الباكدجات الموقوفة (' : 'عرض الباكدجات الموقوفة (') + stopped.length + ')';
+    };
     setTimeout(function () { if (window.SSMPDAccountsCards && subView.isConnected) window.SSMPDAccountsCards.decorate(subView, 'pricing-packages'); }, 0);
 
     var reload = function () { render(container); };
