@@ -176,7 +176,8 @@ create trigger zy_end_on_transfer_receipt after update on clinic_finance.treasur
 revoke all on function public.clinic_finance_end_empty(uuid, text) from public, anon;
 grant execute on function public.clinic_finance_end_empty(uuid, text) to authenticated;
 -- <<< body <<<
-do $$ declare rreg uuid; src clinic_finance.registers%rowtype; who uuid; rcv uuid; s uuid; rs uuid; e uuid; h uuid; a numeric; d numeric; begin
+do $$ declare rreg uuid; src clinic_finance.registers%rowtype; who uuid; rcv uuid; s uuid; rs uuid; e uuid; h uuid; a numeric; d numeric;
+  r3 uuid; c3 uuid; s3 uuid; mreg uuid; t3 uuid; uid uuid; res jsonb; st text; msg text; begin
   select * into src from clinic_finance.registers r where r.treasury_kind = 'collection' and r.assigned_to is not null
      and exists (select 1 from public.admins ad where ad.id = r.assigned_to and ad.active)
      and not exists (select 1 from clinic_finance.shifts x where (x.cashier_id = r.assigned_to or x.register_id = r.id) and x.status = 'open' and x.ended_at is null and not x.is_main)
@@ -205,6 +206,58 @@ do $$ declare rreg uuid; src clinic_finance.registers%rowtype; who uuid; rcv uui
     insert into clinic_finance.peer_handovers(from_shift, to_shift, amount, end_of_shift, note, created_by, token) values (s, rs, 5, false, 'dry-run', who, gen_random_uuid());
     insert into t_res values ('04 typed amount over the drawer refused', false, 'inserted');
   exception when others then insert into t_res values ('04 typed amount over the drawer refused', sqlerrm like '%في الطريق%', sqlerrm); end;
+  -- 05: two handovers in transit → «أقفل» refused (only the last one alone can become the end): 2 more collected, a typed 2 sent
+  insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('dry_run', gen_random_uuid(), 'dry-run collect 2', s, who) returning id into e;
+  insert into clinic_finance.lines(entry_id, account, debit, credit) values (e, '1111', 2, 0), (e, '4110', 0, 2);
+  insert into clinic_finance.peer_handovers(from_shift, to_shift, amount, end_of_shift, note, created_by, token) values (s, rs, 2, false, 'dry-run 2', who, gen_random_uuid());
+  select user_id into uid from public.admins where id = who;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', uid::text, true);
+  begin
+    execute 'set local role authenticated';
+    res := public.clinic_finance_end_empty(s, 'dry-run');
+    execute 'reset role';
+    insert into t_res values ('05 two in transit → «أقفل» refused', false, res::text);
+  exception when others then
+    get stacked diagnostics msg = message_text; execute 'reset role';
+    insert into t_res values ('05 two in transit → «أقفل» refused', msg like '%أكتر من تسليم%', msg);
+  end;
+  -- 06: a counted MAIN transfer + «أقفل» right after sending + the approval → the shift closes by itself
+  select r.id, r.assigned_to into r3, c3 from clinic_finance.registers r where r.treasury_kind = 'collection' and r.id not in (src.id, rreg)
+     and r.assigned_to is not null and r.assigned_to not in (who, rcv) and exists (select 1 from public.admins ad where ad.id = r.assigned_to and ad.active and ad.user_id is not null)
+     and not exists (select 1 from clinic_finance.shifts x where (x.cashier_id = r.assigned_to or x.register_id = r.id) and x.status = 'open' and x.ended_at is null and not x.is_main)
+     and not exists (select 1 from clinic_finance.platform_custody pc where pc.register_id = r.id)
+   order by r.name limit 1;
+  select id into mreg from clinic_finance.registers where treasury_kind = 'main' order by name limit 1;
+  if r3 is null or mreg is null then
+    insert into t_res values ('06 main transfer + «أقفل» + approval', false, 'مفيش خزينة تحصيل تالتة فاضية أو خزينة رئيسية');
+  else
+    insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (r3, c3, gen_random_uuid(), 0) returning id into s3;
+    insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('dry_run', gen_random_uuid(), 'dry-run collect 5', s3, c3) returning id into e;
+    insert into clinic_finance.lines(entry_id, account, debit, credit) values (e, '1111', 5, 0), (e, '4110', 0, 5);
+    perform set_config('swnw.handover_counts', '{"5":1}', true);
+    insert into clinic_finance.treasury_transfers(from_shift, to_register, amount, reference, reason, created_by)
+      values (s3, mreg, 5, 'DRY-' || left(gen_random_uuid()::text, 8), 'dry-run', c3) returning id, expected_amount, difference into t3, a, d;
+    perform set_config('swnw.handover_counts', '', true);
+    select user_id into uid from public.admins where id = c3;
+    perform set_config('request.jwt.claims', jsonb_build_object('sub', uid, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', uid::text, true);
+    begin
+      execute 'set local role authenticated';
+      res := public.clinic_finance_end_empty(s3, 'dry-run');
+      execute 'reset role';
+    exception when others then get stacked diagnostics msg = message_text; execute 'reset role'; res := jsonb_build_object('error', msg); end;
+    select status into st from clinic_finance.shifts where id = s3;
+    insert into t_res values ('06a «أقفل» right after a counted main transfer: stopped, closes on receipt',
+      coalesce((res->>'closes_on_receipt')::boolean, false) and st = 'open' and (select ended_at is not null and end_counted = 5 from clinic_finance.shifts where id = s3),
+      res::text || ' expected ' || a || ' diff ' || d);
+    -- the approval (as the base posts it: out on the drawer shift, then the status) — no main shift needed for this check
+    insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('treasury_transfer_out', t3, 'dry-run out', s3, c3) returning id into e;
+    insert into clinic_finance.lines(entry_id, account, debit, credit) values (e, '1119', 5, 0), (e, '1111', 0, 5);
+    update clinic_finance.treasury_transfers set status = 'approved', reviewed_by = rcv, reviewed_at = now(), review_note = 'dry-run' where id = t3;
+    select status into st from clinic_finance.shifts where id = s3;
+    insert into t_res values ('06b after the approval the shift is closed', st = 'reviewed', 'status=' || st);
+  end if;
 exception when others then insert into t_res values ('00 fixture', false, sqlerrm);
 end $$;
 select step, case when ok then 'PASS' else 'FAIL' end result, detail from t_res order by ok, step;
