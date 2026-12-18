@@ -265,6 +265,40 @@
   }
 
   // ============ ١) تسعير الخدمات ============
+  /* owner 2026-12-18 «حل سريع»: the pricing screens write the REAL shared catalogue (public.pricing_supplies / pricing_services /
+     pricing_packages, incl. the package offer / booking fields) — four packages made «for practice» went live. A fixed warning at the top
+     and next to every save button, and one confirm before every save / delete («حفظ على النظام الفعلي» / «رجوع» / ✕). Nothing disabled. */
+  var LIVE_WARN = 'تنبيه: هذه الشاشة تعمل على البيانات الفعلية — أي حفظ هنا يظهر فورًا في النظام الحقيقي. للتجربة استخدم «ادخل وضع التجربة» من أعلى الشاشة.';
+  function liveNote(where) {
+    return '<p class="acc-live-warn" role="note" data-live-warn="' + where + '" style="margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#FFF3EC;border:1px solid #F15A22;color:#8A3410;font-weight:700;line-height:1.8">' + LIVE_WARN + '</p>';
+  }
+  function liveSaveNote(backdrop, sel) {
+    var b = backdrop && backdrop.querySelector(sel); if (!b || backdrop.querySelector('[data-live-warn="save"]')) return;
+    var row = b.parentNode && b.parentNode !== backdrop ? b.parentNode : b; row.insertAdjacentHTML('beforebegin', liveNote('save'));
+  }
+  /* → Promise<boolean>; extra = the old question kept («تأكيد حذف …؟») */
+  function liveConfirm(extra) {
+    return new Promise(function (done) {
+      var back = document.createElement('div'); back.className = 'modal-backdrop'; back.setAttribute('data-live-confirm', '');
+      back.style.cssText = 'position:fixed;inset:0;background:rgba(22,33,46,.45);display:flex;align-items:center;justify-content:center;z-index:100002;padding:16px';
+      back.innerHTML = '<div role="alertdialog" aria-modal="true" aria-labelledby="live-c-t" style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:16px;display:grid;gap:12px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b id="live-c-t" style="color:#0F369D">تأكيد الحفظ على النظام الفعلي</b>' +
+        '<button type="button" class="btn" data-live-x aria-label="إغلاق" style="width:40px;height:40px">✕</button></div>' +
+        (extra ? '<p style="margin:0;font-weight:700" data-live-extra>' + extra + '</p>' : '') +
+        '<p style="margin:0;line-height:1.8" data-live-msg>سيُحفظ هذا على النظام الفعلي. متابعة؟</p>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-primary" data-live-yes>حفظ على النظام الفعلي</button>' +
+        '<button type="button" class="btn" data-live-no>رجوع</button></div></div>';
+      document.body.appendChild(back);
+      function finish(v) { document.removeEventListener('keydown', key, true); back.remove(); done(v); }
+      function key(e) { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); finish(false); } }
+      document.addEventListener('keydown', key, true);
+      back.querySelector('[data-live-yes]').onclick = function () { finish(true); };
+      back.querySelector('[data-live-no]').onclick = function () { finish(false); };
+      back.querySelector('[data-live-x]').onclick = function () { finish(false); };
+      back.addEventListener('click', function (e) { if (e.target === back) finish(false); });
+      var no = back.querySelector('[data-live-no]'); if (no && no.focus) no.focus();
+    });
+  }
   function renderPricingScreen(subView, container) {
     var html = "";
     if (state.section === "supplies") {
@@ -315,7 +349,7 @@
       '</div>';
 
     }
-    subView.innerHTML = html;
+    subView.innerHTML = liveNote('top') + html;
     setTimeout(function () { if (window.SSMPDAccountsCards && subView.isConnected) window.SSMPDAccountsCards.decorate(subView, 'pricing-' + state.section); }, 0);
     wirePricingScreen(subView, container);
   }
@@ -330,9 +364,10 @@
     });
     subView.querySelectorAll("[data-del-supply]").forEach(function (b) {
       b.onclick = function () {
-        if (!window.confirm("تأكيد حذف المستلزم؟")) return;
+        liveConfirm("تأكيد حذف المستلزم؟").then(function (ok) { if (!ok) return;
         window.SSMPDDb.deletePricingSupply(b.getAttribute("data-del-supply")).then(function () {
           state.loaded = false; render(container);
+        });
         });
       };
     });
@@ -344,9 +379,10 @@
     });
     subView.querySelectorAll("[data-del-service]").forEach(function (b) {
       b.onclick = function () {
-        if (!window.confirm("تأكيد حذف الخدمة؟")) return;
+        liveConfirm("تأكيد حذف الخدمة؟").then(function (ok) { if (!ok) return;
         window.SSMPDDb.deletePricingService(b.getAttribute("data-del-service")).then(function () {
           state.loaded = false; render(container);
+        });
         });
       };
     });
@@ -420,6 +456,7 @@
       "<div style=\"margin-top:12px;\"><button class=\"btn btn-primary\" id=\"sp-save\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button> <button class=\"btn\" id=\"sp-cancel\"> <!--ssmpd-i18n:%D8%A5%D9%84%D8%BA%D8%A7%D8%A1-->إلغاء</button></div>" +
       '</div>';
     document.body.appendChild(backdrop);
+    liveSaveNote(backdrop, '#sp-save');
     if(window.SSMPDDb.client){backdrop.querySelector('#sp-save').disabled=true;window.SSMPDDb.client.from('inventory_items').select('id,name,base_unit').eq('active',true).order('name').then(function(res){if(!backdrop.isConnected)return;if(res.error)throw res.error;backdrop.querySelector('#sp-save').disabled=false;backdrop.querySelector('#sp-inventory').innerHTML='<option value="">بدون ربط</option>'+(res.data||[]).map(function(i){return '<option value="'+esc(i.id)+'" '+(supply.inventory_item_id===i.id?'selected':'')+'>'+esc(i.name)+' — '+esc(i.base_unit)+'</option>';}).join('');}).catch(function(err){if(backdrop.isConnected){backdrop.querySelector('[data-inventory-error]').textContent=err.message;backdrop.querySelector('#sp-save').disabled=true;}});}
     document.getElementById("sp-cancel").onclick = function () { backdrop.remove(); };
     document.getElementById("sp-save").onclick = function () {
@@ -435,11 +472,13 @@
         inventory_item_id: backdrop.querySelector('#sp-inventory').value||null,
         inventory_quantity_per_unit: Number(backdrop.querySelector('#sp-inventory-quantity').value)||null
       };
+      liveConfirm().then(function (ok) { if (!ok) return;
       window.SSMPDDb.savePricingSupply(patch, me && me.id).then(function () {
         backdrop.remove();
         state.loaded = false;
         onSaved();
       }).catch(function () { window.SSMPDToast && window.SSMPDToast.error && window.SSMPDToast.error("تعذر الحفظ"); });
+      });
     };
   }
 
@@ -464,6 +503,7 @@
       "<div style=\"margin-top:12px;\"><button class=\"btn btn-primary\" id=\"sv-save\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button> <button class=\"btn\" id=\"sv-cancel\"> <!--ssmpd-i18n:%D8%A5%D9%84%D8%BA%D8%A7%D8%A1-->إلغاء</button></div>" +
       '</div>';
     document.body.appendChild(backdrop);
+    liveSaveNote(backdrop, '#sv-save');
 
     var contractSelect = backdrop.querySelector('#sv-contract');
     var contractDetail = backdrop.querySelector('#sv-contract-detail');
@@ -585,12 +625,13 @@
       };
       if(patch.booking_enabled&&(!patch.booking_code||!patch.booking_department||!patch.booking_minutes)){message('أكمل كود وقسم ومدة الخدمة للحجز');return;}
       if(patch.booking_code && state.services.some(function(x){return x.id!==service.id && x.booking_code===patch.booking_code;})){message('كود الخدمة مستخدم بالفعل. افتح الخدمة المسجلة وعدّلها أو اختر كودًا مختلفًا للخدمة الجديدة.');return;}
-      var saveButton=backdrop.querySelector('#sv-save');saving=true;saveButton.disabled=true;saveButton.textContent='جاري الحفظ…';
-      Promise.resolve().then(function(){return window.SSMPDDb.savePricingService(patch, me && me.id);}).then(function () {
+      var saveButton=backdrop.querySelector('#sv-save'),saveLabel=saveButton.textContent;saving=true;saveButton.disabled=true;saveButton.textContent='جاري الحفظ…';
+      liveConfirm().then(function(ok){if(!ok){saving=false;saveButton.disabled=false;saveButton.textContent=saveLabel;var stop=new Error('live-cancel');stop.liveCancel=true;throw stop;}return window.SSMPDDb.savePricingService(patch, me && me.id);}).then(function () {
         backdrop.remove();
         state.loaded = false;
         onSaved();
       }).catch(function (e) {
+        if (e && e.liveCancel) return;
         var detail = e && e.message || '';
         if(e && e.code==='23505')detail='كود الخدمة مستخدم بالفعل. افتح الخدمة الأصلية أو اختر كودًا مختلفًا.';
         else if(e && e.code==='42501')detail='حسابك لا يملك صلاحية حفظ الخدمة. راجع صلاحية الإضافة أو التعديل في الحسابات مع مدير النظام.';
@@ -632,7 +673,7 @@
         }).join("") + '</tbody></table></div>'
         : '<div class="acc-empty"><span class="acc-empty-icon">📦</span>لسه مفيش باكجات — جمّع أي مجموعة خدمات وحدد نسبة ربح الباكج نفسه</div>') +
       '</div>';
-    subView.innerHTML = html;
+    subView.innerHTML = liveNote('top') + html;
     setTimeout(function () { if (window.SSMPDAccountsCards && subView.isConnected) window.SSMPDAccountsCards.decorate(subView, 'pricing-packages'); }, 0);
 
     var reload = function () { render(container); };
@@ -642,9 +683,10 @@
     });
     subView.querySelectorAll("[data-del-package]").forEach(function (b) {
       b.onclick = function () {
-        if (!window.confirm("تأكيد حذف الباكج؟")) return;
+        liveConfirm("تأكيد حذف الباكج؟").then(function (ok) { if (!ok) return;
         window.SSMPDDb.deletePricingPackage(b.getAttribute("data-del-package")).then(function () {
           state.loaded = false; render(container);
+        });
         });
       };
     });
@@ -678,6 +720,7 @@
       "<div style=\"margin-top:12px;\"><button class=\"btn btn-primary\" id=\"pk-save\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button> <button class=\"btn\" id=\"pk-cancel\"> <!--ssmpd-i18n:%D8%A5%D9%84%D8%BA%D8%A7%D8%A1-->إلغاء</button></div>" +
       '</div>';
     document.body.appendChild(backdrop);
+    liveSaveNote(backdrop, '#pk-save');
 
     function serviceOptions(selected) {
       return "<option value=\"\"> <!--ssmpd-i18n:%E2%80%94%20%D8%A7%D8%AE%D8%AA%D8%B1%20%E2%80%94-->— اختر —</option>" + state.services.map(function (s) {
@@ -769,11 +812,13 @@
       if (fixedMode && !(patch.booking_fixed_price > 0)) { window.SSMPDToast && window.SSMPDToast.error && window.SSMPDToast.error("اكتب سعر الباكج الثابت (أكبر من صفر)"); return; }
       if (patch.booking_sell_from && patch.booking_sell_until && patch.booking_sell_from > patch.booking_sell_until) { window.SSMPDToast && window.SSMPDToast.error && window.SSMPDToast.error("«يتباع لحد» لازم يكون بعد «يتباع من»"); return; }
       if (patch.booking_min_first_percent != null && !(patch.booking_min_first_percent >= 0 && patch.booking_min_first_percent <= 100)) { window.SSMPDToast && window.SSMPDToast.error && window.SSMPDToast.error("أقل دفعة أولى بين 0 و100 ٪"); return; }
+      liveConfirm().then(function (ok) { if (!ok) return;
       window.SSMPDDb.savePricingPackage(patch, me && me.id).then(function () {
         backdrop.remove();
         state.loaded = false;
         onSaved();
       }).catch(function () { window.SSMPDToast && window.SSMPDToast.error && window.SSMPDToast.error("تعذر الحفظ"); });
+      });
     };
   }
 
