@@ -78,6 +78,7 @@ try{for(const width of [1440,390]){const page=await browser.newPage({viewport:{w
  await page.click('[data-pr-x]');await page.waitForSelector('[data-pr-panel]',{state:'detached'});
  // GM: «الرسائل الدعائية» on the managers' card → «تعديل النص»
  await as(page,{id:'gm1',name:'مدير',role:'general_manager'});await page.waitForSelector('[data-sc-mgr] [data-sc-promo]');
+ await page.waitForSelector('[data-sc-promo-wait]');assert.match(await page.textContent('[data-sc-promo-wait]'),/ينتظر عرض هذا الشهر/,'managers\' card warns while «...»');if(shots)await page.locator('[data-sc-mgr]').screenshot({path:path.join(shots,'pr-mgrcard-'+width+'.png')});if(width===390)await snap(page,'pr-mgrcard');
  await page.click('[data-sc-mgr] [data-sc-promo]');await page.waitForSelector('[data-pr-stats]');
  assert.match(await page.textContent('[data-pr-stats]'),/الأرقام المستهدفة 6 · رفضوا الرسائل 0/);assert.match(await page.textContent('[data-pr-wait]'),/تعديل النص/);
  await page.click('[data-pr-edit]');await page.waitForSelector('[data-pr-text]');const t0=(await calls(page,'promo_admin')).filter(c=>c[1].p_action==='text').length;
@@ -88,6 +89,7 @@ try{for(const width of [1440,390]){const page=await browser.newPage({viewport:{w
  assert.equal(await page.locator('[data-pr-wait]').count(),0,'ready');assert.match(await page.textContent('.pr-text'),/كشف الجلدية/);
  if(shots){await page.screenshot({path:path.join(shots,'pr-manager-'+width+'.png')});}if(width===390)await snap(page,'pr-manager');
  await wide(page);await page.keyboard.press('Escape');await page.waitForSelector('[data-pr-panel]',{state:'detached'});
+ await page.waitForSelector('[data-sc-promo-wait]',{state:'detached'});
  // reception: «واتساب» → wa.me in a new tab with the text; «اتبعتت ✓»; «تراجع»
  for(const role of ['reception','customer_service']){await page.evaluate(()=>{PR.sent=[];PR.out=[];});
   await as(page,{id:'rx1',name:'استقبال',role});await page.waitForSelector('[data-sc-card]');await page.click('[data-sc-row="t3"] [data-sc-open]');await page.waitForSelector('[data-pr-wa]');

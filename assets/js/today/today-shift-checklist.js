@@ -63,7 +63,11 @@ function mountCard(host){if(!host)return Promise.resolve();var serial=host.__sc=
 /* ---------- managers: entry on the home ---------- */
 function mountManager(host){if(!host||!isManager()){if(host){host.hidden=true;host.innerHTML='';}return;}
  host.innerHTML='<section class="rl-card sc-mgr" data-sc-mgr><h3>متابعة مهام الشيفتات</h3><p class="rl-sub">ما أنجزه كل موظف اليوم وآخر 7 أيام، وتعديل القوائم.</p><div class="rl-acts"><button type="button" class="btn rl-main" data-sc-follow>افتح المتابعة</button><button type="button" class="btn" data-sc-edit>تعديل القوائم</button><button type="button" class="btn" data-sc-promo>الرسائل الدعائية</button></div></section>';
- host.hidden=false;host.querySelector('[data-sc-follow]').onclick=function(){openFollowup();};host.querySelector('[data-sc-edit]').onclick=function(){openFollowup('edit');};host.querySelector('[data-sc-promo]').onclick=function(){openPromo();};}
+ host.hidden=false;host.querySelector('[data-sc-follow]').onclick=function(){openFollowup();};host.querySelector('[data-sc-edit]').onclick=function(){openFollowup('edit');};host.querySelector('[data-sc-promo]').onclick=function(){openPromo(function(){promoWait(host);});};promoWait(host);}
+/* the managers' card says so while the promotional text still waits for this month's offer («...») */
+function promoWait(host){rpc('promo_admin',{p_action:'get',p:{}}).then(function(s){if(!host.isConnected)return;var old=host.querySelector('[data-sc-promo-wait]');if(old)old.remove();if(!s||s.ready)return;
+ var n=d.createElement('p');n.className='pr-wait';n.setAttribute('data-sc-promo-wait','');n.textContent='نص الرسائل الدعائية ينتظر عرض هذا الشهر — لا يمكن الإرسال قبل كتابته. اضغط «الرسائل الدعائية» ثم «تعديل النص».';
+ var acts=host.querySelector('[data-sc-mgr] .rl-acts');if(acts)acts.parentNode.insertBefore(n,acts);},function(){});}
 
 /* ---------- managers: one full-screen panel with views (today / week / one day / lists / one task) ---------- */
 function panel(){var old=d.querySelector('[data-sc-panel]');if(old)old.remove();var p=d.createElement('div');p.className='sc-panel';p.setAttribute('data-sc-panel','');p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');

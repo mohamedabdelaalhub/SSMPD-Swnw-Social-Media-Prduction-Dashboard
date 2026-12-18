@@ -8,7 +8,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
 const MIG1=fs.readFileSync('supabase/migrations/20261218900000_shift_checklist.sql','utf8');
 const MIG=fs.readFileSync('supabase/migrations/20261218910000_shift_promo.sql','utf8'),RB=fs.readFileSync('supabase/rollbacks/20261218910000_shift_promo.rollback.sql','utf8');
 {const L=fs.readFileSync('tests/shift-promo-live-rollback.sql','utf8'),b=s=>s.split('\nbegin;\n')[1].split('\ncommit;')[0];
- assert.equal(L.split('-- >>> body 1 >>>\n')[1].split('\n-- <<< body 1 <<<')[0],b(MIG1),'live dry-run body 1 == phase 1 migration body');
+ assert(!L.includes('body 1'),'phase 1 is live: the dry-run applies phase 3 only');
  assert.equal(L.split('-- >>> body >>>\n')[1].split('\n-- <<< body <<<')[0],b(MIG),'live dry-run body == migration body');}
 const u=n=>'30000000-0000-4000-8000-0000000000'+String(n).padStart(2,'0');
 const pid=n=>'40000000-0000-4000-8000-'+String(n).padStart(12,'0');
