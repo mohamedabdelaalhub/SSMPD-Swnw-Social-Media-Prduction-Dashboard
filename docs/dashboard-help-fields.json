@@ -1,8 +1,8 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2698,
-    "labels": 1981,
+    "definitions": 2700,
+    "labels": 1982,
     "files": 250,
     "groups": 2090
   },
@@ -9063,13 +9063,33 @@
     },
     {
       "file": "finance-treasury.js",
-      "label": "الضريبة المستقطعة حسب المستند",
-      "name": "withheld",
+      "label": "نسبة الضريبة %",
+      "name": "tax_pct",
       "kind": "helper",
       "forms": [],
       "tab": "accounting",
       "article": "payroll",
-      "text_sha256": "61916d7f5f8338ebcd227da74cc2490828fb6ee6c51e7b13b956c689a485b789"
+      "text_sha256": "dfc6c58245daddaf4c469ff558f7ee6d275c20755ffbdc8e7b3dfcdd8293b194"
+    },
+    {
+      "file": "finance-treasury.js",
+      "label": "نسبة الاستقطاع %",
+      "name": "withholding_pct",
+      "kind": "helper",
+      "forms": [],
+      "tab": "accounting",
+      "article": "payroll",
+      "text_sha256": "6b140313bffc0a2289bf8e291e0b61194e5c3f60b1b447f481db193badc0c32b"
+    },
+    {
+      "file": "finance-treasury.js",
+      "label": "إجمالي الضريبة والاستقطاع (محسوب)",
+      "name": "withheld",
+      "kind": "helper",
+      "forms": [],
+      "tab": "accounting",
+      "article": "doctor-accounts-plain",
+      "text_sha256": "6130c8000674b5cd61a08bab3f978571b74f383cc3ce35c479d44a0c84668211"
     },
     {
       "file": "finance-treasury.js",
