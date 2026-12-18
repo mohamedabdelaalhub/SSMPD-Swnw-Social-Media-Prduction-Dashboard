@@ -20,8 +20,12 @@
     financial_manager: "مدير مالي",
     ai_assistant: "مساعد إنستنكت (ذكاء اصطناعي)",
     // «الرد على التعليقات والرسائل فقط» (المالك 2026-12-18): يفتح شاشة التعليقات والرسائل بس — مفيش أي تاب محتوى تاني (migration 20261218430000)
-    comments_replier: "الرد على التعليقات والرسائل فقط"
+    comments_replier: "الرد على التعليقات والرسائل فقط",
+    // «مسئول الخزنة» (المالك 2026-12-18، الاختيار ب): دور إضافي بس — يراجع ورديات تحصيل الاستقبال وإلغاءات الوصول، ومايتاخدش كدور أساسي (migration 20261218474000)
+    treasury_officer: "مسئول الخزنة"
   };
+  // أدوار تتاخد كدور إضافي بس — متظهرش في اختيار الدور الأساسي
+  var EXTRA_ONLY = ["treasury_officer"];
   // «مساعد إنستنكت» (المالك 2026-11-24): الاستقبال، خدمة العملاء، فريق المحتوى، الحسابات، الإدارة — وحساب إنستنكت نفسه
   var INSTINCT_ROLES = ["reception", "customer_service", "page_manager", "designer", "approver", "accountant", "financial_manager", "general_manager", "super_admin", "ai_assistant"];
 
@@ -72,6 +76,7 @@
 
   var Roles = {
     ALL: ROLES,
+    EXTRA_ONLY: EXTRA_ONLY,
 
     label: function (role) {
       return ROLES[role] || role;
