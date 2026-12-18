@@ -9,7 +9,9 @@
   'use strict';
   if (w.SSMPDSecretDrop) return;
   var d = w.document;
-  var NAMES = [['ANTHROPIC_API_KEY', 'مفتاح Anthropic (الذكاء الاصطناعي)']];
+  var NAMES = [['ANTHROPIC_API_KEY', 'مفتاح Anthropic (الذكاء الاصطناعي)'], ['META_APP_SECRET', 'المفتاح السري لتطبيق ميتا (فيسبوك)']];
+  var HINTS = { ANTHROPIC_API_KEY: 'sk-ant-…', META_APP_SECRET: 'abcdef0123…' };
+  var HELP = { ANTHROPIC_API_KEY: '', META_APP_SECRET: 'App Settings → Basic → App secret → Show (انسخ الـ 32 حرف كاملين).' };
   var S = { pop: null, busy: false };
 
   function admin() { return w.SSMPDAuth && w.SSMPDAuth.currentAdmin; }
@@ -32,16 +34,24 @@
       '.sd-msg{margin-top:12px;font-size:14px;font-weight:700;min-height:1.4em}.sd-msg.ok{color:#00B0BD}.sd-msg.err{color:#D0402A}';
     d.head.appendChild(s);
   }
-  function localCheck(v) {
+  function localCheck(v, name) {
     if (!v) return 'الصق المفتاح الأول';
-    if (v.slice(0, 7) !== 'sk-ant-') return 'المفتاح لازم يبدأ بـ sk-ant-';
     if (/\s/.test(v)) return 'المفتاح فيه مسافة أو سطر جديد — انسخه تاني من غير مسافات';
+    if (name === 'META_APP_SECRET') {
+      if (!/^[0-9a-f]{32}$/.test(v)) return 'المفتاح لازم يكون 32 حرف من أرقام وحروف إنجليزي صغيرة بس (0-9 و a-f) — انسخه كامل من صفحة ميتا';
+      return '';
+    }
+    if (v.slice(0, 7) !== 'sk-ant-') return 'المفتاح لازم يبدأ بـ sk-ant-';
     if (v.length < 80 || v.length > 200) return 'طول المفتاح مش مظبوط — انسخه كامل من صفحة Anthropic';
     return '';
   }
   function field() { return S.pop && S.pop.querySelector('[data-sd-value]'); }
   function msg(text, kind) { var m = S.pop.querySelector('[data-sd-msg]'); m.textContent = text || ''; m.className = 'sd-msg' + (kind ? ' ' + kind : ''); }
 
+  function hint() {
+    if (!S.pop) return; var n = S.pop.querySelector('[data-sd-name]').value, f = field();
+    f.placeholder = HINTS[n] || ''; var h = S.pop.querySelector('[data-sd-hint]'); h.textContent = HELP[n] || ''; h.hidden = !HELP[n];
+  }
   function build() {
     if (S.pop && d.body.contains(S.pop)) return S.pop;
     css();
@@ -52,7 +62,8 @@
       '<button type="button" data-sd-close aria-label="قفل">✕</button></div>' +
       '<label for="sd-name">نوع المفتاح</label><select id="sd-name" data-sd-name>' + opts + '</select>' +
       '<label for="sd-value">المفتاح</label><input id="sd-value" data-sd-value type="password" autocomplete="off" autocorrect="off" autocapitalize="off"' +
-      ' spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="sk-ant-…">' +
+      ' spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="' + HINTS[NAMES[0][0]] + '">' +
+      '<p class="sd-note" data-sd-hint></p>' +
       '<p class="sd-note">المفتاح بيتحفظ في خزنة السيرفر بس، ومحدش يقدر يشوفه تاني من الداشبورد. بعد الحفظ بتظهر «بصمة» من 8 حروف بس عشان نتأكد إنه وصل.</p>' +
       '<button type="button" class="sd-save" data-sd-save>حفظ</button><div class="sd-msg" data-sd-msg role="status" aria-live="polite"></div></div>';
     p.addEventListener('click', function (e) {
@@ -63,18 +74,19 @@
       if (e.key === 'Escape') { e.stopPropagation(); close(); }
       else if (e.key === 'Enter' && e.target.matches('[data-sd-value]')) { e.preventDefault(); save(); }
     });
-    d.body.appendChild(p); S.pop = p; return p;
+    p.addEventListener('change', function (e) { if (e.target.matches('[data-sd-name]')) hint(); });
+    d.body.appendChild(p); S.pop = p; hint(); return p;
   }
   function open() {
     if (!isSuper()) return false;
-    var p = build(); p.hidden = false; msg(''); var f = field(); f.value = '';
+    var p = build(); p.hidden = false; msg(''); var f = field(); f.value = ''; hint();
     try { f.focus(); } catch (e) { /* jsdom */ }
     return true;
   }
   function close() { if (!S.pop) return; var f = field(); if (f) f.value = ''; S.pop.hidden = true; }
   function save() {
     if (S.busy || !S.pop) return;
-    var f = field(), name = S.pop.querySelector('[data-sd-name]').value, problem = localCheck(f.value);
+    var f = field(), name = S.pop.querySelector('[data-sd-name]').value, problem = localCheck(f.value, name);
     if (problem) { msg(problem, 'err'); return; }
     var c = client(); if (!c || !c.rpc) { msg('مفيش اتصال بالسيرفر — جرّب تاني', 'err'); return; }
     var btn = S.pop.querySelector('[data-sd-save]'); S.busy = true; btn.disabled = true; msg('بيتحفظ…');
@@ -95,7 +107,7 @@
     var grid = d.querySelector('.aw-home-grid');
     if (!grid || grid.querySelector('[data-secret-drop-card]')) return;
     var b = d.createElement('button'); b.type = 'button'; b.className = 'aw-section-card'; b.setAttribute('data-secret-drop-card', '');
-    b.innerHTML = '<strong>إدخال مفتاح سري</strong><span>ابعت مفتاح جديد (زي مفتاح Anthropic) لخزنة السيرفر من غير شات.</span><small>فتح القسم</small>';
+    b.innerHTML = '<strong>إدخال مفتاح سري</strong><span>ابعت مفتاح جديد (زي مفتاح Anthropic أو مفتاح تطبيق ميتا) لخزنة السيرفر من غير شات.</span><small>فتح القسم</small>';
     b.addEventListener('click', open);
     grid.appendChild(b);
   }
