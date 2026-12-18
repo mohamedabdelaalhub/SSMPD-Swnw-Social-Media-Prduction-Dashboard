@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2700,
-    "labels": 1982,
-    "files": 250,
-    "groups": 2089
+    "definitions": 2706,
+    "labels": 1987,
+    "files": 251,
+    "groups": 2095
   },
   "fields": [
     {
@@ -26684,6 +26684,66 @@
       "tab": "production",
       "article": "personal",
       "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "today-cash-case.js",
+      "label": "مصروف على المركز",
+      "name": "",
+      "kind": "config",
+      "forms": [],
+      "tab": "production",
+      "article": "fm-inbox-cash-case-decide",
+      "text_sha256": "ce0c90e354453f9f08e3b2fa68e95db6486ac89ca1443d750cef5d164725267a"
+    },
+    {
+      "file": "today-cash-case.js",
+      "label": "على الموظف — دَين يظهر في المرتب",
+      "name": "",
+      "kind": "config",
+      "forms": [],
+      "tab": "production",
+      "article": "fm-inbox-cash-case-decide",
+      "text_sha256": "9233e395833882e0b1286f25a0a092ed603c84bf06b55dc6b3be3d6be30b9ddd"
+    },
+    {
+      "file": "today-cash-case.js",
+      "label": "إيراد فروق زيادة الخزينة",
+      "name": "",
+      "kind": "config",
+      "forms": [],
+      "tab": "production",
+      "article": "fm-inbox-cash-case-decide",
+      "text_sha256": "47cc889f24374870dc7761213a80a6bd9e68b5acabd72c3db7575cc7303533e9"
+    },
+    {
+      "file": "today-cash-case.js",
+      "label": "يحتاج مراجعة (اكتب السبب)",
+      "name": "",
+      "kind": "config",
+      "forms": [],
+      "tab": "production",
+      "article": "fm-inbox-cash-case-decide",
+      "text_sha256": "4fed29532372d560916aad1cfb11dc50fd91633d142b4ddf2c436677d25c9c80"
+    },
+    {
+      "file": "today-cash-case.js",
+      "label": "مثلًا: راجعت الوردية",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "fm-inbox-cash-case-decide",
+      "text_sha256": "2ce868df605022cb6b50f7ade171bfefe6c113958132596fa617c50153b0cc5f"
+    },
+    {
+      "file": "today-cash-case.js",
+      "label": "سبب القرار (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "refund-settlement",
+      "text_sha256": "9a0f943bf451bd1545ffeef167f070f38c822496fc8122a2342dc00c48e20d89"
     },
     {
       "file": "today-operations-queue.js",

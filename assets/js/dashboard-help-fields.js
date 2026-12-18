@@ -28298,6 +28298,84 @@
       "reviewed": true
     },
     {
+      "title": "مصروف على المركز",
+      "labels": [
+        "مصروف على المركز"
+      ],
+      "text": "يتسجّل عجز الخزينة مصروفًا على المركز («مصروف عجز الخزينة»)، ولا يُحمَّل على الموظف. يعتمده بعد ذلك شخص آخر.",
+      "article": "fm-inbox-cash-case-decide",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "على الموظف — دَين يظهر في المرتب",
+      "labels": [
+        "على الموظف — دَين يظهر في المرتب"
+      ],
+      "text": "يُسجَّل العجز دَينًا على الموظف المسؤول، ويظهر في شاشة المرتب ويُخصم منه. يظهر هذا الاختيار فقط حين يسمح به الخادم لهذه الحالة، ويعتمده شخص آخر.",
+      "article": "fm-inbox-cash-case-decide",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "إيراد فروق زيادة الخزينة",
+      "labels": [
+        "إيراد فروق زيادة الخزينة"
+      ],
+      "text": "تتسجّل زيادة الخزينة إيرادًا («إيراد فروق زيادة الخزينة»). يعتمدها بعد ذلك شخص آخر.",
+      "article": "fm-inbox-cash-case-decide",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "يحتاج مراجعة (اكتب السبب)",
+      "labels": [
+        "يحتاج مراجعة (اكتب السبب)"
+      ],
+      "text": "لا يُسوّى الفرق الآن: يُسجَّل السبب الذي تكتبه وتبقى الحالة مفتوحة لحين مراجعتها، ويمكن متابعتها في «الحسابات» ← «فروق الخزن».",
+      "article": "fm-inbox-cash-case-decide",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلًا: راجعت الوردية",
+      "labels": [
+        "مثلًا: راجعت الوردية"
+      ],
+      "text": "اكتب سبب قرار فرق الخزينة (3 حروف على الأقل)؛ يُحفظ مع الطلب ويراه من يعتمده.",
+      "article": "fm-inbox-cash-case-decide",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب القرار (إجباري)",
+      "labels": [
+        "سبب القرار (إجباري)"
+      ],
+      "text": "المدير المالي بيكتب سبب الاعتماد أو الرفض. اللي سجّل التسوية مينفعش يقرر فيها.",
+      "article": "refund-settlement",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "اسم الغرفة",
       "labels": [
         "اسم الغرفة"
@@ -30258,9 +30336,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2700,
-    "labels": 1982,
-    "files": 250,
-    "groups": 2089
+    "definitions": 2706,
+    "labels": 1987,
+    "files": 251,
+    "groups": 2095
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
