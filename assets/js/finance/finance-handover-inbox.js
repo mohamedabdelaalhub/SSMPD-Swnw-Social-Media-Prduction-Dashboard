@@ -41,7 +41,7 @@
 
   function accept(h, counted, note) {
     return rpc('accept', { id: h.id, counted: counted, note: note || '' }, uuid()).then(function (r) {
-      toast(counted === 0 ? 'تم تسجيل استلام 0 من ' + h.from_name : 'تم تسجيل استلام ' + money(counted) + ' ج.م من ' + h.from_name);
+      toast('تم تسجيل الاستلام من ' + (h.from_name || 'المُسلِّم') + ' — شكرًا');   // the receiver's answer carries no amount (blind, #1564)
       if (w.SSMPDShiftReminder && w.SSMPDShiftReminder.refresh) w.SSMPDShiftReminder.refresh();
       return r;
     });

@@ -13,7 +13,8 @@ const ROWS=[{id:'h1',from_name:'زينة',from_register:'درج الاستقبا
 const ST={register:{name:'خزينة مريم',cashier:'مريم'},me:{cashier:true,approver:false},shift:{id:'S',mine:true,cash:1000,opened_at:'2026-12-18T08:00:00Z'},alert_amount:3000,week:{},receipts:[],payouts:[],deposits:[],reminders:[]};
 function page(caps){
  const w=new JSDOM('<header><span class="bell-host" style="position:relative"><button id="notif-bell-btn">🔔</button></span></header><div id="host"></div>',{runScripts:'outside-only',url:'https://x.test/'}).window,d=w.document;
- Object.defineProperty(w,'crypto',{value:webcrypto});const calls=[],toasts=[];let inbox={incoming:ROWS.slice(),outgoing:[],caps:caps?{accept_counted:true}:undefined};
+ Object.defineProperty(w,'crypto',{value:webcrypto});const calls=[],toasts=[];const strip=r=>{const{amount,...x}=r;return x;};   // #1564: the receiver's rows carry no amount
+ let inbox={incoming:caps?ROWS.map(strip):ROWS.slice(),outgoing:[],caps:caps?{accept_counted:true,blind_receipt:true}:undefined};
  w.SSMPDAuth={currentAdmin:{id:'mariam',role:'accountant'}};w.SSMPDToast={show:m=>toasts.push(m)};
  w.SSMPDDb={client:{rpc:async(fn,a)=>{calls.push([fn,a]);
   if(fn==='clinic_finance_intermediate')return {data:ST};
@@ -43,7 +44,7 @@ function page(caps){
  sh.querySelector('form').dispatchEvent(new P.w.Event('submit',{cancelable:true}));await tick(20);assert.match(sh.querySelector('.int-err').textContent,/اكتبي المبلغ/,'empty count refused');
  sh.querySelector('[data-hib-counted]').value='5350';sh.querySelector('[data-hib-confirm]').click();await tick(40);
  assert.deepEqual(P.acc().pop(),['accept','h2',5350,''],'counted sent, no reason required');assert.ok(!P.q('[data-hib-sheet]'),'sheet closes after confirm');
- let tt=P.toasts.pop();assert.match(tt,/تم تسجيل استلام 5,350/);assert.ok(!/فرق|عجز|زيادة/.test(tt),'no difference to the receiver');
+ let tt=P.toasts.pop();assert.match(tt,/تم تسجيل الاستلام من مازن — شكرًا/);assert.ok(!/فرق|عجز|زيادة/.test(tt),'no difference to the receiver');
  card=P.q('[data-hib-card]');assert.match(card.querySelector('h4').textContent,/2/,'card reloads: one fewer');
  // «استلمت 0»
  card.querySelector('[data-hib-row="h1"] [data-hib-zero]').click();await tick(40);assert.deepEqual(P.acc().pop(),['accept','h1',0,''],'«استلمت 0» sends counted 0');
