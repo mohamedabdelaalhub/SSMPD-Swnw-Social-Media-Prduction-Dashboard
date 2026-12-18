@@ -17,7 +17,7 @@ const fs = require('fs'), vm = require('vm'), assert = require('node:assert/stri
   assert.equal(r.silent, false); assert.equal(r.handoff, null, 'no hand-off'); assert.equal(r.reply, f.MESSAGES.welcome, 'fresh welcome'); assert.equal(r.state.unclear, 0); assert.equal(r.state.expect, null, 'stale question dropped'); assert.equal(r.state.service, 'checkup', 'what we know is kept');
   assert.ok(!/هنحوّل/.test(r.reply));
   // brand-specific welcome: Dr. Dina's page greets as Dr. Dina's page, Sono as the Sono center (default = Sono)
-  r = f.advance(waiting, 'مساء الخير', { category: 'general', gapMs: 9.5 * H, brand: 'dr_dina' }); assert.equal(r.reply, f.MESSAGES.welcomeDrDina); assert.match(r.reply, /د\. دينا حسني/); assert.ok(!/سونو/.test(r.reply), 'no Sono wording on the Dr. Dina page');
+  r = f.advance(waiting, 'مساء الخير', { category: 'general', gapMs: 9.5 * H, brand: 'dr_dina' }); assert.equal(r.reply, f.MESSAGES.welcomeDrDina); assert.equal(r.reply, 'أهلاً وسهلاً بحضرتك 🌿 معاك فريق د. دينا حسني، استشاري المخ والأعصاب. نقدر نساعد حضرتك إزاي؟', 'the owner-approved wording'); assert.ok(!/سونو/.test(r.reply), 'no Sono wording on the Dr. Dina page');
   r = f.advance(waiting, 'مساء الخير', { category: 'general', gapMs: 9.5 * H, brand: 'sono' }); assert.equal(r.reply, f.MESSAGES.welcome); assert.match(r.reply, /سونو/); assert.ok(!/دينا/.test(r.reply));
   // the same greeting inside a live exchange: welcome + the pending question, no unclear step
   r = f.advance({ ...waiting, unclear: 1 }, 'مساء الخير', { category: 'general', gapMs: 2 * 60e3 });
@@ -28,7 +28,9 @@ const fs = require('fs'), vm = require('vm'), assert = require('node:assert/stri
   // inside a live exchange two real non-answers still hand off (unchanged)
   r = f.advance({ ...waiting, unclear: 1 }, 'تمام كده', { category: 'general', gapMs: 60e3 }); assert.equal(r.handoff, 'unclear'); assert.equal(r.reply, f.MESSAGES.unclear2);
   // first contact keeps the old greeting + question; human request still hands off; no gap info = unchanged behaviour
-  r = f.advance(null, 'مساء الخير', { category: 'general', firstContact: true }); assert.ok(r.reply.includes(f.MESSAGES.greet), 'first contact: the original greeting + question');
+  r = f.advance(null, 'مساء الخير', { category: 'general', firstContact: true }); assert.ok(r.reply.includes(f.MESSAGES.greet), 'first contact (no brand / Sono): the original greeting + question');
+  r = f.advance(null, 'مساء الخير', { category: 'general', firstContact: true, brand: 'sono' }); assert.ok(r.reply.includes(f.MESSAGES.greet) && /سونو/.test(r.reply), 'first contact on the Sono page: unchanged');
+  r = f.advance(null, 'مساء الخير', { category: 'general', firstContact: true, brand: 'dr_dina' }); assert.ok(r.reply.startsWith('أهلاً بحضرتك 🌿 معاك فريق د. دينا حسني، استشاري المخ والأعصاب. أنا المساعد الآلي، هساعدك تحجز وزميلنا في الاستقبال هيأكد الميعاد معاك.'), 'first contact on Dr. Dina\'s page: the owner-approved wording'); assert.ok(!/سونو/.test(r.reply)); assert.ok(r.reply.includes(f.MESSAGES.phone), 'and the first question follows');
   r = f.advance(waiting, 'عايز موظف', { category: 'general', gapMs: 9 * H }); assert.equal(r.handoff, 'human');
   r = f.advance({ ...waiting, unclear: 1 }, 'تمام كده', { category: 'general' }); assert.equal(r.handoff, 'unclear', 'no gapMs: as before');
   // ---- end to end through messages.ts: the greeting is answered with the welcome, no hand-off, typing indicator sent
