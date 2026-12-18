@@ -18,6 +18,12 @@
 -- Wrapper by rename (body untouched): public.clinic_finance_intermediate → clinic_finance.intermediate_before_available.
 -- One anchor patch (saved): clinic_finance.intermediate_week. Nothing removed.
 -- Rollback: supabase/rollbacks/20261218210000_intermediate_available.rollback.sql — live dry-run: tests/intermediate-available-live-rollback.sql
+-- grant-decision: clinic_finance.intermediate_pending (revoked in the multi-function «revoke all on function …» list below)
+-- grant-decision: clinic_finance.intermediate_available (revoked in the multi-function «revoke all on function …» list below)
+-- grant-decision: clinic_finance.intermediate_reserve_request (revoked in the multi-function «revoke all on function …» list below)
+-- grant-decision: clinic_finance.intermediate_reserve_line (revoked in the multi-function «revoke all on function …» list below)
+-- grant-decision: clinic_finance.intermediate_reserve_handover (revoked in the multi-function «revoke all on function …» list below)
+-- grant-decision: clinic_finance.intermediate_end_guard (revoked in the multi-function «revoke all on function …» list below)
 begin;
 set local lock_timeout = '5s';
 
