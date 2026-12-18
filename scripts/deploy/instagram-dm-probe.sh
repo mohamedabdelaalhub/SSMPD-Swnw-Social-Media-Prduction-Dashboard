@@ -20,6 +20,10 @@ def g(path, t=45, **p): p["access_token"] = tok; return raw(graph + "/" + path +
 mask = lambda s: "…" + str(s)[-4:]
 pg, _ = g("me", fields="id,instagram_business_account"); pid = pg.get("id"); ig = (pg.get("instagram_business_account") or {}).get("id")
 print("page id %s · instagram account linked to the page: %s %s" % (mask(pid), "YES" if ig else "NO", mask(ig) if ig else ""))
+dbg, dt = g("debug_token", input_token=tok)
+dd = dbg.get("data", {}) if "_err" not in dbg else {}
+if dd: print("token: type=%s valid=%s expires=%s scopes(%d)=%s" % (dd.get("type"), dd.get("is_valid"), dd.get("expires_at") or "never", len(dd.get("scopes", [])), ", ".join(sorted(dd.get("scopes", [])))))
+else: print("debug_token: %s" % dbg.get("_err", "no data"))
 pm, dt = g("me/permissions")
 if "_err" in pm: print("permissions: ERROR %s" % pm["_err"])
 else:
