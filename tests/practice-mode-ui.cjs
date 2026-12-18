@@ -30,7 +30,7 @@ const JS=['assets/js/reception/reception-workspace.js','assets/js/practice-mode.
   await page.route('https://practice.test/',r=>r.fulfill({contentType:'text/html',body:html}));await page.goto('https://practice.test/');
   if(!flag){await page.waitForTimeout(300);assert.equal(await page.locator('[data-practice-toggle]').count(),0,'flag off: no button');assert.equal(await page.locator('#home-page').count(),1);await ctx.close();continue;}
   const skipGuide=async()=>{await page.waitForTimeout(250);const g=page.locator('[data-guide-skip]');if(await g.count()&&await g.first().isVisible())await g.first().click();};
-  const btn=page.locator('[data-practice-toggle]');await btn.waitFor();assert.equal(await btn.textContent(),'تجربة');
+  const btn=page.locator('[data-practice-toggle]');await btn.waitFor();assert.equal(await btn.textContent(),'ادخل وضع التجربة');
   await btn.click();await page.waitForSelector('[data-practice-banner]');await page.waitForSelector('[data-rx-section],.rx-tl-week',{timeout:10000});await skipGuide();
   assert(calls.includes('clinic_reception_training:open'),'open called');
   assert.equal(await page.locator('body.practice-on').count(),1);

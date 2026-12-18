@@ -88,7 +88,7 @@
     if (!enabled() || !admin()) return;
     var tools = d.querySelector('.topbar-tools'); if (!tools || tools.querySelector('[data-practice-toggle]')) return;
     var b = d.createElement('button'); b.type = 'button'; b.className = 'btn ghost sm header-icon practice-toggle'; b.setAttribute('data-practice-toggle', '');
-    b.title = 'وضع التجربة — اتدرّب على شاشة الاستقبال من غير ما حاجة تتحسب'; b.setAttribute('aria-label', 'وضع التجربة'); b.textContent = 'تجربة';
+    b.title = 'ادخل وضع التجربة — اتدرّب على شاشة الاستقبال من غير ما حاجة تتحسب. الزرار ده بيختفي وانت جوّه التجربة؛ لو شايفه يبقى انت على الشغل الحقيقي'; b.setAttribute('aria-label', 'ادخل وضع التجربة'); b.textContent = 'ادخل وضع التجربة';   // owner 2026-12-18: an action, not a status (it is hidden while practice is on)
     b.onclick = function () { if (ws) return; enter(b).catch(function () {}); };
     tools.prepend(b);
     // back after a reload / a closed browser: same space at once, then 'open' re-checks it (an archived or wiped space → the server's current one)

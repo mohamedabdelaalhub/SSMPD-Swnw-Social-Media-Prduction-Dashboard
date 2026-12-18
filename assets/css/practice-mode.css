@@ -1,5 +1,7 @@
 /* «وضع التجربة» — orange banner + everything that is not the reception screen hidden (practice-mode.js) */
 .practice-toggle { font-weight: 700; color: var(--c-alert); }
+/* «ادخل وضع التجربة» (owner 2026-12-18): a text button, not a 40px icon square — grows to its label on one line */
+.app-shell .topbar .header-icon.practice-toggle { width: auto; padding-inline: 12px; white-space: nowrap; font-size: 13px; }
 .practice-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 16px; background: var(--c-alert); color: #fff;
   font-size: 14px; line-height: 1.5; position: sticky; top: 0; z-index: 60; }
 .practice-banner b { font-size: 15px; }
