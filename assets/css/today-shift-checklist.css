@@ -54,3 +54,15 @@ button.sc-dot{width:24px;height:24px;cursor:pointer;background-clip:content-box;
 [data-sc-panel] [hidden],[data-sc-sheet] [hidden]{display:none!important}
 /* the home steps to 12px between cards on phones (personal-home.css); the board follows it once this card is there */
 @media(max-width:700px){[data-role-landing]{gap:12px}}
+/* «الرسائل الدعائية» (today-promo.js, phase 3) */
+.pr-no{white-space:nowrap}
+.pr-text{margin:8px 0 0;font-size:13.5px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;color:#16212E}
+.pr-wait{margin:6px 0 0;font-size:12.5px;color:#A33A12;background:#FDEEE7;border-radius:10px;padding:8px 10px}
+.pr-list{padding:4px 12px}
+.pr-acts{flex-wrap:wrap;justify-content:flex-end;max-width:62%}
+a.pr-wa{text-decoration:none;display:inline-flex;align-items:center;background:#E0F5F7;color:#007F88}
+.pr-ask{background:#FDEEE7;border-radius:10px;padding:8px}
+.sc-form textarea{font:inherit;font-size:14px;border:1px solid #E3E6EB;border-radius:10px;padding:8px 10px;background:#fff;color:#16212E;resize:vertical}
+[data-pr-panel] [hidden]{display:none!important}
+[data-pr-body]>.sc-note,[data-pr-body]>.sc-err{margin:0}
+@media(max-width:700px){[data-pr-rows] .sc-row{flex-wrap:wrap}[data-pr-rows] .sc-tx{flex-basis:calc(100% - 40px)}[data-pr-rows] .sc-acts{max-width:none;width:100%;justify-content:flex-start;padding-inline-start:32px;box-sizing:border-box}}
