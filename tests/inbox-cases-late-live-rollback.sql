@@ -132,8 +132,9 @@ begin
   begin
     execute 'set local session_replication_role = replica';
     insert into clinic_finance.shifts select (jsonb_populate_record(null::clinic_finance.shifts, to_jsonb(src) || jsonb_build_object('id', sh, 'cashier_id', other))).*;
-    insert into clinic_finance.entries(id, source, source_id, description, shift_id, created_by) values (eid, 'dryrun', eid, 'dry-run', sh, fm);
-    insert into clinic_finance.lines(entry_id, account, debit, credit) values (eid, '1111', 100, 0);
+    -- replica skips the aa_stamp_branch triggers and branch_id has no default on live: stamp it from the copied shift
+    insert into clinic_finance.entries(id, source, source_id, description, shift_id, created_by, branch_id) values (eid, 'dryrun', eid, 'dry-run', sh, fm, src.branch_id);
+    insert into clinic_finance.lines(entry_id, account, debit, credit, branch_id) values (eid, '1111', 100, 0, src.branch_id);
     insert into clinic_finance.cash_cases(id, shift_id, difference) values (cid, sh, -10);
     execute 'set local session_replication_role = origin';
   exception when others then

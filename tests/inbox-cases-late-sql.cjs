@@ -30,12 +30,16 @@ const U=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
    create table clinic_finance.audit(id bigint generated always as identity primary key,actor uuid not null,action text not null,entity_id uuid,detail jsonb not null default '{}',created_at timestamptz not null default now());
    create table clinic_finance.journal_operations(actor uuid,token uuid,action text,payload jsonb,result jsonb,created_at timestamptz,primary key(actor,token));
    create table clinic_finance.registers(id uuid primary key,name text);insert into clinic_finance.registers values('${U(21)}','خزنة الاستقبال'),('${U(22)}','الخزينة الرئيسية');
-   create table clinic_finance.shifts(id uuid primary key,register_id uuid,cashier_id uuid,status text,ended_at timestamptz,closed_at timestamptz,opened_at timestamptz default now());
+   create table clinic_finance.shifts(id uuid primary key,register_id uuid,cashier_id uuid,status text,ended_at timestamptz,closed_at timestamptz,opened_at timestamptz default now(),branch_id uuid not null default '00000000-0000-4000-8000-000000000002');
    insert into clinic_finance.shifts values('${U(31)}','${U(21)}','${U(3)}','reviewed','2026-12-17 20:00','2026-12-17 20:00','2026-12-17 08:00'),
      ('${U(32)}','${U(21)}','${U(4)}','reviewed','2026-12-16 20:00','2026-12-16 20:00','2026-12-16 08:00'),('${U(33)}','${U(22)}','${U(4)}','open',null,null,now()),
      ('${U(34)}','${U(21)}','${U(3)}','reviewed','2026-12-15 20:00','2026-12-15 20:00','2026-12-15 08:00'),('${U(35)}','${U(21)}','${U(3)}','open',null,null,now());
-   create table clinic_finance.entries(id uuid primary key default gen_random_uuid(),source text,source_id uuid,description text,shift_id uuid,created_by uuid);
-   create table clinic_finance.lines(entry_id uuid,account text,debit numeric default 0,credit numeric default 0);
+   create table clinic_finance.entries(id uuid primary key default gen_random_uuid(),source text,source_id uuid,description text,shift_id uuid,created_by uuid,branch_id uuid not null);
+   create table clinic_finance.lines(entry_id uuid,account text,debit numeric default 0,credit numeric default 0,branch_id uuid not null);
+   -- as live (20261204230000): branch_id has NO default, a BEFORE INSERT trigger stamps it — skipped under session_replication_role = replica
+   create function clinic_finance.stamp_branch() returns trigger language plpgsql as $sb$ begin if new.branch_id is null then new.branch_id := '00000000-0000-4000-8000-000000000002'; end if; return new; end $sb$;
+   create trigger aa_stamp_branch before insert on clinic_finance.entries for each row execute function clinic_finance.stamp_branch();
+   create trigger aa_stamp_branch before insert on clinic_finance.lines for each row execute function clinic_finance.stamp_branch();
    create function clinic_finance.is_cash_account(c text) returns boolean language sql stable as $$select c='1111'$$;
    create function clinic_finance.treasury_balance(r uuid) returns numeric language sql stable as $$select 0::numeric$$;
    -- the drawer book of closed shifts on «خزنة الاستقبال»: 500 (so a shortage settles up to 500)
