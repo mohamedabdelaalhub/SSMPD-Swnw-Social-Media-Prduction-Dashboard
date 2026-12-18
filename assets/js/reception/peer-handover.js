@@ -139,7 +139,8 @@
 
   /* BLIND RECEIPT (owner decision, Finance 5 #1564; feature-detected by inbox caps.blind_receipt): the receiver no longer gets the
      amount — «فلان عايز يسلّمك — اعدّ اللي وصلك» + what she counted (note optional), the answer says only «اتسجّل», no «رفض» (P6).
-     An older server (amount present, no caps) keeps the dialog below unchanged. */
+     An older server (amount present, no caps) keeps the dialog below unchanged. With #1564 a reviewer may accept counted ≠ amount (the
+     server keeps sent_amount and records the difference) — the toast names what was counted. */
   function incomingBlind(h) {
     if (d.querySelector("[data-peer-in]")) return;
     var box = shell("استلام تحصيل من زميل", '<p data-peer-in-blind><b>' + esc(h.from_name) + '</b> عايز يسلّمك' + (h.end_of_shift ? ' (نهاية ورديته)' : '') + ' — اعدّ اللي وصلك واكتب المبلغ.</p>' +
@@ -170,7 +171,7 @@
     };
     f.onsubmit = function (e) {
       e.preventDefault();
-      rpc("accept", { id: h.id, counted: Number(f.elements.counted.value), note: f.elements.note.value }, uuid()).then(function () { close(box); toast("استلمت " + money(h.amount) + " وانضافوا على ورديتك"); if (w.SSMPDShiftReminder) w.SSMPDShiftReminder.refresh(); },
+      rpc("accept", { id: h.id, counted: Number(f.elements.counted.value), note: f.elements.note.value }, uuid()).then(function () { close(box); toast("استلمت " + money(Number(f.elements.counted.value)) + " وانضافوا على ورديتك"); if (w.SSMPDShiftReminder) w.SSMPDShiftReminder.refresh(); },
         function (err) { status(box, err.message); });
     };
   }
