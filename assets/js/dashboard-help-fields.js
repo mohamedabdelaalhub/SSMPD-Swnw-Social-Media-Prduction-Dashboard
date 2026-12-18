@@ -8524,6 +8524,54 @@
       "reviewed": true
     },
     {
+      "title": "المبلغ الذي عددتِه",
+      "labels": [
+        "المبلغ الذي عددتِه"
+      ],
+      "text": "اكتبي المبلغ النقدي الذي وصلك فعلًا بعد عدّه. يدخل خزينتك هذا المبلغ. لا يظهر المبلغ المُسلَّم ولا أي فرق (العدّ الأعمى)، وأي فرق يذهب إلى المراجعة المالية على وردية المُسلِّم.",
+      "article": "intermediate-handovers-waiting",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "استلام تسليم "
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "ملاحظة (اختيارية)",
+      "labels": [
+        "ملاحظة (اختيارية)"
+      ],
+      "text": "اكتب تفاصيل هذا السجل التي يحتاجها المراجع أو المنفذ ولا تغطيها الحقول الأخرى. تجنب نسخ بيانات حساسة لا تخص الغرض، ولا تستخدم الملاحظة بدل المستند أو القرار.",
+      "article": "ledger-guide",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "استلام تسليم "
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "سبب الرفض",
+      "labels": [
+        "سبب الرفض"
+      ],
+      "text": "اشرح ما الذي منع اعتماد السجل أو الطلب بعد المراجعة، مع الخطوة المطلوبة لتصحيحه. لا ترفض سجلًا من غير مراجعة المستند وصلاحية القرار.",
+      "article": "ledger-guide",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [
+        "رفض التسليم"
+      ],
+      "reviewed": true
+    },
+    {
       "title": "حساب مالك (بديل)",
       "labels": [
         "حساب مالك (بديل)",
@@ -30227,9 +30275,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2695,
-    "labels": 1979,
-    "files": 249,
-    "groups": 2087
+    "definitions": 2698,
+    "labels": 1981,
+    "files": 250,
+    "groups": 2090
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
