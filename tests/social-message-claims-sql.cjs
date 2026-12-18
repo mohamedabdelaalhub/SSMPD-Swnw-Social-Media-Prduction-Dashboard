@@ -1,5 +1,5 @@
 // ci:fast
-// Migration 20261218280000: public.social_claim_message — first caller wins, a second caller (the other path) loses, a claim expires after the TTL,
+// Migration 20261218290000: public.social_claim_message — first caller wins, a second caller (the other path) loses, a claim expires after the TTL,
 // bad ids refused, only service_role may execute, old claims are pruned, rollback removes everything. (Real chain: tests/social-message-claims-live-rollback.sql.)
 const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = require('@electric-sql/pglite');
 (async () => {
