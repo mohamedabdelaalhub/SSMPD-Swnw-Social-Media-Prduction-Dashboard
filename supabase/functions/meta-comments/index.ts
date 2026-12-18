@@ -521,7 +521,8 @@ Deno.serve(async (req) => {
     const admin = (adminRows || [])[0] || null;
     const { data: extra } = admin ? await db.from("admin_extra_roles").select("role").in("admin_id", (adminRows || []).map((a: any) => a.id)) : { data: [] };
     const roles = admin ? [...(adminRows || []).map((a: any) => a.role), ...(extra || []).map((r: any) => r.role)] : [];
-    if (!roles.some((r: string) => ["page_manager", "approver", "general_manager", "super_admin"].includes(r))) return reply({ ok: false, error: "FORBIDDEN" }, 403);
+    // comments_replier («الرد على التعليقات والرسائل فقط», 2026-12-18) = the staff REPLY actions below only; wa_template_submit / wa_template_requests stay super_admin only (checked further down)
+    if (!roles.some((r: string) => ["page_manager", "approver", "general_manager", "super_admin", "comments_replier"].includes(r))) return reply({ ok: false, error: "FORBIDDEN" }, 403);
     if (body.action === "suggest") {
       if (typeof body.id !== "string") return reply({ ok: false, error: "id required" }, 400);
       const r = await suggestReply(db, body.id);

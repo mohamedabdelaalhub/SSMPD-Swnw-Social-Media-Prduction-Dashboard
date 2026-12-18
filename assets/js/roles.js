@@ -18,7 +18,9 @@
     contract_manager: "مسؤول التعاقدات",
     accountant: "محاسب",
     financial_manager: "مدير مالي",
-    ai_assistant: "مساعد إنستنكت (ذكاء اصطناعي)"
+    ai_assistant: "مساعد إنستنكت (ذكاء اصطناعي)",
+    // «الرد على التعليقات والرسائل فقط» (المالك 2026-12-18): يفتح شاشة التعليقات والرسائل بس — مفيش أي تاب محتوى تاني (migration 20261218430000)
+    comments_replier: "الرد على التعليقات والرسائل فقط"
   };
   // «مساعد إنستنكت» (المالك 2026-11-24): الاستقبال، خدمة العملاء، فريق المحتوى، الحسابات، الإدارة — وحساب إنستنكت نفسه
   var INSTINCT_ROLES = ["reception", "customer_service", "page_manager", "designer", "approver", "accountant", "financial_manager", "general_manager", "super_admin", "ai_assistant"];
@@ -38,7 +40,7 @@
     review: ["approver", "general_manager", "super_admin"],
     design: ["designer", "general_manager", "super_admin"],
     publish: ["page_manager", "approver", "general_manager", "super_admin"],
-    comments: ["page_manager", "approver", "general_manager", "super_admin"],
+    comments: ["page_manager", "approver", "general_manager", "super_admin", "comments_replier"],
     clinic_info: ["page_manager", "customer_service", "general_manager", "super_admin"],
     // بيانات الشركة والفروع (سجل تجاري/ضريبي/بنك/تراخيص) — السوبر أدمن بس (قرار المالك 2026-11-16)
     org_legal: ["super_admin"],
@@ -131,12 +133,18 @@
 
     // حساب إنستنكت (برنامج ذكاء اصطناعي): تاب «مساعد إنستنكت» بس — ومفيش أي موديول تاني (السيرفر بيقفله كمان)
     isInstinctOnly: function (a) { return Roles.hasRole(a, "ai_assistant"); },
+    // «الرد على التعليقات والرسائل فقط»: صاحب الدور ده لوحده (من غير أي دور تاني) شاشته الوحيدة «التعليقات والرسائل» — مفيش رئيسية ولا أي تاب تاني.
+    // لو معاه دور أساسي تاني (استقبال مثلاً) بيشوف شاشات الدور ده + التعليقات والرسائل.
+    isCommentsOnly: function (a) {
+      return Roles.hasRole(a, "comments_replier") && !Roles.hasAnyRole(a, Object.keys(ROLES).filter(function (k) { return k !== "comments_replier"; }));
+    },
 
     canSeeTab: function (adminOrRole, tab) {
       var admin = normalizeAdmin(adminOrRole);
       /* Paused by owner order 2026-11-28 (flags.legacyAssistantsOff in config.js): set it to false to bring «مساعد إنستنكت» back. */
       if (tab === "instinct" && (window.SSMPD_CONFIG&&window.SSMPD_CONFIG.flags&&window.SSMPD_CONFIG.flags.legacyAssistantsOff===true)) return false;
       if (Roles.isInstinctOnly(admin)) return tab === "instinct" && admin.active !== false;
+      if (Roles.isCommentsOnly(admin)) return tab === "comments" && admin.active !== false;
       /* «كل شاشة تتبع الفرع المختار» (owner 2026-12-10): a branch-limited tab (Zamzam «خدمات الإقامة الداخلية») only with that branch picked — branch-scope.js */
       if(window.SSMPDBranchScope&&!window.SSMPDBranchScope.tabAllowed(tab))return false;
       if(tab==='reception_services'&&Roles.isNursingDayOnly(admin))return true;
@@ -165,6 +173,7 @@
     defaultTab: function (adminOrRole) {
       var admin = normalizeAdmin(adminOrRole);
       if (Roles.isInstinctOnly(admin)) return "instinct";
+      if (Roles.isCommentsOnly(admin)) return "comments";
       if(Roles.isPsychologySpecialist(admin))return "home";
       if (Roles.isControlledFinance(admin)) {
         var tabs=["accounting","contracting_entities","tasks"];
