@@ -17,8 +17,14 @@ const U=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
    create function public.my_admin_id() returns uuid language sql stable as $$select '${U(1)}'::uuid$$;
    create table clinic_finance.invoices(id uuid primary key,created_at timestamptz);
    create table clinic_reception.invoices(id uuid primary key,created_at timestamptz);
-   create table clinic_finance.doctor_payouts(id uuid primary key,doctor_key text not null,branch_id uuid,status text not null,gross numeric(14,2) not null,reference text unique,
-     payload jsonb not null default '{}',reviewed_by uuid,reviewed_at timestamptz,review_note text,created_at timestamptz not null default now());
+   -- the live columns (20261017010341 + 20261210140000): every NOT NULL as live; branch_id NOT NULL with NO default (live has none)
+   create table clinic_finance.doctor_payouts(id uuid primary key,doctor_key text not null,gross numeric(14,2) not null check(gross>0),
+     withheld numeric(14,2) not null default 0 check(withheld>=0 and withheld<=gross),method text not null default 'bank' check(method in ('cash','bank')),shift_id uuid,
+     reference text not null unique,period_from date not null default current_date,period_to date not null default current_date,payload jsonb not null default '{}',
+     created_by uuid not null default '${U(1)}',token uuid not null default gen_random_uuid(),created_at timestamptz not null default now(),
+     status text not null default 'pending' check(status in ('pending','approved','rejected')),reviewed_by uuid,reviewed_at timestamptz,review_note text,
+     branch_id uuid not null,unique(created_by,token),check(period_from<=period_to));
+   create function public.default_branch_id() returns uuid language sql stable as $$select '${U(9)}'::uuid$$;
    create table clinic_finance.doctor_payout_invoices(payout_id uuid not null references clinic_finance.doctor_payouts(id),invoice_id uuid not null references clinic_finance.invoices(id),
      doctor_key text not null,fee numeric(14,2) not null check(fee>0),created_at timestamptz not null default now(),primary key(payout_id,invoice_id));
    create table clinic_finance.desk_payout_rx(payout_id uuid not null references clinic_finance.doctor_payouts(id),rx_invoice_id uuid not null references clinic_reception.invoices(id),

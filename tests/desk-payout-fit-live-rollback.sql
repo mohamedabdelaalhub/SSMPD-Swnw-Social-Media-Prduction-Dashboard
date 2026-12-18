@@ -67,14 +67,18 @@ create trigger ab_desk_payout_fit before update of status on clinic_finance.doct
 -- ===== the checks (owner session; everything below is rolled back) =====
 do $t$
 declare src clinic_finance.doctor_payouts%rowtype; pid uuid := gen_random_uuid(); pid2 uuid := gen_random_uuid(); fin uuid; rx1 uuid; rx2 uuid;
-  err text; hint text; linked numeric; n int; ok3 boolean := false; adm uuid; gate boolean;
+  err text; hint text; linked numeric; n int; ok3 boolean := false; adm uuid; gate boolean; real_p jsonb;
 begin
   insert into _r(step, ok, detail) select '01 body applied', exists (select 1 from pg_trigger where tgname = 'ab_desk_payout_fit'), null;
   -- self-contained (Main 10, 2026-12-18): a throwaway payout row for a throwaway doctor key — no live doctor balance needed.
   -- The branch balance gate (aa_payout_branch: gross ≤ doctor_balance) is switched off for THIS transaction only, so the approval reaches
   -- ab_desk_payout_fit; everything (rows, trigger state) is rolled back at the end.
   select id into adm from public.admins where active order by created_at limit 1;
-  src := jsonb_populate_record(null::clinic_finance.doctor_payouts, jsonb_build_object('id', pid, 'doctor_key', 'DRYRUN-DOC-' || left(pid::text, 8),
+  -- built ON a real payout row when one exists (every live NOT NULL column filled), never with a NULL branch_id: live
+  -- doctor_payouts.branch_id is NOT NULL with no default (jsonb_populate_record sets every missing column to NULL)
+  select to_jsonb(d) into real_p from clinic_finance.doctor_payouts d order by d.created_at desc limit 1;
+  src := jsonb_populate_record(null::clinic_finance.doctor_payouts, coalesce(real_p, '{}'::jsonb) || jsonb_build_object('id', pid,
+    'branch_id', coalesce(real_p->>'branch_id', public.default_branch_id()::text), 'shift_id', null, 'reviewed_by', null, 'reviewed_at', null, 'review_note', null, 'doctor_key', 'DRYRUN-DOC-' || left(pid::text, 8),
     'gross', 0.09, 'withheld', 0, 'method', 'bank', 'reference', 'DRYRUN-' || left(pid::text, 8), 'period_from', current_date, 'period_to', current_date,
     'payload', '{}'::jsonb, 'created_by', adm, 'token', gen_random_uuid(), 'created_at', now(), 'status', 'pending'));
   select i.id into fin from clinic_finance.invoices i order by i.created_at desc limit 1;
@@ -82,9 +86,10 @@ begin
   select i.id into rx2 from clinic_reception.invoices i where i.id <> rx1 and i.created_at < (select created_at from clinic_reception.invoices where id = rx1)
    order by i.created_at desc, i.id limit 1;
   -- the accounting-invoice link is optional (live may hold none): without it links are 0.04, and lowering to 0.03 gives the same case cut
-  if adm is null or rx1 is null or rx2 is null then
+  if adm is null or rx1 is null or rx2 is null or src.branch_id is null then
     insert into _r(step, ok, detail) values ('02 throwaway payout', false, 'missing: ' || concat_ws(', ', case when adm is null then 'active admin' end,
-      case when rx1 is null or rx2 is null then 'two reception invoices with different times' end)); return; end if;
+      case when rx1 is null or rx2 is null then 'two reception invoices with different times' end,
+      case when src.branch_id is null then 'a branch for the payout' end)); return; end if;
   begin
     execute 'set local session_replication_role = replica';
     insert into clinic_finance.doctor_payouts select (src).*;
