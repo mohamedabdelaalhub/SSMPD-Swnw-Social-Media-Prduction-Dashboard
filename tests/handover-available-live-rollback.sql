@@ -176,7 +176,7 @@ create trigger zy_end_on_transfer_receipt after update on clinic_finance.treasur
 revoke all on function public.clinic_finance_end_empty(uuid, text) from public, anon;
 grant execute on function public.clinic_finance_end_empty(uuid, text) to authenticated;
 -- <<< body <<<
-do $$ declare src clinic_finance.registers%rowtype; who uuid; rcv uuid; s uuid; rs uuid; e uuid; h uuid; a numeric; d numeric; begin
+do $$ declare rreg uuid; src clinic_finance.registers%rowtype; who uuid; rcv uuid; s uuid; rs uuid; e uuid; h uuid; a numeric; d numeric; begin
   select * into src from clinic_finance.registers r where r.treasury_kind = 'collection' and r.assigned_to is not null
      and exists (select 1 from public.admins ad where ad.id = r.assigned_to and ad.active)
      and not exists (select 1 from clinic_finance.shifts x where (x.cashier_id = r.assigned_to or x.register_id = r.id) and x.status = 'open' and x.ended_at is null and not x.is_main)
@@ -184,8 +184,14 @@ do $$ declare src clinic_finance.registers%rowtype; who uuid; rcv uuid; s uuid; 
    order by r.name limit 1;
   if src.id is null then raise exception 'مفيش خزينة تحصيل مسؤولها فاضي للتجربة'; end if;
   who := src.assigned_to;
-  select x.id, x.cashier_id into rs, rcv from clinic_finance.shifts x where x.status = 'open' and x.ended_at is null and x.cashier_id <> who order by x.opened_at desc limit 1;
-  if rs is null then raise exception 'مفيش وردية مفتوحة لزميل يستلم في التجربة'; end if;
+  -- the receiver: a throwaway shift on a SECOND idle collection drawer (all shifts may be closed — self-contained)
+  select r.assigned_to, r.id into rcv, rreg from clinic_finance.registers r where r.treasury_kind = 'collection' and r.id <> src.id
+     and r.assigned_to is not null and r.assigned_to <> who and exists (select 1 from public.admins ad where ad.id = r.assigned_to and ad.active)
+     and not exists (select 1 from clinic_finance.shifts x where (x.cashier_id = r.assigned_to or x.register_id = r.id) and x.status = 'open' and x.ended_at is null and not x.is_main)
+     and not exists (select 1 from clinic_finance.platform_custody pc where pc.register_id = r.id)
+   order by r.name limit 1;
+  if rcv is null then raise exception 'مفيش خزينة تحصيل تانية مسؤولها فاضي للتجربة'; end if;
+  insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (rreg, rcv, gen_random_uuid(), 0) returning id into rs;
   insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (src.id, who, gen_random_uuid(), 0) returning id into s;
   insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('dry_run', gen_random_uuid(), 'dry-run collect', s, who) returning id into e;
   insert into clinic_finance.lines(entry_id, account, debit, credit) values (e, '1111', 10, 0), (e, '4110', 0, 10);
