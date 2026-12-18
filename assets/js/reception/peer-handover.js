@@ -172,6 +172,17 @@
     state.last = Date.now();
     rpc("inbox", {}, null).then(function (r) {
       var list = (r && r.incoming) || [], next = list.find(function (h) { return !state.seen[h.id] || Date.now() - state.seen[h.id] > 5 * 60000; });
+      /* handovers TO the intermediate treasury → «تسليمات بانتظارك» (finance-handover-inbox.js, lazy; build plan P2): bell count + its own popup */
+      if (w.SSMPDHandoverInbox && !list.length) w.SSMPDHandoverInbox.feed(r);
+      if (list.length && w.SSMPDLazy) {
+        w.SSMPDLazy.css("assets/css/handover-inbox.css?v=1");
+        return w.SSMPDLazy.script(["assets/js/finance/finance-handover-inbox.js?v=1"]).then(function () {
+          var HI = w.SSMPDHandoverInbox; return HI.prep().then(function () {
+            HI.feed(r);
+            if (!next) nudges(); else if (HI.mine(next)) HI.popup(next, r, function () { state.seen[next.id] = Date.now(); }); else incoming(next);
+          });
+        }, function () { if (next) incoming(next); else nudges(); });
+      }
       if (next) incoming(next); else nudges();
     }).catch(function () {});
   }
