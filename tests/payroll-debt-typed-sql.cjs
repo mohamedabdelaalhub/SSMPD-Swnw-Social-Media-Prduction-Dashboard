@@ -92,7 +92,7 @@ const U=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
   const res=await db.exec(L.replace(/\nrollback;\s*$/,'\n'));const out=res[res.length-1].rows;await db.exec('rollback');
   for(const o of out)assert.equal(o.ok,true,o.step+' — '+o.detail);
   assert.deepEqual(out.map(o=>o.step.slice(0,2)),['01','02','03','04','05','06'],JSON.stringify(out));
-  assert.match(out[1].step,/approved debt of 10/,'step 02 really built the fixture');
+  assert.match(out[1].step,/approved debt of 10 due this month \+ an approved advance of 50/,'step 02 really built the fixture');assert.match(out[4].detail,/^typed_max /,'step 05 really ran');
   // ---- exact rollback
   assert.deepEqual(await def(),before,'rollback restored the exact body and grants');
   await db.exec(M);await db.exec(RB);assert.deepEqual(await def(),before);

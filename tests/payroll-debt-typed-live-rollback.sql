@@ -88,7 +88,11 @@ begin
   insert into _r(step, ok, detail) select '01 body applied', to_regprocedure('public.clinic_finance_payroll_debt(text,date)') is not null
     and to_regprocedure('clinic_finance.business_command_before_debt_typed(text,jsonb,uuid)') is not null, null;
   select ad.id, ad.user_id into fm from public.admins ad where ad.active and ad.role = 'financial_manager' and ad.user_id is not null order by ad.created_at limit 1;
-  select p.id, p.finance_subject into per from clinic_people.people p where p.finance_subject is not null order by p.finance_subject limit 1;
+  -- a person with no payroll filed for this month (so step 05 can file one) — fixture is self-contained below
+  select p.id, p.finance_subject into per from clinic_people.people p where p.finance_subject is not null
+     and not exists (select 1 from clinic_finance.business_requests b where b.kind = 'payroll' and b.subject = p.finance_subject
+                       and b.payload->>'month' = mon::text and b.status in ('pending', 'approved'))
+   order by p.finance_subject limit 1;
   select i.id, i.workspace_id, i.patient_id into inv from clinic_reception.invoices i
    where i.patient_id is not null and not exists (select 1 from clinic_finance.employee_debts d where d.invoice_id = i.id and d.status in ('pending', 'approved'))
    order by i.created_at desc limit 1;
@@ -99,10 +103,13 @@ begin
                                               status, requested_by, token, reviewed_by, reviewed_at, review_note)
       values (did, 'service', inv.workspace_id, inv.patient_id, inv.id, per.id, 'تجربة تراجع', 'self', 10, 1, mon, 'اختبار تراجع', 'approved', fm.id, gen_random_uuid(), fm.id, now(), 'اختبار تراجع');
     insert into clinic_finance.employee_debt_installments(debt_id, month, amount) values (did, mon, 10);
+    -- a throwaway approved advance of 50, so the advance balance is above the debt and typed_max > 0 (step 05 really runs)
+    insert into clinic_finance.business_requests(kind, subject, reference, amount, payload, created_by, token, status, reviewed_by, review_note)
+      values ('advance', per.finance_subject, 'DRYRUN-ADV-' || left(did::text, 8), 50, jsonb_build_object('note', 'اختبار تراجع'), fm.id, gen_random_uuid(), 'approved', fm.id, 'اختبار تراجع');
   exception when others then
     insert into _r(step, ok, detail) values ('02 fixture', false, left(sqlerrm, 300)); return;
   end;
-  insert into _r(step, ok, detail) values ('02 fixture: an approved debt of 10 due this month', true, per.finance_subject);
+  insert into _r(step, ok, detail) values ('02 fixture: an approved debt of 10 due this month + an approved advance of 50', true, per.finance_subject);
 
   perform set_config('request.jwt.claims', jsonb_build_object('sub', fm.user_id, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', fm.user_id::text, true);
@@ -110,13 +117,13 @@ begin
   tmax := (x->>'typed_max')::numeric;
   begin
     perform public.clinic_finance_business_command('request', jsonb_build_object('kind', 'payroll', 'subject', per.finance_subject, 'month', mon,
-      'reference', 'DRYRUN-' || left(tok::text, 8), 'amount', 1000, 'recovery', tmax + 1), tok);
+      'reference', 'DRYRUN-' || left(tok::text, 8), 'note', 'اختبار تراجع', 'amount', 1000, 'recovery', tmax + 1), tok);
     hint := null;
   exception when others then get stacked diagnostics hint = pg_exception_hint; end;
   if tmax > 0 then
     begin
       perform public.clinic_finance_business_command('request', jsonb_build_object('kind', 'payroll', 'subject', per.finance_subject, 'month', mon,
-        'reference', 'DRYRUN-' || left(tok5::text, 8), 'amount', 1000, 'recovery', tmax), tok5);
+        'reference', 'DRYRUN-' || left(tok5::text, 8), 'note', 'اختبار تراجع', 'amount', 1000, 'recovery', tmax), tok5);
       err5 := null; hint5 := null;
     exception when others then get stacked diagnostics err5 = message_text, hint5 = pg_exception_hint; end;
   end if;
@@ -127,8 +134,8 @@ begin
     coalesce(err, x::text));
   select count(*) into n4 from clinic_finance.business_requests where token = tok;
   insert into _r(step, ok, detail) values ('04 typing typed_max + 1 → refused (payroll_debt_auto), nothing inserted', hint = 'payroll_debt_auto' and n4 = 0, coalesce(hint, 'not refused'));
-  insert into _r(step, ok, detail) values ('05 typing typed_max → not refused by this check', tmax = 0 or hint5 is distinct from 'payroll_debt_auto',
-    case when tmax = 0 then 'typed_max 0 — skipped' else coalesce(err5, 'filed') end);
+  insert into _r(step, ok, detail) values ('05 typing typed_max → not refused by this check (typed_max ≥ 50 from the fixture)', tmax >= 50 and hint5 is distinct from 'payroll_debt_auto',
+    'typed_max ' || coalesce(tmax::text, 'null') || ' — ' || coalesce(err5, 'filed'));
 end $t$;
 
 -- ===== rollback body (verbatim between the markers; tests/payroll-debt-typed-sql.cjs checks it) =====
