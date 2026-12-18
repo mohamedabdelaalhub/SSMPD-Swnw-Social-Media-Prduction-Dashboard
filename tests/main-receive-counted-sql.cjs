@@ -35,7 +35,7 @@ try{
   for(const r of ix)await db.exec('drop index clinic_finance.'+r.indexname);
   await db.exec(`create unique index fin_register_main_open on clinic_finance.shifts(register_id) where status='open' and is_main;
    create unique index fin_register_collection_open on clinic_finance.shifts(register_id) where status='open' and ended_at is null and not is_main;`);}
- await db.exec('reset role');for(const n of ['20261218010000','20261218020000','20261218150000','20261218160000','20261218180000'])await db.exec(mig(n));
+ await db.exec('reset role');for(const n of ['20261218010000','20261218020000','20261218150000','20261218160000','20261218180000','20261218270000'])await db.exec(mig(n));
  // the main custodian (FM) opens the main shift in his name
  await as(3);const sm=(await owner("insert into clinic_finance.shifts(register_id,cashier_id,token,opening_book) values($1,$2,$3,0) returning id",[main.id,id(3),key()]))[0].id;
  const fnames=['public.clinic_finance_treasury_command(text,jsonb,uuid)','public.clinic_finance_main_custody(text,jsonb,uuid)','public.clinic_finance_main_count_status()','public.clinic_review_inbox()','clinic_finance.has_pending_shift(uuid)'];

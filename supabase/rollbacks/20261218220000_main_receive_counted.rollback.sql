@@ -25,7 +25,6 @@ alter function public.treasury_command_before_receipt(text, jsonb, uuid) rename 
 revoke all on function public.clinic_finance_treasury_command(text, jsonb, uuid) from public, anon;
 grant execute on function public.clinic_finance_treasury_command(text, jsonb, uuid) to authenticated;
 drop function clinic_finance.main_receiver_shift(uuid);
-do $$ begin execute (select def from clinic_finance.main_receive_saved where name = 'has_pending_shift'); end $$;
 do $$ begin
   if exists (select 1 from clinic_finance.treasury_transfers where amount <= 0) then
     raise exception 'فيه تسليمات اتسجّلت «استلمت 0» — مش هينفع ترجع القيد القديم (المبلغ > 0) غير بعد قرار فيها'; end if;

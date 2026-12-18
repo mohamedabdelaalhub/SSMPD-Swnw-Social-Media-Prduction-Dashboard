@@ -12,9 +12,8 @@ do $$ begin
   if to_regprocedure('clinic_finance.shift_available(uuid)') is null or to_regprocedure('clinic_finance.peer_handover_before_receipt(text,jsonb,uuid)') is null
      or to_regprocedure('public.clinic_finance_treasury_command(text,jsonb,uuid)') is null or to_regprocedure('public.clinic_finance_main_custody(text,jsonb,uuid)') is null
      or to_regprocedure('public.clinic_finance_main_count_status()') is null or to_regprocedure('public.clinic_review_inbox()') is null
-     or to_regprocedure('clinic_finance.has_pending_shift(uuid)') is null or to_regclass('clinic_finance.cash_vouchers') is null
-     or to_regclass('clinic_finance.month_end_settlements') is null then
-    raise exception 'طبّق 20261218180000 (الاستلام بالعدّ) والمكونات المطلوبة الأول'; end if;
+     or to_regprocedure('clinic_finance.has_pending_shift_before_vouchers(uuid)') is null then
+    raise exception 'طبّق 20261218180000 (الاستلام بالعدّ) و20261218270000 (الطلبات المعلقة توقف إنهاء الوردية) الأول'; end if;
 end $$;
 
 create table clinic_finance.main_receive_saved(name text primary key, def text not null);
@@ -23,23 +22,12 @@ revoke all on clinic_finance.main_receive_saved from public, anon, authenticated
 do $$ declare d text; begin
   select pg_get_constraintdef(oid) into d from pg_constraint where conrelid = 'clinic_finance.treasury_transfers'::regclass and conname = 'treasury_transfers_amount_check';
   if d is null then raise exception 'قيد مبلغ تسليم الرئيسية مش موجود'; end if;
-  insert into clinic_finance.main_receive_saved values ('treasury_transfers_amount_check', d),
-    ('has_pending_shift', pg_get_functiondef('clinic_finance.has_pending_shift(uuid)'::regprocedure));
+  insert into clinic_finance.main_receive_saved values ('treasury_transfers_amount_check', d);
   alter table clinic_finance.treasury_transfers drop constraint treasury_transfers_amount_check;
   alter table clinic_finance.treasury_transfers add constraint treasury_transfers_amount_check check (amount >= 0);
 end $$;
 alter table clinic_finance.treasury_transfers add column sent_amount numeric(14,2), add column receiver_note text check (receiver_note is null or length(receiver_note) <= 500),
   add column receipt_diff_id uuid;   -- source_id of the correction pair (entries are unique per source + source_id)
-
--- T4 / T5: pending cash vouchers and cash month-end settlements hold the shift too
-do $$
-declare d text := pg_get_functiondef('clinic_finance.has_pending_shift(uuid)'::regprocedure);
-  a constant text := $a$where payload->>'shift_id'=p_shift::text and status='pending')$a$;
-  b constant text := $b$where payload->>'shift_id'=p_shift::text and status='pending') or exists(select 1 from clinic_finance.cash_vouchers where shift_id=p_shift and status='pending') or exists(select 1 from clinic_finance.month_end_settlements where shift_id=p_shift and status='pending' and method='cash')$b$;
-begin
-  if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 then raise exception 'نقطة الربط في has_pending_shift اتغيّرت (md5 %)', md5(d); end if;
-  execute replace(d, a, b);
-end $$;
 
 -- the receiver holds the open main shift of the transfer's register
 create function clinic_finance.main_receiver_shift(p_transfer uuid) returns uuid
