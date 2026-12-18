@@ -434,8 +434,8 @@
   function blindDialog(it, zero) {
     if (zero) return blindReceive(it, 0, '').catch(function (e) { toast(e.message || 'حصل خطأ', true); if (e.hint === 'open_main_shift' || /افتح وردية/.test(e.message || '')) countDialog(); });
     var L = w.SSMPDLazy; if (!L) return toast('حدّث الصفحة', true);
-    L.css('assets/css/handover-inbox.css?v=1');
-    return L.script(['assets/js/finance/finance-handover-inbox.js?v=1']).then(function () {
+    L.css('assets/css/handover-inbox.css?v=h-76ea0e94e269');
+    return L.script(['assets/js/finance/finance-handover-inbox.js?v=h-1bb1b0fe1a4a']).then(function () {
       w.SSMPDHandoverInbox.countSheet({ title: 'استلام تسليم ' + (it.by || ''), explain: 'يدخل الخزينة الرئيسية المبلغ المعدود.', submit: function (v, note) { return blindReceive(it, v, note); },
         onError: function (er, errEl, root) { w.SSMPDHandoverInbox.openShiftButton(errEl, root, countDialog, er); } });
     }, function (e) { toast(e.message, true); });
