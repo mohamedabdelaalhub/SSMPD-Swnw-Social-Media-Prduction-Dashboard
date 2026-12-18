@@ -197,7 +197,7 @@
       if (w.SSMPDHandoverInbox && !list.length) w.SSMPDHandoverInbox.feed(r);
       if (list.length && w.SSMPDLazy) {
         w.SSMPDLazy.css("assets/css/handover-inbox.css?v=h-76ea0e94e269");
-        return w.SSMPDLazy.script(["assets/js/finance/finance-handover-inbox.js?v=h-aaeb89adbaca"]).then(function () {
+        return w.SSMPDLazy.script(["assets/js/finance/finance-handover-inbox.js?v=h-1bb1b0fe1a4a"]).then(function () {
           var HI = w.SSMPDHandoverInbox; return HI.prep().then(function () {
             HI.feed(r);
             if (!next) nudges(); else if (HI.mine(next)) HI.popup(next, r, function () { state.seen[next.id] = Date.now(); }); else incoming(next, r && r.caps);

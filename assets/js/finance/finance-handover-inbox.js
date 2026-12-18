@@ -98,22 +98,31 @@
   }
   /* «عُدّ واستلم» — blind receipt (owner «موافق» 2026-12-18 via the main chat): the receiver sees neither the sent amount nor any
      difference, before or after, and is asked no reason (she cannot know it differs). The note is optional. */
-  function sheet(h, onDone) {
-    var root = modal('استلام تسليم ' + (h.from_name || ''), '<form class="int-form hib-form">' +
-      '<label>المبلغ الذي عددتِه<input name="counted" type="number" min="0" step="0.01" required inputmode="decimal" data-hib-counted></label>' +
+  /* generic blind count sheet — P2 (peer handovers to the intermediate) and P4 (handovers to the main treasury) */
+  function countSheet(o) {
+    var root = modal(o.title, '<form class="int-form hib-form">' +
+      '<label>المبلغ المعدود فعلًا<input name="counted" type="number" min="0" step="0.01" required inputmode="decimal" data-hib-counted></label>' +
       '<label>ملاحظة (اختيارية)<input name="note" maxlength="500" data-hib-note></label>' +
-      '<p class="hib-explain">يدخل خزينتك المبلغ الذي عددتِه.</p>' +
+      '<p class="hib-explain">' + esc(o.explain || 'يدخل الخزينة المبلغ المعدود.') + '</p>' +
       '<p class="int-err" role="alert"></p><footer><button type="submit" class="calm-btn primary" data-hib-confirm>تأكيد الاستلام</button><button type="button" class="calm-btn outline" data-hib-close>رجوع</button></footer></form>', 'data-hib-sheet');
     var f = root.querySelector('form'), inp = f.elements.counted;
     Array.prototype.forEach.call(root.querySelectorAll('[data-hib-close]'), function (b) { b.onclick = root.__close; });
     f.onsubmit = function (e) {
       e.preventDefault(); var v = inp.value === '' ? NaN : Math.round(num(inp.value) * 100) / 100, err = f.querySelector('.int-err');
-      if (!(v >= 0)) { err.textContent = 'اكتبي المبلغ الذي عددتِه'; inp.focus(); return; }
+      if (!(v >= 0)) { err.textContent = 'اكتب المبلغ المعدود'; inp.focus(); return; }
       var btn = f.querySelector('[data-hib-confirm]'); btn.disabled = true;
-      accept(h, v, (f.elements.note.value || '').trim()).then(function () { root.__close(); onDone && onDone(); }, function (er) { btn.disabled = false; err.textContent = er.message || 'تعذّر تنفيذ الطلب'; });
+      Promise.resolve(o.submit(v, (f.elements.note.value || '').trim())).then(function () { root.__close(); o.onDone && o.onDone(); }, function (er) { btn.disabled = false; err.textContent = er.message || 'تعذّر تنفيذ الطلب'; if (o.onError) o.onError(er, err, root); });
     };
     inp.focus(); return root;
   }
+  /* P4: «افتح وردية الخزينة الرئيسية باسمك قبل الاستلام» → a «افتح الوردية» button next to the message (the caller opens it) */
+  function needsShift(er, text) { return !!(er && er.hint === 'open_main_shift') || /افتح وردية/.test(text || (er && er.message) || ''); }
+  function openShiftButton(errEl, root, open, er) {
+    if (!needsShift(er, errEl.textContent) || errEl.querySelector('[data-hib-open-shift]')) return;
+    var b = d.createElement('button'); b.type = 'button'; b.className = 'calm-btn outline'; b.setAttribute('data-hib-open-shift', ''); b.textContent = 'افتح الوردية';
+    b.onclick = function () { root.__close(); open(); }; errEl.appendChild(d.createTextNode(' ')); errEl.appendChild(b);
+  }
+  function sheet(h, onDone) { return countSheet({ title: 'استلام تسليم ' + (h.from_name || ''), submit: function (v, note) { return accept(h, v, note); }, onDone: onDone }); }
   /* today's «رفض» (until the server takes a different counted) — same RPC and the same required reason as peer-handover.js */
   function rejectSheet(h, onDone) {
     var root = modal('رفض التسليم', '<form class="int-form hib-form"><p>رفض تسليم ' + esc(h.from_name || '') + ' (<b dir="ltr">' + money(h.amount) + ' ج.م</b>) يُبقي المبلغ على ورديته.</p>' +
@@ -171,5 +180,5 @@
     return root;
   }
 
-  w.SSMPDHandoverInbox = { prep: prep, mine: mine, caps: caps, list: list, cardHtml: cardHtml, mount: mount, feed: feed, popup: popup, open: openWindow, sheet: sheet, refresh: refresh };
+  w.SSMPDHandoverInbox = { prep: prep, mine: mine, caps: caps, list: list, cardHtml: cardHtml, mount: mount, feed: feed, popup: popup, open: openWindow, sheet: sheet, countSheet: countSheet, openShiftButton: openShiftButton, needsShift: needsShift, refresh: refresh };
 })(window, document);

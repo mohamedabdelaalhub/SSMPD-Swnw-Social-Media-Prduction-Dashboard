@@ -13,7 +13,7 @@ function money(v){return window.SSMPDMoney.format(v,{locale:'ar-EG-u-nu-latn'});
 function stamp(v){if(!v)return '—';var t=new Date(v);if(isNaN(t))return '—';return t.toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit'})+' '+t.toLocaleTimeString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'});}
 function uuid(){if(w.crypto&&w.crypto.randomUUID)return w.crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,function(){return (Math.random()*16|0).toString(16);});}
 function rpc(name,args){var db=w.SSMPDDb;if(!db||!db.client)return Promise.reject(Error('تعذر الاتصال'));return Promise.resolve(db.client.rpc(name,args||{})).then(function(r){if(!r||r.error)throw (r&&r.error)||Error('تعذر التحميل');return r.data;});}
-function errText(e){var m=e&&(e.message||e.details)||'';return /[؀-ۿ]/.test(m)?m:'حصلت مشكلة ومقدرناش نكمل — جرّب تاني';}
+function errText(e){if(e&&e.hint==='open_main_shift'&&!/افتح وردية/.test(e.message||''))return 'افتح وردية الخزينة الرئيسية باسمك قبل الاستلام';var m=e&&(e.message||e.details)||'';return /[؀-ۿ]/.test(m)?m:'حصلت مشكلة ومقدرناش نكمل — جرّب تاني';}
 
 /* the box */
 function html(v){
@@ -66,12 +66,17 @@ function counts(form){var out={},t=0;DEN.forEach(function(c){var n=Math.max(0,Ma
    same way. The previous holder sees what happened until he presses «تمام». */
 var REASON={vacation:'أجازة',absent:'مش موجود النهارده',return:'رجوع',other:'سبب تاني'};
 function signed(n){n=Number(n||0);return '<bdi dir="ltr">'+(n<0?'−':'')+money(Math.abs(n))+'</bdi>';}
+function blind(cu){return !!(cu&&cu.caps&&(cu.caps.blind_receipt===true||cu.caps.accept_counted===true));}
 function custodyHtml(cu){
  if(!cu||!cu.configured)return '';var h='',ho=cu.holder,pend=cu.pending||[];
  (cu.taken_from_me||[]).forEach(function(t){h+='<div class="mcu-banner" data-mcu-banner><span><b>'+esc(t.by)+' استلم عهدة الخزينة الرئيسية منك</b><small>'+esc(stamp(t.at))+' · '+esc(REASON[t.reason]||'')+' · معدود '+money(t.counted)+(Number(t.difference)?' · فرق '+signed(t.difference)+' (اتسجّل في فروق الخزينة)':' · مطابق')+'</small></span><button type="button" class="btn sm" data-mcu-seen>تمام</button></div>';});
  if(cu.can_take&&ho)h+='<div class="mcu-take" data-mcu-box><div><b>الخزينة الرئيسية مع '+esc(ho.name)+'</b><small>من '+esc(stamp(ho.since))+' · آخر نشاط '+esc(stamp(ho.last_activity))+' · تسليمات مستنية استلام: '+pend.length+'</small></div><button type="button" class="btn mcu-btn" data-mcu-take>استلم العهدة منه</button></div>';
- var mine=ho&&ho.mine?pend.filter(function(t){return !t.mine;}):[];
- if(mine.length)h+='<div class="mcu-pending" data-mcu-pending><b>تسليمات مستنية استلامك</b>'+mine.map(function(t){return '<div class="mc-p"><span>'+esc(t.from||'موظف')+' — '+(t.end_of_shift?'آخر الوردية':'جزء من الدرج')+'<small>'+esc(t.register||'')+' · '+esc(stamp(t.at))+'</small></span><b><bdi dir="ltr">'+money(t.amount)+'</bdi></b><button type="button" class="btn sm" data-mcu-receive="'+esc(t.id)+'">استلم</button></div>';}).join('')+'</div>';
+ var mine=ho&&ho.mine?pend.filter(function(t){return !t.mine;}):[],bl=blind(cu);
+ /* P4 blind receipt (owner «موافق» 2026-12-18; server #1571): no sent amount, «عُدّ واستلم» + «استلمت 0», no «ارفض» (none here anyway) */
+ if(mine.length)h+='<div class="mcu-pending" data-mcu-pending><b>تسليمات بانتظارك</b>'+mine.map(function(t){return '<div class="mc-p"><span>'+esc(t.from||'موظف')+' — '+(t.end_of_shift?'آخر الوردية':'جزء من الدرج')+'<small>'+esc(t.register||'')+' · '+esc(stamp(t.at))+'</small></span>'+
+  (bl?'<span class="mcu-acts"><button type="button" class="btn btn-primary sm" data-mcu-count="'+esc(t.id)+'">عُدّ واستلم</button><button type="button" class="btn sm" data-mcu-zero="'+esc(t.id)+'">استلمت 0</button></span>'
+   :'<b><bdi dir="ltr">'+money(t.amount)+'</bdi></b><button type="button" class="btn sm" data-mcu-receive="'+esc(t.id)+'">استلم</button>')+'</div>';}).join('')+
+  (bl?'<p class="mc-hint">عُدّ المبلغ المُسلَّم واكتبه؛ يدخل الخزينة الرئيسية ما عددته، وتتولى المراجعة المالية أي فرق. «استلمت 0» إذا لم يصلك مبلغ فعليًا.</p>':'')+'</div>';
  if((cu.log||[]).length)h+='<details class="mcu-log" data-mcu-log><summary>سجل عهدة الخزينة الرئيسية ('+cu.log.length+')</summary><div class="mcu-rows">'+cu.log.map(function(l){return '<div class="mc-p"><span>'+esc(l.from)+' ← '+esc(l.to)+'<small>'+esc(stamp(l.at))+' · '+esc(REASON[l.reason]||'')+(l.note?' · '+esc(l.note):'')+'</small></span><b><bdi dir="ltr">'+money(l.counted)+'</bdi>'+(Number(l.difference)?' <span class="mc-diff">فرق '+signed(l.difference)+'</span>':'')+'</b></div>';}).join('')+'</div></details>';
  return h;
 }
@@ -119,6 +124,13 @@ function wire(box,v,o){
  box.querySelectorAll('[data-mcu-receive]').forEach(function(b){b.onclick=function(){b.disabled=true;status.textContent='جاري الاستلام…';
   rpc('clinic_finance_treasury_command',{p_action:'transfer_review',p_payload:{id:b.getAttribute('data-mcu-receive'),approve:true,note:'استلمت المبلغ في الخزينة الرئيسية'},p_token:uuid()})
    .then(function(){try{document.dispatchEvent(new CustomEvent('swnw:approval-decided',{detail:{from:'main-custody',source:'transfer'}}));}catch(_){}done('اتسجّل الاستلام.');}).catch(function(e){b.disabled=false;status.textContent=errText(e);});};});
+ function receive(id,counted,note){return rpc('clinic_finance_treasury_command',{p_action:'transfer_review',p_payload:{id:id,approve:true,counted:counted,note:note||''},p_token:uuid()})
+   .then(function(){try{document.dispatchEvent(new CustomEvent('swnw:approval-decided',{detail:{from:'main-custody',source:'transfer'}}));}catch(_){}});}
+ function lazy(){return w.SSMPDLazy?(w.SSMPDLazy.css('assets/css/handover-inbox.css?v=h-76ea0e94e269'),w.SSMPDLazy.script(['assets/js/finance/finance-handover-inbox.js?v=h-1bb1b0fe1a4a'])):Promise.resolve();}
+ box.querySelectorAll('[data-mcu-count]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-mcu-count'),t=(cu.pending||[]).filter(function(x){return String(x.id)===id;})[0]||{};
+  lazy().then(function(){w.SSMPDHandoverInbox.countSheet({title:'استلام تسليم '+(t.from||''),explain:'يدخل الخزينة الرئيسية المبلغ الذي عددته.',submit:function(v,note){return receive(id,v,note).catch(function(e){var x=Error(errText(e));x.hint=e&&e.hint;throw x;});},onError:function(er,el,root){var ob=box.querySelector('[data-mc-open]');if(ob)w.SSMPDHandoverInbox.openShiftButton(el,root,function(){ob.click();},er);},onDone:function(){done('تم تسجيل الاستلام — شكرًا.');}});},function(e){status.textContent=errText(e);});};});
+ box.querySelectorAll('[data-mcu-zero]').forEach(function(b){b.onclick=function(){b.disabled=true;status.textContent='جاري الاستلام…';
+  receive(b.getAttribute('data-mcu-zero'),0,'').then(function(){done('تم تسجيل الاستلام — شكرًا.');},function(e){b.disabled=false;status.textContent=errText(e);});};});
  var sn=box.querySelector('[data-mcu-seen]');if(sn)sn.onclick=function(){sn.disabled=true;custodyRpc('seen').then(function(){done('');}).catch(function(e){sn.disabled=false;status.textContent=errText(e);});};
  box.querySelectorAll('[data-mc-review]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-mc-review'),p=(v.pending||[]).filter(function(x){return String(x.id)===id;})[0]||{id:id};
   reviewWindow(p,function(note){return rpc('clinic_finance_review_shift',{p_shift:id,p_note:note}).then(function(){try{document.dispatchEvent(new CustomEvent('swnw:approval-decided',{detail:{from:'main-count',source:'shift'}}));}catch(_){}done('اتسجّلت المراجعة.');});});};});

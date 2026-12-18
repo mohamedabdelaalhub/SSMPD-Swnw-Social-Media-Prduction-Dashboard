@@ -4,7 +4,7 @@
     "definitions": 2700,
     "labels": 1982,
     "files": 250,
-    "groups": 2090
+    "groups": 2089
   },
   "fields": [
     {
@@ -7363,24 +7363,20 @@
     },
     {
       "file": "finance-handover-inbox.js",
-      "label": "المبلغ الذي عددتِه",
+      "label": "المبلغ المعدود فعلًا",
       "name": "",
       "kind": "label",
-      "forms": [
-        "استلام تسليم "
-      ],
+      "forms": [],
       "tab": "accounting",
       "article": "intermediate-handovers-waiting",
-      "text_sha256": "c9c29a67ad011f1437ace9859995b3697a0f35bff340affbfbd4613a40db3c84"
+      "text_sha256": "ccf47eb5034f2dc0ef69292d0a17f881ac88420c4ca223d43f3e1db05c6c2da8"
     },
     {
       "file": "finance-handover-inbox.js",
       "label": "ملاحظة (اختيارية)",
       "name": "",
       "kind": "label",
-      "forms": [
-        "استلام تسليم "
-      ],
+      "forms": [],
       "tab": "accounting",
       "article": "ledger-guide",
       "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
