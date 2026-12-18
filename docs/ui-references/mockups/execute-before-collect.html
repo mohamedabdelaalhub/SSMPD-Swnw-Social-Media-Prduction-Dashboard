@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تنفيذ الخدمة قبل التحصيل — تصور</title>
+<link rel="stylesheet" href="../../../assets/css/styles.css">
+<style>
+  :root { --p:#0F369D; --a:#F15A22; --t:#16212E; --pos:#00B0BD; --neg:#D0402A; --line:#E3E9F4; --soft:#F5F7FC; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #EEF2F9; color: var(--t); font-family: "Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif; }
+  .page { width: 390px; margin: 0 auto; padding: 16px; break-after: page; page-break-after: always; }
+  .cap { font-size: 12px; color: #5B6777; margin: 0 0 8px; line-height: 1.6; }
+  .cap b { color: var(--p); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--p); color: #fff; margin-inline-end: 6px; }
+  .tag.b { background: var(--a); }
+  .screen { background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 8px 24px rgba(15,54,157,.08); }
+  .dim { background: rgba(22,33,46,.45); padding: 40px 12px 16px; border-radius: 18px; }
+  .dlg { background: #fff; border-radius: 16px; overflow: hidden; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .head b { font-size: 16px; color: var(--p); }
+  .x { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px; display: grid; place-items: center; font-size: 16px; color: var(--t); background: #fff; flex-shrink: 0; }
+  .body { padding: 14px 16px; font-size: 14px; line-height: 1.7; }
+  .warn { background: #FFF3EC; border: 1px solid #F8C9AF; color: #8A3410; border-radius: 12px; padding: 10px 12px; font-weight: 700; margin-bottom: 10px; }
+  .row { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+  .row:last-child { border-bottom: 0; }
+  .muted { color: #6B7686; font-size: 12px; }
+  .btns { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px; }
+  .btn { display: block; text-align: center; padding: 11px 12px; border-radius: 12px; font-weight: 700; font-size: 14px; border: 1px solid var(--line); background: #fff; color: var(--t); }
+  .btn.pri { background: var(--p); color: #fff; border-color: var(--p); }
+  .btn.ghost { color: var(--p); }
+  .btn.off { background: #F1F3F7; color: #9AA3AF; border-style: dashed; }
+  .note { font-size: 12px; color: #5B6777; background: var(--soft); border-radius: 10px; padding: 8px 10px; margin-top: 10px; line-height: 1.7; }
+  .breaks { margin-top: 10px; padding: 0 4px; font-size: 13px; line-height: 1.8; }
+  .breaks b { color: var(--neg); }
+  .breaks li { margin-bottom: 2px; }
+  .card { border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin: 10px 0; background: #fff; }
+  .card .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+  .badge.red { background: var(--neg); color: #fff; }
+  .badge.blue { background: #E8EEFC; color: var(--p); }
+  .badge.org { background: #FFF3EC; color: #A2400F; }
+  .card .meta { font-size: 12px; color: #6B7686; margin-top: 6px; line-height: 1.7; }
+  .card.old { border-color: var(--neg); box-shadow: inset 4px 0 0 var(--neg); }
+  .mini { display: flex; gap: 6px; margin-top: 8px; }
+  .mini .btn { flex: 1; padding: 8px; font-size: 13px; }
+  .list .item { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+  .list .item .l1 { display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; }
+  .list .item .l2 { font-size: 12px; color: #6B7686; margin-top: 4px; line-height: 1.7; }
+  .appbar { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .appbar b { font-size: 15px; }
+  .back { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 10px; display: grid; place-items: center; color: var(--p); }
+  h1 { font-size: 18px; color: var(--p); margin: 0 0 10px; }
+  .sum { background: #fff; border-radius: 16px; padding: 16px; border: 1px solid var(--line); }
+  .sum li { margin-bottom: 10px; font-size: 14px; line-height: 1.8; }
+  .num { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+
+<!-- 1: (a) variant A -->
+<section class="page" id="a-variant-a">
+  <p class="cap"><span class="tag">أ</span><b>الاختيار (أ) — المقترح:</b> «تحصيل عند الوصول» يفضل زي النهارده (المبلغ بيتحفظ رصيد للمريض). البوب أب يظهر بس لما الموظف يدوس «حصّل» على زيارة فيها خدمة لسه ماتنفّذتش.</p>
+  <div class="dim">
+    <div class="dlg" role="dialog">
+      <div class="head"><b>تحصيل — زيارة 641</b><span class="x" aria-label="إغلاق">✕</span></div>
+      <div class="body">
+        <div class="warn">توجد (1) خدمة لم تُنفَّذ بعد — نفِّذها أولاً</div>
+        <div class="row"><span>حقنة عضل</span><span class="num">50.00 ج.م</span></div>
+        <div class="row"><span class="muted">ملف P-2026-000123 · فُتحت 00:12 بواسطة موظف الاستقبال</span></div>
+        <div class="note">التحصيل يتم بعد تنفيذ الخدمة. المبلغ المحصّل عند الوصول (إن وُجد) سيُخصم تلقائياً عند التنفيذ.</div>
+      </div>
+      <div class="btns">
+        <span class="btn pri">✓ نفّذ وحصّل</span>
+        <span class="btn ghost">رجوع</span>
+      </div>
+    </div>
+  </div>
+  <p class="cap" style="margin-top:10px">نفس شاشة «✓ نفّذ وحصّل» المعمولة في #1167 عند «إنهاء الزيارة» — هنا بتظهر كمان عند «حصّل». «تحصيل عند الوصول» ماتغيّرش.</p>
+</section>
+
+<!-- 2: (a) variant B -->
+<section class="page" id="a-variant-b">
+  <p class="cap"><span class="tag b">ب</span><b>الاختيار (ب):</b> مفيش أي تحصيل قبل التنفيذ خالص — «تحصيل عند الوصول» يستخبى، و«حصّل» مقفول لحد ما الخدمة تتنفّذ.</p>
+  <div class="dim">
+    <div class="dlg" role="dialog">
+      <div class="head"><b>تحصيل — زيارة 641</b><span class="x" aria-label="إغلاق">✕</span></div>
+      <div class="body">
+        <div class="warn">لا يمكن التحصيل قبل تنفيذ الخدمة — توجد (1) خدمة لم تُنفَّذ بعد</div>
+        <div class="row"><span>حقنة عضل</span><span class="num">50.00 ج.م</span></div>
+        <div class="note">بعد الوصول لا تظهر نافذة «تحصيل عند الوصول»؛ أول تحصيل يكون بعد «تنفيذ».</div>
+      </div>
+      <div class="btns">
+        <span class="btn pri">✓ نفّذ وحصّل</span>
+        <span class="btn off">حصّل (غير متاح قبل التنفيذ)</span>
+        <span class="btn ghost">رجوع</span>
+      </div>
+    </div>
+  </div>
+  <div class="breaks">
+    <b>اللي هيتأثر في (ب):</b>
+    <ul style="margin:6px 0 0;padding-inline-start:18px">
+      <li>«كاش قبل الخدمة» (#1442) والدفع عند الوصول مش هيبقوا متاحين — المريض اللي عايز يدفع الأول مش هينفع.</li>
+      <li>بيع الباكدج وأقساط التقويم والمنصات اللي دافعة مقدّم لازم يفضلوا مستثنيين، وإلا يتقفلوا.</li>
+      <li>تحصيل فلوس قديمة على المريض من زيارة تانية لازم يفضل مسموح، وإلا يتعطل.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 3: (b) shift-close checklist -->
+<section class="page" id="b-shift-close">
+  <p class="cap"><span class="tag">ب-1</span><b>قبل قفل الوردية:</b> قايمة بالزيارات المفتوحة اللي فيها خدمة ماتنفّذتش — كل صف فيه «نفّذ» و«إنهاء».</p>
+  <div class="dim">
+    <div class="dlg" role="dialog">
+      <div class="head"><b>إغلاق الوردية</b><span class="x" aria-label="إغلاق">✕</span></div>
+      <div class="body">
+        <div class="warn">زيارات مفتوحة بها خدمات لم تُنفَّذ (2)</div>
+        <div class="list">
+          <div class="item">
+            <div class="l1"><span>حقنة عضل</span><span class="badge red">مفتوحة منذ أمس</span></div>
+            <div class="l2">ملف P-2026-000123 · زيارة 641 · فُتحت أمس 00:12 · بواسطة موظف الاستقبال (1)</div>
+            <div class="mini"><span class="btn pri">نفّذ</span><span class="btn">إنهاء</span></div>
+          </div>
+          <div class="item">
+            <div class="l1"><span>كشف جلدية</span><span class="badge org">منذ 3 ساعات</span></div>
+            <div class="l2">ملف P-2026-000456 · زيارة 655 · فُتحت 16:40 · بواسطة موظف الاستقبال (2)</div>
+            <div class="mini"><span class="btn pri">نفّذ</span><span class="btn">إنهاء</span></div>
+          </div>
+        </div>
+        <div class="note">«إنهاء» يطلب سبب إلغاء الخدمة غير المنفّذة كما هو معمول به حالياً. القائمة للتنبيه فقط، ويمكن إغلاق الوردية بشكل طبيعي.</div>
+      </div>
+      <div class="btns">
+        <span class="btn pri">متابعة إغلاق الوردية</span>
+        <span class="btn ghost">رجوع</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4: (b) board badge -->
+<section class="page" id="b-board-badge">
+  <p class="cap"><span class="tag">ب-2</span><b>على لوحة اليوم:</b> علامة حمرا «مفتوحة منذ أمس» على كارت أي زيارة مفتوحة من يوم عمل قبل النهارده.</p>
+  <div class="screen">
+    <div class="appbar"><span class="back" aria-label="رجوع">→</span><b>لوحة اليوم — خدمات العيادات الخارجية</b></div>
+    <div style="padding:6px 12px 12px">
+      <div class="card old">
+        <div class="top"><b>ملف P-2026-000123</b><span class="badge red">مفتوحة منذ أمس</span></div>
+        <div class="meta">زيارة 641 · حقنة عضل — لم تُنفَّذ · وصل أمس 00:12</div>
+        <div class="mini"><span class="btn pri">نفّذ</span><span class="btn">إنهاء الزيارة</span></div>
+      </div>
+      <div class="card">
+        <div class="top"><b>ملف P-2026-000789</b><span class="badge blue">في الانتظار</span></div>
+        <div class="meta">زيارة 660 · كشف باطنة · وصل 18:05</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5: summary -->
+<section class="page" id="summary">
+  <p class="cap"><span class="tag">الخلاصة</span><b style="font-size:16px">ما يتغيّر على الموظف</b></p>
+  <div class="sum">
+    <ul style="margin:0;padding-inline-start:18px">
+      <li>عند «حصّل» على زيارة فيها خدمة لم تُنفَّذ: تظهر رسالة «نفِّذها أولاً» وزرار «✓ نفّذ وحصّل» يعمل الاتنين مرة واحدة.</li>
+      <li>في (أ) «تحصيل عند الوصول» يفضل زي ما هو، والمبلغ يُخصم وحده عند التنفيذ. في (ب) يختفي ولا تحصيل قبل التنفيذ.</li>
+      <li>قبل قفل الوردية: قايمة بالزيارات المفتوحة اللي فيها خدمة لم تُنفَّذ، فيها «نفّذ» و«إنهاء» لكل صف — تنبيه، مش منع.</li>
+      <li>على لوحة اليوم: علامة حمرا «مفتوحة منذ أمس» على أي زيارة فاتت من امبارح من غير إنهاء.</li>
+    </ul>
+  </div>
+  <p class="cap" style="margin-top:10px">بيانات تجريبية بالكامل — أرقام ملفات وزيارات وهمية.</p>
+</section>
+
+</body>
+</html>
