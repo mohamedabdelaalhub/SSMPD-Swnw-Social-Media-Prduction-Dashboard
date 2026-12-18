@@ -11,8 +11,10 @@ set -euo pipefail
 SF=${SECRETS_FILE:-/home/swnw/.config/swnw/secrets/functions-secrets.json}; GRAPH=${GRAPH:-https://graph.facebook.com/v26.0}
 CB=${CALLBACK_URL:-https://api.swnwclinics.com/functions/v1/meta-messenger-webhook}
 MODE=do; [ "${1:-}" = "--dry-run" ] && MODE=dry; [ "${1:-}" = "--undo" ] && MODE=undo
+# IG_ACCOUNT=1 adds step C (per-account subscription POST /{ig-id}/subscribed_apps subscribed_fields=messages with the page token); off by default — use only if A+B did not deliver.
+export IG_ACCOUNT=${IG_ACCOUNT:-0}
 python3 -I - "$SF" "$GRAPH" "$CB" "$MODE" <<'PY'
-import sys, json, urllib.request, urllib.parse, urllib.error
+import sys, os, json, urllib.request, urllib.parse, urllib.error
 sf, graph, cb, mode = sys.argv[1:5]
 S = json.load(open(sf)); app_secret = S.get("META_APP_SECRET"); vt = S.get("MESSENGER_WEBHOOK_VERIFY_TOKEN"); ptok = S.get("META_PAGE_TOKEN_SONO")
 if not (app_secret and vt and ptok): print("STOP: a required secret is missing (names only: META_APP_SECRET / MESSENGER_WEBHOOK_VERIFY_TOKEN / META_PAGE_TOKEN_SONO)"); sys.exit(1)
@@ -54,6 +56,10 @@ def pagefields(label):
     if st != 200: print("%s page subscribed_apps: HTTP %s %s" % (label, st, scrub(b)[:240])); return None
     f = sorted({x for a in j.get("data", []) if str(a.get("id")) == str(app) for x in a.get("subscribed_fields", [])}); print("%s page subscribed_fields (this app): %s" % (label, f)); return f
 before = show("before"); pf = pagefields("before")
+st, b = call("GET", "%s/%s?%s" % (graph, page, urllib.parse.urlencode({"fields": "instagram_business_account", "access_token": ptok}))); ig = (js(b).get("instagram_business_account") or {}).get("id")
+if ig:
+    st, b = call("GET", "%s/%s/subscribed_apps?%s" % (graph, ig, urllib.parse.urlencode({"access_token": ptok}))); print("before IG account …%s subscribed_apps: HTTP %s %s" % (ig[-4:], st, scrub(b)[:200]))
+C = os.environ.get("IG_ACCOUNT") == "1" and ig
 IGF = "messages,messaging_postbacks,messaging_seen"
 if mode == "undo":
     if mode == "undo": 
@@ -64,6 +70,7 @@ if mode == "dry":
     print("DRY-RUN A) POST %s/%s/subscriptions  object=instagram callback_url=%s verify_token=*** fields=%s access_token=%s|***" % (graph, app, cb, IGF, app))
     need = [f for f in ("messages", "messaging_postbacks", "messaging_referrals") if f not in (pf or [])]
     print("DRY-RUN B) page %s: %s" % (page, ("POST %s/%s/subscribed_apps subscribed_fields=%s (adds only the missing ones, keeps current)" % (graph, page, ",".join(sorted(set((pf or []) + need)))) if need else "nothing to add — fields already present")))
+    if C: print("DRY-RUN C) POST %s/%s/subscribed_apps subscribed_fields=messages access_token=***" % (graph, ig))
     sys.exit(0)
 # A)
 if any(o[0] == "instagram" for o in (before or [])): print("A) an instagram subscription already exists — it will be replaced with the same callback (Meta overwrites per object)")
@@ -79,5 +86,8 @@ if need:
     allf = ",".join(sorted(set((pf or []) + need))); st, b = call("POST", "%s/%s/subscribed_apps" % (graph, page), {"subscribed_fields": allf, "access_token": ptok}); print("B) POST page subscribed_apps (+%s): HTTP %s %s" % (",".join(need), st, scrub(b)[:240]))
     if st != 200: print("STOP"); sys.exit(1)
 else: print("B) page fields already complete — nothing to change")
+if C:
+    st, b = call("POST", "%s/%s/subscribed_apps" % (graph, ig), {"subscribed_fields": "messages", "access_token": ptok}); print("C) POST IG account subscribed_apps: HTTP %s %s" % (st, scrub(b)[:240]))
+    st, b = call("GET", "%s/%s/subscribed_apps?%s" % (graph, ig, urllib.parse.urlencode({"access_token": ptok}))); print("after IG account subscribed_apps: HTTP %s %s" % (st, scrub(b)[:200]))
 show("after"); pagefields("after"); print("DONE. Undo: bash instagram-webhook-subscribe.sh --undo")
 PY
