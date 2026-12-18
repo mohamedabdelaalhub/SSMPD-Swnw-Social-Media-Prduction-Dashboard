@@ -426,6 +426,14 @@ async function nextRunMode(db: any): Promise<RunMode> {
 }
 const tick = () => new Promise<void>((r) => setTimeout(r, 0)); // lets the worker breathe between rows of a CPU loop
 
+// The cheap private-message poll of one page (messages.ts, light): Messenger only, 5 newest conversations. Runs in the «read» half too.
+async function inboxPoll(db: any, brand: string, cfg: any, auto: any, agent: any, deadline: number, report: any) {
+  const token = pageToken(brand);
+  if (!token) return;
+  await syncMessages(db, brand, cfg, token, report, messagesAutopilot(auto.messages, agent, brand), agentOn(agent, brand), deadline, true);
+  report.polled = (report.polled || 0) + 1;
+}
+
 async function runSync(db: any, report: any, mode: RunMode = "all") {
   report.mode = mode;
   const cutoff = new Date(Date.now() - MAX_POST_AGE_DAYS * 864e5).toISOString();
@@ -455,6 +463,12 @@ async function runSync(db: any, report: any, mode: RunMode = "all") {
     await stage(report, name, fn);
   };
   await stage(report, "sendApproved", () => sendApproved(db, report, undefined, pausedBrands));
+  // Private messages are time-critical: in the «read» half they get the cheap poll BEFORE the comment reads (the «reply» half does the full poll).
+  if (mode === "read") for (const [brand] of brands) {
+    const cfg = (cfgs || []).find((c: any) => c.brand === brand);
+    if (pausedBrands.has(brand)) { report.errors.push(`${brand} inboxPoll: paused (Meta asked to slow down)`); continue; }
+    await budgeted(`${brand} inboxPoll`, () => inboxPoll(db, brand, cfg, auto, agent, deadline, report));
+  }
   if (mode !== "reply") for (const [brand, list] of brands) {
     const cfg = (cfgs || []).find((c: any) => c.brand === brand);
     if (pausedBrands.has(brand)) { report.errors.push(`${brand}: paused (Meta asked to slow down)`); continue; }

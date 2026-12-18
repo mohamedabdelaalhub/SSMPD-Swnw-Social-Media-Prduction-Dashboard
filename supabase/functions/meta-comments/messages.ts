@@ -17,11 +17,13 @@ const WINDOW_MS = 23.5 * 3600e3; // stay inside Meta's 24h standard messaging wi
 export function agentOwnsOf(value: any): Record<string, boolean> {
   return { sono: value?.sono === true, dr_dina: value?.dr_dina === true };
 }
-export async function syncMessages(db: any, brand: string, cfg: any, token: string, report: any, autopilot: boolean, agent = false, deadline = Infinity) {
+// light = the cheap inbox poll that runs in EVERY cron run (2026-12-18: since the run was split in halves, private messages were only polled in the
+// «reply» half — up to an hour at night): Messenger only, the 5 newest conversations (1 Graph call per page). The full poll (Messenger 20 + Instagram) stays in the «reply» half.
+export async function syncMessages(db: any, brand: string, cfg: any, token: string, report: any, autopilot: boolean, agent = false, deadline = Infinity, light = false) {
   if (!cfg?.facebook_page_id) return;
   if (agent) { autopilot = false; (report.agentOwnsPages ||= []).push(brand); }
   const pageId = cfg.facebook_page_id, igId = cfg.instagram_business_account_id;
-  for (const platform of ["messenger", "instagram"] as const) {
+  for (const platform of (light ? ["messenger"] : ["messenger", "instagram"]) as ("messenger" | "instagram")[]) {
     if (platform === "instagram" && !igId) continue;
     if (Date.now() > deadline) { report.deadline = true; return; } // out of time: the rest of the inbox is read next run
     // Instagram rejects nested messages on the conversations list ("reduce the amount of data"/timeout),
@@ -31,7 +33,7 @@ export async function syncMessages(db: any, brand: string, cfg: any, token: stri
     if (ig && await isCoolingDown(db, `${brand}:instagram-messages`)) continue;
     const r = await gget(`${pageId}/conversations`, {
       platform, fields: ig ? "id,updated_time" : "id,link,updated_time,messages.limit(6){id,message,from,created_time}",
-      limit: ig ? "10" : "20", access_token: token
+      limit: ig ? "10" : light ? "5" : "20", access_token: token
     }, ig ? 10000 : 20000);
     if (!r.ok) {
       report.errors.push(`${brand} ${platform} messages: ${r.error}`);

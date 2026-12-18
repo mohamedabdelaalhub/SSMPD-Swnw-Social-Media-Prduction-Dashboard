@@ -81,6 +81,19 @@ function fakeDb() {
   assert.match(idx, /report\.graph_calls = \(report\.graph_calls \|\| 0\) \+ gget\.calls\(\);/);
   const rl = read("supabase/functions/meta-comments/run-log.ts");
   assert.match(rl, /Deno\?\.cpuUsage\?\.\(\)/); assert.match(rl, /cpu_ms: cpu\(\)/g, "cpu time in the run trace");
+  // ---- 6) private messages are polled in EVERY run: a cheap Messenger-only poll in the «read» half, the full poll in the «reply» half ----
+  assert.match(idx, /async function inboxPoll\(db: any, brand: string, cfg: any, auto: any, agent: any, deadline: number, report: any\) \{[\s\S]*?syncMessages\(db, brand, cfg, token, report, messagesAutopilot\(auto\.messages, agent, brand\), agentOn\(agent, brand\), deadline, true\);/);
+  assert.match(run, /if \(mode === "read"\) for \(const \[brand\] of brands\) \{[\s\S]*?pausedBrands\.has\(brand\)[\s\S]*?inboxPoll\(db, brand, cfg, auto, agent, deadline, report\)/, "read half: poll first, paused pages skipped");
+  assert.ok(run.indexOf("inboxPoll(") < run.indexOf("syncBrand(db, brand"), "the inbox poll comes BEFORE the comment reads");
+  assert.match(run, /if \(mode !== "read"\) for \(const \[brand\] of brands\)[\s\S]*syncMessages\(db, brand, cfg, token, report, messagesAutopilot\(auto\.messages, agent, brand\), agentOn\(agent, brand\), deadline\)\)/, "the full poll stays in reply/all, unchanged");
+  const ms2 = ts.transpileModule(read("supabase/functions/meta-comments/messages.ts").replace(/^import .*$/gm, ""), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const calls = [], sb2 = { exports: {}, module: {}, gget: async (path, params) => { calls.push({ path, platform: params.platform, limit: params.limit }); return { ok: false, data: {}, error: "x" }; }, isCoolingDown: async () => false, startCooldown: async () => {}, Date, JSON, String, Number, Set, Promise, console, URL, Math, advance: () => ({}), serviceLabel: (x) => x, decideReply: async () => ({ ok: true }), clinicInfo: async () => "", reviewHandoffs: async () => {} };
+  sb2.module.exports = sb2.exports; vm.runInNewContext(ms2, sb2);
+  const cfg2 = { facebook_page_id: "P", instagram_business_account_id: "I" };
+  await sb2.exports.syncMessages({ from() { throw new Error("no db"); } }, "dr_dina", cfg2, "T", { errors: [] }, false, false, Infinity, true);
+  assert.deepEqual(calls.map((c) => c.platform + ":" + c.limit), ["messenger:5"], "light poll = Messenger only, 5 conversations, ONE Graph call");
+  calls.length = 0; await sb2.exports.syncMessages({ from() { throw new Error("no db"); } }, "dr_dina", cfg2, "T", { errors: [] }, false, false, Infinity);
+  assert.deepEqual(calls.map((c) => c.platform + ":" + c.limit), ["messenger:20", "instagram:10"], "the full poll is unchanged: Messenger 20 + Instagram 10");
   // the sync stays inside the owner's rules: nothing removed — the earlier guards are still there
   assert.match(idx, /RUN_BUDGET_MS/); assert.match(idx, /mapPool\(jobs, 5,/); assert.match(idx, /isPermanentGraphError/);
   console.log("PASS meta-comments run guard: paused page untouched (read/queue/send), per-run read cap oldest-first, deadline inside loops, ordered jobs");
