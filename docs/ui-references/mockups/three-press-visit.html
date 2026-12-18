@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>زيارة بثلاث ضغطات — تصور</title>
+<link rel="stylesheet" href="../../../assets/css/styles.css">
+<style>
+  :root { --p:#0F369D; --a:#F15A22; --t:#16212E; --pos:#00B0BD; --neg:#D0402A; --line:#E3E9F4; --soft:#F5F7FC; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #EEF2F9; color: var(--t); font-family: "Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif; }
+  .page { width: 390px; margin: 0 auto; padding: 16px; break-after: page; page-break-after: always; }
+  .cap { font-size: 12px; color: #5B6777; margin: 0 0 8px; line-height: 1.6; }
+  .cap b { color: var(--p); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--p); color: #fff; margin-inline-end: 6px; }
+  .tag.b { background: var(--a); }
+  .screen { background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 8px 24px rgba(15,54,157,.08); }
+  .dim { background: rgba(22,33,46,.45); padding: 40px 12px 16px; border-radius: 18px; }
+  .dlg { background: #fff; border-radius: 16px; overflow: hidden; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .head b { font-size: 16px; color: var(--p); }
+  .x { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px; display: grid; place-items: center; font-size: 16px; color: var(--t); background: #fff; flex-shrink: 0; }
+  .body { padding: 14px 16px; font-size: 14px; line-height: 1.7; }
+  .warn { background: #FFF3EC; border: 1px solid #F8C9AF; color: #8A3410; border-radius: 12px; padding: 10px 12px; font-weight: 700; margin-bottom: 10px; }
+  .row { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+  .row:last-child { border-bottom: 0; }
+  .muted { color: #6B7686; font-size: 12px; }
+  .btns { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px; }
+  .btn { display: block; text-align: center; padding: 11px 12px; border-radius: 12px; font-weight: 700; font-size: 14px; border: 1px solid var(--line); background: #fff; color: var(--t); }
+  .btn.pri { background: var(--p); color: #fff; border-color: var(--p); }
+  .btn.ghost { color: var(--p); }
+  .btn.off { background: #F1F3F7; color: #9AA3AF; border-style: dashed; }
+  .note { font-size: 12px; color: #5B6777; background: var(--soft); border-radius: 10px; padding: 8px 10px; margin-top: 10px; line-height: 1.7; }
+  .breaks { margin-top: 10px; padding: 0 4px; font-size: 13px; line-height: 1.8; }
+  .breaks b { color: var(--neg); }
+  .breaks li { margin-bottom: 2px; }
+  .card { border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin: 10px 0; background: #fff; }
+  .card .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+  .badge.red { background: var(--neg); color: #fff; }
+  .badge.blue { background: #E8EEFC; color: var(--p); }
+  .badge.org { background: #FFF3EC; color: #A2400F; }
+  .card .meta { font-size: 12px; color: #6B7686; margin-top: 6px; line-height: 1.7; }
+  .card.old { border-color: var(--neg); box-shadow: inset 4px 0 0 var(--neg); }
+  .mini { display: flex; gap: 6px; margin-top: 8px; }
+  .mini .btn { flex: 1; padding: 8px; font-size: 13px; }
+  .list .item { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+  .list .item .l1 { display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; }
+  .list .item .l2 { font-size: 12px; color: #6B7686; margin-top: 4px; line-height: 1.7; }
+  .appbar { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .appbar b { font-size: 15px; }
+  .back { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 10px; display: grid; place-items: center; color: var(--p); }
+  h1 { font-size: 18px; color: var(--p); margin: 0 0 10px; }
+  .sum { background: #fff; border-radius: 16px; padding: 16px; border: 1px solid var(--line); }
+  .sum li { margin-bottom: 10px; font-size: 14px; line-height: 1.8; }
+  .num { font-variant-numeric: tabular-nums; }
+  .chip { display:inline-block; font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; background:#EEF2F9; color:#5B6777; }
+  .chip.on { background: var(--p); color:#fff; }
+  .chip.ok { background: #E0F6F8; color:#00646C; }
+  .chip.back { background:#FDECEA; color:#8E2A1B; }
+  .states { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:6px 0 10px; font-size:12px; color:#6B7686; }
+  .more { margin-top:8px; font-size:12px; color: var(--p); font-weight:700; border-top:1px dashed var(--line); padding-top:8px; }
+  .more span { float:left; }
+  .field { display:grid; gap:4px; margin-bottom:10px; font-size:13px; }
+  .field .in { border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:#fff; }
+  .seg { display:flex; gap:6px; flex-wrap:wrap; }
+  .seg span { flex:1; text-align:center; border:1px solid var(--line); border-radius:10px; padding:8px 4px; font-size:13px; }
+  .seg span.on { border-color: var(--p); background:#E8EEFC; color: var(--p); font-weight:700; }
+  .ok-line { background:#E0F6F8; color:#00646C; border-radius:12px; padding:10px 12px; font-weight:700; margin-bottom:10px; }
+  .wa { background:#E7F8EE; border-radius:14px; padding:12px; font-size:13px; line-height:1.8; }
+  .wa b { color:#1E7A4C; }
+  table.t { width:100%; border-collapse:collapse; font-size:12px; }
+  table.t th, table.t td { border-bottom:1px solid var(--line); padding:6px 4px; text-align:right; }
+  table.t th { color:#6B7686; font-weight:700; }
+  .map { background:#fff; border:1px solid var(--line); border-radius:16px; padding:12px; font-size:12px; line-height:1.8; }
+  .map b { color: var(--p); }
+</style>
+</head>
+<body>
+
+<!-- 1: card states -->
+<section class="page" id="p1-card-states">
+  <p class="cap"><span class="tag">1</span><b>كارت المريض في لوحة اليوم — 3 ضغطات بس:</b> «وصل وحصّل» ← «خلص» (أو «رجّع فلوسه»). باقي الأزرار القديمة موجودة تحت «خيارات أخرى» ومحدش شالها.</p>
+  <div class="states"><span class="chip">محجوز</span>←<span class="chip">مؤكد</span>←<span class="chip on">حضر ودفع</span>←<span class="chip ok">خلص</span>/<span class="chip back">رجّع</span></div>
+  <div class="screen">
+    <div class="appbar"><span class="back" aria-label="رجوع">→</span><b>لوحة اليوم — خدمات العيادات الخارجية</b></div>
+    <div style="padding:6px 12px 12px">
+      <div class="card">
+        <div class="top"><b>ملف P-2026-000201</b><span class="badge blue">مؤكد</span></div>
+        <div class="meta">كشف جلدية · د. تجريبي · 18:30 · 400.00 ج.م</div>
+        <div class="mini"><span class="btn pri">وصل وحصّل</span></div>
+        <div class="more">خيارات أخرى<span>▾</span></div>
+      </div>
+      <div class="card">
+        <div class="top"><b>ملف P-2026-000202</b><span class="badge org">حضر ودفع · ينتظر الطبيب</span></div>
+        <div class="meta">حقنة عضل · 50.00 ج.م مدفوعة نقداً · وصل 18:05</div>
+        <div class="mini"><span class="btn pri">✓ خلص</span><span class="btn">مشي من غير كشف — رجّع فلوسه</span></div>
+        <div class="more">خيارات أخرى (تنفيذ منفصل، إضافة خدمة، تحصيل قبل إجراء الخدمة…)<span>▾</span></div>
+      </div>
+      <div class="card">
+        <div class="top"><b>ملف P-2026-000203</b><span class="badge" style="background:#E0F6F8;color:#00646C">خلص</span></div>
+        <div class="meta">كشف باطنة · 350.00 ج.م · انتهت 17:40</div>
+      </div>
+      <div class="card">
+        <div class="top"><b>ملف P-2026-000204</b><span class="badge" style="background:#FDECEA;color:#8E2A1B">رُدّت الفلوس</span></div>
+        <div class="meta">كشف عظام · 300.00 ج.م رُدّت نقداً · السبب: تأخر الطبيب</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2: arrive + collect -->
+<section class="page" id="p2-arrive-collect">
+  <p class="cap"><span class="tag">2</span><b>«وصل وحصّل»:</b> نافذة واحدة — يتسجّل الحضور ويتحصّل المبلغ بأي طريقة دفع. ده التحصيل الأساسي، مش دفعة اختيارية.</p>
+  <div class="dim">
+    <div class="dlg" role="dialog">
+      <div class="head"><b>وصل وحصّل — ملف P-2026-000202</b><span class="x" aria-label="إغلاق">✕</span></div>
+      <div class="body">
+        <div class="row"><span>حقنة عضل</span><span class="num">50.00 ج.م</span></div>
+        <div class="row"><span>الخصم</span><span class="num">0.00 ج.م</span></div>
+        <div class="row"><b>المطلوب الآن</b><b class="num">50.00 ج.م</b></div>
+        <div class="field"><span>طريقة الدفع</span><div class="seg"><span class="on">نقدي</span><span>فيزا</span><span>إنستا باي</span><span>محفظة</span></div></div>
+        <div class="field"><span>المبلغ المستلم</span><div class="in num">50.00</div></div>
+        <div class="note">يُسجَّل حضور المريض ويُصدر إيصال باسمه الآن. الخدمة تُسجَّل تلقائياً عند «خلص».</div>
+      </div>
+      <div class="btns">
+        <span class="btn pri">✓ وصل وحصّل 50.00 ج.م</span>
+        <span class="btn ghost">وصل — سيدفع لاحقاً (مع ذكر السبب)</span>
+        <span class="btn">رجوع</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3: finish normal -->
+<section class="page" id="p3-finish">
+  <p class="cap"><span class="tag">3</span><b>«خلص» — الحالة العادية:</b> ضغطة واحدة بتسجّل كل خدمات الزيارة وتقفلها. مفيش «تنفيذ» منفصل.</p>
+  <div class="dim">
+    <div class="dlg" role="dialog">
+      <div class="head"><b>إنهاء الزيارة — زيارة 702</b><span class="x" aria-label="إغلاق">✕</span></div>
+      <div class="body">
+        <div class="ok-line">كل شيء جاهز — المبلغ مدفوع بالكامل</div>
+        <div class="row"><span>حقنة عضل · د. تجريبي</span><span class="num">50.00 ج.م</span></div>
+        <div class="row"><span>المدفوع عند الوصول</span><span class="num">50.00 ج.م</span></div>
+        <div class="row"><b>المتبقي</b><b class="num">0.00 ج.م</b></div>
+        <div class="note">بالضغط على «خلص» تُسجَّل الخدمة باسم الطبيب ويُخصم المستلزم من المخزن وتُغلق الزيارة.</div>
+      </div>
+      <div class="btns">
+        <span class="btn pri">✓ خلص</span>
+        <span class="btn">رجوع</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4: finish asks -->
+<section class="page" id="p4-finish-asks">
+  <p class="cap"><span class="tag">4</span><b>«خلص» — الحالة الوحيدة اللي بيسأل فيها:</b> لما فيه حاجة لازم إنسان يقررها (عدّاد جهاز، أكتر من مخزن، مستلزم بيتحاسب ناقص، خدمة الطبيب ماعملهاش، أو المبلغ اتغيّر).</p>
+  <div class="dim">
+    <div class="dlg" role="dialog">
+      <div class="head"><b>إنهاء الزيارة — زيارة 705</b><span class="x" aria-label="إغلاق">✕</span></div>
+      <div class="body">
+        <div class="warn">يلزم تأكيد بندين قبل الإنهاء</div>
+        <div class="row"><span>جلسة ليزر وجه — قراءة العدّاد</span><span class="num">— نبضة</span></div>
+        <div class="field"><div class="in num">قراءة العدّاد بعد الجلسة</div></div>
+        <div class="row"><span>تنظيف بشرة — هل تمّت الخدمة؟</span><span></span></div>
+        <div class="seg" style="margin-bottom:10px"><span class="on">تمّت</span><span>لم تتم — إلغاؤها مع ذكر السبب</span></div>
+        <div class="row"><b>المتبقي على المريض</b><b class="num">250.00 ج.م</b></div>
+      </div>
+      <div class="btns">
+        <span class="btn pri">✓ خلص وحصّل 250.00 ج.م</span>
+        <span class="btn">رجوع</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5: return money -->
+<section class="page" id="p5-return">
+  <p class="cap"><span class="tag">5</span><b>«مشي من غير كشف — رجّع فلوسه»:</b> الموظف يرجّع الفلوس بنفسه من غير موافقة مسبقة، بالحدود اللي اتفق عليها: نفس الموظف ونفس الوردية المفتوحة ونفس اليوم، مفيش خدمة اتسجلت، نقدي بس، نفس المبلغ بالظبط، مرة واحدة، والسبب إجباري.</p>
+  <div class="dim">
+    <div class="dlg" role="dialog">
+      <div class="head"><b>رد المبلغ — ملف P-2026-000204</b><span class="x" aria-label="إغلاق">✕</span></div>
+      <div class="body">
+        <div class="row"><span>إيصال RC-2026-000310 · نقدي</span><span class="num">300.00 ج.م</span></div>
+        <div class="row"><span class="muted">لم تُسجَّل أي خدمة على الزيارة ✓</span></div>
+        <div class="field"><span>السبب (إجباري)</span><div class="seg"><span class="on">تأخر الطبيب</span><span>المريض لم ينتظر</span><span>سبب آخر</span></div></div>
+        <div class="note">يُلغى الإيصال ويُكتب عليه «ملغي — مشي من غير كشف»، وتُلغى الزيارة، وتُجهَّز رسالة واتساب للمريض «تم رد مبلغ 300.00 ج.م».</div>
+      </div>
+      <div class="btns">
+        <span class="btn pri">✓ رد 300.00 ج.م نقداً</span>
+        <span class="btn">رجوع</span>
+      </div>
+    </div>
+  </div>
+  <div class="breaks">
+    <b>إمتى يحتاج موافقة (زي النهارده):</b>
+    <ul style="margin:6px 0 0;padding-inline-start:18px">
+      <li>تالت ردّ للموظف في نفس الوردية، أو لما مجموع ردوده في الوردية يعدّي 1,000 ج.م.</li>
+      <li>الدفع كان فيزا أو إنستا باي أو محفظة، أو وردية تانية / يوم تاني، أو فيه خدمة اتسجلت.</li>
+      <li>منصة دافعة مقدّم أو نصيب جهة تعاقد — مايترجعش من الدرج.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 6: return needs approval + whatsapp -->
+<section class="page" id="p6-return-approval">
+  <p class="cap"><span class="tag">6</span><b>لما يعدّي الحد:</b> نفس الزرار، بس بيتحوّل لطلب موافقة (مسار «استرداد» الموجود). ورسالة الواتساب للمريض بعد كل رد.</p>
+  <div class="dim">
+    <div class="dlg" role="dialog">
+      <div class="head"><b>رد المبلغ — ملف P-2026-000209</b><span class="x" aria-label="إغلاق">✕</span></div>
+      <div class="body">
+        <div class="warn">هذا هو الرد الثالث في ورديتك — يحتاج موافقة قبل صرف المبلغ</div>
+        <div class="row"><span>ردودك في هذه الوردية</span><span class="num">2 · 650.00 ج.م</span></div>
+        <div class="row"><span>المطلوب ردّه</span><span class="num">400.00 ج.م</span></div>
+        <div class="note">يُرسل الطلب للمراجعة، ولا يُصرف المبلغ من الدرج قبل الموافقة.</div>
+      </div>
+      <div class="btns">
+        <span class="btn pri">أرسل طلب الموافقة</span>
+        <span class="btn">رجوع</span>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- 6b: whatsapp -->
+<section class="page" id="p6b-whatsapp">
+  <p class="cap"><span class="tag">6ب</span><b>رسالة الواتساب للمريض بعد كل رد:</b> بتتجهّز تلقائياً من صندوق الرسائل (الإرسال الفعلي حسب ربط عامل الإرسال).</p>
+  <div class="wa">
+    <b>رسالة واتساب للمريض (جاهزة للإرسال):</b><br>
+    مركز عيادات سونو التخصصية: تم رد مبلغ 300.00 ج.م لحضرتك نقداً بتاريخ 18/12/2026. نعتذر عن عدم إتمام الكشف ونتشرف بزيارتك في موعد آخر.
+  </div>
+</section>
+
+<!-- 7: shift close -->
+<section class="page" id="p7-shift-close">
+  <p class="cap"><span class="tag">7</span><b>قبل قفل الوردية:</b> كل زيارة اتدفعت ولسه مش «خلص» ولا «رجّع» بتظهر هنا — مفيش حاجة تبات مفتوحة.</p>
+  <div class="dim">
+    <div class="dlg" role="dialog">
+      <div class="head"><b>إغلاق الوردية</b><span class="x" aria-label="إغلاق">✕</span></div>
+      <div class="body">
+        <div class="warn">زيارات مدفوعة لم تُغلق بعد (2)</div>
+        <div class="list">
+          <div class="item">
+            <div class="l1"><span>حقنة عضل · 50.00 ج.م مدفوعة</span><span class="badge red">مفتوحة منذ أمس</span></div>
+            <div class="l2">ملف P-2026-000123 · زيارة 639 · وصل أمس 00:12 · بواسطة موظف الاستقبال (1)</div>
+            <div class="mini"><span class="btn pri">✓ خلص</span><span class="btn">رجّع فلوسه</span></div>
+          </div>
+          <div class="item">
+            <div class="l1"><span>كشف جلدية · 400.00 ج.م مدفوعة</span><span class="badge org">منذ 3 ساعات</span></div>
+            <div class="l2">ملف P-2026-000456 · زيارة 655 · وصل 16:40 · بواسطة موظف الاستقبال (2)</div>
+            <div class="mini"><span class="btn pri">✓ خلص</span><span class="btn">رجّع فلوسه</span></div>
+          </div>
+        </div>
+        <div class="note">القائمة للتنبيه، ويمكن إغلاق الوردية بشكل طبيعي.</div>
+      </div>
+      <div class="btns">
+        <span class="btn pri">متابعة إغلاق الوردية</span>
+        <span class="btn">رجوع</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8: FM review -->
+<section class="page" id="p8-fm-review">
+  <p class="cap"><span class="tag">8</span><b>للمدير المالي — مراجعة ردود اليوم:</b> كل رد بيتراجع بعد ما يحصل، والعداد بيبيّن مين بيرجّع كتير.</p>
+  <div class="screen">
+    <div class="appbar"><span class="back" aria-label="رجوع">→</span><b>مراجعة ردود المبالغ — اليوم</b></div>
+    <div style="padding:10px 12px 12px">
+      <table class="t">
+        <tr><th>الموظف</th><th>ردود / حضور</th><th>المبلغ</th></tr>
+        <tr><td>موظف الاستقبال (1)</td><td class="num">1 / 24</td><td class="num">300.00</td></tr>
+        <tr><td>موظف الاستقبال (2)</td><td class="num" style="color:var(--neg);font-weight:700">3 / 11</td><td class="num">1,050.00</td></tr>
+      </table>
+      <div class="list" style="margin-top:10px">
+        <div class="item">
+          <div class="l1"><span>ملف P-2026-000204 · 300.00 ج.م</span><span class="badge" style="background:#E0F6F8;color:#00646C">لم تُنفَّذ أي خدمة ✓</span></div>
+          <div class="l2">موظف الاستقبال (1) · 19:10 · السبب: تأخر الطبيب</div>
+          <div class="mini"><span class="btn pri">راجعت</span></div>
+        </div>
+        <div class="item">
+          <div class="l1"><span>ملف P-2026-000209 · 400.00 ج.م</span><span class="badge org">ينتظر الموافقة</span></div>
+          <div class="l2">موظف الاستقبال (2) · 19:25 · الرد الثالث في الوردية</div>
+          <div class="mini"><span class="btn pri">وافق</span><span class="btn">ارفض</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9: summary -->
+<section class="page" id="p9-summary">
+  <p class="cap"><span class="tag">الخلاصة</span><b style="font-size:16px">ما يتغيّر على الموظف</b></p>
+  <div class="sum">
+    <ul style="margin:0;padding-inline-start:18px">
+      <li>عند وصول المريض: زرار واحد «وصل وحصّل» — الحضور والتحصيل مع بعض.</li>
+      <li>بعد الكشف: زرار «خلص» — بيسجّل الخدمة ويقفل الزيارة، ومبيسألش غير لو فيه حاجة لازم تتقرر.</li>
+      <li>لو مشي من غير كشف: «رجّع فلوسه» من الدرج على طول، بحدود واضحة، ورسالة واتساب للمريض.</li>
+      <li>قبل قفل الوردية: قائمة بأي زيارة مدفوعة لسه مقفلتش. والمدير المالي بيراجع ردود اليوم.</li>
+    </ul>
+  </div>
+  <p class="cap" style="margin-top:10px">بيانات تجريبية بالكامل. «تنفيذ» و«تحصيل قبل إجراء الخدمة» (الاسم الجديد لـ«كاش قبل الخدمة») وباقي الأزرار موجودة تحت «خيارات أخرى».</p>
+</section>
+
+</body>
+</html>
