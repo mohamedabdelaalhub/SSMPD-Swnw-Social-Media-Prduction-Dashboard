@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2695,
-    "labels": 1979,
-    "files": 249,
-    "groups": 2087
+    "definitions": 2698,
+    "labels": 1981,
+    "files": 250,
+    "groups": 2090
   },
   "fields": [
     {
@@ -7360,6 +7360,42 @@
       "tab": "accounting",
       "article": "ledger-guide",
       "text_sha256": "b6b7ef3304940f5231c6281a0431f4e3513369f3f55fbf8bc0e9499a249a0bbd"
+    },
+    {
+      "file": "finance-handover-inbox.js",
+      "label": "المبلغ الذي عددتِه",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "استلام تسليم "
+      ],
+      "tab": "accounting",
+      "article": "intermediate-handovers-waiting",
+      "text_sha256": "c9c29a67ad011f1437ace9859995b3697a0f35bff340affbfbd4613a40db3c84"
+    },
+    {
+      "file": "finance-handover-inbox.js",
+      "label": "ملاحظة (اختيارية)",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "استلام تسليم "
+      ],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "finance-handover-inbox.js",
+      "label": "سبب الرفض",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "رفض التسليم"
+      ],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "a21ad9d28e2191e6557244226e39fd526699de2cecda568291a4f8dceb372f43"
     },
     {
       "file": "finance-instapay-deposits.js",
