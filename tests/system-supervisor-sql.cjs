@@ -12,7 +12,13 @@ const MIG_FILE = '20261218610000_system_supervisor.sql';
 const MIG = rd('supabase/migrations/' + MIG_FILE), RB = rd('supabase/rollbacks/20261218610000_system_supervisor.rollback.sql'), LIVE = rd('tests/system-supervisor-live-rollback.sql');
 { const i = LIVE.indexOf('<<<\n', LIVE.indexOf('-- >>> BEGIN migration body')) + 4, j = LIVE.indexOf('\n-- >>> END migration body <<<');
   assert(i > 3 && j > i, 'live markers');
-  assert.equal(LIVE.slice(i, j), MIG.split('\n').filter(l => l !== 'begin;' && l !== 'commit;').join('\n').replace(/\n+$/, ''), 'live body = migration');
+  const L = MIG.split('\n'), a = L.indexOf('begin;'), b = L.indexOf('commit;');
+  assert.ok(a > 0 && b > a && L.lastIndexOf('begin;') === a && L.lastIndexOf('commit;') === b, 'migration: ONE short transaction (step a)');
+  assert.equal(LIVE.slice(i, j), L.slice(a + 1, b).join('\n').replace(/\n+$/, ''), 'live body = migration step (a)');
+  assert.match(L.slice(a, a + 2).join('\n'), /begin;\nset local lock_timeout = '2s';/, 'step (a) with lock_timeout 2s');
+  assert.match(L.slice(b + 1).join('\n'), /^\s*(--[^\n]*\n\s*)*call public\.ro_wall_attach_all\(\);\s*$/, 'step (b) = the per-table procedure, after the commit, nothing else');
+  assert.match(LIVE, /set local lock_timeout = '2s';\nset local statement_timeout = '300s';/, 'live test: lock / statement timeouts');
+  assert.ok(!/select public\.ro_wall_attach\(\)/.test(LIVE), 'live test never walls every table at once');
   assert.match(LIVE, /\nrollback;\s*$/, 'live test ends in rollback'); }
 // coverage of FUTURE tables: a migration after this one that creates a table must re-attach the wall (the event trigger may be missing on the server)
 { const dir = path.join(ROOT, 'supabase/migrations');
@@ -127,9 +133,22 @@ const WS_LIVE = U(901), WS_TRN = U(902), WS_OLD = U(903);
     if (process.env.SHOW_LIVE) console.table(rows);
     assert.deepEqual(rows.filter(r => !['PASS', 'INFO'].includes(r.result)), [], 'live dry-run: every step PASS');
     assert.ok(rows.length >= 12, 'live dry-run steps');
+    for (const st of ['S0', 'G1', 'G2', 'G3', 'T3', 'W1', 'W2', 'W3', 'R2', 'M1', 'P1', 'P2', 'P3']) assert.ok(rows.some(r => r.result === 'PASS' && r.step.startsWith(st + ' ')), 'live step ' + st + ' PASS');
     await assert.rejects(() => add('SUP', 'system_supervisor'), /admins_role_check/, 'dry-run kept nothing'); }
 
-  await db.exec(MIG);
+  const [STEP_A, STEP_B] = (() => { const k = MIG.indexOf('\ncommit;\n') + 9; return [MIG.slice(0, k), MIG.slice(k)]; })();
+  await db.exec(STEP_A);
+  // between the steps: tables unwalled → the role cannot be assigned
+  assert.ok(await (async () => (await db.query('select public.ro_wall_missing() n')).rows[0].n > 0)(), 'step (a) attaches no wall');
+  await assert.rejects(() => add('SUP', 'system_supervisor'), /قبل اكتمال حماية كل الجداول/, 'role refused while tables are unwalled');
+  await db.exec(STEP_B);
+  assert.equal((await db.query('select public.ro_wall_missing() n')).rows[0].n, 0, 'step (b) walls every table');
+  // the read-only helpers the main chat runs: pre-flight (any time) and the post-apply check (all PASS / INFO now)
+  { const pre = (await db.query(rd('tests/system-supervisor-preflight.sql'))).rows; assert.equal(pre.find(r => r.kind === 'verdict').waiting_on, 'GO', 'pre-flight verdict');
+    const post = (await db.query(rd('tests/system-supervisor-post-apply-check.sql'))).rows;
+    assert.deepEqual(post.filter(r => r.result === 'FAIL'), [], 'post-apply check: no FAIL'); assert.ok(post.filter(r => r.result === 'PASS').length >= 8, 'post-apply PASS rows');
+    for (const f of ['tests/system-supervisor-preflight.sql', 'tests/system-supervisor-post-apply-check.sql'])
+      assert.ok(!/\b(insert|update|delete|alter|create|drop|truncate|grant|revoke|call|set)\s/i.test(rd(f).replace(/--[^\n]*/g, '')), f + ' is read-only'); }
   await assert.rejects(() => db.exec(MIG), /تم تطبيق هذا الملف من قبل/, 'second run refused'); await db.exec('rollback');
 
   // every app table has the wall; platform schemas do not
@@ -216,7 +235,9 @@ const WS_LIVE = U(901), WS_TRN = U(902), WS_OLD = U(903);
   // rollback refuses while a supervisor exists, then restores
   await assert.rejects(() => db.exec(RB), /فيه حسابات بدور/); await db.exec('rollback');
   await db.exec(`delete from modreq.requests where created_by='${acc.SUP[0]}'; delete from public.admins where id='${acc.SUP[0]}'`);
-  await db.exec(RB);
+  // like psql -f: the CALL runs on its own (it COMMITs per table), the rest as written
+  { const k = RB.indexOf('\ncall public.ro_wall_detach_all();\n'); assert.ok(k > 0, 'rollback step (a) = per-table procedure');
+    await db.exec(RB.slice(0, k)); await db.exec('call public.ro_wall_detach_all();'); await db.exec(RB.slice(k + 34)); }
   assert.equal(await one(`select count(*)::int from pg_trigger where tgname='_ro_wall'`), 0, 'wall removed');
   assert.equal(await one(`select to_regprocedure('public.is_supervisor()') is null`), true);
   assert.equal(await one(`select to_regprocedure('clinic_reception.access_before_supervisor(uuid,text)') is null and to_regprocedure('clinic_reception.access(uuid,text)') is not null`), true);
@@ -224,6 +245,6 @@ const WS_LIVE = U(901), WS_TRN = U(902), WS_OLD = U(903);
   assert.equal(await one(`select has_function_privilege('authenticated','public.clinic_reception_snapshot(uuid,date,date)','execute')`), true, 'grant back');
   assert.equal(await one(`select position('can_read_all' in pg_get_functiondef('public.modification_request_list(text)'::regprocedure)) = 0`), true, 'modreq restored');
   await assert.rejects(() => add('SUP', 'system_supervisor'), /admins_role_check/, 'key removed');
-  await db.exec(MIG); // re-apply after rollback works
+  await db.exec(STEP_A); await db.exec(STEP_B); // re-apply after rollback works
   console.log('system-supervisor-sql: OK');
 })().catch(e => { console.error(e); process.exit(1); });

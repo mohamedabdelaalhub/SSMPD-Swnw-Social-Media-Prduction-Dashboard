@@ -1,20 +1,46 @@
 -- Rollback of 20261218610000_system_supervisor.sql («مشرف النظام (اطّلاع فقط)»). Refuses while any account still has the base role
 -- (change its role first). Restores every wrapped function to its old body / grants, removes the wall from every table, the storage policies,
 -- the event trigger, the switches and the key from both role checks.
-begin;
-set local lock_timeout = '5s';
+-- Two steps like the apply (never lock all tables at once): (a) the wall triggers are dropped table by table, COMMIT after each (lock_timeout 2s,
+-- busy tables retried) — run this file with psql -f, NOT --single-transaction; (b) one short transaction for everything else.
+-- While (a) runs the role cannot be assigned (ro_wall_missing() > 0 → refused), and nobody holds it (checked first).
 do $$ begin
   if to_regprocedure('public.is_supervisor()') is null then raise exception 'الملف 20261218610000 مش متطبق'; end if;
   if exists (select 1 from public.admins where role = 'system_supervisor') then
     raise exception 'فيه حسابات بدور «مشرف النظام» — غيّر دورها الأول'; end if;
 end $$;
 
-drop event trigger if exists ro_wall_on_create;
-do $$ declare r record; begin
-  for r in select t.tgrelid::regclass rel from pg_trigger t where t.tgname = '_ro_wall' and not t.tgisinternal and t.tgparentid = 0 loop
-    execute format('drop trigger _ro_wall on %s', r.rel);
+create or replace procedure public.ro_wall_detach_all(p_rounds integer default 30) language plpgsql as $$
+declare r record; rounds integer := 0; bad text[]; left_ integer;
+begin
+  loop
+    rounds := rounds + 1; bad := '{}';
+    for r in select t.tgrelid::regclass::text rel from pg_catalog.pg_trigger t where t.tgname = '_ro_wall' and not t.tgisinternal and t.tgparentid = 0 order by 1 loop
+      perform pg_catalog.set_config('lock_timeout', '2s', true);
+      begin
+        execute format('drop trigger if exists _ro_wall on %s', r.rel);
+      exception when lock_not_available then bad := bad || r.rel;
+      end;
+      commit;
+    end loop;
+    select count(*) into left_ from pg_catalog.pg_trigger t where t.tgname = '_ro_wall' and not t.tgisinternal and t.tgparentid = 0;
+    exit when left_ = 0;
+    if rounds >= p_rounds then raise exception 'لسه % جدول عليه الحائط بعد % محاولة: %', left_, rounds, array_to_string(bad[1:10], ', '); end if;
+    perform pg_catalog.pg_sleep(2);
+    commit;
   end loop;
 end $$;
+call public.ro_wall_detach_all();
+
+begin;
+set local lock_timeout = '2s';
+do $$ begin
+  if exists (select 1 from public.admins where role = 'system_supervisor') then
+    raise exception 'فيه حسابات بدور «مشرف النظام» — غيّر دورها الأول'; end if;
+  if exists (select 1 from pg_trigger where tgname = '_ro_wall') then raise exception 'الحائط لسه على جداول — شغّل call public.ro_wall_detach_all();'; end if;
+end $$;
+drop procedure public.ro_wall_detach_all(integer);
+drop event trigger if exists ro_wall_on_create;
 drop policy if exists ro_wall_storage_insert on storage.objects;
 drop policy if exists ro_wall_storage_update on storage.objects;
 drop policy if exists ro_wall_storage_delete on storage.objects;
@@ -63,7 +89,10 @@ revoke all on function clinic_reception.access(uuid, text) from public, anon, au
 
 -- the wall
 drop function public.ro_wall_on_create();
+drop procedure public.ro_wall_attach_all(integer);
 drop function public.ro_wall_attach();
+drop function public.ro_wall_attach_one(text, text);
+drop function public.ro_wall_missing();
 drop function public.ro_wall();
 drop function public.ro_wall_allows(text, text, text, jsonb, jsonb);
 drop function public.ro_wall_schema(text);

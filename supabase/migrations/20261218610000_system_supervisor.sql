@@ -18,10 +18,16 @@
 --   5. SHAPING: the patient-facing read RPCs listed below are wrapped: for a supervisor WITHOUT sup_patients every patient identity field is replaced by
 --      «••••» (names, phones, wa_id, national id, birth date, address, clinical text); payroll / employment rows are always stripped from finance
 --      snapshots; payroll / staff-debt RPCs refuse him. Normal users get the inner result unchanged.
+--   6. APPLY IN TWO STEPS (main chat 10, 2026-12-18: never lock all tables at once): (a) ONE short transaction (lock_timeout 2s) with everything above
+--      except the wall triggers — it locks only admins / admin_extra_roles / storage.objects for a moment; (b) `call public.ro_wall_attach_all();` OUTSIDE any
+--      transaction block (run this file with psql -f, NOT --single-transaction): it attaches the wall table by table, COMMIT after each one
+--      (lock_timeout 2s each; a busy table is skipped and retried, up to 30 rounds). Until every app table is walled, assigning the role is REFUSED
+--      (ro_supervisor_role_guard → public.ro_wall_missing()), so a half-applied wall can never be used. Read-only check after the apply:
+--      tests/system-supervisor-post-apply-check.sql; pick the moment with tests/system-supervisor-preflight.sql.
 -- Nothing removed. Rollback: supabase/rollbacks/20261218610000_system_supervisor.rollback.sql
 -- PGlite: tests/system-supervisor-sql.cjs   Live dry-run (rolled back): tests/system-supervisor-live-rollback.sql
 begin;
-set local lock_timeout = '5s';
+set local lock_timeout = '2s';
 
 do $$ begin
   if to_regprocedure('public.is_supervisor()') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
@@ -85,6 +91,9 @@ begin
     return new;
   end if;
   -- admins
+  if new.role = 'system_supervisor' and (tg_op = 'INSERT' or old.role is distinct from 'system_supervisor') and public.ro_wall_missing() > 0 then
+    raise exception 'لا يمكن تعيين «مشرف النظام» قبل اكتمال حماية كل الجداول (% جدول بدون حماية) — شغّل call public.ro_wall_attach_all();', public.ro_wall_missing()
+      using errcode = '42501'; end if;
   if new.role = 'system_supervisor' and exists (select 1 from public.admin_extra_roles e where e.admin_id = new.id) then
     raise exception 'احذف الأدوار الإضافية أولًا: «مشرف النظام» لا يُجمع مع أي دور آخر' using errcode = '42501'; end if;
   if auth.uid() is not null and not public.has_role('super_admin')
@@ -164,23 +173,70 @@ create function public.ro_wall_schema(p_schema text) returns boolean language sq
 $$;
 revoke all on function public.ro_wall_schema(text) from public, anon, authenticated;
 
--- attach to every app table that has no wall yet; raises (whole migration fails) if a table cannot get it
-create function public.ro_wall_attach() returns integer language plpgsql security definer set search_path = pg_catalog, public as $$
-declare r record; n int := 0; bad text[] := '{}';
+-- how many app tables still have no wall (the role cannot be assigned until this is 0)
+create function public.ro_wall_missing() returns integer language plpgsql stable security definer set search_path = pg_catalog, public as $$
 begin
-  for r in select c.oid, n2.nspname, c.relname from pg_class c join pg_namespace n2 on n2.oid = c.relnamespace
+  return (select count(*) from pg_class c join pg_namespace n2 on n2.oid = c.relnamespace
+           where c.relkind in ('r', 'p') and not c.relispartition and public.ro_wall_schema(n2.nspname)
+             and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname = '_ro_wall'));
+end $$;
+revoke all on function public.ro_wall_missing() from public, anon;
+grant execute on function public.ro_wall_missing() to authenticated, service_role;
+
+-- one table: NULL = walled (or already was); 'lock' = busy (lock_timeout), retry later; anything else = the error
+create function public.ro_wall_attach_one(p_schema text, p_table text) returns text language plpgsql set search_path = pg_catalog, public as $$
+begin
+  execute format('create trigger _ro_wall before insert or update or delete on %I.%I for each row execute function public.ro_wall()', p_schema, p_table);
+  return null;
+exception when duplicate_object then return null;
+  when lock_not_available then return 'lock';
+  when others then return sqlerrm;
+end $$;
+revoke all on function public.ro_wall_attach_one(text, text) from public, anon, authenticated;
+
+-- every app table without a wall, in ONE transaction (used by the event trigger and by later migrations that create a table — only their new tables);
+-- raises if a table cannot get it
+create function public.ro_wall_attach() returns integer language plpgsql security definer set search_path = pg_catalog, public as $$
+declare r record; n int := 0; e text; bad text[] := '{}';
+begin
+  for r in select n2.nspname, c.relname from pg_class c join pg_namespace n2 on n2.oid = c.relnamespace
             where c.relkind in ('r', 'p') and not c.relispartition and public.ro_wall_schema(n2.nspname)
               and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname = '_ro_wall')
-            order by 2, 3 loop
-    begin
-      execute format('create trigger _ro_wall before insert or update or delete on %I.%I for each row execute function public.ro_wall()', r.nspname, r.relname);
-      n := n + 1;
-    exception when others then bad := bad || (r.nspname || '.' || r.relname || ': ' || sqlerrm);
-    end;
+            order by 1, 2 loop
+    e := public.ro_wall_attach_one(r.nspname, r.relname);
+    if e is null then n := n + 1; else bad := bad || (r.nspname || '.' || r.relname || ': ' || e); end if;
   end loop;
   if cardinality(bad) > 0 then raise exception 'الحائط لم يُركَّب على: %', array_to_string(bad, ' | '); end if;
   return n;
 end $$;
+
+-- the APPLY step (b): table by table, COMMIT after each (each holds its lock for one CREATE TRIGGER only); busy tables retried every 2 s, up to p_rounds.
+-- No SET clause / SECURITY DEFINER on purpose: a procedure with either cannot COMMIT. Run as the migration owner: call public.ro_wall_attach_all();
+create procedure public.ro_wall_attach_all(p_rounds integer default 30) language plpgsql as $$
+declare r record; e text; rounds integer := 0; done integer := 0; bad text[]; left_ integer;
+begin
+  loop
+    rounds := rounds + 1; bad := '{}';
+    for r in select n2.nspname, c.relname from pg_catalog.pg_class c join pg_catalog.pg_namespace n2 on n2.oid = c.relnamespace
+              where c.relkind in ('r', 'p') and not c.relispartition and public.ro_wall_schema(n2.nspname)
+                and not exists (select 1 from pg_catalog.pg_trigger t where t.tgrelid = c.oid and t.tgname = '_ro_wall')
+              order by 1, 2 loop
+      perform pg_catalog.set_config('lock_timeout', '2s', true);
+      e := public.ro_wall_attach_one(r.nspname, r.relname);
+      if e is null then done := done + 1; else bad := bad || (r.nspname || '.' || r.relname || ': ' || e); end if;
+      commit;
+    end loop;
+    left_ := public.ro_wall_missing();
+    exit when left_ = 0;
+    if rounds >= p_rounds then
+      raise exception 'الحائط لسه ناقص على % جدول بعد % محاولة: %', left_, rounds, array_to_string(bad[1:10], ' | ');
+    end if;
+    perform pg_catalog.pg_sleep(2);
+    commit;
+  end loop;
+  raise notice 'ro_wall: % tables walled in % round(s); every app table has the wall', done, rounds;
+end $$;
+revoke all on procedure public.ro_wall_attach_all(integer) from public, anon, authenticated;
 revoke all on function public.ro_wall_attach() from public, anon, authenticated;
 
 -- storage (screenshots / receipts / proofs): a supervisor writes only his own edit-request screenshots
@@ -389,7 +445,7 @@ begin
   if cardinality(missing) > 0 then raise notice 'not wrapped (absent or not jsonb): %', array_to_string(missing, ', '); end if;
 end $$;
 
--- ===================================================================== 6. attach the wall (last, so this file's own tables get it too)
+-- ===================================================================== 6. new tables + the wall (step b, after the commit)
 -- new tables: an event trigger when this role may create one (superuser); otherwise CI + ro_wall_attach() keep the coverage (the live test reports which)
 create function public.ro_wall_on_create() returns event_trigger language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
@@ -404,7 +460,9 @@ do $$ begin
 exception when insufficient_privilege then raise notice 'event trigger not created (needs superuser) — new tables are covered by CI + public.ro_wall_attach()';
 end $$;
 
-select public.ro_wall_attach();
-
 notify pgrst, 'reload schema';
 commit;
+
+-- step (b): OUTSIDE a transaction block — one table per transaction (see 6. in the header)
+call public.ro_wall_attach_all();
+
