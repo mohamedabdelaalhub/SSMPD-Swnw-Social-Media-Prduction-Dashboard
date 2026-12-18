@@ -5,11 +5,10 @@
      - the 🔔 bell — a small count next to the bell on every screen, opening the same list in a window (✕ / Esc / outside);
      - the incoming popup of peer-handover.js for handovers TO the intermediate treasury.
    Data: the existing clinic_finance_peer_handover 'inbox' (incoming[]) and 'accept' {id, counted, note}; no fork of peer-handover.js.
-   Each row: «استلمت» (counted = amount) · «استلمت مبلغًا مختلفًا» (a sheet: counted + a reason; blind count — no difference shown, owner 2026-12-18)
-   caps.blind_receipt (future) hides the sent amount too: one «عُدّ واستلم» per row · «استلمت 0» for a zero handover.
-   Feature-detected (works before and after the server change): only when the server says it takes a different counted
-   (inbox.caps.accept_counted, or the row's own accept_counted) is «استلمت مبلغًا مختلفًا» shown and the receiver's «رفض» hidden —
-   owner 2026-12-18 «ارفض» on handovers to the intermediate is HIDDEN (not deleted, rule 11) and replaced by the difference sheet.
+   Blind receipt (owner «موافق» 2026-12-18): once the server takes any count (inbox.caps.accept_counted, or caps.blind_receipt) each row
+   shows no amount and has «عُدّ واستلم» (a sheet: the counted amount + an optional note) and «استلمت 0»; no difference is shown to the
+   receiver and no reason is asked — the difference goes to the financial review. The receiver's «رفض» is then hidden (owner order,
+   hidden not deleted, rule 11). On today's server (counted must equal amount) the row keeps the amount, «استلمت» and «رفض».
    Until then the row keeps today's «رفض» (with a reason), so a difference always has a path. */
 (function (w, d) {
   'use strict';
@@ -37,15 +36,12 @@
   function mine(h) { return !!h && (h.to_intermediate === true || (!!holder && !!holder.register && h.to_register === holder.register)); }
   function caps(inbox, h) { return !!((h && h.accept_counted === true) || (inbox && inbox.caps && inbox.caps.accept_counted === true)); }
   /* owner «سيب العدّ الأعمى زي ما هو»: if the server asks for a blind receipt, the sent amount is not shown before the count */
-  function blind(inbox) { return !!(inbox && inbox.caps && inbox.caps.blind_receipt === true); }
+  function blind(inbox, h) { return caps(inbox, h) || !!(inbox && inbox.caps && inbox.caps.blind_receipt === true); }   // owner «موافق»: blind by default once the server takes any count
   function list(inbox) { return ((inbox && inbox.incoming) || []).filter(mine); }
 
   function accept(h, counted, note) {
     return rpc('accept', { id: h.id, counted: counted, note: note || '' }, uuid()).then(function (r) {
-      var same = Math.round((counted - num(h.amount)) * 100) === 0;
-      toast(num(h.amount) === 0 && counted === 0 ? 'تم تأكيد استلام التسليم بصفر من ' + h.from_name
-        : same ? 'تم استلام ' + money(counted) + ' ج.م من ' + h.from_name
-        : 'تم تسجيل استلام ' + money(counted) + ' ج.م من ' + h.from_name + '، وأُرسل الفرق إلى المراجعة المالية');
+      toast(counted === 0 ? 'تم تسجيل استلام 0 من ' + h.from_name : 'تم تسجيل استلام ' + money(counted) + ' ج.م من ' + h.from_name);
       if (w.SSMPDShiftReminder && w.SSMPDShiftReminder.refresh) w.SSMPDShiftReminder.refresh();
       return r;
     });
@@ -54,22 +50,22 @@
 
   /* ---------- a row ---------- */
   function row(h, inbox) {
-    var bl = blind(inbox), zero = !bl && num(h.amount) === 0, c = caps(inbox, h);
+    var bl = blind(inbox, h), zero = !bl && num(h.amount) === 0;
     return '<li class="hib-row" data-hib-row="' + esc(h.id) + '"><div class="hib-who"><b>' + esc(h.from_name || '') + '</b><small>' + esc(h.from_register || '') +
       (h.created_at ? ' · ' + esc(dt(h.created_at)) : '') + (h.end_of_shift ? ' · نهاية الوردية' : '') + (zero && !bl ? ' · تسليم بصفر' : '') + '</small>' +
       (h.note ? '<small class="hib-note">ملاحظة المُسلِّم: ' + esc(h.note) + '</small>' : '') + '</div>' +
       (bl ? '' : '<div class="hib-amt"><b dir="ltr">' + money(h.amount) + '</b><i>ج.م</i></div>') + '<div class="hib-acts">' +
-      (bl ? '<button type="button" class="calm-btn primary" data-hib-count>عُدّ واستلم</button>' : zero ? '<button type="button" class="calm-btn primary" data-hib-zero>استلمت 0</button>'
-        : '<button type="button" class="calm-btn primary" data-hib-ok>استلمت</button>' +
-          (c ? '<button type="button" class="calm-btn soft" data-hib-diff>استلمت مبلغًا مختلفًا</button>' : '<button type="button" class="calm-btn outline" data-hib-reject>رفض</button>')) +
+      (bl ? '<button type="button" class="calm-btn primary" data-hib-count>عُدّ واستلم</button><button type="button" class="calm-btn soft" data-hib-zero>استلمت 0</button>'
+        : zero ? '<button type="button" class="calm-btn primary" data-hib-zero>استلمت 0</button>'
+        : '<button type="button" class="calm-btn primary" data-hib-ok>استلمت</button><button type="button" class="calm-btn outline" data-hib-reject>رفض</button>') +
       '</div></li>';
   }
   function cardHtml(inbox) {
-    var l = list(inbox), c = l.some(function (h) { return caps(inbox, h); });
+    var l = list(inbox), c = l.some(function (h) { return blind(inbox, h); });
     return '<section class="int-card hib-card" data-hib-card><h4>تسليمات بانتظارك <span>' + l.length + '</span></h4>' +
       (holder && holder.open === false ? '<p class="hib-foot" data-hib-closed>افتحي ورديتك أولًا لاستلام التسليمات.</p>' : '') +
       (l.length ? '<ul class="hib-list">' + l.map(function (h) { return row(h, inbox); }).join('') + '</ul>' +
-        (c ? '<p class="hib-foot">لا يوجد زر «رفض»: أي اختلاف في المبلغ يُسجَّل فرقًا على وردية المُسلِّم في «فروق الخزينة».</p>' : '')
+        (c ? '<p class="hib-foot">عُدّي المبلغ المُسلَّم واكتبيه؛ يدخل خزينتك ما عددتِه، وتتولى المراجعة المالية أي فرق. «استلمت 0» إذا لم يصلك مبلغ فعليًا.</p>' : '')
         : '<p class="fc-empty">لا توجد تسليمات بانتظارك الآن.</p>') + '</section>';
   }
   /* wire one host (card or window); after any decision → onDone() reloads the caller */
@@ -79,11 +75,10 @@
       var h = byId[li.getAttribute('data-hib-row')]; if (!h) return;
       var busy = function (on) { Array.prototype.forEach.call(li.querySelectorAll('button'), function (b) { b.disabled = on; }); };
       var go = function (p) { busy(true); p.then(function () { onDone && onDone(); }, function (e) { busy(false); toast(e.message || 'تعذّر تنفيذ الطلب', 'error'); }); };
-      var cnt = li.querySelector('[data-hib-count]'), ok = li.querySelector('[data-hib-ok]'), zero = li.querySelector('[data-hib-zero]'), diff = li.querySelector('[data-hib-diff]'), rej = li.querySelector('[data-hib-reject]');
+      var cnt = li.querySelector('[data-hib-count]'), ok = li.querySelector('[data-hib-ok]'), zero = li.querySelector('[data-hib-zero]'), rej = li.querySelector('[data-hib-reject]');
       if (ok) ok.onclick = function () { go(accept(h, num(h.amount))); };
       if (zero) zero.onclick = function () { go(accept(h, 0)); };
-      if (diff) diff.onclick = function () { sheet(h, onDone); };
-      if (cnt) cnt.onclick = function () { sheet(h, onDone, true); };
+      if (cnt) cnt.onclick = function () { sheet(h, onDone); };
       if (rej) rej.onclick = function () { rejectSheet(h, onDone); };
     });
   }
@@ -100,24 +95,21 @@
     Array.prototype.forEach.call(root.querySelectorAll('[data-hib-close]'), function (b) { b.onclick = close; });
     root.__close = close; return root;
   }
-  /* blind count (owner «سيب العدّ الأعمى زي ما هو»): no expected amount / difference is shown while counting — the difference goes to the
-     finance reviewers. A count that differs from the sent amount needs a note (server hint 'note_required'). */
-  function sheet(h, onDone, isBlind) {
-    var amt = num(h.amount);
-    var root = modal(isBlind ? 'استلام تسليم ' + (h.from_name || '') : 'استلمت مبلغًا مختلفًا', '<form class="int-form hib-form">' +
-      (isBlind ? '' : '<div class="hib-kv"><span>المُسلَّم حسب ' + esc(h.from_name || '') + '</span><b dir="ltr">' + money(amt) + ' ج.م</b></div>') +
-      '<label>المبلغ المعدود فعلًا<input name="counted" type="number" min="0" step="0.01" required inputmode="decimal" data-hib-counted></label>' +
-      '<label>' + (isBlind ? 'ملاحظة (مطلوبة إذا اختلف المبلغ)' : 'سبب الاختلاف') + '<input name="note" maxlength="500" data-hib-note></label>' +
-      '<p class="hib-explain">يدخل خزينتك المبلغ الذي عددتِه، ويُرسَل أي فرق إلى المراجعة المالية على وردية ' + esc(h.from_name || 'المُسلِّم') + ' في «فروق الخزينة».</p>' +
+  /* «عُدّ واستلم» — blind receipt (owner «موافق» 2026-12-18 via the main chat): the receiver sees neither the sent amount nor any
+     difference, before or after, and is asked no reason (she cannot know it differs). The note is optional. */
+  function sheet(h, onDone) {
+    var root = modal('استلام تسليم ' + (h.from_name || ''), '<form class="int-form hib-form">' +
+      '<label>المبلغ الذي عددتِه<input name="counted" type="number" min="0" step="0.01" required inputmode="decimal" data-hib-counted></label>' +
+      '<label>ملاحظة (اختيارية)<input name="note" maxlength="500" data-hib-note></label>' +
+      '<p class="hib-explain">يدخل خزينتك المبلغ الذي عددتِه.</p>' +
       '<p class="int-err" role="alert"></p><footer><button type="submit" class="calm-btn primary" data-hib-confirm>تأكيد الاستلام</button><button type="button" class="calm-btn outline" data-hib-close>رجوع</button></footer></form>', 'data-hib-sheet');
     var f = root.querySelector('form'), inp = f.elements.counted;
     Array.prototype.forEach.call(root.querySelectorAll('[data-hib-close]'), function (b) { b.onclick = root.__close; });
     f.onsubmit = function (e) {
-      e.preventDefault(); var v = inp.value === '' ? NaN : Math.round(num(inp.value) * 100) / 100, err = f.querySelector('.int-err'), note = (f.elements.note.value || '').trim();
-      if (!(v >= 0)) { err.textContent = 'اكتب المبلغ المعدود'; inp.focus(); return; }
-      if (Math.round((v - amt) * 100) !== 0 && note.length < 3) { err.textContent = 'اكتب سبب الاختلاف في الملاحظة'; f.elements.note.focus(); return; }
+      e.preventDefault(); var v = inp.value === '' ? NaN : Math.round(num(inp.value) * 100) / 100, err = f.querySelector('.int-err');
+      if (!(v >= 0)) { err.textContent = 'اكتبي المبلغ الذي عددتِه'; inp.focus(); return; }
       var btn = f.querySelector('[data-hib-confirm]'); btn.disabled = true;
-      accept(h, v, note).then(function () { root.__close(); onDone && onDone(); }, function (er) { btn.disabled = false; err.textContent = er.message || 'تعذّر تنفيذ الطلب'; });
+      accept(h, v, (f.elements.note.value || '').trim()).then(function () { root.__close(); onDone && onDone(); }, function (er) { btn.disabled = false; err.textContent = er.message || 'تعذّر تنفيذ الطلب'; });
     };
     inp.focus(); return root;
   }
@@ -170,7 +162,7 @@
   function popup(h, inbox, later) {
     if (d.querySelector('[data-hib-popup]')) return null;
     var root = modal('تسليم بانتظار استلامك', '<div class="hib-win"><ul class="hib-list">' + row(h, inbox) + '</ul>' +
-      (caps(inbox, h) ? '<p class="hib-foot">أي اختلاف في المبلغ يُسجَّل فرقًا على وردية المُسلِّم في «فروق الخزينة».</p>' : '') +
+      (blind(inbox, h) ? '<p class="hib-foot">عُدّي المبلغ المُسلَّم واكتبيه؛ تتولى المراجعة المالية أي فرق.</p>' : '') +
       '<footer><button type="button" class="calm-btn outline" data-hib-later>لاحقًا</button></footer></div>', 'data-hib-popup');
     var x = root.querySelector('[data-hib-close]'); x.onclick = function () { if (later) later(); root.__close(); };
     root.querySelector('[data-hib-later]').onclick = function () { if (later) later(); root.__close(); };
