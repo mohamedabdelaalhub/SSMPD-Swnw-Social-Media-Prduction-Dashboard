@@ -17,6 +17,137 @@ const WINDOW_MS = 23.5 * 3600e3; // stay inside Meta's 24h standard messaging wi
 export function agentOwnsOf(value: any): Record<string, boolean> {
   return { sono: value?.sono === true, dr_dina: value?.dr_dina === true };
 }
+type ConvCtx = { brand: string; cfg: any; token: string; report: any; autopilot: boolean; pageId: string; igId: string | null; platform: "messenger" | "instagram"; plat: string; selfIds: Set<string>; strictClaim?: boolean };
+// One Messenger / Instagram conversation: save its messages, find the customer messages that are waiting, and (autopilot) answer the latest one.
+// Shared by the poll (syncMessages) and the instant path (syncOneConversation). A claim (public.social_claim_message) makes sure two paths never answer the same message.
+async function processConversation(db: any, c: ConvCtx, conv: any) {
+  const { brand, cfg, token, report, autopilot, pageId, igId, platform, plat, selfIds, strictClaim } = c;
+    const msgs = (conv.messages?.data || []).slice().reverse(); // oldest → newest
+    if (!msgs.length) return;
+    const rows = msgs.map((m: any) => ({
+      id: `${plat}:${m.id}`, platform: plat, brand, conversation_id: conv.id,
+      conversation_url: conv.link ? (String(conv.link).startsWith("http") ? conv.link : `https://www.facebook.com${conv.link}`) : null,
+      sender_id: m.from?.id || null, sender_name: m.from?.name || m.from?.username || null,
+      is_page: selfIds.has(m.from?.id), message: m.message || "", sent_at: m.created_time || null,
+      status: selfIds.has(m.from?.id) ? "replied" : "new"
+    }));
+    const ins = await db.from("social_messages").upsert(rows, { onConflict: "id", ignoreDuplicates: true });
+    if (ins.error) { report.errors.push(`${brand} save messages: ${ins.error.message}`); return; }
+    report.messages = (report.messages || 0) + rows.length;
+
+    // Customer messages after the page's last message are the ones waiting.
+    let lastPage = -1;
+    msgs.forEach((m: any, i: number) => { if (selfIds.has(m.from?.id)) lastPage = i; });
+    const waiting = msgs.slice(lastPage + 1).filter((m: any) => !selfIds.has(m.from?.id));
+    const earlierIds = msgs.slice(0, lastPage + 1).filter((m: any) => !selfIds.has(m.from?.id)).map((m: any) => `${plat}:${m.id}`);
+    if (earlierIds.length) await db.from("social_messages").update({ status: "replied", updated_at: new Date().toISOString() }).in("id", earlierIds).eq("status", "new");
+    if (!waiting.length) return;
+    const latest = waiting[waiting.length - 1];
+    const ids = waiting.map((m: any) => `${plat}:${m.id}`);
+    if (Date.now() - Date.parse(latest.created_time) > WINDOW_MS) {
+      await db.from("social_messages").update({ status: "expired", updated_at: new Date().toISOString() }).in("id", ids).eq("status", "new");
+      return;
+    }
+    if (!autopilot) return;
+    // Already tried this exact message (e.g. failed send)? Don't loop on it.
+    const { data: cur } = await db.from("social_messages").select("status").eq("id", `${plat}:${latest.id}`).maybeSingle();
+    if (cur && cur.status !== "new") return;
+  // CLAIM (instant Messenger replies, 2026-12-18): the webhook path and the cron poll can see the same message at the same moment — only the first one answers.
+  // The poll fails OPEN when the claim function is missing (behaviour as before the instant path existed); the instant path (strictClaim) fails CLOSED.
+  const claim = await db.rpc("social_claim_message", { p_id: `${plat}:${latest.id}`, p_ttl_seconds: 120 });
+  if (claim.error) { if (strictClaim) { report.errors.push(`${brand} instant: claim unavailable (${String(claim.error.message || "").slice(0, 80)})`); return; } }
+  else if (claim.data !== true) { report.claimSkipped = (report.claimSkipped || 0) + 1; return; }
+
+    const waitingText = waiting.map((m: any) => m.message || "").join("\n");
+    const now = new Date().toISOString();
+    const recipient = latest.from?.id;
+    // Booking flow first (state per conversation); general info questions fall back to decideReply.
+    const { data: st } = await db.from("messenger_flow_state").select("*").eq("conversation_id", conv.id).maybeSingle();
+    const hist = msgs.slice(Math.max(0, lastPage - 3), lastPage + 1).map((m: any) => `${selfIds.has(m.from?.id) ? "الصفحة" : "العميل"}: ${m.message || ""}`);
+    let decision: any;
+    try { decision = await decideReply({ brand, channel: "message", text: waitingText, history: hist, clinicInfo: await clinicInfo() }); }
+    catch (e) { decision = { ok: false, error: `decideReply threw: ${String((e as any)?.message || e).slice(0, 200)}` }; }
+    if (!decision.ok) {
+      // Don't stop the whole inbox for one failing conversation: record why and move on.
+      report.errors.push(`${brand} message reply: ${decision.error}`);
+      await db.from("social_messages").update({ last_error: String(decision.error || "decideReply failed").slice(0, 300), updated_at: now }).in("id", ids).eq("status", "new");
+      return;
+    }
+    if (decision.category === "spam" && !st) {
+      await db.from("social_messages").update({ status: "skipped", category: decision.category, updated_at: now }).in("id", ids);
+      return;
+    }
+    const flow = advance(st, waitingText, { category: decision.category, firstContact: !st && lastPage < 0, seed: conv.id, defaultService: brand === "sono" ? "physiotherapy" : undefined, profileName: latest.from?.name });
+    if (flow.silent) { await db.from("social_messages").update({ status: "skipped", category: "handoff", updated_at: now }).in("id", ids); return; }
+    if (flow.passthrough) { /* thanks: keep decideReply's text, no state change */ }
+    else {
+      let reply = flow.reply;
+      if (flow.infoReply && decision.reply) reply = decision.reply + "\n\n" + flow.reply;
+      else if (flow.alert && !reply) reply = decision.reply; // approved emergency/complaint template from ai.ts
+      decision = { ...decision, category: flow.handoff === "emergency" ? "emergency" : flow.handoff === "complaint" ? "complaint" : decision.category, reply };
+      const s = flow.state;
+      const row = { conversation_id: conv.id, platform: plat, brand, sender_id: recipient, stage: s.stage, name: s.name, name_source: s.name_source || null, phone: s.phone, service: s.service,
+        preferred_time: s.preferred_time, expect: s.expect, unclear: s.unclear, handoff_reason: s.handoff_reason, updated_at: now,
+        ...((flow.handoff || flow.ready) && !st?.handoff_at ? { handoff_at: now } : {}) };
+      let leadId = st?.lead_id || null;
+      const where = platform === "messenger" ? "ماسنجر" : "انستجرام";
+      const leadMsg = `حجز ${serviceLabel(s.service)}${s.preferred_time ? " — الوقت المفضل: " + s.preferred_time : ""}`;
+      // The lead is created the moment the phone arrives (flow.leadNow), not at the end of the questions.
+      if (flow.leadNow || (flow.ready && !leadId)) {
+        // Ad attribution from the webhook referral (if the webhook is live); campaign/adset come from the synced ad rows.
+        const { data: ref } = await db.from("messenger_referrals").select("ad_id").eq("sender_id", recipient).eq("page_id", pageId).maybeSingle();
+        const { data: adRow } = ref?.ad_id ? await db.from("meta_ads_daily").select("adset_id,campaign_id").eq("ad_id", ref.ad_id).limit(1).maybeSingle() : { data: null };
+        const { data: lead, error: le } = await db.rpc("ingest_lead", { p_event_id: `${plat}:flow:${conv.id}`, p_source: platform, p_name: s.name || LEAD_NAME_PLACEHOLDER, p_phone: s.phone,
+          p_message: leadMsg, p_ad_id: ref?.ad_id || null, p_adset_id: adRow?.adset_id || null, p_campaign_id: adRow?.campaign_id || null });
+        if (le) { report.errors.push(`${brand} ingest_lead: ${le.message}`); return; }
+        const leadRow = Array.isArray(lead) ? lead[0] : lead;
+        leadId = leadRow?.lead_id;
+        // Name from the Facebook/Instagram profile: mark it unconfirmed so reception checks it on the call (only for a lead this flow just created).
+        if (leadId && leadRow?.was_new && s.name_source === "facebook") await db.from("leads").update({ customer_name_source: "facebook", updated_at: now }).eq("id", leadId);
+        await db.rpc("messenger_flow_notify", { p_message: `ليد جديد من ${where}: ${s.name ? s.name + (s.name_source === "facebook" ? " (الاسم من فيسبوك)" : "") : "بدون اسم لسه"} — ${serviceLabel(s.service)} — ${s.phone}` });
+      }
+      if (flow.ready && leadId) {
+        // Name/time arrived after the lead existed: complete it (only the placeholder name and this flow's own leads are touched).
+        if (s.name_source !== "facebook" && s.name) {
+          // The customer typed the name: it replaces the placeholder or the unconfirmed Facebook name.
+          await db.from("leads").update({ customer_name: s.name, customer_name_source: null, updated_at: now }).eq("id", leadId).eq("customer_name", LEAD_NAME_PLACEHOLDER);
+          await db.from("leads").update({ customer_name: s.name, customer_name_source: null, updated_at: now }).eq("id", leadId).eq("customer_name_source", "facebook");
+        }
+        await db.from("leads").update({ message_text: leadMsg, updated_at: now }).eq("id", leadId).eq("source", platform);
+        await db.rpc("messenger_flow_notify", { p_message: `اكتملت بيانات حجز ${where}: ${s.name} — ${serviceLabel(s.service)} — ${s.phone} — ${s.preferred_time}` });
+      } else if (flow.handoff) {
+        await db.rpc("messenger_flow_notify", { p_message: `محادثة محتاجة موظف (${flow.handoff}) على ${where} — ${brand}` });
+      }
+      await db.from("messenger_flow_state").upsert({ ...row, lead_id: leadId }, { onConflict: "conversation_id" });
+    }
+    if (!decision.reply) {
+      await db.from("social_messages").update({ status: "skipped", category: decision.category, alert: flow.alert, updated_at: now }).in("id", ids);
+      return;
+    }
+    const sent = await gpostJson(`${pageId}/messages`, token, { recipient: { id: recipient }, messaging_type: "RESPONSE", message: { text: decision.reply } });
+    const alert = flow.alert || decision.category === "complaint" || decision.category === "emergency";
+    if (sent.ok) {
+      await db.from("social_messages").update({ status: "replied", category: decision.category, alert, reply_text: decision.reply, replied_at: now, reply_platform_id: sent.data.message_id || null, updated_at: now }).in("id", ids);
+      report.messagesReplied = (report.messagesReplied || 0) + 1;
+    } else {
+      await db.from("social_messages").update({ status: "failed", category: decision.category, alert, reply_text: decision.reply, last_error: String(sent.error).slice(0, 300), updated_at: now }).in("id", ids);
+      report.errors.push(`${brand} send message: ${sent.error}`);
+    }
+  
+}
+
+// ONE Messenger conversation, now (the Meta webhook told us the customer just wrote): 1 Graph call (conversations?user_id=<psid>) and the same
+// processing as the poll, with a strict claim. 24h window, scope guard, booking flow and hand-off are all inside processConversation.
+export async function syncOneConversation(db: any, brand: string, cfg: any, token: string, report: any, autopilot: boolean, psid: string) {
+  if (!cfg?.facebook_page_id || !psid) return;
+  const pageId = cfg.facebook_page_id, igId = cfg.instagram_business_account_id || null;
+  const r = await gget(`${pageId}/conversations`, { platform: "messenger", user_id: String(psid), fields: "id,link,updated_time,messages.limit(6){id,message,from,created_time}", limit: "1", access_token: token }, 15000);
+  if (!r.ok) { report.errors.push(`${brand} instant conversation: ${r.error}`); report.instantGraphError = String(r.error || ""); return; }
+  const selfIds = new Set([pageId, igId].filter(Boolean)) as Set<string>;
+  for (const conv of r.data.data || []) await processConversation(db, { brand, cfg, token, report, autopilot, pageId, igId, platform: "messenger", plat: "facebook", selfIds, strictClaim: true }, conv);
+  report.instant = (report.instant || 0) + 1;
+}
+
 export async function syncMessages(db: any, brand: string, cfg: any, token: string, report: any, autopilot: boolean, agent = false, deadline = Infinity) {
   if (!cfg?.facebook_page_id) return;
   if (agent) { autopilot = false; (report.agentOwnsPages ||= []).push(brand); }
@@ -49,112 +180,7 @@ export async function syncMessages(db: any, brand: string, cfg: any, token: stri
     const selfIds = new Set([pageId, igId].filter(Boolean));
     for (const conv of r.data.data || []) {
       if (Date.now() > deadline) { report.deadline = true; break; } // the replies below call the AI: never start another conversation past the deadline
-      const msgs = (conv.messages?.data || []).slice().reverse(); // oldest → newest
-      if (!msgs.length) continue;
-      const rows = msgs.map((m: any) => ({
-        id: `${plat}:${m.id}`, platform: plat, brand, conversation_id: conv.id,
-        conversation_url: conv.link ? (String(conv.link).startsWith("http") ? conv.link : `https://www.facebook.com${conv.link}`) : null,
-        sender_id: m.from?.id || null, sender_name: m.from?.name || m.from?.username || null,
-        is_page: selfIds.has(m.from?.id), message: m.message || "", sent_at: m.created_time || null,
-        status: selfIds.has(m.from?.id) ? "replied" : "new"
-      }));
-      const ins = await db.from("social_messages").upsert(rows, { onConflict: "id", ignoreDuplicates: true });
-      if (ins.error) { report.errors.push(`${brand} save messages: ${ins.error.message}`); continue; }
-      report.messages = (report.messages || 0) + rows.length;
-
-      // Customer messages after the page's last message are the ones waiting.
-      let lastPage = -1;
-      msgs.forEach((m: any, i: number) => { if (selfIds.has(m.from?.id)) lastPage = i; });
-      const waiting = msgs.slice(lastPage + 1).filter((m: any) => !selfIds.has(m.from?.id));
-      const earlierIds = msgs.slice(0, lastPage + 1).filter((m: any) => !selfIds.has(m.from?.id)).map((m: any) => `${plat}:${m.id}`);
-      if (earlierIds.length) await db.from("social_messages").update({ status: "replied", updated_at: new Date().toISOString() }).in("id", earlierIds).eq("status", "new");
-      if (!waiting.length) continue;
-      const latest = waiting[waiting.length - 1];
-      const ids = waiting.map((m: any) => `${plat}:${m.id}`);
-      if (Date.now() - Date.parse(latest.created_time) > WINDOW_MS) {
-        await db.from("social_messages").update({ status: "expired", updated_at: new Date().toISOString() }).in("id", ids).eq("status", "new");
-        continue;
-      }
-      if (!autopilot) continue;
-      // Already tried this exact message (e.g. failed send)? Don't loop on it.
-      const { data: cur } = await db.from("social_messages").select("status").eq("id", `${plat}:${latest.id}`).maybeSingle();
-      if (cur && cur.status !== "new") continue;
-
-      const waitingText = waiting.map((m: any) => m.message || "").join("\n");
-      const now = new Date().toISOString();
-      const recipient = latest.from?.id;
-      // Booking flow first (state per conversation); general info questions fall back to decideReply.
-      const { data: st } = await db.from("messenger_flow_state").select("*").eq("conversation_id", conv.id).maybeSingle();
-      const hist = msgs.slice(Math.max(0, lastPage - 3), lastPage + 1).map((m: any) => `${selfIds.has(m.from?.id) ? "الصفحة" : "العميل"}: ${m.message || ""}`);
-      let decision: any;
-      try { decision = await decideReply({ brand, channel: "message", text: waitingText, history: hist, clinicInfo: await clinicInfo() }); }
-      catch (e) { decision = { ok: false, error: `decideReply threw: ${String((e as any)?.message || e).slice(0, 200)}` }; }
-      if (!decision.ok) {
-        // Don't stop the whole inbox for one failing conversation: record why and move on.
-        report.errors.push(`${brand} message reply: ${decision.error}`);
-        await db.from("social_messages").update({ last_error: String(decision.error || "decideReply failed").slice(0, 300), updated_at: now }).in("id", ids).eq("status", "new");
-        continue;
-      }
-      if (decision.category === "spam" && !st) {
-        await db.from("social_messages").update({ status: "skipped", category: decision.category, updated_at: now }).in("id", ids);
-        continue;
-      }
-      const flow = advance(st, waitingText, { category: decision.category, firstContact: !st && lastPage < 0, seed: conv.id, defaultService: brand === "sono" ? "physiotherapy" : undefined, profileName: latest.from?.name });
-      if (flow.silent) { await db.from("social_messages").update({ status: "skipped", category: "handoff", updated_at: now }).in("id", ids); continue; }
-      if (flow.passthrough) { /* thanks: keep decideReply's text, no state change */ }
-      else {
-        let reply = flow.reply;
-        if (flow.infoReply && decision.reply) reply = decision.reply + "\n\n" + flow.reply;
-        else if (flow.alert && !reply) reply = decision.reply; // approved emergency/complaint template from ai.ts
-        decision = { ...decision, category: flow.handoff === "emergency" ? "emergency" : flow.handoff === "complaint" ? "complaint" : decision.category, reply };
-        const s = flow.state;
-        const row = { conversation_id: conv.id, platform: plat, brand, sender_id: recipient, stage: s.stage, name: s.name, name_source: s.name_source || null, phone: s.phone, service: s.service,
-          preferred_time: s.preferred_time, expect: s.expect, unclear: s.unclear, handoff_reason: s.handoff_reason, updated_at: now,
-          ...((flow.handoff || flow.ready) && !st?.handoff_at ? { handoff_at: now } : {}) };
-        let leadId = st?.lead_id || null;
-        const where = platform === "messenger" ? "ماسنجر" : "انستجرام";
-        const leadMsg = `حجز ${serviceLabel(s.service)}${s.preferred_time ? " — الوقت المفضل: " + s.preferred_time : ""}`;
-        // The lead is created the moment the phone arrives (flow.leadNow), not at the end of the questions.
-        if (flow.leadNow || (flow.ready && !leadId)) {
-          // Ad attribution from the webhook referral (if the webhook is live); campaign/adset come from the synced ad rows.
-          const { data: ref } = await db.from("messenger_referrals").select("ad_id").eq("sender_id", recipient).eq("page_id", pageId).maybeSingle();
-          const { data: adRow } = ref?.ad_id ? await db.from("meta_ads_daily").select("adset_id,campaign_id").eq("ad_id", ref.ad_id).limit(1).maybeSingle() : { data: null };
-          const { data: lead, error: le } = await db.rpc("ingest_lead", { p_event_id: `${plat}:flow:${conv.id}`, p_source: platform, p_name: s.name || LEAD_NAME_PLACEHOLDER, p_phone: s.phone,
-            p_message: leadMsg, p_ad_id: ref?.ad_id || null, p_adset_id: adRow?.adset_id || null, p_campaign_id: adRow?.campaign_id || null });
-          if (le) { report.errors.push(`${brand} ingest_lead: ${le.message}`); continue; }
-          const leadRow = Array.isArray(lead) ? lead[0] : lead;
-          leadId = leadRow?.lead_id;
-          // Name from the Facebook/Instagram profile: mark it unconfirmed so reception checks it on the call (only for a lead this flow just created).
-          if (leadId && leadRow?.was_new && s.name_source === "facebook") await db.from("leads").update({ customer_name_source: "facebook", updated_at: now }).eq("id", leadId);
-          await db.rpc("messenger_flow_notify", { p_message: `ليد جديد من ${where}: ${s.name ? s.name + (s.name_source === "facebook" ? " (الاسم من فيسبوك)" : "") : "بدون اسم لسه"} — ${serviceLabel(s.service)} — ${s.phone}` });
-        }
-        if (flow.ready && leadId) {
-          // Name/time arrived after the lead existed: complete it (only the placeholder name and this flow's own leads are touched).
-          if (s.name_source !== "facebook" && s.name) {
-            // The customer typed the name: it replaces the placeholder or the unconfirmed Facebook name.
-            await db.from("leads").update({ customer_name: s.name, customer_name_source: null, updated_at: now }).eq("id", leadId).eq("customer_name", LEAD_NAME_PLACEHOLDER);
-            await db.from("leads").update({ customer_name: s.name, customer_name_source: null, updated_at: now }).eq("id", leadId).eq("customer_name_source", "facebook");
-          }
-          await db.from("leads").update({ message_text: leadMsg, updated_at: now }).eq("id", leadId).eq("source", platform);
-          await db.rpc("messenger_flow_notify", { p_message: `اكتملت بيانات حجز ${where}: ${s.name} — ${serviceLabel(s.service)} — ${s.phone} — ${s.preferred_time}` });
-        } else if (flow.handoff) {
-          await db.rpc("messenger_flow_notify", { p_message: `محادثة محتاجة موظف (${flow.handoff}) على ${where} — ${brand}` });
-        }
-        await db.from("messenger_flow_state").upsert({ ...row, lead_id: leadId }, { onConflict: "conversation_id" });
-      }
-      if (!decision.reply) {
-        await db.from("social_messages").update({ status: "skipped", category: decision.category, alert: flow.alert, updated_at: now }).in("id", ids);
-        continue;
-      }
-      const sent = await gpostJson(`${pageId}/messages`, token, { recipient: { id: recipient }, messaging_type: "RESPONSE", message: { text: decision.reply } });
-      const alert = flow.alert || decision.category === "complaint" || decision.category === "emergency";
-      if (sent.ok) {
-        await db.from("social_messages").update({ status: "replied", category: decision.category, alert, reply_text: decision.reply, replied_at: now, reply_platform_id: sent.data.message_id || null, updated_at: now }).in("id", ids);
-        report.messagesReplied = (report.messagesReplied || 0) + 1;
-      } else {
-        await db.from("social_messages").update({ status: "failed", category: decision.category, alert, reply_text: decision.reply, last_error: String(sent.error).slice(0, 300), updated_at: now }).in("id", ids);
-        report.errors.push(`${brand} send message: ${sent.error}`);
-      }
+      await processConversation(db, { brand, cfg, token, report, autopilot, pageId, igId, platform, plat, selfIds }, conv);
     }
   }
   if (agent) return; // the WhatsApp agent answers this page's DMs
