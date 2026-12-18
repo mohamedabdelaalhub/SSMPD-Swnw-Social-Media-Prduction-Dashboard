@@ -385,6 +385,14 @@
   }
   // WhatsApp template requests (owner only): the dashboard queues them, the WhatsApp agent submits to Meta, statuses come back here.
   var TPL_STATUS = { QUEUED: "في الطابور", LEASED: "بيتقدّم لميتا", PENDING: "بانتظار مراجعة ميتا", APPROVED: "معتمد", REJECTED: "مرفوض", FAILED: "فشل التقديم" };
+  // الردود المعتمدة (المكتبة اللي بيترد منها تلقائياً): تعديلها/إضافتها للأدوار الأربعة بس — «الرد على التعليقات والرسائل فقط» بيشوفها من غير تعديل (migration 20261218430000)
+  function canTemplates() {
+    var a = window.SSMPDAuth && window.SSMPDAuth.currentAdmin;
+    if (!a) return true;   // no signed-in admin object (embedded / test use): the server (RLS + RPC) is the real gate
+    var four = ["page_manager", "approver", "general_manager", "super_admin"], mine = [a.role].concat(Array.isArray(a.roles) ? a.roles : []);
+    if (window.SSMPDRoles && window.SSMPDRoles.hasAnyRole) return !!window.SSMPDRoles.hasAnyRole(a, four) || !window.SSMPDRoles.hasRole(a, "comments_replier");
+    return mine.some(function (r) { return four.indexOf(r) >= 0; }) || mine.indexOf("comments_replier") < 0;
+  }
   function isOwner() {
     var a = window.SSMPDAuth && window.SSMPDAuth.currentAdmin;
     if (!a) return false;
@@ -588,7 +596,7 @@
       (first ? "<div><dt>أول " + (isC ? "تعليق" : "رسالة") + "</dt><dd>" + timeHtml(first, dayName(first)) + "</dd></div>" : "") +
       (isC ? "<div><dt>البوست</dt><dd>" + esc(it.post) + "</dd></div>" : "") + "</dl>";
     if (acts) h += '<div class="cm-acts">' + acts + "</div>";
-    if (isC && it.c.status === "replied" && it.c.final_reply) h += it.c.auto_template_id ? '<p class="muted cm-lib">✓ ضمن الردود المعتمدة</p>' : (it.c.sensitive ? "" : '<button type="button" class="btn ghost sm" data-template="' + esc(it.c.id) + '">إضافة للردود المعتمدة</button>');
+    if (isC && it.c.status === "replied" && it.c.final_reply) h += it.c.auto_template_id ? '<p class="muted cm-lib">✓ ضمن الردود المعتمدة</p>' : (it.c.sensitive || !canTemplates() ? "" : '<button type="button" class="btn ghost sm" data-template="' + esc(it.c.id) + '">إضافة للردود المعتمدة</button>');
     return h + "</div>";
   }
   // Keyboard shortcuts (owner 2026-11-29, mockup social-comments-expert.html). Keys by physical position, so they work on an Arabic keyboard too.
@@ -704,7 +712,7 @@
     if (c.status === "replied" && c.final_reply) {
       h += '<div class="cm-reply page"><b>ردنا</b> <span class="muted">' + when(c.replied_at) + "</span><p>" + rich(c.final_reply) + "</p></div>";
       h += inLibrary ? '<div class="muted cm-lib">✓ ضمن الردود المعتمدة</div>'
-        : (c.sensitive ? "" : '<button class="btn ghost sm" data-template="' + esc(c.id) + '">إضافة للردود المعتمدة</button>');
+        : (c.sensitive || !canTemplates() ? "" : '<button class="btn ghost sm" data-template="' + esc(c.id) + '">إضافة للردود المعتمدة</button>');
     }
     if (c.status === "failed" && c.last_error) h += '<div class="err-msg">' + esc(c.last_error) + "</div>";
     if (canAnswer) {
@@ -731,9 +739,9 @@
         '<span class="cm-badge ' + (t.active ? "st-replied" : "st-ignored") + '">' + (t.active ? "شغال" : "متوقف") + "</span>" +
         '<span class="muted">اتستخدم ' + (t.uses_count || 0) + " مرة</span></div>" +
         '<div class="muted">بيترد على تعليقات زي:</div><ul class="cm-examples">' + (t.examples || []).map(function (e) { return "<li>" + esc(e) + "</li>"; }).join("") + "</ul>" +
-        '<textarea class="cm-input" rows="3">' + esc(t.reply_text) + "</textarea>" +
-        '<div class="cm-actions"><button class="btn ghost sm" data-tsave="' + t.id + '">حفظ تعديل الرد</button>' +
-        '<button class="btn ' + (t.active ? "danger" : "") + ' sm" data-ttoggle="' + t.id + '" data-active="' + (t.active ? "1" : "0") + '">' + (t.active ? "إيقاف" : "تشغيل") + "</button></div></div>";
+        '<textarea class="cm-input" rows="3"' + (canTemplates() ? "" : " readonly") + '>' + esc(t.reply_text) + "</textarea>" +
+        (canTemplates() ? '<div class="cm-actions"><button class="btn ghost sm" data-tsave="' + t.id + '">حفظ تعديل الرد</button>' +
+        '<button class="btn ' + (t.active ? "danger" : "") + ' sm" data-ttoggle="' + t.id + '" data-active="' + (t.active ? "1" : "0") + '">' + (t.active ? "إيقاف" : "تشغيل") + "</button></div>" : "") + "</div>";
     }).join("") + "</div>";
   }
 

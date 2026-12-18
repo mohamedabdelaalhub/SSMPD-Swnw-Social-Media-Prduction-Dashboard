@@ -42,7 +42,7 @@ const conv=(plat,lastH)=>[{id:plat+':a',conversation_id:'C',platform:plat,brand:
  // 6) suggest reads the waiting customer messages only
  r=await load(okFetch).suggestMessage(fakeDb(conv('facebook',1)).db,'C');assert.equal(r.ok,true);assert.equal(r.text,'رد مقترح');
  // 7) index.ts: both actions sit after the staff role check (page_manager/approver/general_manager/super_admin)
- const idx=fs.readFileSync('supabase/functions/meta-comments/index.ts','utf8');const gate=idx.indexOf('["page_manager", "approver", "general_manager", "super_admin"]');
+ const idx=fs.readFileSync('supabase/functions/meta-comments/index.ts','utf8');const gate=idx.indexOf('["page_manager", "approver", "general_manager", "super_admin", "comments_replier"]');
  assert(gate>0&&idx.indexOf('"send_message"')>gate&&idx.indexOf('"suggest_message"')>gate,'new actions are behind the role check');assert(!/console\.log\([^)]*token/i.test(idx+src),'no token logging');
  const mig=fs.readFileSync('supabase/migrations/20261122140000_social_messages_manual_reply.sql','utf8');assert.match(mig,/add column if not exists sent_by uuid references public\.admins\(id\)/);
  console.log('PASS manual Messenger/Instagram reply: 24h window with Arabic note, RESPONSE send with page token, page row + waiting rows logged with sent_by, WhatsApp/empty/long/no-token refused, Graph error in Arabic, suggest, role gate.');
