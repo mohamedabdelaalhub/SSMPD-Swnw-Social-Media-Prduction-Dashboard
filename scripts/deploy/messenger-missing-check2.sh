@@ -38,9 +38,18 @@ cs = d.get("data", []); print("  conversations returned:", len(cs), "· has next
 mine = [c for c in cs if any(str(m.get("from", {}).get("id")) == psid for m in c.get("messages", {}).get("data", []))]
 print("  threads of the owner's customer id inside it:", len(mine))
 for c in mine: show(c)
+def simulate(c, label):
+    ms = list(reversed(c.get("messages", {}).get("data", []))); isp = lambda m: str(m.get("from", {}).get("id")) == str(pid)
+    last = max([i for i, m in enumerate(ms) if isp(m)], default=-1); waiting = [m for m in ms[last + 1:] if not isp(m)]
+    if not ms: print("  [%s] no messages -> processConversation returns at once" % label); return
+    if not waiting: print("  [%s] msgs=%d lastPageIdx=%d waiting=0 -> stored, nothing to answer" % (label, len(ms), last)); return
+    age = (datetime.datetime.utcnow() - datetime.datetime.strptime(waiting[-1]["created_time"].replace("+0000", ""), "%Y-%m-%dT%H:%M:%S")).total_seconds() / 3600
+    print("  [%s] msgs=%d lastPageIdx=%d waiting=%d latest age=%.1fh (%s 24h window) latest in DB: %s" % (label, len(ms), last, len(waiting), age, "outside" if age > 24 else "inside", "yes" if "facebook:" + waiting[-1]["id"] in known else "NO"))
+for c in mine: simulate(c, "poll list thread …" + str(c.get("id"))[-4:])
 print("  newest 3 threads of the list (updated time only):", ", ".join(cairo(c["updated_time"]) for c in cs[:3] if c.get("updated_time")))
 print("== B. ALL threads Meta has for the owner's customer id (user_id filter, no limit)")
 d = g(pid + "/conversations", platform="messenger", user_id=psid, fields="id,link,updated_time,messages.limit(10){id,message,from,created_time}")
 cs2 = d.get("data", []); print("  threads:", len(cs2))
-for c in cs2: show(c)
+for c in cs2: show(c); simulate(c, "user_id thread …" + str(c.get("id"))[-4:])
+print("== D. is the thread of the user_id query ALSO in the poll's list? ", ["…" + str(c.get("id"))[-4:] + (" yes" if any(x.get("id") == c.get("id") for x in cs) else " NO (missing from the poll list)") for c in cs2])
 PY
