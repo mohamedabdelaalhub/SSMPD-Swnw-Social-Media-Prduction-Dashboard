@@ -4,6 +4,8 @@
 begin;
 set local lock_timeout = '5s';
 drop function public.clinic_finance_end_empty(uuid, text);
+drop trigger zy_end_on_transfer_receipt on clinic_finance.treasury_transfers;
+drop function clinic_finance.end_on_transfer_receipt();
 drop function public.clinic_finance_peer_handover(text, jsonb, uuid);
 alter function clinic_finance.peer_handover_before_counts(text, jsonb, uuid) set schema public;
 alter function public.peer_handover_before_counts(text, jsonb, uuid) rename to clinic_finance_peer_handover;

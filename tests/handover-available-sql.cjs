@@ -57,14 +57,18 @@ try{
  assert.equal((await owner('select status from clinic_finance.shifts where id=$1',[s1]))[0].status,'submitted','a shortage waits for review');
  // 4) a clean shift: collect 300, hand it counted 300 to a colleague, «أقفل» → closed by itself by the receiver
  await collect(s2,300,5);await as(5);h=await ph('request',{from_shift:s2,to_shift:sm,counts:{'100':3}});
- await as(5);await assert.rejects(()=>call('clinic_finance_end_empty',[s2,null]),/في الطريق/,'pending → wait');
- await as(6);await ph('accept',{id:h.id,counted:300});await as(5);await call('clinic_finance_end_empty',[s2,null]);
- {const r=(await owner('select status,reviewed_by from clinic_finance.shifts where id=$1',[s2]))[0];assert.equal(r.status,'reviewed');assert.equal(r.reviewed_by,id(6));}
+ // the popup «أقفل الوردية» right after sending (option A): the just-sent handover becomes the END one; the shift stops now
+ await as(5);{const r=await call('clinic_finance_end_empty',[s2,null]);assert.equal(r.closes_on_receipt,true);}
+ {const r=(await owner('select status,ended_at,end_counted from clinic_finance.shifts where id=$1',[s2]))[0];assert.ok(r.ended_at,'stopped collecting');assert.equal(Number(r.end_counted),300);}
+ assert.equal((await owner('select end_of_shift from clinic_finance.peer_handovers where id=$1',[h.id]))[0].end_of_shift,true);
+ await as(6);await ph('accept',{id:h.id,counted:300});
+ {const r=(await owner('select status,reviewed_by from clinic_finance.shifts where id=$1',[s2]))[0];assert.equal(r.status,'reviewed','closed on receipt');assert.equal(r.reviewed_by,id(6));}
+
  assert.equal(Number((await owner('select count(*) n from clinic_finance.cash_cases where shift_id=$1',[s2]))[0].n),0,'no case without a difference');
  assert.equal(Number((await owner('select coalesce(sum(debit)-sum(credit),0) t from clinic_finance.lines'))[0].t),0,'ledger balanced');
  // exact rollback
  await db.exec('reset role');await db.exec(fs.readFileSync('supabase/rollbacks/20261218160000_handover_available.rollback.sql','utf8'));
  const after=await defs();assert.equal(after.a,before.a,'peer handover body back');assert.equal(after.b,before.b,'treasury command body back');
  assert.equal((await db.query("select to_regprocedure('clinic_finance.shift_available(uuid)') r")).rows[0].r,null);
- console.log('PASS handover available: counted handover → its own difference, available 0 at send/after receipt, typed amount cannot hand cash in transit, reject returns it, end_empty → one case per shift (Σ differences) or auto-closed by the receiver, pending blocks, exact rollback');
+ console.log('PASS handover available: counted handover → its own difference, available 0 at send/after receipt, typed amount cannot hand cash in transit, reject returns it, end_empty → one case per shift (Σ differences) or auto-closed by the receiver, «أقفل» right after sending closes on receipt (option A), exact rollback');
 }finally{await db.close();}})().catch(e=>{console.error(e);process.exit(1);});

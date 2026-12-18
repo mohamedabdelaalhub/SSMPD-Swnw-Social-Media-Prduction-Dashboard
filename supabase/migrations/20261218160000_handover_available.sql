@@ -9,9 +9,11 @@
 --     The public RPCs accept `counts` on a mid-shift handover too (amount := the counted total); the end-of-shift path already took counts.
 --   * one cash case per shift, as today: at the end its amount is the shift's own difference (count − own lines), which equals Σ handover
 --     differences + the end piece — «فروق الخزينة» keeps one row per shift; the handovers (with their own differences) list under it.
---   * public.clinic_finance_end_empty(shift): «أقفل الوردية» when nothing is left (available 0) and nothing is pending — to anyone, also after
---     handing everything to a colleague. Ends + submits the shift with count 0; a cash case opens only if its own difference ≠ 0; the
---     auto-review of 20261218150000 closes it when there is none.
+--   * public.clinic_finance_end_empty(shift): «أقفل الوردية» when nothing is left (available 0) — to anyone, also after handing
+--     everything to a colleague. Nothing pending → ends + submits at 0 now (a cash case only if its own difference ≠ 0; the auto-review
+--     of 20261218150000 closes it otherwise). ONE handover just sent and still pending (the «أقفل / كمّل» popup, main chat 10 option A)
+--     → that handover becomes the END handover: the shift stops collecting now, end_counted = its amount, and it closes on its receipt
+--     (peer: the existing end-of-shift accept submits it; main: a small trigger submits it on approval). A «رفض» reopens it as today.
 -- Wrappers by rename (bodies untouched): public.clinic_finance_peer_handover → clinic_finance.peer_handover_before_counts,
 -- public.clinic_finance_treasury_command → clinic_finance.treasury_command_before_counts. Nothing removed.
 -- Rollback: supabase/rollbacks/20261218160000_handover_available.rollback.sql — live dry-run: tests/handover-available-live-rollback.sql
@@ -125,7 +127,7 @@ grant execute on function public.clinic_finance_treasury_command(text, jsonb, uu
 -- «أقفل الوردية» when nothing is left: ends + submits with count 0; the auto-review closes it when its own difference is 0
 create function public.clinic_finance_end_empty(p_shift uuid, p_note text default null) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
-declare me uuid := public.my_admin_id(); s clinic_finance.shifts%rowtype; avail numeric; own numeric;
+declare me uuid := public.my_admin_id(); s clinic_finance.shifts%rowtype; avail numeric; own numeric; npend int; hp record; amt numeric;
 begin
   if me is null then raise exception 'سجّل الدخول' using errcode = '42501'; end if;
   select * into s from clinic_finance.shifts where id = p_shift for update;
@@ -134,11 +136,27 @@ begin
   if coalesce(s.is_main, false) or not exists (select 1 from clinic_finance.registers r where r.id = s.register_id and r.treasury_kind = 'collection') then
     raise exception 'ده لدرج التحصيل بس'; end if;
   if to_regprocedure('clinic_finance.platform_share_out(uuid)') is not null then perform clinic_finance.platform_share_out(p_shift); end if;
-  if clinic_finance.shift_in_transit(p_shift) > 0 then
-    raise exception 'فيه تسليم في الطريق لسه ما اتستلمش — استنى «استلمت» وبعدين اقفل' using hint = 'in_transit'; end if;
   avail := clinic_finance.shift_available(p_shift);
   if abs(avail) >= 0.01 then
     raise exception 'في الدرج % ج — سلّمها بـ«سلّم» الأول', avail using hint = 'close_with_cash'; end if;
+  select count(*) into npend from (select h.id from clinic_finance.peer_handovers h where h.from_shift = p_shift and h.status = 'pending'
+                                    union all select t.id from clinic_finance.treasury_transfers t where t.from_shift = p_shift and t.status = 'pending') x;
+  if npend > 1 then
+    raise exception 'فيه أكتر من تسليم في الطريق — «أقفل» بيتعمل على آخر تسليم لوحده' using hint = 'in_transit'; end if;
+  if npend = 1 then
+    -- (A, main chat 10): the just-sent handover becomes the END handover — the shift stops collecting now and closes on its receipt
+    select h.id, h.amount into hp from clinic_finance.peer_handovers h where h.from_shift = p_shift and h.status = 'pending';
+    if hp.id is not null then
+      update clinic_finance.peer_handovers set end_of_shift = true where id = hp.id;
+      amt := hp.amount;
+    else
+      select t.amount into amt from clinic_finance.treasury_transfers t where t.from_shift = p_shift and t.status = 'pending';
+    end if;
+    update clinic_finance.shifts set ended_at = now(), end_counted = amt, end_expected = clinic_finance.shift_cash(p_shift),
+           note = left(coalesce(p_note, s.note, ''), 1000) where id = p_shift;
+    insert into clinic_finance.audit(actor, action, entity_id, detail) values (me, 'shift_end_on_handover', p_shift, jsonb_build_object('handover_amount', amt));
+    return jsonb_build_object('id', p_shift, 'status', 'open', 'ended', true, 'closes_on_receipt', true, 'handover_difference', clinic_finance.shift_handover_diff(p_shift));
+  end if;
   update clinic_finance.shifts set ended_at = now(), end_counted = 0, end_expected = clinic_finance.shift_cash(p_shift), counted = 0,
          closed_at = now(), note = left(coalesce(p_note, s.note, ''), 1000), status = 'submitted'
    where id = p_shift;
@@ -148,6 +166,27 @@ begin
   select * into s from clinic_finance.shifts where id = p_shift;
   return jsonb_build_object('id', s.id, 'status', s.status, 'handover_difference', clinic_finance.shift_handover_diff(p_shift));
 end $$;
+create function clinic_finance.end_on_transfer_receipt() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare s clinic_finance.shifts%rowtype; own numeric;
+begin
+  if new.status = 'approved' and old.status is distinct from 'approved' then
+    select * into s from clinic_finance.shifts where id = new.from_shift for update;
+    if found and s.status = 'open' and s.ended_at is not null and not coalesce(s.is_main, false)
+       and exists (select 1 from clinic_finance.audit a where a.entity_id = s.id and a.action = 'shift_end_on_handover')
+       and not exists (select 1 from clinic_finance.peer_handovers h where h.from_shift = s.id and h.status = 'pending')
+       and not exists (select 1 from clinic_finance.treasury_transfers t where t.from_shift = s.id and t.status = 'pending') then
+      own := round(coalesce(s.end_counted, 0) - s.opening_book - coalesce((select sum(l.debit - l.credit) from clinic_finance.entries e join clinic_finance.lines l on l.entry_id = e.id
+                     where e.shift_id = s.id and clinic_finance.is_cash_account(l.account) and e.created_at <= s.ended_at), 0), 2);
+      if own <> 0 then insert into clinic_finance.cash_cases(shift_id, difference) values (s.id, own) on conflict (shift_id) do nothing; end if;
+      update clinic_finance.shifts set counted = 0, closed_at = coalesce(closed_at, now()), status = 'submitted' where id = s.id;
+    end if;
+  end if;
+  return null;
+end $$;
+revoke all on function clinic_finance.end_on_transfer_receipt() from public, anon, authenticated;
+create trigger zy_end_on_transfer_receipt after update on clinic_finance.treasury_transfers for each row execute function clinic_finance.end_on_transfer_receipt();
+
 revoke all on function public.clinic_finance_end_empty(uuid, text) from public, anon;
 grant execute on function public.clinic_finance_end_empty(uuid, text) to authenticated;
 commit;
