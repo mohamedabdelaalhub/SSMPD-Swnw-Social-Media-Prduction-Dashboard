@@ -68,6 +68,22 @@ try{
  assert.equal(Number((await owner('select coalesce(sum(debit)-sum(credit),0) t from clinic_finance.lines'))[0].t),0,'ledger balanced');
  // rollback refused while a mid-shift 0 handover exists
  await db.exec('reset role');await assert.rejects(()=>db.exec(fs.readFileSync('supabase/rollbacks/20261218180000_receive_counted.rollback.sql','utf8')),/بصفر/);await db.exec('rollback');
+ // the live dry-run fixture itself runs here (real roles: the receiver is impersonated with set local role authenticated)
+ {await db.exec('reset role');const T=fs.readFileSync('tests/receive-counted-live-rollback.sql','utf8');
+  // like live: the receiver is found from the JWT sub (admins.user_id), not from the harness's test.admin
+  await db.exec(`alter table admins add column if not exists user_id uuid;select set_config('test.admin','',false);
+   create or replace function my_admin_id() returns uuid language sql stable security definer set search_path = pg_catalog, public as $q$
+    select coalesce(nullif(current_setting('test.admin',true),'')::uuid, (select a.id from public.admins a where a.user_id = nullif(current_setting('request.jwt.claim.sub',true),'')::uuid and a.active))$q$;`);
+  await owner("insert into admins(id,name,role,user_id) values($1,'Giver Live','reception',$1),($2,'Receiver Live','reception',$2)",[id(7),id(8)]);
+  await db.exec("do $$ begin if to_regclass('clinic_finance.platform_custody') is null then create table clinic_finance.platform_custody(register_id uuid); end if; end $$");
+  await as(1);await chart('account_create',{code:'0101010105',name:'درج 05',kind:'asset',parent_code:'01010101'});await chart('account_create',{code:'0101010106',name:'درج 06',kind:'asset',parent_code:'01010101'});
+  await treasury('register_save',{name:'aa live giver',treasury_kind:'collection',account_code:'0101010105',assigned_to:id(7),parent_register_id:main.id});
+  await treasury('register_save',{name:'ab live receiver',treasury_kind:'collection',account_code:'0101010106',assigned_to:id(8),parent_register_id:main.id});
+  await db.exec('reset role');await db.query("select set_config('test.admin','',false)");await db.exec('begin');
+  await db.exec(T.split('\n').slice(0,T.split('\n').findIndex(l=>l.startsWith('create temp table t_res'))+1).filter(l=>!/^begin;|^set local lock/.test(l)).join('\n'));
+  await db.exec(T.split('-- <<< body <<<\n')[1].split('\nselect step,')[0]);
+  const res=(await db.query("select step, ok, detail from t_res order by step")).rows;await db.exec('rollback');
+  for(const r of res)assert.ok(r.ok,'live fixture step '+r.step+': '+r.detail);assert.ok(res.length>=4,'all live steps ran');}
  assert.ok(before.length>0);
  console.log('PASS receive counted: caps + blind receipt (no amount for the receiver, silent difference, note optional), only the receiver, both sides move by what arrived, the difference lands on the giver handover, «استلمت 0» mid-shift without a ledger line, end-of-shift case = received count, equal receipt unchanged, rollback guarded');
 }finally{await db.close();}})().catch(e=>{console.error(e);process.exit(1);});

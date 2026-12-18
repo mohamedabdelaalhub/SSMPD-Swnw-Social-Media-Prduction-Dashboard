@@ -75,7 +75,7 @@ end $$;
 revoke all on function public.clinic_finance_peer_handover(text, jsonb, uuid) from public, anon;
 grant execute on function public.clinic_finance_peer_handover(text, jsonb, uuid) to authenticated;
 -- <<< body <<<
-do $$ declare a1 record; a2 record; s uuid; rs uuid; e uuid; h uuid; res jsonb; uid uuid; r clinic_finance.peer_handovers%rowtype; msg text; begin
+do $$ declare a1 record; a2 record; s uuid; rs uuid; e uuid; h uuid; res jsonb; uid uuid; r clinic_finance.peer_handovers%rowtype; msg text; inbox jsonb; ok2 boolean; begin
   select rg.id reg, rg.assigned_to who into a1 from clinic_finance.registers rg where rg.treasury_kind = 'collection' and rg.assigned_to is not null
      and exists (select 1 from public.admins ad where ad.id = rg.assigned_to and ad.active)
      and not exists (select 1 from clinic_finance.shifts x where (x.cashier_id = rg.assigned_to or x.register_id = rg.id) and x.status = 'open' and x.ended_at is null and not x.is_main)
@@ -97,17 +97,22 @@ do $$ declare a1 record; a2 record; s uuid; rs uuid; e uuid; h uuid; res jsonb; 
   perform set_config('request.jwt.claim.sub', uid::text, true);
   begin
     execute 'set local role authenticated';
-    res := public.clinic_finance_peer_handover('inbox', '{}'::jsonb, null);
-    insert into t_res values ('01 inbox caps + blind receipt (no amount on her row)', coalesce((res->'caps'->>'blind_receipt')::boolean, false)
-      and not exists (select 1 from jsonb_array_elements(res->'incoming') ie where ie->>'id' = h::text and (ie ? 'amount' or ie ? 'counts')), coalesce(res->>'caps', 'none'));
+    -- nothing is written to t_res while impersonating the receiver (no privilege on the temp table): results go to variables
+    inbox := public.clinic_finance_peer_handover('inbox', '{}'::jsonb, null);
     res := public.clinic_finance_peer_handover('accept', jsonb_build_object('id', h, 'counted', 9), gen_random_uuid());
     execute 'reset role';
-  exception when others then get stacked diagnostics msg = message_text; execute 'reset role'; insert into t_res values ('02 accept 9 of 10', false, msg); end;
+  exception when others then get stacked diagnostics msg = message_text; execute 'reset role'; end;
+  insert into t_res values ('01 inbox caps + blind receipt (no amount on her row)', inbox is not null and coalesce((inbox->'caps'->>'blind_receipt')::boolean, false)
+      and exists (select 1 from jsonb_array_elements(inbox->'incoming') ie where ie->>'id' = h::text)
+      and not exists (select 1 from jsonb_array_elements(inbox->'incoming') ie where ie->>'id' = h::text and (ie ? 'amount' or ie ? 'counts')),
+    coalesce(msg, inbox::text, 'no inbox'));
   select * into r from clinic_finance.peer_handovers where id = h;
-  insert into t_res values ('02 accept 9 of 10: sent 10, amount 9, difference −1', r.status = 'accepted' and r.sent_amount = 10 and r.amount = 9 and r.difference = -1,
-    r.status || ' ' || coalesce(r.sent_amount::text, '-') || '/' || r.amount || '/' || r.difference);
-  insert into t_res values ('03 the receiver did not see the amount or a difference', not (res ? 'difference') and not (res ? 'amount') and not (res ? 'sent_amount'), res::text);
-  insert into t_res values ('04 giver owes nothing more', clinic_finance.shift_available(s) = 0, clinic_finance.shift_available(s)::text);
+  ok2 := msg is null and r.status = 'accepted' and r.sent_amount = 10 and r.amount = 9 and r.difference = -1;
+  insert into t_res values ('02 accept 9 of 10: sent 10, amount 9, difference −1', ok2,
+    coalesce(msg || ' | ', '') || r.status || ' ' || coalesce(r.sent_amount::text, '-') || '/' || r.amount || '/' || r.difference);
+  -- 03/04 only count when 02 really accepted (they cannot pass trivially)
+  insert into t_res values ('03 the receiver did not see the amount or a difference', ok2 and res is not null and not (res ? 'difference') and not (res ? 'amount') and not (res ? 'sent_amount'), coalesce(res::text, 'no answer'));
+  insert into t_res values ('04 giver owes nothing more', ok2 and clinic_finance.shift_available(s) = 0, clinic_finance.shift_available(s)::text);
 exception when others then insert into t_res values ('00 fixture', false, sqlerrm);
 end $$;
 select step, case when ok then 'PASS' else 'FAIL' end result, detail from t_res order by ok, step;
