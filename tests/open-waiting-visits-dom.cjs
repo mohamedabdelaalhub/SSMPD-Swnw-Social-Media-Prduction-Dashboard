@@ -53,6 +53,6 @@ const box=()=>d.querySelector('[data-ov]');
  const src=fs.readFileSync('assets/js/reception/reception-drawer.js','utf8');
  assert(/end:function\(\)\{var go=function\(\)\{gotoTab\('booking_cash'\);return pressWhenReady\('\[data-fin-action="treasury-end"\]','اقفل ورديتي وسلّم'\);\};.*return ovLoad\(\)\.then\(function\(OV\)\{return OV\?OV\.beforeEnd\(go\):go\(\);\}\);\},/.test(src),'«اقفل ورديتي وسلّم» → list → the same end');
  assert(/ovLoad\(\)\.then\(function\(OV\)\{if\(OV\)OV\.banner\(host\);\}\);\}/.test(src),'every drawer draw adds the banner');
- assert(src.includes("SSMPDLazy.script(['assets/js/reception/reception-open-visits.js?v=1'])"),'lazy-loaded');
+ assert(/SSMPDLazy\.script\(\['assets\/js\/reception\/reception-open-visits\.js\?v=[^']+'\]\)/.test(src),'lazy-loaded (any ?v= stamp — stamped after merge)');
  console.log('PASS open waiting visits (reception, live): shift close lists them first (✕ / رجوع / Esc / outside stay; «متابعة إغلاق الوردية» goes on; empty / error → straight on); «نفّذ» / «إنهاء» open the visit on its day; «مفتوحة منذ أمس» banner in «درجي» only for older days');
 })().catch(e=>{console.error(e);process.exit(1);});
