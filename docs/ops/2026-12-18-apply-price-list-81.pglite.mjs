@@ -11,8 +11,22 @@ create function public.has_role(r text) returns boolean language sql stable as $
 create function public.inventory_is_manager() returns boolean language sql stable as $$select public.has_role('super_admin') or public.has_role('general_manager')$$;
 create function public.inventory_location_can(l uuid,a text) returns boolean language sql as $$select false$$;
 create table public.inventory_items(id uuid primary key,sku text,name text,active boolean default true,pricing_kind text,fixed_sale_price numeric(14,2),current_sale_price numeric(14,2),markup_percent numeric,use_standard_markup boolean,patient_billable boolean default false,updated_at timestamptz);
-create table public.inventory_price_history(item_id uuid,previous_price numeric,new_price numeric,previous_markup numeric,new_markup numeric,changed_by uuid,created_at timestamptz default now());
-create table public.inventory_audit_events(entity_id uuid,kind text,actor_id uuid,detail text);
+-- verbatim from the inventory migration (live columns: changed_at, not created_at)
+create table public.inventory_price_history (
+  id uuid primary key default gen_random_uuid(),
+  item_id uuid not null references public.inventory_items(id),
+  previous_price numeric(14,2) not null,
+  new_price numeric(14,2) not null,
+  previous_markup numeric(8,3) not null,
+  new_markup numeric(8,3) not null,
+  changed_by uuid not null references public.admins(id),
+  changed_at timestamptz not null default now()
+);
+-- verbatim from the inventory migration
+create table public.inventory_audit_events (
+ id bigint generated always as identity primary key, entity_id uuid not null, kind text not null,
+ actor_id uuid not null references public.admins(id), detail text not null default '', created_at timestamptz not null default now()
+);
 create table public.cost(item_id uuid primary key,c numeric);
 create function clinic_finance.inventory_highest_purchase(i uuid) returns numeric language sql as $$select c from public.cost where item_id=i$$;
 create function zz() returns trigger language plpgsql as $$begin if new.pricing_kind='fixed' then new.current_sale_price:=new.fixed_sale_price;new.use_standard_markup:=false;else new.fixed_sale_price:=null;end if;return new;end$$;

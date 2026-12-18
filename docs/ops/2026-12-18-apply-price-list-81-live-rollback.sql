@@ -131,6 +131,6 @@ end $$;
 -- CHECK: 81 rows, every current_sale_price = new, kind fixed
 select count(*) as items, count(*) filter (where i.current_sale_price = p.new_price) as price_ok,
        count(*) filter (where i.pricing_kind = 'fixed') as fixed,
-       (select count(*) from public.inventory_price_history h join pl_in q on q.id = h.item_id where h.created_at >= now() - interval '1 minute') as history_rows
+       (select count(*) from public.inventory_price_history h join pl_in q on q.id = h.item_id where h.changed_at >= now() - interval '1 minute') as history_rows
   from pl_in p join public.inventory_items i on i.id = p.id;
 rollback;
