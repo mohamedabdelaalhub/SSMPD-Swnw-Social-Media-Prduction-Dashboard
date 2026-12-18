@@ -105,11 +105,19 @@ function missing(s) {
 // advance(state, text, { category, firstContact }) → { state, reply, handoff, alert, ready, infoReply, silent, passthrough }
 export function advance(prev, text, ctx = {}) {
   const s = { ...DEFAULT, ...(prev || {}) };
-  const out = (extra) => ({ state: s, reply: null, handoff: null, alert: false, ready: false, leadNow: false, infoReply: false, silent: false, passthrough: false, ...extra });
-  if (s.stage === "handoff" || s.stage === "ready") return out({ silent: true });
-
+  let reopened = false;
+  const out = (extra) => ({ state: s, reply: null, handoff: null, alert: false, ready: false, leadNow: false, infoReply: false, silent: false, passthrough: false, reopened, ...extra });
   const cat = ctx.category || "general";
   const t = String(text ?? "");
+  if (s.stage === "handoff" || s.stage === "ready") {
+    // REOPEN (owner 2026-12-18): an OFF-TOPIC hand-off must not silence a real customer for ever. A later message that is a real request (general / medical / emergency /
+    // complaint, or «عايز موظف») continues the normal flow; another off-topic / thanks / spam line stays silent. An EMERGENCY breaks through any hand-off. Staff-owned hand-offs
+    // (human / medical / complaint / unclear) and a finished booking («ready») stay silent as before.
+    const offTopicHold = s.stage === "handoff" && s.handoff_reason === "off_topic" && (["general", "medical_sensitive", "emergency", "complaint"].includes(cat) || humanRequested(t));
+    const emergencyBreak = s.stage === "handoff" && cat === "emergency";
+    if (!offTopicHold && !emergencyBreak) return out({ silent: true });
+    s.stage = "collecting"; s.handoff_reason = null; s.unclear = 0; reopened = true;
+  }
   const toHandoff = (reason, reply, alert = false) => { s.stage = "handoff"; s.handoff_reason = reason; return out({ handoff: reason, reply, alert }); };
 
   if (humanRequested(t)) return toHandoff("human", MSG.human);
