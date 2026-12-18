@@ -107,7 +107,7 @@
   /* 1. the visit window */
   function open(visitId, c) {
     var v = ((c && c.data && c.data.visits) || []).filter(function (x) { return x.id === visitId; })[0] || { id: visitId };
-    var m = shell('كاش قبل الخدمة', 'visit'), ws = wsOf(c), token = uuid();
+    var m = shell('تحصيل قبل إجراء الخدمة', 'visit'), ws = wsOf(c), token = uuid();
     function draw() {
       rpc(ws, 'list', { visit_id: visitId }).then(function (x) {
         var rows = x.rows || [], pend = rows.filter(function (h) { return h.status === 'pending'; }).reduce(function (a, h) { return a + (+h.amount || 0); }, 0);
@@ -161,7 +161,7 @@
 
   /* 3. my holds + aging */
   function mine(c) {
-    var m = shell('كاش قبل الخدمة معايا', 'mine');
+    var m = shell('تحصيل قبل إجراء الخدمة معايا', 'mine');
     function draw() {
       rpc(wsOf(c), 'list', { mine: true }).then(function (x) {
         m.body.innerHTML = '<p class="pr-note">فلوس استلمتها كاش قبل الخدمة ولسه مبقتش إيصال. لازم كل مبلغ يرجع للمريض أو يتحوّل لإيصال أو يتسلّم لزميل ورديته مفتوحة قبل ما تقفل ورديتك.</p>' +
@@ -182,7 +182,7 @@
   }
   function agingTable() {
     var rows = agingRows(), sum = rows.reduce(function (a, r) { return a + (+r.amount || 0); }, 0);
-    return '<table class="pr-table" data-ph-aging-table><caption class="pr-cap">كاش قبل الخدمة لسه مع الموظفين</caption><thead><tr><th scope="col">المريض</th><th scope="col">مع مين</th><th scope="col" class="num">المبلغ</th><th scope="col">اتاخد</th><th scope="col" class="num">من كام يوم</th></tr></thead><tbody>' +
+    return '<table class="pr-table" data-ph-aging-table><caption class="pr-cap">تحصيل قبل إجراء الخدمة — لسه مع الموظفين</caption><thead><tr><th scope="col">المريض</th><th scope="col">مع مين</th><th scope="col" class="num">المبلغ</th><th scope="col">اتاخد</th><th scope="col" class="num">من كام يوم</th></tr></thead><tbody>' +
       (rows.length ? rows.map(function (r) {
         var tone = r.bucket === '90' ? 'red' : r.bucket === '60' ? 'orange' : r.bucket === '30' ? 'blue' : 'green';
         return '<tr><td>' + esc(r.patient_name) + (r.file_no ? ' <bdi dir="ltr" class="pr-file">' + esc(r.file_no) + '</bdi>' : '') + '</td><td>' + esc(r.holder_name) + '</td><td class="num"><b>' + money(r.amount) + '</b></td><td>' + esc(day(r.created_at)) + '</td>' +
@@ -203,7 +203,7 @@
       '<div class="pr-table-wrap" data-ph-aging-wrap>' + agingTable() + '</div>';
   }
   function aging(c) {
-    var m = shell('أعمار كاش قبل الخدمة', 'aging');
+    var m = shell('أعمار تحصيل قبل إجراء الخدمة', 'aging');
     rpc(wsOf(c), 'aging', {}).then(function (x) {
       state.aging = x; m.body.innerHTML = agingBody(); hookQ();
       m.body.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-ph-bucket]'); if (!t) return; state.bucket = t.getAttribute('data-ph-bucket'); m.body.innerHTML = agingBody(); hookQ(); });
@@ -221,12 +221,12 @@
     access(c).then(function (a) {
       if (!a || !c.host.isConnected) return;
       if (a.take || +a.incoming > 0) {
-        var el = M.slot(c.host, 'pre-holds', 3); el.setAttribute('aria-label', 'كاش قبل الخدمة معايا — افتح التفاصيل');
-        el.innerHTML = '<h4>كاش قبل الخدمة معايا</h4><span class="go">افتح ‹</span><span class="nums"><span class="n' + (+a.mine > 0 ? ' wait' : '') + '"><b>' + money(a.mine) + '</b> ج.م</span><span class="n"><b>' + (+a.mine_count || 0) + '</b> مبلغ</span>' + (+a.incoming > 0 ? '<span class="n late"><b>' + a.incoming + '</b> مستني تستلم</span>' : '') + '</span>';
+        var el = M.slot(c.host, 'pre-holds', 3); el.setAttribute('aria-label', 'تحصيل قبل إجراء الخدمة معايا — افتح التفاصيل');
+        el.innerHTML = '<h4>تحصيل قبل إجراء الخدمة معايا</h4><span class="go">افتح ‹</span><span class="nums"><span class="n' + (+a.mine > 0 ? ' wait' : '') + '"><b>' + money(a.mine) + '</b> ج.م</span><span class="n"><b>' + (+a.mine_count || 0) + '</b> مبلغ</span>' + (+a.incoming > 0 ? '<span class="n late"><b>' + a.incoming + '</b> مستني تستلم</span>' : '') + '</span>';
         el.onclick = function () { mine(c); };
       }
-      if (a.aging) { var ag = M.slot(c.host, 'pre-holds-aging', 4); ag.setAttribute('aria-label', 'أعمار كاش قبل الخدمة — افتح التفاصيل');
-        ag.innerHTML = '<h4>أعمار كاش قبل الخدمة</h4><span class="go">افتح ‹</span><span class="nums"><span class="n">0–29 · 30–59 · 60–89 · 90+</span></span>'; ag.onclick = function () { aging(c); }; }
+      if (a.aging) { var ag = M.slot(c.host, 'pre-holds-aging', 4); ag.setAttribute('aria-label', 'أعمار تحصيل قبل إجراء الخدمة — افتح التفاصيل');
+        ag.innerHTML = '<h4>أعمار تحصيل قبل إجراء الخدمة</h4><span class="go">افتح ‹</span><span class="nums"><span class="n">0–29 · 30–59 · 60–89 · 90+</span></span>'; ag.onclick = function () { aging(c); }; }
     });
   }
 
