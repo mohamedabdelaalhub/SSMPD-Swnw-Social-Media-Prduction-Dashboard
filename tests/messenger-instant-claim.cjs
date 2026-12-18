@@ -76,8 +76,8 @@ function world({ claimRpc = 'ok', decide } = {}) {
   w = world(); w.graph = 'error'; r = await w.instant(); assert.equal(w.sent.length, 0); assert.equal(r.instantGraphError, 'Graph boom'); w.graph = 'none'; await w.instant(); assert.equal(w.sent.length, 0);
   // 10) scope guard (#1547) on the instant path: personal message → ONE neutral line + hand-off; the next message in the thread is silent; staff notified once
   w = world({ decide: () => ({ ok: true, category: 'off_topic', reply: OFF }) }); w.graph = w.conv('قوليلي انك بتحبيني', 5000, 'm1'); await w.instant();
-  assert.equal(w.sent.length, 1); assert.match(w.sent[0], /الصفحة دي مخصصة للحجز/); assert.equal(w.flow.get('c1').stage, 'handoff'); assert.equal(w.flow.get('c1').handoff_reason, 'off_topic'); assert.equal(w.notified.length, 1);
-  w.graph = w.conv('ردي عليا', 4000, 'm2'); await w.instant(); await w.poll(); assert.equal(w.sent.length, 1, 'thread handed over: the bot stays silent on instant AND poll'); assert.equal(w.notified.length, 1);
+  assert.equal(w.sent.length, 1); assert.match(w.sent[0], /الصفحة دي مخصصة للحجز/); assert.equal(w.flow.get('c1').stage, 'handoff'); assert.equal(w.flow.get('c1').handoff_reason, 'off_topic'); assert.equal(w.notified.length, 2, 'reception + customer service notified once each');
+  w.graph = w.conv('ردي عليا', 4000, 'm2'); await w.instant(); await w.poll(); assert.equal(w.sent.length, 1, 'thread handed over: the bot stays silent on instant AND poll'); assert.equal(w.notified.length, 2);
   // 10b) REOPEN (owner 2026-12-18, the exact test sequence): off-topic line → hand-off; «ممكن اطلب طلب» twice afterwards is STORED and ANSWERED (instant and poll), staff notified once at the hand-off
   w = world({ decide: () => ({ ok: true, category: w.cat || 'off_topic', reply: w.cat === 'general' ? 'أهلاً بحضرتك' : OFF }) }); w.graph = w.conv('قوليلي بحبك', 5000, 'm1'); await w.instant();
   assert.equal(w.flow.get('c1').stage, 'handoff'); const sent0 = w.sent.length; w.cat = 'general';

@@ -84,7 +84,15 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
       return;
     }
     const gapMs = lastPage >= 0 && msgs[lastPage]?.created_time && latest.created_time ? Date.parse(latest.created_time) - Date.parse(msgs[lastPage].created_time) : undefined;   // silence since the page's last message
-    const flow = advance(st, waitingText, { category: decision.category, firstContact: !st && lastPage < 0, gapMs, brand, seed: conv.id, defaultService: brand === "sono" ? "physiotherapy" : undefined, profileName: latest.from?.name });
+    // Did a PERSON answer after the hand-off? A page message after handoff_at that is not one of the bot's own replies (their ids are stored as reply_platform_id) and not the hand-off line itself (first 2 minutes).
+    let staffReplied = false;
+    if (st?.stage === "handoff" && st.handoff_at) {
+      const since = Date.parse(st.handoff_at);
+      const { data: botRows } = await db.from("social_messages").select("reply_platform_id").eq("conversation_id", conv.id).limit(300);
+      const botIds = new Set((botRows || []).map((r: any) => r.reply_platform_id).filter(Boolean));
+      staffReplied = Number.isFinite(since) && msgs.some((m: any) => selfIds.has(m.from?.id) && Date.parse(m.created_time) > since + 120e3 && !botIds.has(m.id));
+    }
+    const flow = advance(st, waitingText, { staffReplied, category: decision.category, firstContact: !st && lastPage < 0, gapMs, brand, seed: conv.id, defaultService: brand === "sono" ? "physiotherapy" : undefined, profileName: latest.from?.name });
     if (flow.silent) { await db.from("social_messages").update({ status: "skipped", category: "handoff", updated_at: now }).in("id", ids); return; }
     if (flow.passthrough) { /* thanks: keep decideReply's text, no state change */ }
     else {
@@ -124,6 +132,7 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
         await db.rpc("messenger_flow_notify", { p_message: `اكتملت بيانات حجز ${where}: ${s.name} — ${serviceLabel(s.service)} — ${s.phone} — ${s.preferred_time}` });
       } else if (flow.handoff) {
         await db.rpc("messenger_flow_notify", { p_message: `محادثة محتاجة موظف (${flow.handoff}) على ${where} — ${brand}` });
+        await db.rpc("messenger_flow_notify", { p_message: `محادثة محتاجة موظف (${flow.handoff}) على ${where} — ${brand}`, p_role: "customer_service" });   // customer service sees it too (owner 2026-12-18)
       }
       await db.from("messenger_flow_state").upsert({ ...row, lead_id: leadId }, { onConflict: "conversation_id" });
     }
