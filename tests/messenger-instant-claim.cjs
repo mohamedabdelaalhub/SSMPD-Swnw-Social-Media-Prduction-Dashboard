@@ -40,7 +40,7 @@ function world({ claimRpc = 'ok', decide } = {}) {
     gpostJson: async (path, token, body) => { w.sent.push(body.message.text); return { ok: true, data: { message_id: 'out' + w.sent.length } }; },
     decideReply: async (i) => { w.decideCalls++; await new Promise((r) => setTimeout(r, 15)); return decide ? decide(i) : { ok: true, category: 'general', reply: 'أهلاً بحضرتك، الكشف بيتحدد بعد الحجز' }; },
     clinicInfo: async () => '', reviewHandoffs: async () => {}, isCoolingDown: async () => false, startCooldown: async () => {} });
-  for (const f of ['supabase/functions/meta-comments/scope-guard.mjs', 'supabase/functions/meta-comments/flow.mjs', 'supabase/functions/meta-comments/messages.ts']) {
+  for (const f of ['supabase/functions/meta-comments/scope-guard.mjs', 'supabase/functions/meta-comments/brand-voice.mjs', 'supabase/functions/meta-comments/flow.mjs', 'supabase/functions/meta-comments/messages.ts']) {
     vm.runInContext(tr(f), ctx, { filename: f });
     const names = [...fs.readFileSync(f, 'utf8').matchAll(/export (?:async )?(?:function|const) (\w+)/g)].map((m) => m[1]); if (names.length) vm.runInContext('Object.assign(globalThis,{' + names.join(',') + '})', ctx);
   }

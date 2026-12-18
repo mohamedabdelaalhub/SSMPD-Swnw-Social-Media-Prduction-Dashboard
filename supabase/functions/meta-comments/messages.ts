@@ -3,6 +3,7 @@
 // reply rules as comments. Complaints raise a red alert in the dashboard.
 import { decideReply, clinicInfo } from "./ai.ts";
 import { advance, serviceLabel, MESSAGES } from "./flow.mjs";
+import { guardBrandVoice } from "./brand-voice.mjs";
 import { reviewHandoffs } from "./review.ts";
 import { gget, gpostJson } from "./graph.ts";
 import { isCoolingDown, startCooldown } from "./cooldown.ts";
@@ -92,7 +93,7 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
       const botIds = new Set((botRows || []).map((r: any) => r.reply_platform_id).filter(Boolean));
       staffReplied = Number.isFinite(since) && msgs.some((m: any) => selfIds.has(m.from?.id) && Date.parse(m.created_time) > since + 120e3 && !botIds.has(m.id));
     }
-    const flow = advance(st, waitingText, { staffReplied, category: decision.category, firstContact: !st && lastPage < 0, gapMs, brand, seed: conv.id, defaultService: brand === "sono" ? "physiotherapy" : undefined, profileName: latest.from?.name });
+    const flow = advance(st, waitingText, { staffReplied, parts: waiting.map((m: any) => String(m.message || "")), category: decision.category, firstContact: !st && lastPage < 0, gapMs, brand, seed: conv.id, defaultService: brand === "sono" ? "physiotherapy" : undefined, profileName: latest.from?.name });
     if (flow.silent) { await db.from("social_messages").update({ status: "skipped", category: "handoff", updated_at: now }).in("id", ids); return; }
     if (flow.passthrough) { /* thanks: keep decideReply's text, no state change */ }
     else {
@@ -140,6 +141,7 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
       await db.from("social_messages").update({ status: "skipped", category: decision.category, alert: flow.alert, updated_at: now }).in("id", ids);
       return;
     }
+    { const g = guardBrandVoice(brand, decision.reply || ""); if (g.rewritten) { decision = { ...decision, reply: g.text }; report.brandRewritten = (report.brandRewritten || 0) + 1; } }   // last check: never send the other page's voice
     if (!strictClaim && platform === "messenger" && recipient) await senderAction(pageId, token, recipient, "typing_on");   // poll path: just before the answer
     const sent = await gpostJson(`${pageId}/messages`, token, { recipient: { id: recipient }, messaging_type: "RESPONSE", message: { text: decision.reply } });
     const alert = flow.alert || decision.category === "complaint" || decision.category === "emergency";
