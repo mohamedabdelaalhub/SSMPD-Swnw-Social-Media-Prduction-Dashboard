@@ -1,0 +1,89 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصور: تقرير حالات السوشيال ميديا</title>
+<style>
+:root{--ink:#16212E;--ink2:#4A5261;--ink3:#8A919C;--line:#E9ECF1;--sunk:#F6F7F9;--blue:#0F369D;--blue-t:#EEF2FB;--orange:#F15A22;--orange-t:#FEF1EB;--orange-i:#B8410F;--pos:#00B0BD;--pos-t:#E6F7F8;--pos-i:#007C86;--red:#D0402A;--red-t:#FBEDEA}
+*{box-sizing:border-box}body{margin:0;background:#EEF0F3;font-family:"Hiragino Kaku Gothic Pro","BigVesta Arabic",Tahoma,sans-serif;color:var(--ink);font-size:14px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px;display:grid;gap:14px}
+.card{background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(22,33,46,.04),0 12px 32px rgba(22,33,46,.06);padding:18px 20px}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 4px}h3{font-size:14px;margin:0}p{margin:3px 0;color:var(--ink2);font-size:13px}small{color:var(--ink3);font-size:12px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.top h1{flex:1}
+.x{width:40px;height:40px;border-radius:12px;border:0;background:var(--sunk);color:var(--ink2);font-size:16px}
+.btn{height:40px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;display:inline-flex;align-items:center;gap:6px}.btn.p{background:var(--blue);color:#fff;border:0}.btn.s{background:var(--blue-t);color:var(--blue);border:0}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg span{padding:8px 14px;border-radius:999px;background:var(--sunk);font-size:13px}.seg .on{background:var(--blue);color:#fff}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.fld{display:grid;gap:3px;font-size:11px;color:var(--ink3)}.fld div{height:38px;border-radius:12px;border:1px solid var(--line);padding:0 12px;display:flex;align-items:center;color:var(--ink);font-size:13px;min-width:130px}
+.funnel{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.step{background:var(--sunk);border-radius:14px;padding:14px;position:relative}.step b{display:block;font-size:26px}.step span{font-size:12px;color:var(--ink2)}
+.step .pct{display:inline-block;font-size:12px;background:#fff;border-radius:999px;padding:2px 10px;color:var(--pos-i);margin-bottom:6px}
+.bar{height:6px;border-radius:99px;background:#fff;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.k{background:var(--sunk);border-radius:14px;padding:12px}.k b{display:block;font-size:20px}.k span{font-size:12px;color:var(--ink2)}.k.hero{background:var(--blue-t)}.k.hero b{color:var(--blue)}.k.neg b{color:var(--red)}.k.ok b{color:var(--pos-i)}
+.k i{font-style:normal;float:inline-end;width:16px;height:16px;border-radius:50%;background:#fff;color:var(--ink3);font-size:11px;display:grid;place-items:center}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}th{font-weight:600;color:var(--ink3);font-size:12px;text-align:start;padding:8px 6px;border-bottom:1px solid var(--line)}td{padding:10px 6px;border-bottom:1px solid #F1F3F6}td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
+.pill{font-size:12px;padding:2px 10px;border-radius:999px;background:var(--sunk);color:var(--ink2)}.pill.g{background:var(--pos-t);color:var(--pos-i)}.pill.o{background:var(--orange-t);color:var(--orange-i)}.pill.r{background:var(--red-t);color:var(--red)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.search{height:40px;border-radius:12px;background:var(--sunk);padding:0 12px;display:flex;align-items:center;color:var(--ink3);min-width:240px}
+.note{background:var(--orange-t);color:var(--orange-i);border-radius:12px;padding:10px 12px;font-size:12px;margin-top:10px}
+.scroll{overflow-x:auto}@media(max-width:760px){.funnel{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.top h1{flex-basis:60%}}
+</style></head><body><div class="wrap">
+
+<div class="card">
+ <div class="top"><button class="x" aria-label="رجوع">→</button><h1>تقرير حالات السوشيال ميديا</h1>
+  <button class="btn s">⬇ Excel</button><button class="btn s">⬇ PDF</button><button class="btn">🖨 طباعة</button><button class="x" aria-label="إغلاق">✕</button></div>
+ <p>من الرسالة للحجز للحضور للدفع — وكام اتصرف على الإعلانات في نفس الفترة، ومين بيتابع الرسايل.</p>
+ <div class="filters"><div class="seg"><span>النهارده</span><span>آخر 7 أيام</span><span class="on">من 4 لـ 15 ديسمبر</span><span>الشهر ده</span><span>تاريخ مخصص</span></div>
+  <label class="fld">الفرع<div>الكل ▾</div></label><label class="fld">الصفحة<div>سونو + د. دينا ▾</div></label><label class="fld">محسوب بتاريخ<div>تاريخ الحجز ▾</div></label></div>
+ <p class="note" style="background:var(--sunk);color:var(--ink2)">تقرير النظام القديم «بيان الحالة» بيعدّ سطر لكل خدمة بتاريخ الحجز من غير مصدر ولا مدفوع. هنا بنعدّ <b>الحالة</b> (مريض + حجز) ونفصل المصدر ونحسب <b>المدفوع فعلاً</b>.</p>
+</div>
+
+<div class="card"><h2>١) الرحلة: رسالة ← حجز ← حضور ← دفع</h2><p>كل خطوة ونسبة التحويل من اللي قبلها. دوس على أي خطوة تشوف الحالات اللي جواها.</p>
+ <div class="funnel">
+  <div class="step"><b>214</b><span>رسائل / ليدز جديدة</span><div class="bar"><i style="width:100%"></i></div><small>منها 380 محادثة من إعلانات Meta</small></div>
+  <div class="step"><span class="pct">27%</span><b>58</b><span>حجزوا</span><div class="bar"><i style="width:27%"></i></div><small>41 عن طريق خدمة العملاء · 17 من الاستقبال مباشرة</small></div>
+  <div class="step"><span class="pct">71%</span><b>41</b><span>حضروا</span><div class="bar"><i style="width:19%"></i></div><small>14 لسه ميعادهم ما جاش</small></div>
+  <div class="step"><span class="pct">88%</span><b>36</b><span>دفعوا</span><div class="bar"><i style="width:17%"></i></div><small>5 حضروا ولسه ما دفعوش</small></div>
+ </div>
+</div>
+
+<div class="card"><h2>٢) توزيع على المصدر والحملة</h2>
+ <div class="seg" style="margin-top:6px"><span class="on">حسب المصدر</span><span>حسب الحملة</span></div>
+ <div class="scroll"><table><thead><tr><th>المصدر</th><th class="n">رسائل</th><th class="n">حجوزات</th><th class="n">حضور</th><th class="n">دفعوا</th><th class="n">مفوتر</th><th class="n">مدفوع فعلاً</th><th class="n">متوسط الحالة</th></tr></thead><tbody>
+  <tr><td>واتساب</td><td class="n">96</td><td class="n">27</td><td class="n">20</td><td class="n">18</td><td class="n">24,300</td><td class="n">19,800</td><td class="n">1,100</td></tr>
+  <tr><td>فيسبوك (ماسنجر + فورم)</td><td class="n">71</td><td class="n">17</td><td class="n">12</td><td class="n">10</td><td class="n">13,900</td><td class="n">11,000</td><td class="n">1,100</td></tr>
+  <tr><td>إنستجرام</td><td class="n">38</td><td class="n">9</td><td class="n">6</td><td class="n">5</td><td class="n">6,400</td><td class="n">5,200</td><td class="n">1,040</td></tr>
+  <tr><td>الموقع / فورمات</td><td class="n">9</td><td class="n">5</td><td class="n">3</td><td class="n">3</td><td class="n">3,200</td><td class="n">3,200</td><td class="n">1,067</td></tr>
+  <tr><td>إعلان (كود من الاستقبال) <span class="pill o">بدون رسالة مسجّلة</span></td><td class="n">—</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">—</td></tr>
+  <tr><td><b>الإجمالي</b></td><td class="n"><b>214</b></td><td class="n"><b>58</b></td><td class="n"><b>41</b></td><td class="n"><b>36</b></td><td class="n"><b>47,800</b></td><td class="n"><b>39,200</b></td><td class="n"><b>1,089</b></td></tr></tbody></table></div>
+ <p class="note">الحجوزات القديمة اللي مصدرها «غير معروف» (قبل 2 ديسمبر): 6 حالات بـ 4,100 ج.م — تتصحّح من «ربط بإعلان» أو «تصحيح المصدر».</p>
+</div>
+
+<div class="card"><h2>٣) الفلوس</h2><p>المفوتر والخصم من فواتير الحالات، والمدفوع من المقبوضات الفعلية (بعد الاسترداد)، وصافي المركز بعد الأتعاب والخامات والإعلانات.</p>
+ <div class="kpis">
+  <div class="k"><i>؟</i><b>47,800</b><span>مفوتر (ج.م)</span></div><div class="k"><i>؟</i><b>3,150</b><span>خصومات</span></div>
+  <div class="k ok"><i>؟</i><b>39,200</b><span>مدفوع فعلاً</span></div><div class="k neg"><i>؟</i><b>5,450</b><span>متبقي</span></div>
+  <div class="k"><i>؟</i><b>14,100</b><span>أتعاب الأطباء</span></div><div class="k"><i>؟</i><b>1,900</b><span>خامات ومستلزمات</span></div>
+  <div class="k"><i>؟</i><b>23,200</b><span>صافي المركز</span></div><div class="k"><i>؟</i><b>18,600</b><span>إنفاق الإعلانات (نفس الفترة)</span></div>
+  <div class="k hero"><i>؟</i><b>4,600</b><span>صافي بعد التسويق</span></div><div class="k hero"><i>؟</i><b>517</b><span>تكلفة الحالة المدفوعة</span></div></div>
+ <p class="note">الإنفاق من Meta بس (مفيش تيك توك/جوجل مسجّل). والمدفوع بيتحسب لحد النهارده حتى لو الدفع بعد نهاية الفترة.</p>
+</div>
+
+<div class="card"><h2>٤) المتابعة: مين بيرد على رسايل الإعلانات؟</h2>
+ <div class="scroll"><table><thead><tr><th>الموظف</th><th class="n">ليدز</th><th class="n">اتواصل معاهم</th><th class="n">ما اتلمسوش</th><th class="n">أول رد (متوسط)</th><th class="n">في 15 دقيقة</th><th class="n">حجزوا</th></tr></thead><tbody>
+  <tr><td>موظفة خدمة العملاء ١</td><td class="n">92</td><td class="n">88</td><td class="n">4</td><td class="n">11 د</td><td class="n">71</td><td class="n">31</td></tr>
+  <tr><td>موظفة خدمة العملاء ٢</td><td class="n">78</td><td class="n">69</td><td class="n">9</td><td class="n">34 د</td><td class="n">38</td><td class="n">19</td></tr>
+  <tr><td>مش متوزع <span class="pill r">محتاج توزيع</span></td><td class="n">44</td><td class="n">12</td><td class="n">32</td><td class="n">3 س 20 د</td><td class="n">2</td><td class="n">8</td></tr></tbody></table></div>
+ <div class="top" style="margin-top:14px"><h3 style="flex:1">ليدز ما حجزتش (156) — محتاجة متابعة</h3><div class="search">🔎 دوّر بالاسم أو التليفون</div></div>
+ <div class="scroll"><table><thead><tr><th>الليد</th><th>المصدر</th><th>الحالة</th><th>المسؤول</th><th>آخر محاولة</th><th>وصل من</th></tr></thead><tbody>
+  <tr><td>عميل ١</td><td>واتساب</td><td><span class="pill o">مهتم ومتردد</span></td><td>خدمة عملاء ١</td><td>أمس 6:10 م — «هيرد بكرة»</td><td>5 أيام</td></tr>
+  <tr><td>عميل ٢</td><td>فيسبوك</td><td><span class="pill r">ما اتلمسش</span></td><td>مش متوزع</td><td>—</td><td>3 أيام</td></tr>
+  <tr><td>عميل ٣</td><td>إنستجرام</td><td><span class="pill">ما ردش</span></td><td>خدمة عملاء ٢</td><td>12/12 — 3 محاولات</td><td>9 أيام</td></tr></tbody></table></div>
+</div>
+
+<div class="card"><div class="top"><h2 style="flex:1">٥) قايمة الحالات (36 مدفوعة + 22 تانية)</h2><div class="search">🔎 دوّر بالاسم أو رقم الملف أو التليفون</div></div>
+ <p><small>اسم المريض بيظهر لمين معاه صلاحية البيانات بس (زي باقي الداشبورد)، غير كده «مريض ••••».</small></p>
+ <div class="scroll"><table><thead><tr><th>التاريخ</th><th>المريض</th><th>الخدمة</th><th>الدكتور</th><th>المصدر</th><th class="n">مفوتر</th><th class="n">مدفوع</th><th class="n">صافي المركز</th><th></th></tr></thead><tbody>
+  <tr><td>2026-12-14</td><td>مريض ١</td><td>كشف باطنة</td><td>د. أ</td><td>واتساب</td><td class="n">600</td><td class="n">600</td><td class="n">240</td><td><span class="pill g">دفع</span></td></tr>
+  <tr><td>2026-12-13</td><td>مريض ٢</td><td>جلسة ليزر</td><td>د. ب</td><td>فيسبوك</td><td class="n">1,500</td><td class="n">1,000</td><td class="n">380</td><td><span class="pill o">متبقي 500</span></td></tr>
+  <tr><td>2026-12-12</td><td>مريض ٣</td><td>تنظيف أسنان</td><td>د. ج</td><td>إنستجرام</td><td class="n">800</td><td class="n">0</td><td class="n">—</td><td><span class="pill r">حضر ولسه مدفعش</span></td></tr></tbody></table></div>
+ <p><small>الصفوف اللي فوق أمثلة بأرقام وهمية. عرض 10 كمان · الترتيب بالتاريخ أو المدفوع.</small></p>
+</div>
+</div></body></html>
