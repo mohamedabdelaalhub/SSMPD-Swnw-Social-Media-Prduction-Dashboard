@@ -9,6 +9,7 @@ async function taskAttachmentPreview(file){
     var ext=(file.name.split('.').pop()||'').toLowerCase(),result='';
     if(ext==='txt'){result=(await file.text()).slice(0,12000);}
     else {
+      /* item 17: Excel library on demand */if(!root.XLSX&&root.SSMPDXlsx)try{await root.SSMPDXlsx.ready();}catch(_){}
       if(!root.XLSX||!root.XLSX.read||!root.XLSX.utils||!root.XLSX.utils.sheet_to_json)return '';
       var buf=await file.arrayBuffer(),wb=root.XLSX.read(buf,{type:'array',cellFormula:false,cellHTML:false,sheetRows:95});
       var parts=[];

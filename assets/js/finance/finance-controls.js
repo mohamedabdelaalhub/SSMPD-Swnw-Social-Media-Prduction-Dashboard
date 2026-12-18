@@ -44,8 +44,16 @@ function casesPanel(d,h){var e=h.esc,m=h.money,b=h.btn,list=d.cash_cases||[],cnt
    '<div class="cs-facts"><div><small>الفرق</small><bdi dir="ltr">'+(diff>0?'+':'')+m(diff)+'</bdi></div><div><small>رصيد الخزنة دلوقتي</small><span data-cs-bal="'+e(c.id)+'">…</span></div></div>'+
    '<div class="cs-steps">'+caseSteps(c,e)+'</div><div data-cs-att></div></div></article>';}).join('')+'</div><p class="cs-none" data-cs-none hidden>مفيش ملفات بالبحث ده.</p>';
  return html;}
+/* owner 2026-12-17 «شوف العبث، بيقولي ١٦ وهو مفيش»: the pills were counted once when the panel was drawn, but SSMPDCaseSettleFill later moves
+   a decided case whose balance is already settled to «اتقفل» — so «اتقرر 16» opened an empty list. Count from the rows on the page instead,
+   every time a row's state can change, so each pill's number is exactly the rows it shows. */
+function recountCases(body){if(!body)return;var rows=body.querySelectorAll('[data-cs-case]'),n={all:rows.length,waiting:0,decided:0,approval:0,closed:0};
+ rows.forEach(function(a){var k=a.getAttribute('data-cs-st');if(n[k]!=null)n[k]++;});
+ body.querySelectorAll('[data-cs-filter]').forEach(function(p){var k=p.getAttribute('data-cs-filter'),v=p.querySelector('bdi');if(v&&n[k]!=null)v.textContent=n[k];});
+ if(body.__csApply)body.__csApply();}
 function wireCases(body){if(!body||body.__csWired)return;if(!body.querySelector('[data-cs-filter]'))return;body.__csWired=true;var filter='all';
  function apply(){var list=body.querySelector('[data-cs-list]'),pf=body.querySelector('[data-cs-filter][aria-pressed="true"]');filter=pf?pf.getAttribute('data-cs-filter'):'all';var q=norm((body.querySelector('[data-cs-q]')||{}).value||''),shown=0;body.querySelectorAll('[data-cs-case]').forEach(function(a){var ok=(filter==='all'||a.getAttribute('data-cs-st')===filter)&&(!q||norm(a.getAttribute('data-cs-text')).indexOf(q)>=0);a.hidden=!ok;if(ok)shown++;});var n=body.querySelector('[data-cs-none]');if(n)n.hidden=shown>0||!list;}
+ body.__csApply=apply;recountCases(body);
  function toggle(a,open){var det=a.querySelector('[data-cs-det]'),row=a.querySelector('[data-cs-toggle]');det.hidden=!open;row.setAttribute('aria-expanded',String(open));a.classList.toggle('is-open',open);}
  body.addEventListener('click',function(ev){var t=ev.target,f=t.closest&&t.closest('[data-cs-filter]');if(f){filter=f.getAttribute('data-cs-filter');body.querySelectorAll('[data-cs-filter]').forEach(function(x){x.setAttribute('aria-pressed',String(x===f));});apply();return;}
   var x=t.closest&&t.closest('[data-cs-close]');if(x){toggle(x.closest('[data-cs-case]'),false);return;}
@@ -61,7 +69,7 @@ function entryHtml(c,kind,m,e){var amt=m(settleAmount(c)),drawer='حـ/ '+e(c.re
 function settleRpc(action,payload,token){var c=window.SSMPDDb&&window.SSMPDDb.client;if(!c||typeof c.rpc!=='function')return Promise.reject(Error('تعذر الاتصال'));return Promise.resolve().then(function(){return c.rpc('clinic_finance_case_settle',{p_action:action,p_payload:payload,p_token:token||null});}).then(function(r){if(r&&r.error)throw r.error;return r&&r.data;});}
 /* fills «رصيد الخزينة دلوقتي» after the table renders (finance-cash calls it) */
 window.SSMPDCaseSettleFill=function(body,tab){if(tab==='cases')wireCases(body);if(tab!=='cases'||!body||!body.querySelector('[data-cs-bal]'))return null;return settleRpc('list',{},null).then(function(rows){(rows||[]).forEach(function(x){if(x.settle_amount!=null)SETTLE_AMT[x.id]=Number(x.settle_amount);if(x.settle_amount!=null&&Number(x.settle_amount)<=0){var sb=body.querySelector('[data-fin-action="case-settle"][data-id="'+x.id+'"]');if(sb){var sm=document.createElement('small');sm.className='cs-included';sm.textContent='الخزينة متظبطة — مفيش رصيد يتسوّى';var nx=sb.nextElementSibling;if(nx&&nx.tagName==='SMALL')nx.remove();sb.replaceWith(sm);}var cc=body.querySelector('[data-cs-case="'+x.id+'"]');if(cc&&cc.getAttribute('data-cs-st')==='decided'){cc.setAttribute('data-cs-st','closed');var ch=cc.querySelector('[data-cs-state]');if(ch){ch.className='cs-st ok';ch.textContent='اتقفل';}}}var el=body.querySelector('[data-cs-bal="'+x.id+'"]');if(el){var v=Number(x.register_balance||0);el.innerHTML='<bdi dir="ltr" class="'+(v<0?'cs-neg':'')+'">'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</bdi>';}});
- body.querySelectorAll('[data-cs-bal]').forEach(function(el){if(el.textContent==='…')el.textContent='—';});}).catch(function(){body.querySelectorAll('[data-cs-bal]').forEach(function(el){el.textContent='—';});});};
+ body.querySelectorAll('[data-cs-bal]').forEach(function(el){if(el.textContent==='…')el.textContent='—';});recountCases(body);}).catch(function(){body.querySelectorAll('[data-cs-bal]').forEach(function(el){el.textContent='—';});});};
 function due(i){return i.patient_due==null?(i.voided?0:Number(i.amount)-Number(i.collected)):Number(i.patient_due);}
 function options(map){return Object.keys(map).map(function(k){return [k,map[k]];});}
 function panel(tab,d,h){var e=h.esc,m=h.money,b=h.btn,t=h.table,html='';

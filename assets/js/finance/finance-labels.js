@@ -17,7 +17,7 @@ var L={
  payment:'تحصيل',collection:'تحصيل',invoice:'فاتورة خدمة',invoice_external:'فاتورة لجهة',manual:'قيد يدوي',manual_correction:'تصحيح يدوي',manual_reversal:'قيد عكسي',manual_opening:'رصيد افتتاحي',
  doctor_accrual:'استحقاق أتعاب طبيب',doctor_payment:'صرف أتعاب طبيب',doctor_withholding:'خصم من أتعاب طبيب',
  insurance_claim:'مطالبة تأمين',insurance_payment:'سداد من جهة تأمين',insurance_collection:'تحصيل من جهة تأمين',insurance_allowance_release:'رد مخصص تأمين',insurance_credit_loss:'خسارة مطالبة تأمين',insurance_contractual:'خصم تعاقدي للتأمين',
- supplier_payment:'سداد لمورد',supplier_refund:'استرداد من مورد',supplier_return_credit:'مرتجع لمورد',supplier_return_variance:'فرق مرتجع مورد',
+ supplier_payment:'سداد لمورد',supplier_refund:'استرداد من مورد',supplier_return_credit:'مرتجع لمورد',supplier_return_variance:'فرق مرتجع مورد',supplier_opening:'رصيد افتتاحي لمورد',
  stock_revenue:'بيع مستلزمات',stock_cost:'تكلفة مستلزمات',patient_stock_return:'مرتجع مستلزمات من مريض',inventory_purchase:'شراء مخزون',inventory_usage:'صرف مخزون للاستخدام',inventory_waste:'هالك مخزون',inventory_count:'تسوية جرد',
  pos_net:'تسوية فيزا',pos_fee:'عمولة فيزا',payroll_gross:'استحقاق مرتبات',payroll_attendance_deduction:'خصم حضور من المرتب',tax_assessment:'ربط ضريبي',depreciation:'إهلاك',
  legacy_asset_cost:'أصل قديم — التكلفة',legacy_asset_accumulated:'أصل قديم — مجمع الإهلاك',cash_voucher:'سند صرف',cash_voucher_withholding:'خصم من سند صرف',

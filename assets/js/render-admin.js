@@ -503,6 +503,8 @@
   // تصدير تقرير الأداء الموحّد كملف Excel — بيستخدم مكتبة SheetJS المُحمّلة
   // بالفعل في index.html لموديول الليدز، من غير أي مكتبة/نداء إضافي.
   function exportPerformanceExcel(rows) {
+    /* item 17: Excel library on demand — load it, then run this again */
+    if (typeof XLSX === "undefined" && window.SSMPDXlsx) { window.SSMPDXlsx.ready().then(function () { exportPerformanceExcel(rows); }, function (e) { alert(e.message); }); return; }
     if (typeof XLSX === "undefined") { alert("مكتبة الإكسيل لسه مش متحمّلة — جرب ريفريش للصفحة."); return; }
     var aoa = [["الموظف", "مواد أنشأها", "مواد صممها (استلمها)", "مواد نشرها"]];
     rows.forEach(function (r) { aoa.push([r.admin.name || r.admin.email, r.created, r.designed, r.published]); });

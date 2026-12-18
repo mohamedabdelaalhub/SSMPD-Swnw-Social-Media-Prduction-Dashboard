@@ -32,6 +32,15 @@ function state(c,v){if(v.status!=='open')return 'closed';return ordersOf(c,v).so
 function patient(c,id){return (c.data.patients||[]).find(function(p){return p.id===id;})||{};}
 function doctor(c,v){var o=ordersOf(c,v)[0];return o?c.lookup('providers',o.provider_id):'';}
 function pill(o,c){var k=o.status==='completed'?'done':o.status==='cancelled'?'cancel':'wait';return '<span class="rv-pill '+k+'">'+c.esc(o.snapshot&&o.snapshot.name||c.lookup('services',o.service_id))+'</span>';}
+/* «💰 استلمت فلوس» (owner 2026-12-17): any visit state while something is owed; «مدفوعة ✓ — استلمها …» once covered. The feature file
+   loads with this screen (SSMPDLazy, owner rule 2026-12-16); until it is there the button still works (the click loads it). */
+function gmBlock(c,v,open,due){var O=w.SSMPDOwed,can=O&&O._t&&O._t.canCollect&&O._t.canCollect();/* same gate as «حصّل» (main 10: never offer what the server refuses) */if(!can||w.SSMPDMoneyHidden)return '';
+ if(!w.SSMPDGotMoney&&w.SSMPDLazy)w.SSMPDLazy.script(['assets/js/reception/reception-got-money.js?v=h-70a73c0709d6']).catch(function(){});
+ var G=w.SSMPDGotMoney,o=G?G.owes(c,v.id):null,lbl=G?G.paidLabel(c,v):'';
+ var xl=G&&G.badgeFor?G.badgeFor(c,v):'';if(xl)return '<p class="rv-gm-paid" data-gm-paid>'+c.esc(xl)+'</p>';
+ if(lbl)return '<p class="rv-gm-paid" data-gm-paid>'+c.esc(lbl)+'</p>';
+ if(!open&&!(+due>0)&&!(o&&o.total>0))return '';
+ return '<div class="rv-gm"><button type="button" class="btn rv-btn rv-main rv-gm-btn" data-rx-action="got_money" data-id="'+c.esc(v.id)+'">💰 استلمت فلوس</button><button type="button" class="btn rv-btn gm-alt" data-rx-action="got_money_other" data-id="'+c.esc(v.id)+'">الفلوس اتسلمت في وردية حد تاني</button></div>';}
 function moneyAct(a){return window.SSMPDMoneyHidden&&/^(collect|credit_apply)/.test(a);}
 function mainBtn(action,id,text,extra){if(moneyAct(action))return '';return '<button type="button" class="btn rv-btn rv-main'+(extra||'')+'" data-rx-action="'+action+'" data-id="'+id+'">'+text+'</button>';}
 function plainBtn(action,id,text,extra){if(moneyAct(action))return '';return '<button type="button" class="btn rv-btn'+(extra||'')+'" data-rx-action="'+action+'" data-id="'+id+'">'+text+'</button>';}
@@ -73,6 +82,7 @@ function visitDetail(c,v){if(w.SSMPDNursePerformer){w.SSMPDNursePerformer.bind(c
  +(open&&orders.filter(function(o){return o.status==='ordered'&&!kept[o.id];}).length>1?'<div class="rv-xall-bar"><b>الخدمات</b><button type="button" class="btn rv-btn rv-xall" data-rx-action="execute_all" data-id="'+e(v.id)+'" data-xall hidden>✓ تنفيذ الكل ('+orders.filter(function(o){return o.status==='ordered'&&!kept[o.id];}).length+')</button></div>':'')
  +'<div class="rv-olist">'+(rows||'<p class="rv-empty">لسه مفيش خدمات في الزيارة دي.</p>')+'</div>'
  +'<div class="rv-tot"><div><small>إجمالي الزيارة</small><b data-rv-total>'+totalHtml(c,v)+'</b></div><div class="rest"><small>على المريض</small><b>'+amount(c,due)+'</b></div><div><small>له رصيد</small><b>'+amount(c,credit)+'</b></div></div>'
+ +gmBlock(c,v,open,due)/* «💰 استلمت فلوس» (owner 2026-12-17, mockup #1542) */
  +(open?'<div class="rv-mf">'+plainBtn('order_add',e(v.id),'+ إضافة خدمة')+(w.SSMPDMultiPick?plainBtn('order_add_multi',e(v.id),'＋ خدمات متعددة'):'')+(w.SSMPDOwed&&w.SSMPDOwed.canPrepay(c,v)?plainBtn('prepay',e(v.id),'💵 دفع مقدّم'):'')+(w.SSMPDPreServiceHolds&&w.SSMPDPreServiceHolds.canOffer(c,v)?plainBtn('pre_hold',e(v.id),'💵 كاش قبل الخدمة'):'')+plainBtn('visit_close',e(v.id),'إنهاء الزيارة')+'</div>':'<p class="rv-sub">الزيارة اتقفلت'+(v.closed_at?' '+e(dayName(v.closed_at))+' '+e(time(v.closed_at)):'')+'.</p>')+'</div>';}
 function patientDetail(c,p){var e=c.esc,vs=(c.data.visits||[]).filter(function(v){return v.patient_id===p.id;}),last=lastVisit(c,p.id);
  return '<div class="rv-modal" data-wide><div class="rv-mh"><span class="rv-av">'+ICON.user+'</span><div class="rv-t"><b>'+e(p.name)+'</b><span class="rv-sub">'+e(p.file_no||'')+(p.phone?' · <span dir="ltr">'+e(p.phone)+'</span>':'')+'</span></div></div>'

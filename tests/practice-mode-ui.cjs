@@ -6,7 +6,8 @@
 //   • flag ON: «تجربة» in the header → clinic_reception_training('open') → orange banner, every other module / tab / bell / search /
 //     menu hidden, the reception screen opens on the TRAINING workspace (its snapshot is the one loaded);
 //   • the app replacing the view (a tab switch) brings the reception screen back; a reload keeps practice mode;
-//   • «ابدأ تدريب جديد» only for super admin / general manager, two taps, calls 'reset' and reloads the new space;
+//   • «🗑️ مسح الداتا كلها» for everyone (confirm, ✕ / «لأ، رجوع» send nothing) calls 'wipe'; «🧹 تنظيف نظام التجربة كله» only for super admin /
+//     general manager, locked until «امسح» is typed, calls 'reset'; a reload re-checks the space with 'open';
 //   • «✕ اخرج من التجربة» (rule 10) leaves: no banner, tabs back; no horizontal overflow at 390.
 const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),boot=require('./helpers/reception.cjs');
 const CSS=['styles','reception-workspace','practice-mode'].map(f=>fs.readFileSync('assets/css/'+f+'.css','utf8')).join('\n');
@@ -14,7 +15,7 @@ const JS=['assets/js/reception/reception-workspace.js','assets/js/practice-mode.
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  const {rpc}=await boot();const W=await rpc('clinic_reception_bootstrap');const calls=[];
  for(const [width,role,flag] of [[1280,'reception',false],[1280,'designer',true],[390,'general_manager',true]]){
-  const ctx=await browser.newContext({viewport:{width,height:900}}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  calls.length=0;const ctx=await browser.newContext({viewport:{width,height:900}}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.exposeFunction('pmRpc',async(n,a)=>{calls.push(n+':'+(a&&a.p_action||''));if(n==='clinic_reception_training')return {workspace_id:W,training:true,reset:a.p_action==='reset'};
    if(n==='clinic_reception_snapshot'&&a.p_workspace!==W)throw Error('a non-training workspace was loaded');return rpc(n,a);});
   await ctx.addInitScript(`window.SSMPD_PRACTICE_MODE=${flag};window.SSMPDAuth={currentAdmin:{id:'u-${role}',role:'${role}'}};
@@ -42,10 +43,23 @@ const JS=['assets/js/reception/reception-workspace.js','assets/js/practice-mode.
   await page.waitForFunction(()=>document.getElementById('view-container').getAttribute('data-practice-view'));await page.waitForSelector('[data-rx-section],.rx-tl-week');
   // reload keeps practice mode
   await page.reload();await page.waitForSelector('[data-practice-banner]');await page.waitForSelector('[data-rx-section],.rx-tl-week',{timeout:10000});await skipGuide();
+  assert(calls.filter(c=>c==='clinic_reception_training:open').length>=2,'a reload re-checks the space with open');
+  // «🗑️ مسح الداتا كلها» — every employee; nothing is sent before «أيوه امسح»; ✕ and «لأ، رجوع» close
+  const wipe=page.locator('[data-practice-wipe]');assert.match(await wipe.textContent(),/مسح الداتا كلها/);
+  await wipe.click();await page.waitForSelector('[data-practice-dlg="wipe"]');assert.match(await page.locator('[data-practice-dlg]').textContent(),/زمايلك/);
+  await page.locator('[data-practice-dlg-no]').click();assert.equal(await page.locator('[data-practice-dlg]').count(),0,'لأ، رجوع closes');
+  await wipe.click();await page.locator('[data-practice-dlg-x]').click();assert.equal(await page.locator('[data-practice-dlg]').count(),0,'✕ closes');
+  assert(!calls.includes('clinic_reception_training:wipe'),'nothing wiped before the yes');
+  await wipe.click();await page.locator('[data-practice-dlg-yes]').click();await page.waitForFunction(()=>/اتمسحت ✓/.test(document.querySelector('[data-practice-msg]').textContent));
+  assert(calls.includes('clinic_reception_training:wipe'));assert.equal(await page.locator('[data-practice-dlg]').count(),0);await page.waitForSelector('[data-rx-section],.rx-tl-week');
   const reset=page.locator('[data-practice-reset]');
-  if(role==='general_manager'){await reset.click();assert.match(await reset.textContent(),/متأكد/);assert(!calls.includes('clinic_reception_training:reset'),'first tap only arms');
-   await reset.click();await page.waitForFunction(()=>/اتعمل تدريب جديد/.test(document.querySelector('[data-practice-msg]').textContent));assert(calls.includes('clinic_reception_training:reset'));}
-  else assert.equal(await reset.count(),0,'reset is for managers only');
+  if(role==='general_manager'){assert.match(await reset.textContent(),/تنظيف نظام التجربة كله/);await reset.click();const yes=page.locator('[data-practice-dlg-yes]');
+   assert.equal(await yes.isDisabled(),true,'locked until «امسح» is typed');await page.locator('[data-practice-dlg-word]').fill('امسحي');assert.equal(await yes.isDisabled(),true);
+   const ov=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);assert(ov<=1,'confirm fits at '+width);await page.screenshot({path:`/tmp/practice-clean-${width}.png`});
+   await page.locator('[data-practice-dlg-x]').click();assert(!calls.includes('clinic_reception_training:reset'),'✕ sends nothing');
+   await reset.click();await page.locator('[data-practice-dlg-word]').fill('امسح');assert.equal(await yes.isDisabled(),false);await yes.click();
+   await page.waitForFunction(()=>/اتنضف نظام التجربة كله/.test(document.querySelector('[data-practice-msg]').textContent));assert(calls.includes('clinic_reception_training:reset'));}
+  else assert.equal(await reset.count(),0,'clean-all is for managers only');
   const over=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);assert(over<=1,'no horizontal overflow at '+width+': '+over);
   const b=await page.locator('[data-practice-banner]').boundingBox();assert(b.width<=width+1);
   await page.screenshot({path:`/tmp/practice-${width}.png`});
@@ -54,5 +68,5 @@ const JS=['assets/js/reception/reception-workspace.js','assets/js/practice-mode.
   assert.equal(await page.locator('#home-page').count(),1,'normal screen back');
   assert.deepEqual(errors.filter(e=>!/ResizeObserver/.test(e)),[],'no page errors');await ctx.close();
  }
- console.log('PASS «وضع التجربة» P2: flag off = nothing; «تجربة» opens the training space with the orange banner and every other module hidden; survives a tab switch and a reload; reset = managers, two taps; ✕ leaves; 390 fits');
+ console.log('PASS «وضع التجربة» P2: flag off = nothing; «تجربة» opens the training space with the orange banner and every other module hidden; survives a tab switch and a reload; wipe = everyone with a confirm; clean-all = managers, typed «امسح»; ✕ leaves; 390 fits');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});

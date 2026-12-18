@@ -97,6 +97,17 @@
  .fc-pr-list .fc-pr>span:empty{display:none}
  .fc-pr-list .fc-pr .fc-ho-s{justify-content:flex-start}
 }
+/* owner 2026-12-17 «وليه ظاهر بالشكل دا»: the handover / shift lists (fc-ho-list) had fixed columns 170+120+120+200px, so inside a narrow
+   content area on a wide screen the description column shrank to one word per line. Same fix as the payroll lists above: a container
+   query on the LIST — below 860px the description takes its own full row, the date / amount / difference / status follow under it. */
+.fc-ho-list{container-type:inline-size}
+.fc-ho-w{min-width:0}.fc-ho-w b,.fc-ho-w small{overflow-wrap:anywhere}
+@container (max-width:860px){
+ .fc-ho-list:not(.fc-pr-list):not(.fc-pr-reqs)>.fc-ho{grid-template-columns:minmax(0,1fr) auto auto;row-gap:6px;column-gap:10px}
+ .fc-ho-list:not(.fc-pr-list):not(.fc-pr-reqs)>.fc-ho>span:empty{display:none}
+ .fc-ho-list:not(.fc-pr-list):not(.fc-pr-reqs)>.fc-ho>.fc-ho-w{grid-column:1/-1;order:-1}
+ .fc-ho-list:not(.fc-pr-list):not(.fc-pr-reqs)>.fc-ho>.fc-ho-s{grid-column:1/-1;justify-content:flex-start}
+}
 /* «الخزائن والورديات» accordion — help 297 */
 .ta{display:grid;gap:8px;margin:12px 0}.ta-item[hidden]{display:none}
 .ta-h{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #D5DEEE;background:#fff;border-radius:12px;padding:12px;font:inherit;color:#16212E;text-align:start;cursor:pointer;min-width:0}

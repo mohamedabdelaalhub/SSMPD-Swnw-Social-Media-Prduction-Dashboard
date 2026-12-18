@@ -98,6 +98,10 @@
   }
   function readyForDelivery(){ensureHtml2Canvas(loadDeliveryHelper);}
 
+  /* speed (owner 2026-12-16, checklist item 17): jsPDF + html2canvas (about 560 KB) used to download on EVERY open of the
+     dashboard, during the first load. Same preload, same order and guard, but it starts once the page has fully loaded
+     (+5 s), so it no longer competes with the dashboard's own files. The contract PDF code still loads them itself if needed. */
+  function preloadPdfLibs(){
   if(window.jspdf && window.jspdf.jsPDF){
     readyForDelivery();
   }else if(!document.querySelector('script[data-contracting-jspdf]')){
@@ -121,6 +125,8 @@
       else if(jsPdfTries>=50){clearInterval(jt);readyForDelivery();}
     },100);
   }
+  }
+  if(document.readyState==='complete')setTimeout(preloadPdfLibs,5000);else window.addEventListener('load',function(){setTimeout(preloadPdfLibs,5000);},{once:true});
 
   /* Keep legacy offscreen saved-document hosts renderable without exposing them. */
   if(!document.getElementById('contracting-offscreen-pdf-style')){

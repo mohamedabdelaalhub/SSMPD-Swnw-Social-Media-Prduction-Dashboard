@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2639,
-    "labels": 1947,
-    "files": 240,
-    "groups": 2046
+    "definitions": 2700,
+    "labels": 1982,
+    "files": 250,
+    "groups": 2089
   },
   "fields": [
     {
@@ -4566,6 +4566,156 @@
       "text_sha256": "c926dabfe01fabe988a8f96dcf9a820975d507964a76c24744aeb1a825968fcf"
     },
     {
+      "file": "finance-asset-choice.js",
+      "label": "اتدفع منين",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "asset-or-expense",
+      "text_sha256": "53e97659b5ca24044f6f290caa6084cd62c84d51933056ec5ebf4c7c3e96997c"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "المورد",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "purchases",
+      "text_sha256": "7d645560abaee108b2cf80de96e5c58ef6836cf210d74a26e87729a1f2b14814"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "رقم فاتورة المورد",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "purchases",
+      "text_sha256": "2a2c2692cdcd1a329e2a0c89c9d7c0f862d55beb2cff144a8a55df6956c8094d"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "الوردية النقدية",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "cash-shifts-guide",
+      "text_sha256": "c76df59d8ee5761c6003f4cc2fdda7f7adfd10a1bc9a9d51c5bc45558aa57e0b"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "اسم الجهاز أو الأصل",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "asset-or-expense",
+      "text_sha256": "47610500128a06e85c25be426e7cd6455467e8ed809ea0148a39318586a39afb"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "تمن الشراء",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "asset-or-expense",
+      "text_sha256": "f885d52ab3a2dc77c1af223808f94873ffd6a9666158994116ac981f0034614c"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "نوع الأصل",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "integration-guide",
+      "text_sha256": "c6036dfa7a6cef9f7c51beacda2cc5c475da76f772b4a114af3fa9a4d21c8c8c"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "بدأ يشتغل من",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "finance-request-plain",
+      "text_sha256": "8e9d2b15150683578ae884adf5c80db2a327c3e9033d5088a63af105ba4f6253"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "قيمته في الآخر (لو هيتباع)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "asset-or-expense",
+      "text_sha256": "3fa7b106c007e62ebd45e91130e2ef903051e339e532a7d4bed4519cd4288d9f"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "تعديل المعدل",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "asset-or-expense",
+      "text_sha256": "766b92a34d06b7ae74f42eff2238db0fbefd98a8d83eac3efb420c82f0b750ff"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "العمر بالسنين",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "asset-or-expense",
+      "text_sha256": "008ab7711870419082d41931f963173ba3be35b3957472f59174460a75070fee"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "سبب التعديل (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-corrections",
+      "text_sha256": "19ca030b571bc20eff35a2893f8086ccb00afd0e48ec08b826b50b563e928e8a"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "حساب مصروف الجهاز",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "asset-or-expense",
+      "text_sha256": "7ff48afc7f140849ee42627bac16361e1a4bee5241788ffc781beb55841b1b07"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "بحث",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "fcfcf93d2d0bde74aa0a1934993d34ae9f117562d8c56a3a563761ba68e24990"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "ابحث بنوع الأصل…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "depreciation-rates",
+      "text_sha256": "a0548e90985925841448e9d4aa415559ecce2f6988bf7f31ec24448d64fb673c"
+    },
+    {
       "file": "finance-bank.js",
       "label": "مرجع مستند شركة التحصيل",
       "name": "reference",
@@ -7212,6 +7362,38 @@
       "text_sha256": "b6b7ef3304940f5231c6281a0431f4e3513369f3f55fbf8bc0e9499a249a0bbd"
     },
     {
+      "file": "finance-handover-inbox.js",
+      "label": "المبلغ المعدود فعلًا",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "intermediate-handovers-waiting",
+      "text_sha256": "ccf47eb5034f2dc0ef69292d0a17f881ac88420c4ca223d43f3e1db05c6c2da8"
+    },
+    {
+      "file": "finance-handover-inbox.js",
+      "label": "ملاحظة (اختيارية)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "finance-handover-inbox.js",
+      "label": "سبب الرفض",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "رفض التسليم"
+      ],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "a21ad9d28e2191e6557244226e39fd526699de2cecda568291a4f8dceb372f43"
+    },
+    {
       "file": "finance-instapay-deposits.js",
       "label": "حساب مالك (بديل)",
       "name": "",
@@ -8308,6 +8490,176 @@
       "text_sha256": "a946b0eb9673ee5b4868602ff111a739bbf81d17a7b395b4339345fe39cb18ce"
     },
     {
+      "file": "finance-supplier-invoices.js",
+      "label": "المورد",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "purchases",
+      "text_sha256": "7d645560abaee108b2cf80de96e5c58ef6836cf210d74a26e87729a1f2b14814"
+    },
+    {
+      "file": "finance-supplier-invoices.js",
+      "label": "ابحث برقم فاتورة المورد أو اسم المورد أو رقم الإذن…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-invoices",
+      "text_sha256": "66a5c6961ace7e76cace58b13132111122201fa806d791a42fb704f8c4e64fb9"
+    },
+    {
+      "file": "finance-supplier-invoices.js",
+      "label": "من",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "finance-supplier-invoices.js",
+      "label": "إلى",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "المورد",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "purchases",
+      "text_sha256": "7d645560abaee108b2cf80de96e5c58ef6836cf210d74a26e87729a1f2b14814"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "المبلغ من الفاتورة دي",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-by-invoice",
+      "text_sha256": "4e6222b18a1cd0363083fddde9db8df6087572b49c59fda08554214c139eecf8"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "طريقة الدفع",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-by-invoice",
+      "text_sha256": "01b9b6bbd7a485b0709eed768af6c22710999bd4d69da5b8d4891283cd11c12b"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "الوردية النقدية",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "cash-shifts-guide",
+      "text_sha256": "c76df59d8ee5761c6003f4cc2fdda7f7adfd10a1bc9a9d51c5bc45558aa57e0b"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "مثال: البنك الأهلي — الحساب الجاري",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-by-invoice",
+      "text_sha256": "c8173f677c1f28c1ca3918a2422f5790e55f355830c27610074e6e3af940ebaa"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "رقم الشيك",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-by-invoice",
+      "text_sha256": "90ebefdcc1dc47abe06842bcb042229db4f91562d6da3e6000b7f301f7776fee"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "مسحوب على حساب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-by-invoice",
+      "text_sha256": "beaedaf1acba0274913f7d6182537371508cf5610de1d74c40d0ca1ac2c333e2"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "تاريخ الاستحقاق",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "insurance",
+      "text_sha256": "44b819ac968b9c35d4e76020f0a9496424eb1a131a0cb10b3f2199641e06de56"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "اسم المستفيد",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-by-invoice",
+      "text_sha256": "ae33ae1c6a1c664130b1aed7a62a110372a703b3a190a72401a5eefbbf6cc49a"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "رقم العملية / المرجع",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-by-invoice",
+      "text_sha256": "acebc984d62f93f52faaaf8acc3e3d533463cde12133403b3ad2c6d7d269b83e"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "ملاحظة / السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-by-invoice",
+      "text_sha256": "b856a4dc2551dfbf95b75341104ea63bf8d4972700107d6775bcaa8112d1f318"
+    },
+    {
+      "file": "finance-supplier-return.js",
+      "label": "الكمية المرتجعة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-return-by-invoice",
+      "text_sha256": "af4e38f2b838d9076735b52c8e36e5215504fba276ec29c5594f53adb3871a61"
+    },
+    {
+      "file": "finance-supplier-return.js",
+      "label": "سبب الإرجاع",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-return-by-invoice",
+      "text_sha256": "1b8b7b775b5f0fb84e361fea1627685281126e1ecf07fb446d84f390fd8f28ef"
+    },
+    {
       "file": "finance-suppliers.js",
       "label": "أمر الشراء",
       "name": "order",
@@ -8524,6 +8876,102 @@
       "text_sha256": "00135b5d6cd282bea537fb8658c57e3e41f428900b403396c1ff4fef0b2d6095"
     },
     {
+      "file": "finance-suppliers.js",
+      "label": "المورد",
+      "name": "supplier_id",
+      "kind": "helper",
+      "forms": [
+        "رصيد افتتاحي لمورد"
+      ],
+      "tab": "accounting",
+      "article": "purchases",
+      "text_sha256": "7d645560abaee108b2cf80de96e5c58ef6836cf210d74a26e87729a1f2b14814"
+    },
+    {
+      "file": "finance-suppliers.js",
+      "label": "الرصيد ده",
+      "name": "direction",
+      "kind": "helper",
+      "forms": [
+        "رصيد افتتاحي لمورد"
+      ],
+      "tab": "accounting",
+      "article": "supplier-opening",
+      "text_sha256": "6fcb6934bd6d829abd3e9d2e58ce3ffe5bafd6ba288d03c1145f62aa324e105d"
+    },
+    {
+      "file": "finance-suppliers.js",
+      "label": "المبلغ بالجنيه",
+      "name": "amount",
+      "kind": "helper",
+      "forms": [
+        "رصيد افتتاحي لمورد"
+      ],
+      "tab": "accounting",
+      "article": "collections",
+      "text_sha256": "b47c6d8af7ca107e50995fdb2fdf58658355b7be8a74af13c67f9e5b23d0b671"
+    },
+    {
+      "file": "finance-suppliers.js",
+      "label": "الرصيد لحد تاريخ",
+      "name": "as_of",
+      "kind": "helper",
+      "forms": [
+        "رصيد افتتاحي لمورد"
+      ],
+      "tab": "accounting",
+      "article": "supplier-opening",
+      "text_sha256": "6af3c08800e0911bc8cda2b633ef3bc5404fe503e3705c475f837e261997decc"
+    },
+    {
+      "file": "finance-suppliers.js",
+      "label": "رقم المستند (كشف حساب المورد أو فاتورة)",
+      "name": "reference",
+      "kind": "helper",
+      "forms": [
+        "رصيد افتتاحي لمورد"
+      ],
+      "tab": "accounting",
+      "article": "supplier-opening",
+      "text_sha256": "de98c8ef5870f6dfb4e8a63246a2b89c880aedb338fceead28bbdf9ba991d404"
+    },
+    {
+      "file": "finance-suppliers.js",
+      "label": "ملاحظة",
+      "name": "note",
+      "kind": "helper",
+      "forms": [
+        "رصيد افتتاحي لمورد"
+      ],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "finance-suppliers.js",
+      "label": "القرار",
+      "name": "approval",
+      "kind": "helper",
+      "forms": [
+        "مراجعة رصيد افتتاحي لمورد"
+      ],
+      "tab": "accounting",
+      "article": "requests",
+      "text_sha256": "e94fbc6b4acbcb93cd4550a5c0f411b3026a6856a94bfdc920222df26211079d"
+    },
+    {
+      "file": "finance-suppliers.js",
+      "label": "سبب القرار",
+      "name": "note",
+      "kind": "helper",
+      "forms": [
+        "مراجعة رصيد افتتاحي لمورد"
+      ],
+      "tab": "accounting",
+      "article": "requests",
+      "text_sha256": "00135b5d6cd282bea537fb8658c57e3e41f428900b403396c1ff4fef0b2d6095"
+    },
+    {
       "file": "finance-treasury.js",
       "label": "القرار",
       "name": "approval",
@@ -8611,13 +9059,33 @@
     },
     {
       "file": "finance-treasury.js",
-      "label": "الضريبة المستقطعة حسب المستند",
-      "name": "withheld",
+      "label": "نسبة الضريبة %",
+      "name": "tax_pct",
       "kind": "helper",
       "forms": [],
       "tab": "accounting",
       "article": "payroll",
-      "text_sha256": "61916d7f5f8338ebcd227da74cc2490828fb6ee6c51e7b13b956c689a485b789"
+      "text_sha256": "dfc6c58245daddaf4c469ff558f7ee6d275c20755ffbdc8e7b3dfcdd8293b194"
+    },
+    {
+      "file": "finance-treasury.js",
+      "label": "نسبة الاستقطاع %",
+      "name": "withholding_pct",
+      "kind": "helper",
+      "forms": [],
+      "tab": "accounting",
+      "article": "payroll",
+      "text_sha256": "6b140313bffc0a2289bf8e291e0b61194e5c3f60b1b447f481db193badc0c32b"
+    },
+    {
+      "file": "finance-treasury.js",
+      "label": "إجمالي الضريبة والاستقطاع (محسوب)",
+      "name": "withheld",
+      "kind": "helper",
+      "forms": [],
+      "tab": "accounting",
+      "article": "doctor-accounts-plain",
+      "text_sha256": "6130c8000674b5cd61a08bab3f978571b74f383cc3ce35c479d44a0c84668211"
     },
     {
       "file": "finance-treasury.js",
@@ -13459,6 +13927,26 @@
       "text_sha256": "b6fed099a9323b788c1a8eeaaff6aff739696819412ba6ab33edc66b38e7b685"
     },
     {
+      "file": "owner-secret-drop.js",
+      "label": "نوع المفتاح",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "owner-secret-drop",
+      "text_sha256": "6c6ecc173d98cf948d884a25cbf98c7c0fefd8eeaaeea17d8ce7da9b5b787037"
+    },
+    {
+      "file": "owner-secret-drop.js",
+      "label": "المفتاح",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "owner-secret-drop",
+      "text_sha256": "efc4ac58da3e56fc38f3a4bc3f16349bc7405721f3578cc4215a15d16d606ba5"
+    },
+    {
       "file": "partner-accounts.js",
       "label": "كاش ولا بنك؟",
       "name": "",
@@ -14059,6 +14547,16 @@
       "text_sha256": "97dc69cbc24932625f4dcebcf13805a9f84b68066f5399c4a84722c65b0cbb1c"
     },
     {
+      "file": "practice-mode.js",
+      "label": "اكتب «امسح» علشان تأكّد",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "practice-keep-data",
+      "text_sha256": "c2fb43748208f29a066994110dd12403d0db1e5808741c5a96dca32435756ced"
+    },
+    {
       "file": "price-list-governance.js",
       "label": "المستخدم",
       "name": "admin_id",
@@ -14189,6 +14687,46 @@
       "tab": "production",
       "article": "price-name-review",
       "text_sha256": "8885a08a9013bc00537cd13c8f85da38509e050aa7e902d8246204d912573c99"
+    },
+    {
+      "file": "price-quick-set.js",
+      "label": "الخدمة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "booking-flow",
+      "text_sha256": "9de357e91f68d929da65d3983a861523a19c2d8ad7c1d86737871b762e1c0325"
+    },
+    {
+      "file": "price-quick-set.js",
+      "label": "السعر الجديد",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "price-quick-set",
+      "text_sha256": "2af50d2ee4f348c89f4db1cf39d590e24619a3ee14d344b6b24e6dd85a7b19c3"
+    },
+    {
+      "file": "price-quick-set.js",
+      "label": "من تاريخ",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "price-quick-set.js",
+      "label": "السبب (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "psychology-workspace.js",
@@ -16127,6 +16665,46 @@
       "text_sha256": "c0edd5c53ed9c7c4bf2e18f784f76fe4c74a7aa96666563f1a27453b2f028ece"
     },
     {
+      "file": "reception-got-money.js",
+      "label": "دوّر على الوردية",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "cross-shift-collect",
+      "text_sha256": "416bfab9764cba95d34375f1962d310ec564d5ad7a0da558990a57f4091444ef"
+    },
+    {
+      "file": "reception-got-money.js",
+      "label": "دوّر بالاسم…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "sia-genie-bird",
+      "text_sha256": "ec18a6bca4e14383dbb6071908aed0b3e085283bba0fbb7c8adccc7afa808aa1"
+    },
+    {
+      "file": "reception-got-money.js",
+      "label": "المبلغ",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "collections",
+      "text_sha256": "125776655945829a368efb4a81dbc0efc7321372b5cd97b419805d08b8d6744d"
+    },
+    {
+      "file": "reception-got-money.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
       "file": "reception-late-add.js",
       "label": "دوّر في الخدمات المنسية",
       "name": "",
@@ -16575,6 +17153,40 @@
       "tab": "reception_services",
       "article": "ops-approval-step",
       "text_sha256": "634417d8ce9b0118f53fbccc8749757f52a92bdb333a6fd565762132b4b56a65"
+    },
+    {
+      "file": "reception-ortho-plan.js",
+      "label": "فهّمت المريض إن الباقي هيتسجل عليه",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "ortho-installment-plan",
+      "text_sha256": "70cc896d287b10a38b06424a5acfea876860c95527ef367c6f28bee420f6a385"
+    },
+    {
+      "file": "reception-ortho-plan.js",
+      "label": "الدكتور اللي أكّد إن التقويم خلص",
+      "name": "provider_id",
+      "kind": "helper",
+      "forms": [
+        "التقويم خلص بدري"
+      ],
+      "tab": "reception_services",
+      "article": "ortho-installment-plan",
+      "text_sha256": "acb6bf7facb7bf07ea5d9805f7cde1f0ec5f735f6bdb7ea6a4109c7c2ee8ae21"
+    },
+    {
+      "file": "reception-ortho-plan.js",
+      "label": "السبب",
+      "name": "reason",
+      "kind": "helper",
+      "forms": [
+        "التقويم خلص بدري"
+      ],
+      "tab": "reception_services",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "reception-overbook.js",
@@ -18066,15 +18678,15 @@
     },
     {
       "file": "reception-services.js",
-      "label": "احتساب مقدم ٢٥٪ والأقساط على عدد زيارات الباكج",
+      "label": "احتساب المقدم والأقساط على عدد زيارات الباكج",
       "name": "",
       "kind": "label",
       "forms": [
         "تعاقد باكج — الأقساط تذكير حتى اعتماد استحقاقها"
       ],
       "tab": "reception_services",
-      "article": "package",
-      "text_sha256": "138a7df28021b1aa5d91359c7dff4d34e0cef37ecfacd8d41e4ba5199a1f6eed"
+      "article": "ortho-installment-plan",
+      "text_sha256": "c8a5988e06eb156fae4d3348c68fd8169dd7251144f739625531f2631d2382df"
     },
     {
       "file": "reception-services.js",
@@ -18111,6 +18723,30 @@
       "tab": "reception_services",
       "article": "package",
       "text_sha256": "3cfafac04a3d029875ebe12494e2d18b38b140f3b96720e48c6741648d38891c"
+    },
+    {
+      "file": "reception-services.js",
+      "label": "المقدم (المقترح 25% — اكتب المتفق عليه)",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "تعاقد باكج — الأقساط تذكير حتى اعتماد استحقاقها"
+      ],
+      "tab": "reception_services",
+      "article": "ortho-installment-plan",
+      "text_sha256": "56ff4343432eb21f4258c04bffa097a0d8849e17a1f856e963497bf0005d2fff"
+    },
+    {
+      "file": "reception-services.js",
+      "label": "تكلفة التقويم من المعمل (بتتخصم من نصيب الدكتور)",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "تعاقد باكج — الأقساط تذكير حتى اعتماد استحقاقها"
+      ],
+      "tab": "reception_services",
+      "article": "ortho-installment-plan",
+      "text_sha256": "6b05a47476737768ea0d01824231fe5953fedf77e225416075f8e7833ae02179"
     },
     {
       "file": "reception-services.js",

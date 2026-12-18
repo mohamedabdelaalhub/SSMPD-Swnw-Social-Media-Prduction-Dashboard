@@ -22,7 +22,7 @@
   var FIN_KIND = { refund: 'استرداد', expense: 'مصروف', general_expense: 'مصروف عام', fund: 'تغذية خزينة', deposit: 'إيداع', opening: 'رصيد افتتاحي', void: 'إلغاء إيصال' };
   var BIZ_KIND = { employment: 'تعيين', payroll: 'مرتبات', salary_payment: 'صرف مرتبات', advance: 'سلفة', asset: 'أصل', depreciation: 'إهلاك',
     tax: 'ضريبة', tax_payment: 'سداد ضريبة', statutory_payment: 'سداد تأمينات' };
-  var SUP_KIND = { supplier_payment: 'سداد مورد', supplier_refund: 'استرداد من مورد', supplier_return: 'مرتجع لمورد', patient_return: 'مرتجع من مريض' };
+  var SUP_KIND = { supplier_payment: 'سداد مورد', supplier_refund: 'استرداد من مورد', supplier_return: 'مرتجع لمورد', patient_return: 'مرتجع من مريض', supplier_opening: 'رصيد افتتاحي لمورد' };  // supplier_opening: owner 2026-12-16 اعمله زي العينة (رصيد افتتاحي لمورد)
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function money(v) { return window.SSMPDMoney.format(v, { locale: LOCALE }); }
@@ -37,7 +37,7 @@
   function client() { return w.SSMPDDb && w.SSMPDDb.client; }
   function rpc(name, args) {
     var c = client(); if (!c) return Promise.reject(new Error('مفيش اتصال'));
-    return Promise.resolve(c.rpc(name, args || {})).then(function (r) { if (r && r.error) throw new Error(r.error.message || 'حصل خطأ'); return r ? r.data : null; });
+    return Promise.resolve(c.rpc(name, args || {})).then(function (r) { if (r && r.error) { var e = new Error(r.error.message || 'حصل خطأ'); e.hint = r.error.hint; throw e; } return r ? r.data : null; });
   }
   /* «اقفل الموافقات على المالي» (owner 2026-11-29, mig 20261129240000): reception money requests are decided only by the finance reviewer */
   var MONEY_KINDS = ['refund', 'service_void', 'method_fix', 'credit_note', 'package_cancel', 'receipt_amount_fix', 'doctor_payout', 'supplier_payout', 'expense', 'fund',
@@ -175,7 +175,10 @@
   function cases(it) { var D = w.SSMPDReviewDetails; return D && D.fullSlot ? D.fullSlot(it, { data: state.data }) : D && D.casesSlot ? D.casesSlot(it) : ''; }
   function itemHtml(it) {
     var k = key(it), acts;
-    if (it.group === 'shift') acts = it.mine ? '<span class="tri-mine">ورديتك — لازم حد تاني يستلمها</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">استلام</button>';
+    /* P4 blind receipt (owner «موافق» 2026-12-18; server #1571 marks each handover to the holder's main blind_receipt): no amount,
+       «عُدّ واستلم» + «استلمت 0», and NO «رفض» (owner order 2026-12-18, hidden not deleted — the old path stays when the flag is absent) */
+    if (it.group === 'handover' && it.blind_receipt === true) acts = it.mine ? '<span class="tri-mine">تسليمك — لازم حد تاني يستلمه</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '" data-tri-blind>عُدّ واستلم</button><button type="button" class="btn" data-tri-do="zero" data-tri-key="' + esc(k) + '" data-tri-blind-zero>استلمت 0</button>';
+    else if (it.group === 'shift') acts = it.mine ? '<span class="tri-mine">ورديتك — لازم حد تاني يستلمها</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">استلام</button>';
     else if (it.source === 'pharmacy' && it.money_pending && !it.mine && !financeReviewer()) acts = '<span class="tri-mine" data-tri-finance-only>اعتماد الصرف للمدير المالي أو الإدارة بس</span>';
     else if (it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()) acts = '<span class="tri-mine" data-tri-finance-only>للمدير المالي أو الإدارة بس</span>';
     // 20261206620000: a deposit from the intermediate treasury is confirmed only by the FM / GM / owner (server can_confirm)
@@ -193,7 +196,7 @@
       head = '<span class="tri-kind s">' + esc(it.register || 'خزنة') + '</span><b>وردية ' + esc(it.cashier || '') + '</b><span class="tri-amt">' + money(it.counted) + '</span>';
       sub = 'قفلت ' + esc(when(it.closed_at)) + ' · المعدود ' + money(it.counted) + ' · المتوقع ' + money(it.expected) + (diff ? ' · <span class="' + (diff < 0 ? 'tri-neg' : 'tri-pos') + '">' + (diff < 0 ? 'عجز ' : 'زيادة ') + money(Math.abs(diff)) + '</span>' : ' · مظبوط ✓');
     } else if (it.group === 'handover') {
-      head = '<span class="tri-kind s">تسليم للرئيسية</span><b>' + esc(it.by || '') + '</b><span class="tri-amt">' + money(it.amount) + '</span>';
+      head = '<span class="tri-kind s">تسليم للرئيسية</span><b>' + esc(it.by || '') + '</b>' + (it.blind_receipt === true ? '' : '<span class="tri-amt">' + money(it.amount) + '</span>');
       sub = esc(when(it.at)) + (it.reason ? ' · ' + esc(it.reason) : '');
     } else {
       head = '<span class="tri-kind ' + tone(it) + '">' + esc(title(it)) + '</span><b>' + esc(subject(it)) + '</b>' + (noAmount(it) ? '' : '<span class="tri-amt">' + money(it.amount) + '</span>');
@@ -423,7 +426,22 @@
     m.addEventListener('click', function (e) { if (e.target === m) m.remove(); });
     d.body.appendChild(m); return m;
   }
-  function dialog(it, approve) {
+  /* P4: the blind count for a handover to the main (shared sheet in finance-handover-inbox.js, lazy); «استلمت 0» = counted 0 at once */
+  function blindReceive(it, counted, note) {
+    return rpc('clinic_finance_treasury_command', { p_action: 'transfer_review', p_payload: { id: it.id, approve: true, counted: counted, note: note || '' }, p_token: uuid() })
+      .then(function () { state.hidden[key(it)] = Date.now(); paint(); decided('inbox', 'handover'); toast('تم تسجيل الاستلام — شكرًا.'); load(true); });
+  }
+  function blindDialog(it, zero) {
+    if (zero) return blindReceive(it, 0, '').catch(function (e) { toast(e.message || 'حصل خطأ', true); if (e.hint === 'open_main_shift' || /افتح وردية/.test(e.message || '')) countDialog(); });
+    var L = w.SSMPDLazy; if (!L) return toast('حدّث الصفحة', true);
+    L.css('assets/css/handover-inbox.css?v=h-76ea0e94e269');
+    return L.script(['assets/js/finance/finance-handover-inbox.js?v=h-1bb1b0fe1a4a']).then(function () {
+      w.SSMPDHandoverInbox.countSheet({ title: 'استلام تسليم ' + (it.by || ''), explain: 'يدخل الخزينة الرئيسية المبلغ المعدود.', submit: function (v, note) { return blindReceive(it, v, note); },
+        onError: function (er, errEl, root) { w.SSMPDHandoverInbox.openShiftButton(errEl, root, countDialog, er); } });
+    }, function (e) { toast(e.message, true); });
+  }
+  function dialog(it, approve, prefill) {
+    if (it.group === 'handover' && it.blind_receipt === true) return blindDialog(it, !approve);
     var verb = it.group === 'shift' ? 'استلام' : verbOf(it, approve);
     /* owner 2026-12-08 «طب ما يبقى في التفاصيل … اللي محتاجها عشان يراجع»: what to review sits here, before «سبب القرار»
        (today-review-details.js, read-only), and the window has a ✕ (rule 10) */
@@ -448,8 +466,18 @@
         decided('inbox', it.source || it.group);
         toast(it.group === 'shift' ? 'اتسلمت الوردية ✓' : it.source === 'rx_cross_payment' ? (approve ? 'اتسجل إنك اطّلعت ✓' : 'اتسجلت الملاحظة ✓') : (approve ? 'اتعتمد ✓ — الطلب اتشال من القايمة' : 'اترفض — الطلب اتشال من القايمة'));
         load(true);
-      }).catch(function (e2) { btn.disabled = false; err.hidden = false; err.textContent = e2.message || 'حصل خطأ'; });
+      }).catch(function (e2) {
+        btn.disabled = false; err.hidden = false; err.textContent = e2.message || 'حصل خطأ';
+        /* owner bug 2026-12-18 (visit 634): a discount on a line that was cancelled / done can't be approved — one click to reject it,
+           the reason already written (server 20261218100000 lets «رفض» close it) */
+        if (approve && it.source === 'rx_discount' && /ارفض الطلب/.test(err.textContent)) {
+          var out = d.createElement('button'); out.type = 'button'; out.className = 'btn tri-no'; out.setAttribute('data-tri-reject-closed', ''); out.textContent = 'ارفض الطلب';
+          err.appendChild(d.createTextNode(' ')); err.appendChild(out);
+          out.onclick = function () { m.remove(); dialog(it, false, 'الخدمة اتلغت أو اتنفذت — الاستقبال يطلب الخصم تاني على الخدمة اللي لسه مفتوحة'); };
+        }
+      });
     };
+    if (prefill) f.elements.note.value = prefill;
     setTimeout(function () { try { f.elements.note.focus(); } catch (_) {} }, 0);
   }
   function countDialog() {

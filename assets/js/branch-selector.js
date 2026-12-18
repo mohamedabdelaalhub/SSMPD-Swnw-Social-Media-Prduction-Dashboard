@@ -54,9 +54,12 @@ function openMenu(el,btn){var m=document.createElement('div');m.className='br-me
   m.querySelector('[data-br-menu-x]').onclick=close;document.addEventListener('keydown',key);
   m.querySelectorAll('[data-br-pick]').forEach(function(x){x.onclick=function(){var v=x.getAttribute('data-br-pick')||null;x.disabled=true;rpc('set_active_branch',{p_branch:v}).then(function(d){ctx=d;close();topPicker();rerender();try{window.dispatchEvent(new CustomEvent('ssmpd:branch-change',{detail:{branch:v}}));}catch(e){}},function(e){x.disabled=false;alert(e.message||'حصل خطأ');});};});
   el.appendChild(m);btn.setAttribute('aria-expanded','true');var f=m.querySelector('.br-pill.on');if(f)f.focus();}
-var topTimer=null;function watchTop(){if(window.__brTopWatch||typeof MutationObserver==='undefined'||!document.body)return;window.__brTopWatch=true;
-  new MutationObserver(function(){if(topTimer)return;topTimer=setTimeout(function(){topTimer=null;if(document.querySelector('.topbar .topbar-tools')&&!document.getElementById('br-top')){css();load(true).then(topPicker,function(){});}},60);}).observe(document.body,{childList:true,subtree:true});
-  if(document.querySelector('.topbar .topbar-tools')){css();load().then(topPicker,function(){});}}
+var topTimer=null,topFor=null;function watchTop(){if(window.__brTopWatch||typeof MutationObserver==='undefined'||!document.body)return;window.__brTopWatch=true;
+  /* speed (owner 2026-12-16, checklist item 3): re-read the context once per NEW top bar (a new shell / re-login), not on every page change.
+     Before, when the picker had nothing to show (one branch or none) #br-top never appeared, so every burst of DOM changes called
+     branches_context again (4-6 times on each screen open, and on and on while the page changed). A read already in flight is shared. */
+  new MutationObserver(function(){if(topTimer)return;topTimer=setTimeout(function(){topTimer=null;var tools=document.querySelector('.topbar .topbar-tools');if(tools&&!document.getElementById('br-top')){if(tools===topFor){if(ctx)topPicker();return;}topFor=tools;css();(loading||load(true)).then(topPicker,function(){});}},60);}).observe(document.body,{childList:true,subtree:true});
+  var t0=document.querySelector('.topbar .topbar-tools');if(t0){topFor=t0;css();load().then(topPicker,function(){});}}
 function place(){if(!root||!root.parentNode)return;var old=document.getElementById('br-bar');if(old)old.remove();var el=bar();if(el)root.parentNode.insertBefore(el,root);}
 function rerender(){place();if(document.getElementById('br-top'))topPicker();if(orig&&root&&root.isConnected)orig(root);}
 function modal(title,body){var ov=document.createElement('div');ov.className='br-ov';ov.innerHTML='<div class="br-md" role="dialog" aria-label="'+esc(title)+'"><div class="br-hd"><h3>'+esc(title)+'</h3><button type="button" class="br-x" aria-label="قفل" data-br-close>✕</button></div><div class="br-bd">'+body+'</div></div>';

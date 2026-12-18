@@ -737,6 +737,8 @@
     var br = '<option value="">كل الفروع</option>' + (state.catalog.branches || []).map(function (b) { return '<option value="' + esc(b.id) + '"' + (f.branch === b.id ? " selected" : "") + ">" + esc(b.name) + "</option>"; }).join("");
     h += '<label class="rc-f"><span>الفرع</span><select data-f="branch">' + br + '</select></label>';
     var o = (state.data && state.data.options) || {};
+    // owner 2026-12-17 «بيان الحالات» (20261217100000): a report from the sections plugin adds its own filters (department / doctor / employee …)
+    if (def.extraFilters) h += def.extraFilters(f, o, esc);
     if (code === "revenue_by_doctor") {
       h += '<label class="rc-f"><span>التخصص</span><select data-f="specialty"><option value="">كل التخصصات</option>' + (o.specialties || []).map(function (s) { return '<option' + (f.specialty === s ? " selected" : "") + ">" + esc(s) + "</option>"; }).join("") + '</select></label>';
       h += '<label class="rc-f"><span>الدكتور</span><select data-f="provider"><option value="">كل الدكاترة</option>' + (o.doctors || []).map(function (x) { return '<option value="' + esc(x.id) + '"' + (f.provider === x.id ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + '</select></label>';
@@ -812,7 +814,7 @@
   }
   function reportHtml(code) {
     var def = DEFS[code], meta = (state.catalog.reports || []).filter(function (r) { return r.code === code; })[0] || { title: code };
-    var h = '<button type="button" class="rc-back" data-act="home">' + ICON.chev + 'كل التقارير</button>' +
+    var h = '<button type="button" class="rc-back" data-act="home">' + ICON.chev + (state.back ? "رجوع" : "كل التقارير") + '</button>' +
       header("التقارير", meta.title, def.sub) + (def.sensitive ? '<div class="rc-badge">للإدارة والمدير المالي فقط</div>' : "") + filterHtml(code);
     h += '<div id="rc-body">' + bodyHtml(code) + "</div>";
     return h;
@@ -845,7 +847,7 @@
     if (code === "staff_productivity" && state.data && window.SSMPDMultiPay) { var tl = q(host, ".rc-tiles") || q(host, ".rc-card"); if (tl) window.SSMPDMultiPay.explain(tl, { from: state.f.from, to: state.f.to }); }
     // الفلاتر المعتمدة على بيانات التقرير (تخصصات/دكاترة) بتتحدّث بعد أول تحميل
     var o = (state.data && state.data.options) || {};
-    if ((code === "revenue_by_doctor" || DEFS[code].doctorDay) && state.data && !state.optsPainted) {
+    if ((code === "revenue_by_doctor" || DEFS[code].doctorDay || DEFS[code].extraFilters) && state.data && !state.optsPainted) {
       state.optsPainted = true; var fcard = q(root, ".rc-filters"); if (fcard) { fcard.outerHTML = filterHtml(code); bindFilters(root, code); }
     }
     if (code === "doctor_dues" && o.doctors && state.f.provider) { var m = o.doctors.filter(function (x) { return x.id === state.f.provider; })[0]; state.provName = m ? m.name : state.provName; }
@@ -868,16 +870,20 @@
   }
   // Every report opens on «كل الفروع» (owner 2026-12-06, reports audit fix 5): on the first branch the ledger reports dropped
   // every entry not made at the reception (G&A, payroll, suppliers, treasury) and the stock reports dropped the central store.
-  function openReport(root, code) {
-    state.code = code; state.data = null; state.error = ""; state.optsPainted = false; state.provName = "";
+  // preset / back (owner 2026-12-17 «بيان الحالات»): a report opened from a section starts on the section's filters and «رجوع» goes back to it.
+  function openReport(root, code, preset, back) {
+    state.code = code; state.data = null; state.error = ""; state.optsPainted = false; state.provName = ""; state.back = back || null;
     state.f = { from: monthStart(), to: iso(today()), day: DEFS[code].dayDefault === "today" ? iso(today()) : yesterday(), branch: "", specialty: "", provider: "", payer: "", dockey: "" };
+    if (preset) Object.keys(preset).forEach(function (k) { if (preset[k] != null) state.f[k] = preset[k]; });
     root.innerHTML = reportHtml(code); bindFilters(root, code); wire(root); load(root, code);
   }
   function showHome(root) {
-    state.code = null; state.seq++;
-    root.innerHTML = homeHtml() + (state.canTargets ? '<div class="rc-gh"><h2>التارجت</h2></div><div class="rc-grid"><button type="button" class="rc-card rc-open-targets"><div class="rc-card-ic">' + ICON.bars +
+    state.code = null; state.seq++; state.back = null;
+    var sec = window.SSMPDReportSections;
+    root.innerHTML = (sec ? sec.homeHtml(api, state) : "") + homeHtml() + (state.canTargets ? '<div class="rc-gh"><h2>التارجت</h2></div><div class="rc-grid"><button type="button" class="rc-card rc-open-targets"><div class="rc-card-ic">' + ICON.bars +
       '</div><div class="rc-card-t"><b>إدارة التارجت الشهري</b><span>اقترح التارجت أو وافق عليه (الموافقة للمالك بس).</span></div>' + ICON.chev + "</button></div>" : "");
     qa(root, ".rc-open").forEach(function (b) { b.onclick = function () { openReport(root, b.getAttribute("data-code")); }; });
+    if (sec) sec.bindHome(api, state, root);
     var ot = q(root, ".rc-open-targets"); if (ot) ot.onclick = function () {
       state.code = null; root.innerHTML = '<button type="button" class="rc-btn rc-sec rc-tback">→ كل التقارير</button><div class="rc-card" style="margin-top:12px"></div>';
       q(root, ".rc-tback").onclick = function () { showHome(root); };
@@ -889,7 +895,7 @@
       var t = ev.target.closest ? ev.target.closest("[data-act],[data-prov]") : null;
       if (!t || !state.code) return;
       var act = t.getAttribute("data-act");
-      if (act === "home") return showHome(root);
+      if (act === "home") { var back = state.back; state.back = null; return back ? back() : showHome(root); }
       if (act === "csv" && state.table) {
         return download(state.code + "-" + (state.f.from || state.f.day) + "-" + (state.f.to || state.f.day) + ".csv", buildCsv(state.table));
       }
@@ -907,7 +913,8 @@
     state = { seq: 0, catalog: null };
     container.innerHTML = '<div class="rc-root" dir="rtl"><div class="rc-empty">بيحمّل…</div></div>';
     var root = q(container, ".rc-root");
-    rpc("report_catalog").then(function (cat) {
+    var plugin = window.SSMPDLazy ? window.SSMPDLazy.script("assets/js/management/business-intelligence-report-sections.js?v=h-4b1d5fd3467a").catch(function () { return null; }) : Promise.resolve();
+    Promise.all([rpc("report_catalog"), plugin]).then(function (x) { return x[0]; }).then(function (cat) {
       state.catalog = cat && cat.reports ? cat : { reports: [], branches: [] };
       return rpc("report_target_can_propose").catch(function () { return false; }).then(function (ok) { state.canTargets = ok === true; wire(root);
         // A doctor whose only report is «حالاتي اليوم» lands on it straight away.
@@ -1022,5 +1029,8 @@
       };
     }).catch(function (e) { host.innerHTML = '<div class="rc-error" role="alert">' + esc(errMsg(e)) + "</div>"; });
   }
-  window.SSMPDRenderReports = { render: render, mountAccess: mountAccess, mountTargets: mountTargets, buildCsv: buildCsv, _defs: DEFS };
+  // the internals the sections plugin (reports-sections.js) uses
+  var api = { openReport: openReport, showHome: showHome, rpc: rpc, esc: esc, iso: iso, money: money, fmtNum: fmtNum, num: num, buildCsv: buildCsv,
+    download: download, header: header, ICON: ICON, errMsg: errMsg, defs: DEFS };
+  window.SSMPDRenderReports = { render: render, mountAccess: mountAccess, mountTargets: mountTargets, buildCsv: buildCsv, _defs: DEFS, _api: api };
 })();
