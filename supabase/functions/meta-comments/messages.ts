@@ -17,6 +17,10 @@ const WINDOW_MS = 23.5 * 3600e3; // stay inside Meta's 24h standard messaging wi
 export function agentOwnsOf(value: any): Record<string, boolean> {
   return { sono: value?.sono === true, dr_dina: value?.dr_dina === true };
 }
+// Messenger Send API sender_action (mark_seen / typing_on): shows the customer that the page received the message. Best effort: 5 s timeout, never throws, never blocks the reply.
+async function senderAction(pageId: string, token: string, psid: string, action: "mark_seen" | "typing_on") {
+  try { await gpostJson(`${pageId}/messages`, token, { recipient: { id: psid }, sender_action: action }, 5000); } catch { /* best effort */ }
+}
 type ConvCtx = { brand: string; cfg: any; token: string; report: any; autopilot: boolean; pageId: string; igId: string | null; platform: "messenger" | "instagram"; plat: string; selfIds: Set<string>; strictClaim?: boolean };
 // One Messenger / Instagram conversation: save its messages, find the customer messages that are waiting, and (autopilot) answer the latest one.
 // Shared by the poll (syncMessages) and the instant path (syncOneConversation). A claim (public.social_claim_message) makes sure two paths never answer the same message.
@@ -57,6 +61,8 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
   const claim = await db.rpc("social_claim_message", { p_id: `${plat}:${latest.id}`, p_ttl_seconds: 120 });
   if (claim.error) { if (strictClaim) { report.errors.push(`${brand} instant: claim unavailable (${String(claim.error.message || "").slice(0, 80)})`); return; } }
   else if (claim.data !== true) { report.claimSkipped = (report.claimSkipped || 0) + 1; return; }
+  // «وصلتنا رسالتك» (owner 2026-12-18, like the typing dots on WhatsApp): instant path = mark_seen + typing_on right after the claim, before the model call; best effort, never blocks the answer
+  if (strictClaim && platform === "messenger" && latest.from?.id) await Promise.all([senderAction(pageId, token, latest.from.id, "mark_seen"), senderAction(pageId, token, latest.from.id, "typing_on")]);
 
     const waitingText = waiting.map((m: any) => m.message || "").join("\n");
     const now = new Date().toISOString();
@@ -77,7 +83,8 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
       await db.from("social_messages").update({ status: "skipped", category: decision.category, updated_at: now }).in("id", ids);
       return;
     }
-    const flow = advance(st, waitingText, { category: decision.category, firstContact: !st && lastPage < 0, seed: conv.id, defaultService: brand === "sono" ? "physiotherapy" : undefined, profileName: latest.from?.name });
+    const gapMs = lastPage >= 0 && msgs[lastPage]?.created_time && latest.created_time ? Date.parse(latest.created_time) - Date.parse(msgs[lastPage].created_time) : undefined;   // silence since the page's last message
+    const flow = advance(st, waitingText, { category: decision.category, firstContact: !st && lastPage < 0, gapMs, seed: conv.id, defaultService: brand === "sono" ? "physiotherapy" : undefined, profileName: latest.from?.name });
     if (flow.silent) { await db.from("social_messages").update({ status: "skipped", category: "handoff", updated_at: now }).in("id", ids); return; }
     if (flow.passthrough) { /* thanks: keep decideReply's text, no state change */ }
     else {
@@ -124,6 +131,7 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
       await db.from("social_messages").update({ status: "skipped", category: decision.category, alert: flow.alert, updated_at: now }).in("id", ids);
       return;
     }
+    if (!strictClaim && platform === "messenger" && recipient) await senderAction(pageId, token, recipient, "typing_on");   // poll path: just before the answer
     const sent = await gpostJson(`${pageId}/messages`, token, { recipient: { id: recipient }, messaging_type: "RESPONSE", message: { text: decision.reply } });
     const alert = flow.alert || decision.category === "complaint" || decision.category === "emergency";
     if (sent.ok) {
