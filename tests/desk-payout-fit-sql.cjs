@@ -65,6 +65,12 @@ const U=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
   for(const r of out)assert.equal(r.ok,true,r.step+' — '+r.detail);
   assert.deepEqual(out.map(r=>r.step.slice(0,2)),['01','02','03','04','05','06'],JSON.stringify(out));
   assert.match(out[1].step,/links 0.09/,'step 02 really built the fixture');
+  // as live may be: no accounting invoice at all → the block still builds its fixture (reception cases only) and runs 03-05
+  const res2=await db.exec('begin;delete from clinic_finance.doctor_payout_invoices;delete from clinic_finance.invoices;'+L.replace(/^begin;\n/m,'').replace(/\nrollback;\s*$/,'\n'));
+  const out2=res2[res2.length-1].rows;await db.exec('rollback');
+  for(const r of out2)assert.equal(r.ok,true,'(no accounting invoices) '+r.step+' — '+r.detail);
+  assert.deepEqual(out2.map(r=>r.step.slice(0,2)),['01','02','03','04','05','06'],JSON.stringify(out2));
+  assert.match(out2[1].step,/links 0.04, no accounting invoice/);
   assert.equal((await rows("select tgenabled from pg_trigger where tgname='aa_payout_branch'"))[0].tgenabled,'O','balance gate back on after the dry-run block');
   await db.exec('drop trigger aa_payout_branch on clinic_finance.doctor_payouts');
   // ---- exact rollback

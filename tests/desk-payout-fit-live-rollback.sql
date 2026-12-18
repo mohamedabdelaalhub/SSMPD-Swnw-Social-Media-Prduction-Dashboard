@@ -81,15 +81,18 @@ begin
   select i.id into rx1 from clinic_reception.invoices i order by i.created_at desc, i.id limit 1;
   select i.id into rx2 from clinic_reception.invoices i where i.id <> rx1 and i.created_at < (select created_at from clinic_reception.invoices where id = rx1)
    order by i.created_at desc, i.id limit 1;
-  if adm is null or fin is null or rx1 is null or rx2 is null then
-    insert into _r(step, ok, detail) values ('02 throwaway payout', false, 'no active admin / no invoices'); return; end if;
+  -- the accounting-invoice link is optional (live may hold none): without it links are 0.04, and lowering to 0.03 gives the same case cut
+  if adm is null or rx1 is null or rx2 is null then
+    insert into _r(step, ok, detail) values ('02 throwaway payout', false, 'missing: ' || concat_ws(', ', case when adm is null then 'active admin' end,
+      case when rx1 is null or rx2 is null then 'two reception invoices with different times' end)); return; end if;
   begin
     execute 'set local session_replication_role = replica';
     insert into clinic_finance.doctor_payouts select (src).*;
     insert into clinic_finance.doctor_payouts
       select (jsonb_populate_record(null::clinic_finance.doctor_payouts, to_jsonb(src) || jsonb_build_object('id', pid2, 'token', gen_random_uuid(), 'status', 'pending', 'gross', 0.02,
               'reference', 'DRYRUN-' || left(pid2::text, 8), 'reviewed_by', null, 'reviewed_at', null, 'review_note', null, 'created_at', now()))).*;
-    insert into clinic_finance.doctor_payout_invoices(payout_id, invoice_id, doctor_key, fee) values (pid, fin, src.doctor_key, 0.05);
+    if fin is not null then
+      insert into clinic_finance.doctor_payout_invoices(payout_id, invoice_id, doctor_key, fee) values (pid, fin, src.doctor_key, 0.05); end if;
     insert into clinic_finance.desk_payout_rx(payout_id, rx_invoice_id, doctor_key, fee) values (pid, rx1, src.doctor_key, 0.02), (pid, rx2, src.doctor_key, 0.02),
       (pid2, rx1, src.doctor_key, 0.02);
     -- the approver lowered it to 0.03
@@ -101,7 +104,7 @@ begin
     execute 'set local session_replication_role = origin';
     insert into _r(step, ok, detail) values ('02 throwaway payout', false, left(sqlerrm, 300)); return;
   end;
-  insert into _r(step, ok, detail) values ('02 throwaway payout (links 0.09, lowered to 0.03)', true, 'doctor ' || src.doctor_key);
+  insert into _r(step, ok, detail) values ('02 throwaway payout (links ' || case when fin is null then '0.04, no accounting invoice' else '0.09' end || ', lowered to 0.03)', true, 'doctor ' || src.doctor_key);
 
   begin update clinic_finance.doctor_payouts set status = 'approved' where id = pid; err := null;
   exception when others then get stacked diagnostics err = message_text, hint = pg_exception_hint; end;
