@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مشرف النظام (اطّلاع فقط) — تصوّر للموافقة</title>
+<!-- Mockup only (fake data, no real patient). Owner decisions relayed by main chat 10 on 2026-12-18:
+     money = per-user toggle (on for this person), HR = never, patient data = per-user on/off (default off), edit requests = see only. -->
+<style>
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W3.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W6.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Bold.woff2) format("woff2");font-weight:700}
+:root{--blue:#0F369D;--orange:#F15A22;--ink:#16212E;--pos:#00B0BD;--neg:#D0402A;--muted:#5b6675;--line:#e3e7ee;--canvas:#f3f5f9}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:var(--ink);background:#dfe4ec;font-size:14px;line-height:1.55}
+.screen{display:none}
+body.all .screen,.screen.on{display:block}
+body.all{padding:24px;display:flex;flex-wrap:wrap;gap:24px;justify-content:center}
+.phone{width:390px;min-height:780px;background:var(--canvas);overflow:hidden;position:relative}
+body.all .phone{border-radius:28px;box-shadow:0 2px 14px rgba(22,33,46,.12)}
+.cap{font-size:12px;color:var(--muted);text-align:center;margin:8px 0 0;width:390px}
+.top{background:#fff;border-bottom:1px solid var(--line);padding:14px 12px 12px;display:flex;align-items:center;gap:10px}
+.top h1{font-size:17px;margin:0;flex:1;color:var(--blue)}
+.iconbtn{width:36px;height:36px;border-radius:12px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;font-size:18px;color:var(--ink);flex:none}
+.ro{display:inline-flex;align-items:center;gap:6px;background:#fff4ee;color:#b23d10;border:1px solid #f8c7b0;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.wrap{padding:12px;display:flex;flex-direction:column;gap:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
+.card h2{font-size:14px;margin:0 0 8px;color:var(--ink)}
+.note{font-size:12px;color:var(--muted);margin:4px 0 0}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .grow{flex:1;min-width:0}
+.t{font-weight:700;font-size:14px}
+.m{font-size:12px;color:var(--muted)}
+.chip{font-size:11px;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.c-blue{background:#e8edf9;color:var(--blue)}.c-pos{background:#e0f6f8;color:#00727a}.c-org{background:#fff1ea;color:#b23d10}.c-neg{background:#fbe9e6;color:var(--neg)}.c-grey{background:#eef0f4;color:var(--muted)}
+.btn{border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.btn-p{background:var(--orange);color:#fff}.btn-b{background:var(--blue);color:#fff}.btn-g{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn[disabled]{background:#eef0f4;color:#9aa3af;border:1px dashed #cfd5de;cursor:not-allowed}
+.lockline{display:flex;gap:8px;align-items:flex-start;background:#f6f8fb;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:12px;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0}
+.sel{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;font-weight:700;display:flex;justify-content:space-between}
+.tog{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.sw{width:44px;height:26px;border-radius:999px;background:#cfd5de;position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw.on{background:var(--pos)}.sw.on::after{right:auto;left:3px}
+.sw.fixed{background:#eef0f4;border:1px dashed #cfd5de}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px}
+.kpi .l{font-size:12px;color:var(--muted)}.kpi .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi.hero{background:var(--blue);border-color:var(--blue);color:#fff}.kpi.hero .l{color:#d6def5}
+.banner{background:var(--orange);color:#fff;padding:10px 16px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+.banner .x{margin-inline-start:auto;background:#fff;color:var(--orange);border-radius:10px;padding:4px 10px;font-size:12px}
+.mask{letter-spacing:1px;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+ul.plain{margin:6px 0 0;padding:0 18px 0 0;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- 1. Permissions screen (owner) -->
+<section class="screen" id="s1"><div class="phone">
+  <div class="top"><span class="iconbtn" aria-label="إغلاق">✕</span><h1>تعديل صلاحيات المستخدم</h1></div>
+  <div class="wrap">
+    <div class="card">
+      <h2>الموظف</h2>
+      <div class="t">مساعد الإدارة (حساب تجريبي)</div>
+      <div class="m">assistant@example.com</div>
+    </div>
+    <div class="card">
+      <div class="field"><span class="m">الدور الأساسي</span>
+        <div class="sel"><span>مشرف النظام (اطّلاع فقط)</span><span>▾</span></div>
+        <p class="note">يطّلع على شاشات الاستقبال والحجوزات والخزينة وطلبات التعديل كما يراها الموظفون، ويتدرّب في وضع التجربة، ولا يستطيع الحفظ أو التعديل أو التحصيل أو الاعتماد على البيانات الحقيقية.</p>
+      </div>
+      <div class="lockline">🔒 هذا الدور لا يُجمع مع أي دور آخر، ولا يمكن منحه صلاحيات إضافية.</div>
+    </div>
+    <div class="card">
+      <h2>ما يراه هذا المستخدم</h2>
+      <div class="tog"><span class="sw on"></span><div class="grow"><div class="t">يرى الأرقام المالية</div><div class="m">أرصدة الخزينة والإيرادات والتقارير المالية.</div></div></div>
+      <div class="tog"><span class="sw"></span><div class="grow"><div class="t">يرى بيانات المرضى</div><div class="m">عند الإيقاف تظهر أرقام الملفات والزيارات فقط، دون الأسماء والهواتف ومحتوى الملفات.</div></div></div>
+      <div class="tog"><span class="sw fixed"></span><div class="grow"><div class="t">الموارد البشرية والرواتب</div><div class="m">غير متاح لهذا الدور.</div></div><span class="chip c-grey">غير متاح</span></div>
+      <div class="tog"><span class="sw fixed"></span><div class="grow"><div class="t">طلبات التعديل</div><div class="m">يطّلع على جميع الطلبات وحالاتها، ويرسل طلباته الخاصة فقط.</div></div><span class="chip c-grey">اطّلاع فقط</span></div>
+      <div class="actions"><button class="btn btn-b">حفظ</button><button class="btn btn-g">إلغاء</button></div>
+    </div>
+  </div>
+</div><p class="cap">١ — شاشة «المستخدمون والصلاحيات» (للمالك فقط)</p></section>
+
+<!-- 2. Reception, patient data OFF -->
+<section class="screen" id="s2"><div class="phone">
+  <div class="top"><span class="iconbtn" aria-label="رجوع">→</span><h1>الاستقبال — حجوزات اليوم</h1><span class="ro">👁 اطّلاع فقط</span></div>
+  <div class="wrap">
+    <div class="lockline">ℹ️ حسابك للاطّلاع فقط؛ أزرار الحفظ والتحصيل غير متاحة. للتجربة استخدم «ادخل وضع التجربة».</div>
+    <div class="card">
+      <h2>مواعيد اليوم <span class="chip c-blue">3</span></h2>
+      <div class="row"><div class="grow"><div class="t">ملف 10234 · زيارة V-5531</div><div class="m">الأسنان · 10:30 · د. (طبيب تجريبي)</div></div><span class="chip c-pos">وصل</span></div>
+      <div class="row"><div class="grow"><div class="t">ملف 10587 · زيارة V-5532</div><div class="m">الجلدية · 11:00 · د. (طبيب تجريبي)</div></div><span class="chip c-org">في الانتظار</span></div>
+      <div class="row"><div class="grow"><div class="t">ملف 10611 · زيارة V-5533</div><div class="m">الأطفال · 11:30 · د. (طبيب تجريبي)</div></div><span class="chip c-grey">محجوز</span></div>
+      <p class="note">🔒 الأسماء والهواتف مخفية لحسابك.</p>
+    </div>
+    <div class="card">
+      <h2>تفاصيل الحجز — ملف 10234</h2>
+      <div class="m">الاسم: <span class="mask">••••••</span> · الهاتف: <span class="mask">•••••••••••</span></div>
+      <div class="actions">
+        <button class="btn" disabled>🔒 تسجيل وصول</button>
+        <button class="btn" disabled>🔒 تحصيل</button>
+        <button class="btn" disabled>🔒 إلغاء الحجز</button>
+      </div>
+      <p class="note">غير متاح: حسابك للاطّلاع فقط.</p>
+    </div>
+  </div>
+</div><p class="cap">٢ — الاستقبال وبيانات المرضى «مُوقفة» (الافتراضي)</p></section>
+
+<!-- 3. Reception, patient data ON -->
+<section class="screen" id="s3"><div class="phone">
+  <div class="top"><span class="iconbtn" aria-label="رجوع">→</span><h1>الاستقبال — حجوزات اليوم</h1><span class="ro">👁 اطّلاع فقط</span></div>
+  <div class="wrap">
+    <div class="lockline">ℹ️ حسابك للاطّلاع فقط؛ أزرار الحفظ والتحصيل غير متاحة. للتجربة استخدم «ادخل وضع التجربة».</div>
+    <div class="card">
+      <h2>مواعيد اليوم <span class="chip c-blue">3</span></h2>
+      <div class="row"><div class="grow"><div class="t">مريض تجريبي (1) · ملف 10234</div><div class="m">01000000001 · الأسنان · 10:30</div></div><span class="chip c-pos">وصل</span></div>
+      <div class="row"><div class="grow"><div class="t">مريض تجريبي (2) · ملف 10587</div><div class="m">01000000002 · الجلدية · 11:00</div></div><span class="chip c-org">في الانتظار</span></div>
+      <div class="row"><div class="grow"><div class="t">مريض تجريبي (3) · ملف 10611</div><div class="m">01000000003 · الأطفال · 11:30</div></div><span class="chip c-grey">محجوز</span></div>
+      <p class="note">بيانات المرضى ظاهرة لأن المالك فعّل «يرى بيانات المرضى».</p>
+    </div>
+    <div class="card">
+      <h2>تفاصيل الحجز — مريض تجريبي (1)</h2>
+      <div class="m">الخدمة: كشف أسنان · المبلغ: 350 ج.م · مدفوع</div>
+      <div class="actions">
+        <button class="btn" disabled>🔒 تسجيل وصول</button>
+        <button class="btn" disabled>🔒 تحصيل</button>
+        <button class="btn" disabled>🔒 إلغاء الحجز</button>
+      </div>
+      <p class="note">غير متاح: حسابك للاطّلاع فقط.</p>
+    </div>
+  </div>
+</div><p class="cap">٣ — الاستقبال وبيانات المرضى «مُفعّلة»</p></section>
+
+<!-- 4. Treasury view -->
+<section class="screen" id="s4"><div class="phone">
+  <div class="top"><span class="iconbtn" aria-label="رجوع">→</span><h1>الخزينة — اليوم</h1><span class="ro">👁 اطّلاع فقط</span></div>
+  <div class="wrap">
+    <div class="kpis">
+      <div class="kpi hero"><div class="l">رصيد الخزينة الرئيسية</div><div class="v">48,250</div></div>
+      <div class="kpi"><div class="l">إيراد اليوم</div><div class="v">12,900</div></div>
+      <div class="kpi"><div class="l">درج الاستقبال</div><div class="v">3,150</div></div>
+      <div class="kpi"><div class="l">مصروفات اليوم</div><div class="v">1,200</div></div>
+    </div>
+    <div class="card">
+      <h2>الورديات المفتوحة <span class="chip c-blue">2</span></h2>
+      <div class="row"><div class="grow"><div class="t">وردية صباحية — موظف استقبال (1)</div><div class="m">فُتحت 08:00 · محصّل 9,400</div></div><span class="chip c-pos">مفتوحة</span></div>
+      <div class="row"><div class="grow"><div class="t">وردية مسائية — موظف استقبال (2)</div><div class="m">فُتحت 16:00 · محصّل 3,500</div></div><span class="chip c-pos">مفتوحة</span></div>
+      <div class="actions"><button class="btn" disabled>🔒 استلام</button><button class="btn" disabled>🔒 تسليم</button><button class="btn" disabled>🔒 اعتماد</button></div>
+      <p class="note">غير متاح: حسابك للاطّلاع فقط.</p>
+    </div>
+    <div class="lockline">🔒 الرواتب ومستحقات الموظفين غير متاحة لحسابك.</div>
+  </div>
+</div><p class="cap">٤ — الخزينة («يرى الأرقام المالية» مُفعّلة)</p></section>
+
+<!-- 5. Edit requests read-only -->
+<section class="screen" id="s5"><div class="phone">
+  <div class="top"><span class="iconbtn" aria-label="إغلاق">✕</span><h1>طلبات التعديل</h1><span class="ro">👁 اطّلاع فقط</span></div>
+  <div class="wrap">
+    <div class="actions"><button class="btn btn-p">+ طلب تعديل جديد</button><button class="btn btn-g">طلباتي</button><button class="btn btn-b">كل الطلبات</button></div>
+    <div class="card">
+      <h2>كل الطلبات <span class="chip c-blue">3</span></h2>
+      <div class="row"><div class="grow"><div class="t">الاستقبال — زر الطباعة لا يظهر</div><div class="m">من: موظف استقبال (1) · منذ ساعتين</div><div class="m">رد الإدارة: جارٍ العمل عليه.</div></div><span class="chip c-org">قيد التنفيذ</span></div>
+      <div class="row"><div class="grow"><div class="t">الخزينة — إضافة خانة ملاحظة</div><div class="m">من: محاسب (1) · أمس</div><div class="m">رد الإدارة: تم.</div></div><span class="chip c-pos">تم</span></div>
+      <div class="row"><div class="grow"><div class="t">الحجوزات — ترتيب المواعيد</div><div class="m">من: خدمة عملاء (1) · اليوم</div></div><span class="chip c-blue">جديد</span></div>
+      <p class="note">🔒 تغيير الحالة والرد على الموظف للمالك والمدير العام فقط.</p>
+    </div>
+  </div>
+</div><p class="cap">٥ — طلبات التعديل (اطّلاع فقط، ويرسل طلبه الخاص)</p></section>
+
+<!-- 6. Practice mode -->
+<section class="screen" id="s6"><div class="phone">
+  <div class="top"><span class="iconbtn" aria-label="رجوع">→</span><h1>الاستقبال</h1><button class="btn btn-p">ادخل وضع التجربة</button></div>
+  <div class="banner">🧪 وضع التجربة — بيانات تدريب، لا شيء هنا يصل للحسابات الحقيقية<span class="x">✕ خروج</span></div>
+  <div class="wrap">
+    <div class="card">
+      <h2>مواعيد التدريب <span class="chip c-blue">2</span></h2>
+      <div class="row"><div class="grow"><div class="t">مريض تدريب 1 · TRN-001</div><div class="m">01000000001 · الأسنان · 10:30</div></div><span class="chip c-grey">محجوز</span></div>
+      <div class="row"><div class="grow"><div class="t">مريض تدريب 2 · TRN-002</div><div class="m">01000000002 · الجلدية · 11:00</div></div><span class="chip c-grey">محجوز</span></div>
+      <div class="actions"><button class="btn btn-b">تسجيل وصول</button><button class="btn btn-p">تحصيل</button><button class="btn btn-g">حجز جديد</button></div>
+      <p class="note">داخل وضع التجربة تعمل الأزرار كما يراها موظف الاستقبال، على مساحة التدريب فقط.</p>
+    </div>
+  </div>
+</div><p class="cap">٦ — زر «ادخل وضع التجربة» والأزرار تعمل داخل التدريب فقط</p></section>
+
+<script>
+  var s = new URLSearchParams(location.search).get('s');
+  if (s) document.getElementById('s' + s).classList.add('on'); else document.body.classList.add('all');
+</script>
+</body>
+</html>
