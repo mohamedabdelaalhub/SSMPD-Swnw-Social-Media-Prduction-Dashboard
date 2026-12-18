@@ -20,7 +20,11 @@ const DINA_TEXTS = ['أهلاً بحضرتك، معاك فريق د. دينا ح
 (async () => {
   const bv = load(['meta-comments/brand-voice.mjs']);
   // unit: the voice check
-  for (const t of SONO_TEXTS) assert.equal(bv.wrongBrandVoice('dr_dina', t), true, 'dr_dina must not say: ' + t);
+  for (const t of SONO_TEXTS.concat(['إحنا مركز سونو في خدمتك', 'عندنا في المركز كل التخصصات', 'أهلاً وسهلاً بكم في سونو', 'معاك مركز سونو'])) assert.equal(bv.wrongBrandVoice('dr_dina', t), true, 'dr_dina must not say (identity): ' + t);
+  // LOCATION is allowed (owner 2026-12-18), exactly in that form; a REFERRAL to the centre's customer service too
+  for (const t of ['عيادة د. دينا حسني في مركز عيادات سونو التخصصية — للحجز والاستفسار:\nالعنوان: الجيزة، حدائق الأهرام، 45ع شارع الخزان.', 'عيادة د. دينا حسني في مركز عيادات سونو التخصصية', bv.OTHER_SPECIALTY_LINE]) assert.equal(bv.wrongBrandVoice('dr_dina', t), false, 'allowed: ' + t);
+  assert.equal(bv.wrongBrandVoice('dr_dina', 'عيادتنا موجودة في مركز عيادات سونو التخصصية'), true, 'only the owner-approved LOCATION form (with Dr. Dina\'s name) is allowed');
+  assert.equal(bv.wrongBrandVoice('dr_dina', 'معاك فريق د. دينا حسني. عيادة د. دينا حسني في مركز عيادات سونو التخصصية. وإحنا مركز سونو بنرحب بحضرتك'), true, 'location allowed but the identity part still blocks');
   for (const t of ['أهلاً بحضرتك 🌿 معاك فريق د. دينا حسني، استشاري المخ والأعصاب. نقدر نساعد حضرتك إزاي؟', 'الكشف بيتحدد بعد الحجز مع الاستقبال.', 'للحجز والاستفسار:\nالعنوان: الجيزة، حدائق الأهرام، 45ع شارع الخزان.']) assert.equal(bv.wrongBrandVoice('dr_dina', t), false, t);
   for (const t of DINA_TEXTS) assert.equal(bv.wrongBrandVoice('sono', t), true, 'sono must not introduce itself as Dr. Dina: ' + t);
   assert.equal(bv.wrongBrandVoice('sono', 'عندنا د. دينا حسني استشاري المخ والأعصاب في المركز'), false, 'the centre may mention Dr. Dina as one of its doctors');
@@ -37,15 +41,17 @@ const DINA_TEXTS = ['أهلاً بحضرتك، معاك فريق د. دينا ح
   for (const [kind, text] of INPUTS) for (const sono of SONO_TEXTS) {
     model = { category: 'general', reply: sono, specialty: '' };
     const r = await ai.decideReply({ brand: 'dr_dina', channel: 'message', text, clinicInfo: 'x' });
-    assert.equal(r.ok, true); assert.ok(!/سونو/.test(r.reply), `dr_dina ${kind}: «${r.reply.slice(0, 60)}» must not say Sono`); assert.match(r.reply, /د\. دينا حسني/);
+    assert.equal(r.ok, true); assert.ok(!bv.wrongBrandVoice('dr_dina', r.reply), `dr_dina ${kind}: «${r.reply.slice(0, 60)}» must not say Sono`); assert.match(r.reply, /د\. دينا حسني/);
     assert.match(r.reply, /للحجز والاستفسار/, 'the contact block still follows');
-    const c = await ai.decideReply({ brand: 'dr_dina', channel: 'comment', text, clinicInfo: 'x' }); assert.ok(!/سونو/.test(c.reply), 'comments replies too');
+    assert.ok(!bv.wrongBrandVoice('dr_dina', r.reply), 'the final text (with the footer) passes the guard');
+    if (/العنوان/.test(r.reply)) assert.ok(r.reply.includes('عيادة د. دينا حسني في مركز عيادات سونو التخصصية — للحجز والاستفسار:'), 'the contact block reads as LOCATION on her page');
+    const c = await ai.decideReply({ brand: 'dr_dina', channel: 'comment', text, clinicInfo: 'x' }); assert.ok(!bv.wrongBrandVoice('dr_dina', c.reply), 'comments replies too');
   }
   for (const dina of DINA_TEXTS) { model = { category: 'general', reply: dina, specialty: '' }; const r = await ai.decideReply({ brand: 'sono', channel: 'message', text: 'عايز أحجز', clinicInfo: 'x' }); assert.ok(!/معاك\s*فريق\s*د\.?\s*دينا|صفحة\s*د\.?\s*دينا/.test(r.reply), 'sono page does not speak as Dr. Dina: ' + r.reply.slice(0, 60)); assert.match(r.reply, /سونو/); }
   // a correct model text is left alone (not rewritten)
   model = { category: 'general', reply: 'الكشف بيتحدد بعد الحجز، وفريقنا بيأكد الميعاد.', specialty: '' }; let r = await ai.decideReply({ brand: 'dr_dina', channel: 'message', text: 'الكشف بكام', clinicInfo: 'x' }); assert.match(r.reply, /الكشف بيتحدد بعد الحجز/);
   // medical / emergency / complaint fixed lines on dr_dina never say Sono
-  for (const category of ['medical_sensitive', 'emergency', 'complaint']) { model = { category, reply: '', specialty: 'المخ والأعصاب' }; r = await ai.decideReply({ brand: 'dr_dina', channel: 'message', text: 'عندي صداع شديد', clinicInfo: 'x' }); assert.ok(!/سونو/.test(r.reply), category + ' line clean'); }
+  for (const category of ['medical_sensitive', 'emergency', 'complaint']) { model = { category, reply: '', specialty: 'المخ والأعصاب' }; r = await ai.decideReply({ brand: 'dr_dina', channel: 'message', text: 'عندي صداع شديد', clinicInfo: 'x' }); assert.ok(!bv.wrongBrandVoice('dr_dina', r.reply), category + ' line clean'); }
   // ---- end to end through messages.ts on the Dr. Dina page (poll AND instant), model stubbed Sono-flavoured
   const trf = file => ts.transpileModule(fs.readFileSync(file, 'utf8').replace(/^import .*;\n/gm, '').replace(/^export /gm, ''), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
   const PAGE = '111', PSID = '999', ago = ms => new Date(Date.now() - ms).toISOString();
@@ -70,12 +76,12 @@ const DINA_TEXTS = ['أهلاً بحضرتك، معاك فريق د. دينا ح
   // THE OWNER'S CASE: an un-parked thread (collecting, nothing pending) with FOUR waiting greeting / small-talk messages → ONE short owner-approved welcome, no model text, no footer, no phone question
   let w = world('dr_dina', SONO_TEXTS[0]); w.flow.set('c1', { conversation_id: 'c1', stage: 'collecting', expect: null, unclear: 0, brand: 'dr_dina', platform: 'facebook' });
   w.graph = w.conv([['m4', 'cust', 'مساء الخير', 2000], ['m3', 'cust', 'ايه الاخبار', 20000], ['m2', 'cust', 'هلا', 40000], ['m1', 'cust', 'مساء الخير', 60000], ['p0', 'page', 'ردنا القديم', 3 * 3600e3]]);
-  await w.instant(); assert.equal(w.sent.length, 1); assert.equal(w.sent[0], f.MESSAGES.welcomeDrDina, 'several greetings in a row → the short welcome only'); assert.ok(!/سونو|التليفون|واتساب|رقم موبايل/.test(w.sent[0]));
+  await w.instant(); assert.equal(w.sent.length, 1); assert.equal(w.sent[0], f.MESSAGES.welcomeDrDina, 'several greetings in a row → the short welcome only'); assert.ok(!/سونو|التليفون|واتساب|رقم موبايل/.test(w.sent[0]), 'a pure greeting: no contact block, no phone request');
   // a REAL question on the Dr. Dina page answered by the (Sono-flavoured) model: instant + poll → clean text
-  for (const path of ['instant', 'poll']) { w = world('dr_dina', SONO_TEXTS[1]); w.graph = w.conv([['m2', 'cust', 'العنوان فين؟', 2000], ['p0', 'page', 'x', 3 * 3600e3]]); await w[path](); assert.equal(w.sent.length, 1, path); assert.ok(!/سونو/.test(w.sent[0]), path + ': no «سونو» in «' + w.sent[0].slice(0, 80) + '»'); }
+  for (const path of ['instant', 'poll']) { w = world('dr_dina', SONO_TEXTS[1]); w.graph = w.conv([['m2', 'cust', 'العنوان فين؟', 2000], ['p0', 'page', 'x', 3 * 3600e3]]); await w[path](); assert.equal(w.sent.length, 1, path); assert.ok(!bv.wrongBrandVoice('dr_dina', w.sent[0]), path + ': no Sono voice in «' + w.sent[0].slice(0, 80) + '»'); }
   // the last check in messages.ts alone: a wrong-voice reply from the decision is replaced even if ai.ts let it through
   w = world('dr_dina', 'أهلاً بحضرتك في مركز عيادات سونو التخصصية'); w.cat = 'thanks'; w.graph = w.conv([['m2', 'cust', 'شكرا ليكم', 2000], ['p0', 'page', 'x', 3 * 3600e3]]); await w.instant();
-  assert.ok(w.sent.length === 0 || !/سونو/.test(w.sent[0]), 'nothing with «سونو» leaves on the Dr. Dina page');
+  assert.ok(w.sent.length === 0 || !bv.wrongBrandVoice('dr_dina', w.sent[0]), 'nothing in Sono\'s voice leaves on the Dr. Dina page');
   // the Sono page keeps its own voice
   w = world('sono', 'أهلاً بحضرتك في مركز عيادات سونو التخصصية، الكشف بيتحدد بعد الحجز.'); w.graph = w.conv([['m2', 'cust', 'العنوان فين؟', 2000], ['p0', 'page', 'x', 3 * 3600e3]]); await w.instant(); assert.match(w.sent[0], /سونو/, 'Sono page still speaks as the centre');
   w = world('sono', 'x'); w.flow.set('c1', { conversation_id: 'c1', stage: 'collecting', expect: null, unclear: 0, brand: 'sono', platform: 'facebook' }); w.graph = w.conv([['m2', 'cust', 'مساء الخير', 2000], ['p0', 'page', 'x', 3 * 3600e3]]); await w.instant(); assert.equal(w.sent[0], f.MESSAGES.welcome, 'Sono greeting → Sono welcome');
