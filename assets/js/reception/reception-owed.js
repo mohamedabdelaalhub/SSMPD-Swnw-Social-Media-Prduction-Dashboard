@@ -114,20 +114,24 @@ function afterClose(o){o=o||{};var c=o.c,ws=o.workspace||(c&&c.workspace);if(!c|
 function paidOffer(c,ws,v){var AC=w.SSMPDArrivalCollect,cl=client();if(!AC||!AC.printOffer||!cl)return null;
  return Promise.resolve(cl.rpc('clinic_reception_arrival',{p_workspace:ws,p_action:'due',p_payload:{visit_id:v.visit_id}}))
   .then(function(r){var info=r&&r.data;if(info&&+info.paid>0)return AC.printOffer(c,ws,v.visit_id);return null;}).catch(function(){return null;});}
+/* R4 (Finance 6 #1573): visit_due.due already leaves out cash held before the service; held_by names who holds it — shown, never
+   asked again. A server without it sends no held_by → nothing extra. */
+function heldLine(v){var hb=(v&&v.held_by)||[];if(!(+(v&&v.held)>0)||!hb.length)return '';
+ return '<p class="ow-note" data-ow-held>'+hb.filter(function(h){return +h.amount>0;}).map(function(h){return 'ومع '+esc(h.holder_name||'زميل')+' <b>'+money(h.amount)+' ج.م</b> كاش قبل الخدمة (محسوب، مش هيتطلب تاني)';}).join('<br>')+'</p>';}
 function diffCollect(c,ws,v){var AC=w.SSMPDArrivalCollect;if(AC&&AC.expectPrint)AC.expectPrint(ws,v.visit_id,v.patient_id);
  var wait=function(){var t0=Date.now();return new Promise(function(done){(function t(){if(!d.querySelector('.rx-modal')||Date.now()-t0>4000)return done();setTimeout(t,60);})();});};
  return wait().then(function(){if(!collectVisit(c,v.invoice_ids))return null;
   var root=d.querySelector('.rx-modal'),f=root&&root.querySelector('form');if(!f)return root;css();
   var h=root.querySelector('#rx-title');if(h)h.textContent='تحصيل الفرق — '+(v.patient_name||'');
   var p=d.createElement('div');p.className='ow-diff';p.setAttribute('data-ow-diff','');p.setAttribute('data-wide','');
-  p.innerHTML='<p class="ow-note">الزيارة اتقفلت. المبلغ ده هو <b>الفرق بس</b> (اللي اتضاف جوه العيادة ومتدفعش): <b>'+money(v.due)+' ج.م</b>. بعد التحصيل بيطلع إيصال واحد للزيارة كلها.</p><button type="button" class="btn" data-ow-later>الباقي يتأجل</button>';
+  p.innerHTML='<p class="ow-note">الزيارة اتقفلت. المبلغ ده هو <b>الفرق بس</b> (اللي اتضاف جوه العيادة ومتدفعش): <b>'+money(v.due)+' ج.م</b>. بعد التحصيل بيطلع إيصال واحد للزيارة كلها.</p>'+heldLine(v)+'<button type="button" class="btn" data-ow-later>الباقي يتأجل</button>';
   f.insertBefore(p,f.firstChild);
   p.querySelector('[data-ow-later]').onclick=function(){root.remove();if(AC)AC.state.printFor=null;
    wait().then(function(){return rpc(ws,'followers',{}).catch(function(){return {rows:[]};});}).then(function(fl){openOwed(c,ws,v,(fl&&fl.rows)||[]);});};
   return root;});}
 function openOwed(c,ws,v,followers){css();var today=cairoToday(),fu=v.follow_up||{},col=canCollect()&&(v.invoice_ids||[]).length;
  var opts='<option value="">اختار من خدمة العملاء</option>'+followers.map(function(f){return '<option value="'+esc(f.id)+'"'+(fu.follower_id===f.id?' selected':'')+'>'+esc(f.name)+'</option>';}).join('');
- var body='<div class="ow-sum" data-wide><span>'+esc(v.patient_name||'المريض')+' — الزيارة اتقفلت</span><span></span><span>الباقي على المريض</span><b>'+money(v.due)+' ج.م</b></div>'+
+ var body='<div class="ow-sum" data-wide><span>'+esc(v.patient_name||'المريض')+' — الزيارة اتقفلت</span><span></span><span>الباقي على المريض</span><b>'+money(v.due)+' ج.م</b></div>'+heldLine(v)+
   '<div class="ow-seg" role="group" aria-label="الباقي يتحصّل إزاي" data-wide>'+(col?'<button type="button" data-ow-choice="collect" aria-pressed="false">حصّل دلوقتي<small>نفس «حصّل» العادي</small></button>':'')+
   '<button type="button" data-ow-choice="defer" class="on" aria-pressed="true">الباقي يتأجل<small>«على المريض» وخدمة العملاء تكلّمه</small></button></div>'+
   '<div class="ow-defer" data-ow-defer data-wide><label>هيدفع إمتى (تقريبًا)<input type="date" name="due_on" min="'+today+'" value="'+esc(fu.due_on||plusDays(today,3))+'"></label>'+
@@ -137,7 +141,8 @@ function openOwed(c,ws,v,followers){css();var today=cairoToday(),fu=v.follow_up|
  var choice='defer',root=c.modal('الباقي على المريض',body,function(x){
    if(choice==='collect')return Promise.resolve({collect:true});
    if(!x.due_on)throw new Error('اختار هيدفع إمتى');if(!x.follower_id)throw new Error('اختار مين من خدمة العملاء يتابع');
-   return rpc(ws,'defer',{visit_id:v.visit_id,due_on:x.due_on,follower_id:x.follower_id,note:x.note||undefined});
+   return rpc(ws,'defer',{visit_id:v.visit_id,due_on:x.due_on,follower_id:x.follower_id,note:x.note||undefined}).catch(function(e){
+     if(e&&e.hint==='held_covers')throw new Error('الكاش اللي اتحصّل قبل الخدمة بيغطي الباقي — مفيش حاجة تتأجل.');throw e;});
   },function(r){if(r&&r.collect){setTimeout(function(){collectVisit(c,v.invoice_ids);},0);return;}toast('اتسجّل — هيظهر في «مبالغ على المرضى»');if(state.ctx&&state.ws)load();},{ok:'حفظ',cancel:'بعدين'});
  if(!root)return null;
  var seg=root.querySelector('.ow-seg'),def=root.querySelector('[data-ow-defer]'),ok=root.querySelector('footer [type=submit]');
