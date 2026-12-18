@@ -9,7 +9,7 @@ function boot(env) {
   const fetches = [], upserts = []; let handler;
   const ctx = vm.createContext({ console, Response, URL, AbortSignal, TextEncoder, crypto: globalThis.crypto, Uint8Array, JSON, Promise, Set, Array, String,
     Deno: { env: { get: (k) => env[k] }, serve: (h) => { handler = h; } },
-    createClient: () => ({ from: (t) => ({ upsert: async (rows) => { upserts.push({ t, rows }); return { error: null }; } }) }),
+    createClient: () => ({ from: (t) => ({ upsert: async (rows) => { upserts.push({ t, rows }); return { error: null }; }, select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: t === 'meta_brand_config' ? { brand: 'sono' } : null }) }) }) }) }),
     fetch: async (url, init) => { fetches.push({ url, init }); return { text: async () => '{"ok":true}' }; } });
   vm.runInContext(tr('supabase/functions/_shared/instant-messenger.ts'), ctx);
   vm.runInContext('Object.assign(globalThis,{instantMode,instantAllowed,instantPsids})', ctx);
@@ -65,5 +65,19 @@ const ENV_ON = { MESSENGER_WEBHOOK_VERIFY_TOKEN: 'vt', META_APP_SECRET: SECRET, 
   const src = fs.readFileSync('supabase/functions/meta-messenger-webhook/index.ts', 'utf8');
   assert.match(src, /await db\.from\("messenger_referrals"\)\.upsert[\s\S]*?triggerInstant\(body\);\s*\n\s*return new Response\("ok"\)/);
   assert.match(src, /if \(!\(await validSig\(raw, req\.headers\.get\("x-hub-signature-256"\), secret\)\)\) return new Response\("bad signature", \{ status: 401 \}\);/, 'signature check unchanged and before any work');
+  // Instagram ingestion (owner 2026-12-18): the webhook itself stores the DM from the payload, independent of the instant-reply switch / allow-list
+  const IG = '17841400000000001';
+  const igev = (customer, extra = {}) => ({ sender: { id: customer }, recipient: { id: IG }, timestamp: 1766100000000, message: { mid: 'igm.' + customer, text: 'مواعيدكم ايه', ...extra } });
+  for (const env of [{ ...ENV_ON, META_INSTANT_REPLIES: undefined }, { ...ENV_ON, META_INSTANT_REPLIES: 'allowlist', META_INSTANT_PSIDS: '1' }]) {
+    w = boot(env); r = await post(w.handler, { object: 'instagram', entry: [{ id: IG, messaging: [igev('444')] }] });
+    assert.equal(r.status, 200); const u = w.upserts.filter(x => x.t === 'social_messages'); assert.equal(u.length, 1, 'stored even when instant replies are off / not allow-listed');
+    const row = u[0].rows[0]; assert.equal(row.id, 'instagram:igm.444'); assert.equal(row.platform, 'instagram'); assert.equal(row.brand, 'sono'); assert.equal(row.conversation_id, 'instagram:' + IG + ':444'); assert.equal(row.sender_id, '444'); assert.equal(row.is_page, false); assert.equal(row.status, 'new'); assert.equal(row.message, 'مواعيدكم ايه'); assert.equal(row.sent_at, new Date(1766100000000).toISOString());
+  }
+  // echo (staff / bot reply sent from the Instagram app) → stored as the page's message of the SAME conversation, status replied; no instant trigger
+  w = boot(ENV_ON); await post(w.handler, { object: 'instagram', entry: [{ id: IG, messaging: [{ sender: { id: IG }, recipient: { id: '444' }, timestamp: 1766100001000, message: { mid: 'echo1', text: 'اهلا', is_echo: true } }] }] });
+  const er = w.upserts.find(x => x.t === 'social_messages').rows[0]; assert.equal(er.is_page, true); assert.equal(er.sender_id, IG); assert.equal(er.conversation_id, 'instagram:' + IG + ':444'); assert.equal(er.status, 'replied'); assert.equal(w.fetches.length, 0, 'echo triggers nothing');
+  // page object never stored as Instagram; non-message events skipped
+  w = boot(ENV_ON); await post(w.handler, page(msg('111'))); assert.equal(w.upserts.filter(x => x.t === 'social_messages').length, 0, 'Messenger events are not stored by the webhook (the poll reads them)');
+  w = boot(ENV_ON); await post(w.handler, { object: 'instagram', entry: [{ id: IG, messaging: [{ sender: { id: '444' }, recipient: { id: IG }, read: { mid: 'x' } }] }] }); assert.equal(w.upserts.filter(x => x.t === 'social_messages').length, 0, 'read receipts are not stored');
   console.log('PASS messenger instant webhook: strict signature, referral kept, one trigger per customer, no echo/IG/read/page-sender, allowlist/off/on, replay + duplicates, 200 always');
 })().catch(e => { console.error(e); process.exit(1); });
