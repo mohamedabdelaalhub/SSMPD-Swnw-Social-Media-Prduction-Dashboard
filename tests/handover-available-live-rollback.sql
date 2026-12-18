@@ -1,0 +1,168 @@
+-- LIVE DRY-RUN of 20261218160000_handover_available.sql — everything ROLLS BACK (incl. the column adds). Self-contained: a throwaway shift on
+-- a real idle collection drawer, 10 collected, a counted mid-shift handover of 9 to a colleague's open shift; failures sort first.
+begin;
+set local lock_timeout = '5s';
+create temp table t_res(step text, ok boolean, detail text) on commit drop;
+-- >>> body >>>
+set local lock_timeout = '5s';
+
+do $$ begin
+  if to_regprocedure('clinic_finance.shift_available(uuid)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if to_regprocedure('public.clinic_finance_peer_handover(text,jsonb,uuid)') is null or to_regprocedure('public.clinic_finance_treasury_command(text,jsonb,uuid)') is null
+     or to_regprocedure('clinic_finance.shift_cash(uuid)') is null or to_regclass('clinic_finance.shift_auto_review_zero_saved') is null then
+    raise exception 'المكونات المطلوبة مش موجودة (التسليم / الخزينة / القفل التلقائي 20261218150000)'; end if;
+end $$;
+
+alter table clinic_finance.peer_handovers add column counts jsonb, add column expected_amount numeric(14,2), add column difference numeric(14,2) not null default 0;
+alter table clinic_finance.treasury_transfers add column counts jsonb, add column expected_amount numeric(14,2), add column difference numeric(14,2) not null default 0;
+
+create function clinic_finance.counts_total(p_counts jsonb) returns numeric
+language plpgsql immutable set search_path = pg_catalog as $$
+declare c record; t numeric := 0;
+begin
+  if p_counts is null or jsonb_typeof(p_counts) <> 'object' or p_counts = '{}'::jsonb then return null; end if;
+  for c in select key, value from jsonb_each_text(p_counts) loop
+    if c.key not in ('200', '100', '50', '20', '10', '5', '1', '0.5', '0.25') or c.value is null or c.value !~ '^[0-9]{1,7}$' then
+      raise exception 'الفئات أو أعداد الأوراق غير صالحة'; end if;
+    t := t + c.key::numeric * c.value::numeric;
+  end loop;
+  return round(t, 2);
+end $$;
+
+create function clinic_finance.shift_in_transit(p_shift uuid) returns numeric
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select coalesce((select sum(h.amount) from clinic_finance.peer_handovers h where h.from_shift = p_shift and h.status = 'pending'), 0)
+       + coalesce((select sum(t.amount) from clinic_finance.treasury_transfers t where t.from_shift = p_shift and t.status = 'pending'), 0) $$;
+
+create function clinic_finance.shift_handover_diff(p_shift uuid) returns numeric
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select coalesce((select sum(h.difference) from clinic_finance.peer_handovers h where h.from_shift = p_shift and h.status in ('pending', 'accepted')), 0)
+       + coalesce((select sum(t.difference) from clinic_finance.treasury_transfers t where t.from_shift = p_shift and t.status in ('pending', 'approved')), 0) $$;
+
+create function clinic_finance.shift_available(p_shift uuid) returns numeric
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select round(clinic_finance.shift_cash(p_shift) - clinic_finance.shift_in_transit(p_shift) + clinic_finance.shift_handover_diff(p_shift), 2) $$;
+revoke all on function clinic_finance.shift_in_transit(uuid) from public, anon, authenticated;
+revoke all on function clinic_finance.shift_handover_diff(uuid) from public, anon, authenticated;
+revoke all on function clinic_finance.shift_available(uuid) from public, anon;
+grant execute on function clinic_finance.shift_available(uuid) to authenticated;
+
+-- every new handover row: expected / difference; a typed amount may not hand cash that is already in transit
+create function clinic_finance.handover_expected() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare avail numeric; c jsonb := nullif(current_setting('swnw.handover_counts', true), '')::jsonb;
+begin
+  if new.counts is null and c is not null then new.counts := c; end if;
+  avail := clinic_finance.shift_available(new.from_shift);
+  if new.counts is not null then
+    new.expected_amount := greatest(avail, 0);
+    new.difference := round(new.amount - greatest(avail, 0), 2);
+  else
+    if new.amount > avail + 0.001 then
+      raise exception 'المبلغ (%) أكبر من اللي في الدرج دلوقتي (%) — فيه % ج في الطريق لسه ما اتستلمتش', new.amount, greatest(avail, 0), clinic_finance.shift_in_transit(new.from_shift)
+        using hint = 'in_transit';
+    end if;
+    new.expected_amount := new.amount;
+    new.difference := 0;
+  end if;
+  return new;
+end $$;
+revoke all on function clinic_finance.handover_expected() from public, anon, authenticated;
+create trigger aa_handover_expected before insert on clinic_finance.peer_handovers for each row execute function clinic_finance.handover_expected();
+create trigger aa_handover_expected before insert on clinic_finance.treasury_transfers for each row execute function clinic_finance.handover_expected();
+
+-- the public RPCs accept counts on a MID-shift handover too (the end-of-shift path already required them)
+alter function public.clinic_finance_peer_handover(text, jsonb, uuid) rename to peer_handover_before_counts;
+alter function public.peer_handover_before_counts(text, jsonb, uuid) set schema clinic_finance;
+revoke all on function clinic_finance.peer_handover_before_counts(text, jsonb, uuid) from public, anon, authenticated;
+create function public.clinic_finance_peer_handover(p_action text, p_payload jsonb, p_token uuid) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare v jsonb; tot numeric; p jsonb := p_payload;
+begin
+  if p_action = 'request' and jsonb_typeof(p) = 'object' and p ? 'counts' then
+    tot := clinic_finance.counts_total(p->'counts');
+    if not coalesce((p->>'end_shift')::boolean, false) and tot is not null then p := p || jsonb_build_object('amount', tot); end if;
+    perform set_config('swnw.handover_counts', (p->'counts')::text, true);
+  end if;
+  v := clinic_finance.peer_handover_before_counts(p_action, p, p_token);
+  perform set_config('swnw.handover_counts', '', true);
+  return v;
+end $$;
+revoke all on function public.clinic_finance_peer_handover(text, jsonb, uuid) from public, anon;
+grant execute on function public.clinic_finance_peer_handover(text, jsonb, uuid) to authenticated;
+
+alter function public.clinic_finance_treasury_command(text, jsonb, uuid) rename to treasury_command_before_counts;
+alter function public.treasury_command_before_counts(text, jsonb, uuid) set schema clinic_finance;
+revoke all on function clinic_finance.treasury_command_before_counts(text, jsonb, uuid) from public, anon, authenticated;
+create function public.clinic_finance_treasury_command(p_action text, p_payload jsonb, p_token uuid) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare v jsonb; tot numeric; p jsonb := p_payload;
+begin
+  if p_action in ('transfer_request', 'end_shift') and jsonb_typeof(p) = 'object' and p ? 'counts' then
+    tot := clinic_finance.counts_total(p->'counts');
+    if p_action = 'transfer_request' and tot is not null then p := p || jsonb_build_object('amount', tot); end if;
+    perform set_config('swnw.handover_counts', (p->'counts')::text, true);
+  end if;
+  v := clinic_finance.treasury_command_before_counts(p_action, p, p_token);
+  perform set_config('swnw.handover_counts', '', true);
+  return v;
+end $$;
+revoke all on function public.clinic_finance_treasury_command(text, jsonb, uuid) from public, anon;
+grant execute on function public.clinic_finance_treasury_command(text, jsonb, uuid) to authenticated;
+
+-- «أقفل الوردية» when nothing is left: ends + submits with count 0; the auto-review closes it when its own difference is 0
+create function public.clinic_finance_end_empty(p_shift uuid, p_note text default null) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare me uuid := public.my_admin_id(); s clinic_finance.shifts%rowtype; avail numeric; own numeric;
+begin
+  if me is null then raise exception 'سجّل الدخول' using errcode = '42501'; end if;
+  select * into s from clinic_finance.shifts where id = p_shift for update;
+  if not found or s.cashier_id <> me then raise exception 'دي مش ورديتك' using errcode = '42501'; end if;
+  if s.status <> 'open' or s.ended_at is not null then raise exception 'الوردية مش شغالة'; end if;
+  if coalesce(s.is_main, false) or not exists (select 1 from clinic_finance.registers r where r.id = s.register_id and r.treasury_kind = 'collection') then
+    raise exception 'ده لدرج التحصيل بس'; end if;
+  if to_regprocedure('clinic_finance.platform_share_out(uuid)') is not null then perform clinic_finance.platform_share_out(p_shift); end if;
+  if clinic_finance.shift_in_transit(p_shift) > 0 then
+    raise exception 'فيه تسليم في الطريق لسه ما اتستلمش — استنى «استلمت» وبعدين اقفل' using hint = 'in_transit'; end if;
+  avail := clinic_finance.shift_available(p_shift);
+  if abs(avail) >= 0.01 then
+    raise exception 'في الدرج % ج — سلّمها بـ«سلّم» الأول', avail using hint = 'close_with_cash'; end if;
+  update clinic_finance.shifts set ended_at = now(), end_counted = 0, end_expected = clinic_finance.shift_cash(p_shift), counted = 0,
+         closed_at = now(), note = left(coalesce(p_note, s.note, ''), 1000), status = 'submitted'
+   where id = p_shift;
+  own := clinic_finance.shift_cash(p_shift);   -- count 0 − what the book still holds = the shift's own difference (sum of its handover differences)
+  if round(own, 2) <> 0 then insert into clinic_finance.cash_cases(shift_id, difference) values (p_shift, -own) on conflict (shift_id) do nothing; end if;
+  insert into clinic_finance.audit(actor, action, entity_id, detail) values (me, 'shift_end_empty', p_shift, jsonb_build_object('handover_difference', clinic_finance.shift_handover_diff(p_shift)));
+  select * into s from clinic_finance.shifts where id = p_shift;
+  return jsonb_build_object('id', s.id, 'status', s.status, 'handover_difference', clinic_finance.shift_handover_diff(p_shift));
+end $$;
+revoke all on function public.clinic_finance_end_empty(uuid, text) from public, anon;
+grant execute on function public.clinic_finance_end_empty(uuid, text) to authenticated;
+-- <<< body <<<
+do $$ declare src clinic_finance.registers%rowtype; who uuid; rcv uuid; s uuid; rs uuid; e uuid; h uuid; a numeric; d numeric; begin
+  select * into src from clinic_finance.registers r where r.treasury_kind = 'collection' and r.assigned_to is not null
+     and exists (select 1 from public.admins ad where ad.id = r.assigned_to and ad.active)
+     and not exists (select 1 from clinic_finance.shifts x where (x.cashier_id = r.assigned_to or x.register_id = r.id) and x.status = 'open' and x.ended_at is null and not x.is_main)
+     and not exists (select 1 from clinic_finance.platform_custody pc where pc.register_id = r.id)
+   order by r.name limit 1;
+  if src.id is null then raise exception 'مفيش خزينة تحصيل مسؤولها فاضي للتجربة'; end if;
+  who := src.assigned_to;
+  select x.id, x.cashier_id into rs, rcv from clinic_finance.shifts x where x.status = 'open' and x.ended_at is null and x.cashier_id <> who order by x.opened_at desc limit 1;
+  if rs is null then raise exception 'مفيش وردية مفتوحة لزميل يستلم في التجربة'; end if;
+  insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (src.id, who, gen_random_uuid(), 0) returning id into s;
+  insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('dry_run', gen_random_uuid(), 'dry-run collect', s, who) returning id into e;
+  insert into clinic_finance.lines(entry_id, account, debit, credit) values (e, '1111', 10, 0), (e, '4110', 0, 10);
+  insert into t_res values ('01 available = cash before any handover', clinic_finance.shift_available(s) = 10, clinic_finance.shift_available(s)::text);
+  perform set_config('swnw.handover_counts', '{"5":1,"1":4}', true);
+  insert into clinic_finance.peer_handovers(from_shift, to_shift, amount, end_of_shift, note, created_by, token) values (s, rs, 9, false, 'dry-run', who, gen_random_uuid()) returning id, expected_amount, difference into h, a, d;
+  perform set_config('swnw.handover_counts', '', true);
+  insert into t_res values ('02 counted handover: expected 10, difference −1', a = 10 and d = -1, a || ' / ' || d);
+  insert into t_res values ('03 available 0 right after sending', clinic_finance.shift_available(s) = 0, clinic_finance.shift_available(s)::text);
+  begin
+    insert into clinic_finance.peer_handovers(from_shift, to_shift, amount, end_of_shift, note, created_by, token) values (s, rs, 5, false, 'dry-run', who, gen_random_uuid());
+    insert into t_res values ('04 typed amount over the drawer refused', false, 'inserted');
+  exception when others then insert into t_res values ('04 typed amount over the drawer refused', sqlerrm like '%في الطريق%', sqlerrm); end;
+exception when others then insert into t_res values ('00 fixture', false, sqlerrm);
+end $$;
+select step, case when ok then 'PASS' else 'FAIL' end result, detail from t_res order by ok, step;
+rollback;
