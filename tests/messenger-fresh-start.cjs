@@ -16,6 +16,9 @@ const fs = require('fs'), vm = require('vm'), assert = require('node:assert/stri
   let r = f.advance(waiting, 'مساء الخير', { category: 'general', gapMs: 9.5 * H });
   assert.equal(r.silent, false); assert.equal(r.handoff, null, 'no hand-off'); assert.equal(r.reply, f.MESSAGES.welcome, 'fresh welcome'); assert.equal(r.state.unclear, 0); assert.equal(r.state.expect, null, 'stale question dropped'); assert.equal(r.state.service, 'checkup', 'what we know is kept');
   assert.ok(!/هنحوّل/.test(r.reply));
+  // brand-specific welcome: Dr. Dina's page greets as Dr. Dina's page, Sono as the Sono center (default = Sono)
+  r = f.advance(waiting, 'مساء الخير', { category: 'general', gapMs: 9.5 * H, brand: 'dr_dina' }); assert.equal(r.reply, f.MESSAGES.welcomeDrDina); assert.equal(r.reply, 'أهلاً وسهلاً بحضرتك 🌿 معاك فريق د. دينا حسني، استشاري المخ والأعصاب. نقدر نساعد حضرتك إزاي؟', 'the owner-approved wording'); assert.ok(!/سونو/.test(r.reply), 'no Sono wording on the Dr. Dina page');
+  r = f.advance(waiting, 'مساء الخير', { category: 'general', gapMs: 9.5 * H, brand: 'sono' }); assert.equal(r.reply, f.MESSAGES.welcome); assert.match(r.reply, /سونو/); assert.ok(!/دينا/.test(r.reply));
   // the same greeting inside a live exchange: welcome + the pending question, no unclear step
   r = f.advance({ ...waiting, unclear: 1 }, 'مساء الخير', { category: 'general', gapMs: 2 * 60e3 });
   assert.equal(r.handoff, null); assert.ok(r.reply.startsWith(f.MESSAGES.welcomeAgain) && r.reply.includes(f.MESSAGES.phone), 'welcome + the pending phone question'); assert.equal(r.state.unclear, 1, 'a greeting is not a «didn\'t understand»');
@@ -25,7 +28,9 @@ const fs = require('fs'), vm = require('vm'), assert = require('node:assert/stri
   // inside a live exchange two real non-answers still hand off (unchanged)
   r = f.advance({ ...waiting, unclear: 1 }, 'تمام كده', { category: 'general', gapMs: 60e3 }); assert.equal(r.handoff, 'unclear'); assert.equal(r.reply, f.MESSAGES.unclear2);
   // first contact keeps the old greeting + question; human request still hands off; no gap info = unchanged behaviour
-  r = f.advance(null, 'مساء الخير', { category: 'general', firstContact: true }); assert.ok(r.reply.includes(f.MESSAGES.greet), 'first contact: the original greeting + question');
+  r = f.advance(null, 'مساء الخير', { category: 'general', firstContact: true }); assert.ok(r.reply.includes(f.MESSAGES.greet), 'first contact (no brand / Sono): the original greeting + question');
+  r = f.advance(null, 'مساء الخير', { category: 'general', firstContact: true, brand: 'sono' }); assert.ok(r.reply.includes(f.MESSAGES.greet) && /سونو/.test(r.reply), 'first contact on the Sono page: unchanged');
+  r = f.advance(null, 'مساء الخير', { category: 'general', firstContact: true, brand: 'dr_dina' }); assert.ok(r.reply.startsWith('أهلاً بحضرتك 🌿 معاك فريق د. دينا حسني، استشاري المخ والأعصاب. أنا المساعد الآلي، هساعدك تحجز وزميلنا في الاستقبال هيأكد الميعاد معاك.'), 'first contact on Dr. Dina\'s page: the owner-approved wording'); assert.ok(!/سونو/.test(r.reply)); assert.ok(r.reply.includes(f.MESSAGES.phone), 'and the first question follows');
   r = f.advance(waiting, 'عايز موظف', { category: 'general', gapMs: 9 * H }); assert.equal(r.handoff, 'human');
   r = f.advance({ ...waiting, unclear: 1 }, 'تمام كده', { category: 'general' }); assert.equal(r.handoff, 'unclear', 'no gapMs: as before');
   // ---- end to end through messages.ts: the greeting is answered with the welcome, no hand-off, typing indicator sent
@@ -55,7 +60,7 @@ const fs = require('fs'), vm = require('vm'), assert = require('node:assert/stri
   let w = world(); w.flow.set('c1', { conversation_id: 'c1', stage: 'collecting', expect: 'phone', unclear: 1, service: 'checkup', brand: 'dr_dina', platform: 'facebook' });
   w.graph = w.conv([['m2', 'cust', 'مساء الخير', 3000], ['m1', 'page', f.MESSAGES.reminder, 9.5 * H]]);
   await w.instant();
-  assert.equal(w.sent.length, 1); assert.equal(w.sent[0], f.MESSAGES.welcome, 'instant: the welcome, not the hand-off'); assert.equal(w.flow.get('c1').stage, 'collecting'); assert.equal(w.flow.get('c1').handoff_reason, null); assert.equal(w.notified.length, 0, 'staff not pinged');
+  assert.equal(w.sent.length, 1); assert.equal(w.sent[0], f.MESSAGES.welcomeDrDina, 'instant on the Dr. Dina page: Dr. Dina welcome, not the hand-off'); assert.equal(w.flow.get('c1').stage, 'collecting'); assert.equal(w.flow.get('c1').handoff_reason, null); assert.equal(w.notified.length, 0, 'staff not pinged');
   assert.deepEqual(w.actions.slice(0, 3), ['mark_seen:0', 'typing_on:0', 'decide'], 'instant: mark_seen + typing_on right after the claim, BEFORE the model call'); assert.equal(w.actions.filter(a => a.startsWith('typing_on')).length, 1);
   // a failing typing call never blocks the answer
   w = world(); w.actionFail = true; w.graph = w.conv([['m2', 'cust', 'عايز احجز', 3000]]); await w.instant(); assert.equal(w.sent.length, 1, 'answer sent although the typing indicator failed');
