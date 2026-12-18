@@ -40,8 +40,8 @@ begin
       if cnt <> h.amount then
         select cashier_id into recv from clinic_finance.shifts where id = h.to_shift;
         if recv is distinct from me then raise exception 'التسليم ده مش ليك' using errcode = '42501', hint = 'not_yours'; end if;
-        rnote := btrim(coalesce(p_payload->>'note', ''));
-        if length(rnote) < 3 then raise exception 'المبلغ مختلف — اكتب ملاحظة (3 حروف على الأقل)' using hint = 'note_required'; end if;
+        -- blind receipt (owner 2026-12-18): the receiver never saw the sent amount, so no note can be demanded — recorded silently
+        rnote := nullif(btrim(coalesce(p_payload->>'note', '')), '');
         update clinic_finance.peer_handovers
            set sent_amount = coalesce(sent_amount, amount), amount = cnt, receiver_note = left(rnote, 500),
                difference = coalesce(difference, 0) + (cnt - amount)
@@ -53,7 +53,16 @@ begin
     end if;
   end if;
   v := clinic_finance.peer_handover_before_receipt(p_action, p_payload, p_token);
-  if p_action = 'inbox' and jsonb_typeof(v) = 'object' then v := v || jsonb_build_object('caps', jsonb_build_object('accept_counted', true)); end if;
+  if p_action = 'inbox' and jsonb_typeof(v) = 'object' then
+    v := v || jsonb_build_object('caps', jsonb_build_object('accept_counted', true, 'blind_receipt', true));
+    if not clinic_finance.allowed('review') and jsonb_typeof(v->'incoming') = 'array' then   -- the receiver counts without the sent amount
+      v := jsonb_set(v, '{incoming}', coalesce((select jsonb_agg(e - 'amount' - 'counts' - 'sent_amount' order by o) from jsonb_array_elements(v->'incoming') with ordinality x(e, o)), '[]'::jsonb));
+    end if;
+  end if;
+  if p_action = 'accept' and jsonb_typeof(v) = 'object' and not clinic_finance.allowed('review') then
+    select cashier_id into recv from clinic_finance.shifts where id = nullif(v->>'to_shift', '')::uuid;
+    if recv = me then v := v - 'amount' - 'counts' - 'sent_amount'; end if;   -- and nothing about a difference afterwards either
+  end if;
   return clinic_finance.blind_mask(v);
 end $$;
 revoke all on function public.clinic_finance_peer_handover(text, jsonb, uuid) from public, anon;
@@ -82,14 +91,15 @@ do $$ declare a1 record; a2 record; s uuid; rs uuid; e uuid; h uuid; res jsonb; 
   begin
     execute 'set local role authenticated';
     res := public.clinic_finance_peer_handover('inbox', '{}'::jsonb, null);
-    insert into t_res values ('01 inbox caps', coalesce((res->'caps'->>'accept_counted')::boolean, false), coalesce(res->>'caps', 'none'));
-    res := public.clinic_finance_peer_handover('accept', jsonb_build_object('id', h, 'counted', 9, 'note', 'dry-run ناقص 1'), gen_random_uuid());
+    insert into t_res values ('01 inbox caps + blind receipt (no amount on her row)', coalesce((res->'caps'->>'blind_receipt')::boolean, false)
+      and not exists (select 1 from jsonb_array_elements(res->'incoming') e where e->>'id' = h::text and (e ? 'amount' or e ? 'counts')), coalesce(res->>'caps', 'none'));
+    res := public.clinic_finance_peer_handover('accept', jsonb_build_object('id', h, 'counted', 9), gen_random_uuid());
     execute 'reset role';
   exception when others then get stacked diagnostics msg = message_text; execute 'reset role'; insert into t_res values ('02 accept 9 of 10', false, msg); end;
   select * into r from clinic_finance.peer_handovers where id = h;
   insert into t_res values ('02 accept 9 of 10: sent 10, amount 9, difference −1', r.status = 'accepted' and r.sent_amount = 10 and r.amount = 9 and r.difference = -1,
     r.status || ' ' || coalesce(r.sent_amount::text, '-') || '/' || r.amount || '/' || r.difference);
-  insert into t_res values ('03 the receiver did not see the difference', not (res ? 'difference'), res::text);
+  insert into t_res values ('03 the receiver did not see the amount or a difference', not (res ? 'difference') and not (res ? 'amount') and not (res ? 'sent_amount'), res::text);
   insert into t_res values ('04 giver owes nothing more', clinic_finance.shift_available(s) = 0, clinic_finance.shift_available(s)::text);
 exception when others then insert into t_res values ('00 fixture', false, sqlerrm);
 end $$;

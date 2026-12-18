@@ -40,25 +40,26 @@ try{
  const cash=async s=>Number((await owner('select clinic_finance.shift_cash($1) c',[s]))[0].c);
  const row=async id_=>(await owner('select amount,sent_amount,difference,receiver_note,status from clinic_finance.peer_handovers where id=$1',[id_]))[0];
  // inbox carries the caps flag
- await as(6);assert.equal((await ph('inbox',{},null)).caps.accept_counted,true);
+ await as(6);{const c=(await ph('inbox',{},null)).caps;assert.equal(c.accept_counted,true);assert.equal(c.blind_receipt,true);}
  // 1) Mariam receives 950 of a counted 1000 → both sides move by 950; the 50 is the giver's difference on that handover
  await collect(s1,1000,4);await as(4);let h=await ph('request',{from_shift:s1,to_shift:sm,counts:{'200':5}});
  const sm0=await cash(sm);
- await as(6);await assert.rejects(()=>ph('accept',{id:h.id,counted:950}),/اكتب ملاحظة/,'a different amount needs a note');
- await as(5);await assert.rejects(()=>ph('accept',{id:h.id,counted:950,note:'ناقص 50'}),/مش ليك/);
- await as(6);await ph('accept',{id:h.id,counted:950,note:'ناقص ورقة 50'});
- {const r=await row(h.id);assert.equal(r.status,'accepted');assert.equal(Number(r.amount),950);assert.equal(Number(r.sent_amount),1000);assert.equal(Number(r.difference),-50);assert.match(r.receiver_note,/ناقص/);}
+ // blind receipt: her inbox row has no amount
+ await as(6);{const ib=await ph('inbox',{},null);const r=ib.incoming.find(x=>x.id===h.id);assert.ok(r&&!('amount' in r)&&!('counts' in r),'no sent amount for the receiver');}
+ await as(5);await assert.rejects(()=>ph('accept',{id:h.id,counted:950}),/مش ليك/);
+ await as(6);{const a=await ph('accept',{id:h.id,counted:950});assert.ok(!('amount' in a)&&!('difference' in a)&&!('sent_amount' in a),'her answer says nothing about a difference');}
+ {const r=await row(h.id);assert.equal(r.status,'accepted');assert.equal(Number(r.amount),950);assert.equal(Number(r.sent_amount),1000);assert.equal(Number(r.difference),-50);assert.equal(r.receiver_note,null,'no note demanded');}
  assert.equal(await cash(sm)-sm0,950,'the receiver holds what arrived');assert.equal(await av(s1),0,'the giver owes nothing more');
  // 2) «استلمت 0» on a mid-shift handover: no ledger line, the whole amount is the giver's difference
  await collect(s1,100,4);await as(4);h=await ph('request',{from_shift:s1,to_shift:sm,counts:{'100':1}});
  const n0=Number((await owner('select count(*) n from clinic_finance.lines'))[0].n);
- await as(6);await ph('accept',{id:h.id,counted:0,note:'ماوصلنيش حاجة'});
+ await as(6);await ph('accept',{id:h.id,counted:0});
  assert.equal(Number((await owner('select count(*) n from clinic_finance.lines'))[0].n),n0,'no ledger line');
  {const r=await row(h.id);assert.equal(Number(r.amount),0);assert.equal(Number(r.difference),-100);}
  assert.equal(await av(s1),0);
  // 3) end of shift, received 280 of 300 → the giver's case is −20 (its end_counted becomes the received count)
  await collect(s2,300,5);await as(5);h=await ph('request',{from_shift:s2,to_shift:sm,end_shift:true,counts:{'100':3}});
- await as(6);await ph('accept',{id:h.id,counted:280,note:'ناقص 20'});
+ await as(6);await ph('accept',{id:h.id,counted:280,note:'ورقة مقطوعة'});
  assert.equal(Number((await owner('select difference d from clinic_finance.cash_cases where shift_id=$1',[s2]))[0].d),-20);
  assert.equal((await owner('select status from clinic_finance.cash_cases where shift_id=$1',[s2]))[0].status,'recorded','the −20 case waits for its own review (the shift itself closes on receipt, as in 20261218020000)');
  // 4) equal receipt unchanged
@@ -68,5 +69,5 @@ try{
  // rollback refused while a mid-shift 0 handover exists
  await db.exec('reset role');await assert.rejects(()=>db.exec(fs.readFileSync('supabase/rollbacks/20261218180000_receive_counted.rollback.sql','utf8')),/بصفر/);await db.exec('rollback');
  assert.ok(before.length>0);
- console.log('PASS receive counted: caps flag, a different count needs a note + the receiver, both sides move by what arrived, the difference lands on the giver handover, «استلمت 0» mid-shift without a ledger line, end-of-shift case = received count, equal receipt unchanged, rollback guarded');
+ console.log('PASS receive counted: caps + blind receipt (no amount for the receiver, silent difference, note optional), only the receiver, both sides move by what arrived, the difference lands on the giver handover, «استلمت 0» mid-shift without a ledger line, end-of-shift case = received count, equal receipt unchanged, rollback guarded');
 }finally{await db.close();}})().catch(e=>{console.error(e);process.exit(1);});

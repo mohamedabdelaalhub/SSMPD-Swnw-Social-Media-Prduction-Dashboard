@@ -1,12 +1,14 @@
 -- P2 of the cashier-flow build plan (owner-approved 2026-12-18): the receiver of a colleague / intermediate handover confirms what SHE
 -- counted — «استلمت» (equal), «استلمت مبلغًا مختلفًا» (different, with a note) or «استلمت 0» (nothing, with a note). The «ارفض» button is
 -- hidden by the owner's order (P6), the server path stays.
---   * 'accept' {id, counted, note}: counted ≠ the sent amount → the handover keeps sent_amount (what the giver sent) and becomes amount =
---     counted (both ledger sides move by what really arrived); the difference (counted − sent) is added to the handover's difference
---     (20261218160000) — the GIVER's shortage / surplus on THAT handover, rolled into the giver shift's single cash case (end of shift:
---     the giver's end_counted becomes the received count, so the existing end-of-shift accept opens the case with it). A note is required.
+--   * BLIND RECEIPT (owner 2026-12-18, «موافق»): the receiver counts WITHOUT seeing the sent amount — her inbox rows carry no amount /
+--     counts / sent_amount and her accept answer tells her nothing about a difference. caps {accept_counted, blind_receipt}.
+--   * 'accept' {id, counted, note?}: counted ≠ the sent amount → recorded silently for finance review: the handover keeps sent_amount (what
+--     the giver sent) and becomes amount = counted (both ledger sides move by what really arrived); the difference (counted − sent) is added
+--     to the handover's difference (20261218160000) — the GIVER's shortage / surplus on THAT handover, rolled into the giver shift's single
+--     cash case (end of shift: the giver's end_counted becomes the received count, so the existing end-of-shift accept opens the case).
+--     A note is optional (she cannot know it differs).
 --   * counted 0 also on a mid-shift handover (amount 0 was allowed only at the end): the amount CHECK becomes amount ≥ 0 (saved).
---   * 'inbox' answers carry caps {accept_counted: true} so the screens can feature-detect.
 -- Wrapper by rename (body untouched): public.clinic_finance_peer_handover → clinic_finance.peer_handover_before_receipt.
 -- Rollback: supabase/rollbacks/20261218180000_receive_counted.rollback.sql — live dry-run: tests/receive-counted-live-rollback.sql
 begin;
@@ -46,8 +48,8 @@ begin
       if cnt <> h.amount then
         select cashier_id into recv from clinic_finance.shifts where id = h.to_shift;
         if recv is distinct from me then raise exception 'التسليم ده مش ليك' using errcode = '42501', hint = 'not_yours'; end if;
-        rnote := btrim(coalesce(p_payload->>'note', ''));
-        if length(rnote) < 3 then raise exception 'المبلغ مختلف — اكتب ملاحظة (3 حروف على الأقل)' using hint = 'note_required'; end if;
+        -- blind receipt (owner 2026-12-18): the receiver never saw the sent amount, so no note can be demanded — recorded silently
+        rnote := nullif(btrim(coalesce(p_payload->>'note', '')), '');
         update clinic_finance.peer_handovers
            set sent_amount = coalesce(sent_amount, amount), amount = cnt, receiver_note = left(rnote, 500),
                difference = coalesce(difference, 0) + (cnt - amount)
@@ -59,7 +61,16 @@ begin
     end if;
   end if;
   v := clinic_finance.peer_handover_before_receipt(p_action, p_payload, p_token);
-  if p_action = 'inbox' and jsonb_typeof(v) = 'object' then v := v || jsonb_build_object('caps', jsonb_build_object('accept_counted', true)); end if;
+  if p_action = 'inbox' and jsonb_typeof(v) = 'object' then
+    v := v || jsonb_build_object('caps', jsonb_build_object('accept_counted', true, 'blind_receipt', true));
+    if not clinic_finance.allowed('review') and jsonb_typeof(v->'incoming') = 'array' then   -- the receiver counts without the sent amount
+      v := jsonb_set(v, '{incoming}', coalesce((select jsonb_agg(e - 'amount' - 'counts' - 'sent_amount' order by o) from jsonb_array_elements(v->'incoming') with ordinality x(e, o)), '[]'::jsonb));
+    end if;
+  end if;
+  if p_action = 'accept' and jsonb_typeof(v) = 'object' and not clinic_finance.allowed('review') then
+    select cashier_id into recv from clinic_finance.shifts where id = nullif(v->>'to_shift', '')::uuid;
+    if recv = me then v := v - 'amount' - 'counts' - 'sent_amount'; end if;   -- and nothing about a difference afterwards either
+  end if;
   return clinic_finance.blind_mask(v);
 end $$;
 revoke all on function public.clinic_finance_peer_handover(text, jsonb, uuid) from public, anon;
