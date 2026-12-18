@@ -43,6 +43,10 @@ try{
  await as(4);let h=await ph('request',{from_shift:s1,to_shift:sm,counts:{'200':4,'100':1,'50':1}});
  {const r=await hrow(h.id);assert.equal(Number(r.amount),950);assert.equal(Number(r.expected_amount),1000);assert.equal(Number(r.difference),-50);}
  assert.equal(await av(s1),0,'available 0 right after sending');
+ // blind count: the cashier and the receiver never read the expected / difference / available figures
+ await as(4);await assert.rejects(()=>call('clinic_finance_shift_available',[s1]),/للمراجعين/);
+ await as(6);{const ib=await ph('inbox',{},null);const row=(ib.incoming||[]).find(r=>r.id===h.id);assert.ok(row,'in the inbox');
+   assert.ok(!('expected_amount' in row)&&!('difference' in row),'no blind figure for the receiver: '+JSON.stringify(Object.keys(row)));}
  // a typed amount cannot hand cash already in transit
  await as(4);await assert.rejects(()=>ph('request',{from_shift:s1,to_shift:sm,amount:10}),/في الطريق|أكبر/);
  await as(6);await ph('accept',{id:h.id,counted:950});assert.equal(await av(s1),0,'still 0 after «استلمت»');

@@ -19,6 +19,8 @@ grant execute on function public.clinic_finance_treasury_command(text, jsonb, uu
 drop trigger aa_handover_expected on clinic_finance.peer_handovers;
 drop trigger aa_handover_expected on clinic_finance.treasury_transfers;
 drop function clinic_finance.handover_expected();
+drop function public.clinic_finance_shift_available(uuid);
+drop function clinic_finance.blind_mask(jsonb);
 drop function clinic_finance.shift_available(uuid);
 drop function clinic_finance.shift_handover_diff(uuid);
 drop function clinic_finance.shift_in_transit(uuid);

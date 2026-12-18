@@ -58,8 +58,37 @@ language sql stable security definer set search_path = pg_catalog, public as $$
   select round(clinic_finance.shift_cash(p_shift) - clinic_finance.shift_in_transit(p_shift) + clinic_finance.shift_handover_diff(p_shift), 2) $$;
 revoke all on function clinic_finance.shift_in_transit(uuid) from public, anon, authenticated;
 revoke all on function clinic_finance.shift_handover_diff(uuid) from public, anon, authenticated;
-revoke all on function clinic_finance.shift_available(uuid) from public, anon;
-grant execute on function clinic_finance.shift_available(uuid) to authenticated;
+revoke all on function clinic_finance.shift_available(uuid) from public, anon, authenticated;
+-- blind count (owner 2026-12-18 «سيب العدّ الأعمى زي ما هو»): the expected / available figures are for finance reviewers only; a cashier
+-- or a receiver never reads them before their own count is in. Reviewers read them through this RPC.
+create function public.clinic_finance_shift_available(p_shift uuid) returns jsonb
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+begin
+  if not clinic_finance.allowed('review') then raise exception 'للمراجعين بس — العدّ أعمى' using errcode = '42501'; end if;
+  return jsonb_build_object('shift_id', p_shift, 'available', clinic_finance.shift_available(p_shift), 'in_transit', clinic_finance.shift_in_transit(p_shift),
+                            'handover_difference', clinic_finance.shift_handover_diff(p_shift));
+end $$;
+revoke all on function public.clinic_finance_shift_available(uuid) from public, anon;
+grant execute on function public.clinic_finance_shift_available(uuid) to authenticated;
+
+-- strips the blind figures (expected_amount / difference / available) from any RPC answer for a non-reviewer, at any depth
+create function clinic_finance.blind_mask(p jsonb) returns jsonb
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare k text; v jsonb; out jsonb;
+begin
+  if p is null or clinic_finance.allowed('review') then return p; end if;
+  if jsonb_typeof(p) = 'object' then
+    out := '{}'::jsonb;
+    for k, v in select * from jsonb_each(p) loop
+      if k not in ('expected_amount', 'difference', 'available', 'handover_difference', 'expected') then out := out || jsonb_build_object(k, clinic_finance.blind_mask(v)); end if;
+    end loop;
+    return out;
+  elsif jsonb_typeof(p) = 'array' then
+    return coalesce((select jsonb_agg(clinic_finance.blind_mask(e) order by o) from jsonb_array_elements(p) with ordinality x(e, o)), '[]'::jsonb);
+  end if;
+  return p;
+end $$;
+revoke all on function clinic_finance.blind_mask(jsonb) from public, anon, authenticated;
 
 -- every new handover row: expected / difference; a typed amount may not hand cash that is already in transit
 create function clinic_finance.handover_expected() returns trigger
@@ -73,8 +102,7 @@ begin
     new.difference := round(new.amount - greatest(avail, 0), 2);
   else
     if new.amount > avail + 0.001 then
-      raise exception 'المبلغ (%) أكبر من اللي في الدرج دلوقتي (%) — فيه % ج في الطريق لسه ما اتستلمتش', new.amount, greatest(avail, 0), clinic_finance.shift_in_transit(new.from_shift)
-        using hint = 'in_transit';
+      raise exception 'المبلغ ده أكبر من اللي في الدرج — فيه تسليم في الطريق لسه ما اتستلمش' using hint = 'in_transit';
     end if;
     new.expected_amount := new.amount;
     new.difference := 0;
@@ -100,7 +128,7 @@ begin
   end if;
   v := clinic_finance.peer_handover_before_counts(p_action, p, p_token);
   perform set_config('swnw.handover_counts', '', true);
-  return v;
+  return clinic_finance.blind_mask(v);
 end $$;
 revoke all on function public.clinic_finance_peer_handover(text, jsonb, uuid) from public, anon;
 grant execute on function public.clinic_finance_peer_handover(text, jsonb, uuid) to authenticated;
@@ -119,7 +147,7 @@ begin
   end if;
   v := clinic_finance.treasury_command_before_counts(p_action, p, p_token);
   perform set_config('swnw.handover_counts', '', true);
-  return v;
+  return clinic_finance.blind_mask(v);
 end $$;
 revoke all on function public.clinic_finance_treasury_command(text, jsonb, uuid) from public, anon;
 grant execute on function public.clinic_finance_treasury_command(text, jsonb, uuid) to authenticated;
@@ -138,7 +166,7 @@ begin
   if to_regprocedure('clinic_finance.platform_share_out(uuid)') is not null then perform clinic_finance.platform_share_out(p_shift); end if;
   avail := clinic_finance.shift_available(p_shift);
   if abs(avail) >= 0.01 then
-    raise exception 'في الدرج % ج — سلّمها بـ«سلّم» الأول', avail using hint = 'close_with_cash'; end if;
+    raise exception 'الدرج لسه فيه فلوس — اعدّها وسلّمها بـ«سلّم» الأول' using hint = 'close_with_cash'; end if;
   select count(*) into npend from (select h.id from clinic_finance.peer_handovers h where h.from_shift = p_shift and h.status = 'pending'
                                     union all select t.id from clinic_finance.treasury_transfers t where t.from_shift = p_shift and t.status = 'pending') x;
   if npend > 1 then
@@ -155,7 +183,7 @@ begin
     update clinic_finance.shifts set ended_at = now(), end_counted = amt, end_expected = clinic_finance.shift_cash(p_shift),
            note = left(coalesce(p_note, s.note, ''), 1000) where id = p_shift;
     insert into clinic_finance.audit(actor, action, entity_id, detail) values (me, 'shift_end_on_handover', p_shift, jsonb_build_object('handover_amount', amt));
-    return jsonb_build_object('id', p_shift, 'status', 'open', 'ended', true, 'closes_on_receipt', true, 'handover_difference', clinic_finance.shift_handover_diff(p_shift));
+    return clinic_finance.blind_mask(jsonb_build_object('id', p_shift, 'status', 'open', 'ended', true, 'closes_on_receipt', true, 'handover_difference', clinic_finance.shift_handover_diff(p_shift)));
   end if;
   update clinic_finance.shifts set ended_at = now(), end_counted = 0, end_expected = clinic_finance.shift_cash(p_shift), counted = 0,
          closed_at = now(), note = left(coalesce(p_note, s.note, ''), 1000), status = 'submitted'
@@ -164,7 +192,7 @@ begin
   if round(own, 2) <> 0 then insert into clinic_finance.cash_cases(shift_id, difference) values (p_shift, -own) on conflict (shift_id) do nothing; end if;
   insert into clinic_finance.audit(actor, action, entity_id, detail) values (me, 'shift_end_empty', p_shift, jsonb_build_object('handover_difference', clinic_finance.shift_handover_diff(p_shift)));
   select * into s from clinic_finance.shifts where id = p_shift;
-  return jsonb_build_object('id', s.id, 'status', s.status, 'handover_difference', clinic_finance.shift_handover_diff(p_shift));
+  return clinic_finance.blind_mask(jsonb_build_object('id', s.id, 'status', s.status, 'handover_difference', clinic_finance.shift_handover_diff(p_shift)));
 end $$;
 create function clinic_finance.end_on_transfer_receipt() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public as $$
