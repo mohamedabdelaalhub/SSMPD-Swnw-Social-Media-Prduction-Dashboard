@@ -52,27 +52,40 @@ function open(c,o){o=o||{};c=c||latest;
  function loc(){var el=root.querySelector('[data-ss-loc]');return el?el.value:'';}
  function item(id){return (st.ctx.items||[]).find(function(i){return i.id===id;});}
  function avail(it,l){return Number(((it&&it.stock)||{})[l]||0);}
- /* the store that actually has the most supplies (request #6: the window opened on the first store — often an empty one — so every other store's items read «مش موجود») */
- function bestLoc(){var best='',top=-1;(st.ctx.locations||[]).forEach(function(l){var n=(st.ctx.items||[]).filter(function(t){return avail(t,l.id)>0;}).length;if(n>top){top=n;best=l.id;}});return best;}
- function whereElse(t,l){var o=(st.ctx.locations||[]).filter(function(x){return x.id!==l&&avail(t,x.id)>0;}).map(function(x){return '«'+x.name+'»';});return o.length?' (مش في المخزن ده — موجود في '+o.join('، ')+'، غيّر المخزن)':' (مش موجود في المخزن ده)';}
+ /* request #6: no hunting between stores. Open on the store last sold from (this device) or the one with the most items in stock — never an empty one;
+    an item that is in another store stays selectable and moves the store for the user (or says why it cannot). */
+ var lsKey='ssmpd_supply_sale_loc_'+c.workspace;
+ function inStock(l){return (st.ctx.items||[]).filter(function(t){return avail(t,l)>0;}).length;}
+ function bestLoc(){var best='',top=0;(st.ctx.locations||[]).forEach(function(l){var n=inStock(l.id);if(n>top){top=n;best=l.id;}});return best||((st.ctx.locations||[])[0]||{}).id||'';}
+ function startLoc(){var last='';try{last=w.localStorage.getItem(lsKey)||'';}catch(e){}
+  var ok=last&&(st.ctx.locations||[]).some(function(l){return l.id===last;})&&inStock(last)>0;return ok?last:bestLoc();}
+ function storesWith(t,except){return (st.ctx.locations||[]).filter(function(x){return x.id!==except&&avail(t,x.id)>0;});}
+ function names(a){return a.map(function(x){return '«'+x.name+'»';}).join('، ');}
+ /* the user picked item i: if it is not in the chosen store, move the store when the rest of the basket is there too, else explain */
+ function autoStore(i){var it=item(st.lines[i].item_id);st.hint='';if(!it)return;var l=loc();if(avail(it,l)>0)return;
+  var cands=storesWith(it,l);if(!cands.length)return;
+  var others=st.lines.filter(function(x,k){return k!==i&&x.item_id;}).map(function(x){return item(x.item_id);}).filter(Boolean);
+  var ok=cands.filter(function(x){return others.every(function(o){return avail(o,x.id)>0;});})[0];
+  if(ok){var sel=root.querySelector('[data-ss-loc]');if(sel)sel.value=ok.id;st.hint='تم تغيير المخزن إلى «'+ok.name+'» لأن الصنف موجود فيه.';}
+  else st.hint='الصنف «'+it.name+'» موجود في '+names(cands)+' ولا يمكن بيعه مع باقي الأصناف في عملية واحدة؛ يُباع في عملية منفصلة.';}
  function total(){return st.lines.reduce(function(a,x){var it=item(x.item_id);return a+(it?Math.round(Number(x.quantity||0)*Number(it.sale_price)*100)/100:0);},0);}
  function patientHtml(){
   if(st.patient)return '<div class="ss-pat" data-ss-patient><span><strong>'+esc(st.patient.name)+'</strong> — ملف <bdi dir="ltr">'+esc(st.patient.file_no)+'</bdi></span>'+
    (appt?'':'<button type="button" class="btn" data-ss-change>تغيير المريض</button>')+'</div>';
   return '<label>المريض<input type="search" data-ss-q placeholder="اسم المريض أو رقم ملفه أو تليفونه" autocomplete="off" value="'+esc(st.q)+'"></label><div class="ss-hits" data-ss-hits>'+
    st.hits.map(function(p){return '<button type="button" class="btn" data-ss-pick="'+esc(p.id)+'">'+esc(p.name)+' — ملف <bdi dir="ltr">'+esc(p.file_no)+'</bdi>'+(p.phone?' · <bdi dir="ltr">'+esc(p.phone)+'</bdi>':'')+'</button>';}).join('')+'</div>';}
- function linesHtml(){var l=loc()||bestLoc();
+ function linesHtml(){var l=loc()||startLoc();
   return st.lines.map(function(x,i){var it=item(x.item_id),price=it?Number(it.sale_price):0,a=it?avail(it,l):null;
    return '<tr data-ss-line="'+i+'"><td><select data-ss-item required aria-label="الصنف"><option value="">اختار الصنف</option>'+(st.ctx.items||[]).map(function(t){var n=avail(t,l);
-     return '<option value="'+esc(t.id)+'"'+(t.id===x.item_id?' selected':'')+(n>0||t.id===x.item_id?'':' disabled')+'>'+esc(t.name)+' — '+money(t.sale_price)+' ج.م'+(n>0?'':whereElse(t,l))+'</option>';}).join('')+'</select></td>'+
+     return '<option value="'+esc(t.id)+'"'+(t.id===x.item_id?' selected':'')+(n>0||storesWith(t,l).length||t.id===x.item_id?'':' disabled')+'>'+esc(t.name)+' — '+money(t.sale_price)+' ج.م'+(n>0?'':storesWith(t,l).length?' — موجود في '+names(storesWith(t,l)):' (غير متوفر في أي مخزن)')+'</option>';}).join('')+'</select></td>'+
     '<td><input type="number" data-ss-qty min="0.001" step="0.001" inputmode="decimal" required value="'+esc(x.quantity)+'" aria-label="الكمية"></td>'+
     '<td dir="ltr">'+(it?money(price):'—')+'</td><td dir="ltr" data-ss-amount>'+(it?money(Math.round(Number(x.quantity||0)*price*100)/100):'—')+'</td>'+
     '<td dir="ltr"'+(it&&Number(x.quantity)>a?' class="ss-bad"':'')+'>'+(it?qty(a):'—')+'</td>'+
     '<td>'+(st.lines.length>1?'<button type="button" class="btn" data-ss-drop="'+i+'" aria-label="شيل الصنف">شيل</button>':'')+'</td></tr>';}).join('');}
- function draw(){var keepLoc=loc()||bestLoc(),note=(root.querySelector('[data-ss-note]')||{}).value||'',ok=!!(root.querySelector('[data-ss-ok]')||{}).checked;
+ function draw(){var keepLoc=loc()||startLoc(),note=(root.querySelector('[data-ss-note]')||{}).value||'',ok=!!(root.querySelector('[data-ss-ok]')||{}).checked;
   var locs=st.ctx.locations||[];
   root.innerHTML=patientHtml()+
-   '<label>المخزن اللي هيتصرف منه<select data-ss-loc required>'+locs.map(function(l){return '<option value="'+esc(l.id)+'"'+(l.id===keepLoc?' selected':'')+'>'+esc(l.name)+'</option>';}).join('')+'</select></label>'+
+   '<label>المخزن اللي هيتصرف منه<select data-ss-loc required>'+locs.map(function(l){return '<option value="'+esc(l.id)+'"'+(l.id===keepLoc?' selected':'')+'>'+esc(l.name)+'</option>';}).join('')+'</select></label><p class="ss-note" data-ss-hint role="status">'+esc(st.hint||'')+'</p>'+
    '<table class="ss-lines"><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th><th>المتاح</th><th></th></tr></thead><tbody data-ss-lines>'+linesHtml()+'</tbody></table>'+
    '<div><button type="button" class="btn" data-ss-add>+ صنف تاني</button></div>'+
    '<p class="ss-total" data-ss-total>الإجمالي على فاتورة المستلزمات: <bdi dir="ltr">'+money(total())+'</bdi> ج.م</p>'+
@@ -88,15 +101,15 @@ function open(c,o){o=o||{};c=c||latest;
    if(!st.patient)setTimeout(function(){if(q.isConnected)q.focus();},0);}
   wireHits();
   var ch=root.querySelector('[data-ss-change]');if(ch)ch.onclick=function(){st.patient=null;st.hits=[];st.q='';draw();};
-  root.querySelector('[data-ss-loc]').onchange=function(){paintLines();};
+  root.querySelector('[data-ss-loc]').onchange=function(){st.hint='';paintLines();};
   root.querySelector('[data-ss-add]').onclick=function(){st.lines.push({item_id:'',quantity:'1'});paintLines();};
   root.querySelector('[data-ss-history]').onclick=function(){var ctxNow=c,pid=st.patient&&st.patient.id;m.querySelector('[data-rx-cancel]').click();setTimeout(function(){sales(ctxNow,{patient_id:pid});},0);};
   wireLines();}
  function paintHits(){var box=root.querySelector('[data-ss-hits]');if(!box)return;box.innerHTML=st.hits.map(function(p){return '<button type="button" class="btn" data-ss-pick="'+esc(p.id)+'">'+esc(p.name)+' — ملف <bdi dir="ltr">'+esc(p.file_no)+'</bdi>'+(p.phone?' · <bdi dir="ltr">'+esc(p.phone)+'</bdi>':'')+'</button>';}).join('');wireHits();}
  function wireHits(){root.querySelectorAll('[data-ss-pick]').forEach(function(b){b.onclick=function(){st.patient=st.hits.find(function(p){return p.id===b.dataset.ssPick;})||null;say('');draw();};});}
- function paintLines(){var tb=root.querySelector('[data-ss-lines]');tb.innerHTML=linesHtml();root.querySelector('[data-ss-total]').innerHTML='الإجمالي على فاتورة المستلزمات: <bdi dir="ltr">'+money(total())+'</bdi> ج.م';wireLines();}
+ function paintLines(){var hn=root.querySelector('[data-ss-hint]');if(hn)hn.textContent=st.hint||'';var tb=root.querySelector('[data-ss-lines]');tb.innerHTML=linesHtml();root.querySelector('[data-ss-total]').innerHTML='الإجمالي على فاتورة المستلزمات: <bdi dir="ltr">'+money(total())+'</bdi> ج.م';wireLines();}
  function wireLines(){root.querySelectorAll('[data-ss-line]').forEach(function(tr){var i=Number(tr.dataset.ssLine);
-  tr.querySelector('[data-ss-item]').onchange=function(e){st.lines[i].item_id=e.target.value;paintLines();};
+  tr.querySelector('[data-ss-item]').onchange=function(e){st.lines[i].item_id=e.target.value;autoStore(i);paintLines();};
   tr.querySelector('[data-ss-qty]').oninput=function(e){st.lines[i].quantity=e.target.value;var it=item(st.lines[i].item_id);
    tr.querySelector('[data-ss-amount]').textContent=it?money(Math.round(Number(e.target.value||0)*Number(it.sale_price)*100)/100):'—';
    root.querySelector('[data-ss-total]').innerHTML='الإجمالي على فاتورة المستلزمات: <bdi dir="ltr">'+money(total())+'</bdi> ج.م';};
@@ -109,6 +122,7 @@ function open(c,o){o=o||{};c=c||latest;
   var seen={};for(var i=0;i<lines.length;i++){var it=item(lines[i].item_id);if(seen[it.id])return Promise.reject(new Error('الصنف «'+it.name+'» متكرر — زوّد الكمية بدل ما تكرره'));seen[it.id]=1;
    if(!(Number(lines[i].quantity)>0))return Promise.reject(new Error('اكتب كمية «'+it.name+'»'));
    if(Number(lines[i].quantity)>avail(it,l))return Promise.reject(new Error('رصيد «'+it.name+'» في المخزن ده '+qty(avail(it,l))+' بس'));}
+  try{w.localStorage.setItem(lsKey,l);}catch(e){}
   return rpc('sell',c.workspace,{token:key,patient_id:st.patient.id,location_id:l,patient_confirmed:!!(root.querySelector('[data-ss-ok]')||{}).checked,
    appointment_id:appt?appt.id:null,note:((root.querySelector('[data-ss-note]')||{}).value||'').trim(),
    lines:lines.map(function(x){return {item_id:x.item_id,quantity:String(x.quantity),sale_price:String(item(x.item_id).sale_price)};})}).catch(function(e){throw new Error(msg(e));});}
