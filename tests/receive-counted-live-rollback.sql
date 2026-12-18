@@ -76,14 +76,14 @@ revoke all on function public.clinic_finance_peer_handover(text, jsonb, uuid) fr
 grant execute on function public.clinic_finance_peer_handover(text, jsonb, uuid) to authenticated;
 -- <<< body <<<
 do $$ declare a1 record; a2 record; s uuid; rs uuid; e uuid; h uuid; res jsonb; uid uuid; r clinic_finance.peer_handovers%rowtype; msg text; begin
-  select r.id reg, r.assigned_to who into a1 from clinic_finance.registers r where r.treasury_kind = 'collection' and r.assigned_to is not null
-     and exists (select 1 from public.admins ad where ad.id = r.assigned_to and ad.active)
-     and not exists (select 1 from clinic_finance.shifts x where (x.cashier_id = r.assigned_to or x.register_id = r.id) and x.status = 'open' and x.ended_at is null and not x.is_main)
-     and not exists (select 1 from clinic_finance.platform_custody pc where pc.register_id = r.id) order by r.name limit 1;
-  select r.id reg, r.assigned_to who into a2 from clinic_finance.registers r where r.treasury_kind = 'collection' and r.id <> a1.reg and r.assigned_to is not null and r.assigned_to <> a1.who
-     and exists (select 1 from public.admins ad where ad.id = r.assigned_to and ad.active and ad.user_id is not null)
-     and not exists (select 1 from clinic_finance.shifts x where (x.cashier_id = r.assigned_to or x.register_id = r.id) and x.status = 'open' and x.ended_at is null and not x.is_main)
-     and not exists (select 1 from clinic_finance.platform_custody pc where pc.register_id = r.id) order by r.name limit 1;
+  select rg.id reg, rg.assigned_to who into a1 from clinic_finance.registers rg where rg.treasury_kind = 'collection' and rg.assigned_to is not null
+     and exists (select 1 from public.admins ad where ad.id = rg.assigned_to and ad.active)
+     and not exists (select 1 from clinic_finance.shifts x where (x.cashier_id = rg.assigned_to or x.register_id = rg.id) and x.status = 'open' and x.ended_at is null and not x.is_main)
+     and not exists (select 1 from clinic_finance.platform_custody pc where pc.register_id = rg.id) order by rg.name limit 1;
+  select rg.id reg, rg.assigned_to who into a2 from clinic_finance.registers rg where rg.treasury_kind = 'collection' and rg.id <> a1.reg and rg.assigned_to is not null and rg.assigned_to <> a1.who
+     and exists (select 1 from public.admins ad where ad.id = rg.assigned_to and ad.active and ad.user_id is not null)
+     and not exists (select 1 from clinic_finance.shifts x where (x.cashier_id = rg.assigned_to or x.register_id = rg.id) and x.status = 'open' and x.ended_at is null and not x.is_main)
+     and not exists (select 1 from clinic_finance.platform_custody pc where pc.register_id = rg.id) order by rg.name limit 1;
   if a1.reg is null or a2.reg is null then raise exception 'محتاج خزنتين تحصيل مسؤولينهم فاضيين للتجربة'; end if;
   insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (a1.reg, a1.who, gen_random_uuid(), 0) returning id into s;
   insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (a2.reg, a2.who, gen_random_uuid(), 0) returning id into rs;
