@@ -13,6 +13,7 @@
 -- Wrappers by rename (bodies untouched): public.clinic_reception_owed → clinic_reception.owed_before_held,
 --   clinic_reception.visit_to_collect → clinic_reception.visit_to_collect_before_held. Nothing removed.
 -- Rollback: supabase/rollbacks/20261218230000_held_in_owed.rollback.sql — live dry-run: tests/held-in-owed-live-rollback.sql
+-- grant-decision: clinic_reception.visit_held_by (revoked in the multi-function «revoke all on function …» list below)
 begin;
 set local lock_timeout = '5s';
 
