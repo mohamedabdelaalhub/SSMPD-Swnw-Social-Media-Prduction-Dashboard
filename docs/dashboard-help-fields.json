@@ -13934,7 +13934,7 @@
       "forms": [],
       "tab": "production",
       "article": "owner-secret-drop",
-      "text_sha256": "6c6ecc173d98cf948d884a25cbf98c7c0fefd8eeaaeea17d8ce7da9b5b787037"
+      "text_sha256": "47d206cea9933afe708f78c24a28e04d09a291b605c5cff6a783b374fb6deda3"
     },
     {
       "file": "owner-secret-drop.js",
