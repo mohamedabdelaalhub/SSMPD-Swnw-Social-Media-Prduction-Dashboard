@@ -76,6 +76,8 @@
       case 'month_end_settlement': return (it.direction === 'receivable' ? 'تحصيل من ' : 'سداد لـ') + (it.party || 'منصة') + ' — حسابات آخر الشهر';
       case 'cash_voucher': return it.kind === 'receive' ? 'سند قبض' : 'سند صرف';
       case 'cash_case_settle': return 'تسوية فرق خزينة — ' + (CASE_SETTLE[it.kind] || 'تسوية');
+      case 'cash_case': return 'فرق خزينة — ' + (it.by || '');
+      case 'late_handover': return 'تسليم مستني استلام' + (it.hours ? ' من ' + Math.floor(it.hours) + ' ساعة' : '');
       default: return it.kind || 'طلب';
     }
   }
@@ -95,6 +97,7 @@
       if (it.source === 'cash_voucher') parts.push((it.voucher_no != null ? 'رقم ' + it.voucher_no + ' · ' : '') + (it.recipient || '') + (it.reference ? ' · ' + it.reference : ''));
       if (it.register) parts.push(it.register);
     }
+    if (it.source === 'late_handover') parts.push((it.from || '') + ' ← ' + (it.to || '') + (it.register ? ' · ' + it.register : '') + (it.to_shift_open === false ? ' · وردية المستلم اتقفلت' : ''));
     return parts.join(' · ') || title(it);
   }
   var EFFECT = {
@@ -127,9 +130,35 @@
   EFFECT.month_end_settlement = 'السداد / التحصيل يتقيّد في حساب المنصة أو الشريك لشهره. لو كاش: المبلغ يطلع من (أو يدخل) الخزينة اللي اتعمل عليها الطلب، ولازم ورديتها تكون لسه مفتوحة. اللي عمل الطلب ما يعتمدهوش.';
   EFFECT.cash_voucher = 'السند يترحّل: سند الصرف بيطلّع المبلغ (بعد الاستقطاع لو فيه) من الخزينة الرئيسية على الحساب المختار، وسند القبض بيدخّله. لازم وردية الخزينة تكون لسه مفتوحة. اللي عمل السند ما يراجعهوش.';
   EFFECT.cash_case_settle = 'فرق الخزينة يتسوّى بقيد واحد على وردية الفرق: الزيادة إيراد «فروق زيادة الخزينة»، والعجز مصروف «عجز الخزينة» أو ذمة على الموظف لو القرار كده — من غير أي خصم من المرتب. اللي طلب التسوية وكاشير الوردية ما يراجعوهاش.';
+  /* P5 «للمراجعة اليوم» (cashier-flow plan 2026-12-18 §P5, mockup screens 12–13): a cash case waiting for its decision (source 'cash_case',
+     Finance 6 #1582) gets «قرّر» → the cash-case sheet (today-cash-case.js, lazy); the chips filter the requests by kind. */
+  EFFECT.cash_case = 'فرق خزينة لسه ما اتقررش: «قرّر» تختار فيه مصروف على المركز أو على الموظف (دَين يظهر في المرتب) أو إيراد للزيادة، وبعدها يعتمده شخص تاني من نفس الصندوق.';
+  var CHIPS = [['all', 'الكل'], ['diff', 'فروق'], ['pay', 'صرف'], ['ret', 'مرتجعات'], ['vouch', 'سندات'], ['other', 'أخرى']];
+  var RET_KINDS = ['refund', 'credit_note', 'service_void', 'package_cancel', 'supplier_refund', 'supplier_return', 'patient_return'];
+  var PAY_SOURCES = ['doctor_payout', 'desk_payout', 'drawer', 'pharmacy', 'business', 'supplier', 'month_end_settlement', 'booking_advance'];
+  function chipOf(it) {
+    if (it.source === 'cash_case' || it.source === 'cash_case_settle') return 'diff';
+    if (it.source === 'cash_voucher') return 'vouch';
+    if (it.source === 'late_handover') return 'other';
+    if ((it.source === 'rx_request' || it.source === 'supplier') && RET_KINDS.indexOf(it.kind) >= 0) return 'ret';
+    if (PAY_SOURCES.indexOf(it.source) >= 0 || (it.source === 'fin_request' && it.spend_approval)) return 'pay';
+    return 'other';
+  }
+  /* Finance 6 #1582: a handover pending > 12 h carries late + hours; peer handovers pending > 12 h come as the read-only source late_handover
+     (no amount for the receiver — blind count) */
+  function lateTag(it) { return it.late === true ? ' · <span class="tri-neg" data-tri-late-tag>متأخر' + (it.hours ? ' ' + Math.floor(it.hours) + ' ساعة' : '') + '</span>' : ''; }
+  EFFECT.late_handover = 'تسليم كاش بين خزنتين مستني «استلمت» أكتر من 12 ساعة. المستلِم يعدّه ويستلمه من شاشته؛ هنا للمتابعة بس.';
+  function chipsHtml(reqs) {
+    var n = { all: 0 }; reqs.forEach(function (x) { if (x.mine) return; var c = chipOf(x); n[c] = (n[c] || 0) + 1; n.all++; });
+    var cur = state.chip && n[state.chip] ? state.chip : 'all'; state.chip = cur;
+    return '<div class="tri-chips" role="group" aria-label="نوع الطلب" data-tri-chips>' + CHIPS.filter(function (c) { return c[0] !== 'other' || n.other; }).map(function (c) {
+      var k = n[c[0]] || 0;
+      return '<button type="button" class="tri-chip' + (k ? '' : ' is-zero') + '" data-tri-chip="' + c[0] + '" aria-pressed="' + (cur === c[0]) + '"' + (k || c[0] === 'all' ? '' : ' disabled') + '>' + c[1] + ' <b>' + k + '</b></button>';
+    }).join('') + '</div>';
+  }
   var NO_AMOUNT = { family_legacy: 1, patient_note: 1, follow_up_ext: 1 };   /* no money in these requests: no «0» amount */
   var NO_AMOUNT_RX = { visit_edit: 1 };   /* «تعديل زيارة»: the fee move is in «قبل / بعد», not one amount */
-  function noAmount(it) { return !!(NO_AMOUNT[it.source] || (it.source === 'rx_request' && NO_AMOUNT_RX[it.kind])); }
+  function noAmount(it) { return !!((it.source === 'late_handover' && it.amount == null) || NO_AMOUNT[it.source] || (it.source === 'rx_request' && NO_AMOUNT_RX[it.kind])); }
   var REPORT_KIND = { service: 'خدمة غلط', medicine: 'دوا غلط', price: 'سعر غلط', source: 'مصدر غلط', other: 'تاني' };
   var DRAWER_KIND = { advance: 'صرف سلفة من الدرج', incentive: 'صرف حافز من الدرج', supplier: 'صرف لمورد من الدرج' };
   /* reception requests added to the orange card (owner 2026-12-09, mig 20261209300000): what each decision does */
@@ -210,6 +239,8 @@
     /* the cash shift of this request already ended (orphaned before 20261218270000): approval would be refused — only «رفض» (rule 9) */
     else if (STUCK[it.source] && it.approve_blocked && !it.mine) acts = '<span class="tri-mine" data-tri-blocked>' + esc(it.approve_blocked) + '</span>' +
       '<button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">رفض</button>';
+    else if (it.source === 'late_handover') acts = '<span class="tri-mine" data-tri-late>للمتابعة — يستلمه المستلِم بالعدّ من شاشته</span>';
+    else if (it.source === 'cash_case') acts = it.mine ? '<span class="tri-mine">فرق ورديتك — لازم حد تاني يقرّر</span>' : '<button type="button" class="btn tri-ok" data-tri-case="' + esc(k) + '">قرّر</button>';
     else acts = (it.mine ? '<span class="tri-mine">' + (it.source === 'rx_cross_payment' ? 'تحصيلك — لازم حد تاني يراجعه' : 'طلبك — لازم حد تاني يعتمده') + '</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">' + verbOf(it, true) + '</button><button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">' + verbOf(it, false) + '</button>');
     acts += '<button type="button" class="btn" data-tri-details="' + esc(k) + '" aria-expanded="' + (state.open[k] ? 'true' : 'false') + '">تفاصيل</button>';
     var head, sub, why = '';
@@ -219,9 +250,10 @@
       sub = 'قفلت ' + esc(when(it.closed_at)) + ' · المعدود ' + money(it.counted) + ' · المتوقع ' + money(it.expected) + (diff ? ' · <span class="' + (diff < 0 ? 'tri-neg' : 'tri-pos') + '">' + (diff < 0 ? 'عجز ' : 'زيادة ') + money(Math.abs(diff)) + '</span>' : ' · مظبوط ✓');
     } else if (it.group === 'handover') {
       head = '<span class="tri-kind s">تسليم للرئيسية</span><b>' + esc(it.by || '') + '</b>' + (it.blind_receipt === true ? '' : '<span class="tri-amt">' + money(it.amount) + '</span>');
-      sub = esc(when(it.at)) + (it.reason ? ' · ' + esc(it.reason) : '');
+      sub = esc(when(it.at)) + (it.reason ? ' · ' + esc(it.reason) : '') + lateTag(it);
     } else {
-      head = '<span class="tri-kind ' + tone(it) + '">' + esc(title(it)) + '</span><b>' + esc(subject(it)) + '</b>' + (noAmount(it) ? '' : '<span class="tri-amt">' + money(it.amount) + '</span>');
+      if (it.source === 'cash_case') head = '<span class="tri-kind s">' + esc(it.register || 'خزنة') + '</span><b>' + esc(title(it)) + '</b><span class="tri-amt"><bdi dir="ltr" class="' + (Number(it.difference) < 0 ? 'tri-neg' : 'tri-pos') + '">' + (Number(it.difference) < 0 ? '-' : '+') + money(Math.abs(Number(it.difference || it.amount || 0))) + '</bdi></span>';
+      else head = '<span class="tri-kind ' + tone(it) + '">' + esc(title(it)) + '</span><b>' + esc(subject(it)) + '</b>' + (noAmount(it) ? '' : '<span class="tri-amt">' + money(it.amount) + '</span>');
       sub = '';
       why = '<div class="tri-why">' + (it.reason ? '«' + esc(it.reason) + '» — ' : '') + esc(it.by || '') + (it.at ? ' · ' + esc(when(it.at)) : '') + '</div>';
     }
@@ -307,11 +339,11 @@
     var nReq = reqs.filter(function (x) { return !x.mine; }).length;
     var out = treasuryHtml(v.treasury);
     if (shifts.length || hand.length || openS.length) {
-      var shUrg = shifts.concat(hand).filter(function (x) { return !x.mine && (Number(x.difference || 0) !== 0 || old(x.closed_at || x.at)); }).length;
+      var shUrg = shifts.concat(hand).filter(function (x) { return !x.mine && (Number(x.difference || 0) !== 0 || x.late === true || old(x.closed_at || x.at)); }).length;
       out += grpHtml('shifts', 'ورديات مستنية استلام', nShift, shUrg, '<div data-tri-shifts>' + shiftsHtml(shifts) + hand.map(itemHtml).join('') +
         openS.map(function (s) { return '<div class="tri-item tri-ro"><div class="tri-it"><span class="tri-kind s">' + esc(s.register || 'خزنة') + '</span><b>وردية ' + esc(s.cashier || '') + '</b><span class="tri-amt">' + money(s.expected) + '</span></div><div class="tri-sub">مفتوحة من ' + esc(when(s.opened_at)) + ' · لسه ما اتسلمتش</div></div>'; }).join('') + '</div>');
     }
-    if (reqs.length) out += grpHtml('requests', 'طلبات مستنية موافقة', nReq, 0, '<div data-tri-requests>' + reqs.map(itemHtml).join('') + '</div>');
+    if (reqs.length) out += grpHtml('requests', 'طلبات مستنية موافقة', nReq, 0, chipsHtml(reqs) + '<div data-tri-requests>' + reqs.filter(function (x) { var c = state.chip || 'all'; return c === 'all' || chipOf(x) === c; }).map(itemHtml).join('') + '</div>');
     out += swapsOpenHtml(v.swaps_open);
     out += lateAddsOpenHtml(v.late_adds_open);
     if (!nShift && !nReq && v.can_review) out += '<div class="tri-empty" data-tri-empty>مفيش حاجة مستنياك ✓</div>';
@@ -436,6 +468,8 @@
     h.querySelectorAll('[data-tri-do]').forEach(function (b) { b.onclick = function () { var it = find(b.getAttribute('data-tri-key')); if (it) dialog(it, b.getAttribute('data-tri-do') === 'approve'); }; });
     var c = h.querySelector('[data-tri-count]'); if (c) c.onclick = countDialog;
     h.querySelectorAll('[data-tri-grp]').forEach(function (b) { b.onclick = function () { var g = b.getAttribute('data-tri-grp'); grpSet(g, !grpOpen(g)); h.__tri = null; paint(); }; });
+    h.querySelectorAll('[data-tri-chip]').forEach(function (b) { b.onclick = function () { state.chip = b.getAttribute('data-tri-chip'); h.__tri = null; paint(); }; });
+    h.querySelectorAll('[data-tri-case]').forEach(function (b) { b.onclick = function () { var it = find(b.getAttribute('data-tri-case')); if (it) caseSheet(it); }; });
     var all = h.querySelector('[data-tri-all]'); if (all) all.onclick = function () { state.allShifts = !state.allShifts; h.__tri = null; paint(); };
     var q = h.querySelector('[data-tri-q]'); if (q) q.oninput = function () {
       var f = w.SSMPDSelectSearch && w.SSMPDSelectSearch.norm, nz = function (v) { return f ? f(v) : String(v || '').toLowerCase(); }, t = nz(q.value).trim();
@@ -513,6 +547,16 @@
      Event 'swnw:approval-decided' {from, source}: sent here after a decision, and by «التعاقدات والتصحيحات» (reception-workspace.js),
      «طلبات صرف من الدرج» (drawer-requests.js), «باكجات مدفوعة قبل السيستم» (reception-legacy-package.js) and the shift review
      (main-treasury-count.js). The inbox re-reads on any of them; the reception screen re-reads after an inbox decision. */
+  /* P5: «قرّر» on a cash case → the lazy sheet (clinic_finance_case_decide, Finance 6 #1582); the request leaves this list and comes back as «تسوية فرق خزينة» for the second person */
+  function caseSheet(it) {
+    var L = w.SSMPDLazy; if (!L) return toast('حدّث الصفحة', true);
+    return L.script(['assets/js/today/today-cash-case.js?v=1']).then(function () {
+      w.SSMPDCashCase.open(it, { onDone: function (kind) {
+        state.hidden[key(it)] = Date.now(); paint(); decided('inbox', 'cash_case');
+        toast(kind === 'needs_review' ? 'اتسجّل السبب — الحالة فاضلة مفتوحة للمراجعة.' : 'اتسجّل القرار — مستني اعتماد شخص تاني.'); load(true);
+      }, onStale: function () { load(true); } });
+    }, function (e) { toast((e && e.message) || 'تعذّر التحميل', true); });
+  }
   function decided(from, source) { try { d.dispatchEvent(new w.CustomEvent('swnw:approval-decided', { detail: { from: from, source: source || '' } })); } catch (_) {} }
   d.addEventListener('swnw:approval-decided', function (e) { if (e && e.detail && e.detail.from === 'inbox') return; load(true); });
 
