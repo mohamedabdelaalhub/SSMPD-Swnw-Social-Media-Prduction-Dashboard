@@ -18,7 +18,7 @@
       var reg = e(c.lookup('registers', s.register_id)), when = s.opened_at || s.created_at, sub = s.status === 'open' ? 'وردية مفتوحة' : s.status === 'submitted' ? 'اتسلمت — مستنية مراجعة مستقلة' : 'اتسلمت واتراجعت';
       var res = s.status === 'open' ? 'العدّ بيتم عند الإغلاق<small>الفرق هيظهر بعد التسليم</small>' : 'الفعلي: <b dir="ltr">' + m(s.counted) + '</b><small>الفرق: ' + diffHtml(m, s.difference) + '</small>';
       var act = s.status === 'open' ? b('shift_close', s.id, 'إغلاق وعد النقدية') : s.status === 'submitted' && dd.can_manage ? b('shift_review', s.id, 'مراجعة مستقلة') : s.status === 'submitted' ? '<span class="rsv-wait">مستنية مراجعة من المدير المالي</span>' : '';
-      return { g: g, html: '<div class="rsv-row" data-rsv-row="' + g + '" data-rsv-text="' + e(norm(c.lookup('registers', s.register_id) + ' ' + st[0])) + '"><div class="rsv-who"><b>' + reg + '</b><small>' + sub + (when ? ' · ' + e(c.stamp ? c.stamp(when) : when) : '') + '</small></div><span class="rsv-chip ' + st[1] + '">' + e(st[0]) + '</span><div class="rsv-res">' + res + '</div><div class="rsv-act">' + act + '</div></div>' };
+      return { g: g, html: '<div class="rsv-row" data-rsv-row="' + g + '"' + (s.status === 'open' && s.finance_shift_id ? ' data-rsv-fin="' + e(s.finance_shift_id) + '"' : '') + ' data-rsv-text="' + e(norm(c.lookup('registers', s.register_id) + ' ' + st[0])) + '"><div class="rsv-who"><b>' + reg + '</b><small>' + sub + (when ? ' · ' + e(c.stamp ? c.stamp(when) : when) : '') + '</small></div><span class="rsv-chip ' + st[1] + '">' + e(st[0]) + '</span><div class="rsv-res">' + res + '</div><div class="rsv-act">' + act + '</div></div>' };
     });
     var tz = total === 0 ? 'ok' : total > 0 ? 'hot' : 'bad';
     var h = '<section class="rsv" data-rsv>' +
@@ -51,7 +51,13 @@
     body.appendChild(wrap); body.__rsvDone = true;
     var sm = host.querySelector('details.rx-more-tools > summary'); if (sm && !/\(\d+\)/.test(sm.textContent)) sm.textContent = 'أدوات إضافية (' + btns.length + ')';
   }
-  function decorate(c) { if (c && c.host && c.host.querySelector('[data-rsv]')) regroup(c.host); }
+  /* «تسليمات هذه الوردية» / «تم التسليم — بانتظار الاستلام» (owner «موافق» 2026-12-18) — reception-shift-handovers.js loads with this screen */
+  function handovers(root) {
+    if (!root || !root.querySelector('[data-rsv-fin]')) return;
+    if (w.SSMPDShiftHandovers) { w.SSMPDShiftHandovers.decorateShifts(root); return; }
+    if (w.SSMPDLazy) w.SSMPDLazy.script(['assets/js/reception/reception-shift-handovers.js?v=1']).then(function () { if (w.SSMPDShiftHandovers) w.SSMPDShiftHandovers.decorateShifts(root); }, function () {});
+  }
+  function decorate(c) { if (c && c.host && c.host.querySelector('[data-rsv]')) { regroup(c.host); handovers(c.host.querySelector('[data-rsv]')); } }
   if (!w.__rsvBound) {
     w.__rsvBound = true;
     d.addEventListener('click', function (ev) { var t = ev.target.closest && ev.target.closest('[data-rsv-f]'); if (!t) return; var root = t.closest('[data-rsv]'); if (!root) return; var f = t.getAttribute('data-rsv-f'); root.setAttribute('data-rsv-filter', root.getAttribute('data-rsv-filter') === f && t.classList.contains('rsv-tile') ? 'all' : f); apply(root); });
