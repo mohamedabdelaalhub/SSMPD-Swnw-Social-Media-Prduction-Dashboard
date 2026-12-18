@@ -148,7 +148,28 @@
     if (w.SSMPDLazy) w.SSMPDLazy.script(["assets/js/reception/reception-shift-handovers.js?v=h-efb90032ac95"]).then(function () { if (w.SSMPDShiftHandovers) go(); }, function () {});
   }
 
-  function incoming(h) {
+  /* BLIND RECEIPT (owner decision, Finance 5 #1564; feature-detected by inbox caps.blind_receipt): the receiver no longer gets the
+     amount — «فلان عايز يسلّمك — اعدّ اللي وصلك» + what she counted (note optional), the answer says only «اتسجّل», no «رفض» (P6).
+     An older server (amount present, no caps) keeps the dialog below unchanged. With #1564 a reviewer may accept counted ≠ amount (the
+     server keeps sent_amount and records the difference) — the toast names what was counted. */
+  function incomingBlind(h) {
+    if (d.querySelector("[data-peer-in]")) return;
+    var box = shell("استلام تحصيل من زميل", '<p data-peer-in-blind><b>' + esc(h.from_name) + '</b> عايز يسلّمك' + (h.end_of_shift ? ' (نهاية ورديته)' : '') + ' — اعدّ اللي وصلك واكتب المبلغ.</p>' +
+      '<form class="peer-form"><label>المبلغ اللي عدّيته<input name="counted" type="number" min="0" step="0.01" inputmode="decimal" required autocomplete="off"></label><label>ملاحظة (اختياري)<input name="note" maxlength="500"></label>' +
+      '<div class="shift-reminder-actions"><button type="submit" class="btn btn-primary">استلمت</button><button type="button" class="btn" data-peer-later>بعدين</button></div></form>', "data-peer-in");
+    var f = box.querySelector("form");
+    box.querySelector("[data-peer-later]").onclick = function () { state.seen[h.id] = Date.now(); close(box); };
+    f.onsubmit = function (e) {
+      e.preventDefault(); var c = Number(f.elements.counted.value), btn = f.querySelector("[type=submit]");
+      if (!(c >= 0) || f.elements.counted.value === "") { status(box, "اكتب المبلغ اللي عدّيته"); f.elements.counted.focus(); return; }
+      var p = { id: h.id, counted: c }, n = (f.elements.note.value || "").trim(); if (n) p.note = n;
+      btn.disabled = true;
+      rpc("accept", p, uuid()).then(function () { close(box); toast("اتسجّل"); if (w.SSMPDShiftReminder) w.SSMPDShiftReminder.refresh(); },
+        function (err) { btn.disabled = false; status(box, err.message); });
+    };
+  }
+  function incoming(h, caps) {
+    if (caps && caps.blind_receipt && h.amount == null) { incomingBlind(h); return; }
     if (d.querySelector("[data-peer-in]")) return;
     var box = shell("استلام تحصيل من زميل", '<p><b>' + esc(h.from_name) + '</b> عايز يسلّمك <b>' + money(h.amount) + '</b>' + (h.end_of_shift ? ' (نهاية ورديته)' : '') + '.' + (Number(h.amount) === 0 ? ' <b data-peer-in-zero>الدرج فاضي — مفيش فلوس بتتنقل؛ لو ده صح اكتب 0 ودوس «استلمت».</b>' : '') + (h.note ? ' ملاحظته: ' + esc(h.note) : '') + ' عدّ الفلوس واكتب المبلغ اللي استلمته.</p>' +
       '<form class="peer-form"><label>المبلغ اللي عدّيته<input name="counted" type="number" min="0" step="0.01" required></label><label>ملاحظة / سبب الرفض<input name="note" maxlength="500"></label>' +
@@ -161,7 +182,7 @@
     };
     f.onsubmit = function (e) {
       e.preventDefault();
-      rpc("accept", { id: h.id, counted: Number(f.elements.counted.value), note: f.elements.note.value }, uuid()).then(function () { close(box); toast("استلمت " + money(h.amount) + " وانضافوا على ورديتك"); if (w.SSMPDShiftReminder) w.SSMPDShiftReminder.refresh(); },
+      rpc("accept", { id: h.id, counted: Number(f.elements.counted.value), note: f.elements.note.value }, uuid()).then(function () { close(box); toast("استلمت " + money(Number(f.elements.counted.value)) + " وانضافوا على ورديتك"); if (w.SSMPDShiftReminder) w.SSMPDShiftReminder.refresh(); },
         function (err) { status(box, err.message); });
     };
   }
@@ -179,11 +200,11 @@
         return w.SSMPDLazy.script(["assets/js/finance/finance-handover-inbox.js?v=h-aaeb89adbaca"]).then(function () {
           var HI = w.SSMPDHandoverInbox; return HI.prep().then(function () {
             HI.feed(r);
-            if (!next) nudges(); else if (HI.mine(next)) HI.popup(next, r, function () { state.seen[next.id] = Date.now(); }); else incoming(next);
+            if (!next) nudges(); else if (HI.mine(next)) HI.popup(next, r, function () { state.seen[next.id] = Date.now(); }); else incoming(next, r && r.caps);
           });
-        }, function () { if (next) incoming(next); else nudges(); });
+        }, function () { if (next) incoming(next, r && r.caps); else nudges(); });
       }
-      if (next) incoming(next); else nudges();
+      if (next) incoming(next, r && r.caps); else nudges();
     }).catch(function () {});
   }
   /* «سلّم الكاش» (20261122050000): the finance reviewer asked me to hand over; «سلّم دلوقتي» opens the handover with the main treasury chosen */
