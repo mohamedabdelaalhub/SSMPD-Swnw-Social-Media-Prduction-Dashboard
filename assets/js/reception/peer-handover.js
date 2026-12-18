@@ -18,6 +18,9 @@
   function uuid() { return w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : String(Date.now()) + Math.random(); }
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function money(v){return window.SSMPDMoney.format(v,{unit:'ج.م',locale:'ar-EG-u-nu-latn'});}
+  /* blind count: the server withholds `available` (null/undefined) — say so in words instead of «0 ج.م» (staff request #4) */
+  function availLine(v, lead) { return v == null ? 'المبلغ المتاح للتسليم غير معروض بنظام العدّ الأعمى — عُدّ النقدية التي معك واكتب ما عددته.' : lead + ' <b>' + money(v) + '</b>.'; }
+  function maxAttr(v) { return v == null ? '' : ' max="' + esc(v) + '"'; }
   function toast(m) { if (w.SSMPDToast) w.SSMPDToast.show(m); }
   function close(box) { if (box && box.parentNode) box.parentNode.removeChild(box); }
   function shell(title, body, attr) {
@@ -52,7 +55,7 @@
       var interOpen = cols.some(function (c) { return c.intermediate; });
       var interOff = opts.only !== "main" && holder && holder.register && !holder.open && !interOpen
         ? '<p class="peer-inter-off" data-peer-inter-off>«' + esc(holder.register) + '» (الخزنة الوسيطة' + (holder.holder ? ' — ' + esc(holder.holder) : '') + ') مش في القايمة: ' + esc(holder.holder || 'أمينتها') + ' لازم تفتح ورديتها الأول. ما تسلّمش لحد تاني بنفس الاسم.</p>' : '';
-      var body = '<p>من وردية «' + esc(o.shift.register) + '» — الكاش المتاح للتسليم: <b>' + money(o.shift.available) + '</b>. الفلوس مش هتتنقل غير لما زميلك يعدّها ويدوس «استلمت».</p>' +
+      var body = '<p>من وردية «' + esc(o.shift.register) + '» — ' + availLine(o.shift.available, 'الكاش المتاح للتسليم:') + ' الفلوس مش هتتنقل غير لما زميلك يعدّها ويدوس «استلمت».</p>' +
         (mine.length ? '<div class="peer-pending">' + mine.map(function (h) { return '<p>تسليم معلّق لـ ' + esc(h.to_name) + ': <b>' + money(h.amount) + '</b> <button type="button" class="btn" data-peer-cancel="' + esc(h.id) + '">إلغاء التسليم</button></p>'; }).join("") + '</div>' : '') +
         (main || opts.only === "peer" ? '' : '<p class="peer-main-off">وردية الخزينة الرئيسية مش مفتوحة دلوقتي، فمش هتظهر في القايمة. لو عايز تسلّم للرئيسية خلّي المسؤول يفتح ورديتها الأول.</p>') +
         interOff + (cols.length || main ? '<form data-peer-form class="peer-form" autocomplete="off"><label>سلّم لـ<select name="to" required><option value="">اختار زميلك أو الخزينة الرئيسية</option>' +
@@ -60,7 +63,7 @@
           '<p class="peer-main-hint" data-peer-main-hint hidden>التسليم للخزينة الرئيسية بيروح لـ ' + esc(main ? main.name : '') + '، وهو اللي يعدّ ويضغط «استلمت النقد فعليًا — اعتماد» من «الخزائن والورديات». الفلوس بتفضل في عهدتك لحد ما يعتمد.</p>' +
           '<label class="peer-mode"><input type="radio" name="mode" value="part" checked> جزء من التحصيل (وأكمّل ورديتي)</label>' +
           '<label class="peer-mode"><input type="radio" name="mode" value="end"> إنهاء ورديتي وتسليم كل الكاش</label>' +
-          '<label data-peer-amount>المبلغ<input name="amount" type="number" min="0.01" step="0.01" max="' + esc(o.shift.available) + '"></label>' +
+          '<label data-peer-amount>المبلغ<input name="amount" type="number" min="0.01" step="0.01"' + maxAttr(o.shift.available) + '></label>' +
           '<div data-peer-counts hidden><div data-pcu-host hidden></div><p>عدّ الكاش اللي معاك فئة فئة:</p><div class="fc-counts">' + DEN.map(function (n) { return '<label>فئة ' + n + '<input name="c' + n + '" type="number" min="0" step="1" value="0"></label>'; }).join("") + '</div><p data-peer-total></p><p class="fc-note" data-peer-zero hidden>الدرج فاضي؟ ينفع تقفل بصفر للخزينة الرئيسية أو للخزينة الوسيطة بس — اكتب السبب في الملاحظة، والفرق بيروح للمراجعة من غير خصم.</p></div>' +
           (w.SSMPDInstapay ? '<p class="peer-instapay">حوّلت جزء من الكاش بانستاباي لحساب الشركة؟ <button type="button" class="btn" data-peer-instapay>+ توريد بانستاباي</button></p>' : '') +
           '<label><span data-peer-note-label>ملاحظة (اختياري)</span><input name="note" maxlength="500"></label>' +
@@ -232,7 +235,7 @@
       var o = res[0] || {}, out = (res[1] && res[1].outgoing) || [], pend = o.main_pending || null;
       if (!o.shift) { var b0 = shell("تسليم", '<p>لازم تكون فاتح وردية تحصيل علشان تسلّم منها.</p><div class="shift-reminder-actions"><button type="button" class="btn" data-peer-close>تمام</button></div>', "data-peer-choice"); b0.querySelector("[data-peer-close]").onclick = function () { close(b0); }; return; }
       var main = o.main || null, cols = o.colleagues || [], peerOk = cols.length && !pend;
-      var box = shell("تسليم", '<p>الكاش المتاح للتسليم من وردية «' + esc(o.shift.register) + '»: <b>' + money(o.shift.available) + '</b>. تسلّم لمين؟</p>' +
+      var box = shell("تسليم", '<p>' + availLine(o.shift.available, 'الكاش المتاح للتسليم من وردية «' + esc(o.shift.register) + '»:') + ' تسلّم لمين؟</p>' +
         '<div class="peer-choice">' +
         '<button type="button" class="btn btn-primary" data-peer-choice-main' + (main ? '' : ' disabled') + '>تسليم للخزينة الرئيسية</button>' +
         '<small>' + (main ? esc(main.register || 'الخزينة الرئيسية') + ' — ' + esc(main.name) + ' بيعدّ ويأكد الاستلام.' : 'وردية الخزينة الرئيسية مش مفتوحة دلوقتي — خلّي المسؤول يفتحها الأول.') + '</small>' +
