@@ -62,7 +62,10 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
  const prep=async db=>{await db.exec(M);
    await db.exec(`alter table clinic_people.people add column admin_id uuid unique;
     create table clinic_finance.cash_cases(id uuid primary key default gen_random_uuid(),shift_id uuid unique,difference numeric,status text default 'recorded',responsibility text,responsible_id uuid,decision text,
-      settle_status text,settle_kind text,settle_note text,settle_by uuid,settle_at timestamptz,settle_reviewed_by uuid,settle_reviewed_at timestamptz,settle_review_note text,settle_entry_id uuid);`);};
+      settle_status text,settle_kind text,settle_note text,settle_by uuid,settle_at timestamptz,settle_reviewed_by uuid,settle_reviewed_at timestamptz,settle_review_note text,settle_entry_id uuid);
+    alter table clinic_finance.employee_debts add column visit_id uuid references clinic_reception.visits(id);
+    alter table clinic_finance.employee_debts alter column invoice_id drop not null;
+    alter table clinic_finance.employee_debts add constraint employee_debts_invoice_or_visit check (invoice_id is not null or (kind = 'service' and visit_id is not null));`);};
  // ---- main run
  {const {db,q,one}=await setup();await prep(db);
   const kindBefore=(await one("select string_agg(pg_get_constraintdef(oid),' | ' order by conname) d from pg_constraint where conrelid='clinic_finance.employee_debts'::regclass and contype='c'")).d;
@@ -93,7 +96,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
   await q("update clinic_finance.cash_cases set settle_status='approved' where id=$1",[cs2]);
   assert.equal(Number((await one('select count(*) n from clinic_finance.employee_debts where cash_case_id=$1',[cs2])).n),0);
   // service / convert still need their invoice
-  await assert.rejects(()=>q("insert into clinic_finance.employee_debts(kind,person_id,person_name,relation,amount,months,first_month,reason,requested_by,token) values('service',$1,'x','x',1,1,date_trunc('month',now())::date,'xxx',$2,gen_random_uuid())",[person,P.fm[0]]),/shortage_shape|check/i);
+  await assert.rejects(()=>q("insert into clinic_finance.employee_debts(kind,person_id,person_name,relation,amount,months,first_month,reason,requested_by,token) values('service',$1,'x','x',1,1,date_trunc('month',now())::date,'xxx',$2,gen_random_uuid())",[person,P.fm[0]]),/shortage_shape|invoice_or_visit|check/i,'a service debt still needs its workspace/patient/invoice-or-visit');
   // the ops backfill: dry-run lists, a commit run creates the missing one (simulated: a past settlement approved before the trigger)
   await q('alter table clinic_finance.cash_cases disable trigger zz_cash_case_debt');
   const sh3=id();await q("insert into clinic_finance.shifts(id,register_id,cashier_id,status) values($1,$2,$3,'reviewed')",[sh3,reg,P.mazen[0]]);

@@ -28,11 +28,24 @@ begin
   if n <> 1 then raise exception 'قيد نوع المديونية اتغيّر (لقيته % مرة)', n; end if;
 end $$;
 alter table clinic_finance.employee_debts add constraint employee_debts_kind_check check (kind in ('service', 'convert', 'shortage'));
+-- the live «invoice or visit» CHECK of 20261208150000 (service at arrival) must also let a shortage debt in — saved, then widened
+do $$ declare d text; begin
+  select pg_get_constraintdef(oid) into d from pg_constraint where conrelid = 'clinic_finance.employee_debts'::regclass and conname = 'employee_debts_invoice_or_visit';
+  if d is not null then
+    insert into clinic_finance.case_debt_saved values ('con:employee_debts_invoice_or_visit', d);
+    alter table clinic_finance.employee_debts drop constraint employee_debts_invoice_or_visit;
+    alter table clinic_finance.employee_debts add constraint employee_debts_invoice_or_visit
+      check (invoice_id is not null or (kind = 'service' and visit_id is not null) or kind = 'shortage');
+  end if;
+end $$;
+insert into clinic_finance.case_debt_saved
+  select 'null:' || column_name, is_nullable from information_schema.columns
+   where table_schema = 'clinic_finance' and table_name = 'employee_debts' and column_name in ('workspace_id', 'patient_id', 'invoice_id');
 alter table clinic_finance.employee_debts alter column workspace_id drop not null, alter column patient_id drop not null, alter column invoice_id drop not null;
 alter table clinic_finance.employee_debts add column cash_case_id uuid unique references clinic_finance.cash_cases(id);
 alter table clinic_finance.employee_debts add constraint employee_debts_shortage_shape check (
   kind = 'shortage' and cash_case_id is not null
-  or kind in ('service', 'convert') and workspace_id is not null and patient_id is not null and invoice_id is not null);
+  or kind in ('service', 'convert') and workspace_id is not null and patient_id is not null);   -- their invoice rule stays where it was
 
 create function clinic_finance.cash_case_debt(p_case uuid, p_actor uuid default null) returns uuid
 language plpgsql security definer set search_path = pg_catalog, public as $$
