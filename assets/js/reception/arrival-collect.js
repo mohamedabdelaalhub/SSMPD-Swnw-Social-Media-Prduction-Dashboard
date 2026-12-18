@@ -38,7 +38,7 @@ function live(c){return !(c&&c.data&&c.data.workspace&&c.data.workspace.mode&&c.
 function wsOf(c){return (c&&(c.workspace||(c.data&&c.data.workspace&&c.data.workspace.id)))||null;}
 var REASONS=[['after_consult','هيدفع بعد الكشف'],['insurance_pending','مستني موافقة التأمين'],['in_a_hurry','مستعجل ودخل على طول'],['other','سبب تاني']];
 function reasonText(code,text){if(code==='other')return text||'سبب تاني';var r=REASONS.filter(function(x){return x[0]===code;})[0];return r?r[1]:'';}
-var state={printFor:null,board:{},boardAt:0,boardKey:''};
+var state={printFor:null,board:{},boardAt:0,boardKey:'',mergeNext:null};
 function waitNoModal(ms){var t0=Date.now();return new Promise(function(done){(function tick(){if(!d.querySelector('.rx-modal')||Date.now()-t0>(ms||4000))return done();setTimeout(tick,60);})();});}
 
 /* the normal «تسجيل تحصيل» for the patient with no invoice → his credit (used by itself at «تنفيذ») */
@@ -94,10 +94,67 @@ function openArrival(c,ws,info,reasonFirst){css();
  if(!reasonFirst&&w.SSMPDEmployeeDebt&&typeof w.SSMPDEmployeeDebt.arrival==='function')w.SSMPDEmployeeDebt.arrival(c,ws,info,root,function(){state.boardAt=0;});
  return root;}
 
-function afterArrive(o){o=o||{};var c=o.c,ws=o.workspace||wsOf(c);if(!c||!ws||typeof c.modal!=='function'||!canCollect()||!live(c))return Promise.resolve(null);
+/* «وصل وحصّل» (owner 2026-12-18 «موافق», mockup docs/ui-references/mockups/three-press-visit.html p2, phase 1 — screen only):
+   ONE press on the today board card runs the same 'arrive' command, then ONE window: the normal «تسجيل تحصيل» form of the patient
+   (same fields, same c.command('collect') → credit used by itself at «تنفيذ») shown as «وصل وحصّل — ملف …» with the lines, the
+   amount due now, the payment method as buttons and «✓ وصل وحصّل X». «وصل — سيدفع لاحقاً (مع ذكر السبب)» opens the mandatory
+   reason inside the same window → the same 'pay_later'. ✕ / «رجوع» / Esc only close (the card stays «⚠ مستني تحصيل», as today). */
+function canOffer(c){return !!c&&!c.sandbox&&canCollect()&&live(c);}
+var METHODS=[['cash','نقدي'],['pos','فيزا'],['instapay','إنستا باي'],['wallet','محفظة']];
+var MCSS='.ac-m-sum{display:grid;grid-template-columns:1fr auto;gap:0;font-size:13.5px;margin:0 0 10px}.ac-m-sum>span{padding:7px 0;border-bottom:1px dashed #E3E9F4}'+
+ '.ac-m-sum .tot{font-weight:700;color:#16212E;border-bottom:0}.ac-m-sum .ok{color:var(--c-positive,#00B0BD);font-weight:700}'+
+ '.ac-seg{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}.ac-seg button{flex:1 1 20%;min-width:64px;border:1px solid #D5DEEE;border-radius:10px;background:#fff;padding:9px 4px;font:inherit;font-size:13px;cursor:pointer;color:#16212E}'+
+ '.ac-seg button[aria-pressed=true]{border-color:#0F369D;background:#E8EEFC;color:#0F369D;font-weight:700}.ac-seg-l{font-size:13px;margin:0 0 4px}'+
+ '.ac-merged footer{display:flex;flex-direction:column;gap:8px;align-items:stretch}.ac-merged footer>.btn,.ac-merged footer .ac-acts .btn{width:100%;justify-content:center;text-align:center}'+
+ '.ac-merged footer .ac-acts{margin:0;display:grid;gap:8px}.ac-merged footer .ac-acts .ac-later{background:#fff;color:#0F369D;border:1px solid #D5DEEE;font-weight:700}'+
+ '.ac-merged[data-ac-mode=later] footer [type=submit],.ac-merged[data-ac-mode=later] [data-ac-pay]{display:none}.ac-reason .ac-later-save{justify-self:start}';
+function mcss(){css();if(d.getElementById('ac-m-css'))return;var s=d.createElement('style');s.id='ac-m-css';s.textContent=MCSS;(d.head||d.documentElement).appendChild(s);}
+function mergedSum(info){var rows=(info.lines||[]).map(function(l){return '<span>'+esc(l.name||'خدمة')+(+l.discount>0?' (خصم '+money(l.discount)+'%)':'')+(l.covered?' — جهة / باقة':'')+'</span><span class="num">'+money(l.patient)+' ج.م</span>';}).join('');
+ if(+info.paid>0)rows+='<span>مدفوع سابقاً</span><span class="ok">'+money(info.paid)+' ج.م ✓</span>';
+ if(+info.credit>0)rows+='<span>رصيد مدفوع مقدّماً</span><span class="ok">'+money(info.credit)+' ج.م ✓</span>';
+ return '<div class="ac-m-sum" data-ac-merged-sum data-wide>'+rows+'<span class="tot">المطلوب الآن</span><span class="tot num" data-ac-due>'+money(info.to_collect)+' ج.م</span></div>';}
+function openMerged(c,ws,info){var M=w.SSMPDReceptionModules;if(!M||!M.act||!M.act('collect','',c))return null;
+ var root=d.querySelector('.rx-modal'),f=root&&root.querySelector('form');if(!f)return root;mcss();root.classList.add('ac-merged');root.setAttribute('data-ac-merged','');
+ var h=root.querySelector('#rx-title');if(h)h.innerHTML='وصل وحصّل — ملف <bdi style="white-space:nowrap">'+esc(info.file_no||info.patient_name||'')+'</bdi>';
+ var set=function(n,val){var el=f.elements[n];if(!el||val==null)return;el.value=String(val);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));};
+ set('patient_id',info.patient_id);set('amount',+info.to_collect);fixedPatient(f,info);
+ var top=d.createElement('div');top.setAttribute('data-wide','');top.innerHTML=mergedSum(info);var sum=top.firstChild;f.insertBefore(sum,f.firstChild);
+ var who=f.querySelector('[data-ac-who]');if(who)f.insertBefore(who,sum.nextSibling);
+ [].forEach.call(f.querySelectorAll(':scope>p'),function(p){if(/^التحصيل العام يضيف رصيد/.test(p.textContent))p.hidden=true;});
+ /* payment method as buttons; the form's own «طريقة السداد» select stays the value (and keeps «بنك» etc.) */
+ var sel=f.elements.method;if(sel&&sel.tagName==='SELECT'){var lab=sel.closest('label'),seg=d.createElement('div');seg.setAttribute('data-ac-pay','');seg.setAttribute('data-wide','');
+  seg.innerHTML='<p class="ac-seg-l">طريقة الدفع</p><div class="ac-seg" role="group" aria-label="طريقة الدفع">'+METHODS.filter(function(m){return [].some.call(sel.options,function(o){return o.value===m[0];});}).map(function(m){return '<button type="button" data-ac-method="'+m[0]+'" aria-pressed="'+(sel.value===m[0])+'">'+m[1]+'</button>';}).join('')+'</div>';
+  var amt=f.elements.amount&&f.elements.amount.closest('label'),at=amt||lab;if(at)at.parentNode.insertBefore(seg,at);else f.insertBefore(seg,f.firstChild.nextSibling);if(lab)lab.hidden=true;
+  if(!sel.value&&[].some.call(sel.options,function(o){return o.value==='cash';}))set('method','cash');
+  seg.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ac-method]');if(!b)return;set('method',b.getAttribute('data-ac-method'));});
+  sel.addEventListener('change',function(){[].forEach.call(seg.querySelectorAll('[data-ac-method]'),function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-ac-method')===sel.value));});if(lab)lab.hidden=METHODS.some(function(m){return m[0]===sel.value;});});}
+ ['amount','reference','shift_id','proof_file'].forEach(function(n){var el=f.elements[n],l=el&&el.closest&&el.closest('label');if(l)l.setAttribute('data-ac-pay','');});
+ var note=d.createElement('p');note.className='ac-note';note.setAttribute('data-ac-credit','');note.setAttribute('data-wide','');
+ note.innerHTML='يُسجَّل حضور المريض ويُصدر إيصال باسمه الآن. يُحفظ المبلغ <b>رصيداً مدفوعاً مقدّماً</b> للمريض، ويُخصم تلقائياً من الخدمة عند تسجيلها، ولا تُنفَّذ أي خدمة الآن.';
+ var foot=root.querySelector('footer'),ok=foot&&foot.querySelector('[type=submit]'),back=root.querySelector('[data-rx-cancel]');
+ f.insertBefore(note,foot||null);
+ var rs=d.createElement('div');rs.innerHTML=reasonHtml().replace(/<input /g,'<input form="ac-reason-off" ').replace('ليه مش هيدفع دلوقتي؟ (إجباري)','لماذا لن يدفع الآن؟ (إجباري)').replace('اكتب السبب (لو «سبب تاني»)','السبب (عند اختيار «سبب تاني»)').replace('</fieldset>','<button type="button" class="btn btn-primary ac-later-save" data-ac-merged-act="later-save">تأكيد: وصل — سيدفع لاحقاً</button></fieldset>');
+ var reason=rs.firstChild;f.insertBefore(reason,note);
+ var label=function(){var v=+(f.elements.amount&&f.elements.amount.value)||0;if(ok)ok.textContent='✓ وصل وحصّل '+money(v)+' ج.م';};label();if(f.elements.amount)f.elements.amount.addEventListener('input',label);
+ if(back)back.textContent='رجوع';
+ var acts=d.createElement('div');acts.className='ac-acts';acts.innerHTML='<button type="button" class="btn ac-later" data-ac-merged-act="later">وصل — سيدفع لاحقاً (مع ذكر السبب)</button>';
+ if(foot)foot.insertBefore(acts,back||null);
+ root.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ac-merged-act]');if(!b)return;var a=b.getAttribute('data-ac-merged-act');
+  if(a==='later'){var on=root.getAttribute('data-ac-mode')!=='later';if(on)root.setAttribute('data-ac-mode','later');else root.removeAttribute('data-ac-mode');reason.hidden=!on;
+   b.textContent=on?'العودة إلى التحصيل':'وصل — سيدفع لاحقاً (مع ذكر السبب)';if(on){var r=reason.querySelector('input');if(r)r.focus();}return;}
+  if(a==='later-save'){var st=root.querySelector('[data-rx-status]'),code=(reason.querySelector('[name=reason_code]:checked')||{}).value,text=String((reason.querySelector('[name=reason_text]')||{}).value||'').trim();
+   var fail=function(m){if(st)st.textContent=m;else toast(m,'error');};
+   if(!code)return fail('اختر سبب «سيدفع لاحقاً»');if(code==='other'&&text.length<3)return fail('اكتب السبب');
+   b.disabled=true;rpc(ws,'pay_later',{visit_id:info.visit_id,reason_code:code,reason_text:text||undefined}).then(function(){root.remove();toast('تم تسجيل الحضور — سيدفع لاحقاً، والسبب مسجَّل');state.boardAt=0;},function(err){b.disabled=false;fail((err&&err.message)||'تعذر الحفظ');});}});
+ if(w.SSMPDEmployeeDebt&&typeof w.SSMPDEmployeeDebt.arrival==='function')w.SSMPDEmployeeDebt.arrival(c,ws,info,root,function(){state.boardAt=0;});
+ return root;}
+
+function afterArrive(o){o=o||{};var c=o.c,ws=o.workspace||wsOf(c);
+ var merged=!!o.merged||!!(o.appointment_id&&state.mergeNext===o.appointment_id);if(merged)state.mergeNext=null;
+ if(!c||!ws||typeof c.modal!=='function'||!canCollect()||!live(c))return Promise.resolve(null);
  var key=o.visit_id?{visit_id:o.visit_id}:{appointment_id:o.appointment_id};
- return waitNoModal().then(function(){return rpc(ws,'due',key);}).then(function(info){state.boardAt=0;if(!info||!info.visit_id||!(+info.to_collect>0)||info.employee_debt)return null;
-  return waitNoModal().then(function(){return openArrival(c,ws,info,false);});}).catch(function(){return null;});}
+ return waitNoModal().then(function(){return rpc(ws,'due',key);}).then(function(info){state.boardAt=0;if(!info||!info.visit_id||!(+info.to_collect>0)||info.employee_debt){if(merged&&info&&info.visit_id&&!info.employee_debt)toast('تم تسجيل الحضور — لا يوجد مبلغ مطلوب الآن');return null;}
+  return waitNoModal().then(function(){return merged?(openMerged(c,ws,info)||openArrival(c,ws,info,false)):openArrival(c,ws,info,false);});}).catch(function(){return null;});}
 
 /* the old «تحصيل» button on the arrived card — money only, no «تنفيذ» (owner: «خلّي زرار التحصيل ياخد الفلوس بس من غير تنفيذ») */
 function collectVisit(c,visitId){var ws=wsOf(c);if(!ws)return Promise.resolve('none');
@@ -123,6 +180,11 @@ function decorateBoard(root,c){if(!root||!c||!canCollect()||!live(c))return;var 
  var ids=cards.map(function(x){return x.dataset.appointment;}),key=ids.join(',');
  var paint=function(){cards.forEach(function(card){var r=state.board[card.dataset.appointment],old=card.querySelector('[data-ac-card]');
   var sig=r?r.state+'|'+(r.reason_code||'')+'|'+(r.reason_text||'')+'|'+((r.employee_debt&&r.employee_debt.status)||''):'';if(old&&old.getAttribute('data-sig')===sig)return;if(old)old.remove();
+  /* «حضر ودفع» (three-press visit, owner 2026-12-18): the arrival money is in → the card's state chip; «ينتظر الطبيب» while not yet inside */
+  var chip=card.querySelector('[data-ac-state]'),paid=!!(r&&r.state==='paid'),waitDoc=!!card.querySelector('.journey-badge-waiting,.journey-badge-called');
+  if(chip&&(!paid||chip.getAttribute('data-wait')!==String(waitDoc))){chip.remove();chip=null;}
+  if(paid&&!chip){var hd=card.querySelector('.journey-card-detail header')||card.querySelector('header');if(hd){chip=d.createElement('span');chip.className='journey-state journey-state-paid';chip.setAttribute('data-ac-state','paid');chip.setAttribute('data-wait',String(waitDoc));
+   chip.textContent='حضر ودفع'+(waitDoc?' · ينتظر الطبيب':'');var bd=hd.querySelector('.journey-badge');if(bd)bd.parentNode.insertBefore(chip,bd.nextSibling);else hd.appendChild(chip);}}
   if(!r||r.state==='paid')return;var box=d.createElement('div');box.className='ac-card';box.setAttribute('data-ac-card','');box.setAttribute('data-sig',sig);
   box.innerHTML=r.state==='employee'?'<span class="ac-chip" data-ac-employee>على حساب الموظف — '+esc((r.employee_debt&&r.employee_debt.person_name)||'')+' — '+(r.employee_debt&&r.employee_debt.status==='approved'?'اتعتمد':'مستني الموافقة')+'</span>'
    :r.state==='waiting'?'<span class="ac-chip warn">⚠ مستني تحصيل — لسه محدش كتب سبب</span><button type="button" class="btn btn-orange" data-ac-board="collect" data-id="'+esc(r.visit_id)+'">حصّل</button><button type="button" class="btn" data-ac-board="reason" data-id="'+esc(r.visit_id)+'">اكتب السبب</button>'
@@ -138,6 +200,6 @@ function decorateBoard(root,c){if(!root||!c||!canCollect()||!live(c))return;var 
    if(a==='reason')return openArrival(cx,wsx,info,true);return collectNow(cx,info);}).catch(function(err){toast((err&&err.message)||'تعذر','error');});},true);}
  root.__acCtx=c;}
 
-w.SSMPDArrivalCollect={afterArrive:afterArrive,onCommand:onCommand,decorateBoard:decorateBoard,collectVisit:collectVisit,printOffer:printOffer,expectPrint:expectPrint,state:state,
+w.SSMPDArrivalCollect={afterArrive:afterArrive,canOffer:canOffer,openMerged:openMerged,onCommand:onCommand,decorateBoard:decorateBoard,collectVisit:collectVisit,printOffer:printOffer,expectPrint:expectPrint,state:state,
  _t:{REASONS:REASONS,reasonText:reasonText,collectNow:collectNow,openArrival:openArrival,canCollect:canCollect}};
 })(window,document);
