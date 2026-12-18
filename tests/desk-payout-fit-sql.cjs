@@ -13,7 +13,7 @@ const U=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
 (async()=>{const db=new PGlite(),q=(s,p)=>db.query(s,p),rows=async(s,p)=>(await q(s,p)).rows;
  try{
   await db.exec(`create role authenticated;create role anon;create schema clinic_finance;create schema clinic_reception;
-   create table public.admins(id uuid primary key);insert into public.admins values('${U(1)}');
+   create table public.admins(id uuid primary key,active boolean default true,created_at timestamptz default now());insert into public.admins values('${U(1)}');
    create function public.my_admin_id() returns uuid language sql stable as $$select '${U(1)}'::uuid$$;
    create table clinic_finance.invoices(id uuid primary key,created_at timestamptz);
    create table clinic_reception.invoices(id uuid primary key,created_at timestamptz);
@@ -56,11 +56,17 @@ const U=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
   // grants
   assert.equal((await rows("select has_function_privilege('authenticated','clinic_finance.desk_payout_fit()','execute') g"))[0].g,false);
   // ---- the LIVE dry-run check block, unchanged, before the apply
+  // stand-in of the live branch balance gate (aa_payout_branch): the throwaway doctor has no balance → it would refuse every approval
+  await db.exec(`create function clinic_finance.payout_gate_stub() returns trigger language plpgsql as $g$begin
+    if new.status='approved' and old.status is distinct from 'approved' and new.doctor_key like 'DRYRUN-DOC-%' then raise exception 'رصيد الطبيب في الفرع ده أقل من مبلغ الصرف';end if;return new;end$g$;
+    create trigger aa_payout_branch before update on clinic_finance.doctor_payouts for each row execute function clinic_finance.payout_gate_stub();`);
   await db.exec(RB);
   const res=await db.exec(L.replace(/\nrollback;\s*$/,'\n'));const out=res[res.length-1].rows;await db.exec('rollback');
   for(const r of out)assert.equal(r.ok,true,r.step+' — '+r.detail);
   assert.deepEqual(out.map(r=>r.step.slice(0,2)),['01','02','03','04','05','06'],JSON.stringify(out));
   assert.match(out[1].step,/links 0.09/,'step 02 really built the fixture');
+  assert.equal((await rows("select tgenabled from pg_trigger where tgname='aa_payout_branch'"))[0].tgenabled,'O','balance gate back on after the dry-run block');
+  await db.exec('drop trigger aa_payout_branch on clinic_finance.doctor_payouts');
   // ---- exact rollback
   const st=async()=>(await rows("select (select count(*) from pg_trigger where tgname='ab_desk_payout_fit')::int t, to_regprocedure('clinic_finance.desk_payout_fit()') is not null f"))[0];
   assert.deepEqual(await st(),{t:0,f:false});await db.exec(M);assert.deepEqual(await st(),{t:1,f:true});await db.exec(RB);assert.deepEqual(await st(),{t:0,f:false});

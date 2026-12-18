@@ -67,27 +67,27 @@ create trigger ab_desk_payout_fit before update of status on clinic_finance.doct
 -- ===== the checks (owner session; everything below is rolled back) =====
 do $t$
 declare src clinic_finance.doctor_payouts%rowtype; pid uuid := gen_random_uuid(); pid2 uuid := gen_random_uuid(); fin uuid; rx1 uuid; rx2 uuid;
-  err text; hint text; linked numeric; n int; ok3 boolean := false;
+  err text; hint text; linked numeric; n int; ok3 boolean := false; adm uuid; gate boolean;
 begin
   insert into _r(step, ok, detail) select '01 body applied', exists (select 1 from pg_trigger where tgname = 'ab_desk_payout_fit'), null;
-  select q.* into src from clinic_finance.doctor_payouts q
-   where q.status in ('pending', 'approved') and q.branch_id is not null
-     and clinic_finance.doctor_balance(q.doctor_key, array[q.branch_id])
-         - coalesce((select sum(p.gross) from clinic_finance.doctor_payouts p where p.doctor_key = q.doctor_key and p.status = 'pending' and p.branch_id = q.branch_id), 0) >= 1
-   order by q.created_at desc limit 1;
+  -- self-contained (Main 10, 2026-12-18): a throwaway payout row for a throwaway doctor key — no live doctor balance needed.
+  -- The branch balance gate (aa_payout_branch: gross ≤ doctor_balance) is switched off for THIS transaction only, so the approval reaches
+  -- ab_desk_payout_fit; everything (rows, trigger state) is rolled back at the end.
+  select id into adm from public.admins where active order by created_at limit 1;
+  src := jsonb_populate_record(null::clinic_finance.doctor_payouts, jsonb_build_object('id', pid, 'doctor_key', 'DRYRUN-DOC-' || left(pid::text, 8),
+    'gross', 0.09, 'withheld', 0, 'method', 'bank', 'reference', 'DRYRUN-' || left(pid::text, 8), 'period_from', current_date, 'period_to', current_date,
+    'payload', '{}'::jsonb, 'created_by', adm, 'token', gen_random_uuid(), 'created_at', now(), 'status', 'pending'));
   select i.id into fin from clinic_finance.invoices i order by i.created_at desc limit 1;
   select i.id into rx1 from clinic_reception.invoices i order by i.created_at desc, i.id limit 1;
   select i.id into rx2 from clinic_reception.invoices i where i.id <> rx1 and i.created_at < (select created_at from clinic_reception.invoices where id = rx1)
    order by i.created_at desc, i.id limit 1;
-  if src.id is null or fin is null or rx1 is null or rx2 is null then
-    insert into _r(step, ok, detail) values ('02 throwaway payout', true, 'no doctor with a balance / no invoices on live — 03-04 skipped'); return; end if;
+  if adm is null or fin is null or rx1 is null or rx2 is null then
+    insert into _r(step, ok, detail) values ('02 throwaway payout', false, 'no active admin / no invoices'); return; end if;
   begin
     execute 'set local session_replication_role = replica';
+    insert into clinic_finance.doctor_payouts select (src).*;
     insert into clinic_finance.doctor_payouts
-      select (jsonb_populate_record(null::clinic_finance.doctor_payouts, to_jsonb(src) || jsonb_build_object('id', pid, 'status', 'pending', 'gross', 0.09,
-              'reference', 'DRYRUN-' || left(pid::text, 8), 'reviewed_by', null, 'reviewed_at', null, 'review_note', null, 'created_at', now()))).*;
-    insert into clinic_finance.doctor_payouts
-      select (jsonb_populate_record(null::clinic_finance.doctor_payouts, to_jsonb(src) || jsonb_build_object('id', pid2, 'status', 'pending', 'gross', 0.02,
+      select (jsonb_populate_record(null::clinic_finance.doctor_payouts, to_jsonb(src) || jsonb_build_object('id', pid2, 'token', gen_random_uuid(), 'status', 'pending', 'gross', 0.02,
               'reference', 'DRYRUN-' || left(pid2::text, 8), 'reviewed_by', null, 'reviewed_at', null, 'review_note', null, 'created_at', now()))).*;
     insert into clinic_finance.doctor_payout_invoices(payout_id, invoice_id, doctor_key, fee) values (pid, fin, src.doctor_key, 0.05);
     insert into clinic_finance.desk_payout_rx(payout_id, rx_invoice_id, doctor_key, fee) values (pid, rx1, src.doctor_key, 0.02), (pid, rx2, src.doctor_key, 0.02),
@@ -95,6 +95,8 @@ begin
     -- the approver lowered it to 0.03
     update clinic_finance.doctor_payouts set gross = 0.03 where id = pid;
     execute 'set local session_replication_role = origin';
+    gate := exists (select 1 from pg_trigger where tgname = 'aa_payout_branch' and tgrelid = 'clinic_finance.doctor_payouts'::regclass);
+    if gate then execute 'set local lock_timeout = ''3s'''; execute 'alter table clinic_finance.doctor_payouts disable trigger aa_payout_branch'; end if;
   exception when others then
     execute 'set local session_replication_role = origin';
     insert into _r(step, ok, detail) values ('02 throwaway payout', false, left(sqlerrm, 300)); return;
@@ -112,7 +114,7 @@ begin
      and exists (select 1 from clinic_finance.audit where action = 'desk_payout_fit' and entity_id = pid);
   insert into _r(step, ok, detail) values ('03 approved at 0.03 → accounting invoice unlinked, older case 0.02, newer cut to 0.01, audit', ok3,
     coalesce(err, 'linked ' || linked));
-  if not ok3 then return; end if;
+  if not ok3 then if gate then execute 'alter table clinic_finance.doctor_payouts enable trigger aa_payout_branch'; end if; return; end if;
 
   begin update clinic_finance.doctor_payouts set status = 'approved' where id = pid2; err := null;
   exception when others then get stacked diagnostics err = message_text; end;
@@ -124,6 +126,7 @@ begin
    where q.status = 'approved' and q.id not in (pid, pid2)
      and coalesce((select sum(fee) from clinic_finance.doctor_payout_invoices k where k.payout_id = q.id), 0)
        + coalesce((select sum(fee) from clinic_finance.desk_payout_rx k where k.payout_id = q.id), 0) > q.gross + 0.009;
+  if gate then execute 'alter table clinic_finance.doctor_payouts enable trigger aa_payout_branch'; end if;
   insert into _r(step, ok, detail) values ('05 info: approved payouts whose links exceed their gross (stranded before this fix, manual fix)', true, n::text);
 end $t$;
 
