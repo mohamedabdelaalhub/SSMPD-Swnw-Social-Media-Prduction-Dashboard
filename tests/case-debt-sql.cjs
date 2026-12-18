@@ -1,5 +1,5 @@
 // ci:fast
-// 20261218170000 (P1, owner-approved cashier-flow plan 2026-12-18): «على الموظف» settlement → a real employee debt.
+// 20261218175000 (P1, owner-approved cashier-flow plan 2026-12-18): «على الموظف» settlement → a real employee debt.
 const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite'),{randomUUID}=require('crypto');
 
 (async()=>{const id=()=>randomUUID();
@@ -58,7 +58,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
   await db.exec(ended+';create trigger treasury_ended_entry before insert on clinic_finance.entries for each row execute function clinic_finance.ended_shift_entry_guard();');
   for(const [k,[a,u,r]] of Object.entries(P))await q("insert into admins(id,user_id,name,role) values($1,$2,$3,$4)",[a,u,k,r]);
   return {db,q,one:async(s,p)=>(await q(s,p)).rows[0]};}
- const C=fs.readFileSync('supabase/migrations/20261218170000_case_debt.sql','utf8'),RB=fs.readFileSync('supabase/rollbacks/20261218170000_case_debt.rollback.sql','utf8');
+ const C=fs.readFileSync('supabase/migrations/20261218175000_case_debt.sql','utf8'),RB=fs.readFileSync('supabase/rollbacks/20261218175000_case_debt.rollback.sql','utf8');
  const prep=async db=>{await db.exec(M);
    await db.exec(`alter table clinic_people.people add column admin_id uuid unique;
     create table clinic_finance.cash_cases(id uuid primary key default gen_random_uuid(),shift_id uuid unique,difference numeric,status text default 'recorded',responsibility text,responsible_id uuid,decision text,

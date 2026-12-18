@@ -1,4 +1,4 @@
--- LIVE DRY-RUN of 20261218170000_case_debt.sql — everything ROLLS BACK. Self-contained: a throwaway ended shift on a real collection drawer,
+-- LIVE DRY-RUN of 20261218175000_case_debt.sql — everything ROLLS BACK. Self-contained: a throwaway ended shift on a real collection drawer,
 -- a throwaway settlement entry (Dr 1142 / Cr drawer) and a cash case «على الموظف» for a real HR person with an admin login, approved here.
 begin;
 set local lock_timeout = '5s';

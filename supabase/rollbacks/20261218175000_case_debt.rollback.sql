@@ -1,4 +1,4 @@
--- Rollback of 20261218170000_case_debt.sql — refuses while any 'shortage' debt exists (decide those first: they are real debts); otherwise
+-- Rollback of 20261218175000_case_debt.sql — refuses while any 'shortage' debt exists (decide those first: they are real debts); otherwise
 -- exact: trigger + functions dropped, the column / CHECKs removed, NOT NULLs and the saved kind CHECK restored.
 begin;
 set local lock_timeout = '5s';

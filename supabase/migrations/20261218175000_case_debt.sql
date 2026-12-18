@@ -11,7 +11,7 @@
 --     NO new ledger line: 1142 was already debited by the settlement itself.
 --   * an AFTER UPDATE trigger on cash_cases calls it the moment settle_status becomes 'approved' (no settle function is patched).
 --   * past approved settlements are handled by the ops script docs/ops/2026-12-18-case-debts-backfill.sql (dry-run, COMMIT on the owner's word).
--- Rollback: supabase/rollbacks/20261218170000_case_debt.rollback.sql — live dry-run: tests/case-debt-live-rollback.sql
+-- Rollback: supabase/rollbacks/20261218175000_case_debt.rollback.sql — live dry-run: tests/case-debt-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 

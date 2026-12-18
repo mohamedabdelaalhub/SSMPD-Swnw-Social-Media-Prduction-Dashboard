@@ -1,5 +1,5 @@
 -- OPS (P1 backfill) — every APPROVED cash-case settlement «على الموظف» (settle_kind 'shortage_employee') that has no employee-debt row yet
--- gets one through clinic_finance.cash_case_debt (20261218170000): approved debt, 1 installment this month, the payroll advance. No ledger
+-- gets one through clinic_finance.cash_case_debt (20261218175000): approved debt, 1 installment this month, the payroll advance. No ledger
 -- line (1142 was debited by the settlement). Cases whose responsible admin is not a person in HR are LISTED for the owner, not created.
 -- DRY-RUN as shipped (ROLLBACK). Real run = COMMIT — only with the owner's words in the main chat.
 begin;
@@ -8,7 +8,7 @@ create temp table t_bf(case_id uuid, employee text, amount numeric, debt_id uuid
 do $$
 declare c record; v uuid;
 begin
-  if to_regprocedure('clinic_finance.cash_case_debt(uuid,uuid)') is null then raise exception 'طبّق 20261218170000 الأول'; end if;
+  if to_regprocedure('clinic_finance.cash_case_debt(uuid,uuid)') is null then raise exception 'طبّق 20261218175000 الأول'; end if;
   for c in select x.*, a.name employee from clinic_finance.cash_cases x left join public.admins a on a.id = x.responsible_id
             where x.settle_status = 'approved' and x.settle_kind = 'shortage_employee'
               and not exists (select 1 from clinic_finance.employee_debts d where d.cash_case_id = x.id) order by x.settle_reviewed_at loop
