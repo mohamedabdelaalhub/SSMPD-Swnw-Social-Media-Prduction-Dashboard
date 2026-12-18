@@ -124,7 +124,7 @@ function strip(s){
  return (st?'<p class="rd-st">'+st+'</p>':'')+'<div class="rd-tiles">'+tiles().map(function(t){return '<button type="button" class="rd-t'+(t[0]==='end'?' is-end':'')+'" data-rd="'+t[0]+'"><i aria-hidden="true">'+t[1]+'</i><span>'+esc(t[2])+'</span><small>'+esc(t[3])+'</small></button>';}).join('')+'</div>';}
 function wire(host){host.querySelectorAll('[data-rd]').forEach(function(b){b.onclick=function(e){e.preventDefault();run(b.getAttribute('data-rd'));};});ovLoad().then(function(OV){if(OV)OV.banner(host);});}
 /* «زيارات مفتوحة منذ أمس» (owner 2026-12-18, reception-open-visits.js — loaded with this screen; any failure → nothing shown) */
-function ovLoad(){if(w.SSMPDOpenVisits)return Promise.resolve(w.SSMPDOpenVisits);if(!w.SSMPDLazy)return Promise.resolve(null);return w.SSMPDLazy.script(['assets/js/reception/reception-open-visits.js?v=1']).then(function(){return w.SSMPDOpenVisits||null;},function(){return null;});}
+function ovLoad(){if(w.SSMPDOpenVisits)return Promise.resolve(w.SSMPDOpenVisits);if(!w.SSMPDLazy)return Promise.resolve(null);return w.SSMPDLazy.script(['assets/js/reception/reception-open-visits.js?v=h-d465afe2a9cb']).then(function(){return w.SSMPDOpenVisits||null;},function(){return null;});}
 
 /* home hero strip */
 function mountHome(host){var a=me();if(!host)return Promise.resolve();if(!eligible(a)){host.hidden=true;host.innerHTML='';return Promise.resolve();}
