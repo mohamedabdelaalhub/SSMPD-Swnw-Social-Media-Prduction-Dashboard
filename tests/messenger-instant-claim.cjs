@@ -5,7 +5,7 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), vm = requ
 const tr = (f) => ts.transpileModule(fs.readFileSync(f, 'utf8').replace(/^import .*;\n/gm, '').replace(/^export /gm, ''), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
 const PAGE = 'PAGE', PSID = 'U1', OFF = 'أهلاً بحضرتك، الصفحة دي مخصصة للحجز والاستفسارات الطبية فقط.';
 function world({ claimRpc = 'ok', decide } = {}) {
-  const w = { sent: [], rows: new Map(), flow: new Map(), claims: new Map(), notified: [], graph: null, decideCalls: 0, claimRpc };
+  const w = { gets: [], sent: [], rows: new Map(), flow: new Map(), claims: new Map(), notified: [], graph: null, decideCalls: 0, claimRpc };
   const match = (r, f) => f.every(([k, v, op]) => (op === 'in' ? v.includes(r[k]) : r[k] === v));
   const builder = (table) => {
     const st = { filters: [], patch: null, upsertRows: null, opts: null, sel: false };
@@ -21,7 +21,7 @@ function world({ claimRpc = 'ok', decide } = {}) {
       }
       return { data: [], error: null }; // messenger_referrals, meta_ads_daily, leads …
     };
-    const api = { select() { st.sel = true; return api; }, eq(k, v) { st.filters.push([k, v, 'eq']); return api; }, in(k, v) { st.filters.push([k, v, 'in']); return api; }, limit() { return api; },
+    const api = { select() { st.sel = true; return api; }, eq(k, v) { st.filters.push([k, v, 'eq']); return api; }, in(k, v) { st.filters.push([k, v, 'in']); return api; }, limit() { return api; }, order() { return api; },
       update(p) { st.patch = p; return api; }, upsert(rows) { st.upsertRows = rows; return Promise.resolve(run()); },
       maybeSingle: async () => { const r = run(); return { data: (r.data || [])[0] || null, error: null }; }, then(ok, bad) { return Promise.resolve(run()).then(ok, bad); } };
     return api;
@@ -36,7 +36,7 @@ function world({ claimRpc = 'ok', decide } = {}) {
     return { data: null, error: null };
   } };
   const ctx = vm.createContext({ console, Date, JSON, String, Number, Set, Map, Promise, Math, URL, Array, Object, RegExp, Intl,
-    gget: async (path, params) => { if (w.graph === 'error') return { ok: false, data: {}, error: 'Graph boom' }; if (w.graph === 'none') return { ok: true, data: { data: [] } }; return { ok: true, data: { data: [w.graph] } }; },
+    gget: async (path, params) => { w.gets.push({ path, params }); if (params.folder) { if (w.folderErr === params.folder) return { ok: false, data: {}, error: 'folder boom' }; return { ok: true, data: { data: (w.folders && w.folders[params.folder]) || [] } }; } if (w.thread && path === w.thread.id) return { ok: true, data: w.thread }; if (w.graph === 'error') return { ok: false, data: {}, error: 'Graph boom' }; if (w.graph === 'none') return { ok: true, data: { data: [] } }; return { ok: true, data: { data: [w.graph] } }; },
     gpostJson: async (path, token, body) => { w.sent.push(body.message.text); return { ok: true, data: { message_id: 'out' + w.sent.length } }; },
     decideReply: async (i) => { w.decideCalls++; await new Promise((r) => setTimeout(r, 15)); return decide ? decide(i) : { ok: true, category: 'general', reply: 'أهلاً بحضرتك، الكشف بيتحدد بعد الحجز' }; },
     clinicInfo: async () => '', reviewHandoffs: async () => {}, isCoolingDown: async () => false, startCooldown: async () => {} });
@@ -85,6 +85,18 @@ function world({ claimRpc = 'ok', decide } = {}) {
   w.graph = w.conv('ممكن اطلب طلب', 3000, 'm3'); await w.poll(); assert.equal(w.sent.length, sent0 + 2, 'the second one too (poll path)'); assert.ok(w.rows.has('facebook:m3'));
   w.cat = 'off_topic'; w.graph = w.conv('ردي عليا', 2000, 'm4'); await w.instant(); assert.equal(w.sent.length, sent0 + 3, 'a new off-topic line after the reopen: the ONE neutral line again (new hand-off)'); assert.match(w.sent[w.sent.length - 1], /الصفحة دي مخصصة للحجز/);
   w.graph = w.conv('احكيلي نكتة', 1000, 'm5'); await w.instant(); await w.poll(); assert.equal(w.sent.length, sent0 + 3, 'and then silent again');
+  // 10c) FRESH THREADS (owner 2026-12-18): the poll's default list does NOT contain the owner's thread (Meta moved it to another folder after our reply). The cheap per-folder discovery finds it
+  //      (updated in the last 25 h, newer than what we stored), reads it by id, stores the message and answers it ONCE; a second run does not read it again; old / already-stored threads are not read.
+  w = world(); w.graph = 'none'; const upd = (ms) => new Date(Date.now() - ms).toISOString();
+  w.thread = { id: 't_9', link: '/y', updated_time: upd(3000), messages: { data: [{ id: 'f2', message: 'ممكن اطلب طلب', from: { id: PSID }, created_time: upd(3000) }, { id: 'f1', message: 'رد الصفحة', from: { id: PAGE }, created_time: upd(600000) }] } };
+  w.folders = { inbox: [], other: [], page_done: [{ id: 't_9', updated_time: w.thread.updated_time }, { id: 't_old', updated_time: upd(30 * 3600e3) }] };
+  w.rows.set('facebook:f1', { id: 'facebook:f1', conversation_id: 't_9', sent_at: w.thread.messages.data[1].created_time, is_page: true, status: 'replied' });
+  r = await w.poll(); assert.ok(w.rows.has('facebook:f2'), 'the thread from another folder is stored'); assert.equal(w.sent.length, 1, 'and answered once'); assert.equal(r.freshThreads, 1);
+  assert.ok(!w.gets.some((g) => g.path === 't_old'), 'a thread older than 25 h is not read'); assert.deepEqual([...new Set(w.gets.filter((g) => g.params.folder).map((g) => g.params.folder))], ['inbox', 'other', 'page_done'], 'every folder asked');
+  const before = w.gets.length; r = await w.poll(); assert.equal(w.sent.length, 1, 'second run: no second answer'); assert.ok(!w.gets.slice(before).some((g) => g.path === 't_9'), 'second run: the stored thread is not read again (cheap steady state)');
+  w.folderErr = 'other'; r = await w.poll(); assert.match(r.errors.join(' '), /fresh threads \(other\): folder boom/, 'a failing folder is reported, the others still run');
+  // the instant path reads up to 5 threads of the customer, not only the newest
+  assert.match(fs.readFileSync('supabase/functions/meta-comments/messages.ts', 'utf8'), /user_id: String\(psid\)[^\n]*limit: "5"/, 'instant: all (up to 5) threads of the user');
   // 11) booking flow on the instant path (same flow as the poll): a booking message gets the flow question, once
   w = world(); w.graph = w.conv('عايز احجز علاج طبيعي'); await w.instant(); await w.instant(); assert.equal(w.sent.length, 1); assert.ok(w.sent[0].length > 5);
   // 12) wiring in index.ts: switch, cooldown, agent hand-over, autopilot setting, rate-limit → cooldown, cron-only action, nothing returned from the message

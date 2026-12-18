@@ -141,11 +141,46 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
 export async function syncOneConversation(db: any, brand: string, cfg: any, token: string, report: any, autopilot: boolean, psid: string) {
   if (!cfg?.facebook_page_id || !psid) return;
   const pageId = cfg.facebook_page_id, igId = cfg.instagram_business_account_id || null;
-  const r = await gget(`${pageId}/conversations`, { platform: "messenger", user_id: String(psid), fields: "id,link,updated_time,messages.limit(6){id,message,from,created_time}", limit: "1", access_token: token }, 15000);
+  const r = await gget(`${pageId}/conversations`, { platform: "messenger", user_id: String(psid), fields: "id,link,updated_time,messages.limit(6){id,message,from,created_time}", limit: "5", access_token: token }, 15000);
   if (!r.ok) { report.errors.push(`${brand} instant conversation: ${r.error}`); report.instantGraphError = String(r.error || ""); return; }
   const selfIds = new Set([pageId, igId].filter(Boolean)) as Set<string>;
   for (const conv of r.data.data || []) await processConversation(db, { brand, cfg, token, report, autopilot, pageId, igId, platform: "messenger", plat: "facebook", selfIds, strictClaim: true }, conv);
   report.instant = (report.instant || 0) + 1;
+}
+
+// FRESH THREADS (owner 2026-12-18): Meta's default conversation list showed only ONE folder and, once a thread moved (e.g. after our own reply), it never came back — a live customer's
+// messages were neither stored nor answered. So, besides the old list, every run asks each folder for a CHEAP list (id + updated_time only), keeps the threads touched in the last 25 h
+// whose updated_time is newer than the newest message we stored for them, and reads those (cap per run, deadline-aware) with the same processConversation. In steady state this costs
+// 3 small Graph calls and no extra heavy ones.
+const FRESH_MS = 25 * 3600e3, FRESH_FOLDERS = ["inbox", "other", "page_done"], FRESH_CAP = 12, FRESH_PAGES = 2;
+async function syncFreshThreads(db: any, c: ConvCtx, seen: Set<string>, deadline: number) {
+  const { brand, report, pageId, token } = c;
+  const found = new Map<string, string>(); // thread id → updated_time
+  for (const folder of FRESH_FOLDERS) {
+    let after = "";
+    for (let page = 0; page < FRESH_PAGES; page++) {
+      if (Date.now() > deadline) { report.deadline = true; return; }
+      const params: Record<string, string> = { platform: "messenger", folder, fields: "id,updated_time", limit: "25", access_token: token }; if (after) params.after = after;
+      const r = await gget(`${pageId}/conversations`, params, 10000);
+      if (!r.ok) { report.errors.push(`${brand} fresh threads (${folder}): ${r.error}`); break; }
+      const list = r.data.data || []; let oldest = Infinity;
+      for (const t of list) { const at = Date.parse(t.updated_time); if (Number.isFinite(at)) oldest = Math.min(oldest, at); if (t.id && Number.isFinite(at) && Date.now() - at < FRESH_MS && !seen.has(t.id)) found.set(t.id, t.updated_time); }
+      after = r.data.paging?.next ? r.data.paging?.cursors?.after || "" : "";
+      if (!after || oldest < Date.now() - FRESH_MS) break;
+    }
+  }
+  if (!found.size) return;
+  const ids = [...found.keys()], stored = new Map<string, number>();
+  const { data: rows } = await db.from("social_messages").select("conversation_id,sent_at").in("conversation_id", ids).order("sent_at", { ascending: false }).limit(600);
+  for (const x of rows || []) { const t = Date.parse(x.sent_at); if (Number.isFinite(t) && t > (stored.get(x.conversation_id) ?? 0)) stored.set(x.conversation_id, t); }
+  const todo = ids.filter((id) => Date.parse(found.get(id)!) > (stored.get(id) ?? 0) + 2000).sort((a, b) => Date.parse(found.get(b)!) - Date.parse(found.get(a)!)).slice(0, FRESH_CAP);
+  report.freshThreads = (report.freshThreads || 0) + todo.length;
+  for (const id of todo) {
+    if (Date.now() > deadline) { report.deadline = true; return; }
+    const r = await gget(id, { fields: "id,link,updated_time,messages.limit(6){id,message,from,created_time}", access_token: token }, 15000);
+    if (!r.ok) { report.errors.push(`${brand} fresh thread: ${r.error}`); continue; }
+    await processConversation(db, c, r.data);
+  }
 }
 
 export async function syncMessages(db: any, brand: string, cfg: any, token: string, report: any, autopilot: boolean, agent = false, deadline = Infinity) {
@@ -178,10 +213,14 @@ export async function syncMessages(db: any, brand: string, cfg: any, token: stri
     }
     const plat = platform === "messenger" ? "facebook" : "instagram";
     const selfIds = new Set([pageId, igId].filter(Boolean));
+    const ctx: ConvCtx = { brand, cfg, token, report, autopilot, pageId, igId, platform, plat, selfIds };
+    const seen = new Set<string>();
     for (const conv of r.data.data || []) {
+      if (conv.id) seen.add(conv.id);
       if (Date.now() > deadline) { report.deadline = true; break; } // the replies below call the AI: never start another conversation past the deadline
-      await processConversation(db, { brand, cfg, token, report, autopilot, pageId, igId, platform, plat, selfIds }, conv);
+      await processConversation(db, ctx, conv);
     }
+    if (!ig) await syncFreshThreads(db, ctx, seen, deadline).catch((e) => report.errors.push(`${brand} fresh threads threw: ${String(e?.message || e).slice(0, 160)}`));
   }
   if (agent) return; // the WhatsApp agent answers this page's DMs
   await sendFlowReminders(db, brand, pageId, token, report).catch((e) => report.errors.push(`${brand} flow reminders: ${e?.message}`));
