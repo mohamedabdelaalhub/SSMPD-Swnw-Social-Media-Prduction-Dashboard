@@ -45,7 +45,7 @@ try{
  await collect(s1,1000,4);await as(4);let h=await ph('request',{from_shift:s1,to_shift:sm,counts:{'200':5}});
  const sm0=await cash(sm);
  // blind receipt: her inbox row has no amount
- await as(6);{const ib=await ph('inbox',{},null);const r=ib.incoming.find(x=>x.id===h.id);assert.ok(r&&!('amount' in r)&&!('counts' in r),'no sent amount for the receiver');}
+ await as(6);{const ib=await ph('inbox',{},null);const r=ib.incoming.find(x=>x.id===h.id);assert.ok(r&&!('amount' in r)&&!('counts' in r),'no sent amount for the receiver');assert.equal(r.to_intermediate,true,'to the intermediate');assert.ok(r.to_register_id);}
  await as(5);await assert.rejects(()=>ph('accept',{id:h.id,counted:950}),/مش ليك/);
  await as(6);{const a=await ph('accept',{id:h.id,counted:950});assert.ok(!('amount' in a)&&!('difference' in a)&&!('sent_amount' in a),'her answer says nothing about a difference');}
  {const r=await row(h.id);assert.equal(r.status,'accepted');assert.equal(Number(r.amount),950);assert.equal(Number(r.sent_amount),1000);assert.equal(Number(r.difference),-50);assert.equal(r.receiver_note,null,'no note demanded');}

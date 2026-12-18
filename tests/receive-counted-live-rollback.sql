@@ -55,6 +55,13 @@ begin
   v := clinic_finance.peer_handover_before_receipt(p_action, p_payload, p_token);
   if p_action = 'inbox' and jsonb_typeof(v) = 'object' then
     v := v || jsonb_build_object('caps', jsonb_build_object('accept_counted', true, 'blind_receipt', true));
+    if jsonb_typeof(v->'incoming') = 'array' then   -- the screens tell the intermediate («خزنة مريم») rows apart
+      v := jsonb_set(v, '{incoming}', coalesce((select jsonb_agg(e || jsonb_build_object(
+             'to_register_id', (select s2.register_id from clinic_finance.shifts s2 where s2.id = nullif(e->>'to_shift', '')::uuid),
+             'to_intermediate', exists (select 1 from clinic_finance.shifts s2 join clinic_finance.intermediate_registers ir on ir.register_id = s2.register_id and ir.active
+                                         where s2.id = nullif(e->>'to_shift', '')::uuid)) order by o)
+             from jsonb_array_elements(v->'incoming') with ordinality x(e, o)), '[]'::jsonb));
+    end if;
     if not clinic_finance.allowed('review') and jsonb_typeof(v->'incoming') = 'array' then   -- the receiver counts without the sent amount
       v := jsonb_set(v, '{incoming}', coalesce((select jsonb_agg(e - 'amount' - 'counts' - 'sent_amount' order by o) from jsonb_array_elements(v->'incoming') with ordinality x(e, o)), '[]'::jsonb));
     end if;

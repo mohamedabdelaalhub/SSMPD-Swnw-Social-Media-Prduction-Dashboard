@@ -1,6 +1,7 @@
 -- P2 of the cashier-flow build plan (owner-approved 2026-12-18): the receiver of a colleague / intermediate handover confirms what SHE
 -- counted — «استلمت» (equal), «استلمت مبلغًا مختلفًا» (different, with a note) or «استلمت 0» (nothing, with a note). The «ارفض» button is
 -- hidden by the owner's order (P6), the server path stays.
+--   * inbox incoming rows also carry to_register_id and to_intermediate (true for the intermediate «خزنة مريم»).
 --   * BLIND RECEIPT (owner 2026-12-18, «موافق»): the receiver counts WITHOUT seeing the sent amount — her inbox rows carry no amount /
 --     counts / sent_amount and her accept answer tells her nothing about a difference. caps {accept_counted, blind_receipt}.
 --   * 'accept' {id, counted, note?}: counted ≠ the sent amount → recorded silently for finance review: the handover keeps sent_amount (what
@@ -63,6 +64,13 @@ begin
   v := clinic_finance.peer_handover_before_receipt(p_action, p_payload, p_token);
   if p_action = 'inbox' and jsonb_typeof(v) = 'object' then
     v := v || jsonb_build_object('caps', jsonb_build_object('accept_counted', true, 'blind_receipt', true));
+    if jsonb_typeof(v->'incoming') = 'array' then   -- the screens tell the intermediate («خزنة مريم») rows apart
+      v := jsonb_set(v, '{incoming}', coalesce((select jsonb_agg(e || jsonb_build_object(
+             'to_register_id', (select s2.register_id from clinic_finance.shifts s2 where s2.id = nullif(e->>'to_shift', '')::uuid),
+             'to_intermediate', exists (select 1 from clinic_finance.shifts s2 join clinic_finance.intermediate_registers ir on ir.register_id = s2.register_id and ir.active
+                                         where s2.id = nullif(e->>'to_shift', '')::uuid)) order by o)
+             from jsonb_array_elements(v->'incoming') with ordinality x(e, o)), '[]'::jsonb));
+    end if;
     if not clinic_finance.allowed('review') and jsonb_typeof(v->'incoming') = 'array' then   -- the receiver counts without the sent amount
       v := jsonb_set(v, '{incoming}', coalesce((select jsonb_agg(e - 'amount' - 'counts' - 'sent_amount' order by o) from jsonb_array_elements(v->'incoming') with ordinality x(e, o)), '[]'::jsonb));
     end if;
