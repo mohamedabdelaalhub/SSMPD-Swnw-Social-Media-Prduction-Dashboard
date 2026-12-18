@@ -16,7 +16,7 @@
 #     page tokens and print per page OK or the error CODE (+ subcode) only. A Graph failure does NOT roll the file back (the secrets are right) — it is reported.
 # PRINTS ONLY: step names, OK/STOP, masked ids (last 4), field names, host + path, Graph error codes. NEVER: the app secret, the verify token, any token, the app access token.
 # Env (optional): STACK_DIR (/home/swnw/selfhost/supabase), SECRETS_FILE (/home/swnw/.config/swnw/secrets/functions-secrets.json), API (https://api.swnwclinics.com), GRAPH (https://graph.facebook.com/v26.0),
-#   SWNW_HOME (/home/swnw), CONTAINER, DB_CONTAINER, SKIP_GRAPH=1 (stop after the smoke).
+#   SWNW_HOME (/home/swnw), CONTAINER, DB_CONTAINER, SKIP_GRAPH=1 (stop after the smoke), API_LOCAL (optional local gateway, e.g. http://127.0.0.1:8000 — used when the public URL is blocked by Cloudflare).
 set -euo pipefail
 STACK=${STACK_DIR:-/home/swnw/selfhost/supabase}; API=${API:-https://api.swnwclinics.com}; GRAPH=${GRAPH:-https://graph.facebook.com/v26.0}
 SWNW_HOME=${SWNW_HOME:-/home/swnw}; BACKUPS=$SWNW_HOME/swnw-deploy-backups; SF=${SECRETS_FILE:-$SWNW_HOME/.config/swnw/secrets/functions-secrets.json}
@@ -43,7 +43,8 @@ def jload(p):
 def mask(v): v = str(v); return "…" + v[-4:] if len(v) > 4 else "(short)"
 def http(method, url, data=None, headers=None, timeout=20):
     body = urllib.parse.urlencode(data).encode() if isinstance(data, dict) else data
-    r = urllib.request.Request(url, data=body, method=method, headers=headers or {})
+    hd = {"User-Agent": "curl/8.5.0", "Accept": "*/*"}; hd.update(headers or {})   # a normal UA: Cloudflare in front of api.swnwclinics.com blocks python-urllib («error code: 1010»)
+    r = urllib.request.Request(url, data=body, method=method, headers=hd)
     try:
         with urllib.request.urlopen(r, timeout=timeout) as x: return x.status, x.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e: return e.code, e.read().decode("utf-8", "replace")
@@ -84,6 +85,8 @@ elif mode == "smoke":
         c1, t1 = http("POST", api + "/functions/v1/meta-comments", b"{}", H); c2, t2 = http("GET", api + "/functions/v1/meta-messenger-webhook")
         if c1 == 401 and c2 == 403: break
         time.sleep(2)
+    if "error code: 1010" in (t1 or "") + (t2 or "") or c1 == 403 and (t1 or "").strip().startswith("error code:"):
+        print("  smoke BLOCKED by Cloudflare (HTTP %s «%s») — this is NOT a function failure; nothing was checked from here" % (c1, show(t1))); sys.exit(3)
     chk("meta-comments POST no auth = 401 AUTH_REQUIRED", c1 == 401 and "AUTH_REQUIRED" in t1, c1, t1); chk("webhook GET no token = 403", c2 == 403, c2, t2)
     c, t = http("GET", api + "/functions/v1/meta-messenger-webhook?" + urllib.parse.urlencode({"hub.mode": "subscribe", "hub.verify_token": "x" * 48, "hub.challenge": "777"})); chk("webhook GET wrong token = 403", c == 403, c, t)
     c, t = http("GET", api + "/functions/v1/meta-messenger-webhook?" + urllib.parse.urlencode({"hub.mode": "subscribe", "hub.verify_token": vt, "hub.challenge": "424242"})); chk("webhook GET real token answers the challenge", c == 200 and t == "424242", c, t)
@@ -165,7 +168,10 @@ fail(){ log "$1 — diagnostics first, then restoring the file and the service";
 # ---------- 4. restart ONLY the functions service + smoke ----------
 recreate
 incontainer || true
-log "smoke:"; py smoke "$SF" "$API" 12 || fail "smoke FAILED"
+log "smoke (API=$API):"; SM=0; py smoke "$SF" "$API" 12 || SM=$?
+if [ "$SM" = 3 ] && [ -n "${API_LOCAL:-}" ]; then log "retrying the smoke on the local gateway $API_LOCAL"; SM=0; py smoke "$SF" "$API_LOCAL" 12 || SM=$?; fi
+if [ "$SM" = 3 ]; then log "WARNING: the public URL is behind Cloudflare and blocked the smoke — NOT a function failure, so NO rollback. In-container checks above passed? Verify with curl: webhook GET with the verify token must echo the challenge. Meta's own verification at the Graph step is the real end-to-end test."
+elif [ "$SM" != 0 ]; then fail "smoke FAILED"; fi
 [ "${SKIP_GRAPH:-}" = 1 ] && { log "DONE up to the smoke (SKIP_GRAPH=1). Rollback: bash $0 --rollback $BK"; exit 0; }
 
 # ---------- 5. Meta ----------
