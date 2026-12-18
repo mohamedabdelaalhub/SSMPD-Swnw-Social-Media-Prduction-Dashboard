@@ -43,7 +43,7 @@ const type = (w, el, v) => { el.value = v; el.dispatchEvent(new w.Event('input',
   assert.equal(calls.length, 0, 'closing never calls the server');
   // 3. the form: one choice, password field, no reveal
   card.click(); await sleep(5);
-  const sel = D.querySelector('[data-sd-name]'); assert.deepEqual([...sel.options].map(o => [o.value, o.textContent]), [['ANTHROPIC_API_KEY', 'مفتاح Anthropic (الذكاء الاصطناعي)']]);
+  const sel = D.querySelector('[data-sd-name]'); assert.deepEqual([...sel.options].map(o => [o.value, o.textContent]), [['ANTHROPIC_API_KEY', 'مفتاح Anthropic (الذكاء الاصطناعي)'], ['META_APP_SECRET', 'المفتاح السري لتطبيق ميتا (فيسبوك)']]);
   const f = D.querySelector('[data-sd-value]'); assert.equal(f.type, 'password'); assert.equal(f.getAttribute('autocomplete'), 'off');
   assert.equal(D.querySelectorAll('.sd-panel button').length, 3, 'only back, ✕ and «حفظ» (no reveal button)');
   assert.ok(D.querySelector('[data-sd-close]') && D.querySelector('[data-sd-back]'), '✕ and back (rule 10)');
@@ -60,6 +60,19 @@ const type = (w, el, v) => { el.value = v; el.dispatchEvent(new w.Event('input',
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [['owner_secret_drop', { p_name: 'ANTHROPIC_API_KEY', p_value: FAKE }]], 'one call with name + value');
   assert.equal(D.querySelector('[data-sd-msg]').textContent, 'اتحفظ — البصمة: 1a2b3c4d');
   assert.ok(!D.documentElement.outerHTML.includes('sk-ant-test'), 'the value is nowhere in the page');
+  // 5b. META_APP_SECRET: the hint changes, only 32 lowercase hex is sent, one call owner_secret_drop('META_APP_SECRET', …)
+  const HEX = 'ab12'.repeat(8); calls.length = 0;
+  sel.value = 'META_APP_SECRET'; sel.dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.match(D.querySelector('[data-sd-hint]').textContent, /App Settings → Basic → App secret → Show/, 'hint for the Meta secret');
+  for (const [v, re] of [['', /الصق المفتاح/], [HEX.slice(0, 31), /32 حرف/], [HEX.toUpperCase(), /32 حرف/], [HEX.slice(0, 31) + ' ', /مسافة/], [FAKE, /32 حرف/]]) {
+    type(w, f, v); D.querySelector('[data-sd-save]').click(); await sleep(5);
+    assert.match(D.querySelector('[data-sd-msg]').textContent, re, 'meta message for ' + JSON.stringify(v.slice(0, 12)));
+  }
+  assert.equal(calls.length, 0, 'bad Meta values never reach the server');
+  type(w, f, HEX); D.querySelector('[data-sd-save]').click(); await sleep(10);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [['owner_secret_drop', { p_name: 'META_APP_SECRET', p_value: HEX }]], 'one call for the Meta secret');
+  assert.equal(f.value, '', 'field emptied'); assert.ok(!D.documentElement.outerHTML.includes(HEX), 'Meta value nowhere in the page');
+  sel.value = 'ANTHROPIC_API_KEY'; sel.dispatchEvent(new w.Event('change', { bubbles: true })); assert.equal(D.querySelector('[data-sd-hint]').hidden, true, 'hint hidden for Anthropic');
   // 6. server refusal shown (value never echoed); Enter also saves
   t = mk({ role: 'super_admin', reply: () => ({ data: null, error: { message: 'إدخال المفاتيح السرية للسوبر أدمن بس ' + FAKE } }) }); ({ w, D, calls } = t); await sleep(20);
   D.querySelector('[data-secret-drop-card]').click(); await sleep(5);
