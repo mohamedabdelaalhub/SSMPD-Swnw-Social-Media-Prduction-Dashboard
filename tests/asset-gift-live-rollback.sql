@@ -9,24 +9,36 @@ set local statement_timeout = '60s';
 create temp table gf_res(n serial, chk text, ok boolean, detail text) on commit drop;
 create temp table gf_ctx(k text primary key, v text) on commit drop;
 do $pre$
-declare acc uuid; accu uuid; fm uuid; fmu uuid;
+declare acc uuid; accu uuid; fm uuid; fmu uuid; x record;
 begin
-  select ad.id, ad.user_id into acc, accu from public.admins ad
-   where ad.active and ad.role = 'accountant' and ad.user_id is not null
-     and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = ad.id
-                      and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
-   order by ad.created_at limit 1;
-  select ad.id, ad.user_id into fm, fmu from public.admins ad
-   where ad.active and ad.role = 'financial_manager' and ad.user_id is not null and ad.id is distinct from acc
-     and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = ad.id
-                      and xr_e.role in ('super_admin','general_manager','head_nursing','accountant','owner'))
-   order by ad.created_at limit 1;
+  -- actors are chosen by what the server really lets them do (clinic_finance.allowed under their own JWT), not by role name only:
+  -- a plain accountant that may 'create', and a plain financial manager (≠ the accountant) that may 'review'.
+  for x in select ad.id, ad.user_id from public.admins ad
+            where ad.active and ad.role = 'accountant' and ad.user_id is not null
+              and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = ad.id
+                               and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
+            order by ad.created_at loop
+    perform set_config('request.jwt.claims', jsonb_build_object('sub', x.user_id, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', x.user_id::text, true);
+    if clinic_finance.allowed('create') and not clinic_finance.allowed('review') then acc := x.id; accu := x.user_id; exit; end if;
+  end loop;
+  for x in select ad.id, ad.user_id from public.admins ad
+            where ad.active and ad.role = 'financial_manager' and ad.user_id is not null and ad.id is distinct from acc
+              and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = ad.id
+                               and xr_e.role in ('super_admin','general_manager','head_nursing','accountant','owner'))
+            order by ad.created_at loop
+    perform set_config('request.jwt.claims', jsonb_build_object('sub', x.user_id, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', x.user_id::text, true);
+    if clinic_finance.allowed('review') then fm := x.id; fmu := x.user_id; exit; end if;
+  end loop;
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.jwt.claim.sub', '', true);
   insert into gf_ctx values ('acc', acc), ('accu', accu), ('fm', fm), ('fmu', fmu),
     ('sup', (select id::text from public.inventory_suppliers where active order by name limit 1)),
     ('type', (select id::text from clinic_finance.asset_types where active and life_years = 6 order by sort limit 1)),
     ('rpc_md5', md5(pg_get_functiondef('public.clinic_finance_asset_choice(text,jsonb)'::regprocedure))),
     ('row_md5', md5(pg_get_functiondef('clinic_finance.asset_choice_row(clinic_finance.asset_classifications)'::regprocedure)));
-  insert into gf_res(chk, ok, detail) values ('00 actors (plain accountant + plain financial manager), an active supplier, a 6-year asset type',
+  insert into gf_res(chk, ok, detail) values ('00 actors (plain accountant allowed to create, plain financial manager allowed to review), an active supplier, a 6-year asset type',
     acc is not null and fm is not null and (select v from gf_ctx where k = 'sup') is not null and (select v from gf_ctx where k = 'type') is not null,
     'acc ' || coalesce(left(acc::text, 8), '-') || ' · fm ' || coalesce(left(fm::text, 8), '-'));
 end $pre$;
