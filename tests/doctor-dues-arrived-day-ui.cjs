@@ -1,4 +1,4 @@
-// «حساب الطبيب» — «وصلت يوم … / اتنفذت يوم …» (owner 2026-12-19 «موافق», mig 20261219300000: arrived_day). Playwright (Chromium) on
+// «حساب الطبيب» — «وصل يوم … / اتنفذت يوم …» (owner 2026-12-19 «مشّيها بيوم الوصول زي الدفاتر», mig 20261219300000: arrived_day / done_day). Playwright (Chromium) on
 // tests/doctor-account-workday-fixture.html?arrived=1 — the REAL reception-doctor-payout.js + CSS, server mocked. Reception and
 // accountant, 1280 and 390, deviceScaleFactor 1: the line is VISIBLE (real CSS) under RX-5108's shift line only, inside the screen, no
 // horizontal scroll, latin digits, ✕ visible and closes, no page errors. DOC_QA=1 also saves the owner screenshots (deviceScaleFactor 2)
@@ -16,7 +16,7 @@ const URL0 = 'file://' + path.resolve('tests/doctor-account-workday-fixture.html
       const line = page.locator('.dp-details [data-dp-arr]');
       assert.equal(await line.count(), 1, 'one line ' + tag);
       assert(await line.isVisible(), 'visible ' + tag);
-      assert.equal(await line.textContent(), 'وصلت يوم 2 ديسمبر / اتنفذت يوم 5 ديسمبر');
+      assert.equal(await line.textContent(), 'وصل يوم 5 ديسمبر / اتنفذت يوم 8 ديسمبر');
       assert.match(await line.locator('xpath=ancestor::tr').textContent(), /5108/);
       const b = await line.boundingBox(); assert(b.x >= 0 && b.x + b.width <= width, 'inside the screen ' + tag);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0, 'no horizontal scroll ' + tag);
@@ -36,5 +36,5 @@ const URL0 = 'file://' + path.resolve('tests/doctor-account-workday-fixture.html
       await page.close();
     }
   } finally { await browser.close(); }
-  console.log('PASS doctor dues «وصلت يوم / اتنفذت يوم» (Playwright, reception + accountant, 1280 + 390): visible on RX-5108 only, inside the screen, no horizontal scroll, latin digits, ✕ closes, no page errors.');
+  console.log('PASS doctor dues «وصل يوم / اتنفذت يوم» (Playwright, reception + accountant, 1280 + 390): visible on RX-5108 only, inside the screen, no horizontal scroll, latin digits, ✕ closes, no page errors.');
 })().catch(e => { console.error(e); process.exit(1); });
