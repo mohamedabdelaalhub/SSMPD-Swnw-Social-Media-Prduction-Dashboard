@@ -35,7 +35,7 @@ const today=new Date(Date.now()+2*3600e3).toISOString().slice(0,10);
     create schema auth; create table auth.users(id uuid primary key, aud text, role text, email text, created_at timestamptz, updated_at timestamptz);
     create table public.admin_extra_roles(admin_id uuid, role text);
     create or replace function public.my_admin_id() returns uuid language sql stable as $$select coalesce((select id from public.admins where user_id=nullif(current_setting('request.jwt.claim.sub',true),'')::uuid),nullif(current_setting('t.me',true),'')::uuid)$$;
-    grant usage on schema clinic_finance to authenticated;
+    revoke all on schema clinic_finance from public, authenticated; -- as live: authenticated reaches finance only through public.* SECURITY DEFINER RPCs
     grant select on public.admins to authenticated; -- live allowed() / my_admin_id() are SECURITY DEFINER; the fixture copies are not`);
   // the live chart: account_config + its real hierarchy guard (20261017212113 + 20261018205000), 03 › 0301 «رأس المال» as group accounts
   const CHART=fs.readFileSync('supabase/migrations/20261018205000_accountant_chart_treasury.sql','utf8');
@@ -48,6 +48,7 @@ const today=new Date(Date.now()+2*3600e3).toISOString().slice(0,10);
     create trigger account_hierarchy_guard before insert or update on clinic_finance.account_config for each row execute function clinic_finance.account_hierarchy_guard();
     insert into clinic_finance.accounts values('03','حقوق الملكية','equity'),('0301','رأس المال','equity');
     insert into clinic_finance.account_config(code,parent_code,is_postable) values('03',null,false),('0301','03',false);`);
+  assert.equal((await db.query(`select has_schema_privilege('authenticated','clinic_finance','usage') u`)).rows[0].u,false,'live grants: no USAGE on clinic_finance for authenticated');
   const out=(await db.exec(LIVE)).find(r=>r.fields.some(f=>f.name==='chk')).rows;
   for(const r of out) assert.equal(r.ok,true,r.chk+': '+r.detail);
   if(process.env.SHOW) console.table(out);

@@ -29,10 +29,8 @@ begin
             order by ad.created_at limit 1 loop
     perform set_config('request.jwt.claims', jsonb_build_object('sub', x.user_id, 'role', 'authenticated')::text, true);
     perform set_config('request.jwt.claim.sub', x.user_id::text, true);
-    d := 'real fm ' || left(x.id::text, 8) || ': as ' || current_user || ' review=' || clinic_finance.allowed('review');
-    execute 'set local role authenticated';
-    d := d || ' · as ' || current_user || ' review=' || clinic_finance.allowed('review') || ' my_admin_id=' || coalesce(left(public.my_admin_id()::text, 8), '-');
-    execute 'reset role';
+    d := 'real fm ' || left(x.id::text, 8) || ' (with its JWT, evaluated as ' || current_user || '): review=' || clinic_finance.allowed('review')
+         || ' my_admin_id=' || coalesce(left(public.my_admin_id()::text, 8), '-');
   end loop;
   perform set_config('request.jwt.claims', '', true);
   perform set_config('request.jwt.claim.sub', '', true);
@@ -183,8 +181,9 @@ begin
 
   perform set_config('request.jwt.claims', jsonb_build_object('sub', accu, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', accu::text, true);
+  -- diagnostics as postgres with the maker's JWT (authenticated has no USAGE on schema clinic_finance on live: it acts only through public.*)
+  dm := left(coalesce(public.my_admin_id()::text, '-'), 8) || ' · create=' || clinic_finance.allowed('create'); okm := public.my_admin_id() is not distinct from acc;
   execute 'set local role authenticated';
-  dm := left(coalesce(public.my_admin_id()::text, '-'), 8) || ' · ' || current_user || ' · create=' || clinic_finance.allowed('create'); okm := public.my_admin_id() is not distinct from acc;
   begin perform public.clinic_finance_asset_choice('request', jsonb_build_object('choice', 'expense', 'funding', 'gift', 'supplier_id', sup, 'cost', 1, 'name', 'تجربة هدية',
     'expense_account', '05', 'token', gen_random_uuid())); e1 := 'ALLOWED'; exception when others then e1 := sqlerrm; end;
   begin perform public.clinic_finance_asset_choice('request', jsonb_build_object('choice', 'asset', 'funding', 'gift', 'cost', 1, 'name', 'تجربة هدية',
@@ -221,8 +220,9 @@ begin
   select count(*) into mv0 from public.inventory_movements;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', fmu, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', fmu::text, true);
+  -- diagnostics as postgres with the checker's JWT
+  dc := left(coalesce(public.my_admin_id()::text, '-'), 8) || ' · review=' || clinic_finance.allowed('review'); okc := public.my_admin_id() is not distinct from fm;
   execute 'set local role authenticated';
-  dc := left(coalesce(public.my_admin_id()::text, '-'), 8) || ' · ' || current_user || ' · review=' || clinic_finance.allowed('review'); okc := public.my_admin_id() is not distinct from fm;
   begin
     g1 := public.clinic_finance_asset_choice('review', jsonb_build_object('id', g1->>'id', 'approve', true, 'note', 'معتمد تجربة'));
     g2 := public.clinic_finance_asset_choice('review', jsonb_build_object('id', g2->>'id', 'approve', true, 'note', 'معتمد تجربة'));
