@@ -13997,6 +13997,20 @@
       "reviewed": true
     },
     {
+      "title": "فاتورة صيدلية بسعر البيع (الخصم مكتوب لكل صنف)",
+      "labels": [
+        "فاتورة صيدلية بسعر البيع (الخصم مكتوب لكل صنف)"
+      ],
+      "text": "يُفعَّل عندما تكتب الصيدلية سعر البيع ونسبة الخصم لكل صنف. تُحسب التكلفة علينا تلقائيًا، ويصبح سعر الصنف للمريض سعر الصيدلية للقطعة ولا يُباع بأعلى منه.",
+      "article": "inventory-pharmacy-invoice",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الصنف",
       "labels": [
         "الصنف"
@@ -14031,6 +14045,20 @@
       ],
       "text": "تكلفة العبوة الكاملة؛ يقسمها تعريف التسعير على عدد الوحدات لحساب تكلفة الوحدة. لا تضع سعر البيع هنا.",
       "article": "supply-map",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "نسبة الخصم %",
+      "labels": [
+        "نسبة الخصم %"
+      ],
+      "text": "اكتب نسبة الخصم المعتمدة فقط، مثل10، وراجع أساس تطبيقها وصلاحية منحها. النسبة تختلف عن قيمة المبلغ بعد الخصم.",
+      "article": "invoice",
       "tabs": [
         "inventory",
         "accounting"
@@ -30471,9 +30499,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2717,
-    "labels": 1997,
+    "definitions": 2719,
+    "labels": 1998,
     "files": 253,
-    "groups": 2105
+    "groups": 2107
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
