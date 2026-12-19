@@ -157,13 +157,22 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
 
 // ONE Messenger conversation, now (the Meta webhook told us the customer just wrote): 1 Graph call (conversations?user_id=<psid>) and the same
 // processing as the poll, with a strict claim. 24h window, scope guard, booking flow and hand-off are all inside processConversation.
-export async function syncOneConversation(db: any, brand: string, cfg: any, token: string, report: any, autopilot: boolean, psid: string) {
+export async function syncOneConversation(db: any, brand: string, cfg: any, token: string, report: any, autopilot: boolean, psid: string, platform: "messenger" | "instagram" = "messenger") {
   if (!cfg?.facebook_page_id || !psid) return;
-  const pageId = cfg.facebook_page_id, igId = cfg.instagram_business_account_id || null;
-  const r = await gget(`${pageId}/conversations`, { platform: "messenger", user_id: String(psid), fields: "id,link,updated_time,messages.limit(6){id,message,from,created_time}", limit: "5", access_token: token }, 15000);
-  if (!r.ok) { report.errors.push(`${brand} instant conversation: ${r.error}`); report.instantGraphError = String(r.error || ""); return; }
+  const pageId = cfg.facebook_page_id, igId = cfg.instagram_business_account_id || null, ig = platform === "instagram";
+  if (ig && !igId) return;
+  // Instagram (owner 2026-12-18: DMs on the Sono account were never read): the list comes from the Instagram account id (the page-id list times out at Meta), messages one thread at a time.
+  const r = ig
+    ? await gget(`${igId}/conversations`, { platform: "instagram", user_id: String(psid), fields: "id,updated_time", limit: "3", access_token: token }, 15000)
+    : await gget(`${pageId}/conversations`, { platform: "messenger", user_id: String(psid), fields: "id,link,updated_time,messages.limit(6){id,message,from,created_time}", limit: "5", access_token: token }, 15000);
+  if (!r.ok) { report.errors.push(`${brand} instant ${platform} conversation: ${r.error}`); report.instantGraphError = String(r.error || ""); return; }
+  if (ig) for (const conv of r.data.data || []) {
+    const mr = await gget(`${conv.id}/messages`, { fields: "id,message,from,created_time", limit: "6", access_token: token }, 15000);
+    conv.messages = { data: mr.ok ? mr.data.data || [] : [] };
+    if (!mr.ok) report.errors.push(`${brand} instant instagram messages: ${mr.error}`);
+  }
   const selfIds = new Set([pageId, igId].filter(Boolean)) as Set<string>;
-  for (const conv of r.data.data || []) await processConversation(db, { brand, cfg, token, report, autopilot, pageId, igId, platform: "messenger", plat: "facebook", selfIds, strictClaim: true }, conv);
+  for (const conv of r.data.data || []) await processConversation(db, { brand, cfg, token, report, autopilot, pageId, igId, platform, plat: ig ? "instagram" : "facebook", selfIds, strictClaim: true }, conv);
   report.instant = (report.instant || 0) + 1;
 }
 
@@ -214,12 +223,14 @@ export async function syncMessages(db: any, brand: string, cfg: any, token: stri
     const ig = platform === "instagram";
     // Instagram conversations kept timing out (20 s lost every run): 10 s limit, and after a timeout it is skipped for 30 minutes.
     if (ig && await isCoolingDown(db, `${brand}:instagram-messages`)) continue;
-    const r = await gget(`${pageId}/conversations`, {
+    // Instagram: the page-id list kept failing after 20-27 s at Meta (error 1 / -2:2534084) while the Instagram-account-id list answers at once, so ask that one first.
+    let r: any = ig ? await gget(`${igId}/conversations`, { platform, fields: "id,updated_time", limit: "10", access_token: token }, 15000) : null;
+    if (!r || !r.ok) r = await gget(`${pageId}/conversations`, {
       platform, fields: ig ? "id,updated_time" : "id,link,updated_time,messages.limit(6){id,message,from,created_time}",
       limit: ig ? "10" : "20", access_token: token
     }, ig ? 10000 : 20000);
     if (!r.ok) {
-      report.errors.push(`${brand} ${platform} messages: ${r.error}`);
+      report.errors.push(`${brand} ${platform} messages: ${r.error}`);   // the Meta error code stays visible (a blind 30-min cooldown hid it before)
       if (ig && /timeout/i.test(String(r.error))) await startCooldown(db, `${brand}:instagram-messages`, 30, String(r.error));
       continue;
     }
