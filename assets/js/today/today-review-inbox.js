@@ -218,6 +218,31 @@
     return Promise.reject(new Error('نوع طلب غير معروف'));
   }
 
+  /* «مشي من غير كشف — رجّع فلوسه» (mig 20261218473000_arrival_void): the server lists source 'arrival_void' — a return waiting for
+     approval (status pending: «اعتماد» / «رفض») or a return already done and not yet reviewed (status done: «راجعت» only).
+     Owner standing rule 2026-12-19 «اي طلب يتعمل يوصل للي المفروض يعتمده في الزرار الاورنج». Before this it showed «نوع طلب غير معروف». */
+  var AV_REASON = { doctor_late: 'تأخّر الطبيب', could_not_wait: 'لم يستطع الانتظار', changed_mind: 'غيّر رأيه', other: 'سبب آخر' };
+  STUCK.arrival_void = 1; /* a pending return whose cashier shift closed: only «رفض» (approve_blocked from the server) */
+  EFFECT.arrival_void = 'مريض انصرف دون كشف: عند الاعتماد يُرَدّ المبلغ المحسوب على السيرفر من درج الكاشير نفسه بقيد واحد (مدين 2150 / دائن 1111)، وتُلغى طلبات الزيارة غير المنفّذة وتُغلق الزيارة، بشرط أن تكون وردية الكاشير ما زالت مفتوحة. الرفض يُبقي الزيارة والمبلغ كما هما.';
+  var AV_DONE = 'رُدّ المبلغ بالفعل من درج الكاشير في حدود المسموح دون اعتماد مسبق. «راجعت» يسجّل أنك راجعت العملية، ولا يغيّر أي مبلغ.';
+  title = (function (base) { return function (it) {
+    if (it.source !== 'arrival_void') return base(it);
+    return (it.status === 'done' ? 'رُدّ مبلغ — للمراجعة' : 'رد مبلغ — بانتظار الاعتماد') + (it.late ? ' (من يوم سابق)' : '');
+  }; })(title);
+  tone = (function (base) { return function (it) { return it.source === 'arrival_void' ? 'd' : base(it); }; })(tone);
+  subject = (function (base) { return function (it) {
+    if (it.source !== 'arrival_void') return base(it);
+    var t = it.cashier_today || {};
+    return 'الكاشير: ' + (it.by || '') + ' · ' + (AV_REASON[it.reason_code] || '') + ' · ردود اليوم: ' + (t.count != null ? t.count : 0) + ' بإجمالي ' + money(t.amount || 0);
+  }; })(subject);
+  effect = (function (base) { return function (it) { return it.source === 'arrival_void' && it.status === 'done' ? AV_DONE : base(it); }; })(effect);
+  verbOf = (function (base) { return function (it, approve) { return it.source === 'arrival_void' && it.status === 'done' ? (approve ? 'راجعت' : 'رجوع') : base(it, approve); }; })(verbOf);
+  decide = (function (base) { return function (it, approve, note) {
+    if (it.source !== 'arrival_void') return base(it, approve, note);
+    var act = it.status === 'done' ? 'reviewed' : approve ? 'approve' : 'reject';
+    return rpc('clinic_finance_arrival_void_review', { p_action: act, p_payload: { id: it.id, note: note }, p_token: uuid() });
+  }; })(decide);
+
   /* ---------- render ---------- */
   function items(list, group) { return (list || []).map(function (x) { var o = Object.assign({}, x); o.group = group; return o; }).filter(function (x) { return !state.hidden[key(x)]; }); }
   function cases(it) { var D = w.SSMPDReviewDetails; return D && D.fullSlot ? D.fullSlot(it, { data: state.data }) : D && D.casesSlot ? D.casesSlot(it) : ''; }
@@ -239,6 +264,7 @@
     /* the cash shift of this request already ended (orphaned before 20261218270000): approval would be refused — only «رفض» (rule 9) */
     else if (STUCK[it.source] && it.approve_blocked && !it.mine) acts = '<span class="tri-mine" data-tri-blocked>' + esc(it.approve_blocked) + '</span>' +
       '<button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">رفض</button>';
+    else if (it.source === 'arrival_void' && it.status === 'done') acts = it.mine ? '<span class="tri-mine">عمليتك — يراجعها غيرك</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '" data-tri-av-reviewed>راجعت</button>';
     else if (it.source === 'late_handover') acts = '<span class="tri-mine" data-tri-late>للمتابعة — يستلمه المستلِم بالعدّ من شاشته</span>';
     else if (it.source === 'cash_case') acts = it.mine ? '<span class="tri-mine">فرق ورديتك — لازم حد تاني يقرّر</span>' : '<button type="button" class="btn tri-ok" data-tri-case="' + esc(k) + '">قرّر</button>';
     else acts = (it.mine ? '<span class="tri-mine">' + (it.source === 'rx_cross_payment' ? 'تحصيلك — لازم حد تاني يراجعه' : 'طلبك — لازم حد تاني يعتمده') + '</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">' + verbOf(it, true) + '</button><button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">' + verbOf(it, false) + '</button>');
