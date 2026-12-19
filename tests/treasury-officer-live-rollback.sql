@@ -269,12 +269,15 @@ begin
      and ad.role in ('financial_manager', 'super_admin') order by (ad.role = 'financial_manager') desc, ad.id limit 1;
   if of_id is null or fm_id is null then
     insert into _r(step, ok, detail) values ('00 fixture', true, 'SKIPPED: no plain accountant account or no FM'); return; end if;
+  -- every fixture write below is made AS the FM (as the screen would): live audit triggers record the JWT user as the actor
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', fm_uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', fm_uid::text, true);
   sh := pg_temp.mk_collection(of_id, fm_id);
   mn := pg_temp.to_fx('main', of_id, null);
   im := pg_temp.to_fx('intermediate', of_id, null);
   select w.id into ws from clinic_reception.workspaces w where w.mode = 'live' order by w.id limit 1;
   select s.id, s.cashier_id into rsh, oth from clinic_reception.shifts s join public.admins ad on ad.id = s.cashier_id
-   where s.workspace_id = ws and s.cashier_id <> of_id order by s.opened_at desc limit 1;
+   where s.workspace_id = ws and s.cashier_id <> of_id and s.cashier_id <> fm_id order by s.opened_at desc limit 1;
   select array_agg(v.id order by v.opened_at desc), array_agg(v.patient_id order by v.opened_at desc) into vv, pp
     from (select v.id, v.patient_id, v.opened_at from clinic_reception.visits v
            where v.workspace_id = ws and not exists (select 1 from clinic_reception.arrival_voids a where a.visit_id = v.id)

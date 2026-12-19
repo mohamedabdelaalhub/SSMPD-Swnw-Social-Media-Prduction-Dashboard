@@ -62,9 +62,17 @@ const BASE=`create role authenticated;create role anon;create schema auth;create
    select coalesce(jsonb_agg(jsonb_build_object('id',s.id,'mine',s.cashier_id=me,'rpc','clinic_finance_review_shift','target_id',s.id)),'[]'::jsonb) into sh from clinic_finance.shifts s where s.status='submitted' and clinic_finance.allowed('review');
    n:=jsonb_array_length(sh);
    return jsonb_build_object('visible',true,'can_review',clinic_finance.allowed('review'),'treasury',null,'shifts',sh,'open_shifts','[]'::jsonb,'handovers','[]'::jsonb,'requests','[]'::jsonb,'counts',jsonb_build_object('shifts',n,'handovers',0,'requests',0,'total',n));end$f$;
-  revoke all on function public.clinic_review_inbox() from public,anon;grant execute on function public.clinic_review_inbox() to authenticated;`;
+  revoke all on function public.clinic_review_inbox() from public,anon;grant execute on function public.clinic_review_inbox() to authenticated;
+  -- live: writes on registers / shifts are audited with the JWT user as the (NOT NULL) actor
+  create function clinic_finance.audit_write() returns trigger language plpgsql security definer as $f$begin insert into clinic_finance.audit(actor,action,entity_id) values(public.my_admin_id(),tg_table_name||'_'||lower(tg_op),new.id);return new;end$f$;
+  create trigger zz_audit after insert or update on clinic_finance.registers for each row execute function clinic_finance.audit_write();
+  create trigger zz_audit after insert or update on clinic_finance.shifts for each row execute function clinic_finance.audit_write();`;
 const B1='00000000-0000-0000-0000-0000000000b1',B2='00000000-0000-0000-0000-0000000000b2';
 async function seed(db){
+  await db.exec('alter table clinic_finance.registers disable trigger zz_audit;alter table clinic_finance.shifts disable trigger zz_audit;');
+  try{return await seed0(db);}finally{await db.exec('alter table clinic_finance.registers enable trigger zz_audit;alter table clinic_finance.shifts enable trigger zz_audit;');}
+}
+async function seed0(db){
   const U={};for(const [k,role] of [['of','accountant'],['ac','accountant'],['ca','reception'],['cb','reception'],['cc','reception'],['cd','reception'],['ce','reception'],['fm','financial_manager'],['su','super_admin']]){
     U[k]=[randomUUID(),randomUUID()];await db.query('insert into public.admins(id,user_id,name,email,role) values($1,$2,$3,$4,$5)',[U[k][0],U[k][1],'موظف '+k,k+'@example.invalid',role]);}
   const reg=async(n,kind)=>(await db.query('insert into clinic_finance.registers(name,treasury_kind) values($1,$2) returning id',[n,kind])).rows[0].id;
@@ -95,6 +103,7 @@ async function seed(db){
  const db=new PGlite();
  try{
   await db.exec(BASE);const {U,R,S,W,rsh,V}=await seed(db);
+  await db.exec('drop trigger zz_audit on clinic_finance.registers;drop trigger zz_audit on clinic_finance.shifts;');   // the matrix counts audit rows exactly
   const q=(s,p)=>db.query(s,p);
   const snap=async()=>{const r={};for(const [k,f] of [['rs','public.clinic_finance_review_shift(uuid,text)'],['ib','public.clinic_review_inbox()'],['av','public.clinic_finance_arrival_void_review(text,jsonb,uuid)']]){
      r[k]=(await q(`select md5(pg_get_functiondef($1::regprocedure)) h,array_to_string(array(select x::text from unnest(proacl) x order by 1),' ') a from pg_proc where oid=$1::regprocedure`,[f])).rows[0];}
