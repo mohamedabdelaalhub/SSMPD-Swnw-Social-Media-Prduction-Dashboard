@@ -58,7 +58,11 @@ create function public.has_role(p_role text) returns boolean language sql securi
   select exists (select 1 from public.admins where user_id = auth.uid() and active and role = p_role)
       or exists (select 1 from public.admin_extra_roles r join public.admins a on a.id = r.admin_id where a.user_id = auth.uid() and a.active and r.role = p_role) $$;
 create function public.is_super() returns boolean language sql security definer stable set search_path = public as $$ select public.has_role('super_admin') $$;
-create table public.pricing_supplies(id uuid primary key default gen_random_uuid(), package_price numeric, units_per_package numeric, active boolean default true);
+create table public.pricing_supplies(id uuid primary key default gen_random_uuid(), name text, package_price numeric, units_per_package numeric, active boolean default true);
+create schema clinic_reception;
+create table clinic_reception.workspaces(id uuid primary key default gen_random_uuid(), name text not null, mode text not null, training boolean not null default false, branch_id uuid);
+create table clinic_reception.services(id uuid primary key default gen_random_uuid(), workspace_id uuid not null references clinic_reception.workspaces(id), code text, name text,
+  version int not null default 1, department text, price numeric, active boolean not null default true, pricing_service_id uuid, pricing_evidence jsonb not null default '{}');
 create table public.pricing_services(id uuid primary key default gen_random_uuid(), name text not null, base_price numeric not null default 0,
   supplies_used jsonb not null default '[]', profit_margin_percent numeric not null default 0, category text, active boolean not null default true,
   created_by uuid references public.admins(id), created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
@@ -104,7 +108,8 @@ const SERVICES = [
 ];
 // expected offer price per code (include only)
 const EXPECT_A = { '0000001': 300, '0000003': 2250, '0000005': 150, '0000007': 60, '0000008': 45, '0000011': 250, '0000012': 125,
-  '0000018': 175, '0000019': 100, '0000025': 200, '0000026': 150 };
+  '0000018': 175, '0000019': 100, '0000025': 200, '0000026': 150,
+  '0000030': 150, '0000032': 110, '0000036': 390 }; // last three: no v4 line (pricing model)
 
 const db = new PGlite();
 const q = async (sql, params) => (await db.query(sql, params)).rows;
@@ -146,7 +151,32 @@ for (const [code, name, cat, bd, price, , active] of SERVICES) {
   ids[code] = (await q(`insert into public.pricing_services(name, category, booking_department, booking_code, base_price, active, booking_enabled)
     values ($1, $2, $3, $4, $5, $6, true) returning id`, [name, cat, bd, code, price, active]))[0].id;
 }
-const extra = (await q(`insert into public.pricing_services(name, category, booking_code, base_price) values ('سونار بطن', 'الاشعة', '0000099', 400) returning id`))[0].id; // not on v4 → P7
+// ---- services with NO v4 line (priced by the pricing model; today's price = the Sono live reception row) ----
+const WS = (await q(`insert into clinic_reception.workspaces(name, mode, branch_id) values ('سونو', 'live', '00000000-0000-4000-8000-000000000002') returning id`))[0].id;
+const ZM = (await q(`insert into clinic_reception.workspaces(name, mode, branch_id) values ('زمزم', 'live', 'b0000000-0000-4000-8000-000000000002') returning id`))[0].id;
+await q(`insert into clinic_reception.workspaces(name, mode, training) values ('تدريب', 'live', true)`);
+const sup = (await q(`insert into public.pricing_supplies(name, package_price, units_per_package) values ('مادة حشو', 100, 10) returning id`))[0].id;
+// [code, name, category, booking_department, base, margin %, supplies, sono reception price (null = no row), evidence source, extra rows]
+const MODEL = [
+  ['0000030', 'كشف قلب', 'خدمات الكشف', 'القلب', 300, 0, [], 300, 'price_list', 0],                 // IN → 150
+  ['0000031', 'كشف طوارئ ليلي', 'خدمات الكشف', 'الطوارئ', 400, 0, [], 400, 'price_list', 0],          // specialty OUT
+  ['0000032', 'كشف تغذية', 'التغذية والتخسيس', 'التغذية', 200, 10, [], 220, 'existing', 0],          // 220 → 110
+  ['0000033', 'جلسة موجات تصادمية', 'العلاج الطبيعي', 'العلاج الطبيعي', 500, 0, [], 550, 'price_list', 0], // price_mismatch
+  ['0000034', 'رسم مخ', 'المخ والأعصاب', 'المخ والأعصاب', 600, 0, [], null, null, 0],              // no reception row
+  ['0000035', 'سونار بطن', 'الاشعة', 'الأشعة', 400, 0, [], 200, 'offer', 0],                        // offer evidence
+  ['0000036', 'حشو عصب', 'الأسنان', 'الأسنان', 500, 0, [{ supply_id: sup, quantity: 2 }], 520, 'price_list', 0], // 520 → 390
+  ['0000037', 'كشف أطفال متابعة', 'الأطفال', 'الأطفال', 200, 0, [], 200, 'price_list', 1],          // two active rows
+  ['0000038', 'علبة قطن', 'الصيدلية', 'الصيدلية', 50, 0, [], 50, 'price_list', 0],                  // «وغيرها» non-v4: ignored
+];
+for (const [code, name, cat, bd, base, margin, supplies, rp, ev, extraRows] of MODEL) {
+  ids[code] = (await q(`insert into public.pricing_services(name, category, booking_department, booking_code, base_price, profit_margin_percent, supplies_used, booking_enabled)
+    values ($1, $2, $3, $4, $5, $6, $7::jsonb, true) returning id`, [name, cat, bd, code, base, margin, JSON.stringify(supplies)]))[0].id;
+  if (rp != null) for (let k = 0; k <= extraRows; k++)
+    await q(`insert into clinic_reception.services(workspace_id, code, name, price, pricing_service_id, pricing_evidence) values ($1, $2, $3, $4, $5, $6::jsonb)`,
+      [WS, code, name, rp, ids[code], JSON.stringify({ source: ev, price: rp })]);
+  await q(`insert into clinic_reception.services(workspace_id, code, name, price, pricing_service_id, pricing_evidence) values ($1, $2, $3, 999, $4, '{"source":"existing"}')`, [ZM, code, name, ids[code]]);
+}
+await q(`insert into clinic_reception.services(workspace_id, code, name, price, pricing_service_id, active) values ($1, '0000030', 'كشف قلب', 1, $2, false)`, [WS, ids['0000030']]); // inactive old version ignored
 await db.exec(`
 insert into clinic_prices.lists(id, name, version, mode, fallback, valid_from, valid_to, status, created_by, reviewed_by, list_kind, issue_year, application_year, notes)
  values ('${V4}', '${NAME}', 4, 'fixed', 'base', '2026-06-01', '2026-12-31', 'active', '${OWNER}', '${OTHER}', 'center', 2026, 2026, 'شروط سونو'),
@@ -181,18 +211,27 @@ assert.equal(chk.approved_in_simulation, true); assert.equal(chk.list_ok, true);
 assert.equal(Number(chk.items), Object.keys(EXPECT_A).length); assert.equal(Number(chk.expected_items), Object.keys(EXPECT_A).length);
 for (const k of ['price_rule_mismatches', 'below5_or_not_cheaper', 'overlap_other_active_offers', 'resolve_not_offer_on_12_20', 'still_offer_on_01_16']) assert.equal(Number(chk[k]), 0, k);
 assert.equal(chk.v4_unchanged, true);
+assert.equal(Number(chk.model_items), 3); assert.equal(Number(chk.model_not_today_price_on_01_16), 0);
 console.log('A P2 by department'); console.table(part(res, 'P2 by department').map(({ part: _, ...r }) => r));
 const p3 = part(res, 'P3 other departments (not in offer)'); assert.deepEqual(p3.map((r) => r.department), ['الصيدلية']);
 const p4 = part(res, 'P4 on another active offer'); assert.deepEqual(p4.map((r) => r.booking_code), ['0000017']);
 const p5 = Object.fromEntries(part(res, 'P5 skipped').map((r) => [r.booking_code, r.decision]));
+for (const k of ['0000033', '0000034', '0000035', '0000037']) delete p5[k];
 assert.deepEqual(p5, { '0000002': 'skip_no_discount_after_rounding', '0000006': 'skip_rounds_to_zero', '0000009': 'skip_inactive', '0000010': 'skip_not_plain_fixed' });
 const p8 = part(res, 'P8 خدمات الكشف'); console.log('A P8 خدمات الكشف'); console.table(p8.map(({ part: _, ...r }) => r));
-assert.deepEqual(Object.fromEntries(p8.map((r) => [r.code, r.in_out])), { '0000012': 'IN', '0000013': 'OUT', '0000014': 'OUT', '0000015': 'OUT', '0000016': 'OUT', '0000017': 'OUT' });
+assert.deepEqual(Object.fromEntries(p8.map((r) => [r.code, r.in_out + '/' + r.source])), { '0000012': 'IN/v4', '0000013': 'OUT/v4', '0000014': 'OUT/v4', '0000015': 'OUT/v4',
+  '0000016': 'OUT/v4', '0000017': 'OUT/v4', '0000030': 'IN/model', '0000031': 'OUT/model' });
+assert.match(p8.find((r) => r.code === '0000031').specialty_reason, /link: booking_department «الطوارئ» \+ name: «طوارئ»/);
+const p10 = part(res, 'P10 non-v4 (model) lines'); console.log('A P10'); console.table(p10.map(({ part: _, ...r }) => r));
+assert.deepEqual(Object.fromEntries(p10.map((r) => [r.code, r.decision])), { '0000030': 'include', '0000031': 'skip_specialty_out', '0000032': 'include',
+  '0000033': 'skip_price_mismatch', '0000034': 'skip_no_reception_row', '0000035': 'skip_offer_or_contract_evidence', '0000036': 'include', '0000037': 'skip_many_reception_rows' });
+assert.equal(Number(p10.find((r) => r.code === '0000036').model_price), 520);
 assert.match(p8.find((r) => r.code === '0000015').specialty_reason, /^link: booking_department «الكيماوي»$/);
 assert.match(p8.find((r) => r.code === '0000016').specialty_reason, /^name: «تمريض»$/);
 const p9 = part(res, 'P9 specialty OUT (other departments)'); console.log('A P9'); console.table(p9.map(({ part: _, ...r }) => r));
 assert.deepEqual(p9.map((r) => [r.code, r.name_only]), [['0000004', true]]);
-assert.deepEqual(part(res, 'P7 group services not on v4 (not included)').map((r) => r.department), ['الاشعة']);
+assert.deepEqual(part(res, 'P0 live workspaces').filter((r) => r.used_as_sono).map((r) => r.name), ['سونو']);
+console.log('A P11'); console.table(part(res, 'P11 totals by source').map(({ part: _, ...r }) => r));
 assert.equal(await snapshot(), before, 'A dry-run left no trace');
 
 // ---------- C dry-run ----------
