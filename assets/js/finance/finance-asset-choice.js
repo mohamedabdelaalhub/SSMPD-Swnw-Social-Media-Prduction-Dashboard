@@ -33,6 +33,7 @@
       '.asch-g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.asch-g2 label,.asch-f label{display:grid;gap:3px;font-size:13px;color:#5b6b82;min-width:0}.asch-g2 input,.asch-g2 select,.asch-f input,.asch-f select{width:100%;color:#16212E}' +
       '.asch-rate{border:1px solid #0F369D;border-radius:12px;padding:10px;display:grid;gap:8px;background:#F7F9FE}.asch-big{font-size:22px;font-weight:700;color:#0F369D}.asch-strike{text-decoration:line-through;color:#5b6b82}.asch-chg{color:#8a4b00;font-weight:700}' +
       '.asch-post{direction:ltr;text-align:left;background:#F1F4F8;border-radius:10px;padding:8px 10px;font-size:13px;overflow-wrap:anywhere}.asch-err{color:#D0402A;font-size:13px}.asch-item{border:1px solid #D5DEEE;border-radius:12px;padding:10px;display:grid;gap:8px}' +
+      '.asch-back [hidden]{display:none!important}' + /* the grid / label display rules above must not show a hidden row (bug 2026-12-19) */
       '@media(max-width:600px){.asch-g2{grid-template-columns:1fr}}';
     d.head.appendChild(s);
   }
