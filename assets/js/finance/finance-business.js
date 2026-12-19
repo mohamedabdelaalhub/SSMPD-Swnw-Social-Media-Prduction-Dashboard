@@ -46,7 +46,10 @@ form.elements.kind.onchange=function(){var kind=this.value,out='',emp=['advance'
  if(kind==='statutory_payment')out+=s('account','بتدفع إيه؟',[['2141','ضرايب اتخصمت من الدكاترة'],['2142','ضريبة الأجور'],['2143','تأمينات الموظفين']]);
  if(['advance','salary_payment','tax_payment','statutory_payment'].indexOf(kind)>=0)out+=amount('amount','المبلغ');
  if(['advance','salary_payment','asset','tax_payment','statutory_payment'].indexOf(kind)>=0){var m=[['bank','تحويل بنكي']];if(myShifts.length)m.unshift(['cash','نقدي من ورديتي']);out+=s('method','هيتصرف إزاي؟',m)+(myShifts.length?s('shift_id','من وردية',myShifts.map(function(x){return [x.id,x.register_name];})):'<p class="fc-hint">«نقدي» بيظهر بس لما يكون عندك وردية مفتوحة باسمك.</p>');}
+ /* owner 2026-12-19 (mockup docs/ui-references/mockups/20261219-asset-credit): a device bought on credit goes through «مصروف أو أصل ثابت» */
+ if(kind==='asset')out+='<div class="fc-credit-hint" data-asset-credit-box><p><b>اتشرى آجل من مورد؟</b> سجّله من «مصروف أو أصل ثابت»: تختار المورد، والمبلغ يتسجّل على حسابه، ويتدفع بعدين من سداد الموردين.</p><button type="button" class="btn btn-primary sm" data-asset-credit>سجّله آجل على المورد</button></div>';
  form.querySelector('[data-business-fields]').innerHTML=out;
+ var credit=form.querySelector('[data-asset-credit]');if(credit)credit.onclick=function(){var x=document.querySelector('.fc-modal .modal-close');if(x)x.click();var C=window.SSMPDFinanceControls;if(C&&C.act)C.act('asset-choice','',d,h);};
  if(kind==='payroll'){var c=form.elements.contract_id,sync=function(){var x=(d.employment_contracts||[]).filter(function(z){return z.id===c.value;})[0];form.elements.subject.value=x?x.subject:'';};if(c){c.addEventListener('change',sync);sync();}}
  if(form.elements.method&&form.elements.shift_id){var one=myShifts.length===1;if(one)form.elements.shift_id.value=myShifts[0].id;form.elements.method.onchange=function(){var cash=this.value==='cash';form.elements.shift_id.disabled=!cash;form.elements.shift_id.required=cash;form.elements.shift_id.closest('label').hidden=!cash||one;};form.elements.method.onchange();}};
 return true;}

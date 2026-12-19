@@ -245,3 +245,5 @@ button.dm-r{width:100%;border:0;border-top:1px solid #eef1f6;background:#fff;fon
 .mc-rw form{display:grid;gap:10px}.mc-rw label{display:grid;gap:6px;font-size:13px;font-weight:700}.mc-rw input{border:1px solid #E9ECF1;border-radius:12px;padding:10px 12px;font:inherit}
 .mc-rw-err{margin:0;color:#D0402A;font-size:13px;min-height:0}
 .mcu-acts{display:flex;gap:6px;flex-wrap:wrap}
+/* «اتشرى آجل من مورد؟» in «شراء جهاز أو أصل» (owner 2026-12-19, mockup docs/ui-references/mockups/20261219-asset-credit) */
+.fc-credit-hint{border:2px dashed #F15A22;border-radius:10px;padding:12px 14px;background:#FDEEE7;display:grid;gap:10px}.fc-credit-hint p{margin:0;font-size:13px;line-height:1.7}.fc-credit-hint .btn{justify-self:start}
