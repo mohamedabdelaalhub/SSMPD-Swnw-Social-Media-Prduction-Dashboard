@@ -68,6 +68,39 @@ async function fresh(){const db=new PGlite();
     ('${U(151)}','${U(144)}','postpone','[{"m":"2027-01","a":200}]','[{"m":"2027-02","a":200}]','تأجيل','${U(3)}'),('${U(152)}','${U(144)}','resplit','[{"m":"2026-12","a":100}]','[]','تقسيم','${U(3)}');
   insert into clinic_finance.interbranch_moves(id,from_branch,to_branch,amount,from_account,to_account,reason,evidence,requested_by) values
     ('${U(161)}','${U(41)}','${U(42)}',2000,'1112','1112','تحويل','إيصال 7','${U(3)}'),('${U(162)}','${U(41)}','${U(43)}',100,'1112','1112','مخفي','x','${U(3)}');`);
+ // stand-ins the live file's seeded part needs (columns it writes + the four decide RPCs, maker ≠ checker, blocked visit refused)
+ await db.exec(`alter table clinic_finance.supplier_month_discounts add column invoices jsonb, add column token uuid;
+  alter table clinic_finance.float_moves add column token uuid;alter table clinic_finance.partner_moves add column token uuid;
+  alter table clinic_finance.partners add column active boolean default true, add column created_at timestamptz default now();
+  alter table clinic_finance.employee_debts add column workspace_id uuid, add column patient_id uuid, add column person_id uuid, add column relation text, add column token uuid;
+  create table clinic_reception.visits(id uuid primary key,workspace_id uuid,patient_id uuid,opened_at timestamptz default now());insert into clinic_reception.visits values('${U(95)}','${U(96)}','${U(97)}');
+  create schema clinic_people;create table clinic_people.people(id uuid primary key);insert into clinic_people.people values('${U(98)}');
+  create function public.clinic_finance_supplier_discount(a text,p jsonb) returns jsonb language plpgsql security definer as $f$declare d record;begin
+    if not clinic_finance.allowed('review') then raise exception 'denied';end if;
+    select * into d from clinic_finance.supplier_month_discounts where id=(p->>'id')::uuid and status='pending';if not found then raise exception 'gone';end if;
+    if d.created_by=public.my_admin_id() then raise exception 'maker';end if;
+    if not (p->>'approve')::boolean and length(coalesce(p->>'note',''))<3 then raise exception 'note';end if;
+    update clinic_finance.supplier_month_discounts set status=case when (p->>'approve')::boolean then 'approved' else 'rejected' end where id=d.id;return '{}';end$f$;
+  create function public.clinic_finance_drawer_float(a text,p jsonb,t uuid) returns jsonb language plpgsql security definer as $f$declare m record;begin
+    if not clinic_finance.float_refill_approver() then raise exception 'denied';end if;
+    select * into m from clinic_finance.float_moves where id=(p->>'id')::uuid and kind='refill' and status='pending';if not found then raise exception 'gone';end if;
+    if m.created_by=public.my_admin_id() then raise exception 'maker';end if;
+    if (p->>'approve')::boolean and m.amount<>(select target from clinic_finance.drawer_floats where id=m.float_id)-clinic_finance.float_balance(m.float_id) then raise exception 'balance changed';end if;
+    update clinic_finance.float_moves set status=case when (p->>'approve')::boolean then 'approved' else 'rejected' end where id=m.id;return '{}';end$f$;
+  create function public.clinic_finance_partner(a text,p jsonb) returns jsonb language plpgsql security definer as $f$declare m record;begin
+    if not (public.has_role('financial_manager') or public.has_role('general_manager') or public.has_role('super_admin')) then raise exception 'denied';end if;
+    select * into m from clinic_finance.partner_moves where id=(p->>'id')::uuid and status='pending';if not found then raise exception 'gone';end if;
+    if m.created_by=public.my_admin_id() then raise exception 'maker';end if;
+    update clinic_finance.partner_moves set status=case when (p->>'ok')::boolean then 'approved' else 'rejected' end where id=m.id;return '{}';end$f$;
+  create function public.clinic_finance_employee_debt(a text,p jsonb) returns jsonb language plpgsql security definer as $f$declare x record;begin
+    if not (public.has_role('financial_manager') or public.has_role('super_admin')) then raise exception 'denied';end if;
+    select * into x from clinic_finance.employee_debts where id=(p->>'id')::uuid and status='pending';if not found then raise exception 'gone';end if;
+    if x.requested_by=public.my_admin_id() then raise exception 'maker';end if;
+    if (p->>'ok')::boolean and x.invoice_id is null and not exists(select 1 from clinic_reception.invoices i where i.visit_id=x.visit_id and i.kind='service') then raise exception 'الزيارة لسه ما اتنفذتش';end if;
+    update clinic_finance.employee_debts set status=case when (p->>'ok')::boolean then 'approved' else 'rejected' end where id=x.id;return '{}';end$f$;
+  revoke all on function public.clinic_finance_supplier_discount(text,jsonb),public.clinic_finance_drawer_float(text,jsonb,uuid),public.clinic_finance_partner(text,jsonb),public.clinic_finance_employee_debt(text,jsonb) from public;
+  grant execute on function public.clinic_finance_supplier_discount(text,jsonb),public.clinic_finance_drawer_float(text,jsonb,uuid),public.clinic_finance_partner(text,jsonb),public.clinic_finance_employee_debt(text,jsonb) to authenticated;
+  revoke all on schema clinic_people from public, authenticated;`);
  return db;}
 async function as(db,n){await db.exec(`select set_config('request.jwt.claim.sub','${U(900+n)}',false)`);await db.exec('set role authenticated');
  const r=(await db.query('select public.clinic_review_inbox() v')).rows[0].v;await db.exec('reset role');return r;}
@@ -76,7 +109,7 @@ const SRC=['supplier_discount','float_refill','platform_audit','partner_move','e
 (async()=>{
  // the live dry-run file, as written, on stand-ins
  {const db=await fresh();const res=await db.exec(L);const rows=res.find(r=>r.fields&&r.fields.some(f=>f.name==='chk')).rows;
-  for(const r of rows)assert.equal(r.ok,true,'live check '+r.chk+' '+r.detail);assert.ok(rows.find(r=>r.chk==='999 all checks'));
+  for(const r of rows)assert.equal(r.ok,true,'live check '+r.chk+' '+r.detail);assert.ok(rows.find(r=>r.chk==='999 all checks'));for(const c of ['05','06','07','08','09','10'])assert.ok(rows.some(r=>r.chk.startsWith(c+' ')),'live check '+c+' present');
   assert.equal((await db.query("select to_regprocedure('clinic_finance.review_inbox_before_fin2a()') x")).rows[0].x,null,'live file keeps nothing');await db.close();}
  const db=await fresh();const before=(await db.query("select md5(pg_get_functiondef('public.clinic_review_inbox()'::regprocedure)) m")).rows[0].m;
  const old=await as(db,1);
