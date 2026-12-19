@@ -56,6 +56,13 @@ const WS_LIVE = U(901), WS_TRN = U(902), WS_OLD = U(903);
       and (a.role=r or exists(select 1 from public.admin_extra_roles e where e.admin_id=a.id and e.role=r))) $$;
     create function public.my_admin_id() returns uuid language sql stable security definer as $$ select id from public.admins where user_id=auth.uid() and active $$;
     grant execute on function public.has_role(text), public.my_admin_id() to authenticated;
+    -- live guard (20261107180000): only the owner changes a role / active — the live dry-run fixture must act as the owner
+    create function public.is_super() returns boolean language sql stable security definer as $$ select public.has_role('super_admin') $$;
+    create function public.guard_admin_changes() returns trigger language plpgsql security definer as $$ begin
+      if public.is_super() then return new; end if;
+      if new.role is distinct from old.role or new.active is distinct from old.active then raise exception 'غير مسموح بتغيير الدور أو الحالة'; end if;
+      return new; end $$;
+    create trigger admins_guard before update on public.admins for each row execute function public.guard_admin_changes();
     grant select, update on public.admins to authenticated; grant select, insert, delete on public.admin_extra_roles to authenticated;
     create table public.login_sessions(id uuid primary key default gen_random_uuid(), admin_id uuid, login_at timestamptz default now());
     create table public.pricing_services(id uuid primary key default gen_random_uuid(), name text, price numeric);

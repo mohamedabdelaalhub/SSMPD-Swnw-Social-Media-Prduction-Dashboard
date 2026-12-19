@@ -24,7 +24,7 @@ savepoint ss_live_guard;   -- fails outside an explicit transaction: then nothin
 create temp table dry(step text, expected text, actual text, ok boolean);
 create temp table kv(k text primary key, v text);
 do $t$
-declare rec_admin uuid; rec_uid uuid; sup_admin uuid; sup_uid uuid; ws uuid;
+declare rec_admin uuid; rec_uid uuid; sup_admin uuid; sup_uid uuid; ws uuid; own_uid uuid;
 begin
   -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'reception', signed in, no privileged extra role
   select xr_a.id, xr_a.user_id into rec_admin, rec_uid
@@ -45,10 +45,19 @@ begin
    order by xr_a.created_at, xr_a.id
    limit 1;
   if sup_admin is null then raise exception 'no plain account for the supervisor fixture'; end if;
+  -- the owner (an active super_admin with a login): role / switch changes are made AS the owner, like the real users screen
+  -- (the live guard_admin_changes() refuses a role change unless is_super())
+  select xr_s.user_id into own_uid
+    from public.admins xr_s
+   where xr_s.active and xr_s.user_id is not null
+     and (xr_s.role = 'super_admin' or exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = xr_s.id and xr_e.role = 'super_admin'))
+   order by (xr_s.role = 'super_admin') desc, xr_s.created_at, xr_s.id
+   limit 1;
+  if own_uid is null then raise exception 'no active super_admin account with a login'; end if;
   select w.id into ws from clinic_reception.workspaces w where w.mode = 'live'
    order by (select count(*) from clinic_reception.patients p where p.workspace_id = w.id) desc, w.id limit 1;
   if ws is null then raise exception 'no live reception workspace'; end if;
-  insert into kv values ('rec_admin', rec_admin), ('rec_uid', rec_uid), ('sup_admin', sup_admin), ('sup_uid', sup_uid), ('ws', ws), ('phase', 'before');
+  insert into kv values ('rec_admin', rec_admin), ('rec_uid', rec_uid), ('sup_admin', sup_admin), ('sup_uid', sup_uid), ('own_uid', own_uid), ('ws', ws), ('phase', 'before');
 end $t$;
 -- T0 / T1: the same timing block runs before and after the migration (phase from kv)
 create temp table timing_sql(q text);
@@ -555,9 +564,10 @@ end $t$;
 -- G: the role is refused while tables are unwalled; then the fixture becomes a supervisor (guard off for this one update only); base-role-only + owner-only switches
 do $t$
 declare sup_admin uuid := (select v::uuid from kv where k = 'sup_admin'); rec_admin uuid := (select v::uuid from kv where k = 'rec_admin');
-        rec_uid uuid := (select v::uuid from kv where k = 'rec_uid'); err text;
+        rec_uid uuid := (select v::uuid from kv where k = 'rec_uid'); own_uid uuid := (select v::uuid from kv where k = 'own_uid'); err text;
 begin
-  perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+  -- as the OWNER (super_admin), the way the users screen does it: passes the live guard_admin_changes(), then hits ours
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', own_uid, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', own_uid::text, true);
   begin update public.admins set role = 'system_supervisor' where id = sup_admin; err := 'ACCEPTED'; exception when others then err := sqlerrm; end;
   insert into dry values ('S0 the role is refused while app tables have no wall', 'refused', left(err, 150), err like 'لا يمكن تعيين «مشرف النظام» قبل اكتمال%');
   alter table public.admins disable trigger ro_supervisor_role_guard;
