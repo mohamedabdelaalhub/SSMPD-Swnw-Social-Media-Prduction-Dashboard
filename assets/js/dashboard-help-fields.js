@@ -5272,6 +5272,34 @@
       "reviewed": true
     },
     {
+      "title": "الشركة المُهدية",
+      "labels": [
+        "الشركة المُهدية"
+      ],
+      "text": "الشركة التي أهدت الجهاز إلى المركز دون أن يدفع المركز شيئًا. إذا لم تكن ضمن قائمة الموردين فاختر «شركة غير موجودة في القائمة — اكتب اسمها». لا يُسجَّل على هذه الشركة أو لها أي رصيد.",
+      "article": "asset-gift",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اسم الشركة المُهدية",
+      "labels": [
+        "اسم الشركة المُهدية"
+      ],
+      "text": "اكتب اسم الشركة التي أهدت الجهاز (حرفان على الأقل) عندما لا تكون ضمن قائمة الموردين. يظهر الاسم للمدير المالي في «تصنيفات مستنية الاعتماد».",
+      "article": "asset-gift",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "اسم الجهاز أو الأصل",
       "labels": [
         "اسم الجهاز أو الأصل"
@@ -5292,6 +5320,34 @@
       ],
       "text": "التمن الكامل بالجنيه زي ما في فاتورة المورد أو الإيصال. لو من المخزن بيتحسب لوحده من الكمية وسعر الاستلام.",
       "article": "asset-or-expense",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "رقم الخطاب أو مرجعه",
+      "labels": [
+        "رقم الخطاب أو مرجعه"
+      ],
+      "text": "رقم خطاب الإهداء أو مرجعه (اختياري)، مثل «خطاب 2026/118». يظهر بجوار اسم الشركة في طلب الاعتماد.",
+      "article": "asset-gift",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "خطاب الإهداء (اختياري)",
+      "labels": [
+        "خطاب الإهداء (اختياري)"
+      ],
+      "text": "رقم خطاب الإهداء أو مرجعه إن وُجد، للرجوع إليه لاحقًا. لا تتيح الشاشة إرفاق صورة؛ تُحفظ صورة الخطاب الورقية في ملف الأصول.",
+      "article": "asset-gift",
       "tabs": [
         "accounting",
         "booking_cash"
@@ -30415,9 +30471,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2713,
-    "labels": 1993,
+    "definitions": 2717,
+    "labels": 1997,
     "files": 253,
-    "groups": 2101
+    "groups": 2105
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
