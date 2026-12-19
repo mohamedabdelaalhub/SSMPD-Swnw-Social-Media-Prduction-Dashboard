@@ -228,6 +228,7 @@ Every reel ends: content → contact card → outro. The outro is ALWAYS the ver
   (e.g. looks like a phone number) the build stops with `VO_FAILED` (exit code 76): fix the script, say so in the run report.
   Say in the report which voice each speaker got («Instinct رجالي/حريمي») — reelkit prints it.
 - `RK_NARRATOR` no longer switches Instinct off.
+- **Standing rule (owner 2026-12-19):** ALWAYS send the script to Instinct FIRST — never use ElevenLabs (op=tts or any tool) for a script that was not asked from Instinct before. reelkit never uses ElevenLabs at all.
 
 ### Instinct VO wait — across hourly runs (owner 2026-12-08: «نطوّل المدة ... نخليها 45 دقيقة او ساعة»)
 The voice can take 25–30 min or more, so a job is re-asked **60 minutes after the request** (same 60 min in the database sweep
