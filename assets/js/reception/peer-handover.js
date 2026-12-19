@@ -234,6 +234,18 @@
 
   /* «تسليم» (owner 2026-11-24): one button on the shift safe → «تسليم للخزينة الرئيسية» or «تسليم التحصيل لزميل».
      Each option is enabled only when its target has an open shift (else disabled with the reason); both reuse openSend. */
+  /* closed-state line for the intermediate drawer. `holder.last_ended_at` (timestamptz of its latest ended shift) is optional — the server does not return it yet
+     (Finance 6): without it the line covers both cases; with it, an ended-today shift says when. */
+  function cairoDay(t) { try { return new Date(t).toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" }); } catch (e) { return ""; } }
+  function interOffLine(h) {
+    var who = h && h.holder ? esc(h.holder) : "المسؤولة", ended = h && h.last_ended_at;
+    if (ended && cairoDay(ended) === cairoDay(Date.now())) {
+      var hm = ""; try { hm = new Date(ended).toLocaleTimeString("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hour12: false }); } catch (e) { hm = ""; }
+      return "الخزينة الوسيطة غير متاحة الآن — " + who + " أنهت ورديتها اليوم الساعة " + hm + ".";
+    }
+    if (ended === null || ended === false) return "الخزينة الوسيطة غير متاحة الآن — " + who + " لم تُفتح ورديتها بعد.";
+    return "الخزينة الوسيطة غير متاحة الآن — " + who + " لم تفتح ورديتها أو أنهتها.";
+  }
   function openChoice() {
     if (d.querySelector("[data-peer-choice]") || d.querySelector("[data-peer-send]")) return Promise.resolve();
     var holderP = Promise.resolve(w.SSMPDDb && w.SSMPDDb.client ? w.SSMPDDb.client.rpc("clinic_finance_intermediate_holder", {}) : null)
@@ -248,7 +260,7 @@
         isHolder = !!(o.shift.intermediate || (holder && holder.register && holder.register === o.shift.register)),
         showInter = !isHolder && !!(inter || (holder && holder.register)), interOk = !!inter && !pend;
       var interHtml = !showInter ? '' : '<button type="button" class="btn btn-primary" data-peer-choice-inter' + (interOk ? '' : ' disabled') + '>سلّم للخزينة الوسيطة' + (inter ? ' — ' + esc(inter.name) : '') + '</button>' +
-        '<small data-peer-choice-inter-why>' + (pend ? 'فيه تسليم للخزينة الرئيسية معلّق على ورديتك (' + money(pend.amount) + ') — استنى المسؤول يستلمه الأول.' : inter ? esc(inter.register || 'الخزينة الوسيطة') + ' — تُسلَّم إليها كل الأدراج حتى لو الرصيد صفر.' : 'الخزينة الوسيطة غير مفتوحة الآن' + (holder && holder.holder ? ' — ' + esc(holder.holder) + ' لازم تفتح ورديتها أولًا.' : '.')) + '</small>';
+        '<small data-peer-choice-inter-why>' + (pend ? 'فيه تسليم للخزينة الرئيسية معلّق على ورديتك (' + money(pend.amount) + ') — استنى المسؤول يستلمه الأول.' : inter ? esc(inter.register || 'الخزينة الوسيطة') + ' — تُسلَّم إليها كل الأدراج حتى لو الرصيد صفر.' : interOffLine(holder)) + '</small>';
       var box = shell("تسليم", '<p>' + availLine(o.shift.available, 'الكاش المتاح للتسليم من وردية «' + esc(o.shift.register) + '»:') + ' تسلّم لمين؟</p>' +
         '<div class="peer-choice">' + interHtml +
         '<button type="button" class="btn' + (interOk ? '' : ' btn-primary') + '" data-peer-choice-main' + (main ? '' : ' disabled') + '>تسليم للخزينة الرئيسية</button>' +
