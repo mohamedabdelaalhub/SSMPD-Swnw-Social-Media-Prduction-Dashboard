@@ -1,5 +1,6 @@
-"""Voice generation (owner 2026-12-19): EVERY voice is an Instinct human voice-over (one job per character, by e-mail through the
-gateway). ElevenLabs is no longer used. Estimated timing is kept for --dry only."""
+"""Voice generation (owner 2026-12-19, refined 2026-12-19 evening): EVERY script is sent to Instinct FIRST (a human voice-over, one job per
+speaker, by e-mail through the gateway). ElevenLabs stays only as the fallback when Instinct refused / was unreachable / gave no mp3
+within 60 min of the request ("نجرب انستنكت فترة نشوفه بيستجيب ولا لا"). Estimated timing is kept for --dry only."""
 import json, os, subprocess, base64, tempfile, math
 
 VOICES = {  # name -> ElevenLabs voice id (see docs/character-library/voices.json)
@@ -37,20 +38,22 @@ def speak_gateway(voice, text, out_mp3):
         return None
 
 class VoFailed(Exception):
-    """Instinct refused the script (or could not be reached). Owner 2026-12-19: there is NO ElevenLabs fallback any more: fix the
-    script (or retry later) instead of getting another voice."""
+    """Neither Instinct nor the ElevenLabs fallback produced a voice: fix the script (or retry later)."""
 
 # Instinct reads every character as a separate job: the gender decides the recording voice, the notes say who speaks.
 CHAR_GENDER = {"narrator": "auto", "doctor_male": "male", "male_2": "male", "elder_man": "male", "woman_1": "female", "woman_2": "female", "elder_woman": "female"}
 CHAR_NOTE = {"doctor_male": "دكتور", "male_2": "رجل بالغ", "elder_man": "راجل كبير في السن", "woman_1": "سيدة", "woman_2": "سيدة", "elder_woman": "ست كبيرة في السن"}
 
 def speak(voice, text, out_mp3):
-    """returns dict(chars=[...], start=[...], end=[...]). EVERY voice (narrator and characters) is an Instinct human voice-over
-    (owner 2026-12-19: «ابعت كل الاسكريبتات لانستنكت علشان يولد الصوت دايما علي الايميل»). No ElevenLabs, no fallback.
-    May raise VoPending (still coming: resume next run) or VoFailed (refused / unreachable)."""
+    """returns dict(chars=[...], start=[...], end=[...]). The script is ALWAYS asked from Instinct first (owner 2026-12-19). Only when
+    Instinct refused it / is unreachable / gave no mp3 within 60 min does ElevenLabs (direct, then the gateway op=tts) read it.
+    May raise VoPending (Instinct still coming, < 60 min: resume next run) or VoFailed (no voice from either)."""
     r = speak_instinct(text, out_mp3, voice=voice)
     if r: return r
-    raise VoFailed("Instinct has no voice for %s" % voice)
+    print("Instinct had no voice for", voice, "-> ElevenLabs fallback (the Instinct job was requested first)")
+    r = speak_direct(voice, text, out_mp3) or speak_gateway(voice, text, out_mp3)
+    if r: return r
+    raise VoFailed("no voice for %s (Instinct and ElevenLabs both failed)" % voice)
 
 # ---------------------------------------------------------------- Instinct narrator (owner 2026-11-22)
 # The gateway queues the script (?op=vo_submit) for the voice-over worker on swnw-vps, which e-mails Instinct and stores
@@ -130,12 +133,12 @@ def _gw(op, query="", body=None, out_path=None):
 
 def speak_instinct(text, out_mp3, http=None, sleep=None, clock=None, voice="narrator"):
     """Instinct take -> timing dict. Raises VoPending when this run's wait (VO["wait"]) is over but the take is still coming
-    (resume next run). A job Instinct never answered (server "timeout"/"failed", or 60 min with no MP3) is dropped and asked
-    AGAIN (owner 2026-12-19: no ElevenLabs fallback); None only when Instinct refuses the script or cannot be reached."""
+    (resume next run). A job Instinct never answered (server "timeout"/"failed", or 60 min with no MP3) is dropped and None is
+    returned so the caller uses the ElevenLabs fallback; None also when Instinct refuses the script or cannot be reached."""
     http = http or _gw; sleep = sleep or __import__("time").sleep; clock = clock or __import__("time").time
     k = _key(text, voice)
     try:
-        for attempt in range(2):
+        for attempt in range(1):  # one Instinct job per run; no mp3 after 60 min -> None -> ElevenLabs fallback
             job = submit_instinct(text, http, clock, voice)
             if not job: return None
             t0 = clock(); asked = job_entry(JOBS.get(k))[1]
