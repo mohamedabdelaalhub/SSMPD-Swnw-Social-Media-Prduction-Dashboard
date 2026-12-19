@@ -13,6 +13,8 @@ function install(w, opt) {
     c('i4', 'RX-5117', 'جلسة ليزر', 'حالة تجريبية (د)', '2026-12-06T00:49:00Z', '2026-12-05', 'زينة', 480, 1200, 1),
     c('p1', 'RX-5042', 'كشف جلدية', 'حالة تجريبية (هـ)', '2026-12-04T18:15:00Z', '2026-12-04', 'محمود', 250, 500),
     c('p2', 'RX-5049', 'جلسة ليزر', 'حالة تجريبية (و)', '2026-12-04T23:10:00Z', '2026-12-04', 'محمود', 300, 600, 1)];
+  // ?arrived=1 (mig 20261219300000): every RX case carries arrived_day; RX-5108 arrived on its work day (5 Dec) and was executed 3 days later
+  if (opt.arrived) cases.forEach(x => { x.arrived_day = x.work_day; x.done_day = x.work_day; if (x.invoice_id === 'i2') { x.done_day = '2026-12-08'; x.created_at = '2026-12-08T17:45:00Z'; } });
   if (opt.manyDays) for (let n = 0; n < 10; n++) {
     const d = new Date(Date.UTC(2026, 10, 20 + n, 15)).toISOString();
     cases.push(c('o' + n, 'RX-49' + String(n).padStart(2, '0'), 'كشف متابعة', 'حالة تجريبية ' + (n + 1), d, d.slice(0, 10), n % 2 ? 'محمود' : 'زينة', 100, 200));
