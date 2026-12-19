@@ -33,7 +33,7 @@ try{
    create unique index fin_register_collection_open on clinic_finance.shifts(register_id) where status='open' and ended_at is null and not is_main;
    create unique index fin_cashier_collection_open on clinic_finance.shifts(cashier_id) where status='open' and ended_at is null and not is_main;`);}
  await db.exec('reset role');for(const n of ['20261218010000','20261218020000'])await db.exec(mig(n));
- await db.exec('reset role');await db.exec(mig('20261218150000'));
+ await db.exec('reset role');await db.exec(mig('20261218150000'));await db.exec(mig('20261218160000'));   // + public.clinic_finance_end_empty («أقفل الوردية»)
  await db.exec(`alter table admins add column if not exists user_id uuid; update admins set user_id = id;
   create table if not exists public.admin_extra_roles(admin_id uuid, role text);
   create or replace function my_admin_id() returns uuid language sql stable as $$select coalesce(nullif(current_setting('test.admin',true),'')::uuid,
@@ -48,10 +48,11 @@ try{
  // the bug, before: dina (4) has collected nothing on s2? use mahmoud (5): his shift s2 never collected → a 0 close fails on the actor
  await db.exec("select set_config('test.admin','',false)");
  await assert.rejects(()=>plainClose(s2),/actor/,'before: the 0 close of a never-collected shift fails on audit.actor');
+ await as(5);await assert.rejects(()=>call('clinic_finance_end_empty',[s2,'x']),/actor/,'before: «أقفل الوردية» fails the same way');await db.exec("select set_config('test.admin','',false)");
  assert.equal((await row(s2)).status,'open');
  // the whole live dry-run (it finds s2 as an open never-collected zero shift; the FM = id(3))
  {const res=await db.exec(LIVE);const rows=res.filter(r=>r.rows&&r.rows.length&&'step' in r.rows[0]).pop().rows;
-  assert.equal(rows.filter(r=>!r.ok).length,0,'live dry-run in PGlite: '+JSON.stringify(rows.filter(r=>!r.ok)));assert(rows.length>=8,'every step ran ('+rows.length+')');assert.match(rows[0].detail,/existing open zero shift/);
+  assert.equal(rows.filter(r=>!r.ok).length,0,'live dry-run in PGlite: '+JSON.stringify(rows.filter(r=>!r.ok)));assert(rows.length>=8,'every step ran ('+rows.length+')');assert.match(rows[0].detail,/existing open zero shift/);assert.equal(rows.filter(r=>/SKIPPED/.test(r.detail)).length,0,'both screen paths ran: '+JSON.stringify(rows));
   assert.equal((await row(s2)).status,'open','the live file leaves nothing');
   assert.equal((await owner("select to_regclass('clinic_finance.auto_review_actor_saved') r"))[0].r,null);}
  const before=(await owner("select pg_get_functiondef('clinic_finance.shift_auto_review(uuid,uuid)'::regprocedure) d"))[0].d;

@@ -1,8 +1,9 @@
 -- LIVE dry-run of 20261219210000_shift_auto_review_actor (rolled back entirely; nothing stays). Run as the DB owner through the ops bridge.
 -- Proves: a never-collected collection shift (opened at 0, no lines, nothing pending) cannot be closed at 0 BEFORE the body (audit actor NULL)
--- and closes by itself AFTER it (status reviewed, reviewed_by still NULL, the audit row's actor = the cashier who closed); the exact rollback
--- restores the old body. The shift is the cashier's own close as the screen does it: public.clinic_finance_end_empty as that cashier
--- (JWT claims + role authenticated), each attempt inside its own sub-transaction. Fixture: an existing OPEN zero shift if there is one,
+-- and closes by itself AFTER it (status reviewed, reviewed_by still NULL, the audit row's actor = the cashier who closed), through BOTH screen
+-- paths — public.clinic_finance_end_empty («أقفل الوردية») and public.clinic_finance_treasury_command('end_shift', counts all 0) («إنهاء ورديتي») —
+-- as that cashier (JWT claims + role authenticated). Every attempt is a probe undone by its own sub-transaction; the exact rollback restores
+-- the old body. Fixture: an existing OPEN zero shift if there is one,
 -- else a fresh 0 shift on a free collection drawer — both made/used under the FM's claims (live audit triggers need an actor).
 do $g$ begin
   if to_regprocedure('clinic_finance.shift_auto_review(uuid,uuid)') is null or to_regclass('clinic_finance.shift_auto_review_zero_saved') is null then
@@ -13,28 +14,33 @@ begin;
 create temp table _r(n serial, step text, ok boolean, detail text) on commit drop;
 create temp table _md5 on commit drop as select 'auto_review'::text k, md5(pg_get_functiondef('clinic_finance.shift_auto_review(uuid,uuid)'::regprocedure)) v
   union all select 'auto_review_acl', (select coalesce(array_to_string(array(select x::text from unnest(proacl) x order by 1), ' '), 'default') from pg_proc where oid = 'clinic_finance.shift_auto_review(uuid,uuid)'::regprocedure);
-create temp table _fx(shift_id uuid, cashier uuid, cashier_uid uuid, made boolean, e0 text, e1 text) on commit drop;
+create temp table _fx(shift_id uuid, cashier uuid, cashier_uid uuid, made boolean, b_empty text, b_end text, a_empty text, a_end text) on commit drop;
 
--- the close as the cashier does it; returns NULL on success or the error text (its writes undone on error only)
-create function pg_temp.close_as(p_shift uuid, p_uid uuid) returns text language plpgsql as $f$
-declare err text;
+-- the close as the cashier does it through one screen path ('end_empty' = «أقفل الوردية», 'end_shift' = «إنهاء ورديتي» with a count of 0);
+-- a PROBE: the result (status · reviewed_by · audit actor) is read and the whole attempt is undone by its own sub-transaction either way.
+create function pg_temp.close_as(p_shift uuid, p_uid uuid, p_path text) returns text language plpgsql as $f$
+declare err text; st text; rby uuid; act uuid;
 begin
   begin
     perform set_config('request.jwt.claims', jsonb_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
     perform set_config('request.jwt.claim.sub', p_uid::text, true);
     execute 'set local role authenticated';
-    if to_regprocedure('public.clinic_finance_end_empty(uuid,text)') is not null then
+    if p_path = 'end_empty' then
+      if to_regprocedure('public.clinic_finance_end_empty(uuid,text)') is null then execute 'reset role'; raise exception 'NOPATH'; end if;
       perform public.clinic_finance_end_empty(p_shift, 'اختبار إقفال وردية بدون تحصيل');
     else
-      execute 'reset role';
-      update clinic_finance.shifts set ended_at = now(), end_counted = 0, closed_at = now(), counted = 0, status = 'submitted' where id = p_shift;
+      perform public.clinic_finance_treasury_command('end_shift', jsonb_build_object('shift_id', p_shift, 'note', 'اختبار إقفال وردية بدون تحصيل',
+        'counts', jsonb_build_object('200', 0, '100', 0, '50', 0, '20', 0, '10', 0, '5', 0, '1', 0, '0.5', 0, '0.25', 0)), gen_random_uuid());
     end if;
     execute 'reset role';
+    select s.status, s.reviewed_by into st, rby from clinic_finance.shifts s where s.id = p_shift;
+    select x.actor into act from clinic_finance.audit x where x.entity_id = p_shift and x.action = 'shift_reviewed' order by x.id desc limit 1;
+    raise exception 'PROBE|%|%|%', st, coalesce(rby::text, 'null'), coalesce(act::text, 'none');
   exception when others then
     get stacked diagnostics err = message_text;
     execute 'reset role';
   end;
-  return err;
+  return case when err like 'PROBE|%' then err else 'ERR|' || err end;
 end $f$;
 
 do $t$
@@ -88,13 +94,13 @@ begin
     end loop;
   end if;
   select a.user_id into wuid from public.admins a where a.id = who;
-  insert into _fx values (sid, who, wuid, made, null, null);
+  insert into _fx values (sid, who, wuid, made, null, null, null, null);
 end $t$;
-update _fx set e0 = pg_temp.close_as(shift_id, cashier_uid) where shift_id is not null;
+update _fx set b_empty = pg_temp.close_as(shift_id, cashier_uid, 'end_empty'), b_end = pg_temp.close_as(shift_id, cashier_uid, 'end_shift') where shift_id is not null;
 insert into _r(step, ok, detail) select '00 fixture', shift_id is not null and cashier_uid is not null,
   coalesce('shift ' || shift_id || case when made then ' (made here)' else ' (existing open zero shift)' end, 'no open zero shift and no free collection drawer') from _fx;
-insert into _r(step, ok, detail) select '01 before: the 0 close fails on the audit actor', e0 ~ 'actor', coalesce(e0, 'it did not fail (already fixed?)')
-  from _fx where shift_id is not null;
+insert into _r(step, ok, detail) select '01a before: «أقفل الوردية» (end_empty) fails on the audit actor', b_empty ~ 'actor' or b_empty = 'ERR|NOPATH', b_empty from _fx where shift_id is not null;
+insert into _r(step, ok, detail) select '01b before: «إنهاء ورديتي» at 0 (end_shift) fails on the audit actor', b_end ~ 'actor', b_end from _fx where shift_id is not null;
 
 -- >>> body >>>
 set local lock_timeout = '5s';
@@ -125,13 +131,13 @@ revoke all on function clinic_finance.shift_auto_review(uuid, uuid) from public,
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
 
-update _fx set e1 = pg_temp.close_as(shift_id, cashier_uid) where shift_id is not null;
-insert into _r(step, ok, detail) select '02 after: the 0 close succeeds', e1 is null, coalesce(e1, 'ok') from _fx where shift_id is not null;
-insert into _r(step, ok, detail) select '03 closed by itself, reviewed_by stays empty', s.status = 'reviewed' and s.reviewed_by is null,
-  s.status || ' · reviewed_by ' || coalesce(s.reviewed_by::text, 'null') from _fx f join clinic_finance.shifts s on s.id = f.shift_id;
-insert into _r(step, ok, detail) select '04 audit row actor = the cashier who closed', a.actor = f.cashier, coalesce(a.actor::text, 'none')
-  from _fx f left join lateral (select x.actor from clinic_finance.audit x where x.entity_id = f.shift_id and x.action = 'shift_reviewed' order by x.id desc limit 1) a on true
-  where f.shift_id is not null;
+update _fx set a_empty = pg_temp.close_as(shift_id, cashier_uid, 'end_empty'), a_end = pg_temp.close_as(shift_id, cashier_uid, 'end_shift') where shift_id is not null;
+insert into _r(step, ok, detail) select '02 after: «أقفل الوردية» (end_empty) closes it by itself — reviewed, reviewed_by empty, audit actor = the cashier',
+  case when b_empty = 'ERR|NOPATH' then a_empty = 'ERR|NOPATH' else a_empty = 'PROBE|reviewed|null|' || cashier end,
+  case when a_empty = 'ERR|NOPATH' then 'SKIPPED: end_empty not on this server' else a_empty end from _fx where shift_id is not null;
+insert into _r(step, ok, detail) select '03 after: «إنهاء ورديتي» at 0 (end_shift) closes it by itself — reviewed, reviewed_by empty, audit actor = the cashier',
+  a_end = 'PROBE|reviewed|null|' || cashier, a_end from _fx where shift_id is not null;
+insert into _r(step, ok, detail) select '04 the probes left the shift as it was', s.status = 'open' and s.ended_at is null, s.status from _fx f join clinic_finance.shifts s on s.id = f.shift_id;
 insert into _r(step, ok, detail) select '05 old body saved', exists (select 1 from clinic_finance.auto_review_actor_saved), 'saved';
 
 -- >>> rollback >>>
