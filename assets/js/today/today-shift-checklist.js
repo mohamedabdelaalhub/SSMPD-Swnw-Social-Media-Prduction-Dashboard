@@ -9,8 +9,8 @@
 (function(w,d){'use strict';
 var SRC={cases:'الحالات المسجّلة باسم الموظف',doctors_arrived:'حضور الأطباء أصحاب الحجوزات',confirm_today:'تأكيد حجوزات اليوم',confirm_tomorrow:'تأكيد حجوزات الغد',
  archive:'مستندات الأرشيف المرفوعة',usage_yesterday:'مستلزمات أمس غير المحتسبة على المريض',supplies_today:'مستلزمات اليوم المحتسبة على المريض',
- doctor_accounts:'طلب حساب الأطباء (يشمل التجميل والليزر)',platforms:'تسليم المنصات',day_closed:'تقفيل الوردية',social_replies:'الرد على التعليقات'};
-var OPEN={journey:'تشغيل اليوم',appointments:'الحجز والاستقبال',patients:'ملفات المرضى',visits:'الزيارات والخدمات',operations:'التحصيل والمستلزمات',leads:'الليدز',comments:'التعليقات',archive:'أرشيف المرضى',accounting:'الحسابات'};
+ doctor_accounts:'طلب حساب الأطباء (يشمل التجميل والليزر)',platforms:'تسليم المنصات',day_closed:'تقفيل الوردية',social_replies:'الرد على التعليقات',promo:'قائمة الرسائل الدعائية اليومية اكتملت'};
+var OPEN={journey:'تشغيل اليوم',appointments:'الحجز والاستقبال',patients:'ملفات المرضى',visits:'الزيارات والخدمات',operations:'التحصيل والمستلزمات',leads:'الليدز',comments:'التعليقات',archive:'أرشيف المرضى',accounting:'الحسابات',promo:'الرسائل الدعائية'};
 var RX={journey:1,appointments:1,patients:1,visits:1,operations:1},TAB={leads:'leads',comments:'comments',archive:'patients',accounting:'accounting'};
 var LIST={morning:'الصباحي',evening:'المسائي'},DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],SHORT=['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
 /* the cutoff choices: every half hour 10:00 → 22:00, shown as «4:00 م» */
@@ -23,8 +23,11 @@ function isManager(){return any(['super_admin','general_manager','owner']);}
 function rpc(n,args){var c=w.SSMPDDb&&w.SSMPDDb.client;if(!c)return Promise.reject(Error('الاتصال غير متاح'));return Promise.resolve(c.rpc(n,args||{})).then(function(r){if(!r)throw Error('تعذّر الاتصال');if(r.error){var e=Error(r.error.message||'تعذّر الحفظ');e.hint=r.error.hint;throw e;}return r.data;});}
 function hm(t){if(!t)return '';var x=new Date(t);return isNaN(x)?'':new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'}).format(x);}
 function dayName(s){var x=new Date(s+'T12:00:00Z');return isNaN(x)?s:new Intl.DateTimeFormat('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(x);}
-function canOpen(k){return RX[k]?can('reception_services'):TAB[k]?can(TAB[k]):false;}
-function openTarget(k){if(RX[k]&&w.SSMPDReception&&w.SSMPDReception.openSection){Promise.resolve(w.SSMPDReception.openSection(k)).catch(function(){if(w.SSMPDGotoTab)w.SSMPDGotoTab('reception_services');});return;}if(TAB[k]&&w.SSMPDGotoTab)w.SSMPDGotoTab(TAB[k]);}
+function canOpen(k){if(k==='promo')return any(['reception','customer_service','super_admin','general_manager','owner']);return RX[k]?can('reception_services'):TAB[k]?can(TAB[k]):false;}
+/* «الرسائل الدعائية» (phase 3) lives in its own lazily loaded file */
+var PROMO_JS='assets/js/today/today-promo.js?v=1';
+function openPromo(onClose){var L=w.SSMPDLazy;return (w.SSMPDPromo?Promise.resolve():L?L.script([PROMO_JS]):Promise.reject(Error('تعذّر التحميل'))).then(function(){if(w.SSMPDPromo)w.SSMPDPromo.open({onClose:onClose});});}
+function openTarget(k,onClose){if(k==='promo'){openPromo(onClose);return;}if(RX[k]&&w.SSMPDReception&&w.SSMPDReception.openSection){Promise.resolve(w.SSMPDReception.openSection(k)).catch(function(){if(w.SSMPDGotoTab)w.SSMPDGotoTab('reception_services');});return;}if(TAB[k]&&w.SSMPDGotoTab)w.SSMPDGotoTab(TAB[k]);}
 function mark(s){return '<span class="sc-m sc-'+(s==='auto'?'auto':s==='manual'?'man':'no')+'" aria-hidden="true">'+(s==='none'?'':'✓')+'</span>';}
 function stateWord(t){return t.state==='auto'?'تمّت — تلقائي':t.state==='manual'?'تمّت — يدوي':'لم تتم';}
 function sub(t){if(t.mode==='manual')return t.state==='manual'?'علّمتها '+hm(t.at)+' — يدوي'+(t.note?' · '+t.note:''):'تُعلَّم يدويًا';return (t.sub||'')+(t.state==='auto'?' — تلقائي':'');}
@@ -51,7 +54,7 @@ function mountCard(host){if(!host)return Promise.resolve();var serial=host.__sc=
  function fail(e){var er=host.querySelector('[data-sc-err]');if(er){er.textContent=e.message;er.hidden=false;}}
  function tick(id,done,note){return rpc('shift_checklist_tick',{p_task:id,p_done:done,p_note:note||null}).then(draw,function(e){if(e.hint==='stale')load();throw e;});}
  function wire(v){var byId={};v.tasks.forEach(function(t){byId[t.id]=t;});
-  host.querySelectorAll('[data-sc-open]').forEach(function(b){b.onclick=function(){openTarget(b.dataset.scOpen);};});
+  host.querySelectorAll('[data-sc-open]').forEach(function(b){b.onclick=function(){openTarget(b.dataset.scOpen,load);};});
   host.querySelectorAll('[data-sc-tick]').forEach(function(b){b.onclick=function(){sheet(byId[b.dataset.scTick],function(note){return tick(b.dataset.scTick,true,note);});};});
   host.querySelectorAll('[data-sc-untick]').forEach(function(b){b.onclick=function(){b.disabled=true;tick(b.dataset.scUntick,false).catch(function(e){b.disabled=false;fail(e);});};});}
  function load(){return rpc('shift_checklist_mine').then(draw,function(){draw(null);});}
@@ -59,8 +62,12 @@ function mountCard(host){if(!host)return Promise.resolve();var serial=host.__sc=
 
 /* ---------- managers: entry on the home ---------- */
 function mountManager(host){if(!host||!isManager()){if(host){host.hidden=true;host.innerHTML='';}return;}
- host.innerHTML='<section class="rl-card sc-mgr" data-sc-mgr><h3>متابعة مهام الشيفتات</h3><p class="rl-sub">ما أنجزه كل موظف اليوم وآخر 7 أيام، وتعديل القوائم.</p><div class="rl-acts"><button type="button" class="btn rl-main" data-sc-follow>افتح المتابعة</button><button type="button" class="btn" data-sc-edit>تعديل القوائم</button></div></section>';
- host.hidden=false;host.querySelector('[data-sc-follow]').onclick=function(){openFollowup();};host.querySelector('[data-sc-edit]').onclick=function(){openFollowup('edit');};}
+ host.innerHTML='<section class="rl-card sc-mgr" data-sc-mgr><h3>متابعة مهام الشيفتات</h3><p class="rl-sub">ما أنجزه كل موظف اليوم وآخر 7 أيام، وتعديل القوائم.</p><div class="rl-acts"><button type="button" class="btn rl-main" data-sc-follow>افتح المتابعة</button><button type="button" class="btn" data-sc-edit>تعديل القوائم</button><button type="button" class="btn" data-sc-promo>الرسائل الدعائية</button></div></section>';
+ host.hidden=false;host.querySelector('[data-sc-follow]').onclick=function(){openFollowup();};host.querySelector('[data-sc-edit]').onclick=function(){openFollowup('edit');};host.querySelector('[data-sc-promo]').onclick=function(){openPromo(function(){promoWait(host);});};promoWait(host);}
+/* the managers' card says so while the promotional text still waits for this month's offer («...») */
+function promoWait(host){rpc('promo_admin',{p_action:'get',p:{}}).then(function(s){if(!host.isConnected)return;var old=host.querySelector('[data-sc-promo-wait]');if(old)old.remove();if(!s||s.ready)return;
+ var n=d.createElement('p');n.className='pr-wait';n.setAttribute('data-sc-promo-wait','');n.textContent='نص الرسائل الدعائية ينتظر عرض هذا الشهر — لا يمكن الإرسال قبل كتابته. اضغط «الرسائل الدعائية» ثم «تعديل النص».';
+ var acts=host.querySelector('[data-sc-mgr] .rl-acts');if(acts)acts.parentNode.insertBefore(n,acts);},function(){});}
 
 /* ---------- managers: one full-screen panel with views (today / week / one day / lists / one task) ---------- */
 function panel(){var old=d.querySelector('[data-sc-panel]');if(old)old.remove();var p=d.createElement('div');p.className='sc-panel';p.setAttribute('data-sc-panel','');p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');
