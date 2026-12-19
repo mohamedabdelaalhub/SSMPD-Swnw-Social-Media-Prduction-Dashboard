@@ -77,11 +77,13 @@
       case 'cash_voucher': return it.kind === 'receive' ? 'سند قبض' : 'سند صرف';
       case 'cash_case_settle': return 'تسوية فرق خزينة — ' + (CASE_SETTLE[it.kind] || 'تسوية');
       case 'cash_case': return 'فرق خزينة — ' + (it.by || '');
+      /* «مشي من غير كشف — رجّع فلوسه» (three-press phase 3, mig 20261218473000): a waiting approval or a done return to review */
+      case 'arrival_void': return it.status === 'pending' ? 'رد مبلغ — ينتظر الموافقة' : 'رد مبلغ — مشي من غير كشف';
       case 'late_handover': return 'تسليم مستني استلام' + (it.hours ? ' من ' + Math.floor(it.hours) + ' ساعة' : '');
       default: return it.kind || 'طلب';
     }
   }
-  function tone(it) { return ({ rx_request: 'v', rx_discount: 's', rx_cross_payment: 'p', doctor_payout: 'd', desk_payout: 'd', business: 'p', booking_advance: 'p', supplier: 's', source_fix: 's', supplies_mode: 's', legacy_package: 'p', family_legacy: 's', patient_note: 'v', follow_up_ext: 's', pharmacy: 'p', drawer: 'd', error_report: 'v', month_end_settlement: 'p', cash_voucher: 'd', cash_case_settle: 's' })[it.source] || ''; }
+  function tone(it) { return ({ rx_request: 'v', rx_discount: 's', rx_cross_payment: 'p', doctor_payout: 'd', desk_payout: 'd', business: 'p', booking_advance: 'p', supplier: 's', source_fix: 's', supplies_mode: 's', legacy_package: 'p', family_legacy: 's', patient_note: 'v', follow_up_ext: 's', pharmacy: 'p', drawer: 'd', error_report: 'v', month_end_settlement: 'p', cash_voucher: 'd', cash_case_settle: 's', arrival_void: 'v' })[it.source] || ''; }
   function subject(it) {
     var parts = [];
     if (it.visit_no != null) parts.push('زيارة ' + it.visit_no);
@@ -97,6 +99,7 @@
       if (it.source === 'cash_voucher') parts.push((it.voucher_no != null ? 'رقم ' + it.voucher_no + ' · ' : '') + (it.recipient || '') + (it.reference ? ' · ' + it.reference : ''));
       if (it.register) parts.push(it.register);
     }
+    if (it.source === 'arrival_void') return avSubject(it);
     if (it.source === 'late_handover') parts.push((it.from || '') + ' ← ' + (it.to || '') + (it.register ? ' · ' + it.register : '') + (it.to_shift_open === false ? ' · وردية المستلم اتقفلت' : ''));
     return parts.join(' · ') || title(it);
   }
@@ -140,6 +143,7 @@
     if (it.source === 'cash_case' || it.source === 'cash_case_settle') return 'diff';
     if (it.source === 'cash_voucher') return 'vouch';
     if (it.source === 'late_handover') return 'other';
+    if (it.source === 'arrival_void') return 'ret';
     if ((it.source === 'rx_request' || it.source === 'supplier') && RET_KINDS.indexOf(it.kind) >= 0) return 'ret';
     if (PAY_SOURCES.indexOf(it.source) >= 0 || (it.source === 'fin_request' && it.spend_approval)) return 'pay';
     return 'other';
@@ -174,9 +178,9 @@
   EFFECT.drawer = 'الكاشير يقدر يصرف المبلغ من درجه بعد الموافقة الأخيرة بس. السلفة والحافز محتاجين موافقتين: المدير العام أو السوبر أدمن، وبعدها المدير المالي.';
   EFFECT.spend_approval = 'صرف محتاج «اعتماد صرف» قبل ما يطلع: أكبر من حد اعتماد الصرف من درج كاشير، أو أي صرف من الخزينة الرئيسية أو من المدير المالي أو المحاسب. «اعتماد» = المبلغ يتخصم من الدرج / الخزينة بنفس قيد «مصروفات الوردية» وبعدها يتصرف (لو الكاش مش كفاية الاعتماد مش هيمشي). «رفض» = مفيش فلوس بتتصرف وصاحب الطلب بيشوف السبب. اللي طلب الصرف ما يعتمدهوش.';
   EFFECT.spend_float = 'صرف من عهدة الدرج أكبر من حد اعتماد الصرف. «اعتماد» = المبلغ يتخصم من العهدة بنفس قيد صرف العهدة (لو العهدة مش كفاية الاعتماد مش هيمشي). «رفض» = مفيش فلوس بتتصرف. اللي طلب الصرف ما يعتمدهوش.';
-  function verbOf(it, approve) { if (it.source === 'rx_cross_payment') return approve ? 'اطّلعت' : 'عليها ملاحظة'; if (it.source === 'instapay_deposit') return approve ? 'اتأكد' : 'ما وصلش'; return approve ? 'اعتماد' : 'رفض'; }
+  function verbOf(it, approve) { if (it.source === 'arrival_void') return it.status === 'pending' ? (approve ? 'وافق' : 'ارفض') : 'راجعت'; if (it.source === 'rx_cross_payment') return approve ? 'اطّلعت' : 'عليها ملاحظة'; if (it.source === 'instapay_deposit') return approve ? 'اتأكد' : 'ما وصلش'; return approve ? 'اعتماد' : 'رفض'; }
   EFFECT.pharmacy_money = 'اعتماد صرف: الصنف اتسجّل واتصرف على المريض، بس الفلوس لسه في الدرج. «اعتماد» = المبلغ يتخصم من درج اللي اشترى بنفس قيد الشراء. «رفض» = الفلوس ما تطلعش من الدرج، والشراء يتسجّل على «صيدليات خارجية» ويتدفع من الخزنة الرئيسية بعدين (بموافقة).';
-  function effect(it) { if (it.source === 'pharmacy' && it.money_pending) return EFFECT.pharmacy_money; if (it.source === 'fin_request' && it.spend_approval) return it.spend_source === 'float_spend' ? EFFECT.spend_float : EFFECT.spend_approval; if (it.source === 'supplies_mode') return EFFECT.supplies_mode; if (it.source === 'source_fix') return EFFECT.source_fix + (it.void_pending ? ' ' + EFFECT.source_fix_void : ''); if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'visit_edit') return EFFECT.visit_edit; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
+  function effect(it) { if (it.source === 'arrival_void') return it.status === 'pending' ? EFFECT.arrival_void_pending : EFFECT.arrival_void; if (it.source === 'pharmacy' && it.money_pending) return EFFECT.pharmacy_money; if (it.source === 'fin_request' && it.spend_approval) return it.spend_source === 'float_spend' ? EFFECT.spend_float : EFFECT.spend_approval; if (it.source === 'supplies_mode') return EFFECT.supplies_mode; if (it.source === 'source_fix') return EFFECT.source_fix + (it.void_pending ? ' ' + EFFECT.source_fix_void : ''); if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'visit_edit') return EFFECT.visit_edit; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
 
   /* the existing RPC for each kind of decision */
   function decide(it, approve, note) {
@@ -209,6 +213,8 @@
       case 'drawer': return rpc('clinic_finance_drawer_request', { p_action: 'review', p: { id: it.id, ok: approve, note: note } });
       case 'month_end_settlement': return rpc('clinic_finance_month_end', { p_action: 'settle_review', p: { id: it.id, ok: approve, note: note } });
       case 'cash_voucher': return rpc('clinic_finance_cash_voucher_command', { p_action: 'review', p_payload: { id: it.id, approve: approve, note: note }, p_token: tok });
+      /* three-press phase 3: approve / reject a waiting return (FM / GM / super admin); «راجعت» a done one (finance review, never the cashier) */
+      case 'arrival_void': return rpc('clinic_finance_arrival_void_review', { p_action: it.status === 'pending' ? (approve ? 'approve' : 'reject') : 'reviewed', p_payload: note ? { id: it.id, note: note } : { id: it.id }, p_token: tok });
       case 'cash_case_settle': return rpc('clinic_finance_case_settle', { p_action: 'review', p_payload: { id: it.id, approve: approve, note: note }, p_token: tok });
       /* «رفض» on a reception error report = the accounts' EXISTING «مفيش غلطة» (clinic_finance_corrections 'close', mig 20261206700000);
          there is no approve here — fixing goes through «افتح وعدّل» */
@@ -216,6 +222,58 @@
         return rpc('clinic_finance_corrections', { p_action: 'close', p_payload: it.workspace_id ? { id: it.id, workspace_id: it.workspace_id, note: note } : { id: it.id, note: note } });
     }
     return Promise.reject(new Error('نوع طلب غير معروف'));
+  }
+
+  /* ---------- «مشي من غير كشف — رجّع فلوسه» (three-press phase 3, mockup three-press-visit.html p8; server 20261218473000) ----------
+     rows: source 'arrival_void' (waiting approvals + done returns not yet reviewed); buttons follow the row's own `actions`, none when `mine`
+     (the cashier himself, or a waiting one for a reviewer who is not FM / GM / super admin). Counter: 'cashiers' {days 1 / 7 / 30}, read
+     only while the inbox carries arrival_void rows (or after a days toggle) — nothing extra is read for the other sources. */
+  var AV_REASON = { doctor_late: 'تأخر الطبيب', could_not_wait: 'المريض لم ينتظر', changed_mind: 'غيّر رأيه', other: 'سبب آخر' };
+  EFFECT.arrival_void = 'رد مبلغ تم بالفعل من درج الموظف: المريض مشي قبل أي خدمة، والزيارة اتقفلت، ورسالة «تم رد مبلغ» اتجهزت للمريض. «راجعت» بتسجّل إنك شفت الرد (مفيش فلوس بتتحرك).';
+  EFFECT.arrival_void_pending = 'الرد ده عدّى حد الموظف في الوردية (التالت أو أكتر من 1,000 ج.م). «وافق» = المبلغ يتصرف من درج نفس الموظف وورديته لسه مفتوحة، والزيارة تتقفل وتتجهز رسالة للمريض. «ارفض» = مفيش فلوس بتطلع والزيارة تفضل مفتوحة.';
+  state.av = { days: 1, data: null, at: 0, loading: false, failed: false };
+  function myId() { var a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; return a && a.id; }
+  function avSubject(it) {
+    var parts = ['السبب: ' + (it.reason_code === 'other' ? (it.reason || AV_REASON.other) : (AV_REASON[it.reason_code] || it.reason_code || ''))];
+    var t = it.cashier_today; if (t && Number(t.count) > 0) parts.push('ردود الموظف اليوم ' + Number(t.count) + ' · ' + money(t.amount));
+    return parts.join(' · ');
+  }
+  function avActs(it, k) {
+    if (it.mine) return '<span class="tri-mine" data-tri-av-mine>' + (it.cashier_id && it.cashier_id === myId() ? 'ردّك — يراجعه شخص آخر' : 'الموافقة للمدير المالي أو المدير العام') + '</span>';
+    var a = it.actions || [];
+    if (a.indexOf('reviewed') >= 0) return '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '" data-tri-av-reviewed>راجعت</button>';
+    var out = '';
+    if (a.indexOf('approve') >= 0) out += it.approve_blocked ? '<span class="tri-mine" data-tri-blocked>' + esc(it.approve_blocked) + '</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">وافق</button>';
+    if (a.indexOf('reject') >= 0) out += '<button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">ارفض</button>';
+    return out;
+  }
+  /* «راجعت»: one press, no reason (the server's note is optional) */
+  function avReviewed(it) {
+    return decide(it, true, '').then(function () {
+      state.hidden[key(it)] = Date.now(); paint(); decided('inbox', 'arrival_void'); toast('اتسجّل إنك راجعت ✓'); load(true);
+    }, function (e) { toast((e && e.message) || 'حصل خطأ', true); });
+  }
+  function loadAv(force) {
+    var s = state.av; if (!eligible() || !client() || s.loading) return Promise.resolve(s.data);
+    if (!force && Date.now() - s.at < 30000) return Promise.resolve(s.data);
+    s.loading = true; var days = s.days;
+    return rpc('clinic_finance_arrival_void_review', { p_action: 'cashiers', p_payload: { days: days }, p_token: null })
+      .then(function (r) { if (days === s.days) { s.data = r || null; s.failed = false; } }, function () { s.data = null; s.failed = true; })
+      .then(function () { s.loading = false; s.at = Date.now(); var h = host(false); if (h) h.__tri = null; paint(); return s.data; });
+  }
+  function avCashiersHtml(reqs) {
+    var s = state.av, list = (s.data && s.data.cashiers) || [], rows = reqs.filter(function (x) { return x.source === 'arrival_void'; });
+    if (!s.data || (!list.length && !rows.length && s.days === 1)) return '';
+    var waiting = list.reduce(function (n, c) { return n + (Number(c.waiting) || 0); }, 0);
+    var urg = list.filter(function (c) { return Number(c.returns) >= 3 || Number(c.ratio) >= 0.2; }).length;
+    var tg = '<div class="tri-chips" role="group" aria-label="المدة" data-tri-av-toggle>' + [[1, 'اليوم'], [7, '7 أيام'], [30, '30 يوم']].map(function (x) {
+      return '<button type="button" class="tri-chip" data-tri-av-days="' + x[0] + '" aria-pressed="' + (s.days === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    var tb = list.length ? '<table class="tri-av-t" data-tri-av-table><thead><tr><th>الموظف</th><th>ردود / إيصالات نقدية</th><th>المبلغ</th></tr></thead><tbody>' + list.map(function (c) {
+      var hot = Number(c.returns) >= 3 || Number(c.ratio) >= 0.2;
+      return '<tr data-tri-av-cashier="' + esc(c.cashier_id) + '"><td>' + esc(c.name || '—') + (Number(c.waiting) ? '<small class="tri-neg" style="display:block">' + Number(c.waiting) + ' ينتظر الموافقة</small>' : '') + '</td>' +
+        '<td class="num' + (hot ? ' tri-neg' : '') + '"><bdi dir="ltr">' + Number(c.returns || 0) + ' / ' + Number(c.cash_receipts || 0) + '</bdi></td><td class="num">' + money(c.amount) + '</td></tr>'; }).join('') + '</tbody></table>'
+      : '<p class="tri-muted" data-tri-av-empty>لا توجد ردود في هذه الفترة</p>';
+    return grpHtml('av', 'ردود المبالغ — مشي من غير كشف', waiting, urg, tg + tb);
   }
 
   /* ---------- render ---------- */
@@ -239,6 +297,7 @@
     /* the cash shift of this request already ended (orphaned before 20261218270000): approval would be refused — only «رفض» (rule 9) */
     else if (STUCK[it.source] && it.approve_blocked && !it.mine) acts = '<span class="tri-mine" data-tri-blocked>' + esc(it.approve_blocked) + '</span>' +
       '<button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">رفض</button>';
+    else if (it.source === 'arrival_void') acts = avActs(it, k);
     else if (it.source === 'late_handover') acts = '<span class="tri-mine" data-tri-late>للمتابعة — يستلمه المستلِم بالعدّ من شاشته</span>';
     else if (it.source === 'cash_case') acts = it.mine ? '<span class="tri-mine">فرق ورديتك — لازم حد تاني يقرّر</span>' : '<button type="button" class="btn tri-ok" data-tri-case="' + esc(k) + '">قرّر</button>';
     else acts = (it.mine ? '<span class="tri-mine">' + (it.source === 'rx_cross_payment' ? 'تحصيلك — لازم حد تاني يراجعه' : 'طلبك — لازم حد تاني يعتمده') + '</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">' + verbOf(it, true) + '</button><button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">' + verbOf(it, false) + '</button>');
@@ -253,7 +312,8 @@
       sub = esc(when(it.at)) + (it.reason ? ' · ' + esc(it.reason) : '') + lateTag(it);
     } else {
       if (it.source === 'cash_case') head = '<span class="tri-kind s">' + esc(it.register || 'خزنة') + '</span><b>' + esc(title(it)) + '</b><span class="tri-amt"><bdi dir="ltr" class="' + (Number(it.difference) < 0 ? 'tri-neg' : 'tri-pos') + '">' + (Number(it.difference) < 0 ? '-' : '+') + money(Math.abs(Number(it.difference || it.amount || 0))) + '</bdi></span>';
-      else head = '<span class="tri-kind ' + tone(it) + '">' + esc(title(it)) + '</span><b>' + esc(subject(it)) + '</b>' + (noAmount(it) ? '' : '<span class="tri-amt">' + money(it.amount) + '</span>');
+      else head = '<span class="tri-kind ' + tone(it) + '">' + esc(title(it)) + '</span><b>' + esc(subject(it)) + '</b>' + (noAmount(it) ? '' : '<span class="tri-amt">' + money(it.amount) + '</span>') +
+        (it.source === 'arrival_void' && it.doctor_saw === false ? '<span class="tri-av-ok" data-tri-av-ok>لم تُنفَّذ أي خدمة ✓</span>' : '');
       sub = '';
       why = '<div class="tri-why">' + (it.reason ? '«' + esc(it.reason) + '» — ' : '') + esc(it.by || '') + (it.at ? ' · ' + esc(when(it.at)) : '') + '</div>';
     }
@@ -343,6 +403,7 @@
       out += grpHtml('shifts', 'ورديات مستنية استلام', nShift, shUrg, '<div data-tri-shifts>' + shiftsHtml(shifts) + hand.map(itemHtml).join('') +
         openS.map(function (s) { return '<div class="tri-item tri-ro"><div class="tri-it"><span class="tri-kind s">' + esc(s.register || 'خزنة') + '</span><b>وردية ' + esc(s.cashier || '') + '</b><span class="tri-amt">' + money(s.expected) + '</span></div><div class="tri-sub">مفتوحة من ' + esc(when(s.opened_at)) + ' · لسه ما اتسلمتش</div></div>'; }).join('') + '</div>');
     }
+    out += avCashiersHtml(reqs);   /* mockup p8: the per-cashier counter above the list */
     if (reqs.length) out += grpHtml('requests', 'طلبات مستنية موافقة', nReq, 0, chipsHtml(reqs) + '<div data-tri-requests>' + reqs.filter(function (x) { var c = state.chip || 'all'; return c === 'all' || chipOf(x) === c; }).map(itemHtml).join('') + '</div>');
     out += swapsOpenHtml(v.swaps_open);
     out += lateAddsOpenHtml(v.late_adds_open);
@@ -469,6 +530,7 @@
     var c = h.querySelector('[data-tri-count]'); if (c) c.onclick = countDialog;
     h.querySelectorAll('[data-tri-grp]').forEach(function (b) { b.onclick = function () { var g = b.getAttribute('data-tri-grp'); grpSet(g, !grpOpen(g)); h.__tri = null; paint(); }; });
     h.querySelectorAll('[data-tri-chip]').forEach(function (b) { b.onclick = function () { state.chip = b.getAttribute('data-tri-chip'); h.__tri = null; paint(); }; });
+    h.querySelectorAll('[data-tri-av-days]').forEach(function (b) { b.onclick = function () { state.av.days = +b.getAttribute('data-tri-av-days'); loadAv(true); }; });
     h.querySelectorAll('[data-tri-case]').forEach(function (b) { b.onclick = function () { var it = find(b.getAttribute('data-tri-case')); if (it) caseSheet(it); }; });
     var all = h.querySelector('[data-tri-all]'); if (all) all.onclick = function () { state.allShifts = !state.allShifts; h.__tri = null; paint(); };
     var q = h.querySelector('[data-tri-q]'); if (q) q.oninput = function () {
@@ -498,6 +560,7 @@
   }
   function dialog(it, approve, prefill) {
     if (it.group === 'handover' && it.blind_receipt === true) return blindDialog(it, !approve);
+    if (it.source === 'arrival_void' && it.status !== 'pending') return avReviewed(it);
     var verb = it.group === 'shift' ? 'استلام' : verbOf(it, approve);
     /* owner 2026-12-08 «طب ما يبقى في التفاصيل … اللي محتاجها عشان يراجع»: what to review sits here, before «سبب القرار»
        (today-review-details.js, read-only), and the window has a ✕ (rule 10) */
@@ -570,7 +633,7 @@
       state.data = v || null; state.at = Date.now();
       // 2026-11-29 (financial manager: «لازم اعتمد واعمل ريفريش»): a read that STARTED before a decision must not bring the decided item back
       Object.keys(state.hidden).forEach(function (k) { if (state.hidden[k] < started) delete state.hidden[k]; });
-      var h = host(false); if (h) h.__tri = null; paint(); return v; })
+      var h = host(false); if (h) h.__tri = null; paint(); if (v && (v.requests || []).some(function (x) { return x.source === 'arrival_void'; })) loadAv(); return v; })
       .catch(function () { return null; }).then(function (v) { state.loading = false; if (state.again) { state.again = false; load(true); } return v; });
   }
   function onDom() {
@@ -601,6 +664,6 @@
     C.openReport(it.report || it, function () { state.hidden[key(it)] = Date.now(); paint(); load(true); });
   });
   w.SSMPDReviewInbox = { load: load, paint: paint, goInbox: function () { jump = Date.now(); goInbox(); }, _state: state, _decide: decide,
-    eligible: eligible, requests: pendingRequests, actionable: function (it) { return !it.mine && !(it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()) && !(it.source === 'pharmacy' && it.money_pending && !financeReviewer()); }, itemHtml: itemHtml, dialog: dialog, find: find, title: title, subject: subject, when: when, stop: function () { if (observer) observer.disconnect(); if (timer) clearInterval(timer); observer = null; } };
+    eligible: eligible, requests: pendingRequests, actionable: function (it) { return !it.mine && !(it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()) && !(it.source === 'pharmacy' && it.money_pending && !financeReviewer()); }, itemHtml: itemHtml, dialog: dialog, find: find, loadAv: loadAv, title: title, subject: subject, when: when, stop: function () { if (observer) observer.disconnect(); if (timer) clearInterval(timer); observer = null; } };
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
 })(window, document);
