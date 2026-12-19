@@ -25,7 +25,7 @@ function hm(t){if(!t)return '';var x=new Date(t);return isNaN(x)?'':new Intl.Dat
 function dayName(s){var x=new Date(s+'T12:00:00Z');return isNaN(x)?s:new Intl.DateTimeFormat('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(x);}
 function canOpen(k){if(k==='promo')return any(['reception','customer_service','super_admin','general_manager','owner']);return RX[k]?can('reception_services'):TAB[k]?can(TAB[k]):false;}
 /* «الرسائل الدعائية» (phase 3) lives in its own lazily loaded file */
-var PROMO_JS='assets/js/today/today-promo.js?v=1';
+var PROMO_JS='assets/js/today/today-promo.js?v=h-eb8f186aa326';
 function openPromo(onClose){var L=w.SSMPDLazy;return (w.SSMPDPromo?Promise.resolve():L?L.script([PROMO_JS]):Promise.reject(Error('تعذّر التحميل'))).then(function(){if(w.SSMPDPromo)w.SSMPDPromo.open({onClose:onClose});});}
 function openTarget(k,onClose){if(k==='promo'){openPromo(onClose);return;}if(RX[k]&&w.SSMPDReception&&w.SSMPDReception.openSection){Promise.resolve(w.SSMPDReception.openSection(k)).catch(function(){if(w.SSMPDGotoTab)w.SSMPDGotoTab('reception_services');});return;}if(TAB[k]&&w.SSMPDGotoTab)w.SSMPDGotoTab(TAB[k]);}
 function mark(s){return '<span class="sc-m sc-'+(s==='auto'?'auto':s==='manual'?'man':'no')+'" aria-hidden="true">'+(s==='none'?'':'✓')+'</span>';}
