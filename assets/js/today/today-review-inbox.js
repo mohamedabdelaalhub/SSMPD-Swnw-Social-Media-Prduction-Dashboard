@@ -281,6 +281,52 @@
   subject = (function (base) { return function (it) { return F2[it.source] ? F2[it.source].s(it) : base(it); }; })(subject);
   decide = (function (base) { return function (it, approve, note) { return F2[it.source] ? F2[it.source].call(it, approve, note) : base(it, approve, note); }; })(decide);
 
+  /* Finance batch 2b (mig 20261219380000_inbox_finance_2b, same owner rule): ten more finance requests, each to its EXISTING RPC with the
+     payload its own screen sends (tokens where the RPC needs one). */
+  var INS_KIND = { correction: 'تصحيح مطالبة', resubmit: 'إعادة تقديم مطالبة', contractual: 'خصم تعاقدي', credit_loss: 'إعدام جزء من مطالبة', payment: 'تحصيل مطالبة' };
+  var BATCH_KIND = { opening: 'قيد افتتاحي', correction: 'قيد تصحيح', reversal: 'قيد عكسي' };
+  var ADV_METHOD = { cash: 'كاش', pos: 'بطاقة', bank: 'بنك', wallet: 'محفظة' };
+  var F2B = {
+    legacy_asset: { t: function () { return 'أصل قديم (رصيد افتتاحي)'; }, tone: 's', s: function (it) { return [it.subject, it.reference].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد يُضاف الأصل القديم إلى سجل الأصول بتكلفته ومجمع إهلاكه حتى تاريخ الافتتاح. الرفض لا يغيّر شيئًا.',
+      call: function (it, ok, note) { return rpc('clinic_finance_legacy_asset', { p_action: 'review', p_payload: { id: it.id, approve: ok, note: note }, p_token: uuid() }); } },
+    advance_refund: { t: function () { return 'رد مقدم حجز'; }, tone: 'd', s: function (it) { return [ADV_METHOD[it.method] || it.method, it.reference].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد يُرَدّ المبلغ من مقدم الحجز إلى المريض بنفس طريقة الدفع، ويقل رصيد المقدم. الرفض يُبقي المقدم كما هو.',
+      call: function (it, ok, note) { return rpc('clinic_booking_command', { p_action: 'refund_review', p_payload: { id: it.id, approve: ok, note: note }, p_token: uuid() }); } },
+    ec_post: { t: function () { return 'ترحيل سحبات البطاقات'; }, tone: 's', s: function (it) { return (it.rows || 0) + ' سطر'; },
+      e: 'عند الاعتماد تُرحَّل سحبات البطاقات المختارة إلى المصروفات وجاري الشركاء بقيودها. الرفض لا يرحّل شيئًا.',
+      call: function (it, ok, note) { return rpc('clinic_finance_expenses_claims', { p_action: 'post_review', p: { id: it.id, ok: ok, note: note } }); } },
+    ec_claim_pay: { t: function (it) { return 'سداد مطالبة منصة — ' + (it.party || ''); }, tone: 'p',
+      s: function (it) { return [String(it.month || '').slice(0, 7), it.claim_no ? 'مطالبة ' + it.claim_no : '', it.method === 'cash' ? 'كاش من الخزينة الرئيسية' : 'بنك'].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد تُعتمد مراجعة المنصة للشهر ويُسجَّل السداد من الخزينة الرئيسية أو البنك. الرفض لا يحرّك أي مبلغ.',
+      call: function (it, ok, note) { return rpc('clinic_finance_expenses_claims', { p_action: 'claim_pay_review', p: { id: it.id, ok: ok, note: note } }); } },
+    own_case_retro: { t: function () { return 'نسبة حالات الطبيب الخاصة بأثر رجعي'; }, tone: 'd', noAmount: true,
+      s: function (it) { return [it.doctor, money(it.rate) + '%', it.effective_from ? 'من ' + it.effective_from : ''].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد تُطبَّق النسبة على حالات الطبيب الخاصة من التاريخ المحدد وتُعاد حساب أتعابها. الرفض لا يغيّر شيئًا.',
+      call: function (it, ok, note) { return rpc('clinic_finance_own_case_retro', { p_action: 'review', p_payload: { id: it.id, approve: ok, note: note }, p_token: uuid() }); } },
+    doctor_contract: { t: function (it) { return it.kind === 'revision' ? 'تعديل عقد طبيب' : 'عقد طبيب جديد'; }, tone: 'd', noAmount: true,
+      s: function (it) { return [it.doctor, it.scope, it.fee_kind === 'fixed' ? money(it.fixed_amount) + ' ج.م للحالة' : money(it.rate) + '%', it.valid_from ? 'من ' + it.valid_from : ''].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد يصبح العقد ساريًا من تاريخه وتُحسب أتعاب الطبيب عليه (والتعديل يحل محل العقد السابق من تاريخ سريانه). الرفض لا يغيّر شيئًا.',
+      call: function (it, ok, note) { return rpc('clinic_finance_doctor_command', { p_action: 'contract_review', p_payload: { id: it.id, approve: ok, note: note }, p_token: uuid() }); } },
+    journal_correction: { t: function () { return 'تصحيح قيد'; }, tone: 's', s: function (it) { return [it.entry, it.reference].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد يُعكس القيد الأصلي ويُرحَّل القيد البديل. الرفض يُبقي القيد الأصلي كما هو.',
+      call: function (it, ok, note) { return rpc('clinic_finance_ledger_command', { p_action: 'correction_review', p_payload: { id: it.id, approve: ok, note: note }, p_token: uuid() }); } },
+    manual_batch: { t: function (it) { return BATCH_KIND[it.kind] || 'قيد يدوي'; }, tone: 's', s: function (it) { return it.reference || ''; },
+      e: 'عند الاعتماد يُرحَّل القيد اليدوي إلى الدفاتر كما هو. الرفض لا يرحّل شيئًا.',
+      call: function (it, ok, note) { return rpc('clinic_finance_manual_command', { p_action: 'review', p_payload: { id: it.id, approve: ok, note: note }, p_token: uuid() }); } },
+    pos_settlement: { t: function () { return 'تسوية ماكينة البطاقات'; }, tone: 'p', s: function (it) { return [it.reference, 'الرسوم ' + money(it.fee)].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد يُنقل صافي التسوية من وسيط البطاقات إلى البنك وتُسجَّل الرسوم مصروفًا. الرفض لا يحرّك أي مبلغ.',
+      call: function (it, ok, note) { return rpc('clinic_finance_bank_command', { p_action: 'pos_review', p_payload: { id: it.id, approve: ok, note: note }, p_token: uuid() }); } },
+    insurance_action: { t: function (it) { return (INS_KIND[it.kind] || 'إجراء مطالبة') + ' — ' + (it.insurer || ''); }, tone: 'p', s: function (it) { return [it.claim ? 'مطالبة ' + it.claim : '', it.reference].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد يُطبَّق الإجراء على رصيد مطالبة التأمين بقيده. الرفض لا يغيّر رصيد المطالبة.',
+      call: function (it, ok, note) { return rpc('clinic_finance_insurance_review', { p_id: it.id, p_approve: ok, p_note: note }); } }
+  };
+  Object.keys(F2B).forEach(function (k) { STUCK[k] = 1; EFFECT[k] = F2B[k].e; if (F2B[k].noAmount) NO_AMOUNT[k] = 1; });
+  title = (function (base) { return function (it) { return F2B[it.source] ? F2B[it.source].t(it) : base(it); }; })(title);
+  tone = (function (base) { return function (it) { return F2B[it.source] ? F2B[it.source].tone : base(it); }; })(tone);
+  subject = (function (base) { return function (it) { return F2B[it.source] ? F2B[it.source].s(it) : base(it); }; })(subject);
+  decide = (function (base) { return function (it, approve, note) { return F2B[it.source] ? F2B[it.source].call(it, approve, note) : base(it, approve, note); }; })(decide);
+
   /* ---------- render ---------- */
   function items(list, group) { return (list || []).map(function (x) { var o = Object.assign({}, x); o.group = group; return o; }).filter(function (x) { return !state.hidden[key(x)]; }); }
   function cases(it) { var D = w.SSMPDReviewDetails; return D && D.fullSlot ? D.fullSlot(it, { data: state.data }) : D && D.casesSlot ? D.casesSlot(it) : ''; }
