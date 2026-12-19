@@ -255,6 +255,44 @@
     return rpc('clinic_finance_arrival_void_review', { p_action: act, p_payload: { id: it.id, note: note }, p_token: uuid() });
   }; })(decide);
 
+  /* Finance batch 2a (mig 20261219370000_inbox_finance_2a, owner standing rule 2026-12-19 «اي طلب يتعمل يوصل للي المفروض يعتمده في الزرار
+     الاورنج»): seven finance requests, each decided here by its EXISTING RPC with the same payload its own screen sends. */
+  var F2 = {
+    supplier_discount: { t: function () { return 'خصم مورد شهري'; }, tone: 's',
+      s: function (it) { return [it.supplier, it.month ? String(it.month).slice(0, 7) : '', it.percent ? money(it.percent) + '%' : ''].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد يُسجَّل الخصم على حساب المورد لشهره ويُخفِّض رصيده المستحق. الرفض لا يغيّر شيئًا.',
+      call: function (it, ok, note) { return rpc('clinic_finance_supplier_discount', { p_action: 'review', p_payload: { id: it.id, approve: ok, note: note } }); } },
+    float_refill: { t: function (it) { return 'تزويد عهدة الدرج' + ({ shift: ' — من وردية', main: ' — من الخزينة الرئيسية', account: ' — من حساب' }[it.kind] || ''); }, tone: 'd',
+      s: function (it) { return [it.float, it.register || it.account].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد يُحوَّل المبلغ إلى عهدة الدرج من المصدر المختار ليعود رصيدها إلى الحد المحدد. الرفض لا يحرّك أي مبلغ.',
+      call: function (it, ok, note) { return rpc('clinic_finance_drawer_float', { p_action: 'refill_decide', p: { id: it.id, approve: ok, note: note }, p_token: null }); } },
+    platform_audit: { t: function (it) { return 'مراجعة منصة — ' + (it.party || ''); }, tone: 'p',
+      s: function (it) { return [String(it.from_month || '').slice(0, 7) + (it.to_month && it.to_month !== it.from_month ? ' إلى ' + String(it.to_month).slice(0, 7) : ''), 'رقمنا ' + money(it.ours), 'رقمهم ' + money(it.theirs)].join(' · '); },
+      e: 'عند الاعتماد يُعتمد المبلغ المتفق عليه مع المنصة للفترة، ويُسجَّل الفرق إن وُجد. الرفض لا يغيّر شيئًا.',
+      call: function (it, ok, note) { return rpc('clinic_finance_month_end', { p_action: 'audit_review', p: { id: it.id, ok: ok, note: note } }); } },
+    partner_move: { t: function (it) { return (it.kind === 'withdrawal' ? 'سحب شريك' : 'إيداع شريك') + ' — ' + (it.partner || ''); }, tone: 'p',
+      s: function (it) { return [it.method === 'cash' ? 'كاش من الخزينة الرئيسية' : 'بنك', it.reference].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد يُقيَّد المبلغ على جاري الشريك ويدخل (أو يخرج) من الخزينة أو البنك. الرفض لا يحرّك أي مبلغ.',
+      call: function (it, ok, note) { return rpc('clinic_finance_partner', { p_action: 'review', p: { id: it.id, ok: ok, note: note } }); } },
+    employee_debt: { t: function () { return 'على حساب الموظف'; }, tone: 'v',
+      s: function (it) { return [it.employee, it.months ? it.months + (it.months === 1 ? ' قسط' : ' أقساط') : ''].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد يُسجَّل المبلغ دَينًا على الموظف ويُخصم من مرتبه على الأقساط المحددة. الرفض لا يغيّر شيئًا.',
+      call: function (it, ok, note) { return rpc('clinic_finance_employee_debt', { p_action: 'review', p: { id: it.id, ok: ok, note: note } }); } },
+    debt_change: { t: function (it) { return it.kind === 'postpone' ? 'تأجيل أقساط موظف' : 'إعادة تقسيم أقساط موظف'; }, tone: 'v',
+      s: function (it) { return it.employee || ''; },
+      e: 'عند الاعتماد يُطبَّق جدول الأقساط الجديد على دَين الموظف. الرفض يُبقي الجدول كما هو.',
+      call: function (it, ok, note) { return rpc('clinic_finance_employee_debt_change', { p_action: 'review', p: { id: it.id, ok: ok, note: note } }); } },
+    interbranch: { t: function () { return 'تحويل بين الفروع'; }, tone: 's',
+      s: function (it) { return (it.from || '') + ' ← ' + (it.to || '') + (it.evidence ? ' · ' + it.evidence : ''); },
+      e: 'عند الاعتماد يُقيَّد التحويل بين حسابي الفرعين. الرفض لا يحرّك أي مبلغ.',
+      call: function (it, ok, note) { return rpc('clinic_finance_interbranch', { p_action: ok ? 'approve' : 'reject', p_payload: { id: it.id, note: note }, p_token: uuid() }); } }
+  };
+  Object.keys(F2).forEach(function (k) { STUCK[k] = 1; EFFECT[k] = F2[k].e; });
+  title = (function (base) { return function (it) { return F2[it.source] ? F2[it.source].t(it) : base(it); }; })(title);
+  tone = (function (base) { return function (it) { return F2[it.source] ? F2[it.source].tone : base(it); }; })(tone);
+  subject = (function (base) { return function (it) { return F2[it.source] ? F2[it.source].s(it) : base(it); }; })(subject);
+  decide = (function (base) { return function (it, approve, note) { return F2[it.source] ? F2[it.source].call(it, approve, note) : base(it, approve, note); }; })(decide);
+
   /* ---------- render ---------- */
   function items(list, group) { return (list || []).map(function (x) { var o = Object.assign({}, x); o.group = group; return o; }).filter(function (x) { return !state.hidden[key(x)]; }); }
   function cases(it) { var D = w.SSMPDReviewDetails; return D && D.fullSlot ? D.fullSlot(it, { data: state.data }) : D && D.casesSlot ? D.casesSlot(it) : ''; }
