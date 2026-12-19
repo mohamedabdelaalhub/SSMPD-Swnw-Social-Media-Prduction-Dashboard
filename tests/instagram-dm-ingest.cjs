@@ -11,7 +11,7 @@ const fs = require('fs'), vm = require('vm'), assert = require('node:assert/stri
     const builder = table => { const st = { filters: [], patch: null, upsertRows: null };
       const run = () => { if (table === 'social_messages') { if (st.upsertRows) { for (const r of st.upsertRows) if (!w.rows.has(r.id)) w.rows.set(r.id, { ...r }); return { error: null }; } if (st.patch) { for (const r of w.rows.values()) if (match(r, st.filters)) Object.assign(r, st.patch); return { error: null }; } return { data: [...w.rows.values()].filter(r => match(r, st.filters)), error: null }; }
         if (table === 'messenger_flow_state') { if (st.upsertRows) { w.flow.set(st.upsertRows.conversation_id, { ...st.upsertRows }); return { error: null }; } return { data: [...w.flow.values()].filter(r => match(r, st.filters)), error: null }; } if (table === 'meta_brand_config') return { data: [{ facebook_page_id: 'SONOPAGE' }], error: null }; if (table === 'messenger_referrals') return { data: w.refs || [], error: null }; return { data: [], error: null }; };
-      const api = { select() { return api; }, eq(k, v) { st.filters.push([k, v, 'eq']); return api; }, in(k, v) { st.filters.push([k, v, 'in']); return api; }, limit() { return api; }, order() { return api; }, update(p) { st.patch = p; return api; }, upsert(rows) { st.upsertRows = rows; return Promise.resolve(run()); },
+      const api = { select() { return api; }, gt() { return api; }, eq(k, v) { st.filters.push([k, v, 'eq']); return api; }, in(k, v) { st.filters.push([k, v, 'in']); return api; }, limit() { return api; }, order() { return api; }, update(p) { st.patch = p; return api; }, upsert(rows) { st.upsertRows = rows; return Promise.resolve(run()); },
         maybeSingle: async () => ({ data: (run().data || [])[0] || null, error: null }), then(ok, bad) { return Promise.resolve(run()).then(ok, bad); } }; return api; };
     const db = { from: builder, rpc: async (n, a) => { if (n === 'social_claim_message') { const t = Date.now(), p = w.claims.get(a.p_id); if (p && t - p < a.p_ttl_seconds * 1000) return { data: false, error: null }; w.claims.set(a.p_id, t); return { data: true, error: null }; } if (n === 'messenger_flow_notify') { w.notified.push(a.p_message); w.roles.push(a.p_role || 'reception'); } if (n === 'ingest_lead') w.leads.push(a); return { data: n === 'ingest_lead' ? 'lead-1' : null, error: null }; } };
     const ctx = vm.createContext({ console, Date, JSON, String, Number, Set, Map, Promise, Math, URL, Array, Object, RegExp, Intl,
@@ -26,11 +26,15 @@ const fs = require('fs'), vm = require('vm'), assert = require('node:assert/stri
     return w;
   }
 
-  const H = 3600e3;
-  let w = world('sono'); w.graph = w.conv([['m1', 'cust', 'عايز اعرف مواعيدكم', 1500], ['p0', 'page', 'x', 5 * H]]); await w.instant();
-  assert.ok(w.gets[0].startsWith('IG1/conversations'), 'list from the Instagram account id: ' + w.gets[0]); assert.ok(w.gets.some(p => /\/messages$/.test(p)), 'messages read per thread');
-  assert.equal(w.sent.length, 1, 'answered'); assert.ok([...w.rows.keys()].every(k => k.startsWith('instagram:')), 'rows stored as platform instagram');
-  w = world('sono'); w.listFail = true; w.graph = w.conv([['m1', 'cust', 'عايز اعرف مواعيدكم', 1500], ['p0', 'page', 'x', 5 * H]]); const rep = await w.poll();
-  assert.ok(w.gets.some(p => p.startsWith('IG1/conversations')), 'poll asks the IG account list'); assert.ok(!(rep.errors || []).some(e => /instagram messages/.test(e)), 'no IG list error when the IG-account list answers');
-  console.log('PASS instagram DM ingest: IG-account list, per-thread messages, stored as instagram, answered by the same flow');
+  const H = 3600e3, iso = ms => new Date(Date.now() - ms).toISOString();
+  const seed = (w, rows) => { for (const [id, who, text, ms] of rows) w.rows.set('instagram:' + id, { id: 'instagram:' + id, platform: 'instagram', brand: 'sono', conversation_id: 'instagram:IG1:999', sender_id: who === 'page' ? 'IG1' : '999', is_page: who === 'page', message: text, sent_at: iso(ms), status: who === 'page' ? 'replied' : 'new' }); };
+  // instant: the thread is rebuilt from the rows the webhook stored — NO Graph read — and answered
+  let w = world('sono'); seed(w, [['p0', 'page', 'x', 5 * H], ['m1', 'cust', 'عايز اعرف مواعيدكم', 1500]]); await w.instant();
+  assert.equal(w.gets.length, 0, 'no Graph call for Instagram'); assert.equal(w.sent.length, 1, 'answered'); assert.equal(w.rows.get('instagram:m1').status, 'replied');
+  // poll: stored 'new' Instagram threads are answered even when Meta's list is dead
+  w = world('sono'); w.listFail = true; w.graph = { id: 'x', updated_time: iso(0), messages: { data: [] } }; seed(w, [['p0', 'page', 'x', 5 * H], ['m1', 'cust', 'عايز اعرف مواعيدكم', 1500]]); const rep = await w.poll();
+  assert.equal(w.sent.length, 1, 'the poll answers the stored Instagram DM'); assert.ok(!(rep.errors || []).some(e => /stored instagram threw/.test(e)), 'no throw');
+  // a staff reply typed in Instagram (echo stored as page message) keeps the bot out
+  w = world('sono'); seed(w, [['p0', 'page', 'x', 5 * H], ['m1', 'cust', 'عايز اعرف مواعيدكم', 3000], ['s1', 'page', 'اهلا بحضرتك من الاستقبال', 1000]]); await w.instant(); assert.equal(w.sent.length, 0, 'already answered by a person → silent');
+  console.log('PASS instagram DM ingest: threads rebuilt from webhook-stored rows (no Graph), answered by instant + poll, staff echo keeps the bot out');
 })().catch(e => { console.error(e); process.exit(1); });
