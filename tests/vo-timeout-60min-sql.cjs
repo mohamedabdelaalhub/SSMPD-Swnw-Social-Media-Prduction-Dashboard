@@ -19,7 +19,7 @@ const fnOf = (sql) => { const a = sql.indexOf('create or replace function ops_pr
   const build = fs.readFileSync('scripts/reelkit/build.py', 'utf8');
   assert.match(vo, /^DB_TIMEOUT = 60 \* 60\b/m); assert.doesNotMatch(vo, /30 minutes/);
   assert.match(voices, /"timeout": 60 \* 60/); assert.match(voices, /"wait": int\(os\.environ\.get\("RK_VO_WAIT"\) or 5 \* 60\)/);
-  assert.match(build, /VO_PENDING_EXIT = 75/); assert.equal((build.match(/al = speak_line\(/g) || []).length, 2); assert.doesNotMatch(build, /al = V\.speak\(/);
+  assert.match(build, /VO_PENDING_EXIT = 75/); assert.equal((build.match(/al = speak_line\(/g) || []).length, 1); assert.doesNotMatch(build, /al = V\.speak\(/);
   for (const d of ['docs/claude-content-style.md', 'docs/claude-character-videos.md', 'scripts/reelkit/README.md']) {
     const t = fs.readFileSync(d, 'utf8');
     assert.match(t, /60 (minutes|min)|٦٠ دقيقة/, d + ' says 60 minutes');
