@@ -43,8 +43,8 @@ const MIG = rd('supabase/migrations/' + MIG_FILE), RB = rd('supabase/rollbacks/2
 // coverage of FUTURE tables: a migration after this one that creates a table must re-attach the wall (the event trigger may be missing on the server)
 { const dir = path.join(ROOT, 'supabase/migrations');
   const later = fs.readdirSync(dir).filter(f => f > MIG_FILE && /\bcreate\s+(unlogged\s+)?table\b/i.test(fs.readFileSync(path.join(dir, f), 'utf8')));
-  // already on main before this file is applied on the server → applied BEFORE it, so step (b) walls their tables
-  const GRANDFATHERED = ['20261218900000_shift_checklist.sql'];
+  // applied on the server BEFORE this file (applied live 2026-12-19 13:17Z) → step (b) walled their tables (978 / 978). Close list: nothing is added after that.
+  const GRANDFATHERED = ['20261218900000_shift_checklist.sql', '20261218910000_shift_promo.sql'];
   // guarded, so it also works on a server where this migration is not applied yet
   const GUARD = /if\s+to_regprocedure\('public\.ro_wall_attach\(\)'\)\s+is\s+not\s+null\s+then\s+perform\s+public\.ro_wall_attach\(\);/i;
   const bad = later.filter(f => !GRANDFATHERED.includes(f) && !GUARD.test(fs.readFileSync(path.join(dir, f), 'utf8')));
