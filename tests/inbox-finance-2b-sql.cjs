@@ -76,6 +76,50 @@ async function fresh(){const db=new PGlite();
   insert into clinic_finance.journal_corrections(id,entry_id,reverse_batch,replacement_batch,created_by) values('${U(191)}','${U(81)}','${U(182)}','${U(183)}','${U(3)}');
   insert into clinic_finance.insurance_actions(id,claim_id,kind,amount,reference,reason,created_by) values('${U(201)}','${U(91)}','payment',50,'R-1','تحصيل','${U(3)}'),
     ('${U(202)}','${U(91)}','credit_loss',500,'R-2','إعدام','${U(3)}'),('${U(203)}','${U(91)}','correction',999,'R-3','تصحيح','${U(3)}');`);
+ // stand-ins the live file's seeded part needs: the columns it writes + the ten decide RPCs (same argument names as the live ones;
+ // maker ≠ checker, pending only, reject needs a note)
+ await db.exec(`alter table clinic_finance.legacy_assets add column token uuid;alter table clinic_finance.pos_settlements add column token uuid, add column payload jsonb;
+  alter table clinic_finance.advances alter column id set default gen_random_uuid(), add column patient_ref text, add column amount numeric, add column reference text, add column created_by uuid, add column token uuid;
+  alter table clinic_finance.advance_uses add column token uuid;alter table clinic_finance.ec_post_batches add column token uuid;
+  create table clinic_finance.ec_source_rows(id uuid primary key);insert into clinic_finance.ec_source_rows values('${U(99)}');
+  alter table clinic_finance.ec_claim_payments add column claim_row_id uuid, add column token uuid;
+  alter table clinic_finance.doctor_contracts alter column status set default 'pending', add column basis text, add column base_scope text, add column deduction text, add column refund_policy text, add column payload jsonb, add column token uuid;
+  alter table clinic_finance.own_case_rate_retro add column token uuid;alter table clinic_finance.manual_batches add column token uuid;
+  alter table clinic_finance.insurance_actions add column token uuid, add column payload jsonb;alter table clinic_finance.entries add column created_at timestamptz default now();insert into clinic_finance.entries(id,description) values('${U(82)}','قيد آخر');
+  create function clinic_finance.stub_decide(t text,mk text,i uuid,ok boolean,note text) returns void language plpgsql security definer as $f$declare m uuid;begin
+    if not clinic_finance.allowed('review') and not clinic_finance.ec_can() then raise exception 'denied';end if;
+    execute format('select %I from clinic_finance.%I where id=$1 and status=''pending''',mk,t) into m using i;
+    if m is null then raise exception 'gone';end if;if m=public.my_admin_id() then raise exception 'maker';end if;
+    if not ok and length(coalesce(note,''))<3 then raise exception 'note';end if;
+    execute format('update clinic_finance.%I set status=$2 where id=$1',t) using i,case when ok then (case when t='doctor_contracts' then 'active' else 'approved' end) else 'rejected' end;end$f$;
+  create function public.clinic_finance_legacy_asset(p_action text,p_payload jsonb,p_token uuid) returns uuid language plpgsql security definer as $f$begin
+    perform clinic_finance.stub_decide('legacy_assets','created_by',(p_payload->>'id')::uuid,(p_payload->>'approve')::boolean,p_payload->>'note');return null;end$f$;
+  create function public.clinic_finance_bank_command(p_action text,p_payload jsonb,p_token uuid) returns uuid language plpgsql security definer as $f$begin
+    if p_token is null or p_action<>'pos_review' then raise exception 'bad';end if;
+    perform clinic_finance.stub_decide('pos_settlements','created_by',(p_payload->>'id')::uuid,(p_payload->>'approve')::boolean,p_payload->>'note');return null;end$f$;
+  create function public.clinic_booking_command(p_action text,p_payload jsonb,p_token uuid) returns uuid language plpgsql security definer as $f$begin
+    if p_action<>'refund_review' then raise exception 'bad';end if;
+    perform clinic_finance.stub_decide('advance_uses','created_by',(p_payload->>'id')::uuid,(p_payload->>'approve')::boolean,p_payload->>'note');return null;end$f$;
+  create function public.clinic_finance_expenses_claims(p_action text,p jsonb default '{}') returns jsonb language plpgsql security definer as $f$begin
+    if not clinic_finance.ec_can() then raise exception 'denied';end if;
+    perform clinic_finance.stub_decide(case p_action when 'post_review' then 'ec_post_batches' when 'claim_pay_review' then 'ec_claim_payments' end,'created_by',(p->>'id')::uuid,(p->>'ok')::boolean,p->>'note');return '{}';end$f$;
+  create function public.clinic_finance_own_case_retro(p_action text,p_payload jsonb default '{}',p_token uuid default null) returns jsonb language plpgsql security definer as $f$begin
+    perform clinic_finance.stub_decide('own_case_rate_retro','requested_by',(p_payload->>'id')::uuid,(p_payload->>'approve')::boolean,p_payload->>'note');return '{}';end$f$;
+  create function public.clinic_finance_doctor_command(p_action text,p_payload jsonb,p_token uuid) returns uuid language plpgsql security definer as $f$begin
+    if p_action<>'contract_review' then raise exception 'bad';end if;
+    perform clinic_finance.stub_decide('doctor_contracts','created_by',(p_payload->>'id')::uuid,(p_payload->>'approve')::boolean,p_payload->>'note');return null;end$f$;
+  create function public.clinic_finance_ledger_command(p_action text,p_payload jsonb,p_token uuid) returns jsonb language plpgsql security definer as $f$begin
+    if p_token is null or p_action<>'correction_review' then raise exception 'bad';end if;
+    perform clinic_finance.stub_decide('journal_corrections','created_by',(p_payload->>'id')::uuid,(p_payload->>'approve')::boolean,p_payload->>'note');return '{}';end$f$;
+  create function public.clinic_finance_manual_command(p_action text,p_payload jsonb,p_token uuid) returns uuid language plpgsql security definer as $f$begin
+    perform clinic_finance.stub_decide('manual_batches','created_by',(p_payload->>'id')::uuid,(p_payload->>'approve')::boolean,p_payload->>'note');return null;end$f$;
+  create function public.clinic_finance_insurance_review(p_id uuid,p_approve boolean,p_note text) returns jsonb language plpgsql security definer as $f$begin
+    perform clinic_finance.stub_decide('insurance_actions','created_by',p_id,p_approve,p_note);return '{}';end$f$;
+  revoke all on function clinic_finance.stub_decide(text,text,uuid,boolean,text) from public;
+  do $g$declare f text;begin foreach f in array array['clinic_finance_legacy_asset(text,jsonb,uuid)','clinic_finance_bank_command(text,jsonb,uuid)','clinic_booking_command(text,jsonb,uuid)',
+    'clinic_finance_expenses_claims(text,jsonb)','clinic_finance_own_case_retro(text,jsonb,uuid)','clinic_finance_doctor_command(text,jsonb,uuid)','clinic_finance_ledger_command(text,jsonb,uuid)',
+    'clinic_finance_manual_command(text,jsonb,uuid)','clinic_finance_insurance_review(uuid,boolean,text)'] loop
+    execute 'revoke all on function public.'||f||' from public';execute 'grant execute on function public.'||f||' to authenticated';end loop;end$g$;`);
  return db;}
 async function as(db,n){await db.exec(`select set_config('request.jwt.claim.sub','${U(900+n)}',false)`);await db.exec('set role authenticated');
  const r=(await db.query('select public.clinic_review_inbox() v')).rows[0].v;await db.exec('reset role');return r;}
@@ -83,7 +127,7 @@ const by=(v,s)=>(v.requests||[]).filter(e=>e.source===s),find=(v,id)=>(v.request
 const SRC=['legacy_asset','advance_refund','ec_post','ec_claim_pay','own_case_retro','doctor_contract','journal_correction','manual_batch','pos_settlement','insurance_action'];
 (async()=>{
  {const db=await fresh();const res=await db.exec(L);const rows=res.find(r=>r.fields&&r.fields.some(f=>f.name==='chk')).rows;
-  for(const r of rows)assert.equal(r.ok,true,'live check '+r.chk+' '+r.detail);assert.ok(rows.find(r=>r.chk==='999 all checks'));assert.ok(rows.some(r=>r.chk.startsWith('05 ')),'live check 05 present');
+  for(const r of rows)assert.equal(r.ok,true,'live check '+r.chk+' '+r.detail);assert.ok(rows.find(r=>r.chk==='999 all checks'));for(const c of ['05','06','07','08','09','10'])assert.ok(rows.some(r=>r.chk.startsWith(c+' ')),'live check '+c+' present');
   assert.equal((await db.query("select to_regprocedure('clinic_finance.review_inbox_before_fin2b()') x")).rows[0].x,null,'live file keeps nothing');await db.close();}
  const db=await fresh();const before=(await db.query("select md5(pg_get_functiondef('public.clinic_review_inbox()'::regprocedure)) m")).rows[0].m;
  const old=await as(db,1);
