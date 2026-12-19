@@ -1,0 +1,156 @@
+-- LIVE dry-run of 20261219210000_shift_auto_review_actor (rolled back entirely; nothing stays). Run as the DB owner through the ops bridge.
+-- Proves: a never-collected collection shift (opened at 0, no lines, nothing pending) cannot be closed at 0 BEFORE the body (audit actor NULL)
+-- and closes by itself AFTER it (status reviewed, reviewed_by still NULL, the audit row's actor = the cashier who closed); the exact rollback
+-- restores the old body. The shift is the cashier's own close as the screen does it: public.clinic_finance_end_empty as that cashier
+-- (JWT claims + role authenticated), each attempt inside its own sub-transaction. Fixture: an existing OPEN zero shift if there is one,
+-- else a fresh 0 shift on a free collection drawer — both made/used under the FM's claims (live audit triggers need an actor).
+do $g$ begin
+  if to_regprocedure('clinic_finance.shift_auto_review(uuid,uuid)') is null or to_regclass('clinic_finance.shift_auto_review_zero_saved') is null then
+    raise exception 'طبّق 20261218150000 الأول'; end if;
+  if to_regclass('clinic_finance.auto_review_actor_saved') is not null then raise exception 'الملف ده متطبّق بالفعل'; end if;
+end $g$;
+begin;
+create temp table _r(n serial, step text, ok boolean, detail text) on commit drop;
+create temp table _md5 on commit drop as select 'auto_review'::text k, md5(pg_get_functiondef('clinic_finance.shift_auto_review(uuid,uuid)'::regprocedure)) v
+  union all select 'auto_review_acl', (select coalesce(array_to_string(array(select x::text from unnest(proacl) x order by 1), ' '), 'default') from pg_proc where oid = 'clinic_finance.shift_auto_review(uuid,uuid)'::regprocedure);
+create temp table _fx(shift_id uuid, cashier uuid, cashier_uid uuid, made boolean, e0 text, e1 text) on commit drop;
+
+-- the close as the cashier does it; returns NULL on success or the error text (its writes undone on error only)
+create function pg_temp.close_as(p_shift uuid, p_uid uuid) returns text language plpgsql as $f$
+declare err text;
+begin
+  begin
+    perform set_config('request.jwt.claims', jsonb_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', p_uid::text, true);
+    execute 'set local role authenticated';
+    if to_regprocedure('public.clinic_finance_end_empty(uuid,text)') is not null then
+      perform public.clinic_finance_end_empty(p_shift, 'اختبار إقفال وردية بدون تحصيل');
+    else
+      execute 'reset role';
+      update clinic_finance.shifts set ended_at = now(), end_counted = 0, closed_at = now(), counted = 0, status = 'submitted' where id = p_shift;
+    end if;
+    execute 'reset role';
+  exception when others then
+    get stacked diagnostics err = message_text;
+    execute 'reset role';
+  end;
+  return err;
+end $f$;
+
+do $t$
+declare fm_uid uuid; fm_id uuid; sid uuid; who uuid; wuid uuid; reg uuid; made boolean := false; pc boolean;
+begin
+  select ad.user_id, ad.id into fm_uid, fm_id from public.admins ad where ad.active and ad.user_id is not null
+     and ad.role in ('financial_manager', 'super_admin') order by (ad.role = 'financial_manager') desc, ad.id limit 1;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', fm_uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', fm_uid::text, true);
+  -- an existing open never-collected zero shift (no lines, nothing pending, not main / intermediate / platform custody)
+  for sid, who in select s.id, s.cashier_id from clinic_finance.shifts s join clinic_finance.registers r on r.id = s.register_id
+       where s.status = 'open' and s.ended_at is null and not coalesce(s.is_main, false) and r.treasury_kind = 'collection'
+         and coalesce(s.opening_book, 0) = 0 and s.cashier_id <> fm_id
+         and not exists (select 1 from clinic_finance.intermediate_registers ir where ir.register_id = r.id)
+         and not exists (select 1 from clinic_finance.entries e where e.shift_id = s.id)
+         and not exists (select 1 from clinic_finance.peer_handovers h where h.from_shift = s.id or h.to_shift = s.id)
+         and not exists (select 1 from clinic_finance.treasury_transfers t where t.from_shift = s.id)
+       order by s.opened_at limit 10 loop
+    pc := false;
+    if to_regclass('clinic_finance.platform_custody') is not null then
+      execute 'select exists (select 1 from clinic_finance.platform_custody p join clinic_finance.shifts s on s.register_id = p.register_id where s.id = $1)' into pc using sid;
+    end if;
+    exit when not pc;
+    sid := null;
+  end loop;
+  if sid is null then
+    -- a fresh 0 shift on a free configured collection drawer, for an active staff member with no open shift
+    for reg in select r.id from clinic_finance.registers r
+                where r.treasury_kind = 'collection' and r.account_code is not null
+                  and not exists (select 1 from clinic_finance.intermediate_registers ir where ir.register_id = r.id)
+                  and not exists (select 1 from clinic_finance.shifts s where s.register_id = r.id and s.status <> 'reviewed')
+                order by r.id loop
+      if to_regclass('clinic_finance.platform_custody') is not null then
+        execute 'select exists (select 1 from clinic_finance.platform_custody where register_id = $1)' into pc using reg;
+        if pc then continue; end if;
+      end if;
+      select a.id into who from public.admins a
+       where a.active and a.user_id is not null and a.id <> fm_id
+         and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = a.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
+         and not exists (select 1 from clinic_finance.shifts s where s.cashier_id = a.id and s.status <> 'reviewed')
+       order by (a.id = (select assigned_to from clinic_finance.registers where id = reg)) desc, (a.role = 'reception') desc, a.id limit 1;
+      exit when who is null;
+      begin
+        if (select assigned_to from clinic_finance.registers where id = reg) is distinct from who then
+          update clinic_finance.registers set assigned_to = who where id = reg;   -- assigned_to only; account_code untouched
+        end if;
+        insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (reg, who, gen_random_uuid(), 0) returning id into sid;
+        made := true; exit;
+      exception when others then sid := null;
+      end;
+    end loop;
+  end if;
+  select a.user_id into wuid from public.admins a where a.id = who;
+  insert into _fx values (sid, who, wuid, made, null, null);
+end $t$;
+update _fx set e0 = pg_temp.close_as(shift_id, cashier_uid) where shift_id is not null;
+insert into _r(step, ok, detail) select '00 fixture', shift_id is not null and cashier_uid is not null,
+  coalesce('shift ' || shift_id || case when made then ' (made here)' else ' (existing open zero shift)' end, 'no open zero shift and no free collection drawer') from _fx;
+insert into _r(step, ok, detail) select '01 before: the 0 close fails on the audit actor', e0 ~ 'actor', coalesce(e0, 'it did not fail (already fixed?)')
+  from _fx where shift_id is not null;
+
+-- >>> body >>>
+set local lock_timeout = '5s';
+
+do $$ begin
+  if to_regprocedure('clinic_finance.shift_auto_review(uuid,uuid)') is null or to_regclass('clinic_finance.shift_auto_review_zero_saved') is null then
+    raise exception 'طبّق 20261218150000 الأول'; end if;
+  if to_regclass('clinic_finance.auto_review_actor_saved') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+end $$;
+
+create table clinic_finance.auto_review_actor_saved(name text primary key, def text not null);
+alter table clinic_finance.auto_review_actor_saved enable row level security;
+revoke all on clinic_finance.auto_review_actor_saved from public, anon, authenticated;
+
+do $$
+declare d text; n int;
+  a constant text := $a$values (p_actor, 'shift_reviewed', s.id,$a$;
+  b constant text := $b$values (coalesce(p_actor, public.my_admin_id(), s.cashier_id), 'shift_reviewed', s.id,$b$;
+begin
+  d := pg_get_functiondef('clinic_finance.shift_auto_review(uuid,uuid)'::regprocedure);
+  n := (length(d) - length(replace(d, a, ''))) / length(a);
+  if n <> 1 then raise exception 'نقطة الربط في shift_auto_review اتغيّرت (% مرة، md5 %)', n, md5(d); end if;
+  insert into clinic_finance.auto_review_actor_saved values ('shift_auto_review', d);
+  execute replace(d, a, b);
+end $$;
+revoke all on function clinic_finance.shift_auto_review(uuid, uuid) from public, anon, authenticated;
+-- system-supervisor write wall (#1605): the new table gets the `_ro_wall` trigger when the wall is present (no-op otherwise)
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
+-- <<< body <<<
+
+update _fx set e1 = pg_temp.close_as(shift_id, cashier_uid) where shift_id is not null;
+insert into _r(step, ok, detail) select '02 after: the 0 close succeeds', e1 is null, coalesce(e1, 'ok') from _fx where shift_id is not null;
+insert into _r(step, ok, detail) select '03 closed by itself, reviewed_by stays empty', s.status = 'reviewed' and s.reviewed_by is null,
+  s.status || ' · reviewed_by ' || coalesce(s.reviewed_by::text, 'null') from _fx f join clinic_finance.shifts s on s.id = f.shift_id;
+insert into _r(step, ok, detail) select '04 audit row actor = the cashier who closed', a.actor = f.cashier, coalesce(a.actor::text, 'none')
+  from _fx f left join lateral (select x.actor from clinic_finance.audit x where x.entity_id = f.shift_id and x.action = 'shift_reviewed' order by x.id desc limit 1) a on true
+  where f.shift_id is not null;
+insert into _r(step, ok, detail) select '05 old body saved', exists (select 1 from clinic_finance.auto_review_actor_saved), 'saved';
+
+-- >>> rollback >>>
+set local lock_timeout = '5s';
+do $$
+declare d text;
+begin
+  if to_regclass('clinic_finance.auto_review_actor_saved') is null then raise exception 'الملف 20261219210000 مش متطبّق'; end if;
+  select def into d from clinic_finance.auto_review_actor_saved where name = 'shift_auto_review';
+  if d is null then raise exception 'النسخة المحفوظة مش موجودة'; end if;
+  execute d;
+end $$;
+revoke all on function clinic_finance.shift_auto_review(uuid, uuid) from public, anon, authenticated;
+drop table clinic_finance.auto_review_actor_saved;
+-- <<< rollback <<<
+
+insert into _r(step, ok, detail) select '06 rollback: body + ACL exact', bool_and(m.v = n.v), string_agg(m.k || case when m.v = n.v then ' same' else ' DIFFERS' end, ' · ')
+  from _md5 m join (select 'auto_review'::text k, md5(pg_get_functiondef('clinic_finance.shift_auto_review(uuid,uuid)'::regprocedure)) v
+                     union all select 'auto_review_acl', (select coalesce(array_to_string(array(select x::text from unnest(proacl) x order by 1), ' '), 'default') from pg_proc where oid = 'clinic_finance.shift_auto_review(uuid,uuid)'::regprocedure)) n on n.k = m.k;
+insert into _r(step, ok, detail) select '07 rollback: saved table gone', to_regclass('clinic_finance.auto_review_actor_saved') is null, 'gone';
+select step, ok, detail from _r order by n;
+rollback;
