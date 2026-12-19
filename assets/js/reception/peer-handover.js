@@ -59,7 +59,7 @@
         (mine.length ? '<div class="peer-pending">' + mine.map(function (h) { return '<p>تسليم معلّق لـ ' + esc(h.to_name) + ': <b>' + money(h.amount) + '</b> <button type="button" class="btn" data-peer-cancel="' + esc(h.id) + '">إلغاء التسليم</button></p>'; }).join("") + '</div>' : '') +
         (main || opts.only === "peer" || opts.only === "inter" ? '' : '<p class="peer-main-off">وردية الخزينة الرئيسية مش مفتوحة دلوقتي، فمش هتظهر في القايمة. لو عايز تسلّم للرئيسية خلّي المسؤول يفتح ورديتها الأول.</p>') +
         interOff + (cols.length || main ? '<form data-peer-form class="peer-form" autocomplete="off"><label>سلّم لـ<select name="to" required><option value="">اختار زميلك أو الخزينة الرئيسية</option>' +
-          (main ? '<option value="main">' + esc(main.register || 'الخزينة الرئيسية') + ' — ' + esc(main.name) + '</option>' : '') + cols.map(function (c) { return '<option value="' + esc(c.shift_id) + '"' + (c.intermediate ? ' data-peer-inter' : '') + '>' + (c.intermediate ? '★ ' + esc(c.register) + ' (الخزنة الوسيطة) — ' + esc(c.name) : esc(c.name) + ' — ' + esc(c.register)) + '</option>'; }).join("") + '</select></label>' +
+          (function (opt) { return cols.filter(function (c) { return c.intermediate; }).map(opt).join("") + (main ? '<option value="main">' + esc(main.register || 'الخزينة الرئيسية') + ' — ' + esc(main.name) + '</option>' : '') + cols.filter(function (c) { return !c.intermediate; }).map(opt).join(""); })(function (c) { return '<option value="' + esc(c.shift_id) + '"' + (c.intermediate ? ' data-peer-inter' : '') + '>' + (c.intermediate ? '★ ' + esc(c.register) + ' (الخزنة الوسيطة) — ' + esc(c.name) : esc(c.name) + ' — ' + esc(c.register)) + '</option>'; }) + '</select></label>' +
           '<p class="peer-main-hint" data-peer-main-hint hidden>التسليم للخزينة الرئيسية بيروح لـ ' + esc(main ? main.name : '') + '، وهو اللي يعدّ ويضغط «استلمت النقد فعليًا — اعتماد» من «الخزائن والورديات». الفلوس بتفضل في عهدتك لحد ما يعتمد.</p>' +
           '<label class="peer-mode"><input type="radio" name="mode" value="part" checked> جزء من التحصيل (وأكمّل ورديتي)</label>' +
           '<label class="peer-mode"><input type="radio" name="mode" value="end"> إنهاء ورديتي وتسليم كل الكاش</label>' +
@@ -246,12 +246,18 @@
     else line = "الخزينة الوسيطة غير متاحة الآن — " + who + " لم تفتح ورديتها أو أنهتها";
     return line + tail;
   }
-  function openChoice() {
+  /* openChoice({end:true, shiftId, fallback}) = «اقفل ورديتي وسلّم» (owner 2026-12-19 «صلّح زرار القفل»): the same chooser with «إنهاء ورديتي وتسليم كل الكاش» pre-selected.
+     Only for a reception collection drawer that is not the intermediate drawer itself; anything else (intermediate holder, main treasury, no collection shift, an error)
+     runs `fallback` = today's end-of-shift modal, unchanged. */
+  function openChoice(opts) {
+    opts = opts || {};
+    var back = function () { return typeof opts.fallback === "function" ? opts.fallback() : undefined; };
     if (d.querySelector("[data-peer-choice]") || d.querySelector("[data-peer-send]")) return Promise.resolve();
     var holderP = Promise.resolve(w.SSMPDDb && w.SSMPDDb.client ? w.SSMPDDb.client.rpc("clinic_finance_intermediate_holder", {}) : null)
       .then(function (x) { return x && !x.error ? x.data : null; }, function () { return null; });
     return Promise.all([rpc("options"), rpc("inbox"), holderP]).then(function (res) {
       var o = res[0] || {}, out = (res[1] && res[1].outgoing) || [], pend = o.main_pending || null, holder = res[2] || null;
+      if (opts.end && (!o.shift || (opts.shiftId && o.shift.id && o.shift.id !== opts.shiftId) || o.shift.intermediate)) return back();
       if (!o.shift) { var b0 = shell("تسليم", '<p>لازم تكون فاتح وردية تحصيل علشان تسلّم منها.</p><div class="shift-reminder-actions"><button type="button" class="btn" data-peer-close>تمام</button></div>', "data-peer-choice"); b0.querySelector("[data-peer-close]").onclick = function () { close(b0); }; return; }
       var main = o.main || null, cols = o.colleagues || [], peerOk = cols.length && !pend;
       /* «سلّم للخزينة الوسيطة» (owner 2026-12-19): every reception drawer, zero included, goes to the intermediate drawer — the first button.
@@ -259,9 +265,11 @@
       var inter = cols.filter(function (c) { return c.intermediate; })[0] || null,
         isHolder = !!(o.shift.intermediate || (holder && holder.register && holder.register === o.shift.register)),
         showInter = !isHolder && !!(inter || (holder && holder.register)), interOk = !!inter && !pend;
+      if (opts.end && isHolder) return back();
+      var em = opts.end ? "end" : undefined;
       var interHtml = !showInter ? '' : '<button type="button" class="btn btn-primary" data-peer-choice-inter' + (interOk ? '' : ' disabled') + '>سلّم للخزينة الوسيطة' + (inter ? ' — ' + esc(inter.name) : '') + '</button>' +
         '<small data-peer-choice-inter-why>' + (pend ? 'فيه تسليم للخزينة الرئيسية معلّق على ورديتك (' + money(pend.amount) + ') — استنى المسؤول يستلمه الأول.' : inter ? esc(inter.register || 'الخزينة الوسيطة') + ' — تُسلَّم إليها كل الأدراج حتى لو الرصيد صفر.' : interOffLine(holder, !!main)) + '</small>';
-      var box = shell("تسليم", '<p>' + availLine(o.shift.available, 'الكاش المتاح للتسليم من وردية «' + esc(o.shift.register) + '»:') + ' تسلّم لمين؟</p>' +
+      var box = shell(opts.end ? "إنهاء الوردية وتسليم الكاش" : "تسليم", '<p>' + availLine(o.shift.available, 'الكاش المتاح للتسليم من وردية «' + esc(o.shift.register) + '»:') + ' تسلّم لمين؟</p>' +
         '<div class="peer-choice">' + interHtml +
         '<button type="button" class="btn' + (interOk ? '' : ' btn-primary') + '" data-peer-choice-main' + (main ? '' : ' disabled') + '>تسليم للخزينة الرئيسية</button>' +
         '<small>' + (main ? esc(main.register || 'الخزينة الرئيسية') + ' — ' + esc(main.name) + ' بيعدّ ويأكد الاستلام.' : 'وردية الخزينة الرئيسية مش مفتوحة دلوقتي — خلّي المسؤول يفتحها الأول.') + '</small>' +
@@ -270,11 +278,11 @@
         (out.length ? '<small data-peer-choice-out>عندك تسليم معلّق لزميل: ' + out.map(function (h) { return esc(h.to_name) + ' ' + money(h.amount); }).join("، ") + '.</small>' : '') +
         '</div><div class="shift-reminder-actions"><button type="button" class="btn" data-peer-close>إلغاء</button></div>', "data-peer-choice");
       box.querySelector("[data-peer-close]").onclick = function () { close(box); };
-      box.querySelector("[data-peer-choice-main]").onclick = function () { close(box); openSend({ only: "main" }); };
-      var ib = box.querySelector("[data-peer-choice-inter]"); if (ib) ib.onclick = function () { close(box); openSend({ only: "inter" }); };
-      box.querySelector("[data-peer-choice-peer]").onclick = function () { close(box); openSend({ only: "peer" }); };
+      box.querySelector("[data-peer-choice-main]").onclick = function () { close(box); openSend({ only: "main", mode: em }); };
+      var ib = box.querySelector("[data-peer-choice-inter]"); if (ib) ib.onclick = function () { close(box); openSend({ only: "inter", mode: em }); };
+      box.querySelector("[data-peer-choice-peer]").onclick = function () { close(box); openSend({ only: "peer", mode: em }); };
       (box.querySelector(".peer-choice button:not([disabled])") || box.querySelector("[data-peer-close]")).focus();
-    }).catch(function (e) { toast(e.message || "تعذر فتح التسليم"); });
+    }).catch(function (e) { if (opts.end && opts.fallback) return back(); toast(e.message || "تعذر فتح التسليم"); });
   }
   w.SSMPDPeerHandover = { openSend: openSend, openChoice: openChoice, poll: function () { poll(true); } };
   w.setInterval(function () { poll(false); }, 15000);
