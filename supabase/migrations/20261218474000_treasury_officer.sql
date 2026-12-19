@@ -74,6 +74,7 @@ language plpgsql stable security definer set search_path = pg_catalog, public as
 declare ok boolean; reg uuid;
 begin
   select s.status = 'submitted' and s.cashier_id is distinct from public.my_admin_id() and r.treasury_kind = 'collection'
+         and not coalesce(s.is_main, false)
          and not exists (select 1 from clinic_finance.intermediate_registers ir where ir.register_id = r.id), r.id
     into ok, reg
     from clinic_finance.shifts s join clinic_finance.registers r on r.id = s.register_id where s.id = p_shift;

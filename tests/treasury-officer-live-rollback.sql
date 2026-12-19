@@ -52,6 +52,38 @@ begin
   return null;
 end $f$;
 
+-- a fresh collection shift, made here and rolled back: a collection drawer (not intermediate, not platform custody) with no open business,
+-- given for this transaction to an active staff member who has no open shift (not the officer, not the FM); opened at 0, ended, submitted
+create function pg_temp.mk_collection(p_not1 uuid, p_not2 uuid) returns uuid language plpgsql as $f$
+declare reg uuid; who uuid; sid uuid; pc boolean := false;
+begin
+  for reg in select r.id from clinic_finance.registers r
+              where r.treasury_kind = 'collection'
+                and not exists (select 1 from clinic_finance.intermediate_registers ir where ir.register_id = r.id)
+                and not exists (select 1 from clinic_finance.shifts s where s.register_id = r.id and s.status <> 'reviewed')
+              order by (r.assigned_to is not null) desc, r.id loop
+    if to_regclass('clinic_finance.platform_custody') is not null then
+      execute 'select exists (select 1 from clinic_finance.platform_custody where register_id = $1)' into pc using reg;
+      if pc then continue; end if;
+    end if;
+    select a.id into who from public.admins a
+     where a.active and a.id <> p_not1 and a.id <> p_not2
+       and not exists (select 1 from clinic_finance.shifts s where s.cashier_id = a.id and s.status <> 'reviewed')
+     order by (a.id = (select assigned_to from clinic_finance.registers where id = reg)) desc, (a.role = 'reception') desc, a.id limit 1;
+    if who is null then return null; end if;
+    begin
+      update clinic_finance.registers set assigned_to = who where id = reg and assigned_to is distinct from who;
+      insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (reg, who, gen_random_uuid(), 0) returning id into sid;
+      update clinic_finance.shifts set ended_at = now(), closed_at = now(), counted = 0, status = 'submitted' where id = sid;
+      if (select status from clinic_finance.shifts where id = sid) = 'submitted' then return sid; end if;
+    exception when others then
+      insert into pg_temp._mk_err values (reg::text || ': ' || sqlerrm);
+    end;
+  end loop;
+  return null;
+end $f$;
+create temp table _mk_err(e text) on commit drop;
+
 -- >>> body >>>
 set local lock_timeout = '5s';
 
@@ -107,6 +139,7 @@ language plpgsql stable security definer set search_path = pg_catalog, public as
 declare ok boolean; reg uuid;
 begin
   select s.status = 'submitted' and s.cashier_id is distinct from public.my_admin_id() and r.treasury_kind = 'collection'
+         and not coalesce(s.is_main, false)
          and not exists (select 1 from clinic_finance.intermediate_registers ir where ir.register_id = r.id), r.id
     into ok, reg
     from clinic_finance.shifts s join clinic_finance.registers r on r.id = s.register_id where s.id = p_shift;
@@ -235,7 +268,7 @@ begin
      and ad.role in ('financial_manager', 'super_admin') order by (ad.role = 'financial_manager') desc, ad.id limit 1;
   if of_id is null or fm_id is null then
     insert into _r(step, ok, detail) values ('00 fixture', true, 'SKIPPED: no plain accountant account or no FM'); return; end if;
-  sh := pg_temp.to_fx('collection', of_id, null);
+  sh := pg_temp.mk_collection(of_id, fm_id);
   mn := pg_temp.to_fx('main', of_id, null);
   im := pg_temp.to_fx('intermediate', of_id, null);
   select w.id into ws from clinic_reception.workspaces w where w.mode = 'live' order by w.id limit 1;
@@ -246,7 +279,7 @@ begin
            where v.workspace_id = ws and not exists (select 1 from clinic_reception.arrival_voids a where a.visit_id = v.id)
            order by v.opened_at desc limit 3) v;
   insert into _r(step, ok, detail) values ('00 fixture', sh is not null and rsh is not null and coalesce(array_length(vv, 1), 0) = 3,
-    'officer ' || of_id || ' · fm ' || fm_id || ' · collection ' || coalesce(sh::text, '-') || ' · main ' || coalesce(mn::text, '-')
+    'officer ' || of_id || ' · fm ' || fm_id || ' · collection ' || coalesce(sh::text, '- (' || coalesce((select string_agg(e, ' | ') from (select e from _mk_err limit 3) x), 'no free collection drawer') || ')') || ' · main ' || coalesce(mn::text, '-')
     || ' · intermediate ' || coalesce(im::text, '-') || ' · reception shift ' || coalesce(rsh::text, '-'));
   if sh is null or rsh is null or coalesce(array_length(vv, 1), 0) < 3 then return; end if;
   insert into clinic_reception.arrival_voids(workspace_id, visit_id, patient_id, payment_ids, amount, shift_id, cashier_id, reason_code, status, token, done_at)
