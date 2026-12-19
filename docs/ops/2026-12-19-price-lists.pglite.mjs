@@ -82,7 +82,7 @@ const SERVICES = [
   ['0000001', 'كشف أسنان', 'الأسنان', 'الأسنان', 400, 0, true],
   ['0000002', 'خلع بسيط', 'الاسنان', 'الأسنان', 10, 0, true],             // 7.5 → 10 = not cheaper → skipped
   ['0000003', 'تقويم معدني', 'تقويم الأسنان', 'الأسنان', 3000, 0, true],
-  ['0000004', 'جراحة الفم — خلع ضرس عقل', 'الأسنان', 'الأسنان', 1500, 0, true], // name «جراح» → specialty OUT
+  ['0000004', 'جراحة الفم — خلع ضرس عقل', 'الأسنان', 'الأسنان', 1500, 0, true], // dental: NAME rule off (owner 2026-12-19) → IN 1500×0.75=1125
   ['0000005', 'كشف أطفال', 'الأطفال', 'الأطفال', 300, 0, true],
   ['0000006', 'أشعة عادية صغيرة', 'الاشعة', 'الأشعة', 3, 0, true],          // 1.5 → 0 → skipped
   ['0000007', 'صورة دم', 'التحاليل', 'التحاليل', 120, 0, true],
@@ -107,7 +107,7 @@ const SERVICES = [
   ['0000026', 'كشف مسالك', 'المسالك', 'المسالك', 300, 0, true],
 ];
 // expected offer price per code (include only)
-const EXPECT_A = { '0000001': 300, '0000003': 2250, '0000005': 150, '0000007': 60, '0000008': 45, '0000011': 250, '0000012': 125,
+const EXPECT_A = { '0000001': 300, '0000003': 2250, '0000004': 1125, '0000005': 150, '0000007': 60, '0000008': 45, '0000011': 250, '0000012': 125,
   '0000018': 175, '0000019': 100, '0000025': 200, '0000026': 150,
   '0000030': 150, '0000032': 110, '0000036': 390 }; // last three: no v4 line (pricing model)
 
@@ -229,7 +229,7 @@ assert.equal(Number(p10.find((r) => r.code === '0000036').model_price), 520);
 assert.match(p8.find((r) => r.code === '0000015').specialty_reason, /^link: booking_department «الكيماوي»$/);
 assert.match(p8.find((r) => r.code === '0000016').specialty_reason, /^name: «تمريض»$/);
 const p9 = part(res, 'P9 specialty OUT (other departments)'); console.log('A P9'); console.table(p9.map(({ part: _, ...r }) => r));
-assert.deepEqual(p9.map((r) => [r.code, r.name_only]), [['0000004', true]]);
+assert.deepEqual(p9.map((r) => [r.code, r.name_only]), []);  // owner 2026-12-19: dental «جراح» lines are IN
 assert.deepEqual(part(res, 'P0 live workspaces').filter((r) => r.used_as_sono).map((r) => r.name), ['سونو']);
 console.log('A P11'); console.table(part(res, 'P11 totals by source').map(({ part: _, ...r }) => r));
 assert.equal(await snapshot(), before, 'A dry-run left no trace');

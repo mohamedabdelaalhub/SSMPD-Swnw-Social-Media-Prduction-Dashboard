@@ -38,7 +38,7 @@
 --     (no_reception_row / many_reception_rows / offer_or_contract_evidence / price_mismatch) — no guessing. Same normalization, same
 --     specialty rule, same 25 / 50 split and the same rounding / ≥ 5 / cheaper rules. Column fixed_price in ny_rows = today's price
 --     (the v4 item price, or the reception price for source 'model'). P10 lists every model line with its decision.
---   The two dental «خلع جراحي» lines found by the live dry-run stay OUT (NAME word «جراح») until the owner decides otherwise.
+--   Owner 2026-12-19 «والخلع الجراحي يدخل في العرض»: the NAME rule does not apply to dental_25, so the two «خلع جراحي» lines are IN (25%).
 --   Department strings are compared after folding أ/إ/آ/ٱ→ا، ة→ه، ى→ي, removing tashkeel + tatweel, trimming and collapsing spaces.
 --   Packages are not touched (an offer list holds services only).
 --   Price rule: offer = round(v4_price × factor / 5) × 5  (Postgres round(numeric): half away from zero → nearest 5 EGP).
@@ -148,12 +148,13 @@ g as (
                                    'نحت وتنسيق القوام']) then 'out_by_decision'
               else 'other' end as grp
     from it),
-spec as (  -- SPECIALTY RULE — auditable: (a) LINK = booking_department, (b) NAME = name words. Edit ONLY these two lists.
+spec as (  -- SPECIALTY RULE — auditable: (a) LINK = booking_department, (b) NAME = name words (not for dental_25 — owner 2026-12-19). Edit ONLY these two lists.
   select g.*,
          case when g.bd = any (array['الطوارئ','الجراحه','الكيماوي','التمريض المنزلي','التقارير الطبيه'])
                 or g.bd ~ '(طوارئ|طواري|جراح|كيماوي|تمريض|منزلي|تقرير طبي|تقارير طبيه)'
               then 'link: booking_department «' || g.booking_department || '»' end as spec_link,
-         case when g.nn ~ '(طوارئ|طواري|جراح|كيماوي|تمريض|منزلي|تقرير طبي|تقارير طبيه)'
+         case when g.grp <> 'dental_25'  -- owner 2026-12-19 «والخلع الجراحي يدخل في العرض»: NAME rule never applies to الاسنان
+               and g.nn ~ '(طوارئ|طواري|جراح|كيماوي|تمريض|منزلي|تقرير طبي|تقارير طبيه)'
               then 'name: «' || substring(g.nn from '(طوارئ|طواري|جراح|كيماوي|تمريض|منزلي|تقرير طبي|تقارير طبيه)') || '»' end as spec_name
     from g),
 o as (  -- another ACTIVE offer that prices the service on overlapping dates
