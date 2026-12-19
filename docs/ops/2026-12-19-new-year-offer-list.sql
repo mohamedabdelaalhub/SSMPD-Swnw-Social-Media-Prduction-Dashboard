@@ -170,6 +170,7 @@ select g.*, o.other_offer,
 alter table ny_rows add column decision text;
 update ny_rows set decision = case
   when grp not in ('dental_25','half_50') then 'not_in_offer'
+  when booking_code in ('0001369','0001370') then 'skip_owner_excluded'  -- owner 2026-12-19 «شيل رسوم التسجيل والتطعيم»: رسوم تسجيل المريض، رسوم التطعيم
   when spec_link is not null or spec_name is not null then 'skip_specialty_out'
   when active is not true then 'skip_inactive'
   when source = 'model' and reception_rows = 0 then 'skip_no_reception_row'
