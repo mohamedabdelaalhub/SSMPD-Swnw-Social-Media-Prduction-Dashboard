@@ -327,6 +327,56 @@
   subject = (function (base) { return function (it) { return F2B[it.source] ? F2B[it.source].s(it) : base(it); }; })(subject);
   decide = (function (base) { return function (it, approve, note) { return F2B[it.source] ? F2B[it.source].call(it, approve, note) : base(it, approve, note); }; })(decide);
 
+  /* Finance batch 3 — pricing (mig 20261219390000_inbox_finance_3, same owner rule): price lists, custom packages, exceptional discounts /
+     doctor waivers on a line, permanent waiver terms — each to its EXISTING RPC with the payload its own screen sends. A doctor waiver approved
+     by the super admin on the doctor's behalf needs the doctor's confirmation reference (5+ characters), asked in the decision window. */
+  var PL_KIND = { center: 'لائحة المركز', offer: 'عرض أسعار', reference: 'لائحة مرجعية' };
+  var F3 = {
+    price_list: { t: function (it) { return 'اعتماد ' + (it.contract ? 'لائحة جهة' : PL_KIND[it.kind] || 'لائحة أسعار') + ' — ' + (it.name || ''); }, tone: 's', noAmount: true,
+      s: function (it) { return [it.entity, it.version ? 'إصدار ' + it.version : '', (it.valid_from || '') + (it.valid_to ? ' ← ' + it.valid_to : ''), (it.items || 0) + ' بند'].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد تصبح اللائحة سارية في فترتها وتُسعَّر بها الخدمات. يُنصح بمراجعة البنود أولًا من «المالية» ← «التسعير» ← «لوائح الأسعار». الرفض يعيدها لمن أعدّها.',
+      call: function (it, ok, note) { return rpc('price_lists_command', { p_action: 'review', p_payload: { id: it.id, decision: ok ? 'active' : 'rejected', review_note: note } }); } },
+    custom_package: { t: function (it) { return 'باكج مخصوص — ' + (it.service || ''); }, tone: 'p',
+      s: function (it) { return [it.doctor, it.visits + ' زيارة × ' + money(it.price_per_visit), it.off_percent ? 'خصم ' + money(it.off_percent) + '%' : '', it.upfront_discount > 0 ? 'خصم مقدّم ' + money(it.upfront_discount) + '%' : '', it.file_no ? 'ملف ' + it.file_no : ''].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد يُنشأ باكج خاص بهذا المريض وحده، يُباع مرة واحدة خلال 30 يومًا بالسعر المعتمد. الرفض لا يُنشئ شيئًا.',
+      call: function (it, ok, note) { return rpc('clinic_reception_custom_package', { p_workspace: it.workspace_id, p_action: 'review', p_payload: { id: it.id, approve: ok, note: note } }); } },
+    line_relief: { t: function (it) { return it.kind === 'waiver' ? 'تنازل طبيب عن أتعابه — ' + (it.doctor || '') : 'خصم استثنائي ' + money(it.percent) + '%'; }, tone: 'd',
+      s: function (it) { return [it.service, it.file_no ? 'ملف ' + it.file_no : '', 'قيمة الخدمة ' + money(it.gross)].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد يُطبَّق الخصم (أو تنازل الطبيب عن نصيبه) على الخدمة قبل تحصيلها. الرفض يُبقي سعر الخدمة كما هو.',
+      call: function (it, ok, note) {
+        var p = { id: it.id, approve: ok, note: note };
+        if (ok && it.confirm_ref_required) {
+          var ref = String(it._confirm_ref || '').trim();
+          if (ref.length < 5) return Promise.reject(new Error('اكتب مرجع تأكيد الطبيب (5 حروف على الأقل)'));
+          p.confirm_ref = ref;
+        }
+        return rpc('clinic_reception_line_relief', { p_workspace: it.workspace_id, p_action: 'decide', p_payload: p, p_token: null });
+      } },
+    waiver_term: { t: function (it) { return 'تنازل دائم في عقد طبيب — ' + (it.doctor || ''); }, tone: 'd', noAmount: true,
+      s: function (it) { return [it.service, it.valid_from ? 'من ' + it.valid_from : ''].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد يتنازل الطبيب عن أتعابه في هذه الخدمة من تاريخ السريان، ويُطبَّق على الخدمات المفتوحة. الرفض لا يغيّر العقد.',
+      call: function (it, ok, note) { return rpc('clinic_reception_line_relief', { p_workspace: it.workspace_id, p_action: 'term_decide', p_payload: { id: it.id, approve: ok, note: note }, p_token: null }); } }
+  };
+  Object.keys(F3).forEach(function (k) { STUCK[k] = 1; EFFECT[k] = F3[k].e; if (F3[k].noAmount) NO_AMOUNT[k] = 1; });
+  title = (function (base) { return function (it) { return F3[it.source] ? F3[it.source].t(it) : base(it); }; })(title);
+  tone = (function (base) { return function (it) { return F3[it.source] ? F3[it.source].tone : base(it); }; })(tone);
+  subject = (function (base) { return function (it) { return F3[it.source] ? F3[it.source].s(it) : base(it); }; })(subject);
+  decide = (function (base) { return function (it, approve, note) { return F3[it.source] ? F3[it.source].call(it, approve, note) : base(it, approve, note); }; })(decide);
+  /* the confirmation-reference field, only when the super admin approves a doctor waiver on the doctor's behalf */
+  dialog = (function (base) { return function (it, approve, prefill) {
+    var r = base(it, approve, prefill);
+    if (it && it.source === 'line_relief' && approve && it.confirm_ref_required) {
+      var fs = d.querySelectorAll('[data-tri-form]'), f = fs[fs.length - 1];
+      if (f && !f.querySelector('[data-tri-confirm-ref]')) {
+        var lab = d.createElement('label'); lab.textContent = 'مرجع تأكيد الطبيب (إجباري — رقم رسالة أو تسجيل موافقته)';
+        var inp = d.createElement('input'); inp.name = 'confirm_ref'; inp.maxLength = 300; inp.required = true; inp.setAttribute('data-tri-confirm-ref', '');
+        inp.oninput = function () { it._confirm_ref = inp.value; };
+        lab.appendChild(inp); f.insertBefore(lab, f.firstChild);
+      }
+    }
+    return r;
+  }; })(dialog);
+
   /* ---------- render ---------- */
   function items(list, group) { return (list || []).map(function (x) { var o = Object.assign({}, x); o.group = group; return o; }).filter(function (x) { return !state.hidden[key(x)]; }); }
   function cases(it) { var D = w.SSMPDReviewDetails; return D && D.fullSlot ? D.fullSlot(it, { data: state.data }) : D && D.casesSlot ? D.casesSlot(it) : ''; }
