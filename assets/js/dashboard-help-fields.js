@@ -28812,6 +28812,19 @@
       "reviewed": true
     },
     {
+      "title": "نص الرسالة الشهرية",
+      "labels": [
+        "نص الرسالة الشهرية"
+      ],
+      "text": "النص الذي يفتحه زر «واتساب» جاهزًا لكل مريض في قائمة اليوم. اكتب عرض هذا الشهر مكان «...»؛ وطالما بقي «...» في النص لا يمكن الإرسال.",
+      "article": "shift-promo",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "دوّر باسم الموظف",
       "labels": [
         "دوّر باسم الموظف"
@@ -30402,9 +30415,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2712,
-    "labels": 1992,
-    "files": 252,
-    "groups": 2100
+    "definitions": 2713,
+    "labels": 1993,
+    "files": 253,
+    "groups": 2101
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
