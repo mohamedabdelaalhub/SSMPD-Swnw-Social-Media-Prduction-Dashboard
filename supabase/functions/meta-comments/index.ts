@@ -382,7 +382,8 @@ async function instantMessage(db: any, body: any) {
   const psid = String(body?.psid || "").replace(/\D/g, "").slice(0, 40), pageId = String(body?.page_id || "").replace(/\D/g, "").slice(0, 40);
   if (!instantAllowed(Deno.env.get("META_INSTANT_REPLIES"), Deno.env.get("META_INSTANT_PSIDS"), psid)) return { ok: true, skipped: "off_or_not_allowed" };
   if (!psid || !pageId) return { ok: false, error: "page_id and psid required" };
-  const { data: cfgs } = await db.from("meta_brand_config").select("*").eq("facebook_page_id", pageId).limit(1);
+  const platform: "messenger" | "instagram" = body?.platform === "instagram" ? "instagram" : "messenger";   // Instagram events carry the Instagram account id in page_id
+  const { data: cfgs } = await db.from("meta_brand_config").select("*").eq(platform === "instagram" ? "instagram_business_account_id" : "facebook_page_id", pageId).limit(1);
   const cfg = (cfgs || [])[0];
   if (!cfg) return { ok: true, skipped: "unknown_page" };
   const brand: string = cfg.brand, token = pageToken(brand);
@@ -391,7 +392,7 @@ async function instantMessage(db: any, body: any) {
   const auto = await autopilotSettings(db), agent = await agentSettings(db).catch(() => agentOwnsOf(null));
   if (!messagesAutopilot(auto.messages, agent, brand)) return { ok: true, skipped: agentOn(agent, brand) ? "agent_owns" : "autopilot_off" };
   const report: any = { seen: 0, sent: 0, errors: [] as string[] };
-  await syncOneConversation(db, brand, cfg, token, report, true, psid);
+  await syncOneConversation(db, brand, cfg, token, report, true, psid, platform);
   if (report.instantGraphError && isMetaRateLimit(report.instantGraphError)) await setCooldown(db, brand, { hard: true, reason: String(report.instantGraphError), source: "meta-comments-instant" });
   return { ok: true, brand, instant: report.instant || 0, replied: report.messagesReplied || 0, claimSkipped: report.claimSkipped || 0, errors: (report.errors || []).slice(0, 5).map((e: unknown) => String(e).slice(0, 120)) };
 }

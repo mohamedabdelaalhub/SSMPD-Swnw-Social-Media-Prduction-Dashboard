@@ -1,16 +1,16 @@
 # reelkit — مولّد ريلات الشخصيات (Claude Creative)
 
-Claude بيكتب ملف storyboard JSON بسيط، وأمر واحد بيطلّع ريل 1080×1920 فيه صوت ElevenLabs متعدد الشخصيات، كابشن، موسيقى، كارت التواصل والأوترو.
+Claude بيكتب ملف storyboard JSON بسيط، وأمر واحد بيطلّع ريل 1080×1920 فيه صوت Instinct (بشري) لكل شخصية، كابشن، موسيقى، كارت التواصل والأوترو.
 
 ```
 python3 scripts/reelkit/build.py story.json OUTDIR --kit BRANDKIT [--dry] [--no-end]
 ```
 - `BRANDKIT`: فولدر فيه `sono_logo_web.png`, `sono_music_<calm|upbeat|serious>.mp3`, `sono_contact_video.jpg`, `sono_outro.mp4` (من البوابة `op=kit_get&name=sono/...`).
-- `--dry`: من غير ElevenLabs (توقيت تقديري، مفيش تكلفة) — للتجربة.
+- `--dry`: من غير صوت (توقيت تقديري، مفيش تكلفة) — للتجربة.
 - متطلبات: python3 + numpy، node + playwright (Chromium)، ffmpeg. الفونتات من `assets/fonts` في المستودع (`SSMPD_REPO` لو مختلف).
-- صوت الراوي (narrator): Instinct (صوت بشري) عن طريق البوابة `op=vo_submit` ثم `op=vo_fetch` كل ٢٠ ثانية — المهلة ٦٠ دقيقة من الطلب (المالك 2026-12-08)، والتشغيلة الواحدة بتستنى ٥ دقايق بس (`RK_VO_WAIT` بالثواني): لو الصوت لسه جاي `build.py` بيكتب `OUT/vo_wait.json` ويخرج بكود 75 (`VO_PENDING`) من غير ElevenLabs، والطلب بيفضل «working» ومعاه `vo_wait`، والتشغيلة الجاية بتكمّل نفس الـjob (`OUT/vo_jobs.json` فيه `job_id` و`asked_at`). ElevenLabs بس بعد ٦٠ دقيقة من غير mp3 أو لو اترفض/فشل. `RK_VO_WAIT=3600` = يستنى الساعة كلها في تشغيلة واحدة، والصوت `auto` بيتبدّل رجالي/حريمي ريل بريل؛ الطاقة من `meta.vo.energy` (calm/moderate/energetic). لو مجاش في ٦٠ دقيقة أو حصل خطأ → ElevenLabs زي الأول. التوقيت بيتظبط على وقفات الصوت (سطر لكل جملة). `RK_NARRATOR=elevenlabs` يقفل Instinct.
+- كل الأصوات (الراوي والشخصيات — المالك 2026-12-19 «ابعت كل الاسكريبتات لانستنكت دايما علي الايميل»): Instinct (صوت بشري)، جوب لكل متكلم عن طريق البوابة `op=vo_submit` ثم `op=vo_fetch` كل ٢٠ ثانية — المهلة ٦٠ دقيقة من الطلب (المالك 2026-12-08)، والتشغيلة الواحدة بتستنى ٥ دقايق بس (`RK_VO_WAIT` بالثواني): لو الصوت لسه جاي `build.py` بيكتب `OUT/vo_wait.json` ويخرج بكود 75 (`VO_PENDING`) من غير ElevenLabs، والطلب بيفضل «working» ومعاه `vo_wait`، والتشغيلة الجاية بتكمّل نفس الـjob (`OUT/vo_jobs.json` فيه `job_id` و`asked_at`). مفيش ElevenLabs خالص: بعد ٦٠ دقيقة من غير mp3 بيتطلب جوب جديد من Instinct، ولو اترفض النص البيلد بيقف بكود 76 (`VO_FAILED`). `RK_VO_WAIT=3600` = يستنى الساعة كلها في تشغيلة واحدة، والصوت `auto` بيتبدّل رجالي/حريمي ريل بريل؛ الطاقة من `meta.vo.energy` (calm/moderate/energetic).  التوقيت بيتظبط على وقفات الصوت (سطر لكل جملة). 
 - لقطات Instinct المقترحة (اختيارية): `build.py story.json OUT --vo-submit` يطلب الصوت بدري، و`vo_job.py status OUT` بيعرض `clips`. لينكات Pixabay ليها `id` تتجاب بـ`op=stock {id,type,brand}` ثم `op=fetch_media`، والباقي أفكار للبحث بس. بعدها البيلد العادي بيستخدم نفس الجوب (متغيّرش النص المنطوق).
-- صوت ElevenLabs: لو البيئة فيها Network secret بيتكلّم مباشرة، ولو لأ (المهام المجدولة) بيروح تلقائي على البوابة `op=tts {voice,timestamps}` بتوكن التشغيل. Network secret بهيدر `xi-api-key` (البروكسي بيحطه). الأصوات في `voices.py` (doctor_male, male_2, woman_1, woman_2, elder_man, elder_woman, narrator). أصوات الأطفال مش متاحة بعد.
+- (قديم، ملغي 2026-12-19) صوت ElevenLabs: لو البيئة فيها Network secret بيتكلّم مباشرة، ولو لأ (المهام المجدولة) بيروح تلقائي على البوابة `op=tts {voice,timestamps}` بتوكن التشغيل. Network secret بهيدر `xi-api-key` (البروكسي بيحطه). الأصوات في `voices.py` (doctor_male, male_2, woman_1, woman_2, elder_man, elder_woman, narrator). أصوات الأطفال مش متاحة بعد.
 
 ## أسلوبين بصريين (بدّل بينهم للتنويع، أو اخلطهم)
 1. **كارتون (ستيكمان)**: `look` من `person.py` — abu, man_tie, man_beard, mama_hair, mama_hijab, boy, girl, grandpa, grandma, doctor_m, doctor_f.
@@ -25,7 +25,7 @@ python3 scripts/reelkit/build.py story.json OUTDIR --kit BRANDKIT [--dry] [--no-
 ## قواعد محتوى (إلزامية)
 - مفيش وعود علاج ولا تخويف؛ أي معلومة طبية "استشر الدكتور" وتتراجع من دكتور قبل النشر.
 - مفيش بيانات/صور مرضى. اسم المركز `Swnw` بالإنجليزي في أي نص ظاهر.
-- راجع رصيد ElevenLabs قبل التوليد؛ نوّع الأسلوب والمواقف والـ sets عن الريلات السابقة.
+- نوّع الأسلوب والمواقف والـ sets عن الريلات السابقة.
 
 
 ## من حوار لريل

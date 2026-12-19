@@ -93,6 +93,12 @@ function hero(k,a,v){
    '<div class="rl-acts">'+btn('افتح شغلي النهارده','data-rl-ft','rl-main')+'</div>';}
  return '';}
 function tiles(a){var top=topTabs(a,4);if(top.length<2)return '';return '<section class="rl-card rl-used" data-rl-used><h3>الأقسام اللي بتستخدمها أكتر</h3><p class="rl-sub">بتترتب لوحدها حسب استخدامك على الجهاز ده.</p><div class="rl-tiles">'+top.map(function(x){return '<button type="button" data-rl-tab="'+esc(x.tab)+'">'+esc(x.label)+'</button>';}).join('')+'</div></section>';}
+/* «مهام الشيفت اليومية» (owner 2026-12-18, today-shift-checklist.js, lazy): the reception / customer-service card under the desk board,
+   and «متابعة مهام الشيفتات» for super admin / general manager / owner. A failed load leaves both slots hidden. */
+var SC_JS='assets/js/today/today-shift-checklist.js?v=h-28e805b5a960',SC_CSS='assets/css/today-shift-checklist.css?v=h-225b6cf01812';
+function scLoad(){if(w.SSMPDShiftChecklist)return Promise.resolve(w.SSMPDShiftChecklist);if(!w.SSMPDLazy)return Promise.reject(Error('lazy'));return Promise.all([w.SSMPDLazy.css([SC_CSS]),w.SSMPDLazy.script([SC_JS])]).then(function(){return w.SSMPDShiftChecklist;});}
+function scMount(host,k,a){var card=k==='desk'&&host.querySelector('[data-rl-sc]'),mgr=any(a,['super_admin','general_manager','owner'])&&host.querySelector('[data-rl-scm]');if(!card&&!mgr)return;
+ scLoad().then(function(S){if(!S)return;if(card&&card.isConnected)S.mountCard(card);if(mgr&&mgr.isConnected)S.mountManager(mgr);}).catch(function(){});}
 function wire(host){
  host.querySelectorAll('[data-rl-rx]').forEach(function(b){b.onclick=function(){openReception(b.dataset.rlRx);};});
  host.querySelectorAll('[data-rl-ft]').forEach(function(b){b.onclick=openFinanceToday;});
@@ -105,7 +111,7 @@ function wire(host){
 function mount(host,a){
  a=a||me();if(!host||!a||!a.id)return Promise.resolve();
  var k=kind(a),serial=(host.__rl=(host.__rl||0)+1),key=a.id+'|'+k,hit=k&&cache[key];
- function draw(v){if(host.__rl!==serial||!host.isConnected)return;host.innerHTML=(k?'<section class="rl-card rl-hero" data-rl-kind="'+k+'">'+hero(k,a,v)+'</section>':'')+tiles(a);host.hidden=!host.innerHTML;wire(host);}
+ function draw(v){if(host.__rl!==serial||!host.isConnected)return;host.innerHTML=(k?'<section class="rl-card rl-hero" data-rl-kind="'+k+'">'+hero(k,a,v)+'</section>':'')+(k==='desk'?'<div data-rl-sc hidden></div>':'')+(any(a,['super_admin','general_manager','owner'])?'<div data-rl-scm hidden></div>':'')+tiles(a);host.hidden=!host.innerHTML;wire(host);scMount(host,k,a);}
  draw(hit?hit.data:null);
  if(!k||k==='nurse')return Promise.resolve();
  return load(k,a).then(draw);}

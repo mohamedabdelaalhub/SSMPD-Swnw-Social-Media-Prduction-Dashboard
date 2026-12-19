@@ -3,6 +3,7 @@
 // reply rules as comments. Complaints raise a red alert in the dashboard.
 import { decideReply, clinicInfo } from "./ai.ts";
 import { advance, serviceLabel, MESSAGES } from "./flow.mjs";
+import { guardBrandVoice } from "./brand-voice.mjs";
 import { reviewHandoffs } from "./review.ts";
 import { gget, gpostJson } from "./graph.ts";
 import { isCoolingDown, startCooldown } from "./cooldown.ts";
@@ -84,7 +85,15 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
       return;
     }
     const gapMs = lastPage >= 0 && msgs[lastPage]?.created_time && latest.created_time ? Date.parse(latest.created_time) - Date.parse(msgs[lastPage].created_time) : undefined;   // silence since the page's last message
-    const flow = advance(st, waitingText, { category: decision.category, firstContact: !st && lastPage < 0, gapMs, brand, seed: conv.id, defaultService: brand === "sono" ? "physiotherapy" : undefined, profileName: latest.from?.name });
+    // Did a PERSON answer after the hand-off? A page message after handoff_at that is not one of the bot's own replies (their ids are stored as reply_platform_id) and not the hand-off line itself (first 2 minutes).
+    let staffReplied = false;
+    if (st?.stage === "handoff" && st.handoff_at) {
+      const since = Date.parse(st.handoff_at);
+      const { data: botRows } = await db.from("social_messages").select("reply_platform_id").eq("conversation_id", conv.id).limit(300);
+      const botIds = new Set((botRows || []).map((r: any) => r.reply_platform_id).filter(Boolean));
+      staffReplied = Number.isFinite(since) && msgs.some((m: any) => selfIds.has(m.from?.id) && Date.parse(m.created_time) > since + 120e3 && !botIds.has(m.id));
+    }
+    const flow = advance(st, waitingText, { staffReplied, parts: waiting.map((m: any) => String(m.message || "")), category: decision.category, firstContact: !st && lastPage < 0, gapMs, brand, seed: conv.id, defaultService: brand === "sono" ? "physiotherapy" : undefined, profileName: latest.from?.name });
     if (flow.silent) { await db.from("social_messages").update({ status: "skipped", category: "handoff", updated_at: now }).in("id", ids); return; }
     if (flow.passthrough) { /* thanks: keep decideReply's text, no state change */ }
     else {
@@ -124,6 +133,7 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
         await db.rpc("messenger_flow_notify", { p_message: `اكتملت بيانات حجز ${where}: ${s.name} — ${serviceLabel(s.service)} — ${s.phone} — ${s.preferred_time}` });
       } else if (flow.handoff) {
         await db.rpc("messenger_flow_notify", { p_message: `محادثة محتاجة موظف (${flow.handoff}) على ${where} — ${brand}` });
+        await db.rpc("messenger_flow_notify", { p_message: `محادثة محتاجة موظف (${flow.handoff}) على ${where} — ${brand}`, p_role: "customer_service" });   // customer service sees it too (owner 2026-12-18)
       }
       await db.from("messenger_flow_state").upsert({ ...row, lead_id: leadId }, { onConflict: "conversation_id" });
     }
@@ -131,6 +141,7 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
       await db.from("social_messages").update({ status: "skipped", category: decision.category, alert: flow.alert, updated_at: now }).in("id", ids);
       return;
     }
+    { const g = guardBrandVoice(brand, decision.reply || ""); if (g.rewritten) { decision = { ...decision, reply: g.text }; report.brandRewritten = (report.brandRewritten || 0) + 1; } }   // last check: never send the other page's voice
     if (!strictClaim && platform === "messenger" && recipient) await senderAction(pageId, token, recipient, "typing_on");   // poll path: just before the answer
     const sent = await gpostJson(`${pageId}/messages`, token, { recipient: { id: recipient }, messaging_type: "RESPONSE", message: { text: decision.reply } });
     const alert = flow.alert || decision.category === "complaint" || decision.category === "emergency";
@@ -146,13 +157,23 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
 
 // ONE Messenger conversation, now (the Meta webhook told us the customer just wrote): 1 Graph call (conversations?user_id=<psid>) and the same
 // processing as the poll, with a strict claim. 24h window, scope guard, booking flow and hand-off are all inside processConversation.
-export async function syncOneConversation(db: any, brand: string, cfg: any, token: string, report: any, autopilot: boolean, psid: string) {
+export async function syncOneConversation(db: any, brand: string, cfg: any, token: string, report: any, autopilot: boolean, psid: string, platform: "messenger" | "instagram" = "messenger") {
   if (!cfg?.facebook_page_id || !psid) return;
-  const pageId = cfg.facebook_page_id, igId = cfg.instagram_business_account_id || null;
+  const pageId = cfg.facebook_page_id, igId = cfg.instagram_business_account_id || null, ig = platform === "instagram";
+  if (ig && !igId) return;
+  // Instagram: no Graph read at all (Meta's list times out) — the webhook stored the DM, the thread is rebuilt from our own rows.
+  if (ig) {
+    const selfIds = new Set([pageId, igId].filter(Boolean)) as Set<string>;
+    const conv = await storedInstagramConv(db, `instagram:${igId}:${String(psid)}`);
+    if (!conv) { report.errors.push(`${brand} instant instagram: no stored thread`); return; }
+    await processConversation(db, { brand, cfg, token, report, autopilot, pageId, igId, platform, plat: "instagram", selfIds, strictClaim: true }, conv);
+    report.instant = (report.instant || 0) + 1;
+    return;
+  }
   const r = await gget(`${pageId}/conversations`, { platform: "messenger", user_id: String(psid), fields: "id,link,updated_time,messages.limit(6){id,message,from,created_time}", limit: "5", access_token: token }, 15000);
-  if (!r.ok) { report.errors.push(`${brand} instant conversation: ${r.error}`); report.instantGraphError = String(r.error || ""); return; }
+  if (!r.ok) { report.errors.push(`${brand} instant ${platform} conversation: ${r.error}`); report.instantGraphError = String(r.error || ""); return; }
   const selfIds = new Set([pageId, igId].filter(Boolean)) as Set<string>;
-  for (const conv of r.data.data || []) await processConversation(db, { brand, cfg, token, report, autopilot, pageId, igId, platform: "messenger", plat: "facebook", selfIds, strictClaim: true }, conv);
+  for (const conv of r.data.data || []) await processConversation(db, { brand, cfg, token, report, autopilot, pageId, igId, platform, plat: "facebook", selfIds, strictClaim: true }, conv);
   report.instant = (report.instant || 0) + 1;
 }
 
@@ -191,6 +212,25 @@ async function syncFreshThreads(db: any, c: ConvCtx, seen: Set<string>, deadline
   }
 }
 
+// Instagram threads come from the WEBHOOK (meta-messenger-webhook stores each DM, conversation id instagram:<ig>:<customer>) because Meta's Instagram conversations edge times out.
+// Build the same shape the Graph list returns (last 6 messages) from what is stored, so processConversation answers it like any other thread.
+async function storedInstagramConv(db: any, conversationId: string) {
+  const { data } = await db.from("social_messages").select("id,message,sender_id,sent_at").eq("conversation_id", conversationId).order("sent_at", { ascending: false }).limit(6);
+  const rows = ((data || []) as any[]).slice().sort((a, b) => Date.parse(b.sent_at) - Date.parse(a.sent_at));
+  if (!rows.length) return null;
+  return { id: conversationId, updated_time: rows[0].sent_at, messages: { data: rows.map((r) => ({ id: String(r.id).replace(/^instagram:/, ""), message: r.message || "", from: { id: r.sender_id }, created_time: r.sent_at })) } };
+}
+async function syncStoredInstagram(db: any, ctx: ConvCtx, deadline: number) {
+  const since = new Date(Date.now() - 26 * 3600e3).toISOString();
+  const { data } = await db.from("social_messages").select("conversation_id").eq("platform", "instagram").eq("brand", ctx.brand).eq("status", "new").eq("is_page", false).gt("sent_at", since).limit(200);
+  const ids = [...new Set(((data || []) as any[]).map((r) => r.conversation_id).filter(Boolean))].slice(0, 20) as string[];
+  for (const cid of ids) {
+    if (Date.now() > deadline) { ctx.report.deadline = true; return; }
+    const conv = await storedInstagramConv(db, cid);
+    if (conv) await processConversation(db, ctx, conv);
+  }
+}
+
 export async function syncMessages(db: any, brand: string, cfg: any, token: string, report: any, autopilot: boolean, agent = false, deadline = Infinity) {
   if (!cfg?.facebook_page_id) return;
   if (agent) { autopilot = false; (report.agentOwnsPages ||= []).push(brand); }
@@ -202,13 +242,16 @@ export async function syncMessages(db: any, brand: string, cfg: any, token: stri
     // so there the messages of each conversation are read one by one.
     const ig = platform === "instagram";
     // Instagram conversations kept timing out (20 s lost every run): 10 s limit, and after a timeout it is skipped for 30 minutes.
+    if (ig) await syncStoredInstagram(db, { brand, cfg, token, report, autopilot, pageId, igId, platform, plat: "instagram", selfIds: new Set([pageId, igId].filter(Boolean)) as Set<string> }, deadline).catch((e) => report.errors.push(`${brand} stored instagram threw: ${String(e?.message || e).slice(0, 160)}`));
     if (ig && await isCoolingDown(db, `${brand}:instagram-messages`)) continue;
-    const r = await gget(`${pageId}/conversations`, {
+    // Instagram: the page-id list kept failing after 20-27 s at Meta (error 1 / -2:2534084) while the Instagram-account-id list answers at once, so ask that one first.
+    let r: any = ig ? await gget(`${igId}/conversations`, { platform, fields: "id,updated_time", limit: "10", access_token: token }, 15000) : null;
+    if (!r || !r.ok) r = await gget(`${pageId}/conversations`, {
       platform, fields: ig ? "id,updated_time" : "id,link,updated_time,messages.limit(6){id,message,from,created_time}",
       limit: ig ? "10" : "20", access_token: token
     }, ig ? 10000 : 20000);
     if (!r.ok) {
-      report.errors.push(`${brand} ${platform} messages: ${r.error}`);
+      report.errors.push(`${brand} ${platform} messages: ${r.error}`);   // the Meta error code stays visible (a blind 30-min cooldown hid it before)
       if (ig && /timeout/i.test(String(r.error))) await startCooldown(db, `${brand}:instagram-messages`, 30, String(r.error));
       continue;
     }

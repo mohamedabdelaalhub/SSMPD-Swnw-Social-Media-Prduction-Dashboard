@@ -71,7 +71,9 @@ const MSG = {
 };
 // the conversation counts as «stale» when the page's last message is older than this: a pending question («رقم موبايل حضرتك؟») is not continued
 export const STALE_MS = 6 * 3600e3;
-const GREETING_RE = /^(?:ال)?(?:سلام\s*عليكم(?:\s*ورحمة\s*الله(?:\s*وبركاته)?)?|السلام\s*عليكم|سلام|مساء\s*(?:ال)?(?:خير|نور|الفل)|صباح\s*(?:ال)?(?:خير|نور|الفل)|اهلا|أهلا|اهلاً|أهلاً|اهلين|أهلين|مرحبا|مرحباً|هاي|هلو|هالو|هلا|ازيك|إزيك|ازيكم|إزيكم|عامل\s*ايه|عاملين\s*ايه|hello|hi|hey|good\s*(?:morning|evening))(?:\s+(?:يا\s+)?(?:دكتور(?:ة)?|فندم|حضرتك|بشمهندس|استاذ|أستاذ|جماعة|كلكم|بيكم|عليكم))?$/i;
+// a bot-created hand-off that nobody answered is reopened by a real request after this much quiet (a greeting or a request for a person reopens it at once)
+export const REOPEN_MS = 30 * 60e3;
+const GREETING_RE = /^(?:ال)?(?:سلام\s*عليكم(?:\s*ورحمة\s*الله(?:\s*وبركاته)?)?|السلام\s*عليكم|سلام|مساء\s*(?:ال)?(?:خير|نور|الفل)|صباح\s*(?:ال)?(?:خير|نور|الفل)|اهلا|أهلا|اهلاً|أهلاً|اهلين|أهلين|مرحبا|مرحباً|هاي|هلو|هالو|هلا|ازيك|إزيك|ازيكم|إزيكم|عامل\s*ايه|عاملين\s*ايه|(?:ايه|إيه)\s*(?:ال)?(?:اخبار|أخبار)(?:ك|كم)?|(?:ال)?(?:اخبار|أخبار)(?:ك|كم)(?:\s*(?:ايه|إيه))?|hello|hi|hey|good\s*(?:morning|evening))(?:\s+(?:يا\s+)?(?:دكتور(?:ة)?|فندم|حضرتك|بشمهندس|استاذ|أستاذ|جماعة|كلكم|بيكم|عليكم))?$/i;
 // a short greeting and nothing else (no question / number / service / request)
 export function isGreeting(text) {
   const t = String(text ?? "").replace(/[\u064B-\u065F\u0640]/g, "").replace(/[!.،,؟?🌿🙏❤️💙\s]+$/g, "").replace(/^[\s🌿🙏❤️💙]+/g, "").replace(/\s+/g, " ").trim();
@@ -126,9 +128,17 @@ export function advance(prev, text, ctx = {}) {
     // REOPEN (owner 2026-12-18): an OFF-TOPIC hand-off must not silence a real customer for ever. A later message that is a real request (general / medical / emergency /
     // complaint, or «عايز موظف») continues the normal flow; another off-topic / thanks / spam line stays silent. An EMERGENCY breaks through any hand-off. Staff-owned hand-offs
     // (human / medical / complaint / unclear) and a finished booking («ready») stay silent as before.
-    const offTopicHold = s.stage === "handoff" && s.handoff_reason === "off_topic" && (["general", "medical_sensitive", "emergency", "complaint"].includes(cat) || humanRequested(t));
+    const realReq = ["general", "medical_sensitive", "emergency", "complaint"].includes(cat) || humanRequested(t);
+    const staff = !!ctx.staffReplied;   // a person already wrote in this thread after the hand-off: the bot stays out
+    const offTopicHold = !staff && s.stage === "handoff" && s.handoff_reason === "off_topic" && realReq;
+    // UNATTENDED BOT HAND-OFF (owner 2026-12-18, his own thread stayed silent for hours after a mistaken «unclear» hand-off): a hand-off the BOT created (unclear / off_topic) that nobody
+    // picked up must not silence the customer for ever — a greeting, or a real request after >= 30 min of quiet, or a request for a person, starts the flow fresh. The customer's own «عايز موظف»
+    // hand-off, medical / complaint / emergency hand-offs and anything staff already answered stay silent.
+    const botHandoff = s.stage === "handoff" && (s.handoff_reason === "off_topic" || s.handoff_reason === "unclear");
+    const unattended = !staff && botHandoff && ((Array.isArray(ctx.parts) && ctx.parts.length ? ctx.parts : [t]).every(isGreeting) || humanRequested(t) || (Number(ctx.gapMs) >= REOPEN_MS && realReq));
     const emergencyBreak = s.stage === "handoff" && cat === "emergency";
-    if (!offTopicHold && !emergencyBreak) return out({ silent: true });
+    if (!offTopicHold && !unattended && !emergencyBreak) return out({ silent: true });
+    if (unattended && !offTopicHold) s.expect = null;
     s.stage = "collecting"; s.handoff_reason = null; s.unclear = 0; reopened = true;
   }
   const toHandoff = (reason, reply, alert = false) => { s.stage = "handoff"; s.handoff_reason = reason; return out({ handoff: reason, reply, alert }); };
@@ -139,16 +149,18 @@ export function advance(prev, text, ctx = {}) {
   if (cat === "medical_sensitive") return toHandoff("medical", handoffReply(ctx));
   if (cat === "emergency") return toHandoff("emergency", null, true);   // caller sends the approved emergency template + red alert
   if (cat === "complaint") return toHandoff("complaint", null, true);   // caller sends the approved complaint template + red alert
-  if (cat === "thanks" || cat === "spam") return out({ passthrough: true });
-
   // FRESH START (owner 2026-12-18): a greeting, or any message after a long silence, must not continue a stale «waiting for your phone» state and must never count as
   // «didn't understand» / hand off. Greeting → welcome (keeping what we already know); inside a live booking exchange the pending question is repeated after the welcome.
   const stale = Number(ctx.gapMs) > STALE_MS;
   if (stale) s.unclear = 0;
-  if (!ctx.firstContact && isGreeting(t)) {
+  // every waiting message is a greeting / small talk (the customer may have written several while nobody answered)
+  const parts = Array.isArray(ctx.parts) && ctx.parts.length ? ctx.parts : [t];
+  if (!ctx.firstContact && parts.every(isGreeting)) {
     if (stale || !s.expect) { if (stale) s.expect = null; return out({ reply: ctx.brand === "dr_dina" ? MSG.welcomeDrDina : MSG.welcome }); }
     return out({ reply: MSG.welcomeAgain + "\n" + askOf(s.expect) });
   }
+
+  if (cat === "thanks" || cat === "spam") return out({ passthrough: true });
 
   if (!s.name && ctx.profileName) { const pn = looksLikeRealName(ctx.profileName); if (pn) { s.name = pn; s.name_source = "facebook"; } }
   if (!s.service && ctx.defaultService) s.service = ctx.defaultService;

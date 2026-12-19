@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2706,
-    "labels": 1987,
-    "files": 251,
-    "groups": 2095
+    "definitions": 2713,
+    "labels": 1993,
+    "files": 253,
+    "groups": 2101
   },
   "fields": [
     {
@@ -27254,6 +27254,16 @@
       "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
+      "file": "today-promo.js",
+      "label": "نص الرسالة الشهرية",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "shift-promo",
+      "text_sha256": "1dc5574054ff798d66f0c1a248af6d88b9d46b9a35817e2e22245af8d473886d"
+    },
+    {
       "file": "today-review-inbox.js",
       "label": "دوّر باسم الموظف",
       "name": "",
@@ -27274,6 +27284,66 @@
       "tab": "production",
       "article": "today-review-inbox",
       "text_sha256": "bfcb6404768425368d1580a833aa84341e8b1e915880f9f702f4c50c7da6f8e9"
+    },
+    {
+      "file": "today-shift-checklist.js",
+      "label": "ملاحظة (اختيارية)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "today-shift-checklist.js",
+      "label": "اسم المهمة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "shift-checklist",
+      "text_sha256": "edb7a8eb442c8dd18e990ff7a6e66db53fd471aaee84d9148f36762fd786c2f8"
+    },
+    {
+      "file": "today-shift-checklist.js",
+      "label": "طريقة المتابعة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "shift-checklist",
+      "text_sha256": "7f5647c867114e684e4b848858e9f33913443fdf9f0101c3f8268b458575382f"
+    },
+    {
+      "file": "today-shift-checklist.js",
+      "label": "يُعتبر تمّ عندما",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "shift-checklist",
+      "text_sha256": "7146056dd67ba8e2df2680a2e5ca0fc9d0d21246f46456c1e02f2abd52d6a439"
+    },
+    {
+      "file": "today-shift-checklist.js",
+      "label": "الشاشة التي يفتحها «افتح»",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "shift-checklist",
+      "text_sha256": "0b939871641a8767c2c5ad8357da0e0e66a2417224188015cf2fd6bd9603473f"
+    },
+    {
+      "file": "today-shift-checklist.js",
+      "label": "بداية الشيفت المسائي — مَن يفتح ورديته بعدها يرى قائمة المسائي",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "shift-checklist",
+      "text_sha256": "f7c8e84c091e31ee981e74c12cf9e3c89709b0dbfd90e6f6eff4a9682886d3e1"
     },
     {
       "file": "today-visit-edit.js",

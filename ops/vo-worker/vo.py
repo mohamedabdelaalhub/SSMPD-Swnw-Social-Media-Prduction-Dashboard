@@ -8,7 +8,7 @@ Database jobs (2026-11-22, migration 20261122100000_vo_jobs.sql): the reel task 
 with ~/vo-worker/.vo-worker-secret present (mode 600, = Edge secret VO_WORKER_SECRET) every tick leases them from the
 vo-worker edge function, writes them here as queue/db-<uuid>.json and reports them back: sent (voice + Message-ID),
 done (the mp3, base64) or fail. A database job with no mp3 60 minutes after it was taken is reported "timeout"
-(the reel task has already fallen back to ElevenLabs by then). No secret file = folder jobs only, exactly as before.
+(the reel task has already asked Instinct again by then; no ElevenLabs since 2026-12-19). No secret file = folder jobs only, exactly as before.
 Suggested shots (owner 2026-11-22): Instinct also sends links to footage that fits the script. Every link in a reply on the
 job's thread (text or HTML, before, with or after the mp3, up to 2 hours after done) is kept in the job file ("clips") and,
 for database jobs, sent to the database. They are optional ideas for the reel task.
