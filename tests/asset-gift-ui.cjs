@@ -19,12 +19,12 @@ const OUT='docs/ui-references/mockups/20261219-asset-gift/';
     const shown=sel=>p.$eval('.asch-back '+sel,e=>getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().height>0);
     const set=(sel,v)=>p.$eval('.asch-back '+sel,(e,v)=>{e.value=v;e.dispatchEvent(new Event('input'));e.dispatchEvent(new Event('change'));},v);
     for(const f of ['supplier','cash','bank']){await set('[data-fund]',f);
-      for(const g of ['[data-donor]','[data-donor-name]','[data-gref]','small[data-row="gift"]']) assert.equal(await shown(g),false,f+': '+g+' hidden');
+      for(const g of ['[data-donor]','[data-donor-name]','[data-gref]','[data-gift-hint]']) assert.equal(await shown(g),false,f+': '+g+' hidden');
       assert.equal(await p.$eval('.asch-back [data-ch="expense"]',e=>e.disabled),false);}
     await p.click('.asch-back [data-ch="expense"]');await set('[data-fund]','gift');
     assert.equal(await shown('[data-part="expense"]'),false,'a gift switches back to asset');assert.equal(await shown('.asch-rate'),true);
     assert.equal(await p.$eval('.asch-back [data-ch="expense"]',e=>e.disabled),true);
-    for(const g of ['[data-donor]','[data-gref]','small[data-row="gift"]']) assert.equal(await shown(g),true,'gift: '+g+' shown');
+    for(const g of ['[data-donor]','[data-gref]','[data-gift-hint]']) assert.equal(await shown(g),true,'gift: '+g+' shown');
     assert.equal(await shown('[data-donor-name]'),false);assert.equal(await shown('[data-row="supplier"]'),false);assert.equal(await shown('[data-row="cash"]'),false);
     await set('[data-donor]','');assert.equal(await shown('[data-donor-name]'),true,'company not in the list → type its name');
     await set('[data-donor]','s1');await set('[data-name]','جهاز رسم قلب (ECG)');await set('[data-cost]','45000');await set('[data-gref]','خطاب 2026/118');await set('[data-type]','t1');

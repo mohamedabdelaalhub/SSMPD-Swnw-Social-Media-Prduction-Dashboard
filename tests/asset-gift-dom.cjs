@@ -38,7 +38,7 @@ ${USAGE};create trigger clinic_finance_inventory_usage after insert on public.in
   set('[data-fund]','gift');
   assert.equal(vis('[data-donor]'),true);assert.equal(vis('[data-gref]'),true);assert.equal(vis('[data-sref]'),false);assert.equal(vis('[data-shift]'),false);
   assert.equal(vis('[data-donor-name]'),false,'typed name only for a company not in the list');
-  assert.equal($('[data-cost-lbl]').textContent,'القيمة التقديرية (سعر السوق)');assert.ok(vis('small[data-row="gift"]'),'the value hint');
+  assert.equal($('[data-cost-lbl]').textContent,'القيمة التقديرية (سعر السوق)');assert.ok(vis('[data-gift-hint]'),'the value hint');
   assert.equal($('[data-ch="expense"]').disabled,true,'a gift is a fixed asset only');assert.equal(vis('[data-acct]'),false);
   assert.ok([...$('[data-donor]').options].some(o=>o.value===''&&/غير موجودة في القائمة/.test(o.textContent)));
   set('[data-donor]',U(10));set('[data-name]','جهاز رسم قلب');set('[data-cost]','45000');set('[data-gref]','خطاب 2026/118');

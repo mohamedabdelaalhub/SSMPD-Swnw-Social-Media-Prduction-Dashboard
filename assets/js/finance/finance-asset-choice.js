@@ -72,9 +72,10 @@
           '<label data-row="cash">الوردية النقدية<select data-shift>' + shifts.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.register_name || x.name || x.id) + '</option>'; }).join('') + '</select></label>' +
           '<label>اسم الجهاز أو الأصل<input data-name value="' + esc(line ? line.item : '') + '"></label>' +
           (line ? '<label>الكمية (المتاح ' + esc(line.free) + ')<input data-qty inputmode="decimal" value="' + esc(Math.min(1, Number(line.free)) || '') + '"></label>'
-            : '<label><span data-cost-lbl>تمن الشراء</span><input data-cost inputmode="decimal"><small class="sinv-note" data-row="gift">لم يُدفع شيء، لكن هذه القيمة لازمة لحساب الإهلاك الشهري وتسجيل الأصل في دفاتر المركز.</small></label>') +
+            : '<label><span data-cost-lbl>تمن الشراء</span><input data-cost inputmode="decimal"></label>') +
           (line ? '' : '<label data-row="gift">خطاب الإهداء (اختياري)<input data-gref placeholder="رقم الخطاب أو مرجعه" autocomplete="off"></label>') +
         '</div>' +
+        (line ? '' : '<p class="sinv-note" data-row="gift" data-gift-hint>لم يُدفع شيء، لكن القيمة التقديرية لازمة لحساب الإهلاك الشهري وتسجيل الأصل في دفاتر المركز.</p>') +
         '<div data-part="asset" class="asch-g2"><label>نوع الأصل<select data-type><option value="">اختار نوع الأصل</option>' + (c.types || []).map(function (t) {
             return '<option value="' + esc(t.id) + '" data-years="' + esc(t.life_years) + '">' + esc(t.name) + ' — ' + years(t.life_years) + ' / ' + pct(Number(t.life_years)) + '</option>'; }).join('') + '</select></label>' +
           '<label>بدأ يشتغل من<input type="date" data-start value="' + today() + '"></label><label>قيمته في الآخر (لو هيتباع)<input data-residual inputmode="decimal" value="0"></label></div>' +
