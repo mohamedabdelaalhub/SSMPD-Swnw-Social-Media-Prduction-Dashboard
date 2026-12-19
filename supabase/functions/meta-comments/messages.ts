@@ -231,10 +231,19 @@ async function syncStoredInstagram(db: any, ctx: ConvCtx, deadline: number) {
   }
 }
 
+// Answers the Instagram threads the webhook stored (status 'new', last 26 h) — runs in BOTH cron halves and first in the run, before any slow Graph call.
+export async function syncStoredInstagramReplies(db: any, brand: string, cfg: any, token: string, report: any, autopilot: boolean, agent: boolean, deadline = Infinity) {
+  if (agent || !cfg?.facebook_page_id || !cfg?.instagram_business_account_id) return;
+  const pageId = cfg.facebook_page_id, igId = cfg.instagram_business_account_id;
+  await syncStoredInstagram(db, { brand, cfg, token, report, autopilot, pageId, igId, platform: "instagram", plat: "instagram", selfIds: new Set([pageId, igId]) as Set<string> }, deadline)
+    .catch((e) => report.errors.push(`${brand} stored instagram threw: ${String(e?.message || e).slice(0, 160)}`));
+}
+
 export async function syncMessages(db: any, brand: string, cfg: any, token: string, report: any, autopilot: boolean, agent = false, deadline = Infinity) {
   if (!cfg?.facebook_page_id) return;
   if (agent) { autopilot = false; (report.agentOwnsPages ||= []).push(brand); }
   const pageId = cfg.facebook_page_id, igId = cfg.instagram_business_account_id;
+  await syncStoredInstagramReplies(db, brand, cfg, token, report, autopilot, agent, deadline);
   for (const platform of ["messenger", "instagram"] as const) {
     if (platform === "instagram" && !igId) continue;
     if (Date.now() > deadline) { report.deadline = true; return; } // out of time: the rest of the inbox is read next run
@@ -242,7 +251,9 @@ export async function syncMessages(db: any, brand: string, cfg: any, token: stri
     // so there the messages of each conversation are read one by one.
     const ig = platform === "instagram";
     // Instagram conversations kept timing out (20 s lost every run): 10 s limit, and after a timeout it is skipped for 30 minutes.
-    if (ig) await syncStoredInstagram(db, { brand, cfg, token, report, autopilot, pageId, igId, platform, plat: "instagram", selfIds: new Set([pageId, igId].filter(Boolean)) as Set<string> }, deadline).catch((e) => report.errors.push(`${brand} stored instagram threw: ${String(e?.message || e).slice(0, 160)}`));
+    // Instagram DMs come from the webhook (stored rows, answered by syncStoredInstagramReplies at the start of the run). Meta's Instagram conversations list only ever times out, so the Graph read is OFF
+    // unless META_IG_GRAPH_POLL=on (kept for the day Meta fixes it; it costs 10-25 s per run).
+    if (ig && (globalThis as any).Deno?.env?.get?.("META_IG_GRAPH_POLL") !== "on") continue;
     if (ig && await isCoolingDown(db, `${brand}:instagram-messages`)) continue;
     // Instagram: the page-id list kept failing after 20-27 s at Meta (error 1 / -2:2534084) while the Instagram-account-id list answers at once, so ask that one first.
     let r: any = ig ? await gget(`${igId}/conversations`, { platform, fields: "id,updated_time", limit: "10", access_token: token }, 15000) : null;
