@@ -11,7 +11,7 @@ const wait=(ms=20)=>new Promise(r=>setTimeout(r,ms));
  w.SSMPDDb={client:{rpc:async(fn,a)=>{
   if(fn==='clinic_finance_intermediate_holder')return {data:cfg.holder||null};
   if(a.p_action==='inbox')return {data:{incoming:[],outgoing:[]}};
-  if(a.p_action==='options')return {data:{shift:Object.assign({id:'s1',register:'خزينة منار',available:0},cfg.shift||{}),colleagues:cfg.cols,main:{shift_id:'m1',register_id:'R-main',register:'الخزينة الرئيسية',name:'محمود'},main_pending:null}};
+  if(a.p_action==='options')return {data:{shift:Object.assign({id:'s1',register:'خزينة منار',available:0},cfg.shift||{}),colleagues:cfg.cols,intermediate:cfg.intermediate||undefined,main:{shift_id:'m1',register_id:'R-main',register:'الخزينة الرئيسية',name:'محمود'},main_pending:null}};
   if(a.p_action==='request'){reqs.push(JSON.parse(JSON.stringify(a.p_payload)));return {data:{id:'h1',to_name:'مريم',amount:0}};}
   return {data:null};}}};
  w.eval(fs.readFileSync('assets/js/reception/peer-handover.js','utf8'));
@@ -40,6 +40,14 @@ const wait=(ms=20)=>new Promise(r=>setTimeout(r,ms));
  cfg={cols:[PEER],holder:{register:'الخزنة الوسيطة',holder:'مريم',open:false,last_ended_at:new Date().toISOString()}};await open();
  assert.match(q('[data-peer-choice-inter-why]').textContent,/الخزينة الوسيطة أُنهيت ورديتها اليوم — \d\d:\d\d \(بتوقيت القاهرة\) — سلّم للخزينة الرئيسية\./);assert(q('[data-peer-choice-inter]').disabled);
  cfg={cols:[PEER],holder:{register:'الخزنة الوسيطة',holder:'مريم',open:false,last_ended_at:null}};await open();assert.match(q('[data-peer-choice-inter-why]').textContent,/الخزينة الوسيطة لم تُفتح بعد — سلّم للخزينة الرئيسية\./);
+ // 3c) server 20261219 (PR #1630): options.intermediate.always_target → enabled even with no open shift; request goes with to_register, end of shift only
+ cfg={cols:[PEER],holder:{register:'الخزنة الوسيطة',holder:'مريم',open:false,last_ended_at:null},intermediate:{register_id:'RI',register:'الخزنة الوسيطة',holder:'مريم',open:false,shift_id:null,always_target:true}};await open();
+ assert(!q('[data-peer-choice-inter]').disabled,'always_target → enabled');assert.match(q('[data-peer-choice-inter]').textContent,/سلّم للخزينة الوسيطة — مريم/);assert.match(q('[data-peer-choice-inter-why]').textContent,/ورديتها مغلقة الآن/);
+ reqs.length=0;q('[data-peer-choice-inter]').click();await wait(80);let f2=q('[data-peer-form]');assert.equal(f2.elements.to.value,'inter');assert(f2.querySelector('input[name=mode][value=part]').disabled,'partial hand-over is not offered to a closed shift');assert(f2.querySelector('input[name=mode][value=end]').checked);
+ f2.dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(f2.elements.note.value,'لا يوجد تحصيل اليوم');
+ f2.dispatchEvent(new w.Event('submit',{cancelable:true}));await wait(60);assert.equal(reqs.length,1);assert.equal(reqs[0].to_register,'RI');assert.equal('to_shift' in reqs[0],false);assert.equal(reqs[0].end_shift,true);
+ // self:true → the holder herself: no intermediate button
+ cfg={cols:[PEER],holder:{register:'الخزنة الوسيطة',holder:'مريم',open:true},intermediate:{register_id:'RI',register:'الخزنة الوسيطة',holder:'مريم',open:true,self:true,always_target:true}};await open();assert(!q('[data-peer-choice-inter]'));
  // 4) the intermediate holder herself keeps today's layout (main first, no intermediate button)
  cfg={shift:{register:'الخزنة الوسيطة'},cols:[PEER],holder:{register:'الخزنة الوسيطة',holder:'مريم',open:true}};await open();
  assert(!q('[data-peer-choice-inter]'),'no intermediate button for its own holder');assert.equal(q('.peer-choice button').getAttribute('data-peer-choice-main')!==null,true,'main first');assert(q('[data-peer-choice-main]').classList.contains('btn-primary'));

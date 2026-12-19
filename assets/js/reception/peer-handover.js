@@ -53,13 +53,16 @@
       if (!o.shift) { var b0 = shell("تسليم تحصيل لزميل", '<p>لازم تكون فاتح وردية تحصيل علشان تسلّم منها.</p><div class="shift-reminder-actions"><button type="button" class="btn" data-peer-close>تمام</button></div>', "data-peer-send"); b0.querySelector("[data-peer-close]").onclick = function () { close(b0); }; return; }
       var cols = opts.only === "main" ? [] : (o.colleagues || []).filter(function (c) { return opts.only !== "inter" || c.intermediate; }).sort(function (a, b) { return (b.intermediate ? 1 : 0) - (a.intermediate ? 1 : 0); }), main = opts.only === "peer" || opts.only === "inter" ? null : (o.main || null);
       var interOpen = cols.some(function (c) { return c.intermediate; });
+      /* server 20261219 (Finance 6, PR #1630): options.intermediate.always_target → the intermediate register can be handed to even with no open shift
+         (end of shift only; the hand-over waits, a zero is accepted at once) via to_register. Feature-detected; without it nothing below changes. */
+      var oi = o.intermediate || null, interClosed = opts.only === "inter" && !!(oi && oi.always_target === true && !oi.self && oi.register_id) && !interOpen;
       var interOff = opts.only !== "main" && holder && holder.register && !holder.open && !interOpen
         ? '<p class="peer-inter-off" data-peer-inter-off>«' + esc(holder.register) + '» (الخزنة الوسيطة' + (holder.holder ? ' — ' + esc(holder.holder) : '') + ') مش في القايمة: ' + esc(holder.holder || 'أمينتها') + ' لازم تفتح ورديتها الأول. ما تسلّمش لحد تاني بنفس الاسم.</p>' : '';
       var body = '<p>من وردية «' + esc(o.shift.register) + '» — ' + availLine(o.shift.available, 'الكاش المتاح للتسليم:') + ' الفلوس مش هتتنقل غير لما زميلك يعدّها ويدوس «استلمت».</p>' +
         (mine.length ? '<div class="peer-pending">' + mine.map(function (h) { return '<p>تسليم معلّق لـ ' + esc(h.to_name) + ': <b>' + money(h.amount) + '</b> <button type="button" class="btn" data-peer-cancel="' + esc(h.id) + '">إلغاء التسليم</button></p>'; }).join("") + '</div>' : '') +
         (main || opts.only === "peer" || opts.only === "inter" ? '' : '<p class="peer-main-off">وردية الخزينة الرئيسية مش مفتوحة دلوقتي، فمش هتظهر في القايمة. لو عايز تسلّم للرئيسية خلّي المسؤول يفتح ورديتها الأول.</p>') +
-        interOff + (cols.length || main ? '<form data-peer-form class="peer-form" autocomplete="off"><label>سلّم لـ<select name="to" required><option value="">اختار زميلك أو الخزينة الرئيسية</option>' +
-          (main ? '<option value="main">' + esc(main.register || 'الخزينة الرئيسية') + ' — ' + esc(main.name) + '</option>' : '') + cols.map(function (c) { return '<option value="' + esc(c.shift_id) + '"' + (c.intermediate ? ' data-peer-inter' : '') + '>' + (c.intermediate ? '★ ' + esc(c.register) + ' (الخزنة الوسيطة) — ' + esc(c.name) : esc(c.name) + ' — ' + esc(c.register)) + '</option>'; }).join("") + '</select></label>' +
+        interOff + (cols.length || main || interClosed ? '<form data-peer-form class="peer-form" autocomplete="off"><label>سلّم لـ<select name="to" required><option value="">اختار زميلك أو الخزينة الرئيسية</option>' +
+          (main ? '<option value="main">' + esc(main.register || 'الخزينة الرئيسية') + ' — ' + esc(main.name) + '</option>' : '') + (interClosed ? '<option value="inter" data-peer-inter>★ ' + esc(oi.register) + ' (الخزنة الوسيطة)' + (oi.holder ? ' — ' + esc(oi.holder) : '') + ' — ورديتها مغلقة: يُسجَّل التسليم ويبقى معلّقًا حتى تستلمه</option>' : '') + cols.map(function (c) { return '<option value="' + esc(c.shift_id) + '"' + (c.intermediate ? ' data-peer-inter' : '') + '>' + (c.intermediate ? '★ ' + esc(c.register) + ' (الخزنة الوسيطة) — ' + esc(c.name) : esc(c.name) + ' — ' + esc(c.register)) + '</option>'; }).join("") + '</select></label>' +
           '<p class="peer-main-hint" data-peer-main-hint hidden>التسليم للخزينة الرئيسية بيروح لـ ' + esc(main ? main.name : '') + '، وهو اللي يعدّ ويضغط «استلمت النقد فعليًا — اعتماد» من «الخزائن والورديات». الفلوس بتفضل في عهدتك لحد ما يعتمد.</p>' +
           '<label class="peer-mode"><input type="radio" name="mode" value="part" checked> جزء من التحصيل (وأكمّل ورديتي)</label>' +
           '<label class="peer-mode"><input type="radio" name="mode" value="end"> إنهاء ورديتي وتسليم كل الكاش</label>' +
@@ -94,6 +97,9 @@
       if (opts.mode === "end") { var em = f.querySelector('input[name=mode][value=end]'); if (em) em.checked = true; }   // «سلّم» from «أقفل الوردية» (reception-shift-handovers.js)
       if ((opts.to === "main" || opts.only === "main") && main) f.elements.to.value = "main";   // opened from a «سلّم الكاش» nudge / «تسليم للخزينة الرئيسية»
       else if (opts.only === "peer" && cols.length === 1) f.elements.to.value = cols[0].shift_id;
+      else if (opts.only === "inter" && interClosed) {   // closed intermediate: end of shift only
+        f.elements.to.value = "inter"; var er = f.querySelector('input[name=mode][value=end]'), pr = f.querySelector('input[name=mode][value=part]'); if (er) er.checked = true; if (pr) pr.disabled = true;
+      }
       else if (opts.only === "inter" && cols.length) f.elements.to.value = cols[0].shift_id;   // «سلّم للخزينة الوسيطة» (owner 2026-12-19): every drawer, zero included
       f.addEventListener("change", sync); f.addEventListener("input", sync); sync();
       /* «عهدة المنصات» (mig 20261207100000): the platform share of this drawer leaves it before the end-of-shift count */
@@ -102,6 +108,7 @@
       f.addEventListener("change", function (e) { if (e.target === f.elements.to) { peerOk = false; var c0 = box.querySelector("[data-peer-confirm]"); if (c0) c0.remove(); } });
       f.onsubmit = function (e) {
         e.preventDefault(); if (state.busy) return; var end = f.elements.mode.value === "end", p = { from_shift: o.shift.id, to_shift: f.elements.to.value, note: f.elements.note.value };
+        if (p.to_shift === "inter") { delete p.to_shift; p.to_register = oi.register_id; }
         if (end) { var counts = {}; DEN.forEach(function (k) { counts[k] = Math.max(0, Math.floor(+f.elements["c" + k].value || 0)); }); p.end_shift = true; p.counts = counts; if (!(total() > 0)) {
             /* owner «اعمل تعديل التسليم بصفر» 2026-11-25: an EMPTY drawer can end its shift to the main treasury with 0 + a written reason
                (server end_shift already handles 0: shift → submitted, the difference goes to «فروق الخزينة», no transfer). Never to a colleague. */
@@ -257,10 +264,11 @@
       /* «سلّم للخزينة الوسيطة» (owner 2026-12-19): every reception drawer, zero included, goes to the intermediate drawer — the first button.
          The intermediate holder herself keeps today's layout (main first). */
       var inter = cols.filter(function (c) { return c.intermediate; })[0] || null,
-        isHolder = !!(o.shift.intermediate || (holder && holder.register && holder.register === o.shift.register)),
-        showInter = !isHolder && !!(inter || (holder && holder.register)), interOk = !!inter && !pend;
-      var interHtml = !showInter ? '' : '<button type="button" class="btn btn-primary" data-peer-choice-inter' + (interOk ? '' : ' disabled') + '>سلّم للخزينة الوسيطة' + (inter ? ' — ' + esc(inter.name) : '') + '</button>' +
-        '<small data-peer-choice-inter-why>' + (pend ? 'فيه تسليم للخزينة الرئيسية معلّق على ورديتك (' + money(pend.amount) + ') — استنى المسؤول يستلمه الأول.' : inter ? esc(inter.register || 'الخزينة الوسيطة') + ' — تُسلَّم إليها كل الأدراج حتى لو الرصيد صفر.' : interOffLine(holder, !!main)) + '</small>';
+        oi = o.intermediate || null, always = !!(oi && oi.always_target === true && oi.register_id),
+        isHolder = !!(o.shift.intermediate || (oi && oi.self === true) || (holder && holder.register && holder.register === o.shift.register)),
+        showInter = !isHolder && !!(inter || always || (holder && holder.register)), interOk = (!!inter || always) && !pend;
+      var interHtml = !showInter ? '' : '<button type="button" class="btn btn-primary" data-peer-choice-inter' + (interOk ? '' : ' disabled') + '>سلّم للخزينة الوسيطة' + (inter ? ' — ' + esc(inter.name) : always && oi.holder ? ' — ' + esc(oi.holder) : '') + '</button>' +
+        '<small data-peer-choice-inter-why>' + (pend ? 'فيه تسليم للخزينة الرئيسية معلّق على ورديتك (' + money(pend.amount) + ') — استنى المسؤول يستلمه الأول.' : inter ? esc(inter.register || 'الخزينة الوسيطة') + ' — تُسلَّم إليها كل الأدراج حتى لو الرصيد صفر.' : always ? 'ورديتها مغلقة الآن: يُسجَّل التسليم عند نهاية ورديتك ويبقى معلّقًا حتى تستلمه، والصفر يُقبل فورًا.' : interOffLine(holder, !!main)) + '</small>';
       var box = shell("تسليم", '<p>' + availLine(o.shift.available, 'الكاش المتاح للتسليم من وردية «' + esc(o.shift.register) + '»:') + ' تسلّم لمين؟</p>' +
         '<div class="peer-choice">' + interHtml +
         '<button type="button" class="btn' + (interOk ? '' : ' btn-primary') + '" data-peer-choice-main' + (main ? '' : ' disabled') + '>تسليم للخزينة الرئيسية</button>' +
