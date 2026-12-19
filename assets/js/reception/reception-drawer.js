@@ -78,7 +78,7 @@ var ACT={
  advance:function(){gotoTab('booking_cash');return pressWhenReady('[data-fin-action="advance-receive"]','مقدم حجز جديد');},
  refund:function(){gotoTab('booking_cash');return pressWhenReady('[data-bcv-advances]','مقدمات الحجز',6000).then(function(){var s=d.querySelector('[data-bcv-advances]');if(s&&s.scrollIntoView)s.scrollIntoView({block:'start',behavior:'smooth'});});},
  peer:function(){var P=w.SSMPDPeerHandover;if(P&&P.openSend)return Promise.resolve(P.openSend());gotoTab('booking_cash');return pressWhenReady('[data-ft-peer]','سلّم كاش لزميل');},
- end:function(){gotoTab('booking_cash');return pressWhenReady('[data-fin-action="treasury-end"]','اقفل ورديتي وسلّم');},
+ end:function(){var go=function(){gotoTab('booking_cash');return pressWhenReady('[data-fin-action="treasury-end"]','اقفل ورديتي وسلّم');};/* owner 2026-12-18: open visits with a waiting service are listed first — a warning, «متابعة إغلاق الوردية» goes on */return ovLoad().then(function(OV){return OV?OV.beforeEnd(go):go();});},
  want:function(){wantSheet();return Promise.resolve(true);},
  /* owner 2026-11-27 «فين الشاشة اللي بيشوف منها موظف الريسبشن التحصيل بتاعه بالتفصيل … ومفيش عنده اوبشن يشوف الحسابات»:
     the approved «حركات اليوم» for MY shift, in a sheet over the reception screen (no accounting tab needed) */
@@ -122,7 +122,9 @@ function strip(s){
  if(s&&s.state==='hidden'&&s.why==='closed')return '<div class="rd-closed is-done"><span><b>ورديتك اتقفلت النهارده ✓</b><small>لو هتشتغل تاني افتح وردية جديدة.</small></span><button type="button" class="btn" data-rd="open_shift">افتح وردية</button></div>';
  var st=isOpen(s)?'ورديتك مفتوحة من '+hhmm(s.opened_at)+(s.state==='close_due'?' — <b class="rd-due">ميعاد القفل جه</b>':''):'';
  return (st?'<p class="rd-st">'+st+'</p>':'')+'<div class="rd-tiles">'+tiles().map(function(t){return '<button type="button" class="rd-t'+(t[0]==='end'?' is-end':'')+'" data-rd="'+t[0]+'"><i aria-hidden="true">'+t[1]+'</i><span>'+esc(t[2])+'</span><small>'+esc(t[3])+'</small></button>';}).join('')+'</div>';}
-function wire(host){host.querySelectorAll('[data-rd]').forEach(function(b){b.onclick=function(e){e.preventDefault();run(b.getAttribute('data-rd'));};});}
+function wire(host){host.querySelectorAll('[data-rd]').forEach(function(b){b.onclick=function(e){e.preventDefault();run(b.getAttribute('data-rd'));};});ovLoad().then(function(OV){if(OV)OV.banner(host);});}
+/* «زيارات مفتوحة منذ أمس» (owner 2026-12-18, reception-open-visits.js — loaded with this screen; any failure → nothing shown) */
+function ovLoad(){if(w.SSMPDOpenVisits)return Promise.resolve(w.SSMPDOpenVisits);if(!w.SSMPDLazy)return Promise.resolve(null);return w.SSMPDLazy.script(['assets/js/reception/reception-open-visits.js?v=h-d465afe2a9cb']).then(function(){return w.SSMPDOpenVisits||null;},function(){return null;});}
 
 /* home hero strip */
 function mountHome(host){var a=me();if(!host)return Promise.resolve();if(!eligible(a)){host.hidden=true;host.innerHTML='';return Promise.resolve();}

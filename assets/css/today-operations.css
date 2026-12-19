@@ -324,3 +324,10 @@ button.journey-metric.is-alert strong{color:#b42318}
 .journey-details-link{font:inherit;font-size:13px;font-weight:700;color:#0F369D;background:#EEF2FB;border:1px solid rgba(15,54,157,.18);border-radius:999px;padding:4px 14px;min-height:32px;cursor:pointer;line-height:1.4}
 .journey-details-link:hover{background:#E1E8F8}
 .journey-details-link:focus-visible{outline:3px solid rgba(15,54,157,.35);outline-offset:2px}
+/* three-press visit phase 1 (owner 2026-12-18, mockup three-press-visit.html p1): card state chip + «خيارات أخرى ▾» as a visible text toggle */
+.journey-badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.journey-badges .journey-badge-expected:has(+ .journey-state),.journey-badges .journey-badge-completed:has(+ .journey-state),.journey-badges .journey-badge-waiting:has(+ .journey-state-paid){display:none}
+.journey-state{display:inline-block;font-size:11px;font-weight:700;white-space:nowrap;border-radius:999px;padding:3px 9px;background:#EEF2F9;color:#5B6777}
+.journey-state-confirmed{background:#E8EEFC;color:#0F369D}.journey-state-paid{background:#FFF3EC;color:#A2400F}.journey-state-done{background:#E0F6F8;color:#00646C}.journey-state-refunded{background:#FDECEA;color:#8E2A1B}
+.journey-card-detail .journey-more-text{flex-basis:100%;order:9;border-top:1px dashed var(--border,#E3E9F4);padding-top:6px;margin-top:2px}
+.journey-card-detail .journey-more-text>summary{min-width:0;min-height:30px;width:100%;justify-content:space-between;border:0;background:none;padding:0 2px;font-size:12px;color:#0F369D}
+.journey-card-detail .journey-more-text[open]>summary{background:none;margin-inline-start:0}

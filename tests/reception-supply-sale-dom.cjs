@@ -63,7 +63,7 @@ assert.equal(JSON.parse(fs.readFileSync('assets/index/reception-supply-sale.js.j
  MQ('[data-ss-change]').click();await wait();assert(MQ('[data-ss-q]'),'«تغيير المريض» brings the search back');
  await type(MQ('[data-ss-q]'),'سارة');MQ('[data-ss-pick="rp1"]').click();await wait();assert.match(MQ('[data-ss-patient]').textContent,/سارة تجريبية — ملف 10234/);
  const loc=MQ('[data-ss-loc]');assert.deepEqual([...loc.options].map(o=>o.textContent),['فرعي مستلزمات تمريض','رئيسي أدوية']);
- assert.equal(MQ('[data-ss-line="0"] [data-ss-item] option[value="k"]').disabled,true,'an item with no stock in the store cannot be picked');
+ assert.equal(MQ('[data-ss-line="0"] [data-ss-item] option[value="k"]').disabled,false,'an item that is in another store stays pickable (it moves the store — tests/reception-supply-sale-store-default.cjs)');assert.match(MQ('[data-ss-line="0"] [data-ss-item] option[value="k"]').textContent,/موجود في «رئيسي أدوية»/);
  const pick=(i,id,n)=>{const tr=MQ('[data-ss-line="'+i+'"]'),s=tr.querySelector('[data-ss-item]');s.value=id;s.dispatchEvent(new w.Event('change',{bubbles:true}));const qn=MQ('[data-ss-line="'+i+'"] [data-ss-qty]');qn.value=n;qn.dispatchEvent(new w.Event('input',{bubbles:true}));};
  pick(0,'g','2');MQ('[data-ss-add]').click();await wait();pick(1,'s','3');
  assert.match(MQ('[data-ss-total]').textContent,/35/);

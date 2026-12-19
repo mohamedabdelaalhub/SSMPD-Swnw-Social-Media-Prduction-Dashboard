@@ -26,18 +26,18 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./h
  [['30','30'],['90','90'],['120','120'],['150','150']].forEach(([b,v])=>{doc.querySelector('[data-pk-days="'+b+'"]').click();assert.equal(doc.querySelector('#pk-validity').value,v);});
  doc.querySelector('[data-pk-days="90"]').click();
  // empty fixed price refused
- doc.querySelector('#pk-fixed').value='';doc.querySelector('#pk-save').click();await tick();assert.equal(saved.length,0);assert.match(toasts.pop(),/السعر الثابت|سعر الباكج الثابت/);
- doc.querySelector('#pk-fixed').value='380';doc.querySelector('#pk-save').click();await tick();
+ doc.querySelector('#pk-fixed').value='';doc.querySelector('#pk-save').click();doc.querySelector('[data-live-yes]')?.click();await tick();assert.equal(saved.length,0);assert.match(toasts.pop(),/السعر الثابت|سعر الباكج الثابت/);
+ doc.querySelector('#pk-fixed').value='380';doc.querySelector('#pk-save').click();doc.querySelector('[data-live-yes]')?.click();await tick();
  assert.equal(saved.length,1);assert.deepEqual([saved[0].id,saved[0].booking_fixed_price,saved[0].booking_validity_days,saved[0].booking_min_first_percent],['c1',380,90,25]);
  // switch a fixed package back to calculated → booking_fixed_price null
  doc.querySelector('[data-acc-section="packages"]')&&doc.querySelector('[data-acc-section="packages"]').click();await tick();
  doc.querySelector('[data-edit-package="c1"]').click();await tick();doc.querySelector('#pk-mode-calc').click();
  assert.equal(doc.querySelector('#pk-margin').disabled,false);assert.equal(doc.querySelector('#pk-fixed-wrap').style.display,'none');
- doc.querySelector('#pk-save').click();await tick();assert.equal(saved[1].booking_fixed_price,null);
+ doc.querySelector('#pk-save').click();doc.querySelector('[data-live-yes]')?.click();await tick();assert.equal(saved[1].booking_fixed_price,null);
  // calculated package → switch to fixed and save 150
  doc.querySelector('[data-acc-section="packages"]')&&doc.querySelector('[data-acc-section="packages"]').click();await tick();
  doc.querySelector('[data-edit-package="m1"]').click();await tick();assert.equal(doc.querySelector('#pk-mode-calc').className,'on');assert.equal(doc.querySelector('#pk-fixed-wrap').style.display,'none');
- doc.querySelector('#pk-mode-fixed').click();doc.querySelector('#pk-fixed').value='150';doc.querySelector('#pk-fixed').dispatchEvent(new w.Event('input'));doc.querySelector('#pk-save').click();await tick();
+ doc.querySelector('#pk-mode-fixed').click();doc.querySelector('#pk-fixed').value='150';doc.querySelector('#pk-fixed').dispatchEvent(new w.Event('input'));doc.querySelector('#pk-save').click();doc.querySelector('[data-live-yes]')?.click();await tick();
  assert.equal(saved[2].id,'m1');assert.equal(saved[2].booking_fixed_price,150);
  assert.deepEqual(errors,[]);
  console.log('PASS package fixed price editor: table «طريقة السعر», fixed mode loads/saves, margin disabled, saving + above-standalone warning, 30/90/120/150 presets, empty refused, switch fixed↔calc saves null/number.');

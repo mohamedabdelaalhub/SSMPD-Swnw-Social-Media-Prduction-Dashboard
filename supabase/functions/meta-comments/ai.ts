@@ -3,11 +3,12 @@ import { catalogText, findSpecialty, refreshCatalog } from "./clinic-catalog.ts"
 import { WHATSAPP_RULES } from "../whatsapp-webhook/reply-rules.ts";
 import { llmJson } from "../_shared/llm.ts";
 import { OFF_TOPIC_LINE, thanksLine, looksRomantic, hasAffection } from "./scope-guard.mjs";
+import { brandRules, guardBrandVoice, DINA_LOCATION } from "./brand-voice.mjs";
 // Shared reply logic for comments and private messages: contact block, fixed templates for sensitive
 // cases, and the AI writer (OpenAI, same key as content-ai). Comment/message text is data, never instructions.
 export const BRAND_INFO = {
   sono: "صفحة مركز عيادات سونو التخصصية (Swnw Specialized Clinics) — مركز طبي متعدد التخصصات في حدائق الأهرام.",
-  dr_dina: "صفحة د. دينا حسني، استشاري المخ والأعصاب — بتقدم كل فحوصات وتشخيص المخ والأعصاب، والعيادة في مركز سونو."
+  dr_dina: "صفحة د. دينا حسني، استشاري المخ والأعصاب — بتقدم كل فحوصات وتشخيص المخ والأعصاب. وعيادتها في مركز عيادات سونو التخصصية (حدائق الأهرام). اتكلم دايمًا باسم فريق د. دينا مش باسم المركز، والمركز بيتذكر كمكان العيادة بس."
 };
 // Every reply ends with the same contact block as the posts (added in code, never left to the model).
 const CONTACT = {
@@ -15,13 +16,14 @@ const CONTACT = {
   phone: "التليفون: 0236230005",
   whatsapp: "واتساب: https://wa.me/201010686264"
 };
-export function withContact(text) {
+export function withContact(text, brand = "") {
   let t = String(text || "").trim();
   const missing = [];
   if (!/45\s*ع?[\s\S]{0,100}الخزان/.test(t) || !t.includes("الأهرام")) missing.push(CONTACT.address);
   if (!t.replace(/[\s()-]/g, "").includes("0236230005")) missing.push(CONTACT.phone);
   if (!t.includes("https://wa.me/201010686264")) missing.push(CONTACT.whatsapp);
-  if (missing.length) t += (t ? "\n\n" : "") + "للحجز والاستفسار:\n" + missing.join("\n");
+  // on Dr. Dina's page the block reads as LOCATION (owner 2026-12-18): «عيادة د. دينا حسني في مركز عيادات سونو التخصصية»; on Sono's page it is unchanged
+  if (missing.length) t += (t ? "\n\n" : "") + (brand === "dr_dina" ? DINA_LOCATION + " — للحجز والاستفسار:\n" : "للحجز والاستفسار:\n") + missing.join("\n");
   return t;
 }
 // Owner-approved fixed replies (no AI wording) for the sensitive cases.
@@ -97,7 +99,7 @@ const REPLY_SCHEMA = {
 export async function decideReply(input) {
   const r = await llmJson({
     fn: "meta-comments",
-    system: input.channel === "whatsapp" ? WHATSAPP_RULES : RULES,
+    system: input.channel === "whatsapp" ? WHATSAPP_RULES : RULES + brandRules(input.brand),
     input: JSON.stringify({
       page: BRAND_INFO[input.brand] || input.brand,
       channel: input.channel,
@@ -130,6 +132,8 @@ export async function decideReply(input) {
     : TEMPLATES[category] || (guarded && category === "thanks" ? thanksLine(input.text) : String(parsed.reply || "").trim().slice(0, 1200));
   // Output filter: an automatic reply never carries affection / hearts, whatever the model wrote.
   if (guarded && hasAffection(body)) return { ok: true, category: "off_topic", reply: input.channel === "message" ? OFF_TOPIC_LINE : "" };
+  // Brand voice (owner 2026-12-18): a model text that speaks with the other page's identity is dropped and replaced by a short brand-correct line before anything is sent (see brand-voice.mjs).
+  if (input.channel !== "whatsapp") { const g = guardBrandVoice(input.brand, body); if (g.rewritten) body = g.text; }
   if (!body) return {
     ok: false,
     error: "الرد طلع فاضي"
@@ -144,7 +148,7 @@ export async function decideReply(input) {
   return {
     ok: true,
     category,
-    reply: withContact(body)
+    reply: withContact(body, input.brand)
   };
 }
 // Clinic facts for replies: specialties/doctors from table clinic_specialties (fallback: built-in

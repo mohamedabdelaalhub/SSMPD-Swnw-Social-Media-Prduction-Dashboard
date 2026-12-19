@@ -13,9 +13,9 @@ await page.locator('[data-edit-'+edit+']').click();assert(await page.locator('.m
 await page.locator('#acc-export-'+section).click();await page.locator('[data-acc-back]').click();assert.equal(await page.evaluate(()=>document.activeElement.dataset.accSection),section);
 }
 assert.equal(await page.evaluate(()=>exports[1][1].at(-1)),144);assert.equal(await page.evaluate(()=>exports[2][1].at(-1)),316.8);
-await page.locator('[data-acc-section="supplies"]').click();await page.locator('[data-edit-supply]').click();await page.locator('#sp-name').fill('مستلزم محدث');await page.locator('#sp-save').click();await page.waitForSelector('td:text("مستلزم محدث")');assert(await page.locator('[data-acc-back]').isVisible());
-page.once('dialog',d=>d.dismiss());await page.locator('[data-del-supply]').click();assert.equal(await page.locator('[data-del-supply]').count(),1);
-page.once('dialog',d=>d.accept());await page.locator('[data-del-supply]').click();await page.waitForSelector('.acc-empty');await page.locator('[data-acc-back]').click();
+await page.locator('[data-acc-section="supplies"]').click();await page.locator('[data-edit-supply]').click();await page.locator('#sp-name').fill('مستلزم محدث');await page.locator('#sp-save').click();if(await page.locator('[data-live-yes]').count())await page.locator('[data-live-yes]').click();await page.waitForSelector('td:text("مستلزم محدث")');assert(await page.locator('[data-acc-back]').isVisible());
+await page.locator('[data-del-supply]').click();assert.match(await page.locator('[data-live-confirm]').textContent(),/تأكيد حذف المستلزم/);await page.locator('[data-live-no]').click();assert.equal(await page.locator('[data-del-supply]').count(),1);
+await page.locator('[data-del-supply]').click();await page.locator('[data-live-yes]').click();await page.waitForSelector('.acc-empty');await page.locator('[data-acc-back]').click();
 assert((await page.evaluate(()=>document.documentElement.scrollWidth))<=width+1);
 await page.locator('[data-sub="cash"]').click();assert(await page.locator('#cash').isVisible());await page.locator('[data-sub="pricing"]').click();await page.locator('[data-acc-section="services"]').click();await page.evaluate(()=>{allowed=false;SSMPDRenderAccounting.render(document.querySelector('#root'));});assert(await page.locator('#acc-add-service').isHidden());assert(await page.locator('[data-edit-service]').isHidden());assert(await page.locator('[data-del-service]').isHidden());assert.deepEqual(errors,[]);await page.close();
 }

@@ -13,15 +13,15 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./h
  doc.querySelector('#acc-add-package').click();await tick();
  assert.equal(doc.querySelector('#pk-validity').value,'120');assert.equal(doc.querySelector('#pk-min-first').value,'25');assert(doc.querySelector('[data-pk-offer] legend').textContent.includes('العرض'));
  doc.querySelector('#pk-name').value='عرض الشتا';doc.querySelector('#pk-validity').value='30';doc.querySelector('#pk-4m').click();assert.equal(doc.querySelector('#pk-validity').value,'120');
- doc.querySelector('#pk-sell-from').value='2026-12-10';doc.querySelector('#pk-sell-until').value='2026-12-01';doc.querySelector('#pk-save').click();await tick();
+ doc.querySelector('#pk-sell-from').value='2026-12-10';doc.querySelector('#pk-sell-until').value='2026-12-01';doc.querySelector('#pk-save').click();doc.querySelector('[data-live-yes]')?.click();await tick();
  assert.equal(saved.length,0,'range checked');assert.match(toasts.pop(),/لازم يكون بعد/);
- doc.querySelector('#pk-sell-until').value='2027-01-31';doc.querySelector('#pk-save').click();await tick();
+ doc.querySelector('#pk-sell-until').value='2027-01-31';doc.querySelector('#pk-save').click();doc.querySelector('[data-live-yes]')?.click();await tick();
  assert.equal(saved.length,1);const p=saved[0];
  assert.deepEqual([p.booking_sell_from,p.booking_sell_until,p.booking_min_first_percent,p.booking_validity_days],['2026-12-10','2027-01-31',25,120]);
  // existing package without a rule: empty field → stays null
  await tick();doc.querySelector('[data-acc-section="packages"]')&&doc.querySelector('[data-acc-section="packages"]').click();await tick();
  doc.querySelector('[data-edit-package="old1"]').click();await tick();assert.equal(doc.querySelector('#pk-min-first').value,'','no rule shown as empty');assert.equal(doc.querySelector('#pk-validity').value,'30');
- doc.querySelector('#pk-save').click();await tick();const q=saved[1];assert.deepEqual([q.id,q.booking_min_first_percent,q.booking_sell_from,q.booking_sell_until],['old1',null,null,null]);
+ doc.querySelector('#pk-save').click();doc.querySelector('[data-live-yes]')?.click();await tick();const q=saved[1];assert.deepEqual([q.id,q.booking_min_first_percent,q.booking_sell_from,q.booking_sell_until],['old1',null,null,null]);
  assert.deepEqual(errors,[]);
  console.log('PASS package offers price editor: new package defaults 120 days + 25 %, «4 شهور» preset, sell window saved (range checked), existing package keeps no rule (null).');
 })().catch(e=>{console.error(e);process.exit(1);});
