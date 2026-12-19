@@ -160,11 +160,11 @@
             (x.edited ? '<div><dt>المعدل المطلوب</dt><dd class="asch-chg">' + years(x.life_years) + ' / ' + esc(x.rate) + '% ⚠ معدّل</dd></div><div><dt>سبب التعديل</dt><dd>' + esc(x.edit_reason) + '</dd></div>' : '') +
             '<div><dt>الإهلاك الشهري</dt><dd>' + money(x.monthly) + ' × ' + esc(x.months) + '</dd></div><div><dt>بدأ يشتغل من</dt><dd>' + ltr(day(x.start_date)) + '</dd></div>'
             : '<div><dt>حساب المصروف</dt><dd>' + ltr(x.expense_account) + ' ' + esc(x.expense_name || '') + '</dd></div>') +
-          '<div><dt>طلبه</dt><dd>' + esc(x.by || '') + '</dd></div><div><dt>الحالة</dt><dd>' + ({ pending: 'مستني الاعتماد', approved: 'اتعتمد', rejected: 'اترفض' }[x.status]) +
+          '<div><dt>طلبه</dt><dd>' + esc(x.by || '') + '</dd></div><div><dt>الحالة</dt><dd>' + ({ pending: 'مستني الاعتماد', approved: 'اتعتمد', rejected: 'اترفض', cancelled: 'أُلغي بطلب صاحبه' }[x.status]) +
             (x.asset_ref ? ' — ' + ltr(x.asset_ref) : '') + '</dd></div></dl>' +
           '<div class="asch-post">Dr ' + esc(x.debit) + ' ' + money(x.cost) + ' / Cr ' + esc(x.credit) + ' ' + money(x.cost) + '</div>' +
           (act ? '<div class="sinv-actions"><button type="button" class="btn ghost" data-no="' + esc(x.id) + '">ارفض</button><button type="button" class="btn btn-primary" data-yes="' + esc(x.id) + '">اعتمد</button></div>'
-            : (x.status === 'pending' && x.mine ? '<small>طلبك — بيعتمده حد تاني</small>' : '')) + '</div>';
+            : (x.status === 'pending' && x.mine ? '<div class="sinv-actions"><small>طلبك — بيعتمده حد تاني</small><button type="button" class="btn ghost" data-cancel="' + esc(x.id) + '">إلغاء طلبي</button></div>' : '')) + '</div>';
       }).join('') : '<p class="empty">مفيش تصنيفات</p>') + '<p class="asch-err" data-err role="alert"></p>';
       function decide(id, ok) {
         var note = w.prompt(ok ? 'ملاحظة الاعتماد' : 'سبب الرفض', ''); if (note == null) return;
@@ -173,6 +173,12 @@
       }
       body.querySelectorAll('[data-yes]').forEach(function (b) { b.onclick = function () { decide(b.getAttribute('data-yes'), true); }; });
       body.querySelectorAll('[data-no]').forEach(function (b) { b.onclick = function () { decide(b.getAttribute('data-no'), false); }; });
+      /* «إلغاء طلبي» (owner 2026-12-19 «ابني تنبيه الأصول», mig 20261219350000): the maker cancels his own pending request */
+      body.querySelectorAll('[data-cancel]').forEach(function (b) { b.onclick = function () {
+        var note = w.prompt('سبب الإلغاء (اختياري)', ''); if (note == null) return;
+        rpc('cancel', { id: b.getAttribute('data-cancel'), note: note }).then(function () { pending('تم إلغاء الطلب.'); })
+          .catch(function (e) { body.querySelector('[data-err]').textContent = e.message; });
+      }; });
     }).catch(function (e) { fail(body, e); });
   }
 
@@ -205,7 +211,7 @@
     rpc('context', { movement_ids: v.lines.map(function (l) { return l.movement_id; }) }).then(function (c) {
       if (!c.can_create) return;
       var done = {};
-      (c.lines_done || []).forEach(function (x) { if (x.status !== 'rejected') done[x.movement_id] = (done[x.movement_id] || []).concat(x.choice === 'asset' ? 'أصل ثابت' : 'مصروف'); });
+      (c.lines_done || []).forEach(function (x) { if (x.status === 'pending' || x.status === 'approved') done[x.movement_id] = (done[x.movement_id] || []).concat(x.choice === 'asset' ? 'أصل ثابت' : 'مصروف'); });
       var box = d.createElement('div'); box.className = 'asch-item'; box.setAttribute('data-asch-lines', '');
       box.innerHTML = '<b>مصروف أو أصل ثابت؟ (للأجهزة والأثاث)</b>' + v.lines.map(function (l) {
         return '<div class="sinv-row"><span style="flex:1;min-width:0">' + esc(l.item) + ' × ' + ltr(l.quantity) + '</span>' + (done[l.movement_id] ? '<small>' + esc(done[l.movement_id].join('، ')) + '</small>' : '') +

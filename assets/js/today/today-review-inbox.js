@@ -77,11 +77,12 @@
       case 'cash_voucher': return it.kind === 'receive' ? 'سند قبض' : 'سند صرف';
       case 'cash_case_settle': return 'تسوية فرق خزينة — ' + (CASE_SETTLE[it.kind] || 'تسوية');
       case 'cash_case': return 'فرق خزينة — ' + (it.by || '');
+      case 'asset_classification': return (it.kind === 'asset' ? 'أصل ثابت' : 'مصروف') + ' — ' + (it.name || '') + ' (' + (ASSET_FUND[it.funding] || it.funding || '') + ')';
       case 'late_handover': return 'تسليم مستني استلام' + (it.hours ? ' من ' + Math.floor(it.hours) + ' ساعة' : '');
       default: return it.kind || 'طلب';
     }
   }
-  function tone(it) { return ({ rx_request: 'v', rx_discount: 's', rx_cross_payment: 'p', doctor_payout: 'd', desk_payout: 'd', business: 'p', booking_advance: 'p', supplier: 's', source_fix: 's', supplies_mode: 's', legacy_package: 'p', family_legacy: 's', patient_note: 'v', follow_up_ext: 's', pharmacy: 'p', drawer: 'd', error_report: 'v', month_end_settlement: 'p', cash_voucher: 'd', cash_case_settle: 's' })[it.source] || ''; }
+  function tone(it) { return ({ rx_request: 'v', rx_discount: 's', rx_cross_payment: 'p', doctor_payout: 'd', desk_payout: 'd', business: 'p', booking_advance: 'p', supplier: 's', source_fix: 's', supplies_mode: 's', legacy_package: 'p', family_legacy: 's', patient_note: 'v', follow_up_ext: 's', pharmacy: 'p', drawer: 'd', error_report: 'v', month_end_settlement: 'p', cash_voucher: 'd', cash_case_settle: 's', asset_classification: 'p' })[it.source] || ''; }
   function subject(it) {
     var parts = [];
     if (it.visit_no != null) parts.push('زيارة ' + it.visit_no);
@@ -97,6 +98,7 @@
       if (it.source === 'cash_voucher') parts.push((it.voucher_no != null ? 'رقم ' + it.voucher_no + ' · ' : '') + (it.recipient || '') + (it.reference ? ' · ' + it.reference : ''));
       if (it.register) parts.push(it.register);
     }
+    if (it.source === 'asset_classification') parts.push((it.funding === 'gift' ? (it.donor || '') + (it.gift_ref ? ' · ' + it.gift_ref : '') : it.supplier_ref ? 'فاتورة ' + it.supplier_ref : '') + (it.invoice ? 'فاتورة ' + it.invoice : '') + (it.item ? ' · ' + it.item : ''));
     if (it.source === 'late_handover') parts.push((it.from || '') + ' ← ' + (it.to || '') + (it.register ? ' · ' + it.register : '') + (it.to_shift_open === false ? ' · وردية المستلم اتقفلت' : ''));
     return parts.join(' · ') || title(it);
   }
@@ -129,6 +131,9 @@
   var CASE_SETTLE = { surplus_income: 'الزيادة إيراد', shortage_expense: 'العجز مصروف', shortage_employee: 'العجز على الموظف' };
   EFFECT.month_end_settlement = 'السداد / التحصيل يتقيّد في حساب المنصة أو الشريك لشهره. لو كاش: المبلغ يطلع من (أو يدخل) الخزينة اللي اتعمل عليها الطلب، ولازم ورديتها تكون لسه مفتوحة. اللي عمل الطلب ما يعتمدهوش.';
   EFFECT.cash_voucher = 'السند يترحّل: سند الصرف بيطلّع المبلغ (بعد الاستقطاع لو فيه) من الخزينة الرئيسية على الحساب المختار، وسند القبض بيدخّله. لازم وردية الخزينة تكون لسه مفتوحة. اللي عمل السند ما يراجعهوش.';
+  /* «تنبيه الأصول» (owner 2026-12-19, mig 20261219350000): a pending «مصروف أو أصل ثابت» request, decided by the existing 'review' */
+  var ASSET_FUND = { store: 'من المخزن', supplier: 'على حساب المورد', cash: 'كاش من الخزينة', bank: 'من البنك', gift: 'هدية من شركة' };
+  EFFECT.asset_classification = 'عند الاعتماد يُرحَّل القيد المعروض (مدين / دائن)، وإذا كان أصلاً ثابتاً يُضاف إلى سجل الأصول ويبدأ إهلاكه الشهري. لا يعتمد صاحب الطلب طلبه، ويمكنه إلغاؤه من شاشة «تصنيفات مستنية الاعتماد» ما دام لم يُعتمد.';
   EFFECT.cash_case_settle = 'فرق الخزينة يتسوّى بقيد واحد على وردية الفرق: الزيادة إيراد «فروق زيادة الخزينة»، والعجز مصروف «عجز الخزينة» أو ذمة على الموظف لو القرار كده — من غير أي خصم من المرتب. اللي طلب التسوية وكاشير الوردية ما يراجعوهاش.';
   /* P5 «للمراجعة اليوم» (cashier-flow plan 2026-12-18 §P5, mockup screens 12–13): a cash case waiting for its decision (source 'cash_case',
      Finance 6 #1582) gets «قرّر» → the cash-case sheet (today-cash-case.js, lazy); the chips filter the requests by kind. */
@@ -176,6 +181,12 @@
   EFFECT.spend_float = 'صرف من عهدة الدرج أكبر من حد اعتماد الصرف. «اعتماد» = المبلغ يتخصم من العهدة بنفس قيد صرف العهدة (لو العهدة مش كفاية الاعتماد مش هيمشي). «رفض» = مفيش فلوس بتتصرف. اللي طلب الصرف ما يعتمدهوش.';
   function verbOf(it, approve) { if (it.source === 'rx_cross_payment') return approve ? 'اطّلعت' : 'عليها ملاحظة'; if (it.source === 'instapay_deposit') return approve ? 'اتأكد' : 'ما وصلش'; return approve ? 'اعتماد' : 'رفض'; }
   EFFECT.pharmacy_money = 'اعتماد صرف: الصنف اتسجّل واتصرف على المريض، بس الفلوس لسه في الدرج. «اعتماد» = المبلغ يتخصم من درج اللي اشترى بنفس قيد الشراء. «رفض» = الفلوس ما تطلعش من الدرج، والشراء يتسجّل على «صيدليات خارجية» ويتدفع من الخزنة الرئيسية بعدين (بموافقة).';
+  function assetDetails(it) {
+    var asset = it.kind === 'asset';
+    return '<br><span data-tri-asset-details>القيد: مدين ' + esc(it.debit) + ' / دائن ' + esc(it.credit) + ' — ' + money(it.amount) +
+      (asset ? ' · نوع الأصل: ' + esc(it.type || '') + ' · العمر ' + esc(it.life_years) + ' سنة' + (it.edited ? ' (معدّل — ' + esc(it.edit_reason || '') + ')' : '') + ' · الإهلاك الشهري ' + money(it.monthly) + ' × ' + esc(it.months) : ' · حساب المصروف: ' + esc(it.expense_account || '') + ' ' + esc(it.expense_name || '')) +
+      (it.reason ? ' · ملاحظة: ' + esc(it.reason) : '') + '</span>';
+  }
   function effect(it) { if (it.source === 'pharmacy' && it.money_pending) return EFFECT.pharmacy_money; if (it.source === 'fin_request' && it.spend_approval) return it.spend_source === 'float_spend' ? EFFECT.spend_float : EFFECT.spend_approval; if (it.source === 'supplies_mode') return EFFECT.supplies_mode; if (it.source === 'source_fix') return EFFECT.source_fix + (it.void_pending ? ' ' + EFFECT.source_fix_void : ''); if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'visit_edit') return EFFECT.visit_edit; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
 
   /* the existing RPC for each kind of decision */
@@ -210,6 +221,7 @@
       case 'month_end_settlement': return rpc('clinic_finance_month_end', { p_action: 'settle_review', p: { id: it.id, ok: approve, note: note } });
       case 'cash_voucher': return rpc('clinic_finance_cash_voucher_command', { p_action: 'review', p_payload: { id: it.id, approve: approve, note: note }, p_token: tok });
       case 'cash_case_settle': return rpc('clinic_finance_case_settle', { p_action: 'review', p_payload: { id: it.id, approve: approve, note: note }, p_token: tok });
+      case 'asset_classification': return rpc('clinic_finance_asset_choice', { p_action: 'review', p: { id: it.id, approve: approve, note: note } });
       /* «رفض» on a reception error report = the accounts' EXISTING «مفيش غلطة» (clinic_finance_corrections 'close', mig 20261206700000);
          there is no approve here — fixing goes through «افتح وعدّل» */
       case 'error_report': if (approve) break;
@@ -258,7 +270,7 @@
       why = '<div class="tri-why">' + (it.reason ? '«' + esc(it.reason) + '» — ' : '') + esc(it.by || '') + (it.at ? ' · ' + esc(when(it.at)) : '') + '</div>';
     }
     /* owner 2026-12-11 «لما ادوس تفاصيل يظهر لي تفاصيل الحالات اللي هيتعمل لها صرف»: a desk payout also lists its cases + the doctor's % (today-review-details.js) */
-    var details = state.open[k] ? '<div class="tri-details">' + esc(effect(it)) + (it.source === 'instapay_deposit' && it.proof_path ? ' <button type="button" class="btn tri-sm" data-tri-proof="' + esc(it.proof_path) + '">شوف صورة التحويل</button>' + (it.reason ? '<br>السبب: ' + esc(it.reason) : '') : '') + (it.spend_approval && it.receipt && it.receipt !== 'no-receipt' ? ' <button type="button" class="btn tri-sm" data-tri-receipt="' + esc(it.receipt) + '">شوف الإيصال</button>' : '') + (it.group === 'shift' && it.rpc === 'clinic_reception_command' ? ' (وردية استقبال)' : '') + '</div>' + cases(it) : '';
+    var details = state.open[k] ? '<div class="tri-details">' + esc(effect(it)) + (it.source === 'instapay_deposit' && it.proof_path ? ' <button type="button" class="btn tri-sm" data-tri-proof="' + esc(it.proof_path) + '">شوف صورة التحويل</button>' + (it.reason ? '<br>السبب: ' + esc(it.reason) : '') : '') + (it.spend_approval && it.receipt && it.receipt !== 'no-receipt' ? ' <button type="button" class="btn tri-sm" data-tri-receipt="' + esc(it.receipt) + '">شوف الإيصال</button>' : '') + (it.group === 'shift' && it.rpc === 'clinic_reception_command' ? ' (وردية استقبال)' : '') + (it.source === 'asset_classification' ? assetDetails(it) : '') + '</div>' + cases(it) : '';
     return '<div class="tri-item" data-tri-item="' + esc(k) + '"><div class="tri-it">' + head + '</div>' + (sub ? '<div class="tri-sub">' + sub + '</div>' : '') + why + details + '<div class="tri-acts">' + acts + '</div></div>';
   }
   /* Owner 2026-11-30 («الورديات يا عم، طويلة»): each waiting shift is ONE short line «وردية مازن · قفلت 29 نوفمبر 16:34 · 1,000 ✓» with a
