@@ -2,7 +2,7 @@
 // and answer the latest customer message within Meta's 24-hour window (autopilot), using the same
 // reply rules as comments. Complaints raise a red alert in the dashboard.
 import { decideReply, clinicInfo } from "./ai.ts";
-import { advance, serviceLabel, MESSAGES } from "./flow.mjs";
+import { advance, serviceLabel, MESSAGES, parseRef } from "./flow.mjs";
 import { guardBrandVoice } from "./brand-voice.mjs";
 import { reviewHandoffs } from "./review.ts";
 import { gget, gpostJson } from "./graph.ts";
@@ -93,7 +93,15 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
       const botIds = new Set((botRows || []).map((r: any) => r.reply_platform_id).filter(Boolean));
       staffReplied = Number.isFinite(since) && msgs.some((m: any) => selfIds.has(m.from?.id) && Date.parse(m.created_time) > since + 120e3 && !botIds.has(m.id));
     }
-    const flow = advance(st, waitingText, { staffReplied, parts: waiting.map((m: any) => String(m.message || "")), category: decision.category, firstContact: !st && lastPage < 0, gapMs, brand, seed: conv.id, defaultService: brand === "sono" ? "physiotherapy" : undefined, profileName: latest.from?.name });
+    // Dr. Dina page → Sono customer service (owner 2026-12-18): the Sono page's id for the chat link; on the Sono page a customer who arrives with our ref code starts with what we already know.
+    let sonoPageId: string | null = null, referral: any = null;
+    if (brand === "dr_dina" && (st?.expect === "referral" || st?.expect === "referral_phone")) {
+      const { data: sc } = await db.from("meta_brand_config").select("facebook_page_id").eq("brand", "sono").maybeSingle(); sonoPageId = sc?.facebook_page_id || null;
+    }
+    if (brand === "sono" && !st && recipient) {
+      const { data: rr } = await db.from("messenger_referrals").select("ref").eq("sender_id", recipient).eq("page_id", pageId).maybeSingle(); referral = parseRef(rr?.ref);
+    }
+    const flow = advance(st, waitingText, { sonoPageId, referral, staffReplied, parts: waiting.map((m: any) => String(m.message || "")), category: decision.category, firstContact: !st && lastPage < 0, gapMs, brand, seed: conv.id, defaultService: brand === "sono" ? "physiotherapy" : undefined, profileName: latest.from?.name });
     if (flow.silent) { await db.from("social_messages").update({ status: "skipped", category: "handoff", updated_at: now }).in("id", ids); return; }
     if (flow.passthrough) { /* thanks: keep decideReply's text, no state change */ }
     else {
@@ -134,6 +142,18 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
       } else if (flow.handoff) {
         await db.rpc("messenger_flow_notify", { p_message: `محادثة محتاجة موظف (${flow.handoff}) على ${where} — ${brand}` });
         await db.rpc("messenger_flow_notify", { p_message: `محادثة محتاجة موظف (${flow.handoff}) على ${where} — ${brand}`, p_role: "customer_service" });   // customer service sees it too (owner 2026-12-18)
+      }
+      if (flow.referral) {   // handed over to Sono's customer service: a lead (when we have a phone) + a notification to reception and customer service, so a person can call even if he never opens the link
+        const rf = flow.referral;
+        if (rf.phone) {
+          const { error: le } = await db.rpc("ingest_lead", { p_event_id: `${plat}:referral:${conv.id}:${rf.ref}`, p_source: platform, p_name: s.name || LEAD_NAME_PLACEHOLDER, p_phone: rf.phone,
+            p_message: `تحويل من صفحة د. دينا حسني — تخصص: ${rf.label}`, p_ad_id: null, p_adset_id: null, p_campaign_id: null });
+          if (le) report.errors.push(`${brand} referral lead: ${le.message}`);
+        }
+        const note = `تحويل من صفحة د. دينا لخدمة عملاء سونو — ${rf.label}${rf.phone ? " — " + rf.phone : " (من غير رقم)"}`;
+        await db.rpc("messenger_flow_notify", { p_message: note });
+        await db.rpc("messenger_flow_notify", { p_message: note, p_role: "customer_service" });
+        report.referrals = (report.referrals || 0) + 1;
       }
       await db.from("messenger_flow_state").upsert({ ...row, lead_id: leadId }, { onConflict: "conversation_id" });
     }
@@ -352,10 +372,10 @@ export async function sendManualMessage(db: any, opts: { conversationId: string;
 // bot's last question, still inside Meta's 24h window. Never twice (reminded_at), never once the phone is known.
 export async function sendFlowReminders(db: any, brand: string, pageId: string, token: string, report: any) {
   const from = new Date(Date.now() - 20 * 3600e3).toISOString(), to = new Date(Date.now() - 2 * 3600e3).toISOString();
-  const { data: rows } = await db.from("messenger_flow_state").select("conversation_id,sender_id,platform")
+  const { data: rows } = await db.from("messenger_flow_state").select("conversation_id,sender_id,platform,expect")
     .eq("brand", brand).eq("stage", "collecting").is("phone", null).is("reminded_at", null).gte("updated_at", from).lte("updated_at", to).limit(10);
   for (const r of rows || []) {
-    if (!r.sender_id) continue;
+    if (!r.sender_id || String(r.expect || "").startsWith("referral")) continue;   // a pending referral offer is not a «send your number» case
     const sent = await gpostJson(`${pageId}/messages`, token, { recipient: { id: r.sender_id }, messaging_type: "RESPONSE", message: { text: MESSAGES.reminder } });
     const now = new Date().toISOString();
     await db.from("messenger_flow_state").update({ reminded_at: now }).eq("conversation_id", r.conversation_id);
