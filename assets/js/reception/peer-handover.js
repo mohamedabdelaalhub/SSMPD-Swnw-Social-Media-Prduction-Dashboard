@@ -89,7 +89,7 @@
         /* zero to the intermediate: the 5-character reason the server needs is filled in (once; the cashier may change it) */
         if (zero && toInter && !nf.value.trim() && !nf.__zeroFilled) { nf.value = ZERO_NOTE; nf.__zeroFilled = true; }
         else if (!zero && nf.__zeroFilled) { if (nf.value === ZERO_NOTE) nf.value = ""; nf.__zeroFilled = false; }
-        f.querySelector("[data-peer-note-label]").textContent = zero && toInter ? "السبب (مكتوب تلقائيًا، ويمكنك تعديله)" : zero ? "السبب (إجباري لو الدرج فاضي)" : "ملاحظة (اختياري)";
+        f.querySelector("[data-peer-note-label]").textContent = zero && toInter ? "السبب (إجباري لو الدرج فاضي — مكتوب تلقائيًا، ويمكنك تعديله)" : zero ? "السبب (إجباري لو الدرج فاضي)" : "ملاحظة (اختياري)";
       }
       if (opts.mode === "end") { var em = f.querySelector('input[name=mode][value=end]'); if (em) em.checked = true; }   // «سلّم» from «أقفل الوردية» (reception-shift-handovers.js)
       if ((opts.to === "main" || opts.only === "main") && main) f.elements.to.value = "main";   // opened from a «سلّم الكاش» nudge / «تسليم للخزينة الرئيسية»
