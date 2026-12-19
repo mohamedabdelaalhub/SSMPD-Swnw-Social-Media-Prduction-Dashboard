@@ -19,7 +19,20 @@ const MIG = rd('supabase/migrations/' + MIG_FILE), RB = rd('supabase/rollbacks/2
   assert.match(L.slice(b + 1).join('\n'), /^\s*(--[^\n]*\n\s*)*call public\.ro_wall_attach_all\(\);\s*$/, 'step (b) = the per-table procedure, after the commit, nothing else');
   assert.match(LIVE, /set local lock_timeout = '2s';\nset local statement_timeout = '300s';/, 'live test: lock / statement timeouts');
   assert.ok(!/select public\.ro_wall_attach\(\)/.test(LIVE), 'live test never walls every table at once');
-  assert.match(LIVE, /\nrollback;\s*$/, 'live test ends in rollback'); }
+  assert.match(LIVE, /\nrollback;\s*$/, 'live test ends in rollback');
+  // deadlock-safe shape (main chat 10, 2026-12-19): two short transactions, both rolled back; T1 changes no existing table but one wall at a time
+  assert.equal((LIVE.match(/^begin;$/gm) || []).length, 2, 'live test: two transactions'); assert.equal((LIVE.match(/^rollback;$/gm) || []).length, 2, 'both rolled back');
+  const T1 = LIVE.slice(0, LIVE.indexOf('\nrollback;\n')), T2 = LIVE.slice(LIVE.indexOf('\nrollback;\n') + 11);
+  assert.match(T1, /begin;\nset local lock_timeout = '100ms';\nset local statement_timeout = '300s';/, 'transaction 1 timeouts');
+  assert.ok(!/alter table|add column|-- >>> BEGIN migration body/i.test(T1.replace(/--[^\n]*/g, '')), 'transaction 1 changes no existing table');
+  const fx = T1.indexOf('<<<\n', T1.indexOf('-- >>> BEGIN wall functions')) + 4, fy = T1.indexOf('\n-- >>> END wall functions <<<');
+  for (const blk of T1.slice(fx, fy).split(/\n(?=create function )/)) assert.ok(MIG.includes(blk), 'wall function verbatim from the migration: ' + blk.slice(0, 60));
+  assert.match(T2, /-- >>> END migration body <<<\nset local lock_timeout = '100ms';/, 'transaction 2: short waits after the body');
+  for (const m of LIVE.matchAll(/create trigger _ro_wall[^\n]*/g)) {
+    const before = LIVE.slice(Math.max(0, m.index - 260), m.index);
+    assert.ok(/lock table [^\n]* nowait/.test(before) || /-- >>> BEGIN migration body[\s\S]*$/.test(LIVE.slice(0, m.index)) && LIVE.indexOf('-- >>> END migration body <<<') > m.index, 'every live wall attach takes its table lock NOWAIT first'); }
+  assert.match(MIG, /lock table public\.admins, public\.admin_extra_roles, storage\.objects in access exclusive mode nowait;/, 'step (a) takes its table locks in one NOWAIT statement');
+  assert.ok(MIG.indexOf('in access exclusive mode nowait') < MIG.indexOf('1. role key'), 'step (a) locks before any DDL'); }
 // coverage of FUTURE tables: a migration after this one that creates a table must re-attach the wall (the event trigger may be missing on the server)
 { const dir = path.join(ROOT, 'supabase/migrations');
   const later = fs.readdirSync(dir).filter(f => f > MIG_FILE && /\bcreate\s+(unlogged\s+)?table\b/i.test(fs.readFileSync(path.join(dir, f), 'utf8')));
@@ -136,7 +149,8 @@ const WS_LIVE = U(901), WS_TRN = U(902), WS_OLD = U(903);
   await assert.rejects(() => add('SUP', 'system_supervisor'), /admins_role_check/, 'before: key refused');
 
   // live dry-run on this stub first: every step PASS and nothing kept
-  { const res = await db.exec(LIVE), rows = res.filter(x => x.rows && x.rows.length && x.rows[0].result !== undefined).pop().rows;
+  { const res = await db.exec(LIVE), tabs = res.filter(x => x.rows && x.rows.length && x.rows[0].result !== undefined), rows = tabs.flatMap(x => x.rows);
+    assert.equal(tabs.length, 2, 'two result tables');
     if (process.env.SHOW_LIVE) console.table(rows);
     assert.deepEqual(rows.filter(r => !['PASS', 'INFO'].includes(r.result)), [], 'live dry-run: every step PASS');
     assert.ok(rows.length >= 12, 'live dry-run steps');

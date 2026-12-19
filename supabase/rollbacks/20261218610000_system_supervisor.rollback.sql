@@ -16,10 +16,10 @@ begin
   loop
     rounds := rounds + 1; bad := '{}';
     for r in select t.tgrelid::regclass::text rel from pg_catalog.pg_trigger t where t.tgname = '_ro_wall' and not t.tgisinternal and t.tgparentid = 0 order by 1 loop
-      perform pg_catalog.set_config('lock_timeout', '2s', true);
       begin
+        execute format('lock table %s in access exclusive mode nowait', r.rel);   -- never WAIT for the lock: busy = retry later
         execute format('drop trigger if exists _ro_wall on %s', r.rel);
-      exception when lock_not_available then bad := bad || r.rel;
+      exception when lock_not_available or deadlock_detected then bad := bad || r.rel;
       end;
       commit;
     end loop;
@@ -34,6 +34,20 @@ call public.ro_wall_detach_all();
 
 begin;
 set local lock_timeout = '2s';
+-- every table lock step (a) needs, in ONE statement, NOWAIT, retried for up to ~5 s: after this nothing below waits for a table lock while holding
+-- another one, so step (a) cannot be part of a deadlock (a busy moment only makes it retry, then fail cleanly → re-run)
+do $$ declare i integer := 0; begin
+  loop
+    begin
+      lock table public.admins, public.admin_extra_roles, storage.objects in access exclusive mode nowait;
+      exit;
+    exception when lock_not_available or deadlock_detected then
+      i := i + 1;
+      if i >= 100 then raise exception 'الجداول مشغولة دلوقتي (admins / admin_extra_roles / storage.objects) — أعد التشغيل في وقت أهدى' using errcode = '55P03'; end if;
+      perform pg_sleep(0.05);
+    end;
+  end loop;
+end $$;
 do $$ begin
   if exists (select 1 from public.admins where role = 'system_supervisor') then
     raise exception 'فيه حسابات بدور «مشرف النظام» — غيّر دورها الأول'; end if;

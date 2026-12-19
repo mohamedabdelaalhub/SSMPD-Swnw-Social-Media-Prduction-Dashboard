@@ -40,6 +40,21 @@ do $$ begin
     raise exception 'مكونات ناقصة — راجع الترتيب'; end if;
 end $$;
 
+-- every table lock step (a) needs, in ONE statement, NOWAIT, retried for up to ~5 s: after this nothing below waits for a table lock while holding
+-- another one, so step (a) cannot be part of a deadlock (a busy moment only makes it retry, then fail cleanly → re-run)
+do $$ declare i integer := 0; begin
+  loop
+    begin
+      lock table public.admins, public.admin_extra_roles, storage.objects in access exclusive mode nowait;
+      exit;
+    exception when lock_not_available or deadlock_detected then
+      i := i + 1;
+      if i >= 100 then raise exception 'الجداول مشغولة دلوقتي (admins / admin_extra_roles / storage.objects) — أعد التشغيل في وقت أهدى' using errcode = '55P03'; end if;
+      perform pg_sleep(0.05);
+    end;
+  end loop;
+end $$;
+
 -- ===================================================================== 1. role key
 do $$
 declare t text; c text; d text; vals text[];
@@ -183,13 +198,14 @@ end $$;
 revoke all on function public.ro_wall_missing() from public, anon;
 grant execute on function public.ro_wall_missing() to authenticated, service_role;
 
--- one table: NULL = walled (or already was); 'lock' = busy (lock_timeout), retry later; anything else = the error
+-- one table: NULL = walled (or already was); 'lock' = busy (NOWAIT / deadlock), retry later; anything else = the error
 create function public.ro_wall_attach_one(p_schema text, p_table text) returns text language plpgsql set search_path = pg_catalog, public as $$
 begin
+  execute format('lock table %I.%I in share row exclusive mode nowait', p_schema, p_table);   -- never WAIT for the lock: busy = retry later
   execute format('create trigger _ro_wall before insert or update or delete on %I.%I for each row execute function public.ro_wall()', p_schema, p_table);
   return null;
 exception when duplicate_object then return null;
-  when lock_not_available then return 'lock';
+  when lock_not_available or deadlock_detected then return 'lock';
   when others then return sqlerrm;
 end $$;
 revoke all on function public.ro_wall_attach_one(text, text) from public, anon, authenticated;

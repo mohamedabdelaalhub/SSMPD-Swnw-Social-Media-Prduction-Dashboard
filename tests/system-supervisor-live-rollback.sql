@@ -1,25 +1,25 @@
--- Live dry-run of 20261218610000_system_supervisor.sql («مشرف النظام (اطّلاع فقط)»). ONE transaction ending in ROLLBACK, run as postgres; nothing is kept.
--- LOCKS (main chat 10, 2026-12-18): lock_timeout 2s + statement_timeout 300s — the test ABORTS rather than queue behind a live writer.
--- Held for the whole run: public.admins (ADD COLUMN → ACCESS EXCLUSIVE: every RPC that reads admins waits), public.admin_extra_roles, storage.objects
--- (policies) — so run it in the quiet window and check tests/system-supervisor-preflight.sql first. The wall is NEVER on all tables at once here:
--- each app table gets it inside its own sub-transaction that is undone at once (lock held for that table's few statements only).
+-- Live dry-run of 20261218610000_system_supervisor.sql («مشرف النظام (اطّلاع فقط)»), run as postgres with psql -f; TWO transactions, each ends in
+-- ROLLBACK, nothing is kept. Two result tables (one per transaction), FAILURES FIRST; result PASS / FAIL / INFO. Run the pre-flight first.
+-- No patient name / phone is printed (only counts, table names, error texts cut at 150).
+-- Accounts (docs/LIVE-TESTS.md): a plain reception account (normal user), a SECOND plain account with no extra role (the supervisor fixture),
+-- and the owner (an active super_admin with a login) — role / switch changes are made as the owner, like the users screen.
+-- LOCKS / DEADLOCKS (main chat 10, 2026-12-19): this session never WAITS for a table lock while it holds one somebody else may want —
+--   every table lock is taken with NOWAIT (busy = skipped, INFO), rows with SKIP LOCKED, any other wait ≤ lock_timeout, and deadlock_timeout 50 ms
+--   (if allowed) so that in any lock cycle this session is the one that gives up (only its own undone block is lost).
+-- TRANSACTION 1 (no DDL on any existing table except one wall at a time): the wall functions only (verbatim from the migration);
+--   T0/T1 timings for the normal user before / after a wall on clinic_reception.patients, T2 overhead, T3 his write still works;
+--   W1 every non-empty app table, one at a time in oid order: supervisor refused / W2 normal user and W3 cron never hit the wall; W4 longest hold.
+-- TRANSACTION 2 (short): migration step (a) verbatim — it takes admins / admin_extra_roles / storage.objects in ONE NOWAIT lock (retried ≤ 5 s),
+--   so every RPC that reads admins waits until this transaction ends (Z shows how long) — then: S* structure, S0 role refused while unwalled,
+--   G* base-role-only + owner-only switches, R* read sweep writes nothing, R2 masking, X* write RPCs refused with the wall on exactly the tables
+--   they write, M1 his own edit request, P* practice.
 -- The «every app table walled» check is read-only AFTER the real apply: tests/system-supervisor-post-apply-check.sql.
--- No patient name / phone is printed (only counts, table names, error texts cut at 150). Output: ONE table, FAILURES FIRST; result PASS / FAIL / INFO.
--- Accounts (docs/LIVE-TESTS.md): a plain reception account (normal user) and a SECOND plain account with no extra role at all that is turned into
--- system_supervisor (sup_money ON, sup_patients OFF — the owner's choice for this person) INSIDE this transaction only.
---   T0  timings BEFORE the migration for the normal user: 3 × live reception snapshot + one 500-row write (undone)          (INFO)
---   S*  app tables / event trigger / wrappers (INFO); S0 the role is REFUSED while tables are unwalled (PASS)
---   T1  the same timings AFTER (wall on clinic_reception.patients inside the undone block), per-row overhead (INFO) + T3 the normal user's write works
---   W1  every non-empty app table, one at a time: wall attached, a one-row no-op UPDATE as the supervisor is refused — none accepted
---   W2  same table, normal user: never hits the wall        W3  same table, cron / service (no JWT): never hits the wall
---   R*  supervisor read sweep works and writes nothing (a read that writes would be refused after the apply = FAIL); R2 patients masked
---   X*  each write RPC / direct write: run once to see which tables it writes (undone), then again with the wall on exactly those tables (undone):
---       refused 42501 / RLS / gate = PASS; accepted and wrote = FAIL; accepted with no row changed / other error = INFO
---   P*  practice (wall on the tables it writes): training space opens, a training row write works, a live row write is refused
---   M1  his own edit request works with the wall on   G*  base-role-only + owner-only switches
+-- ======================================================================= TRANSACTION 1
 begin;
-set local lock_timeout = '2s';
+set local lock_timeout = '100ms';
 set local statement_timeout = '300s';
+do $d$ begin perform set_config('deadlock_timeout', '50ms', true);   -- if allowed (superuser): in any lock cycle THIS session gives up first
+exception when others then null; end $d$;
 savepoint ss_live_guard;   -- fails outside an explicit transaction: then nothing below runs and nothing is kept
 create temp table dry(step text, expected text, actual text, ok boolean);
 create temp table kv(k text primary key, v text);
@@ -76,16 +76,213 @@ begin
   insert into kv values ('snap_' || ph, round((extract(epoch from clock_timestamp() - t0) * 1000)::numeric, 1)::text);
   t0 := clock_timestamp();
   begin
-    if ph = 'after' then execute 'create trigger _ro_wall before insert or update or delete on clinic_reception.patients for each row execute function public.ro_wall()'; end if;
+    if ph = 'after' then
+      execute 'lock table clinic_reception.patients in share row exclusive mode nowait';   -- never wait for it: busy = INFO
+      execute 'create trigger _ro_wall before insert or update or delete on clinic_reception.patients for each row execute function public.ro_wall()';
+    end if;
     update clinic_reception.patients set file_no = file_no where ctid in (select ctid from clinic_reception.patients where workspace_id = ws limit 500);
     get diagnostics n = row_count;
     raise exception 'undo' using errcode = 'P0099';
-  exception when sqlstate 'P0099' then null; when others then err := err || ' write: ' || left(sqlerrm, 150);
+  exception when sqlstate 'P0099' then null; when lock_not_available or deadlock_detected then err := err || ' busy';
+    when others then err := err || ' write: ' || left(sqlerrm, 150);
   end;
   insert into kv values ('write_' || ph, round((extract(epoch from clock_timestamp() - t0) * 1000)::numeric, 2)::text), ('rows_' || ph, n::text), ('err_' || ph, err);
 end $t$;
 $q$);
 do $d$ begin execute (select q from timing_sql); end $d$;
+-- >>> BEGIN wall functions (verbatim from the migration) <<<
+create function public.ro_is_sup_user() returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
+  select auth.uid() is not null and exists (select 1 from public.admins a where a.user_id = auth.uid() and a.role = 'system_supervisor')
+$$;
+create function clinic_reception.ro_is_training(p_workspace uuid) returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
+  select exists (select 1 from clinic_reception.workspaces w where w.id = p_workspace and w.training and w.mode = 'trial')
+$$;
+create function public.ro_wall_allows(p_schema text, p_table text, p_op text, p_new jsonb, p_old jsonb) returns boolean
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare me uuid := public.my_admin_id(); f text := coalesce(current_setting('ssmpd.ro_ws', true), '');
+begin
+  if me is null then return false; end if;
+  if p_schema = 'clinic_reception' then
+    -- practice: a TRAINING workspace only, and never in a transaction that touched a live workspace
+    if f = 'live' then return false; end if;
+    if p_table = 'workspaces' then
+      return (p_new is null or (coalesce((p_new->>'training')::boolean, false) and p_new->>'mode' = 'trial'))
+         and (p_old is null or (coalesce((p_old->>'training')::boolean, false) and p_old->>'mode' = 'trial'));
+    end if;
+    if coalesce(p_new, p_old) ? 'workspace_id' then
+      return (p_new is null or clinic_reception.ro_is_training(nullif(p_new->>'workspace_id', '')::uuid))
+         and (p_old is null or clinic_reception.ro_is_training(nullif(p_old->>'workspace_id', '')::uuid));
+    end if;
+    return f = 'training';   -- child rows without workspace_id: only inside an RPC that passed access() on a training space
+  end if;
+  if p_schema = 'modreq' and p_op = 'INSERT' then
+    if p_table = 'requests' then return (p_new->>'created_by')::uuid = me; end if;
+    if p_table = 'status_log' then
+      return (p_new->>'actor')::uuid = me and p_new->>'to_status' = 'new' and p_new->>'from_status' is null
+         and exists (select 1 from modreq.requests r where r.id = (p_new->>'request_id')::uuid and r.created_by = me);
+    end if;
+    return false;
+  end if;
+  if p_schema = 'public' and p_table in ('login_sessions', 'usage_activity_log', 'notification_reads', 'comment_reads') then
+    return (p_new is null or (p_new->>'admin_id')::uuid = me) and (p_old is null or (p_old->>'admin_id')::uuid = me);
+  end if;
+  return false;
+end $$;
+create function public.ro_wall() returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
+-- system_supervisor write wall (20261218610000)
+declare k text := auth.uid()::text; c text;
+begin
+  if k is null then return coalesce(new, old); end if;                         -- cron / service_role / workers: untouched
+  c := current_setting('ssmpd.ro', true);
+  if c is distinct from k || ':1' then
+    if c = k || ':0' then return coalesce(new, old); end if;                   -- normal user, cached for this transaction
+    if not public.ro_is_sup_user() then perform set_config('ssmpd.ro', k || ':0', true); return coalesce(new, old); end if;
+    perform set_config('ssmpd.ro', k || ':1', true);
+  end if;
+  if public.ro_wall_allows(tg_table_schema, tg_table_name, tg_op,
+       case when tg_op <> 'DELETE' then to_jsonb(new) end, case when tg_op <> 'INSERT' then to_jsonb(old) end) then
+    return coalesce(new, old);
+  end if;
+  raise exception 'حسابك للاطّلاع فقط — لا يمكن الحفظ على البيانات الحقيقية (%.%)', tg_table_schema, tg_table_name using errcode = '42501';
+end $$;
+create function public.ro_wall_schema(p_schema text) returns boolean language sql immutable as $$
+  select p_schema not in ('pg_catalog', 'information_schema', 'pg_toast', 'auth', 'storage', 'realtime', '_realtime', 'extensions', 'graphql', 'graphql_public',
+                          'net', 'cron', 'vault', 'pgsodium', 'pgsodium_masks', 'supabase_functions', 'supabase_migrations', '_analytics', 'pgbouncer', 'pgtle', 'topology')
+     and p_schema !~ '^pg_(temp|toast_temp)'
+$$;
+-- >>> END wall functions <<<
+update kv set v = 'after' where k = 'phase';
+do $d$ begin execute (select q from timing_sql); end $d$;
+do $t$
+begin
+  insert into dry values ('T0 BEFORE: 3 snapshots ms / 500-row write ms (rows)', 'INFO',
+    (select v from kv where k = 'snap_before') || ' / ' || (select v from kv where k = 'write_before') || ' (' || (select v from kv where k = 'rows_before') || ') ' || (select v from kv where k = 'err_before'), null);
+  insert into dry values ('T1 AFTER (wall on clinic_reception.patients): 3 snapshots ms / 500-row write ms (rows)', 'INFO',
+    (select v from kv where k = 'snap_after') || ' / ' || (select v from kv where k = 'write_after') || ' (' || (select v from kv where k = 'rows_after') || ') ' || (select v from kv where k = 'err_after'), null);
+  insert into dry values ('T2 per-row write overhead for a normal user (ms/row)', 'INFO',
+    round(((select v::numeric from kv where k = 'write_after') - (select v::numeric from kv where k = 'write_before')) / greatest((select v::int from kv where k = 'rows_after'), 1), 4)::text, null);
+  insert into dry values ('T3 the normal user''s write still works with the wall on', 'no error, rows > 0',
+    (select v from kv where k = 'rows_after') || ' ' || (select v from kv where k = 'err_after'),
+    case when (select v from kv where k = 'err_after') like '%busy%' then null
+         else (select v from kv where k = 'err_after') = '' and (select v::int from kv where k = 'rows_after') > 0 end);
+end $t$;
+-- W: every non-empty app table, ONE AT A TIME, in oid order: LOCK ... NOWAIT (never waits) + wall + a one-row no-op UPDATE (row picked FOR UPDATE SKIP LOCKED)
+--    as supervisor / normal user / cron, then all undone at once (ROLLBACK TO the block's savepoint releases this table's lock). The supervisor is
+--    the fixture account marked in the wall's per-transaction cache (ssmpd.ro = uid:1) — public.admins is NOT changed in this transaction.
+create temp table wall_run(who text, refused int default 0, empty int default 0, ran int default 0, accepted text[] default '{}', other text[] default '{}', wallhits text[] default '{}', busy text[] default '{}');
+insert into wall_run(who) values ('supervisor'), ('normal'), ('cron');
+do $t$
+declare who text; wh text; it text; uid uuid; r record; col text; whr text; n int; e int; res text[]; outcome text; t0 timestamptz; hold numeric := 0; holdt text := '';
+        sup uuid := (select v::uuid from kv where k = 'sup_uid'); nor uuid := (select v::uuid from kv where k = 'rec_uid');
+begin
+  for r in select c.oid, n2.nspname s, c.relname t from pg_class c join pg_namespace n2 on n2.oid = c.relnamespace
+            where c.relkind in ('r', 'p') and not c.relispartition and public.ro_wall_schema(n2.nspname)
+              and not (n2.nspname = 'public' and c.relname in ('login_sessions', 'usage_activity_log', 'notification_reads', 'comment_reads'))
+            order by c.oid loop
+    col := null;
+    select a.attname into col from pg_attribute a where a.attrelid = r.oid and a.attnum > 0 and not a.attisdropped and a.attgenerated = '' and a.attidentity <> 'a'
+     order by a.attnum limit 1;
+    if col is null then continue; end if;
+    whr := case when r.s = 'clinic_reception' and exists (select 1 from pg_attribute a where a.attrelid = r.oid and a.attname = 'workspace_id' and not a.attisdropped)
+                then 'where workspace_id in (select id from clinic_reception.workspaces where mode = ''live'')' else '' end;
+    res := '{}'; t0 := clock_timestamp();
+    begin
+      execute format('lock table %I.%I in share row exclusive mode nowait', r.s, r.t);
+      execute format('create trigger _ro_wall before insert or update or delete on %I.%I for each row execute function public.ro_wall()', r.s, r.t);
+      foreach who in array array['supervisor', 'normal', 'cron'] loop
+        uid := case who when 'supervisor' then sup when 'normal' then nor end;
+        perform set_config('request.jwt.claims', case when uid is null then '' else jsonb_build_object('sub', uid, 'role', 'authenticated')::text end, true);
+        perform set_config('request.jwt.claim.sub', coalesce(uid::text, ''), true);
+        perform set_config('ssmpd.ro', case when who = 'supervisor' then sup::text || ':1' else '' end, true); perform set_config('ssmpd.ro_ws', '', true);
+        e := 0;
+        begin
+          execute format('update %I.%I set %I = %I where ctid = (select ctid from %I.%I %s limit 1 for update skip locked)', r.s, r.t, col, col, r.s, r.t, whr);
+          get diagnostics n = row_count;
+          e := case when n > 0 then 1 else 2 end;
+          raise exception 'undo' using errcode = 'P0099';
+        exception
+          when sqlstate 'P0099' then outcome := case when e = 1 then 'ran' else 'empty' end;
+          when others then outcome := case when sqlerrm like 'حسابك للاطّلاع فقط%' then 'wall' else 'other: ' || left(sqlerrm, 60) end;
+        end;
+        res := res || (who || '|' || outcome);
+      end loop;
+      raise exception 'undo' using errcode = 'P0099';           -- drops the trigger again and releases this table's lock
+    exception
+      when sqlstate 'P0099' then null;
+      when lock_not_available or deadlock_detected then res := array['supervisor|busy', 'normal|busy', 'cron|busy'];
+    end;
+    if extract(epoch from clock_timestamp() - t0) * 1000 > hold then hold := round((extract(epoch from clock_timestamp() - t0) * 1000)::numeric, 1); holdt := r.s || '.' || r.t; end if;
+    foreach it in array res loop
+      outcome := split_part(it, '|', 2); wh := split_part(it, '|', 1);
+      update wall_run w set
+        refused = w.refused + (outcome = 'wall')::int, empty = w.empty + (outcome = 'empty')::int, ran = w.ran + (outcome = 'ran')::int,
+        accepted = case when outcome = 'ran' and wh = 'supervisor' then w.accepted || (r.s || '.' || r.t) else w.accepted end,
+        wallhits = case when outcome = 'wall' and wh <> 'supervisor' then w.wallhits || (r.s || '.' || r.t) else w.wallhits end,
+        other = case when outcome like 'other:%' then w.other || (r.s || '.' || r.t || ': ' || substr(outcome, 8)) else w.other end,
+        busy = case when outcome = 'busy' then w.busy || (r.s || '.' || r.t) else w.busy end
+       where w.who = wh;
+    end loop;
+  end loop;
+  perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true); perform set_config('ssmpd.ro', '', true);
+  insert into dry values ('W4 longest single-table hold (ms, lock → undo)', 'INFO', hold || ' ' || holdt, null);
+end $t$;
+insert into dry select 'W1 supervisor: no app table accepts his write (' || refused || ' refused, ' || empty || ' empty)', '0 accepted',
+  cardinality(accepted) || ' accepted ' || coalesce(array_to_string(accepted[1:8], ', '), ''), cardinality(accepted) = 0 from wall_run where who = 'supervisor';
+insert into dry select 'W1b supervisor: stopped first by another trigger / check (inconclusive)', 'INFO', cardinality(other) || ' ' || coalesce(array_to_string(other[1:6], ' | '), ''), null from wall_run where who = 'supervisor';
+insert into dry select 'W1c tables skipped: busy (NOWAIT / deadlock — never waited)', 'INFO', cardinality(busy) || ' ' || coalesce(array_to_string(busy[1:8], ', '), ''), null from wall_run where who = 'supervisor';
+insert into dry select 'W2 normal user: the wall never fires (' || ran || ' updates ran)', '0 wall hits',
+  cardinality(wallhits) || ' ' || coalesce(array_to_string(wallhits[1:8], ', '), ''), cardinality(wallhits) = 0 from wall_run where who = 'normal';
+insert into dry select 'W3 cron / service, no JWT: the wall never fires (' || ran || ' updates ran)', '0 wall hits',
+  cardinality(wallhits) || ' ' || coalesce(array_to_string(wallhits[1:8], ', '), ''), cardinality(wallhits) = 0 from wall_run where who = 'cron';
+insert into dry values ('Z this transaction lasted (s)', 'INFO', round(extract(epoch from clock_timestamp() - now())::numeric, 1)::text, null);
+select case when ok then 'PASS' when ok is null then 'INFO' else 'FAIL' end result, step, left(actual, 150) actual, left(expected, 60) expected
+  from dry order by case when ok = false then 0 when ok is null then 2 else 1 end, step;
+rollback;
+-- ======================================================================= TRANSACTION 2
+begin;
+set local lock_timeout = '2s';
+set local statement_timeout = '300s';
+do $d$ begin perform set_config('deadlock_timeout', '50ms', true);   -- if allowed (superuser): in any lock cycle THIS session gives up first
+exception when others then null; end $d$;
+savepoint ss_live_guard;
+create temp table dry(step text, expected text, actual text, ok boolean);
+create temp table kv(k text primary key, v text);
+do $t$
+declare rec_admin uuid; rec_uid uuid; sup_admin uuid; sup_uid uuid; ws uuid; own_uid uuid;
+begin
+  -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'reception', signed in, no privileged extra role
+  select xr_a.id, xr_a.user_id into rec_admin, rec_uid
+    from public.admins xr_a
+   where xr_a.active and xr_a.role = 'reception' and xr_a.user_id is not null
+     and not exists (select 1 from public.admin_extra_roles xr_e
+                      where xr_e.admin_id = xr_a.id
+                        and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
+   order by xr_a.created_at, xr_a.id
+   limit 1;
+  if rec_admin is null then raise exception 'no plain reception account to test with'; end if;
+  -- supervisor fixture: another plain account with NO extra role at all (the key is base-role only)
+  select xr_a.id, xr_a.user_id into sup_admin, sup_uid
+    from public.admins xr_a
+   where xr_a.active and xr_a.user_id is not null and xr_a.id <> rec_admin
+     and xr_a.role in ('nursing','customer_service','doctor_assistant','designer','page_manager')
+     and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = xr_a.id)
+   order by xr_a.created_at, xr_a.id
+   limit 1;
+  if sup_admin is null then raise exception 'no plain account for the supervisor fixture'; end if;
+  -- the owner (an active super_admin with a login): role / switch changes are made AS the owner, like the real users screen
+  -- (the live guard_admin_changes() refuses a role change unless is_super())
+  select xr_s.user_id into own_uid
+    from public.admins xr_s
+   where xr_s.active and xr_s.user_id is not null
+     and (xr_s.role = 'super_admin' or exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = xr_s.id and xr_e.role = 'super_admin'))
+   order by (xr_s.role = 'super_admin') desc, xr_s.created_at, xr_s.id
+   limit 1;
+  if own_uid is null then raise exception 'no active super_admin account with a login'; end if;
+  select w.id into ws from clinic_reception.workspaces w where w.mode = 'live'
+   order by (select count(*) from clinic_reception.patients p where p.workspace_id = w.id) desc, w.id limit 1;
+  if ws is null then raise exception 'no live reception workspace'; end if;
+  insert into kv values ('rec_admin', rec_admin), ('rec_uid', rec_uid), ('sup_admin', sup_admin), ('sup_uid', sup_uid), ('own_uid', own_uid), ('ws', ws), ('phase', 'before');
+end $t$;
 -- >>> BEGIN migration body (step a, verbatim, without begin/commit) <<<
 set local lock_timeout = '2s';
 
@@ -98,6 +295,21 @@ do $$ begin
      or to_regprocedure('public.modification_request_mine()') is null or to_regprocedure('public.modification_request_file_allowed(text,boolean)') is null
      or to_regclass('clinic_reception.workspaces') is null or to_regclass('storage.objects') is null then
     raise exception 'مكونات ناقصة — راجع الترتيب'; end if;
+end $$;
+
+-- every table lock step (a) needs, in ONE statement, NOWAIT, retried for up to ~5 s: after this nothing below waits for a table lock while holding
+-- another one, so step (a) cannot be part of a deadlock (a busy moment only makes it retry, then fail cleanly → re-run)
+do $$ declare i integer := 0; begin
+  loop
+    begin
+      lock table public.admins, public.admin_extra_roles, storage.objects in access exclusive mode nowait;
+      exit;
+    exception when lock_not_available or deadlock_detected then
+      i := i + 1;
+      if i >= 100 then raise exception 'الجداول مشغولة دلوقتي (admins / admin_extra_roles / storage.objects) — أعد التشغيل في وقت أهدى' using errcode = '55P03'; end if;
+      perform pg_sleep(0.05);
+    end;
+  end loop;
 end $$;
 
 -- ===================================================================== 1. role key
@@ -243,13 +455,14 @@ end $$;
 revoke all on function public.ro_wall_missing() from public, anon;
 grant execute on function public.ro_wall_missing() to authenticated, service_role;
 
--- one table: NULL = walled (or already was); 'lock' = busy (lock_timeout), retry later; anything else = the error
+-- one table: NULL = walled (or already was); 'lock' = busy (NOWAIT / deadlock), retry later; anything else = the error
 create function public.ro_wall_attach_one(p_schema text, p_table text) returns text language plpgsql set search_path = pg_catalog, public as $$
 begin
+  execute format('lock table %I.%I in share row exclusive mode nowait', p_schema, p_table);   -- never WAIT for the lock: busy = retry later
   execute format('create trigger _ro_wall before insert or update or delete on %I.%I for each row execute function public.ro_wall()', p_schema, p_table);
   return null;
 exception when duplicate_object then return null;
-  when lock_not_available then return 'lock';
+  when lock_not_available or deadlock_detected then return 'lock';
   when others then return sqlerrm;
 end $$;
 revoke all on function public.ro_wall_attach_one(text, text) from public, anon, authenticated;
@@ -522,8 +735,7 @@ end $$;
 
 notify pgrst, 'reload schema';
 -- >>> END migration body <<<
-update kv set v = 'after' where k = 'phase';
-do $d$ begin execute (select q from timing_sql); end $d$;
+set local lock_timeout = '100ms';   -- from here on no wait longer than 100 ms
 -- helpers (temp, gone at rollback): tables written so far in this transaction, as {relid: ins+upd+del}; the app table a relid belongs to
 create function pg_temp.ss_counts() returns jsonb language sql as $f$
   select coalesce(jsonb_object_agg(relid::text, n_tup_ins + n_tup_upd + n_tup_del), '{}'::jsonb) from pg_stat_xact_all_tables $f$;
@@ -539,6 +751,7 @@ create function pg_temp.ss_wall(tabs text[]) returns void language plpgsql as $f
 declare t text; begin
   foreach t in array tabs loop
     if not exists (select 1 from pg_trigger g where g.tgrelid = t::regclass and g.tgname = '_ro_wall') then
+      execute format('lock table %s in share row exclusive mode nowait', t);   -- never wait for a table lock (no deadlock): busy = INFO
       execute format('create trigger _ro_wall before insert or update or delete on %s for each row execute function public.ro_wall()', t);
     end if;
   end loop; end $f$;
@@ -551,15 +764,6 @@ begin
   insert into dry values ('S2 event trigger for new tables', 'INFO', (select count(*) from pg_event_trigger where evtname = 'ro_wall_on_create')::text || ' (0 = not superuser: CI + ro_wall_attach() cover new tables)', null);
   insert into dry values ('S3 shaping wrappers', 'INFO', (select count(*) || ' wrapped: ' || coalesce(string_agg(fname || '/' || mode, ', ' order by fname), '') from ro_inner.wrapped), null);
   insert into dry values ('S4 ro_wall_missing() before step (b)', 'INFO', public.ro_wall_missing()::text, null);
-  insert into dry values ('T0 BEFORE: 3 snapshots ms / 500-row write ms (rows)', 'INFO',
-    (select v from kv where k = 'snap_before') || ' / ' || (select v from kv where k = 'write_before') || ' (' || (select v from kv where k = 'rows_before') || ') ' || (select v from kv where k = 'err_before'), null);
-  insert into dry values ('T1 AFTER (wall on clinic_reception.patients): 3 snapshots ms / 500-row write ms (rows)', 'INFO',
-    (select v from kv where k = 'snap_after') || ' / ' || (select v from kv where k = 'write_after') || ' (' || (select v from kv where k = 'rows_after') || ') ' || (select v from kv where k = 'err_after'), null);
-  insert into dry values ('T2 per-row write overhead for a normal user (ms/row)', 'INFO',
-    round(((select v::numeric from kv where k = 'write_after') - (select v::numeric from kv where k = 'write_before')) / greatest((select v::int from kv where k = 'rows_after'), 1), 4)::text, null);
-  insert into dry values ('T3 the normal user''s write still works with the wall on', 'no error, rows > 0',
-    (select v from kv where k = 'rows_after') || ' ' || (select v from kv where k = 'err_after'),
-    (select v from kv where k = 'err_after') = '' and (select v::int from kv where k = 'rows_after') > 0);
 end $t$;
 -- G: the role is refused while tables are unwalled; then the fixture becomes a supervisor (guard off for this one update only); base-role-only + owner-only switches
 do $t$
@@ -582,69 +786,6 @@ begin
   insert into dry values ('G3 only the owner changes the switches', 'refused', left(err, 150), err like '%المالك فقط%');
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
 end $t$;
--- W: every non-empty app table, ONE AT A TIME: wall attached + a one-row no-op UPDATE as supervisor / normal user / cron, then all undone (lock released)
-create temp table wall_run(who text, refused int default 0, empty int default 0, ran int default 0, accepted text[] default '{}', other text[] default '{}', wallhits text[] default '{}', busy text[] default '{}');
-insert into wall_run(who) values ('supervisor'), ('normal'), ('cron');
-do $t$
-declare who text; wh text; it text; uid uuid; r record; col text; whr text; n int; e int; res text[]; outcome text;
-        sup uuid := (select v::uuid from kv where k = 'sup_uid'); nor uuid := (select v::uuid from kv where k = 'rec_uid');
-begin
-  for r in select c.oid, n2.nspname s, c.relname t from pg_class c join pg_namespace n2 on n2.oid = c.relnamespace
-            where c.relkind in ('r', 'p') and not c.relispartition and public.ro_wall_schema(n2.nspname)
-              and not (n2.nspname = 'public' and c.relname in ('login_sessions', 'usage_activity_log', 'notification_reads', 'comment_reads'))
-            order by 2, 3 loop
-    col := null;
-    select a.attname into col from pg_attribute a where a.attrelid = r.oid and a.attnum > 0 and not a.attisdropped and a.attgenerated = '' and a.attidentity <> 'a'
-     order by a.attnum limit 1;
-    if col is null then continue; end if;
-    whr := case when r.s = 'clinic_reception' and exists (select 1 from pg_attribute a where a.attrelid = r.oid and a.attname = 'workspace_id' and not a.attisdropped)
-                then 'where workspace_id in (select id from clinic_reception.workspaces where mode = ''live'')' else '' end;
-    res := '{}';
-    begin
-      execute format('create trigger _ro_wall before insert or update or delete on %I.%I for each row execute function public.ro_wall()', r.s, r.t);
-      foreach who in array array['supervisor', 'normal', 'cron'] loop
-        uid := case who when 'supervisor' then sup when 'normal' then nor end;
-        perform set_config('request.jwt.claims', case when uid is null then '' else jsonb_build_object('sub', uid, 'role', 'authenticated')::text end, true);
-        perform set_config('request.jwt.claim.sub', coalesce(uid::text, ''), true);
-        perform set_config('ssmpd.ro', '', true); perform set_config('ssmpd.ro_ws', '', true);
-        e := 0;
-        begin
-          execute format('update %I.%I set %I = %I where ctid = (select ctid from %I.%I %s limit 1)', r.s, r.t, col, col, r.s, r.t, whr);
-          get diagnostics n = row_count;
-          e := case when n > 0 then 1 else 2 end;
-          raise exception 'undo' using errcode = 'P0099';
-        exception
-          when sqlstate 'P0099' then outcome := case when e = 1 then 'ran' else 'empty' end;
-          when others then outcome := case when sqlerrm like 'حسابك للاطّلاع فقط%' then 'wall' else 'other: ' || left(sqlerrm, 60) end;
-        end;
-        res := res || (who || '|' || outcome);
-      end loop;
-      raise exception 'undo' using errcode = 'P0099';           -- drops the trigger again and releases this table's lock
-    exception
-      when sqlstate 'P0099' then null;
-      when lock_not_available then res := array['supervisor|busy', 'normal|busy', 'cron|busy'];
-    end;
-    foreach it in array res loop
-      outcome := split_part(it, '|', 2); wh := split_part(it, '|', 1);
-      update wall_run w set
-        refused = w.refused + (outcome = 'wall')::int, empty = w.empty + (outcome = 'empty')::int, ran = w.ran + (outcome = 'ran')::int,
-        accepted = case when outcome = 'ran' and wh = 'supervisor' then w.accepted || (r.s || '.' || r.t) else w.accepted end,
-        wallhits = case when outcome = 'wall' and wh <> 'supervisor' then w.wallhits || (r.s || '.' || r.t) else w.wallhits end,
-        other = case when outcome like 'other:%' then w.other || (r.s || '.' || r.t || ': ' || substr(outcome, 8)) else w.other end,
-        busy = case when outcome = 'busy' then w.busy || (r.s || '.' || r.t) else w.busy end
-       where w.who = wh;
-    end loop;
-  end loop;
-  perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
-end $t$;
-insert into dry select 'W1 supervisor: no app table accepts his write (' || refused || ' refused, ' || empty || ' empty)', '0 accepted',
-  cardinality(accepted) || ' accepted ' || coalesce(array_to_string(accepted[1:8], ', '), ''), cardinality(accepted) = 0 from wall_run where who = 'supervisor';
-insert into dry select 'W1b supervisor: stopped first by another trigger / check (inconclusive)', 'INFO', cardinality(other) || ' ' || coalesce(array_to_string(other[1:6], ' | '), ''), null from wall_run where who = 'supervisor';
-insert into dry select 'W1c tables skipped: busy (lock_timeout 2s)', 'INFO', cardinality(busy) || ' ' || coalesce(array_to_string(busy[1:8], ', '), ''), null from wall_run where who = 'supervisor';
-insert into dry select 'W2 normal user: the wall never fires (' || ran || ' updates ran)', '0 wall hits',
-  cardinality(wallhits) || ' ' || coalesce(array_to_string(wallhits[1:8], ', '), ''), cardinality(wallhits) = 0 from wall_run where who = 'normal';
-insert into dry select 'W3 cron / service, no JWT: the wall never fires (' || ran || ' updates ran)', '0 wall hits',
-  cardinality(wallhits) || ' ' || coalesce(array_to_string(wallhits[1:8], ', '), ''), cardinality(wallhits) = 0 from wall_run where who = 'cron';
 -- R / X / P / M: RPCs as the supervisor (set local role authenticated + jwt)
 create temp table rpc_case(kind text, sig text, q text);
 insert into rpc_case values
@@ -813,6 +954,7 @@ begin
   insert into dry values ('P3 a LIVE row write is still refused', 'wall', coalesce(p3, 'not run'), p3 like 'حسابك للاطّلاع فقط%');
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
 end $t$;
+insert into dry values ('Z this transaction lasted (s)', 'INFO', round(extract(epoch from clock_timestamp() - now())::numeric, 1)::text, null);
 select case when ok then 'PASS' when ok is null then 'INFO' else 'FAIL' end result, step, left(actual, 150) actual, left(expected, 60) expected
   from dry order by case when ok = false then 0 when ok is null then 2 else 1 end, step;
 rollback;
