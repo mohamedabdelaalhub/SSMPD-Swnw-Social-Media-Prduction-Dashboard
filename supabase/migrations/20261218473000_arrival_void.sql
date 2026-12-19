@@ -397,5 +397,7 @@ begin
 end $$;
 revoke all on function public.clinic_review_inbox() from public, anon;
 grant execute on function public.clinic_review_inbox() to authenticated;
+-- system-supervisor write wall (#1605): the new tables get the `_ro_wall` trigger when the wall is present (no-op otherwise)
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
 commit;
