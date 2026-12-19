@@ -19,13 +19,15 @@ with app as (
   union all select 'C7 the browser role cannot run the wall helpers',
          not exists (select 1 from unnest(array['public.ro_wall()', 'public.ro_wall_allows(text,text,text,jsonb,jsonb)', 'public.ro_wall_attach()', 'public.ro_wall_attach_one(text,text)'])
                       f where has_function_privilege('authenticated', f::regprocedure, 'execute')), 'authenticated has no EXECUTE'
-  union all select 'C8 read gates wrapped', (select count(*) = 5 from unnest(array['clinic_reception.access_before_supervisor(uuid,text)', 'clinic_reception.is_pilot_participant_before_supervisor()',
-                                                   'clinic_reception.sync_catalog_before_supervisor(uuid)', 'clinic_finance.allowed_before_supervisor(text)', 'public.money_scope_before_supervisor()']) f
-                                          where to_regprocedure(f) is not null), 'access / pilot / sync_catalog / allowed / money_scope'
+  union all select 'C8 read gates wrapped', (select count(*) = 6 from unnest(array['clinic_reception.access_before_supervisor(uuid,text)', 'clinic_reception.is_pilot_participant_before_supervisor()',
+                                                   'clinic_reception.sync_catalog_before_supervisor(uuid)', 'clinic_reception.sync_catalog_for_read_before_supervisor(uuid)',
+                                                   'clinic_finance.allowed_before_supervisor(text)', 'public.money_scope_before_supervisor()']) f
+                                          where to_regprocedure(f) is not null), 'access / pilot / sync_catalog / sync_catalog_for_read / allowed / money_scope'
   union all select 'C9 event trigger for new tables (INFO if absent: CI + ro_wall_attach() cover them)', null,
          (select count(*)::text from pg_event_trigger where evtname = 'ro_wall_on_create')
   union all select 'C10 shaping wrappers (INFO)', null, (select count(*) || ': ' || coalesce(string_agg(fname || '/' || mode, ', ' order by fname), '') from ro_inner.wrapped)
   union all select 'C11 accounts holding the role (INFO; 0 until the owner assigns it)', null, (select count(*)::text from public.admins where role = 'system_supervisor')
+  union all select 'C12 step (a) held admins / admin_extra_roles / storage.objects for (ms)', null, (select coalesce(string_agg(held_ms::text || ' ms at ' || at::text, '; ' order by at), 'no record') from ro_inner.apply_log)
 )
 select case when ok then 'PASS' when ok is null then 'INFO' else 'FAIL' end result, step, left(actual, 300) actual
   from chk order by case when ok = false then 0 when ok is null then 2 else 1 end, step;

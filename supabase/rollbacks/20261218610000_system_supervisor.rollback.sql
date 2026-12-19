@@ -69,6 +69,7 @@ do $$ declare r record; begin
   end loop;
 end $$;
 drop function ro_inner.wrap(text, text);
+drop table ro_inner.apply_log;
 drop table ro_inner.wrapped;
 drop schema ro_inner;
 
@@ -90,6 +91,8 @@ end $$;
 
 drop function clinic_reception.sync_catalog(uuid);
 alter function clinic_reception.sync_catalog_before_supervisor(uuid) rename to sync_catalog;
+drop function clinic_reception.sync_catalog_for_read(uuid);
+alter function clinic_reception.sync_catalog_for_read_before_supervisor(uuid) rename to sync_catalog_for_read;
 
 do $$ declare g boolean := has_function_privilege('authenticated', 'clinic_reception.is_pilot_participant()', 'execute'); begin
   drop function clinic_reception.is_pilot_participant();

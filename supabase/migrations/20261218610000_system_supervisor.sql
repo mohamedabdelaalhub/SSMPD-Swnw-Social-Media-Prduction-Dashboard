@@ -14,7 +14,7 @@
 --   4. READ (additive, by wrapping — old bodies untouched): clinic_reception.access passes him on the LIVE workspace for the screen actions (view / book /
 --      execute / collect / manage / warehouse; reports / review / finance_review only with sup_money) — the wall stops the writes;
 --      clinic_reception.is_pilot_participant (workspace list); clinic_finance.allowed (all actions only with sup_money); public.money_scope ('all' with
---      sup_money, else 'none'); modreq «كل الطلبات» + screenshots read (never set_status / requeue); clinic_reception.sync_catalog is skipped for him on live.
+--      sup_money, else 'none'); modreq «كل الطلبات» + screenshots read (never set_status / requeue); clinic_reception.sync_catalog / sync_catalog_for_read are skipped for him on live.
 --   5. SHAPING: the patient-facing read RPCs listed below are wrapped: for a supervisor WITHOUT sup_patients every patient identity field is replaced by
 --      «••••» (names, phones, wa_id, national id, birth date, address, clinical text); payroll / employment rows are always stripped from finance
 --      snapshots; payroll / staff-debt RPCs refuse him. Normal users get the inner result unchanged.
@@ -32,50 +32,13 @@ set local lock_timeout = '2s';
 do $$ begin
   if to_regprocedure('public.is_supervisor()') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   if to_regprocedure('clinic_reception.access(uuid,text)') is null or to_regprocedure('clinic_reception.is_pilot_participant()') is null
-     or to_regprocedure('clinic_reception.sync_catalog(uuid)') is null or to_regprocedure('clinic_reception.ws_is_live(uuid)') is null
+     or to_regprocedure('clinic_reception.sync_catalog(uuid)') is null or to_regprocedure('clinic_reception.sync_catalog_for_read(uuid)') is null or to_regprocedure('clinic_reception.ws_is_live(uuid)') is null
      or to_regprocedure('clinic_finance.allowed(text)') is null or to_regprocedure('public.money_scope()') is null
      or to_regprocedure('modreq.mgr()') is null or to_regprocedure('public.modification_request_list(text)') is null
      or to_regprocedure('public.modification_request_mine()') is null or to_regprocedure('public.modification_request_file_allowed(text,boolean)') is null
      or to_regclass('clinic_reception.workspaces') is null or to_regclass('storage.objects') is null then
     raise exception 'مكونات ناقصة — راجع الترتيب'; end if;
 end $$;
-
--- every table lock step (a) needs, in ONE statement, NOWAIT, retried for up to ~5 s: after this nothing below waits for a table lock while holding
--- another one, so step (a) cannot be part of a deadlock (a busy moment only makes it retry, then fail cleanly → re-run)
-do $$ declare i integer := 0; begin
-  loop
-    begin
-      lock table public.admins, public.admin_extra_roles, storage.objects in access exclusive mode nowait;
-      exit;
-    exception when lock_not_available or deadlock_detected then
-      i := i + 1;
-      if i >= 100 then raise exception 'الجداول مشغولة دلوقتي (admins / admin_extra_roles / storage.objects) — أعد التشغيل في وقت أهدى' using errcode = '55P03'; end if;
-      perform pg_sleep(0.05);
-    end;
-  end loop;
-end $$;
-
--- ===================================================================== 1. role key
-do $$
-declare t text; c text; d text; vals text[];
-begin
-  foreach t in array array['public.admins:admins_role_check', 'public.admin_extra_roles:admin_extra_roles_role_check'] loop
-    c := split_part(t, ':', 2);
-    select pg_get_constraintdef(oid) into d from pg_constraint where conname = c and conrelid = split_part(t, ':', 1)::regclass;
-    if d is null then raise exception 'constraint % not found', c; end if;
-    if d ~ '''\{[^}]*\}''' then vals := string_to_array(substring(d from '''\{([^}]*)\}'''), ',');
-    else select array_agg(distinct m[1] order by m[1]) into vals from regexp_matches(d, '''([a-z_]+)''', 'g') m; end if;
-    if not 'page_manager' = any(vals) then raise exception 'unexpected % definition', c; end if;
-    vals := array(select distinct x from unnest(vals || array['system_supervisor']) x order by 1);
-    execute format('alter table %s drop constraint %I', split_part(t, ':', 1), c);
-    execute format('alter table %s add constraint %I check (role = any (%L::text[]))', split_part(t, ':', 1), c, vals);
-  end loop;
-end $$;
-
--- ===================================================================== 2. switches
-alter table public.admins add column sup_money boolean not null default false, add column sup_patients boolean not null default false;
-comment on column public.admins.sup_money is '«مشرف النظام»: يرى الأرقام المالية (المالك فقط يغيّرها)';
-comment on column public.admins.sup_patients is '«مشرف النظام»: يرى بيانات المرضى كاملة (المالك فقط يغيّرها)';
 
 -- identity helpers. ro_is_sup_user: ANY admins row of this JWT user with the key (active or not) → walled. is_supervisor: active → gets the reads.
 create function public.ro_is_sup_user() returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
@@ -84,12 +47,10 @@ $$;
 create function public.is_supervisor() returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
   select auth.uid() is not null and exists (select 1 from public.admins a where a.user_id = auth.uid() and a.active and a.role = 'system_supervisor')
 $$;
-create function public.sup_money() returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
-  select exists (select 1 from public.admins a where a.user_id = auth.uid() and a.active and a.role = 'system_supervisor' and a.sup_money)
-$$;
-create function public.sup_patients() returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
-  select exists (select 1 from public.admins a where a.user_id = auth.uid() and a.active and a.role = 'system_supervisor' and a.sup_patients)
-$$;
+create function public.sup_money() returns boolean language plpgsql stable security definer set search_path = pg_catalog, public as $$
+begin return exists (select 1 from public.admins a where a.user_id = auth.uid() and a.active and a.role = 'system_supervisor' and a.sup_money); end $$;
+create function public.sup_patients() returns boolean language plpgsql stable security definer set search_path = pg_catalog, public as $$
+begin return exists (select 1 from public.admins a where a.user_id = auth.uid() and a.active and a.role = 'system_supervisor' and a.sup_patients); end $$;
 -- grant-decision: public.is_supervisor
 -- grant-decision: public.sup_money
 -- grant-decision: public.sup_patients
@@ -118,9 +79,6 @@ begin
   return new;
 end $$;
 revoke all on function public.ro_supervisor_role_guard() from public, anon, authenticated;
-create trigger ro_supervisor_role_guard before insert or update on public.admin_extra_roles for each row execute function public.ro_supervisor_role_guard();
-create trigger ro_supervisor_role_guard before insert or update on public.admins for each row execute function public.ro_supervisor_role_guard();
-
 -- ===================================================================== 3. the write wall
 create function clinic_reception.ro_is_training(p_workspace uuid) returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
   select exists (select 1 from clinic_reception.workspaces w where w.id = p_workspace and w.training and w.mode = 'trial')
@@ -154,7 +112,7 @@ begin
     end if;
     return false;
   end if;
-  if p_schema = 'public' and p_table in ('login_sessions', 'usage_activity_log', 'notification_reads', 'comment_reads') then
+  if p_schema = 'public' and p_table in ('login_sessions', 'usage_activity_log', 'notification_reads', 'comment_reads', 'personal_notice_reads', 'guide_reads') then
     return (p_new is null or (p_new->>'admin_id')::uuid = me) and (p_old is null or (p_old->>'admin_id')::uuid = me);
   end if;
   return false;
@@ -255,15 +213,6 @@ end $$;
 revoke all on procedure public.ro_wall_attach_all(integer) from public, anon, authenticated;
 revoke all on function public.ro_wall_attach() from public, anon, authenticated;
 
--- storage (screenshots / receipts / proofs): a supervisor writes only his own edit-request screenshots
-drop policy if exists ro_wall_storage_insert on storage.objects;
-drop policy if exists ro_wall_storage_update on storage.objects;
-drop policy if exists ro_wall_storage_delete on storage.objects;
-create policy ro_wall_storage_insert on storage.objects as restrictive for insert to authenticated
-  with check (not public.ro_is_sup_user() or (bucket_id = 'modification-requests' and public.modification_request_file_allowed(name, true)));
-create policy ro_wall_storage_update on storage.objects as restrictive for update to authenticated using (not public.ro_is_sup_user());
-create policy ro_wall_storage_delete on storage.objects as restrictive for delete to authenticated using (not public.ro_is_sup_user());
-
 -- ===================================================================== 4. reads (wrappers; the old bodies are untouched)
 alter function clinic_reception.access(uuid, text) rename to access_before_supervisor;
 revoke all on function clinic_reception.access_before_supervisor(uuid, text) from public, anon, authenticated;
@@ -307,6 +256,13 @@ begin
   perform clinic_reception.sync_catalog_before_supervisor(p_workspace);
 end $$;
 revoke all on function clinic_reception.sync_catalog(uuid), clinic_reception.sync_catalog_before_supervisor(uuid) from public, anon, authenticated;
+alter function clinic_reception.sync_catalog_for_read(uuid) rename to sync_catalog_for_read_before_supervisor;
+create function clinic_reception.sync_catalog_for_read(p_workspace uuid) returns void language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  if public.ro_is_sup_user() and clinic_reception.ws_is_live(p_workspace) then return; end if;   -- opening the snapshot writes catalog_read_syncs: not for him
+  perform clinic_reception.sync_catalog_for_read_before_supervisor(p_workspace);
+end $$;
+revoke all on function clinic_reception.sync_catalog_for_read(uuid), clinic_reception.sync_catalog_for_read_before_supervisor(uuid) from public, anon, authenticated;
 
 alter function clinic_finance.allowed(text) rename to allowed_before_supervisor;
 create function clinic_finance.allowed(p_action text) returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
@@ -355,6 +311,9 @@ revoke all on schema ro_inner from public, anon, authenticated;
 create table ro_inner.wrapped(sig text primary key, fname text not null, ia text not null, mode text not null, grants text[] not null);
 alter table ro_inner.wrapped enable row level security;
 revoke all on ro_inner.wrapped from public, anon, authenticated;
+create table ro_inner.apply_log(step text not null, held_ms numeric not null, at timestamptz not null default now());   -- read by tests/system-supervisor-post-apply-check.sql
+alter table ro_inner.apply_log enable row level security;
+revoke all on ro_inner.apply_log from public, anon, authenticated;
 
 -- «••••» for every patient identity field (any depth); a "name" only inside an object that is a patient (has file_no / patient_code)
 create function public.ro_mask_patients(v jsonb) returns jsonb language plpgsql immutable set search_path = pg_catalog, public as $$
@@ -475,6 +434,63 @@ do $$ begin
   create event trigger ro_wall_on_create on ddl_command_end when tag in ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO') execute function public.ro_wall_on_create();
 exception when insufficient_privilege then raise notice 'event trigger not created (needs superuser) — new tables are covered by CI + public.ro_wall_attach()';
 end $$;
+
+-- ===================================================================== 7. the only changes to existing tables (end of step a: held for milliseconds)
+-- every table lock this part needs, in ONE statement, NOWAIT, retried for up to ~5 s: after this nothing below waits for a table lock while holding
+-- another one, so step (a) cannot be part of a deadlock (a busy moment only makes it retry, then fail cleanly → re-run). Everything above takes no
+-- lock on an existing table, so these three are held only for the few statements below (the time is kept in ro_inner.apply_log).
+do $$ declare i integer := 0; begin
+  loop
+    begin
+      lock table public.admins, public.admin_extra_roles, storage.objects in access exclusive mode nowait;
+      perform set_config('ssmpd.apply_lock_at', clock_timestamp()::text, true);
+      exit;
+    exception when lock_not_available or deadlock_detected then
+      i := i + 1;
+      if i >= 100 then raise exception 'الجداول مشغولة دلوقتي (admins / admin_extra_roles / storage.objects) — أعد التشغيل في وقت أهدى' using errcode = '55P03'; end if;
+      perform pg_sleep(0.05);
+    end;
+  end loop;
+end $$;
+
+
+-- ----- 7a. role key (both role checks get system_supervisor)
+do $$
+declare t text; c text; d text; vals text[];
+begin
+  foreach t in array array['public.admins:admins_role_check', 'public.admin_extra_roles:admin_extra_roles_role_check'] loop
+    c := split_part(t, ':', 2);
+    select pg_get_constraintdef(oid) into d from pg_constraint where conname = c and conrelid = split_part(t, ':', 1)::regclass;
+    if d is null then raise exception 'constraint % not found', c; end if;
+    if d ~ '''\{[^}]*\}''' then vals := string_to_array(substring(d from '''\{([^}]*)\}'''), ',');
+    else select array_agg(distinct m[1] order by m[1]) into vals from regexp_matches(d, '''([a-z_]+)''', 'g') m; end if;
+    if not 'page_manager' = any(vals) then raise exception 'unexpected % definition', c; end if;
+    vals := array(select distinct x from unnest(vals || array['system_supervisor']) x order by 1);
+    execute format('alter table %s drop constraint %I', split_part(t, ':', 1), c);
+    execute format('alter table %s add constraint %I check (role = any (%L::text[]))', split_part(t, ':', 1), c, vals);
+  end loop;
+end $$;
+
+-- ----- 7b. owner switches
+alter table public.admins add column sup_money boolean not null default false, add column sup_patients boolean not null default false;
+comment on column public.admins.sup_money is '«مشرف النظام»: يرى الأرقام المالية (المالك فقط يغيّرها)';
+comment on column public.admins.sup_patients is '«مشرف النظام»: يرى بيانات المرضى كاملة (المالك فقط يغيّرها)';
+
+-- base-role only + owner-only switches (function above)
+create trigger ro_supervisor_role_guard before insert or update on public.admin_extra_roles for each row execute function public.ro_supervisor_role_guard();
+create trigger ro_supervisor_role_guard before insert or update on public.admins for each row execute function public.ro_supervisor_role_guard();
+
+-- storage (screenshots / receipts / proofs): a supervisor writes only his own edit-request screenshots
+drop policy if exists ro_wall_storage_insert on storage.objects;
+drop policy if exists ro_wall_storage_update on storage.objects;
+drop policy if exists ro_wall_storage_delete on storage.objects;
+create policy ro_wall_storage_insert on storage.objects as restrictive for insert to authenticated
+  with check (not public.ro_is_sup_user() or (bucket_id = 'modification-requests' and public.modification_request_file_allowed(name, true)));
+create policy ro_wall_storage_update on storage.objects as restrictive for update to authenticated using (not public.ro_is_sup_user());
+create policy ro_wall_storage_delete on storage.objects as restrictive for delete to authenticated using (not public.ro_is_sup_user());
+
+insert into ro_inner.apply_log(step, held_ms) values ('step a: admins / admin_extra_roles / storage.objects locked',
+  round((extract(epoch from clock_timestamp() - current_setting('ssmpd.apply_lock_at')::timestamptz) * 1000)::numeric, 1));
 
 notify pgrst, 'reload schema';
 commit;

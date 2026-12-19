@@ -20,9 +20,16 @@ const MIG = rd('supabase/migrations/' + MIG_FILE), RB = rd('supabase/rollbacks/2
   assert.match(LIVE, /set local lock_timeout = '2s';\nset local statement_timeout = '300s';/, 'live test: lock / statement timeouts');
   assert.ok(!/select public\.ro_wall_attach\(\)/.test(LIVE), 'live test never walls every table at once');
   assert.match(LIVE, /\nrollback;\s*$/, 'live test ends in rollback');
-  // deadlock-safe shape (main chat 10, 2026-12-19): two short transactions, both rolled back; T1 changes no existing table but one wall at a time
-  assert.equal((LIVE.match(/^begin;$/gm) || []).length, 2, 'live test: two transactions'); assert.equal((LIVE.match(/^rollback;$/gm) || []).length, 2, 'both rolled back');
-  const T1 = LIVE.slice(0, LIVE.indexOf('\nrollback;\n')), T2 = LIVE.slice(LIVE.indexOf('\nrollback;\n') + 11);
+  // deadlock-safe shape (main chat 10, 2026-12-19): three short transactions, all rolled back; T1 changes no existing table but one wall at a time;
+  // T2 never locks admins / admin_extra_roles / storage.objects; only T3 runs section 7 (those three, held for its few statements)
+  assert.equal((LIVE.match(/^begin;$/gm) || []).length, 3, 'live test: three transactions'); assert.equal((LIVE.match(/^rollback;$/gm) || []).length, 3, 'all rolled back');
+  const [T1, TX2, T2] = LIVE.split('\nrollback;\n');
+  assert.ok(!/lock table public\.admins|alter table public\.admins|on public\.admins for each|storage\.objects as restrictive/i.test(TX2.replace(/--[^\n]*/g, '')), 'transaction 2 takes no lock on admins / admin_extra_roles / storage.objects');
+  { const p = TX2.indexOf('<<<\n', TX2.indexOf('-- >>> BEGIN step (a) without section 7')) + 4, q = TX2.indexOf('\n-- >>> END step (a) without section 7 <<<');
+    const L = MIG.split('\n'), k7 = L.findIndex(l => l.startsWith('-- ===================================================================== 7.'));
+    assert.equal(TX2.slice(p, q), L.slice(L.indexOf('begin;') + 1, k7).join('\n').replace(/\n+$/, ''), 'transaction 2 body = step (a) up to section 7, verbatim');
+    assert.ok(/lock table public\.admins, public\.admin_extra_roles, storage\.objects in access exclusive mode nowait/.test(L.slice(k7).join('\n')), 'section 7 starts with the one NOWAIT lock');
+    assert.ok(!/\b(alter table public\.(admins|admin_extra_roles)|on public\.(admins|admin_extra_roles) for each|on storage\.objects)\b/i.test(L.slice(0, k7).join('\n').replace(/--[^\n]*/g, '')), 'nothing before section 7 touches those three tables'); }
   assert.match(T1, /begin;\nset local lock_timeout = '100ms';\nset local statement_timeout = '300s';/, 'transaction 1 timeouts');
   assert.ok(!/alter table|add column|-- >>> BEGIN migration body/i.test(T1.replace(/--[^\n]*/g, '')), 'transaction 1 changes no existing table');
   const fx = T1.indexOf('<<<\n', T1.indexOf('-- >>> BEGIN wall functions')) + 4, fy = T1.indexOf('\n-- >>> END wall functions <<<');
@@ -32,7 +39,7 @@ const MIG = rd('supabase/migrations/' + MIG_FILE), RB = rd('supabase/rollbacks/2
     const before = LIVE.slice(Math.max(0, m.index - 260), m.index);
     assert.ok(/lock table [^\n]* nowait/.test(before) || /-- >>> BEGIN migration body[\s\S]*$/.test(LIVE.slice(0, m.index)) && LIVE.indexOf('-- >>> END migration body <<<') > m.index, 'every live wall attach takes its table lock NOWAIT first'); }
   assert.match(MIG, /lock table public\.admins, public\.admin_extra_roles, storage\.objects in access exclusive mode nowait;/, 'step (a) takes its table locks in one NOWAIT statement');
-  assert.ok(MIG.indexOf('in access exclusive mode nowait') < MIG.indexOf('1. role key'), 'step (a) locks before any DDL'); }
+  assert.ok(MIG.indexOf('in access exclusive mode nowait') < MIG.indexOf('7a. role key'), 'section 7 locks before its DDL'); }
 // coverage of FUTURE tables: a migration after this one that creates a table must re-attach the wall (the event trigger may be missing on the server)
 { const dir = path.join(ROOT, 'supabase/migrations');
   const later = fs.readdirSync(dir).filter(f => f > MIG_FILE && /\bcreate\s+(unlogged\s+)?table\b/i.test(fs.readFileSync(path.join(dir, f), 'utf8')));
@@ -82,15 +89,16 @@ const WS_LIVE = U(901), WS_TRN = U(902), WS_OLD = U(903);
     create trigger admins_guard before update on public.admins for each row execute function public.guard_admin_changes();
     grant select, update on public.admins to authenticated; grant select, insert, delete on public.admin_extra_roles to authenticated;
     create table public.login_sessions(id uuid primary key default gen_random_uuid(), admin_id uuid, login_at timestamptz default now());
-    create table public.pricing_services(id uuid primary key default gen_random_uuid(), name text, price numeric);
+    create table public.pricing_services(id uuid primary key default gen_random_uuid(), name text, base_price numeric);
     grant select, insert, update, delete on public.login_sessions, public.pricing_services to authenticated;
-    insert into public.pricing_services(name, price) values ('كشف', 300);
+    insert into public.pricing_services(name, base_price) values ('كشف', 300);
     -- reception (stub of the live gate chain: live = role based, training = any active admin)
     create schema clinic_reception;
     create table clinic_reception.workspaces(id uuid primary key, mode text, training boolean default false, training_archived_at timestamptz, branch_id uuid);
     create table clinic_reception.patients(id uuid primary key default gen_random_uuid(), workspace_id uuid, file_no text, name text, phone text);
     create table clinic_reception.visit_lines(id uuid primary key default gen_random_uuid(), visit_ref text);   -- a child table WITHOUT workspace_id
     create table clinic_reception.catalog_sync(workspace_id uuid, at timestamptz default now());
+    create table clinic_reception.catalog_read_syncs(workspace_id uuid primary key, synced_at timestamptz default now());   -- live: opening the snapshot records a sync
     create table clinic_reception.members(workspace_id uuid, admin_id uuid, capabilities text[]);
     insert into clinic_reception.workspaces values ('${WS_LIVE}', 'live', false, null, null), ('${WS_TRN}', 'trial', true, null, null), ('${WS_OLD}', 'trial', false, null, null);
     insert into clinic_reception.patients(workspace_id, file_no, name, phone) values ('${WS_LIVE}', '10234', 'مريض حقيقي', '01011112222'), ('${WS_TRN}', 'TRN-001', 'مريض تدريب 1', '01000000001');
@@ -102,10 +110,12 @@ const WS_LIVE = U(901), WS_TRN = U(902), WS_OLD = U(903);
       raise exception 'ليس لديك صلاحية' using errcode='42501'; end $$;
     create function clinic_reception.is_pilot_participant() returns boolean language sql stable security definer as $$ select public.has_role('reception') or public.has_role('super_admin') $$;
     create function clinic_reception.sync_catalog(p_workspace uuid) returns void language plpgsql security definer as $$ begin insert into clinic_reception.catalog_sync(workspace_id) values (p_workspace); end $$;
+    create function clinic_reception.sync_catalog_for_read(p_workspace uuid) returns void language plpgsql security definer as $$ begin perform clinic_reception.sync_catalog(p_workspace);
+      insert into clinic_reception.catalog_read_syncs(workspace_id) values (p_workspace) on conflict (workspace_id) do update set synced_at = now(); end $$;
     create function public.clinic_reception_workspaces() returns jsonb language plpgsql security definer as $$ begin
       if not clinic_reception.is_pilot_participant() then return '[]'::jsonb; end if; return (select jsonb_agg(id) from clinic_reception.workspaces where mode='live'); end $$;
     create function public.clinic_reception_snapshot(p_workspace uuid, p_from date default current_date, p_to date default current_date) returns jsonb language plpgsql security definer as $$ begin
-      perform clinic_reception.access(p_workspace, 'view'); perform clinic_reception.sync_catalog(p_workspace);
+      perform clinic_reception.access(p_workspace, 'view'); perform clinic_reception.sync_catalog_for_read(p_workspace);
       return jsonb_build_object('patients', (select jsonb_agg(jsonb_build_object('id', id, 'file_no', file_no, 'name', name, 'phone', phone)) from clinic_reception.patients where workspace_id=p_workspace),
         'services', jsonb_build_array(jsonb_build_object('name', 'كشف أسنان', 'price', 350))); end $$;
     create function public.clinic_reception_directory(p_workspace uuid, p_q text) returns jsonb language plpgsql security definer as $$ begin
@@ -154,11 +164,11 @@ const WS_LIVE = U(901), WS_TRN = U(902), WS_OLD = U(903);
 
   // live dry-run on this stub first: every step PASS and nothing kept
   { const res = await db.exec(LIVE), tabs = res.filter(x => x.rows && x.rows.length && x.rows[0].result !== undefined), rows = tabs.flatMap(x => x.rows);
-    assert.equal(tabs.length, 2, 'two result tables');
+    assert.equal(tabs.length, 3, 'three result tables');
     if (process.env.SHOW_LIVE) console.table(rows);
     assert.deepEqual(rows.filter(r => !['PASS', 'INFO'].includes(r.result)), [], 'live dry-run: every step PASS');
     assert.ok(rows.length >= 12, 'live dry-run steps');
-    for (const st of ['S0', 'G1', 'G2', 'G3', 'T3', 'W1', 'W2', 'W3', 'R2', 'M1', 'P1', 'P2', 'P3']) assert.ok(rows.some(r => r.result === 'PASS' && r.step.startsWith(st + ' ')), 'live step ' + st + ' PASS');
+    for (const st of ['S0', 'G1', 'G2', 'G3', 'T3', 'W1', 'W2', 'W3', 'R2', 'M1', 'P1', 'P2', 'P3', 'X3']) assert.ok(rows.some(r => r.result === 'PASS' && r.step.startsWith(st + ' ')), 'live step ' + st + ' PASS');
     await assert.rejects(() => add('SUP', 'system_supervisor'), /admins_role_check/, 'dry-run kept nothing'); }
 
   const [STEP_A, STEP_B] = (() => { const k = MIG.indexOf('\ncommit;\n') + 9; return [MIG.slice(0, k), MIG.slice(k)]; })();
@@ -206,10 +216,11 @@ const WS_LIVE = U(901), WS_TRN = U(902), WS_OLD = U(903);
   assert.equal(snap.patients[0].name, '••••'); assert.equal(snap.patients[0].phone, '••••'); assert.equal(snap.patients[0].file_no, '10234', 'file number stays');
   assert.equal(snap.services[0].name, 'كشف أسنان', 'service names are not masked');
   assert.equal((await one(`select public.clinic_reception_directory('${WS_LIVE}', '')`))[0].name, '••••', 'directory (a "book" read) works, masked');
-  await as(null); assert.equal(await one('select count(*)::int from clinic_reception.catalog_sync'), 0, 'his snapshot did not sync the catalog'); await as('SUP');
+  await as(null); assert.equal(await one('select count(*)::int from clinic_reception.catalog_sync'), 0, 'his snapshot did not sync the catalog');
+  assert.equal(await one('select count(*)::int from clinic_reception.catalog_read_syncs'), 0, 'nor record a read sync'); await as('SUP');
   await assert.rejects(() => db.query(`select public.clinic_reception_command('${WS_LIVE}', 'rename', '{"file_no":"10234","name":"x"}', gen_random_uuid())`), /حسابك للاطّلاع فقط/, 'live write refused by the wall');
   await assert.rejects(() => db.query(`select public.clinic_reception_command('${WS_LIVE}', 'add_line', '{"ref":"x"}', gen_random_uuid())`), /حسابك للاطّلاع فقط/, 'live child row refused');
-  await assert.rejects(() => db.exec(`update public.pricing_services set price = 1`), /حسابك للاطّلاع فقط/, 'direct table write refused');
+  await assert.rejects(() => db.exec(`update public.pricing_services set base_price = 1`), /حسابك للاطّلاع فقط/, 'direct table write refused');
   await assert.rejects(() => db.exec(`delete from public.pricing_services`), /حسابك للاطّلاع فقط/);
   assert.equal(await one('select public.money_scope()'), 'none');
   await assert.rejects(() => db.query('select public.clinic_finance_snapshot()'), /ليس لديك صلاحية/, 'no money switch → no treasury');
@@ -255,7 +266,7 @@ const WS_LIVE = U(901), WS_TRN = U(902), WS_OLD = U(903);
   await one(`select public.clinic_reception_command('${WS_LIVE}', 'rename', '{"file_no":"10234","name":"مريض حقيقي"}', gen_random_uuid())`);
   await assert.rejects(() => db.query('select public.clinic_finance_snapshot()'), /ليس لديك صلاحية/, 'reception still no finance');
   await as('GM'); assert.equal((await one('select public.clinic_finance_snapshot()')).business_requests.length, 2, 'GM keeps payroll');
-  await as(null); await db.exec(`update public.pricing_services set price = price; update clinic_finance.invoices set amount = amount; insert into clinic_reception.visit_lines(visit_ref) values ('cron')`);
+  await as(null); await db.exec(`update public.pricing_services set base_price = base_price; update clinic_finance.invoices set amount = amount; insert into clinic_reception.visit_lines(visit_ref) values ('cron')`);
 
   // rollback refuses while a supervisor exists, then restores
   await assert.rejects(() => db.exec(RB), /فيه حسابات بدور/); await db.exec('rollback');
