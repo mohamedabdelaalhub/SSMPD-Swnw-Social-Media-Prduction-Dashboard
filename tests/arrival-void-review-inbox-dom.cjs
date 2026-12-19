@@ -14,10 +14,10 @@ const now=()=>new Date().toISOString(),tick=ms=>new Promise(r=>setTimeout(r,ms||
 const C1='c1000000-0000-4000-8000-000000000001',C2='c2000000-0000-4000-8000-000000000002';
 // the inbox wrapper's row (20261218473000) as the server builds it for `me`
 function rows(role,me){const mgr=['financial_manager','general_manager','super_admin'].includes(role);
- const base=[{id:'av1',status:'done',amount:300,reason_code:'doctor_late',reason:null,cashier_id:C1,by:'موظف الاستقبال (1)',cashier_today:{count:1,amount:300},shift_id:'s1',visit_id:'v1'},
+ const base=[{id:'av1',status:'done',amount:300,reason_code:'doctor_late',reason:null,cashier_id:C1,by:'موظف الاستقبال (1)',cashier_today:{count:1,amount:300},shift_id:'s1',visit_id:'v1',file_no:'P-2026-000204'},
   {id:'av2',status:'pending',amount:400,reason_code:'could_not_wait',reason:null,cashier_id:C2,by:'موظف الاستقبال (2)',cashier_today:{count:2,amount:650},shift_id:'s2',visit_id:'v2'},
   {id:'av3',status:'pending',amount:250,reason_code:'other',reason:'اضطر للسفر',cashier_id:C2,by:'موظف الاستقبال (2)',cashier_today:{count:2,amount:650},shift_id:'s3',visit_id:'v3',closed:true}];
- return base.map(x=>({source:'arrival_void',kind:'arrival_void',id:x.id,status:x.status,amount:x.amount,reason_code:x.reason_code,reason:x.reason,at:now(),visit_id:x.visit_id,shift_id:x.shift_id,cashier_id:x.cashier_id,by:x.by,
+ return base.map(x=>({source:'arrival_void',kind:'arrival_void',id:x.id,status:x.status,amount:x.amount,reason_code:x.reason_code,reason:x.reason,at:now(),visit_id:x.visit_id,shift_id:x.shift_id,cashier_id:x.cashier_id,by:x.by,file_no:x.file_no,
   doctor_saw:false,late:false,cashier_today:x.cashier_today,mine:x.cashier_id===me||(x.status==='pending'&&!mgr),actions:x.status==='pending'?['approve','reject']:['reviewed'],
   approve_blocked:x.status==='pending'&&x.closed?'وردية الموظف اتقفلت — ارفض الطلب':null,note_required:x.status==='pending',rpc:'clinic_finance_arrival_void_review',action:x.status==='pending'?'approve':'reviewed'}));}
 const CASHIERS={1:[{cashier_id:C1,name:'موظف الاستقبال (1)',returns:1,amount:300,waiting:0,cash_receipts:24,ratio:0.042},{cashier_id:C2,name:'موظف الاستقبال (2)',returns:3,amount:1050,waiting:2,cash_receipts:11,ratio:0.273}],
@@ -52,7 +52,7 @@ const last=(t,act)=>t.calls.filter(c=>c[0]==='clinic_finance_arrival_void_review
  let t=await run('financial_manager','f0000000-0000-4000-8000-00000000000f'),d=t.d;
  const i1=t.item('av1'),i2=t.item('av2'),i3=t.item('av3');assert(i1&&i2&&i3,'three rows');
  assert.match(i1.textContent,/رد مبلغ — مشي من غير كشف/);assert.match(i1.textContent,/السبب: تأخر الطبيب/);assert.match(i1.textContent,/موظف الاستقبال \(1\)/);assert.match(i1.textContent,/300/);
- assert.equal(i1.querySelector('[data-tri-av-ok]').textContent,'لم تُنفَّذ أي خدمة ✓');
+ assert.equal(i1.querySelector('[data-tri-av-ok]').textContent,'لم تُنفَّذ أي خدمة ✓');assert.match(i1.textContent,/ملف P-2026-000204/,'file_no from the inbox row');assert(!/ملف /.test(i2.textContent.replace(/ملفات/g,'')),'no file_no → no «ملف» line');
  assert.match(i2.textContent,/رد مبلغ — ينتظر الموافقة/);assert.match(i2.textContent,/ردود الموظف اليوم 2 · 650/);assert.match(i3.textContent,/السبب: اضطر للسفر/);
  assert.deepEqual([...i1.querySelectorAll('.tri-acts .btn')].map(b=>b.textContent),['راجعت','تفاصيل']);
  assert.deepEqual([...i2.querySelectorAll('.tri-acts .btn')].map(b=>b.textContent),['وافق','ارفض','تفاصيل']);

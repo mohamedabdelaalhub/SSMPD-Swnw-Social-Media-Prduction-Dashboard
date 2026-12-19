@@ -235,6 +235,7 @@
   function myId() { var a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; return a && a.id; }
   function avSubject(it) {
     var parts = ['السبب: ' + (it.reason_code === 'other' ? (it.reason || AV_REASON.other) : (AV_REASON[it.reason_code] || it.reason_code || ''))];
+    if (it.file_no) parts.unshift('ملف ' + it.file_no);   /* Finance 6 follow-up: clinic_review_inbox() adds file_no */
     var t = it.cashier_today; if (t && Number(t.count) > 0) parts.push('ردود الموظف اليوم ' + Number(t.count) + ' · ' + money(t.amount));
     return parts.join(' · ');
   }
