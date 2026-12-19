@@ -40,8 +40,10 @@ begin
     ('orders_disc_sum', (select coalesce(sum(discount), 0) from clinic_reception.orders where discount > 0)),
     ('dr_n', (select count(*) from clinic_reception.discount_requests)),
     ('ap_disc_n', (select count(*) from clinic_reception.appointments where discount_kind is not null));
-  insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by)
-    values (ws, 'ZZ-DRY-NY-' || left(gen_random_uuid()::text, 6), 'مريض تجربة خصم رأس السنة — يتلغي', '', ra) returning id into v_pt;
+  begin
+    insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by)
+      values (ws, 'ZZ-DRY-NY-' || left(gen_random_uuid()::text, 6), 'مريض تجربة خصم رأس السنة — يتلغي', '', ra) returning id into v_pt;
+  exception when others then insert into ny_res(chk, ok, detail) values ('00c throwaway patient', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
   insert into ny_ctx values ('pt', v_pt);
   perform pg_temp.ny_as(ru);
   if to_regprocedure('clinic_reception.shift_guard_check(uuid)') is not null then
@@ -594,150 +596,199 @@ declare v uuid; o uuid; s record; begin
             'ordered', pg_temp.ny_v('ra')) returning id into o;
   return o; end $f$;
 
-do $post$
-declare ws uuid := pg_temp.ny_v('ws'); ru uuid := pg_temp.ny_v('ru'); su uuid := pg_temp.ny_v('su'); ra uuid := pg_temp.ny_v('ra');
-  derm uuid; derm_price numeric; ent uuid; offer uuid; offer_price numeric; offer_base numeric; pk uuid;
-  a1 uuid; a2 uuid; a3 uuid; a4 uuid; a5 uuid; a6 uuid; a7 uuid; a8 uuid; o1 uuid; o5 uuid; o6 uuid; o7 uuid; o8 uuid; oe uuid;
-  r jsonb; err text; x numeric; snap jsonb; c jsonb; k text; d text; t0 timestamptz := date_trunc('minute', now()) + interval '3 hours';
+-- the derm / cosmetics list FIRST, IN / OUT + reason (its own block; printed right away and again at the end)
+do $list$
 begin
-  if ws is null or ru is null then return; end if;
-  -- the derm / cosmetics list, IN / OUT + reason (printed at the end)
   insert into ny_list
   select s.department, s.code, s.name, s.price, clinic_reception.service_is_offer(s.id),
          case when clinic_reception.desk_campaign_service_out('new_year_2027', s.id) is null then 'IN' else 'OUT' end,
          coalesce(clinic_reception.desk_campaign_service_out('new_year_2027', s.id), '—')
     from clinic_reception.services s
-   where s.workspace_id = ws and s.active and btrim(s.department) in ('الجلدية والتجميل', 'جلديه وتجميل', 'نحت وتنسيق القوام');
-  insert into ny_res(chk, ok, detail) values ('01 the derm / cosmetics services are listed with IN / OUT (see the 2nd table)', (select count(*) > 0 from ny_list),
+   where s.workspace_id = pg_temp.ny_v('ws') and s.active and btrim(s.department) in ('الجلدية والتجميل', 'جلديه وتجميل', 'نحت وتنسيق القوام');
+  insert into ny_res(chk, ok, detail) values ('01 the derm / cosmetics services listed with IN / OUT (see the service table)', (select count(*) > 0 from ny_list),
     (select count(*) filter (where verdict = 'IN') || ' IN · ' || count(*) filter (where verdict = 'OUT') || ' OUT' from ny_list));
-  select s.id, s.price into derm, derm_price from clinic_reception.services s where s.workspace_id = ws and s.active and s.price >= 100
-     and clinic_reception.desk_campaign_service_out('new_year_2027', s.id) is null and not clinic_reception.service_is_offer(s.id) order by s.price desc limit 1;
-  select s.id into ent from clinic_reception.services s where s.workspace_id = ws and s.active and s.price > 0
-     and clinic_reception.desk_campaign_service_out('new_year_2027', s.id) = 'department' and not clinic_reception.service_is_offer(s.id) order by s.price desc limit 1;
-  select s.id, s.price into offer, offer_price from clinic_reception.services s where s.workspace_id = ws and s.active and s.price > 0
-     and clinic_reception.desk_campaign_service_out('new_year_2027', s.id) is null and clinic_reception.service_is_offer(s.id) order by s.name limit 1;
-  if offer is not null then offer_base := clinic_reception.desk_campaign_base_price(offer, (now() at time zone 'Africa/Cairo')::date); end if;
-  insert into ny_res(chk, ok, detail) values ('02 borrowed services: a derm IN service, a non-derm service' || case when offer is null then ' (no derm offer service live today)' else ', a derm OFFER service' end,
-    derm is not null and ent is not null, 'derm price ' || coalesce(derm_price::text, '-') || coalesce(' · offer ' || offer_price || ' → base ' || coalesce(offer_base::text, 'none'), ''));
+exception when others then insert into ny_res(chk, ok, detail) values ('01 the derm / cosmetics list', false, left(sqlstate || ' ' || sqlerrm, 200));
+end $list$;
+select 'services' tbl, department, code, service, price, offer, verdict, reason from ny_list order by verdict, department, service;
+
+-- every check in its own block: a failure is reported as «NN … | f | message» and the next check still runs
+do $post$
+declare ws uuid := pg_temp.ny_v('ws'); ru uuid := pg_temp.ny_v('ru'); su uuid := pg_temp.ny_v('su'); ra uuid := pg_temp.ny_v('ra');
+  derm uuid; derm_price numeric; ent uuid; offer uuid; offer_price numeric; offer_base numeric; pk uuid;
+  a1 uuid; a2 uuid; a3 uuid; a4 uuid; a5 uuid; a6 uuid; a7 uuid; a8 uuid; o1 uuid; o5 uuid; o6 uuid; o7 uuid; o8 uuid; oe uuid;
+  r jsonb; err text; x numeric; snap jsonb; c jsonb; d text; t0 timestamptz := date_trunc('minute', now()) + interval '3 hours';
+  today date := (now() at time zone 'Africa/Cairo')::date;
+begin
+  if ws is null or ru is null then insert into ny_res(chk, ok, detail) values ('02 fixture missing', false, 'no live workspace / reception member'); return; end if;
+  begin
+    select s.id, s.price into derm, derm_price from clinic_reception.services s where s.workspace_id = ws and s.active and s.price >= 100
+       and clinic_reception.desk_campaign_service_out('new_year_2027', s.id) is null and not clinic_reception.service_is_offer(s.id) order by s.price desc limit 1;
+    select s.id into ent from clinic_reception.services s where s.workspace_id = ws and s.active and s.price > 0
+       and clinic_reception.desk_campaign_service_out('new_year_2027', s.id) = 'department' and not clinic_reception.service_is_offer(s.id) order by s.price desc limit 1;
+    select s.id, s.price into offer, offer_price from clinic_reception.services s where s.workspace_id = ws and s.active and s.price > 0
+       and clinic_reception.desk_campaign_service_out('new_year_2027', s.id) is null and clinic_reception.service_is_offer(s.id) order by s.name limit 1;
+    if offer is not null then offer_base := clinic_reception.desk_campaign_base_price(offer, today); end if;
+    insert into ny_res(chk, ok, detail) values ('02 borrowed services: a derm IN service, a non-derm service' || case when offer is null then ' (no derm offer service live today)' else ', a derm OFFER service' end,
+      derm is not null and ent is not null, 'derm price ' || coalesce(derm_price::text, '-') || coalesce(' · offer ' || offer_price || ' → base ' || coalesce(offer_base::text, 'none'), ''));
+  exception when others then insert into ny_res(chk, ok, detail) values ('02 borrowed services', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
   -- caps
-  insert into ny_res(chk, ok, detail) values ('03 cap 50 on derm today (Sono)', clinic_reception.booking_discount_max_for('new_year', derm, (now() at time zone 'Africa/Cairo')::date, ws) = 50, 'max_for');
-  begin x := clinic_reception.booking_discount_max_for('new_year', ent, (now() at time zone 'Africa/Cairo')::date, ws); err := 'accepted ' || x;
+  begin
+    insert into ny_res(chk, ok, detail) values ('03 cap 50 on derm today (Sono)', clinic_reception.booking_discount_max_for('new_year', derm, today, ws) = 50, 'max_for');
+  exception when others then insert into ny_res(chk, ok, detail) values ('03 cap 50 on derm today (Sono)', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
+  begin x := clinic_reception.booking_discount_max_for('new_year', ent, today, ws); err := 'accepted ' || x;
   exception when others then err := sqlerrm; end;
   insert into ny_res(chk, ok, detail) values ('04 non-derm refused', err like '%للجلدية والتجميل فقط%', err);
   begin x := clinic_reception.booking_discount_max_for('new_year', derm, date '2027-01-16', ws); err := 'accepted ' || x;
   exception when others then err := sqlerrm; end;
   insert into ny_res(chk, ok, detail) values ('05 visit day 2027-01-16 refused', err like '%للجلدية والتجميل فقط%', err);
-  insert into ny_res(chk, ok, detail) values ('06 other kinds unchanged (1-arg = 4-arg): syndicate 30 · special 30 · vezeeta 40 · family 50 · staff 40 · max 30',
-    clinic_reception.booking_discount_max() = 30
-    and (select bool_and(clinic_reception.booking_discount_max_for(kk) = vv and clinic_reception.booking_discount_max_for(kk, derm, (now() at time zone 'Africa/Cairo')::date, ws) = vv)
-           from (values ('syndicate', 30), ('special', 30), ('vezeeta', 40), ('family', 50), ('staff', 40)) z(kk, vv)), 'caps');
+  begin
+    insert into ny_res(chk, ok, detail) values ('06 other kinds unchanged (1-arg = 4-arg): syndicate 30 · special 30 · vezeeta 40 · family 50 · staff 40 · max 30',
+      clinic_reception.booking_discount_max() = 30
+      and (select bool_and(clinic_reception.booking_discount_max_for(kk) = vv and clinic_reception.booking_discount_max_for(kk, derm, today, ws) = vv)
+             from (values ('syndicate', 30), ('special', 30), ('vezeeta', 40), ('family', 50), ('staff', 40)) z(kk, vv)), 'caps');
+  exception when others then insert into ny_res(chk, ok, detail) values ('06 other kinds unchanged', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
   -- the chip data on the reception snapshot
-  perform pg_temp.ny_as(ru);
-  perform set_config('role', 'authenticated', true);
-  begin snap := public.clinic_reception_snapshot(ws, (now() at time zone 'Africa/Cairo')::date, (now() at time zone 'Africa/Cairo')::date); err := null;
-  exception when others then err := sqlerrm; end;
-  perform set_config('role', 'postgres', true);
-  c := (select e from jsonb_array_elements(coalesce(snap->'campaigns', '[]'::jsonb)) e where e->>'code' = 'new_year_2027');
-  insert into ny_res(chk, ok, detail) values ('07 reception snapshot: campaigns has new_year_2027 (cap 50), the derm service in, the non-derm service out',
-    err is null and c is not null and (c->>'max')::numeric = 50 and (c->'service_ids') ? derm::text and not (c->'service_ids') ? ent::text,
-    coalesce(err, jsonb_array_length(coalesce(c->'service_ids', '[]'::jsonb)) || ' services'));
-  -- booking discount as reception
-  a1 := pg_temp.ny_book(derm, t0);
-  r := pg_temp.ny_cmd(ws, 'booking_discount', jsonb_build_object('id', a1, 'discount_kind', 'new_year', 'discount_percent', '51'));
-  insert into ny_res(chk, ok, detail) values ('08 reception: 51% refused', r->>'error' like '%أقصى خصم رأس السنة 50%', coalesce(r->>'error', 'accepted?!'));
-  r := pg_temp.ny_cmd(ws, 'booking_discount', jsonb_build_object('id', a1, 'discount_kind', 'new_year', 'discount_percent', '40'));
-  insert into ny_res(chk, ok, detail) values ('09 reception: 40% on derm saved alone (no approval), labelled',
-    r->>'error' is null and (select discount_kind = 'new_year' and discount_percent = 40 and discount_label = 'خصم رأس السنة 40٪' from clinic_reception.appointments where id = a1), coalesce(r->>'error', 'saved'));
-  a2 := pg_temp.ny_book(ent, t0 + interval '20 minutes');
-  r := pg_temp.ny_cmd(ws, 'booking_discount', jsonb_build_object('id', a2, 'discount_kind', 'new_year', 'discount_percent', '20'));
-  insert into ny_res(chk, ok, detail) values ('10 non-derm booking: new_year refused', r->>'error' like '%للجلدية والتجميل فقط%', coalesce(r->>'error', 'accepted?!'));
-  r := pg_temp.ny_cmd(ws, 'booking_discount', jsonb_build_object('id', a2, 'discount_kind', 'special', 'discount_percent', '31', 'discount_reason', 'تجربة — يتلغي'));
-  insert into ny_res(chk, ok, detail) values ('11 non-derm: «خاص» 31% still refused (30 cap unchanged)', r->>'error' like '%30%', coalesce(r->>'error', 'accepted?!'));
-  r := pg_temp.ny_cmd(ws, 'booking_discount', jsonb_build_object('id', a2, 'discount_kind', 'special', 'discount_percent', '30', 'discount_reason', 'تجربة — يتلغي'));
-  insert into ny_res(chk, ok, detail) values ('12 non-derm: «خاص» 30% still saved', r->>'error' is null and (select discount_kind = 'special' and discount_campaign is null from clinic_reception.appointments where id = a2), coalesce(r->>'error', 'saved'));
-  a3 := pg_temp.ny_book(derm, timestamptz '2027-01-16 10:00:00+02');
-  r := pg_temp.ny_cmd(ws, 'booking_discount', jsonb_build_object('id', a3, 'discount_kind', 'new_year', 'discount_percent', '30'));
-  insert into ny_res(chk, ok, detail) values ('13 booking for a visit on 2027-01-16: refused', r->>'error' like '%للجلدية والتجميل فقط%', coalesce(r->>'error', 'accepted?!'));
-  a4 := pg_temp.ny_book(derm, t0 + interval '40 minutes');
-  begin update clinic_reception.appointments set payer_kind = 'contract' where id = a4; err := null; exception when others then err := sqlerrm; end;
-  r := pg_temp.ny_cmd(ws, 'booking_discount', jsonb_build_object('id', a4, 'discount_kind', 'new_year', 'discount_percent', '30'));
-  insert into ny_res(chk, ok, detail) values ('14 insurance / contract payer: refused', r->>'error' like '%للكاش بس%', coalesce(err, r->>'error', 'accepted?!'));
-  begin update clinic_reception.appointments set payer_kind = 'union' where id = a1; err := 'accepted';
-  exception when others then err := sqlerrm; end;
-  insert into ny_res(chk, ok, detail) values ('15 union payer on a new_year booking: refused', err like '%للكاش بس%', err);
-  select id into pk from clinic_reception.packages where workspace_id = ws order by created_at desc limit 1;
-  if pk is null then insert into ny_res(chk, ok, detail) values ('16 package booking: refused', true, 'no package row live — covered by the PGlite test');
-  else
-    begin update clinic_reception.appointments set package_id = pk where id = a1; err := 'accepted';
+  begin
+    perform pg_temp.ny_as(ru);
+    perform set_config('role', 'authenticated', true);
+    begin snap := public.clinic_reception_snapshot(ws, today, today); err := null;
     exception when others then err := sqlerrm; end;
-    insert into ny_res(chk, ok, detail) values ('16 package booking: refused', err like '%الباكج%', err);
-  end if;
+    perform set_config('role', 'postgres', true);
+    c := (select e from jsonb_array_elements(coalesce(snap->'campaigns', '[]'::jsonb)) e where e->>'code' = 'new_year_2027');
+    insert into ny_res(chk, ok, detail) values ('07 reception snapshot: campaigns has new_year_2027 (cap 50), the derm service in, the non-derm service out',
+      err is null and c is not null and (c->>'max')::numeric = 50 and (c->'service_ids') ? derm::text and not (c->'service_ids') ? ent::text,
+      coalesce(err, jsonb_array_length(coalesce(c->'service_ids', '[]'::jsonb)) || ' services'));
+  exception when others then perform set_config('role', 'postgres', true); insert into ny_res(chk, ok, detail) values ('07 reception snapshot', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
+  -- booking discount as reception
+  begin
+    a1 := pg_temp.ny_book(derm, t0);
+    r := pg_temp.ny_cmd(ws, 'booking_discount', jsonb_build_object('id', a1, 'discount_kind', 'new_year', 'discount_percent', '51'));
+    insert into ny_res(chk, ok, detail) values ('08 reception: 51% refused', r->>'error' like '%أقصى خصم رأس السنة 50%', coalesce(r->>'error', 'accepted?!'));
+    r := pg_temp.ny_cmd(ws, 'booking_discount', jsonb_build_object('id', a1, 'discount_kind', 'new_year', 'discount_percent', '40'));
+    insert into ny_res(chk, ok, detail) values ('09 reception: 40% on derm saved alone (no approval), labelled',
+      r->>'error' is null and (select discount_kind = 'new_year' and discount_percent = 40 and discount_label = 'خصم رأس السنة 40٪' from clinic_reception.appointments where id = a1), coalesce(r->>'error', 'saved'));
+  exception when others then insert into ny_res(chk, ok, detail) values ('08-09 booking discount on derm', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
+  begin
+    a2 := pg_temp.ny_book(ent, t0 + interval '20 minutes');
+    r := pg_temp.ny_cmd(ws, 'booking_discount', jsonb_build_object('id', a2, 'discount_kind', 'new_year', 'discount_percent', '20'));
+    insert into ny_res(chk, ok, detail) values ('10 non-derm booking: new_year refused', r->>'error' like '%للجلدية والتجميل فقط%', coalesce(r->>'error', 'accepted?!'));
+    r := pg_temp.ny_cmd(ws, 'booking_discount', jsonb_build_object('id', a2, 'discount_kind', 'special', 'discount_percent', '31', 'discount_reason', 'تجربة — يتلغي'));
+    insert into ny_res(chk, ok, detail) values ('11 non-derm: «خاص» 31% still refused (30 cap unchanged)', r->>'error' like '%30%', coalesce(r->>'error', 'accepted?!'));
+    r := pg_temp.ny_cmd(ws, 'booking_discount', jsonb_build_object('id', a2, 'discount_kind', 'special', 'discount_percent', '30', 'discount_reason', 'تجربة — يتلغي'));
+    insert into ny_res(chk, ok, detail) values ('12 non-derm: «خاص» 30% still saved', r->>'error' is null and (select discount_kind = 'special' and discount_campaign is null from clinic_reception.appointments where id = a2), coalesce(r->>'error', 'saved'));
+  exception when others then insert into ny_res(chk, ok, detail) values ('10-12 non-derm booking', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
+  begin
+    a3 := pg_temp.ny_book(derm, timestamptz '2027-01-16 10:00:00+02');
+    r := pg_temp.ny_cmd(ws, 'booking_discount', jsonb_build_object('id', a3, 'discount_kind', 'new_year', 'discount_percent', '30'));
+    insert into ny_res(chk, ok, detail) values ('13 booking for a visit on 2027-01-16: refused', r->>'error' like '%للجلدية والتجميل فقط%', coalesce(r->>'error', 'accepted?!'));
+  exception when others then insert into ny_res(chk, ok, detail) values ('13 booking for 2027-01-16', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
+  begin
+    a4 := pg_temp.ny_book(derm, t0 + interval '40 minutes');
+    update clinic_reception.appointments set payer_kind = 'contract' where id = a4;
+    r := pg_temp.ny_cmd(ws, 'booking_discount', jsonb_build_object('id', a4, 'discount_kind', 'new_year', 'discount_percent', '30'));
+    insert into ny_res(chk, ok, detail) values ('14 insurance / contract payer: refused', r->>'error' like '%للكاش بس%', coalesce(r->>'error', 'accepted?!'));
+  exception when others then insert into ny_res(chk, ok, detail) values ('14 insurance / contract payer', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
+  begin
+    begin update clinic_reception.appointments set payer_kind = 'union' where id = a1; err := 'accepted';
+    exception when others then err := sqlerrm; end;
+    insert into ny_res(chk, ok, detail) values ('15 union payer on a new_year booking: refused', err like '%للكاش بس%', err);
+  exception when others then insert into ny_res(chk, ok, detail) values ('15 union payer', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
+  begin
+    select id into pk from clinic_reception.packages where workspace_id = ws order by purchased_at desc limit 1;
+    if pk is null then insert into ny_res(chk, ok, detail) values ('16 package booking: refused', true, 'no package row live — covered by the PGlite test');
+    else
+      begin update clinic_reception.appointments set package_id = pk where id = a1; err := 'accepted';
+      exception when others then err := sqlerrm; end;
+      insert into ny_res(chk, ok, detail) values ('16 package booking: refused', err like '%الباكج%', err);
+    end if;
+  exception when others then insert into ny_res(chk, ok, detail) values ('16 package booking', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
   -- arrival auto-apply (the visit day = today, inside the window)
-  o1 := pg_temp.ny_arrive(a1);
-  insert into ny_res(chk, ok, detail) values ('17 arrival: 40% approved on the line, label + campaign, request labelled',
-    (select o.discount = 40 and o.discount_label = 'خصم رأس السنة 40٪' and o.discount_campaign = 'new_year_2027' from clinic_reception.orders o where o.id = o1)
-    and exists (select 1 from clinic_reception.discount_requests dr where dr.order_id = o1 and dr.status = 'approved' and dr.reason = 'خصم الحجز: خصم رأس السنة 40٪'),
-    (select 'discount ' || discount from clinic_reception.orders where id = o1));
+  begin
+    o1 := pg_temp.ny_arrive(a1);
+    insert into ny_res(chk, ok, detail) values ('17 arrival: 40% approved on the line, label + campaign, request labelled',
+      (select o.discount = 40 and o.discount_label = 'خصم رأس السنة 40٪' and o.discount_campaign = 'new_year_2027' from clinic_reception.orders o where o.id = o1)
+      and exists (select 1 from clinic_reception.discount_requests dr where dr.order_id = o1 and dr.status = 'approved' and dr.reason = 'خصم الحجز: خصم رأس السنة 40٪'),
+      (select 'discount ' || discount from clinic_reception.orders where id = o1));
+  exception when others then insert into ny_res(chk, ok, detail) values ('17 arrival auto-apply', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
   -- doctor fee: unchanged mechanics — execution computes it on the net (price × qty − orders.discount)
-  select pg_get_functiondef(p.oid) into d from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'clinic_reception' and p.proname = 'service_operation' limit 1;
-  insert into ny_res(chk, ok, detail) values ('18 doctor fee on the net: service_operation net = gross − orders.discount, fee from net',
-    d ~ 'discount:=round\(gross\*o\.discount/100,2\);net:=gross-discount;' and d ~ 'fee:=round\(greatest\(0,net', 'md5 ' || left(md5(coalesce(d, '')), 8)
-    || coalesce(' · doctor share at 40% = ' || (clinic_reception.line_relief_share(o1, 40)->>'share') || ' vs 0% = ' || (clinic_reception.line_relief_share(o1, 0)->>'share'), ''));
+  begin
+    select pg_get_functiondef(p.oid) into d from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'clinic_reception' and p.proname = 'service_operation' limit 1;
+    insert into ny_res(chk, ok, detail) values ('18 doctor fee on the net: service_operation net = gross − orders.discount, fee from net',
+      d ~ 'discount:=round\(gross\*o\.discount/100,2\);net:=gross-discount;' and d ~ 'fee:=round\(greatest\(0,net', 'md5 ' || left(md5(coalesce(d, '')), 8));
+    if o1 is not null and to_regprocedure('clinic_reception.line_relief_share(uuid,numeric)') is not null then
+      insert into ny_res(chk, ok, detail) values ('18b doctor share on the line at 40% vs 0% (info)', true,
+        coalesce((clinic_reception.line_relief_share(o1, 40)->>'share') || ' vs ' || (clinic_reception.line_relief_share(o1, 0)->>'share'), '-'));
+    end if;
+  exception when others then insert into ny_res(chk, ok, detail) values ('18 doctor fee on the net', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
   -- a service added later to that visit is not discounted («نفس خصم الزيارة» does not copy new_year)
-  insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, status, created_by)
-    select ws, o.visit_id, ent, pg_temp.ny_v('prov'), s.price, jsonb_build_object('code', s.code, 'name', s.name || ' (تجربة)', 'department', s.department, 'bom', '[]'::jsonb), 'ordered', ra
-      from clinic_reception.orders o, clinic_reception.services s where o.id = o1 and s.id = ent returning id into oe;
-  r := pg_temp.ny_cmd(ws, 'visit_same_discount', jsonb_build_object('visit_id', (select visit_id from clinic_reception.orders where id = o1)));
-  insert into ny_res(chk, ok, detail) values ('19 not copied to a later service, nor by «نفس خصم الزيارة»', (select discount = 0 from clinic_reception.orders where id = oe), coalesce(r->>'error', r::text));
+  begin
+    insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, status, created_by)
+      select ws, o.visit_id, ent, pg_temp.ny_v('prov'), s.price, jsonb_build_object('code', s.code, 'name', s.name || ' (تجربة)', 'department', s.department, 'bom', '[]'::jsonb), 'ordered', ra
+        from clinic_reception.orders o, clinic_reception.services s where o.id = o1 and s.id = ent returning id into oe;
+    r := pg_temp.ny_cmd(ws, 'visit_same_discount', jsonb_build_object('visit_id', (select visit_id from clinic_reception.orders where id = o1)));
+    insert into ny_res(chk, ok, detail) values ('19 not copied to a later service, nor by «نفس خصم الزيارة»', (select discount = 0 from clinic_reception.orders where id = oe), coalesce(r->>'error', r::text));
+  exception when others then insert into ny_res(chk, ok, detail) values ('19 not copied', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
   -- exceptional discount pending on a line → new_year refused there
-  a5 := pg_temp.ny_book(derm, t0 + interval '60 minutes'); o5 := pg_temp.ny_arrive(a5);
-  perform pg_temp.ny_as(ru); perform set_config('role', 'authenticated', true);
-  begin r := public.clinic_reception_line_relief(ws, 'discount_request', jsonb_build_object('order_id', o5, 'percent', 45, 'reason', 'تجربة خصم استثنائي — يتلغي'), gen_random_uuid());
-  exception when others then r := jsonb_build_object('error', left(sqlerrm, 160)); end;
-  perform set_config('role', 'postgres', true);
-  r := pg_temp.ny_cmd(ws, 'order_discount', jsonb_build_object('order_id', o5, 'discount_kind', 'new_year', 'discount_percent', '30'));
-  insert into ny_res(chk, ok, detail) values ('20 pending «خصم استثنائي» on the line: new_year refused', r->>'error' like '%خصم استثنائي%', coalesce(r->>'error', 'accepted?!'));
+  begin
+    a5 := pg_temp.ny_book(derm, t0 + interval '60 minutes'); o5 := pg_temp.ny_arrive(a5);
+    perform pg_temp.ny_as(ru); perform set_config('role', 'authenticated', true);
+    begin r := public.clinic_reception_line_relief(ws, 'discount_request', jsonb_build_object('order_id', o5, 'percent', 45, 'reason', 'تجربة خصم استثنائي — يتلغي'), gen_random_uuid());
+    exception when others then r := jsonb_build_object('error', left(sqlerrm, 160)); end;
+    perform set_config('role', 'postgres', true);
+    r := pg_temp.ny_cmd(ws, 'order_discount', jsonb_build_object('order_id', o5, 'discount_kind', 'new_year', 'discount_percent', '30'));
+    insert into ny_res(chk, ok, detail) values ('20 pending «خصم استثنائي» on the line: new_year refused', r->>'error' like '%خصم استثنائي%', coalesce(r->>'error', 'accepted?!'));
+  exception when others then perform set_config('role', 'postgres', true); insert into ny_res(chk, ok, detail) values ('20 exceptional discount', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
   -- «خصم على الزيارة» after arrival
-  a6 := pg_temp.ny_book(derm, t0 + interval '80 minutes'); o6 := pg_temp.ny_arrive(a6);
-  r := pg_temp.ny_cmd(ws, 'order_discount', jsonb_build_object('order_id', o6, 'discount_kind', 'new_year', 'discount_percent', '45'));
-  insert into ny_res(chk, ok, detail) values ('21 «خصم على الزيارة» 45% by reception: approved, net = price × 55%',
-    r->>'status' = 'approved' and (r->>'net')::numeric = round(derm_price * 0.55, 2) and (select discount = 45 from clinic_reception.orders where id = o6), coalesce(r->>'error', r->>'status'));
+  begin
+    a6 := pg_temp.ny_book(derm, t0 + interval '80 minutes'); o6 := pg_temp.ny_arrive(a6);
+    r := pg_temp.ny_cmd(ws, 'order_discount', jsonb_build_object('order_id', o6, 'discount_kind', 'new_year', 'discount_percent', '45'));
+    insert into ny_res(chk, ok, detail) values ('21 «خصم على الزيارة» 45% by reception: approved, net = price × 55%',
+      r->>'status' = 'approved' and (r->>'net')::numeric = round(derm_price * 0.55, 2) and (select discount = 45 from clinic_reception.orders where id = o6), coalesce(r->>'error', r->>'status'));
+  exception when others then insert into ny_res(chk, ok, detail) values ('21 «خصم على الزيارة»', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
   -- Candela-like offer line: offer price alone, or base + % (never both)
-  if offer is null or offer_base is null then
-    insert into ny_res(chk, ok, detail) values ('22 offer line swap', true, case when offer is null then 'no derm offer service live today — covered by the PGlite test' else 'no base price — the swap is refused there, offer kept' end);
-  else
-    a7 := pg_temp.ny_book(offer, t0 + interval '100 minutes');
-    r := pg_temp.ny_cmd(ws, 'booking_discount', jsonb_build_object('id', a7, 'discount_kind', 'new_year', 'discount_percent', '40'));
-    o7 := pg_temp.ny_arrive(a7);
-    insert into ny_res(chk, ok, detail) values ('22 offer line + new_year 40%: re-priced to the base, 40% on it, replaced offer recorded (never both)',
-      r->>'error' is null and (select o.price = offer_base and o.discount = 40 and o.snapshot->'pricing_evidence'->>'source' = 'base' and o.snapshot->'pricing_evidence' ? 'replaced_offer' from clinic_reception.orders o where o.id = o7),
-      coalesce(r->>'error', (select 'price ' || price || ' discount ' || discount from clinic_reception.orders where id = o7)));
-    a8 := pg_temp.ny_book(offer, t0 + interval '120 minutes'); o8 := pg_temp.ny_arrive(a8);
-    insert into ny_res(chk, ok, detail) values ('23 offer line without a choice: the offer price, no discount', (select price = offer_price and discount = 0 from clinic_reception.orders where id = o8), 'ok');
-    r := pg_temp.ny_cmd(ws, 'order_discount', jsonb_build_object('order_id', o8, 'discount_kind', 'special', 'discount_percent', '10', 'discount_reason', 'تجربة — يتلغي'));
-    insert into ny_res(chk, ok, detail) values ('24 offer line: «خاص» still refused', r->>'error' like '%عرض%', coalesce(r->>'error', 'accepted?!'));
-  end if;
+  begin
+    if offer is null or offer_base is null then
+      insert into ny_res(chk, ok, detail) values ('22 offer line swap', true, case when offer is null then 'no derm offer service live today — covered by the PGlite test' else 'no base price — the swap is refused there, offer kept' end);
+    else
+      a7 := pg_temp.ny_book(offer, t0 + interval '100 minutes');
+      r := pg_temp.ny_cmd(ws, 'booking_discount', jsonb_build_object('id', a7, 'discount_kind', 'new_year', 'discount_percent', '40'));
+      o7 := pg_temp.ny_arrive(a7);
+      insert into ny_res(chk, ok, detail) values ('22 offer line + new_year 40%: re-priced to the base, 40% on it, replaced offer recorded (never both)',
+        r->>'error' is null and (select o.price = offer_base and o.discount = 40 and o.snapshot->'pricing_evidence'->>'source' = 'base' and o.snapshot->'pricing_evidence' ? 'replaced_offer' from clinic_reception.orders o where o.id = o7),
+        coalesce(r->>'error', (select 'price ' || price || ' discount ' || discount from clinic_reception.orders where id = o7)));
+      a8 := pg_temp.ny_book(offer, t0 + interval '120 minutes'); o8 := pg_temp.ny_arrive(a8);
+      insert into ny_res(chk, ok, detail) values ('23 offer line without a choice: the offer price, no discount', (select price = offer_price and discount = 0 from clinic_reception.orders where id = o8), 'ok');
+      r := pg_temp.ny_cmd(ws, 'order_discount', jsonb_build_object('order_id', o8, 'discount_kind', 'special', 'discount_percent', '10', 'discount_reason', 'تجربة — يتلغي'));
+      insert into ny_res(chk, ok, detail) values ('24 offer line: «خاص» still refused', r->>'error' like '%عرض%', coalesce(r->>'error', 'accepted?!'));
+    end if;
+  exception when others then insert into ny_res(chk, ok, detail) values ('22-24 offer line', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
   -- audit + report
-  insert into ny_res(chk, ok, detail) values ('25 audit: who / when / percent per save', (select count(*) >= 3 from clinic_reception.audit where action = 'new_year_discount'
-     and entity_id in (a1, o1, o6, coalesce(a7, a1), coalesce(o7, o1)) and actor_id is not null and (detail->>'percent')::numeric > 0), 'audit');
-  perform pg_temp.ny_as(su); perform set_config('role', 'authenticated', true);
-  begin r := public.clinic_reception_report_campaign_discounts('new_year_2027'); exception when others then r := jsonb_build_object('error', left(sqlerrm, 160)); end;
-  perform set_config('role', 'postgres', true);
-  insert into ny_res(chk, ok, detail) values ('26 super admin: usage report counts the fixture lines', (r->>'count')::int >= 2, coalesce(r->>'error', (r->>'count') || ' lines · ' || (r->>'total_discount')));
-  perform pg_temp.ny_as(ru); perform set_config('role', 'authenticated', true);
-  begin r := public.clinic_reception_report_campaign_discounts('new_year_2027'); err := 'read?!'; exception when others then err := sqlerrm; end;
-  perform set_config('role', 'postgres', true);
-  insert into ny_res(chk, ok, detail) values ('27 reception cannot read the report', err like '%للسوبر أدمن%', err);
+  begin
+    insert into ny_res(chk, ok, detail) values ('25 audit: who / when / percent per save', (select count(*) >= 3 from clinic_reception.audit where action = 'new_year_discount'
+       and entity_id in (a1, o1, o6, coalesce(a7, a1), coalesce(o7, o1)) and actor_id is not null and (detail->>'percent')::numeric > 0), 'audit');
+  exception when others then insert into ny_res(chk, ok, detail) values ('25 audit', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
+  begin
+    perform pg_temp.ny_as(su); perform set_config('role', 'authenticated', true);
+    begin r := public.clinic_reception_report_campaign_discounts('new_year_2027'); exception when others then r := jsonb_build_object('error', left(sqlerrm, 160)); end;
+    perform set_config('role', 'postgres', true);
+    insert into ny_res(chk, ok, detail) values ('26 super admin: usage report counts the fixture lines', (r->>'count')::int >= 2, coalesce(r->>'error', (r->>'count') || ' lines · ' || (r->>'total_discount')));
+    perform pg_temp.ny_as(ru); perform set_config('role', 'authenticated', true);
+    begin r := public.clinic_reception_report_campaign_discounts('new_year_2027'); err := 'read?!'; exception when others then err := sqlerrm; end;
+    perform set_config('role', 'postgres', true);
+    insert into ny_res(chk, ok, detail) values ('27 reception cannot read the report', err like '%للسوبر أدمن%', err);
+  exception when others then perform set_config('role', 'postgres', true); insert into ny_res(chk, ok, detail) values ('26-27 report', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
   -- nothing outside the fixture changed
-  insert into ny_res(chk, ok, detail) values ('28 existing discounts outside the fixture unchanged',
-    (select count(*) from clinic_reception.orders o join clinic_reception.visits v on v.id = o.visit_id where o.discount > 0 and v.patient_id <> pg_temp.ny_v('pt')) = (select v from ny_num where k = 'orders_disc_n')
-    and (select coalesce(sum(o.discount), 0) from clinic_reception.orders o join clinic_reception.visits v on v.id = o.visit_id where o.discount > 0 and v.patient_id <> pg_temp.ny_v('pt')) = (select v from ny_num where k = 'orders_disc_sum')
-    and (select count(*) from clinic_reception.appointments where discount_kind is not null and patient_id <> pg_temp.ny_v('pt')) = (select v from ny_num where k = 'ap_disc_n')
-    and not exists (select 1 from clinic_reception.appointments where discount_kind = 'new_year' and patient_id <> pg_temp.ny_v('pt')), 'counts / sums');
-exception when others then insert into ny_res(chk, ok, detail) values ('xx unexpected', false, left(sqlstate || ' ' || sqlerrm, 200));
+  begin
+    insert into ny_res(chk, ok, detail) values ('28 existing discounts outside the fixture unchanged',
+      (select count(*) from clinic_reception.orders o join clinic_reception.visits v on v.id = o.visit_id where o.discount > 0 and v.patient_id <> pg_temp.ny_v('pt')) = (select v from ny_num where k = 'orders_disc_n')
+      and (select coalesce(sum(o.discount), 0) from clinic_reception.orders o join clinic_reception.visits v on v.id = o.visit_id where o.discount > 0 and v.patient_id <> pg_temp.ny_v('pt')) = (select v from ny_num where k = 'orders_disc_sum')
+      and (select count(*) from clinic_reception.appointments where discount_kind is not null and patient_id <> pg_temp.ny_v('pt')) = (select v from ny_num where k = 'ap_disc_n')
+      and not exists (select 1 from clinic_reception.appointments where discount_kind = 'new_year' and patient_id <> pg_temp.ny_v('pt')), 'counts / sums');
+  exception when others then insert into ny_res(chk, ok, detail) values ('28 existing discounts unchanged', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
+exception when others then perform set_config('role', 'postgres', true); insert into ny_res(chk, ok, detail) values ('xx unexpected', false, left(sqlstate || ' ' || sqlerrm, 200));
 end $post$;
 
 insert into ny_res(chk, ok, detail) select '999 all checks', bool_and(ok) and count(*) >= 28, count(*) || ' rows' from ny_res;
 select n, chk, ok, detail from ny_res order by n;
-select department, code, service, price, offer, verdict, reason from ny_list order by verdict, department, service;
+select 'services' tbl, department, code, service, price, offer, verdict, reason from ny_list order by verdict, department, service;
 rollback;

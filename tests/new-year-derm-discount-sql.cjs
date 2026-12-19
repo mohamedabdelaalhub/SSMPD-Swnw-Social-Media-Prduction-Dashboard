@@ -61,6 +61,21 @@ try{
  // the Candela offer services: priced by an offer list (1000), base 1500 from the pricing row
  const ps=(await db.query("insert into public.pricing_services(name,category,base_price) values('ليزر كانديلا','ليزر',1500) returning id")).rows[0].id;
  await db.query(`update clinic_reception.services set pricing_evidence='{"source":"offer","price":1000,"reason":"عرض: نبضات ديسمبر","list_id":"00000000-0000-4000-8000-0000000000aa"}',pricing_service_id=$1 where id in ($2,$3)`,[ps,CAND,CAND2]);
+ // ---------- the LIVE dry-run file itself, on this live-shaped schema (real DDL of every table it touches; catches a wrong column) ----------
+ await db.exec(`alter table admins add column if not exists user_id uuid, add column if not exists created_at timestamptz not null default now();update admins set user_id=gen_random_uuid() where user_id is null;
+  create table if not exists public.admin_extra_roles(admin_id uuid,role text);
+  alter table clinic_reception.workspaces add column if not exists branch_id uuid;update clinic_reception.workspaces set branch_id='00000000-0000-4000-8000-000000000002';`);
+ await db.query("select set_config('test.admin',$1,false)",[id(3)]);
+ {const LIVE=fs.readFileSync('tests/new-year-derm-discount-live-rollback.sql','utf8');const res=await db.exec(LIVE);
+  const tbl=res.filter(r=>r.fields&&r.fields.some(f=>f.name==='chk')).pop(),svcT=res.filter(r=>r.fields&&r.fields.some(f=>f.name==='verdict'));
+  assert.ok(tbl&&svcT.length===2,'the live file prints the checks and the service list (first and last)');
+  const rows=tbl.rows,bad=rows.filter(r=>/42703|42P01|42883|does not exist|xx unexpected/.test(r.chk+' '+(r.detail||'')));
+  assert.deepEqual(bad,[],'live dry-run on the PGlite schema: no missing column / table / function, no aborted block');
+  const okBy=k=>(rows.find(r=>r.chk.startsWith(k+' '))||{}).ok;
+  for(const k of ['00a','00','01','02','03','04','05','06','08','09','10','11','12','13','14','15','16','17','18','19','21','25','28'])assert.equal(okBy(k),true,'live dry-run check '+k+': '+JSON.stringify(rows.find(r=>r.chk.startsWith(k+' '))));
+  assert.ok(svcT[0].rows.length>0&&svcT[0].rows.some(r=>r.verdict==='OUT'&&/excluded/.test(r.reason)),'IN / OUT list printed with reasons');
+  assert.equal((await db.query("select to_regclass('clinic_reception.desk_discount_campaigns') x")).rows[0].x,null,'the live file rolls back');}
+ await db.query("select set_config('test.admin',$1,false)",[id(1)]);
  const fnBefore=(await db.query("select md5(pg_get_functiondef('clinic_reception.booking_discount_apply()'::regprocedure)) a, md5(pg_get_functiondef('clinic_reception.booking_discount_exclusive()'::regprocedure)) b, md5(pg_get_functiondef('clinic_reception.booking_discount_max_for(text)'::regprocedure)) c, (select string_agg(conname||':'||md5(pg_get_constraintdef(oid)),',' order by conname) from pg_constraint where conrelid='clinic_reception.appointments'::regclass and conname<>'appointments_package_id_fkey') d")).rows[0];
  // ---------- the migration ----------
  await db.exec(MIG);await assert.rejects(()=>db.exec(MIG),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
