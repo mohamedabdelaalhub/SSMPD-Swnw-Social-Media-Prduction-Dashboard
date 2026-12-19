@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2717,
-    "labels": 1997,
+    "definitions": 2719,
+    "labels": 1998,
     "files": 253,
-    "groups": 2105
+    "groups": 2107
   },
   "fields": [
     {
@@ -12368,6 +12368,16 @@
     },
     {
       "file": "inventory-direct-invoice.js",
+      "label": "فاتورة صيدلية بسعر البيع (الخصم مكتوب لكل صنف)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "inventory",
+      "article": "inventory-pharmacy-invoice",
+      "text_sha256": "03957ce77d3a3cbe3c739a83878bb7109688ff965aa34bf1984de4d771d79c87"
+    },
+    {
+      "file": "inventory-direct-invoice.js",
       "label": "الصنف",
       "name": "",
       "kind": "aria",
@@ -12395,6 +12405,16 @@
       "tab": "inventory",
       "article": "supply-map",
       "text_sha256": "3785178a940de8550614d8768d3c2b1e84250b60f23434cda0b71a3ed7ae8285"
+    },
+    {
+      "file": "inventory-direct-invoice.js",
+      "label": "نسبة الخصم %",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "inventory",
+      "article": "invoice",
+      "text_sha256": "ea39a04f2d933c5be7f40811637a3ee239a7e73d1b1481ebeb5a5034e4c00575"
     },
     {
       "file": "inventory-direct-invoice.js",
