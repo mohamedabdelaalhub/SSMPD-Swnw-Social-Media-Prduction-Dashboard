@@ -22,7 +22,7 @@ function inboxData(o) {
       { source: 'rx_request', id: 'rq1', kind: 'receipt_amount_fix', amount: 100, reason: 'الإيصال اتكتب غلط', by: 'منار', at: AT, mine: false, visit_no: 49, patient: 'سارة تجريبية', workspace_id: WS }] }, o || {});
 }
 const cases = [
-  { invoice_id: 'inv1', reference: 'RX-189', description: 'كشف جلدية', amount: 500, fee: 250, created_at: '2026-12-07T14:49:00Z', work_day: '2026-12-07', shift_owner: 'Zeina Badr' },
+  { invoice_id: 'inv1', reference: 'RX-189', description: 'كشف جلدية', amount: 500, fee: 250, created_at: '2026-12-07T14:49:00Z', work_day: '2026-12-07', shift_owner: 'Zeina Badr', arrived_day: '2026-12-04', done_day: '2026-12-07' },
   { invoice_id: 'inv2', reference: 'RX-190', description: 'جلسة ليزر', amount: 250, fee: 125, created_at: '2026-12-07T16:10:00Z', work_day: '2026-12-07', shift_owner: 'Zeina Badr' }];
 function pending(o) { return { approver: true, items: [Object.assign({ id: 'dp1', status: 'pending', gross: 375, net: 375, doctor_name: 'د.دينا حسني', provider_id: 'pr1', workspace_id: WS, requested_by: 'Zeina Badr', shift_owner: 'Zeina Badr', pay_source: 'shift', invoices: cases }, o || {})] }; }
 const detail = { payable: 0, held: 500, overpaid_total: 120, limit: { balance: 2040, held: 500, cap: 1540 },
@@ -80,6 +80,8 @@ async function submit(t, note) { const f = t.d.querySelector('.tri-modal form');
     const c1 = cards[0].textContent;
     for (const s of ['RX-189', 'ملف 1234', 'سارة تجريبية', 'زيارة 49', 'كشف جلدية', '500 ج', '250 ج', 'مدفوعة بالكامل', 'Zeina Badr', 'إيصال R-77', 'يوم الشغل']) assert(c1.includes(s), 'case 1 shows ' + s);
     assert(/\d{1,2}:\d{2}/.test(c1), 'date + time');
+    // mig 20261219300000: arrived on one work day, executed on another → both shown; same day (case 2, no keys) → nothing
+    assert.equal(cards[0].querySelector('[data-rvd-arr]').textContent, 'وصل يوم 4 ديسمبر / اتنفذت يوم 7 ديسمبر'); assert.equal(cards[1].querySelector('[data-rvd-arr]'), null);
     assert(cards[1].textContent.includes('محجوزة — باقي 50 ج'), 'held case says what is left');
     assert(cards[1].querySelector('.rvd-num.is-bad'), 'held state in red');
     assert(cards[1].textContent.includes('منار'), 'case 2 collector');

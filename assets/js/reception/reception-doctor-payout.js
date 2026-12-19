@@ -25,7 +25,10 @@
   function dayName(s, week) { if (!s) return ""; var p = parts(String(s).slice(0, 10) + "T12:00:00Z", week ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "long" }); return (p.weekday ? p.weekday + " " : "") + (p.day || "") + " " + (p.month || ""); }
   function cairoDay(v) { try { return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(v ? new Date(v) : new Date()); } catch (_) { return ""; } }
   function addDays(s, n) { var t = new Date(String(s).slice(0, 10) + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
-  function shiftLine(x) { return x && x.work_day ? '<span class="dp-sh">' + (x.shift_owner ? "وردية " + esc(x.shift_owner) + " — " : "") + "يوم الشغل " + esc(dayName(x.work_day)) + "</span>" : ""; }
+  function shiftLine(x) { return x && x.work_day ? '<span class="dp-sh">' + (x.shift_owner ? "وردية " + esc(x.shift_owner) + " — " : "") + "يوم الشغل " + esc(dayName(x.work_day)) + "</span>" + arrivedLine(x) : ""; }
+  /* owner 2026-12-19 «مشّيها بيوم الوصول زي الدفاتر» (mig 20261219300000: arrived_day / done_day): a case the patient arrived for on one
+     work day and that was executed on another shows both days */
+  function arrivedLine(x) { var a = x && x.arrived_day ? String(x.arrived_day).slice(0, 10) : "", d = x && x.done_day ? String(x.done_day).slice(0, 10) : ""; return a && d && a !== d ? '<span class="dp-sh dp-arr" data-dp-arr>وصل يوم ' + esc(dayName(a)) + " / اتنفذت يوم " + esc(dayName(d)) + "</span>" : ""; }
   function midLine(x, at, paid) {
     if (!x || !x.after_midnight || !x.work_day) return "";
     return '<span class="dp-mid" data-dp-mid>' + (paid ? "اتصرف " : "الحالة دي اتعملت ") + esc(clock(at)) + " — " + (paid ? "محسوب" : "محسوبة") + " على يوم " + esc(dayName(x.work_day)) + (x.shift_owner ? " (وردية " + esc(x.shift_owner) + ")" : "") + "</span>";

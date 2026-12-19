@@ -88,7 +88,7 @@ def speak_line(spk, text, mp3):
     try:
         return V.speak(spk, text, mp3)
     except V.VoFailed as f:
-        print(f"VO_FAILED {spk}: {f} -> Instinct refused the script or is unreachable; there is NO ElevenLabs fallback (owner 2026-12-19). Fix the script / retry next run.")
+        print(f"VO_FAILED {spk}: {f} -> Instinct and the ElevenLabs fallback both failed. Fix the script / retry next run.")
         sys.exit(VO_FAILED_EXIT)
     except V.VoPending as p:
         import datetime as _dt

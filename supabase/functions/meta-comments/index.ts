@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { decideReply, clinicInfo, withContact } from "./ai.ts";
-import { syncMessages, syncOneConversation, sendManualMessage, suggestMessage, agentOwnsOf } from "./messages.ts";
+import { syncMessages, syncStoredInstagramReplies, syncOneConversation, sendManualMessage, suggestMessage, agentOwnsOf } from "./messages.ts";
 import { instantAllowed } from "../_shared/instant-messenger.ts";
 import { agentOn, messagesAutopilot, agentCommentDecision } from "./agent.mjs";
 import { cleanText, saveCommentRows, releaseStuckSending, sendApprovedComments } from "./comment-store.ts";
@@ -487,6 +487,10 @@ async function runSync(db: any, report: any, mode: RunMode = "all") {
   if (mode !== "read" && auto.comments) {
     await budgeted("autopilotComments", () => autopilotComments(db, report, agent, pausedBrands, deadline));
     await budgeted("sendApproved (autopilot)", () => sendApproved(db, report, undefined, pausedBrands)); // replies the autopilot just approved go out in this run
+  }
+  if (mode === "read") for (const [brand] of brands) {   // Instagram DMs stored by the webhook are answered in the read half too (halves alternate, so this halves the wait)
+    const cfg = (cfgs || []).find((c: any) => c.brand === brand), token = pageToken(brand);
+    if (token && cfg && !pausedBrands.has(brand)) await budgeted(`${brand} instagram stored`, () => syncStoredInstagramReplies(db, brand, cfg, token, report, messagesAutopilot(auto.messages, agent, brand), agentOn(agent, brand), deadline));
   }
   if (mode !== "read") for (const [brand] of brands) {
     const cfg = (cfgs || []).find((c: any) => c.brand === brand);

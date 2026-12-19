@@ -3,7 +3,7 @@
 // 20261218473000: public.clinic_review_inbox() rows source 'arrival_void' + public.clinic_finance_arrival_void_review).
 // The inbox and the review RPC are answered in their EXACT shapes, with the server's permission rules (mgr = FM / GM / super admin;
 // «راجعت» = finance review, never the cashier; reject needs a note ≥ 3) — so a button that the server would refuse must not show (rule 9):
-//   FINANCIAL MANAGER: «راجعت» on a done return (one press, no window), «وافق» / «ارفض» on a waiting one (window with ✕ — rule 10),
+//   FINANCIAL MANAGER: «راجعت» on a done return (window with an optional note — #1642's flow, merged), «وافق» / «ارفض» on a waiting one (window with ✕ — rule 10),
 //     «ارفض» only when approval is blocked; the per-cashier counter (returns / cash receipts, amount) with 7 / 30 days;
 //   GENERAL MANAGER: approves a waiting one;
 //   ACCOUNTANT: «راجعت» only — a waiting one shows no button («الموافقة للمدير المالي أو المدير العام»);
@@ -51,12 +51,12 @@ const last=(t,act)=>t.calls.filter(c=>c[0]==='clinic_finance_arrival_void_review
  // ── FINANCIAL MANAGER ──
  let t=await run('financial_manager','f0000000-0000-4000-8000-00000000000f'),d=t.d;
  const i1=t.item('av1'),i2=t.item('av2'),i3=t.item('av3');assert(i1&&i2&&i3,'three rows');
- assert.match(i1.textContent,/رد مبلغ — مشي من غير كشف/);assert.match(i1.textContent,/السبب: تأخر الطبيب/);assert.match(i1.textContent,/موظف الاستقبال \(1\)/);assert.match(i1.textContent,/300/);
+ assert.match(i1.textContent,/رُدّ مبلغ — للمراجعة/);assert.match(i1.textContent,/تأخّر الطبيب/);assert.match(i1.textContent,/موظف الاستقبال \(1\)/);assert.match(i1.textContent,/300/);
  assert.equal(i1.querySelector('[data-tri-av-ok]').textContent,'لم تُنفَّذ أي خدمة ✓');assert.match(i1.textContent,/ملف P-2026-000204/,'file_no from the inbox row');assert(!/ملف /.test(i2.textContent.replace(/ملفات/g,'')),'no file_no → no «ملف» line');
- assert.match(i2.textContent,/رد مبلغ — ينتظر الموافقة/);assert.match(i2.textContent,/ردود الموظف اليوم 2 · 650/);assert.match(i3.textContent,/السبب: اضطر للسفر/);
+ assert.match(i2.textContent,/رد مبلغ — بانتظار الاعتماد/);assert.match(i2.textContent,/ردود اليوم: 2 بإجمالي 650/);assert.match(i3.textContent,/اضطر للسفر/);
  assert.deepEqual([...i1.querySelectorAll('.tri-acts .btn')].map(b=>b.textContent),['راجعت','تفاصيل']);
  assert.deepEqual([...i2.querySelectorAll('.tri-acts .btn')].map(b=>b.textContent),['وافق','ارفض','تفاصيل']);
- assert.deepEqual([...i3.querySelectorAll('.tri-acts .btn')].map(b=>b.textContent),['ارفض','تفاصيل'],'blocked approval → only «ارفض» (rule 9)');assert.match(i3.textContent,/وردية الموظف اتقفلت — ارفض الطلب/);
+ assert.deepEqual([...i3.querySelectorAll('.tri-acts .btn')].map(b=>b.textContent),['رفض','تفاصيل'],'blocked approval → only «ارفض» (rule 9)');assert.match(i3.textContent,/وردية الموظف اتقفلت — ارفض الطلب/);
  assert.equal(d.querySelector('[data-tri-chip="ret"] b').textContent,'3','in the «مرتجعات» chip');
  // the per-cashier counter (p8)
  const av=d.querySelector('[data-tri-grp-sec="av"]');assert(av,'counter section');assert.match(av.textContent,/ردود المبالغ — مشي من غير كشف/);
@@ -68,19 +68,20 @@ const last=(t,act)=>t.calls.filter(c=>c[0]==='clinic_finance_arrival_void_review
  assert.deepEqual(last(t,'cashiers')[1].p_payload,{days:7});assert.equal(d.querySelector('[data-tri-av-days="7"]').getAttribute('aria-pressed'),'true');assert.match(d.querySelector('[data-tri-grp-sec="av"]').textContent,/4 \/ 160/);
  d.querySelector('[data-tri-av-days="30"]').click();for(let i=0;i<40&&!d.querySelector('[data-tri-av-empty]');i++)await tick(20);
  assert.equal(d.querySelector('[data-tri-av-empty]').textContent,'لا توجد ردود في هذه الفترة');d.querySelector('[data-tri-av-days="1"]').click();for(let i=0;i<40&&!/1 \/ 24/.test(d.querySelector('[data-tri-grp-sec="av"]').textContent);i++)await tick(20);
- // «راجعت»: one press → 'reviewed' {id}
- t.item('av1').querySelector('[data-tri-av-reviewed]').click();for(let i=0;i<40&&t.item('av1');i++)await tick(20);
- assert.equal(d.querySelector('.tri-modal'),null,'no window for «راجعت»');assert.deepEqual(last(t,'reviewed')[1].p_payload,{id:'av1'});assert.match(last(t,'reviewed')[1].p_token,/^[0-9a-f-]{36}$/);
- assert(!t.item('av1'),'reviewed row leaves the list');assert(t.toasts.some(x=>x[0]==='اتسجّل إنك راجعت ✓'));
+ // «راجعت»: a window (✕) with an optional note → 'reviewed' {id, note}
+ t.item('av1').querySelector('[data-tri-av-reviewed]').click();let rm=d.querySelector('.tri-modal');assert(rm&&rm.querySelector('[data-tri-x]'),'«راجعت» window with ✕');assert.match(rm.textContent,/لا يغيّر أي مبلغ/);
+ rm.querySelector('form').elements.note.value='تمام راجعت';rm.querySelector('form').dispatchEvent(new t.w.Event('submit',{cancelable:true}));for(let i=0;i<40&&t.item('av1');i++)await tick(20);
+ assert.deepEqual(last(t,'reviewed')[1].p_payload,{id:'av1',note:'تمام راجعت'});assert.match(last(t,'reviewed')[1].p_token,/^[0-9a-f-]{36}$/);
+ assert(!t.item('av1'),'reviewed row leaves the list');
  // «ارفض»: a window with ✕ (rule 10) and a mandatory note → 'reject' {id, note}
- t.item('av2').querySelector('[data-tri-do="reject"]').click();let m=d.querySelector('.tri-modal');assert(m,'reject window');assert(m.querySelector('[data-tri-x]'),'✕');assert.match(m.textContent,/ارفض — رد مبلغ — ينتظر الموافقة/);
+ t.item('av2').querySelector('[data-tri-do="reject"]').click();let m=d.querySelector('.tri-modal');assert(m,'reject window');assert(m.querySelector('[data-tri-x]'),'✕');assert.match(m.textContent,/ارفض — رد مبلغ — بانتظار الاعتماد/);
  m.querySelector('[data-tri-x]').click();assert(!d.querySelector('.tri-modal'),'✕ closes');assert(!last(t,'reject'),'nothing sent');
  t.item('av3').querySelector('[data-tri-do="reject"]').click();m=d.querySelector('.tri-modal');const f=m.querySelector('form');f.elements.note.value='لا';f.dispatchEvent(new t.w.Event('submit',{cancelable:true}));await tick();
  assert(!m.querySelector('[data-tri-err]').hidden,'short note refused on the screen');assert(!last(t,'reject'));
  f.elements.note.value='الوردية اتقفلت';f.dispatchEvent(new t.w.Event('submit',{cancelable:true}));for(let i=0;i<40&&t.item('av3');i++)await tick(20);
  assert.deepEqual(last(t,'reject')[1].p_payload,{id:'av3',note:'الوردية اتقفلت'});assert(!t.item('av3'));
  // «وافق» → 'approve' {id, note}
- t.item('av2').querySelector('[data-tri-do="approve"]').click();m=d.querySelector('.tri-modal');assert.match(m.textContent,/المبلغ يتصرف من درج نفس الموظف/);
+ t.item('av2').querySelector('[data-tri-do="approve"]').click();m=d.querySelector('.tri-modal');assert.match(m.textContent,/يُرَدّ المبلغ المحسوب على السيرفر من درج الكاشير نفسه/);
  m.querySelector('form').elements.note.value='موافق — تأخر الطبيب فعلاً';m.querySelector('form').dispatchEvent(new t.w.Event('submit',{cancelable:true}));for(let i=0;i<40&&t.item('av2');i++)await tick(20);
  assert.deepEqual(last(t,'approve')[1].p_payload,{id:'av2',note:'موافق — تأخر الطبيب فعلاً'});assert(!t.item('av2'));
  assert(!t.calls.some(c=>c[0]==='clinic_finance_arrival_void_review'&&/refuse/.test(JSON.stringify(c))));
@@ -99,20 +100,20 @@ const last=(t,act)=>t.calls.filter(c=>c[0]==='clinic_finance_arrival_void_review
  assert.deepEqual([...t.item('av1').querySelectorAll('.tri-acts .btn')].map(b=>b.textContent),['راجعت','تفاصيل']);
  for(const k of ['av2','av3']){assert.equal(t.item(k).querySelector('[data-tri-do]'),null,'no approve / reject for the accountant ('+k+')');assert.match(t.item(k).textContent,/الموافقة للمدير المالي أو المدير العام/);}
  // through the orange bar's path (SSMPDReviewInbox.dialog) — «راجعت» works the same
- t.w.SSMPDReviewInbox.dialog(t.w.SSMPDReviewInbox.find('arrival_void:av1'),true);for(let i=0;i<40&&t.item('av1');i++)await tick(20);
- assert.deepEqual(last(t,'reviewed')[1].p_payload,{id:'av1'});assert(!t.item('av1'),'reviewed as accountant');
+ t.w.SSMPDReviewInbox.dialog(t.w.SSMPDReviewInbox.find('arrival_void:av1'),true);{const af=t.d.querySelector('.tri-modal form');af.elements.note.value='راجعت';af.dispatchEvent(new t.w.Event('submit',{cancelable:true}));}for(let i=0;i<40&&t.item('av1');i++)await tick(20);
+ assert.deepEqual(last(t,'reviewed')[1].p_payload,{id:'av1',note:'راجعت'});assert(!t.item('av1'),'reviewed as accountant');
  assert.equal(t.w.SSMPDReviewInbox.actionable(t.w.SSMPDReviewInbox.find('arrival_void:av2')),false,'not counted as waiting for the accountant');
  t.w.SSMPDReviewInbox.stop();t.w.close();
 
  // ── the CASHIER himself (an accountant who gave the money back): no button on his own return ──
  t=await run('accountant',C1);
- assert.equal(t.item('av1').querySelector('[data-tri-do]'),null,'no «راجعت» on his own return');assert.match(t.item('av1').textContent,/ردّك — يراجعه شخص آخر/);
+ assert.equal(t.item('av1').querySelector('[data-tri-do]'),null,'no «راجعت» on his own return');assert.match(t.item('av1').textContent,/عمليتك — يراجعها غيرك/);
  t.w.SSMPDReviewInbox.stop();t.w.close();
 
  // ── reception: no inbox, no counter call ──
  const dom=new JSDOM('<!doctype html><body><div data-journey-root></div></body>',{runScripts:'outside-only',url:'https://ssmpd.test/'}),rw=dom.window,rc=[];
  rw.SSMPDAuth={currentAdmin:{id:C1,role:'reception'}};rw.SSMPDRoles={rolesOf:a=>[a.role]};rw.SSMPDDb={client:{rpc:(n,a)=>{rc.push(n);return Promise.resolve({data:null,error:null});}}};rw.eval(money);rw.eval(src);await tick(60);
  assert(!rw.document.querySelector('[data-review-inbox]'));assert(!rc.length,'no RPC for reception');rw.SSMPDReviewInbox.stop();rw.close();
- console.log('PASS arrival-void review inbox: rows «رد مبلغ» + «لم تُنفَّذ أي خدمة ✓» + reason / cashier today; FM: «راجعت» (one press → reviewed), «وافق» / «ارفض» (window ✕, note) → approve / reject, blocked → only «ارفض»; per-cashier counter 1 / 7 / 30 (returns / cash receipts, red ≥ 3); GM approves; accountant «راجعت» only (also via the orange bar dialog); the cashier sees no button on his own; reception nothing.');
+ console.log('PASS arrival-void review inbox: rows «رد مبلغ» + «لم تُنفَّذ أي خدمة ✓» + reason / cashier today; FM: «راجعت» (window, optional note → reviewed), «وافق» / «ارفض» (window ✕, note) → approve / reject, blocked → only «ارفض»; per-cashier counter 1 / 7 / 30 (returns / cash receipts, red ≥ 3); GM approves; accountant «راجعت» only (also via the orange bar dialog); the cashier sees no button on his own; reception nothing.');
  process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

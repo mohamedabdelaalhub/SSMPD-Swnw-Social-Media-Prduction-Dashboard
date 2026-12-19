@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2713,
-    "labels": 1993,
+    "definitions": 2719,
+    "labels": 1998,
     "files": 253,
-    "groups": 2101
+    "groups": 2107
   },
   "fields": [
     {
@@ -4597,6 +4597,26 @@
     },
     {
       "file": "finance-asset-choice.js",
+      "label": "الشركة المُهدية",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "asset-gift",
+      "text_sha256": "703aad8bbff3a4f6edaaa30ff5c09a6006f67f8fe4da8988bb47ef2ddeaf172f"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "اسم الشركة المُهدية",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "asset-gift",
+      "text_sha256": "309eb9c382b1ce41c3189ab2e1a9be53f950473c409508b2aa5b1950f47d388b"
+    },
+    {
+      "file": "finance-asset-choice.js",
       "label": "الوردية النقدية",
       "name": "",
       "kind": "html",
@@ -4624,6 +4644,26 @@
       "tab": "accounting",
       "article": "asset-or-expense",
       "text_sha256": "f885d52ab3a2dc77c1af223808f94873ffd6a9666158994116ac981f0034614c"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "رقم الخطاب أو مرجعه",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "asset-gift",
+      "text_sha256": "8d654a4bf639c258719d54abb6413aa3c510c7a7ec65840532bd378d1b17e608"
+    },
+    {
+      "file": "finance-asset-choice.js",
+      "label": "خطاب الإهداء (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "asset-gift",
+      "text_sha256": "2def75c74d98d1b9054b7fef80c60c3f3ae1e8199179882effc9dc2be95d0a6f"
     },
     {
       "file": "finance-asset-choice.js",
@@ -12328,6 +12368,16 @@
     },
     {
       "file": "inventory-direct-invoice.js",
+      "label": "فاتورة صيدلية بسعر البيع (الخصم مكتوب لكل صنف)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "inventory",
+      "article": "inventory-pharmacy-invoice",
+      "text_sha256": "03957ce77d3a3cbe3c739a83878bb7109688ff965aa34bf1984de4d771d79c87"
+    },
+    {
+      "file": "inventory-direct-invoice.js",
       "label": "الصنف",
       "name": "",
       "kind": "aria",
@@ -12355,6 +12405,16 @@
       "tab": "inventory",
       "article": "supply-map",
       "text_sha256": "3785178a940de8550614d8768d3c2b1e84250b60f23434cda0b71a3ed7ae8285"
+    },
+    {
+      "file": "inventory-direct-invoice.js",
+      "label": "نسبة الخصم %",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "inventory",
+      "article": "invoice",
+      "text_sha256": "ea39a04f2d933c5be7f40811637a3ee239a7e73d1b1481ebeb5a5034e4c00575"
     },
     {
       "file": "inventory-direct-invoice.js",

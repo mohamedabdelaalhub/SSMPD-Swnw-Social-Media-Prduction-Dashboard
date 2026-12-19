@@ -211,8 +211,8 @@ Every reel ends: content → contact card → outro. The outro is ALWAYS the ver
 
 ## Reel voices — ALWAYS Instinct, by e-mail (owner 2026-12-19: «ابعت كل الاسكريبتات لانستنكت علشان يولد الصوت دايما علي الايميل»)
 **Every** voice of every reel — narrator AND characters (doctor_male, woman_1, elder_man …) — is a human voice-over from Instinct.
-**ElevenLabs is no longer used for reels: no op=tts, no fallback, no speech check.** (Owner 2026-11-22 made Instinct the narrator;
-2026-12-19 made it the only voice. Until then nothing had gone to Instinct since 2026-12-11.)
+**Instinct is asked FIRST for every script; ElevenLabs is NOT cancelled — it stays only as the fallback** (owner 2026-12-19 evening: «مش عايز الغي ElevenLabs،
+نجرب انستنكت فترة نشوفه بيستجيب ولا لا»). (Owner 2026-11-22 made Instinct the narrator; nothing had gone to Instinct since 2026-12-11.)
 - `scripts/reelkit/build.py` does it: each speaker's lines go to the gateway `POST ?op=vo_submit {script, voice, energy, notes}`
   (→ `job_id`; the voice-over worker e-mails Instinct), then `POST ?op=vo_fetch&job_id=<id>` every 20 s until the MP3 comes back.
   One job per speaker: a character's gender (`CHAR_GENDER` in voices.py) is sent as `voice` male/female and «الشخصية: …» goes in `notes`.
@@ -223,12 +223,12 @@ Every reel ends: content → contact card → outro. The outro is ALWAYS the ver
 - **Script rules for Instinct**: scripts only — never a patient name, phone number or ID (the database refuses 8+ digits in a row;
   only the center's own 0236230005 / 01010686264 are allowed in a CTA). Brand and foreign names written in Arabic WITH the
   tashkeel (سُونُو، دكتورة دِينَا، لِيزَر). Short sentences, «،» small pause, «.» full stop, a new line between scenes.
-- **No fallback**: if Instinct has no MP3 60 minutes after the request, or the server answers timeout/failed, reelkit drops that job
-  and **asks Instinct again** (new job, the next run resumes it) — it never switches to another voice. If Instinct refuses the script
-  (e.g. looks like a phone number) the build stops with `VO_FAILED` (exit code 76): fix the script, say so in the run report.
-  Say in the report which voice each speaker got («Instinct رجالي/حريمي») — reelkit prints it.
+- **Fallback only after Instinct was asked**: while the job is < 60 min old the run waits (VO_PENDING, exit 75). If Instinct has no MP3
+  60 minutes after the request, answers timeout/failed, or refuses the script, reelkit uses ElevenLabs (direct, then gateway op=tts) for that speaker and
+  prints «ElevenLabs fallback». If both fail the build stops with `VO_FAILED` (exit 76). In the run report say which voice each speaker got
+  («Instinct رجالي/حريمي» or «ElevenLabs احتياطي») so Mohamed can judge whether Instinct responds.
 - `RK_NARRATOR` no longer switches Instinct off.
-- **Standing rule (owner 2026-12-19):** ALWAYS send the script to Instinct FIRST — never use ElevenLabs (op=tts or any tool) for a script that was not asked from Instinct before. reelkit never uses ElevenLabs at all.
+- **Standing rule (owner 2026-12-19):** ALWAYS send the script to Instinct FIRST — never use ElevenLabs (op=tts or any tool) for a script that was not asked from Instinct before. reelkit uses ElevenLabs only as the fallback described above.
 
 ### Instinct VO wait — across hourly runs (owner 2026-12-08: «نطوّل المدة ... نخليها 45 دقيقة او ساعة»)
 The voice can take 25–30 min or more, so a job is re-asked **60 minutes after the request** (same 60 min in the database sweep

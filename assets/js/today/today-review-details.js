@@ -246,7 +246,8 @@
       '<header><b><bdi dir="ltr">' + esc(c.reference || ('#' + n)) + '</bdi></b><span>' + esc(file || 'ملف مش ظاهر') + '</span>' + link + '</header>' +
       '<div class="rvd-grid">' +
         kv('الزيارة', esc(visit && visit.visit_no != null ? 'زيارة ' + visit.visit_no : '—')) +
-        kv('التاريخ والوقت', esc(when(c.created_at)) + (c.work_day ? '<small>يوم الشغل ' + esc(dayName(c.work_day)) + (c.shift_owner ? ' · وردية ' + esc(c.shift_owner) : '') + '</small>' : '')) +
+        kv('التاريخ والوقت', esc(when(c.created_at)) + (c.work_day ? '<small>يوم الشغل ' + esc(dayName(c.work_day)) + (c.shift_owner ? ' · وردية ' + esc(c.shift_owner) : '') + '</small>' : '') +
+          (c.arrived_day && c.done_day && String(c.arrived_day).slice(0, 10) !== String(c.done_day).slice(0, 10) ? '<small data-rvd-arr>وصل يوم ' + esc(dayName(c.arrived_day)) + ' / اتنفذت يوم ' + esc(dayName(c.done_day)) + '</small>' : '')) +
         kv('الخدمة', esc(svc)) +
         kv('سعر الخدمة', num(price, 'سعر «' + svc + '» ' + money(price) + (disc ? ' وعليه خصم ' + disc + '%' : '') + '، والفاتورة ' + (c.reference || '') + ' اتعملت بـ ' + money(billed) + '.')) +
         kv('نصيب الدكتور', num(fee, 'نصيب الدكتور من الحالة دي ' + money(fee) + (pct != null ? ' (' + pct + '% من ' + money(billed) + ')' : '') + ' — ده اللي هيتصرف له عنها في الطلب ده.', 'is-main')) +

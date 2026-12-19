@@ -95,7 +95,7 @@ function hero(k,a,v){
 function tiles(a){var top=topTabs(a,4);if(top.length<2)return '';return '<section class="rl-card rl-used" data-rl-used><h3>الأقسام اللي بتستخدمها أكتر</h3><p class="rl-sub">بتترتب لوحدها حسب استخدامك على الجهاز ده.</p><div class="rl-tiles">'+top.map(function(x){return '<button type="button" data-rl-tab="'+esc(x.tab)+'">'+esc(x.label)+'</button>';}).join('')+'</div></section>';}
 /* «مهام الشيفت اليومية» (owner 2026-12-18, today-shift-checklist.js, lazy): the reception / customer-service card under the desk board,
    and «متابعة مهام الشيفتات» for super admin / general manager / owner. A failed load leaves both slots hidden. */
-var SC_JS='assets/js/today/today-shift-checklist.js?v=h-28e805b5a960',SC_CSS='assets/css/today-shift-checklist.css?v=h-225b6cf01812';
+var SC_JS='assets/js/today/today-shift-checklist.js?v=h-c7263c6cb7dc',SC_CSS='assets/css/today-shift-checklist.css?v=h-26c3c47ee995';
 function scLoad(){if(w.SSMPDShiftChecklist)return Promise.resolve(w.SSMPDShiftChecklist);if(!w.SSMPDLazy)return Promise.reject(Error('lazy'));return Promise.all([w.SSMPDLazy.css([SC_CSS]),w.SSMPDLazy.script([SC_JS])]).then(function(){return w.SSMPDShiftChecklist;});}
 function scMount(host,k,a){var card=k==='desk'&&host.querySelector('[data-rl-sc]'),mgr=any(a,['super_admin','general_manager','owner'])&&host.querySelector('[data-rl-scm]');if(!card&&!mgr)return;
  scLoad().then(function(S){if(!S)return;if(card&&card.isConnected)S.mountCard(card);if(mgr&&mgr.isConnected)S.mountManager(mgr);}).catch(function(){});}
