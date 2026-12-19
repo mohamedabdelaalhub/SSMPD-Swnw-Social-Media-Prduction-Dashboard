@@ -9,7 +9,7 @@
 (function (w, d) {
   'use strict';
   var data = {};
-  var FUND = { store: 'من المخزن', supplier: 'آجل على المورد', cash: 'الخزينة', bank: 'البنك' };
+  var FUND = { store: 'من المخزن', supplier: 'آجل على المورد', cash: 'الخزينة', bank: 'البنك', gift: 'هدية من شركة' };
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function money(n) { return w.SSMPDMoney ? w.SSMPDMoney.format(Number(n) || 0, { fixed: true }) : (Number(n) || 0).toFixed(2); }
   function ltr(v) { return '<span class="ltr" dir="ltr">' + esc(v == null || v === '' ? '—' : v) + '</span>'; }
@@ -63,14 +63,17 @@
       if (line) W.querySelector('h3').textContent = line.item + ' — فاتورة ' + (line.invoice || '');
       body.innerHTML = '<div class="asch-seg" role="group" aria-label="التصنيف"><button type="button" data-ch="expense">مصروف</button><button type="button" data-ch="asset" class="on">أصل ثابت</button></div>' +
         '<div class="asch-f"><label>اتدفع منين<select data-fund>' + (line ? '<option value="store">من المخزن — فاتورة ' + esc(line.invoice || '') + '</option>'
-          : '<option value="supplier">آجل على المورد</option><option value="cash">من الخزينة</option><option value="bank">من البنك</option>') + '</select></label></div>' +
+          : '<option value="supplier">آجل على المورد</option><option value="cash">من الخزينة</option><option value="bank">من البنك</option><option value="gift">هدية من شركة (بدون مقابل)</option>') + '</select></label></div>' +
         '<div class="asch-g2">' +
           '<label data-row="supplier">المورد<select data-sup>' + (c.suppliers || []).map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>'; }).join('') + '</select></label>' +
           '<label data-row="supplier">رقم فاتورة المورد<input data-sref autocomplete="off"></label>' +
+          '<label data-row="gift">الشركة المُهدية<select data-donor>' + (c.suppliers || []).map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>'; }).join('') + '<option value="">شركة غير موجودة في القائمة — اكتب اسمها</option></select></label>' +
+          '<label data-row="gift" data-donor-row>اسم الشركة المُهدية<input data-donor-name autocomplete="off"></label>' +
           '<label data-row="cash">الوردية النقدية<select data-shift>' + shifts.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.register_name || x.name || x.id) + '</option>'; }).join('') + '</select></label>' +
           '<label>اسم الجهاز أو الأصل<input data-name value="' + esc(line ? line.item : '') + '"></label>' +
           (line ? '<label>الكمية (المتاح ' + esc(line.free) + ')<input data-qty inputmode="decimal" value="' + esc(Math.min(1, Number(line.free)) || '') + '"></label>'
-            : '<label>تمن الشراء<input data-cost inputmode="decimal"></label>') +
+            : '<label><span data-cost-lbl>تمن الشراء</span><input data-cost inputmode="decimal"><small class="sinv-note" data-row="gift">لم يُدفع شيء، لكن هذه القيمة لازمة لحساب الإهلاك الشهري وتسجيل الأصل في دفاتر المركز.</small></label>') +
+          (line ? '' : '<label data-row="gift">خطاب الإهداء (اختياري)<input data-gref placeholder="رقم الخطاب أو مرجعه" autocomplete="off"></label>') +
         '</div>' +
         '<div data-part="asset" class="asch-g2"><label>نوع الأصل<select data-type><option value="">اختار نوع الأصل</option>' + (c.types || []).map(function (t) {
             return '<option value="' + esc(t.id) + '" data-years="' + esc(t.life_years) + '">' + esc(t.name) + ' — ' + years(t.life_years) + ' / ' + pct(Number(t.life_years)) + '</option>'; }).join('') + '</select></label>' +
@@ -87,18 +90,22 @@
       function cost() { return line ? Math.round((Number($('[data-qty]').value) || 0) * Number(line.unit_cost) * 100) / 100 : Number($('[data-cost]').value) || 0; }
       function sync() {
         var f = $('[data-fund]').value;
+        body.querySelectorAll('[data-row="supplier"]').forEach(function (e) { e.hidden = f !== 'supplier'; });
+        body.querySelectorAll('[data-row="cash"]').forEach(function (e) { e.hidden = f !== 'cash'; });
+        body.querySelectorAll('[data-row="gift"]').forEach(function (e) { e.hidden = f !== 'gift'; });
+        if (f === 'gift') { choice = 'asset'; $('[data-donor-row]').hidden = !!$('[data-donor]').value; }
+        $('[data-ch="expense"]').disabled = f === 'gift';
+        if ($('[data-cost-lbl]')) $('[data-cost-lbl]').textContent = f === 'gift' ? 'القيمة التقديرية (سعر السوق)' : 'تمن الشراء';
         body.querySelectorAll('[data-ch]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-ch') === choice); });
         body.querySelectorAll('[data-part="asset"]').forEach(function (e) { e.hidden = choice !== 'asset'; });
         $('[data-part="expense"]').hidden = choice !== 'expense';
-        body.querySelectorAll('[data-row="supplier"]').forEach(function (e) { e.hidden = f !== 'supplier'; });
-        body.querySelectorAll('[data-row="cash"]').forEach(function (e) { e.hidden = f !== 'cash'; });
         var opt = $('[data-type]').selectedOptions[0], dy = opt && opt.getAttribute('data-years') ? Number(opt.getAttribute('data-years')) : 0, ed = $('[data-edit]').checked;
         $('[data-editrow]').hidden = !ed;
         var y = ed ? Number($('[data-life]').value) || 0 : dy;
         $('[data-default]').innerHTML = dy ? (ed ? '<span class="asch-strike">' + years(dy) + ' / ' + pct(dy) + ' (معدل النوع)</span> → <span class="asch-chg">' + (y ? years(y) + ' / ' + pct(y) : '—') + '</span>' : years(dy) + ' / ' + pct(dy)) : 'اختار نوع الأصل';
         var res = Number($('[data-residual]').value) || 0, m = Math.round(y * 12);
         $('[data-monthly]').textContent = m > 0 && cost() > 0 ? money((cost() - res) / m) : '—';
-        var cr = { store: '1131 المخزون', supplier: '2111 مستحقات الموردين', cash: '1111 الخزينة', bank: '1112 البنك' }[f];
+        var cr = { store: '1131 المخزون', supplier: '2111 مستحقات الموردين', cash: '1111 الخزينة', bank: '1112 البنك', gift: 'أصول مهداة (حقوق ملكية)' }[f];
         $('[data-post]').innerHTML = 'Dr ' + (choice === 'asset' ? '1211 تكلفة الأصول الثابتة' : esc($('[data-acct]').value)) + ' ' + money(cost()) + '<br>Cr ' + cr + ' ' + money(cost());
       }
       body.querySelectorAll('[data-ch]').forEach(function (b) { b.onclick = function () { choice = b.getAttribute('data-ch'); sync(); }; });
@@ -113,6 +120,11 @@
         else { p.cost = Number($('[data-cost]').value); if (!(p.cost > 0)) bad = 'اكتب التمن'; }
         if (f === 'supplier') { p.supplier_id = $('[data-sup]').value; p.supplier_ref = $('[data-sref]').value.trim(); if (!bad && p.supplier_ref.length < 2) bad = 'اكتب رقم فاتورة المورد'; }
         if (f === 'cash') { p.shift_id = $('[data-shift]').value; if (!bad && !p.shift_id) bad = 'اختار الوردية النقدية'; }
+        if (f === 'gift') {
+          p.choice = 'asset'; p.gift_ref = $('[data-gref]').value.trim();
+          if ($('[data-donor]').value) p.supplier_id = $('[data-donor]').value;
+          else { p.donor_name = $('[data-donor-name]').value.trim(); if (!bad && p.donor_name.length < 2) bad = 'اختار الشركة المُهدية أو اكتب اسمها'; }
+        }
         if (!bad && p.name.length < 2) bad = 'اكتب اسم الجهاز أو الأصل';
         if (choice === 'asset') {
           p.asset_type_id = $('[data-type]').value; p.start_date = $('[data-start]').value; p.residual = Number($('[data-residual]').value) || 0;
@@ -142,7 +154,7 @@
         var asset = x.choice === 'asset', act = x.status === 'pending' && r.can_review && !x.mine;
         return '<div class="asch-item"><div class="sinv-row"><b>' + esc(x.name) + '</b><span style="flex:1"></span><b>' + money(x.cost) + '</b></div><dl>' +
           '<div><dt>التصنيف</dt><dd>' + (asset ? 'أصل ثابت' : 'مصروف') + '</dd></div><div><dt>اتدفع منين</dt><dd>' + esc(FUND[x.funding]) +
-            (x.supplier ? ' — ' + esc(x.supplier) + ' (' + ltr(x.supplier_ref) + ')' : '') + (x.invoice ? ' — فاتورة ' + ltr(x.invoice) : '') + '</dd></div>' +
+            (x.funding === 'gift' ? ' — ' + esc(x.donor || '') + (x.gift_ref ? ' (' + ltr(x.gift_ref) + ')' : '') : x.supplier ? ' — ' + esc(x.supplier) + ' (' + ltr(x.supplier_ref) + ')' : '') + (x.invoice ? ' — فاتورة ' + ltr(x.invoice) : '') + '</dd></div>' +
           (asset ? '<div><dt>نوع الأصل</dt><dd>' + esc(x.type) + '</dd></div><div><dt>معدل النوع</dt><dd' + (x.edited ? ' class="asch-strike"' : '') + '>' + years(x.default_years) + ' / ' + esc(x.default_rate) + '%</dd></div>' +
             (x.edited ? '<div><dt>المعدل المطلوب</dt><dd class="asch-chg">' + years(x.life_years) + ' / ' + esc(x.rate) + '% ⚠ معدّل</dd></div><div><dt>سبب التعديل</dt><dd>' + esc(x.edit_reason) + '</dd></div>' : '') +
             '<div><dt>الإهلاك الشهري</dt><dd>' + money(x.monthly) + ' × ' + esc(x.months) + '</dd></div><div><dt>بدأ يشتغل من</dt><dd>' + ltr(day(x.start_date)) + '</dd></div>'
