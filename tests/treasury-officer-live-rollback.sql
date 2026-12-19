@@ -42,7 +42,7 @@ begin
     end if;
     if c.status = 'submitted' then return c.id; end if;
     begin
-      update clinic_finance.shifts set status = 'submitted', closed_at = coalesce(closed_at, now()), counted = coalesce(counted, 0),
+      update clinic_finance.shifts set status = 'submitted', closed_at = coalesce(closed_at, now()), counted = coalesce(nullif(counted, 0), 1), end_counted = coalesce(nullif(end_counted, 0), 1),   -- ≠ 0: not auto-reviewed
              reviewed_by = null, reviewed_at = null, review_note = null where id = c.id;
       select status into st from clinic_finance.shifts where id = c.id;
       if st = 'submitted' then return c.id; end if;
@@ -53,12 +53,13 @@ begin
 end $f$;
 
 -- a fresh collection shift, made here and rolled back: a collection drawer (not intermediate, not platform custody) with no open business,
--- given for this transaction to an active staff member who has no open shift (not the officer, not the FM); opened at 0, ended, submitted
+-- given for this transaction to an active staff member who has no open shift (not the officer, not the FM); opened at 0, ended, submitted with a
+-- count of 1 (so the auto-review does not close it). Only configured drawers (account_code set) and only assigned_to is written.
 create function pg_temp.mk_collection(p_not1 uuid, p_not2 uuid) returns uuid language plpgsql as $f$
 declare reg uuid; who uuid; sid uuid; pc boolean := false;
 begin
   for reg in select r.id from clinic_finance.registers r
-              where r.treasury_kind = 'collection'
+              where r.treasury_kind = 'collection' and r.account_code is not null
                 and not exists (select 1 from clinic_finance.intermediate_registers ir where ir.register_id = r.id)
                 and not exists (select 1 from clinic_finance.shifts s where s.register_id = r.id and s.status <> 'reviewed')
               order by (r.assigned_to is not null) desc, r.id loop
@@ -75,7 +76,7 @@ begin
     begin
       update clinic_finance.registers set assigned_to = who where id = reg and assigned_to is distinct from who;
       insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (reg, who, gen_random_uuid(), 0) returning id into sid;
-      update clinic_finance.shifts set ended_at = now(), closed_at = now(), counted = 0, status = 'submitted' where id = sid;
+      update clinic_finance.shifts set ended_at = now(), closed_at = now(), end_counted = 1, counted = 1, status = 'submitted' where id = sid;   -- count 1 ≠ 0: live shift_auto_review leaves it for a person (a 0 never-collected close hits its NULL audit actor, #1628)
       if (select status from clinic_finance.shifts where id = sid) = 'submitted' then return sid; end if;
     exception when others then
       insert into pg_temp._mk_err values (reg::text || ': ' || sqlerrm);

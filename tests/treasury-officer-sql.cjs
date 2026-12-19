@@ -30,8 +30,8 @@ const BASE=`create role authenticated;create role anon;create schema auth;create
   create function public.has_role(r text) returns boolean language sql stable security definer as $$select exists(select 1 from public.admins a where a.user_id=auth.uid() and a.active and (a.role=r or exists(select 1 from public.admin_extra_roles e where e.admin_id=a.id and e.role=r)))$$;
   create function clinic_finance.allowed(p_action text) returns boolean language sql stable security definer as $$select public.has_role('super_admin') or public.has_role('general_manager') or (p_action<>'review' and (public.has_role('accountant') or public.has_role('financial_manager'))) or (p_action='review' and public.has_role('financial_manager'))$$;
   create table clinic_finance.periods(closed_through date);
-  create table clinic_finance.registers(id uuid primary key default gen_random_uuid(),name text not null unique,petty_limit numeric(14,2) not null default 0,treasury_kind text not null default 'unconfigured' check(treasury_kind in ('unconfigured','main','collection')),assigned_to uuid);
-  create table clinic_finance.shifts(id uuid primary key default gen_random_uuid(),register_id uuid not null references clinic_finance.registers(id),cashier_id uuid not null references public.admins(id),token uuid not null default gen_random_uuid(),opened_at timestamptz not null default now(),closed_at timestamptz,status text not null default 'open' check(status in ('open','submitted','reviewed')),opening_book numeric(14,2) not null default 0,counted numeric(14,2),denominations jsonb,note text not null default '',review_note text,reviewed_by uuid references public.admins(id),reviewed_at timestamptz,ended_at timestamptz,branch_id uuid,is_main boolean not null default false);
+  create table clinic_finance.registers(id uuid primary key default gen_random_uuid(),name text not null unique,petty_limit numeric(14,2) not null default 0,treasury_kind text not null default 'unconfigured' check(treasury_kind in ('unconfigured','main','collection')),assigned_to uuid,account_code text);
+  create table clinic_finance.shifts(id uuid primary key default gen_random_uuid(),register_id uuid not null references clinic_finance.registers(id),cashier_id uuid not null references public.admins(id),token uuid not null default gen_random_uuid(),opened_at timestamptz not null default now(),closed_at timestamptz,status text not null default 'open' check(status in ('open','submitted','reviewed')),opening_book numeric(14,2) not null default 0,counted numeric(14,2),denominations jsonb,note text not null default '',review_note text,reviewed_by uuid references public.admins(id),reviewed_at timestamptz,ended_at timestamptz,end_counted numeric(14,2),branch_id uuid,is_main boolean not null default false);
   create unique index fin_register_active on clinic_finance.shifts(register_id) where status<>'reviewed';
   create unique index fin_cashier_active on clinic_finance.shifts(cashier_id) where status<>'reviewed';
   create table clinic_finance.entries(id uuid primary key default gen_random_uuid(),source text,source_id uuid,shift_id uuid,created_by uuid);
@@ -66,16 +66,25 @@ const BASE=`create role authenticated;create role anon;create schema auth;create
   -- live: writes on registers / shifts are audited with the JWT user as the (NOT NULL) actor
   create function clinic_finance.audit_write() returns trigger language plpgsql security definer as $f$begin insert into clinic_finance.audit(actor,action,entity_id) values(public.my_admin_id(),tg_table_name||'_'||lower(tg_op),new.id);return new;end$f$;
   create trigger zz_audit after insert or update on clinic_finance.registers for each row execute function clinic_finance.audit_write();
-  create trigger zz_audit after insert or update on clinic_finance.shifts for each row execute function clinic_finance.audit_write();`;
+  create trigger zz_audit after insert or update on clinic_finance.shifts for each row execute function clinic_finance.audit_write();
+  -- live clinic_finance.shift_auto_review (20261218150000): a collection shift submitted at count 0 with no lines is closed by itself and audited with
+  -- actor = the last receiver — NULL for a never-collected shift → the NOT NULL actor refuses the whole update (fixed separately in #1628)
+  create function clinic_finance.auto_review_stub() returns trigger language plpgsql security definer as $f$begin
+   if new.status='submitted' and old.status is distinct from 'submitted' and coalesce(new.ended_at,new.closed_at) is not null and not new.is_main
+      and exists(select 1 from clinic_finance.registers r where r.id=new.register_id and r.treasury_kind='collection') and coalesce(new.end_counted,new.counted,0)=0 then
+     update clinic_finance.shifts set status='reviewed' where id=new.id;
+     insert into clinic_finance.audit(actor,action,entity_id) values(null,'shift_reviewed',new.id);
+   end if;return null;end$f$;
+  create trigger zz_shift_auto_review after update of status on clinic_finance.shifts for each row execute function clinic_finance.auto_review_stub();`;
 const B1='00000000-0000-0000-0000-0000000000b1',B2='00000000-0000-0000-0000-0000000000b2';
 async function seed(db){
-  await db.exec('alter table clinic_finance.registers disable trigger zz_audit;alter table clinic_finance.shifts disable trigger zz_audit;');
-  try{return await seed0(db);}finally{await db.exec('alter table clinic_finance.registers enable trigger zz_audit;alter table clinic_finance.shifts enable trigger zz_audit;');}
+  await db.exec('alter table clinic_finance.registers disable trigger zz_audit;alter table clinic_finance.shifts disable trigger zz_audit;alter table clinic_finance.shifts disable trigger zz_shift_auto_review;');
+  try{return await seed0(db);}finally{await db.exec('alter table clinic_finance.registers enable trigger zz_audit;alter table clinic_finance.shifts enable trigger zz_audit;alter table clinic_finance.shifts enable trigger zz_shift_auto_review;');}
 }
 async function seed0(db){
   const U={};for(const [k,role] of [['of','accountant'],['ac','accountant'],['ca','reception'],['cb','reception'],['cc','reception'],['cd','reception'],['ce','reception'],['fm','financial_manager'],['su','super_admin']]){
     U[k]=[randomUUID(),randomUUID()];await db.query('insert into public.admins(id,user_id,name,email,role) values($1,$2,$3,$4,$5)',[U[k][0],U[k][1],'موظف '+k,k+'@example.invalid',role]);}
-  const reg=async(n,kind)=>(await db.query('insert into clinic_finance.registers(name,treasury_kind) values($1,$2) returning id',[n,kind])).rows[0].id;
+  const reg=async(n,kind)=>(await db.query("insert into clinic_finance.registers(name,treasury_kind,account_code) values($1,$2,case when $2<>'unconfigured' then '1111'||left(md5($1),4) end) returning id",[n,kind])).rows[0].id;
   const R={col:await reg('درج 1','collection'),col2:await reg('درج 2','collection'),main:await reg('الرئيسية','main'),int:await reg('خزينة الحسابات','collection'),pc:await reg('عهدة منصة','collection'),off:await reg('درج قديم','unconfigured'),free:await reg('درج 4','collection')};
   await db.query('insert into clinic_finance.intermediate_registers(register_id) values($1)',[R.int]);await db.query('insert into clinic_finance.platform_custody(register_id) values($1)',[R.pc]);
   const sh=async(r,c,st,br,age)=>(await db.query("insert into clinic_finance.shifts(register_id,cashier_id,status,closed_at,counted,branch_id,opened_at) values($1,$2,$3,case when $3<>'open' then now() end,case when $3<>'open' then 0 end,$4,now()-($5||' hours')::interval) returning id",[r,c,st,br,String(age)])).rows[0].id;
@@ -103,7 +112,7 @@ async function seed0(db){
  const db=new PGlite();
  try{
   await db.exec(BASE);const {U,R,S,W,rsh,V}=await seed(db);
-  await db.exec('drop trigger zz_audit on clinic_finance.registers;drop trigger zz_audit on clinic_finance.shifts;');   // the matrix counts audit rows exactly
+  await db.exec('drop trigger zz_audit on clinic_finance.registers;drop trigger zz_audit on clinic_finance.shifts;drop trigger zz_shift_auto_review on clinic_finance.shifts;');   // the matrix counts audit rows exactly
   const q=(s,p)=>db.query(s,p);
   const snap=async()=>{const r={};for(const [k,f] of [['rs','public.clinic_finance_review_shift(uuid,text)'],['ib','public.clinic_review_inbox()'],['av','public.clinic_finance_arrival_void_review(text,jsonb,uuid)']]){
      r[k]=(await q(`select md5(pg_get_functiondef($1::regprocedure)) h,array_to_string(array(select x::text from unnest(proacl) x order by 1),' ') a from pg_proc where oid=$1::regprocedure`,[f])).rows[0];}
