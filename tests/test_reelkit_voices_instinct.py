@@ -1,4 +1,4 @@
-"""scripts/reelkit/voices.py: Instinct narrator with ElevenLabs fallback (mocked gateway, no network)."""
+"""scripts/reelkit/voices.py: every voice is an Instinct take, NO ElevenLabs fallback (owner 2026-12-19; mocked gateway, no network)."""
 import json, os, sys, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts", "reelkit"))
 import voices as V
@@ -36,7 +36,7 @@ class InstinctTests(unittest.TestCase):
     def run_speak(self, answers, voice="narrator", text="سُونُو معاك."):
         http, calls = gateway(answers); c = Clock()
         real = V.speak_instinct
-        V.speak_instinct = lambda t, o: real(t, o, http=http, sleep=c.sleep, clock=c.time)
+        V.speak_instinct = lambda t, o, voice="narrator": real(t, o, http=http, sleep=c.sleep, clock=c.time, voice=voice)
         try: return V.speak(voice, text, self.out), calls, c
         finally: V.speak_instinct = real
 
@@ -51,38 +51,41 @@ class InstinctTests(unittest.TestCase):
         r, calls, _ = self.run_speak([(200, "audio/mpeg", None)])
         self.assertEqual(calls[0][2]["energy"], "energetic")
 
-    def test_timeout_falls_back_to_elevenlabs(self):
-        r, calls, c = self.run_speak([])  # always "sent"
-        self.assertEqual(r["source"], "el"); self.assertEqual(self.el, [("direct", "narrator"), ("gateway", "narrator")])
-        self.assertGreaterEqual(c.t, 3600); self.assertLessEqual(c.t, 3620)  # owner 2026-12-08: 60 min, not 30
-        self.assertEqual(len([x for x in calls if x[0] == "vo_fetch"]), 180)
+    def test_timeout_asks_again_never_elevenlabs(self):
+        V.VO.update(wait=300)
+        with self.assertRaises(V.VoPending): self.run_speak([])  # always "sent": still coming after the short wait
+        self.assertEqual(self.el, [])
 
-    def test_server_timeout_or_failure_falls_back_at_once(self):
+    def test_server_timeout_or_failure_asks_a_new_job(self):
         for st in ("timeout", "failed"):
-            V._instinct_tried.clear(); self.el.clear()
-            r, _, c = self.run_speak([(200, "application/json", {"ok": True, "status": st})])
-            self.assertEqual(r["source"], "el"); self.assertEqual(c.t, 20)
+            V.JOBS.clear(); self.el.clear(); V.VO.update(wait=300)
+            with self.assertRaises(V.VoPending):
+                self.run_speak([(200, "application/json", {"ok": True, "status": st})])
+            self.assertEqual(self.el, [])
 
-    def test_submit_refused_falls_back(self):
+    def test_submit_refused_raises_failed_no_elevenlabs(self):
         def http(op, query="", body=None, out_path=None): return 400, "application/json", {"ok": False, "error": "vo: looks like a phone number"}
-        real = V.speak_instinct; V.speak_instinct = lambda t, o: real(t, o, http=http, sleep=lambda s: None, clock=lambda: 0)
-        try: r = V.speak("narrator", "x", self.out)
+        real = V.speak_instinct; V.speak_instinct = lambda t, o, voice="narrator": real(t, o, http=http, sleep=lambda s: None, clock=lambda: 0, voice=voice)
+        try:
+            with self.assertRaises(V.VoFailed): V.speak("narrator", "x", self.out)
         finally: V.speak_instinct = real
-        self.assertEqual(r["source"], "el")
+        self.assertEqual(self.el, [])
 
-    def test_regenerate_same_text_goes_to_elevenlabs(self):
-        self.run_speak([(200, "audio/mpeg", None)])
+    def test_characters_go_to_instinct_with_their_gender(self):
+        for ch, g in (("doctor_male", "male"), ("woman_1", "female"), ("elder_man", "male")):
+            V.JOBS.clear()
+            r, calls, _ = self.run_speak([(200, "audio/mpeg", None)], voice=ch)
+            self.assertEqual(r["source"], "instinct"); self.assertEqual(self.el, [])
+            self.assertEqual(calls[0][0], "vo_submit"); self.assertEqual(calls[0][2]["voice"], g); self.assertIn("الشخصية", calls[0][2]["notes"])
+
+    def test_same_line_other_character_is_another_job(self):
+        self.assertNotEqual(V._key("x", "doctor_male"), V._key("x", "woman_1"))
+        self.assertEqual(V._key("x", "narrator"), V._key("x"))
+
+    def test_engine_switch_is_gone(self):
+        V.VO["engine"] = "elevenlabs"  # nothing reads it any more
         r, calls, _ = self.run_speak([(200, "audio/mpeg", None)])
-        self.assertEqual(calls, []); self.assertEqual(r["source"], "el")
-
-    def test_characters_stay_on_elevenlabs(self):
-        r, calls, _ = self.run_speak([], voice="doctor_male")
-        self.assertEqual(calls, []); self.assertEqual(self.el[0], ("direct", "doctor_male"))
-
-    def test_engine_switch_off(self):
-        V.VO["engine"] = "elevenlabs"
-        r, calls, _ = self.run_speak([])
-        self.assertEqual(calls, []); self.assertEqual(r["source"], "el")
+        self.assertEqual(r["source"], "instinct"); self.assertEqual(calls[0][0], "vo_submit")
 
     def test_early_submit_is_reused_by_the_build(self):
         import tempfile
@@ -143,7 +146,7 @@ class AsyncWaitTests(unittest.TestCase):
     def run_speak(self, answers):
         http, calls = gateway(answers); c = Clock()
         real = V.speak_instinct
-        V.speak_instinct = lambda t, o: real(t, o, http=http, sleep=c.sleep, clock=c.time)
+        V.speak_instinct = lambda t, o, voice="narrator": real(t, o, http=http, sleep=c.sleep, clock=c.time, voice=voice)
         try: return V.speak("narrator", self.text, self.out), calls, c
         finally: V.speak_instinct = real
 
@@ -168,42 +171,26 @@ class AsyncWaitTests(unittest.TestCase):
         self.assertEqual([x[0] for x in calls], ["vo_fetch", "vo_fetch"], "resumed: no second vo_submit")
         self.assertEqual(c.t, 40)
 
-    def test_still_pending_at_61_min_falls_back_to_elevenlabs(self):
+    def test_61_min_expired_job_is_asked_again_not_elevenlabs(self):
         self.asked(61)
-        r, calls, _ = self.run_speak([])
-        self.assertEqual(r["source"], "el"); self.assertEqual(self.el, [("direct", "narrator"), ("gateway", "narrator")])
-        self.assertNotIn(V._key(self.text), V.JOBS, "the expired job is dropped")
+        with self.assertRaises(V.VoPending) as e: self.run_speak([])
+        self.assertEqual(self.el, []); self.assertNotEqual(e.exception.asked_at, -61 * 60.0, "a NEW job was asked")
 
-    def test_resume_at_70_min_falls_back_at_once(self):
-        # the design queue's stuck rule (status working, updated_at older than 2 h) can only bring a request back after more than
-        # 60 min: it never meets a job that still has time, and falls back right away (no extra wait).
+    def test_resume_at_70_min_asks_again_at_once(self):
         self.asked(70)
-        r, calls, c = self.run_speak([])
-        self.assertEqual(r["source"], "el"); self.assertEqual(calls, []); self.assertEqual(c.t, 0)
+        with self.assertRaises(V.VoPending): self.run_speak([])
+        self.assertEqual(self.el, [])
 
-    def test_58_min_polls_until_60_then_falls_back_not_pending(self):
-        self.asked(58)
-        r, calls, c = self.run_speak([])
-        self.assertEqual(r["source"], "el"); self.assertEqual(c.t, 120)
-        self.assertEqual(len([x for x in calls if x[0] == "vo_fetch"]), 6)
-
-    def test_server_timeout_falls_back_at_once(self):
+    def test_server_timeout_asks_again(self):
         self.asked(20)
-        r, _, c = self.run_speak([(200, "application/json", {"ok": True, "status": "timeout"})])
-        self.assertEqual(r["source"], "el"); self.assertEqual(c.t, 20)
+        with self.assertRaises(V.VoPending): self.run_speak([(200, "application/json", {"ok": True, "status": "timeout"})])
+        self.assertEqual(self.el, [])
 
     def test_old_vo_jobs_file_without_asked_at(self):
         self.asked(0, legacy=True)
         with self.assertRaises(V.VoPending) as e:
             self.run_speak([])
         self.assertEqual(e.exception.job_id, JOB); self.assertEqual(self.el, [])
-
-    def test_regenerate_after_pending_never_waits_twice(self):
-        self.asked(10)
-        with self.assertRaises(V.VoPending):
-            self.run_speak([])
-        r, calls, _ = self.run_speak([])  # same process, same text again -> ElevenLabs, as before
-        self.assertEqual(calls, []); self.assertEqual(r["source"], "el")
 
     def test_defaults(self):
         import importlib

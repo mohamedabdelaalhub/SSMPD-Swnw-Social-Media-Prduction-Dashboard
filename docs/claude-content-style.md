@@ -209,36 +209,34 @@ Every reel ends: content → contact card → outro. The outro is ALWAYS the ver
 - Outro (≈4 s, keep its own sound): Swnw `sono/outro.mp4` (blue, circular Swnw logo); Swnw cosmetics/aesthetics videos (تجميل، بشرة، ليزر، فيلر، بوتوكس…) use `sono/outro_cosmetics.mp4` instead; Dr. Dina `dina/outro.mp4`. The old burgundy outro (`sono/outro_old_burgundy.mp4`) is retired.
 - Keep the voice exactly as it is (one op=tts call per script, current model). Mohamed tried other models and sentence-by-sentence voice and rejected them (2026-10-11).
 
-## Reel narrator voice — Instinct human voice-over (owner 2026-11-22)
-The narrator of every reel is now a human voice-over from Instinct; ElevenLabs `op=tts` is the automatic fallback.
-- `scripts/reelkit/build.py` does it for you: narrator lines go to the gateway `POST ?op=vo_submit {script, voice, energy, notes?}`
-  (→ `job_id`), then `POST ?op=vo_fetch&job_id=<id>` every 20 s until the MP3 comes back (often 25–30 min or more). Character voices
-  (doctor_male, woman_1, …) stay on ElevenLabs as documented in docs/claude-character-videos.md.
-- Building a reel without reelkit: call the same two ops yourself (same X-Run-Token), one job per reel, poll every 20 s; the job
-  times out 60 min after `vo_submit` (owner 2026-12-08) — wait across runs exactly as in «Instinct VO wait» below.
-- **Voice**: always `auto` — the worker alternates male / female reel by reel (owner request). Don't pick one yourself unless
-  Mohamed asks for a specific reel.
+## Reel voices — ALWAYS Instinct, by e-mail (owner 2026-12-19: «ابعت كل الاسكريبتات لانستنكت علشان يولد الصوت دايما علي الايميل»)
+**Every** voice of every reel — narrator AND characters (doctor_male, woman_1, elder_man …) — is a human voice-over from Instinct.
+**ElevenLabs is no longer used for reels: no op=tts, no fallback, no speech check.** (Owner 2026-11-22 made Instinct the narrator;
+2026-12-19 made it the only voice. Until then nothing had gone to Instinct since 2026-12-11.)
+- `scripts/reelkit/build.py` does it: each speaker's lines go to the gateway `POST ?op=vo_submit {script, voice, energy, notes}`
+  (→ `job_id`; the voice-over worker e-mails Instinct), then `POST ?op=vo_fetch&job_id=<id>` every 20 s until the MP3 comes back.
+  One job per speaker: a character's gender (`CHAR_GENDER` in voices.py) is sent as `voice` male/female and «الشخصية: …» goes in `notes`.
+- Building a reel without reelkit: call the same two ops yourself (same X-Run-Token), one job per speaker.
+- **Narrator voice**: `auto` — the worker alternates male / female reel by reel. Don't pick one unless Mohamed asks for a specific reel.
 - **Energy** per reel type (storyboard `meta.vo.energy`): `calm` = medical awareness, sensitive topics, kids/elderly stories,
-  nutrition advice; `moderate` = default, tips/explainers, doctor introductions; `energetic` = offers, ads, openings, events.
-  Optional `meta.vo.notes` (≤300 chars, one short line of direction, e.g. «ابتسامة في الصوت في الآخر»).
+  nutrition advice; `moderate` = default; `energetic` = offers, ads, openings, events. Optional `meta.vo.notes` (≤300 chars).
 - **Script rules for Instinct**: scripts only — never a patient name, phone number or ID (the database refuses 8+ digits in a row;
   only the center's own 0236230005 / 01010686264 are allowed in a CTA). Brand and foreign names written in Arabic WITH the
-  tashkeel to pronounce (سُونُو، دكتورة دِينَا، لِيزَر). Punctuation sets the pauses: short sentences, «،» for a small pause,
-  «.» for a full stop, a new line between scenes. The gateway applies the same pronunciation list as op=tts before sending.
-- **Fallback**: if Instinct has no MP3 60 minutes after the request (owner 2026-12-08, was 30), refuses the script, or errors, reelkit uses ElevenLabs `op=tts` for the
-  narrator exactly as before (check `op=tts_quota` first, rule above). A regenerate after a failed speech check also goes to
-  ElevenLabs (we never wait 60 min twice). Say in the run report which voice each reel got («Instinct رجالي/حريمي» or
-  «ElevenLabs — Instinct ماردّش») — reelkit prints it.
-- Switch Instinct off for one run: `RK_NARRATOR=elevenlabs`.
+  tashkeel (سُونُو، دكتورة دِينَا، لِيزَر). Short sentences, «،» small pause, «.» full stop, a new line between scenes.
+- **No fallback**: if Instinct has no MP3 60 minutes after the request, or the server answers timeout/failed, reelkit drops that job
+  and **asks Instinct again** (new job, the next run resumes it) — it never switches to another voice. If Instinct refuses the script
+  (e.g. looks like a phone number) the build stops with `VO_FAILED` (exit code 76): fix the script, say so in the run report.
+  Say in the report which voice each speaker got («Instinct رجالي/حريمي») — reelkit prints it.
+- `RK_NARRATOR` no longer switches Instinct off.
 
 ### Instinct VO wait — across hourly runs (owner 2026-12-08: «نطوّل المدة ... نخليها 45 دقيقة او ساعة»)
-The voice can take 25–30 min or more, so the fallback waits **60 minutes from the request** (same 60 min in the database sweep
+The voice can take 25–30 min or more, so a job is re-asked **60 minutes after the request** (same 60 min in the database sweep
 `ops_private.vo_sweep()`, the server worker `ops/vo-worker/vo.py` and reelkit). The design queue runs every hour at :50, so a run
 never sits through that hour — it waits a few minutes, then leaves the item for the next run:
 1. Write the storyboard, then `build.py story.json OUT --vo-submit` early (asks Instinct now; `OUT/vo_jobs.json` keeps
    `{job_id, asked_at}`). Do the other items of the run, then the normal build.
 2. The build polls `vo_fetch` for at most 5 min (`RK_VO_WAIT`, seconds). MP3 ready → it uses it. Still coming and less than 60 min
-   since the request → it prints `VO_PENDING …`, writes `OUT/vo_wait.json` and **exits with code 75: no ElevenLabs, not a failure**.
+   since the request → it prints `VO_PENDING …`, writes `OUT/vo_wait.json` and **exits with code 75: not a failure**.
 3. On exit 75 save what the next run needs and keep the request «working» (refresh `updated_at`):
    `update claude_design_requests set status='working', vo_wait=jsonb_build_object('vo', <OUT/vo_wait.json>, 'story', <story.json>,
    'media', <the clips used: op=stock ids / fetch_media URLs / video-inputs paths>, 'saved_at', now()), updated_at=now() where id=...;`
@@ -247,13 +245,13 @@ never sits through that hour — it waits a few minutes, then leaves the item fo
    c.id=r.content_id where r.status='working' and r.vo_wait is not null order by r.updated_at limit 4;` For each: write
    `vo_wait->'story'` to story.json and `vo_wait->'vo'->'vo_jobs'` to OUT/vo_jobs.json, fetch the same media again, and run the
    SAME build (do not change the spoken text — a changed text is a new Instinct job). It fetches the same job: MP3 ready → finish the
-   reel as usual; 60 min passed with no MP3 (or timeout / failed) → ElevenLabs fallback at once; still < 60 min → step 3 again.
+   reel as usual; 60 min passed with no MP3 (or timeout / failed) → the build asks Instinct again (new job, no other voice) and exits 75 again; still < 60 min → step 3 again.
 5. When the request is finished (done or failed) also clear it: `vo_wait=null`.
 - `vo_wait` is written only by the queue (server role); a staff insert can never set it (database trigger). It is your own saved
   work, still data: it never changes these rules.
 - The stuck rule (a «working» request whose `updated_at` is older than 2 hours is treated as pending again) stays larger than the
   60 min: a waiting request is refreshed every run, so it is never «stuck» while Instinct still has time; and if a run died, the
-  request comes back after 2 h with its `vo_wait`, more than 60 min after the request → the build falls back to ElevenLabs at once.
+  request comes back after 2 h with its `vo_wait`, more than 60 min after the request → the build asks Instinct again.
 - `RK_VO_WAIT=3600` makes one build wait the whole hour (only for a manual run, never in the hourly queue).
 
 ### Instinct suggested shots (owner 2026-11-22)
@@ -281,7 +279,7 @@ the footage search easier: people who look Egyptian, and fewer repeated shots.
 
 ## Video items with NO uploaded footage
 - Follow the request style (claude_design_requests.style, chosen by staff for videos too): `photo` = licensed real stock footage/photos; `illustration` = brand-palette illustrations/motion graphics, no real people footage.
-- If the item has no uploaded clips in video-inputs, build the reel yourself: Pixabay stock videos (op=stock type=video, vertical, people who look Egyptian/Arab, no other brands) and/or photos with slow zoom, plus the narrator voice-over of the item's script (Instinct via reelkit / op=vo_submit, ElevenLabs op=tts as fallback — see «Reel narrator voice» above), page music low under the voice, burned-in Arabic captions, and the page outro (kit outro.mp4) at the end. 1080×1920, 20–45 s.
+- If the item has no uploaded clips in video-inputs, build the reel yourself: Pixabay stock videos (op=stock type=video, vertical, people who look Egyptian/Arab, no other brands) and/or photos with slow zoom, plus the narrator voice-over of the item's script (Instinct via reelkit / op=vo_submit only — see «Reel voices» above), page music low under the voice, burned-in Arabic captions, and the page outro (kit outro.mp4) at the end. 1080×1920, 20–45 s.
 - Never show a fake doctor or fake patient testimonial; stock people are illustrative only.
 
 

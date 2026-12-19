@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """storyboard.json -> reel.mp4.   python3 build.py story.json OUTDIR [--kit KITDIR] [--repo REPO] [--dry] [--no-end] [--max-sec S] [--fps 24]
 KITDIR needs: sono_logo_web.png, sono_music_<mood>.mp3, sono_contact_video.jpg, sono_outro.mp4 (fetch with the gateway op=kit_get).
-REPO = checkout of the dashboard repo (fonts in assets/fonts).  --dry = no ElevenLabs, estimated timing (no cost)."""
+REPO = checkout of the dashboard repo (fonts in assets/fonts).  --dry = no voice, estimated timing (no cost)."""
 import sys, os, json, math, subprocess, re, shutil, argparse
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np
@@ -55,7 +55,7 @@ def chunk_spans(text, vtext, hl):
 
 
 # ---- speech check (added 2026-11-13): the voice model sometimes invents words (a take once contained "كل قواظ وقرب باباكوا" that is not in the script).
-# After generating a take we transcribe it (ElevenLabs scribe) and compare with the script; below the threshold the take is regenerated (max 3 tries).
+# UNUSED since 2026-12-19 (every voice is an Instinct human take, no ElevenLabs): was — after generating a take we transcribe it (ElevenLabs scribe) and compare with the script; below the threshold the take is regenerated (max 3 tries).
 import difflib
 def _norm(t): return re.sub(r"[^\u0621-\u064A ]", "", TASHKEEL.sub("", t)).replace("ة", "ه").replace("أ", "ا").replace("إ", "ا").replace("ى", "ي").replace("ؤ", "و").replace("ئ", "ي")
 def transcribe(path):
@@ -79,14 +79,17 @@ lines = E.collect_lines(sb); line_timing = {}; envs = {}; audio_src = {}
 V.load_jobs(os.path.join(args.out, "vo_jobs.json"))
 if args.vo_submit:  # ask early: Instinct's suggested shots come back with the job (scripts/reelkit/vo_job.py status OUT)
     for spk, lst in lines.items():
-        if spk.split(chr(35))[0] == "narrator" and V.VO["engine"] == "instinct":
-            print("Instinct job", spk, V.submit_instinct("\n\n".join(voice_text(x[2], PRON) for x in lst)))
+        print("Instinct job", spk, V.submit_instinct("\n\n".join(voice_text(x[2], PRON) for x in lst), voice=spk.split(chr(35))[0]))  # every voice, owner 2026-12-19
     sys.exit(0)
+VO_FAILED_EXIT = 76  # owner 2026-12-19: Instinct refused/unreachable and ElevenLabs is gone -> stop, say so in the report
 VO_PENDING_EXIT = 75  # owner 2026-12-08: the Instinct voice is still coming (< 60 min) -> no fallback, the next run resumes
 def speak_line(spk, text, mp3):
     """V.speak; when Instinct is still working (VoPending) save OUT/vo_wait.json and stop the build with exit code 75."""
     try:
         return V.speak(spk, text, mp3)
+    except V.VoFailed as f:
+        print(f"VO_FAILED {spk}: {f} -> Instinct refused the script or is unreachable; there is NO ElevenLabs fallback (owner 2026-12-19). Fix the script / retry next run.")
+        sys.exit(VO_FAILED_EXIT)
     except V.VoPending as p:
         import datetime as _dt
         age = __import__("time").time() - p.asked_at if p.asked_at else 0
@@ -104,18 +107,8 @@ for spk, lst in lines.items():
     if reuse and rj and os.path.exists(rj):
         import shutil as _sh; _sh.copy(os.path.join(reuse, f"voice_{spk.replace(chr(35), chr(95))}.mp3"), mp3); al = json.load(open(rj)); print("reusing voice take", spk)
     elif not args.dry:
-        left = V.quota()
-        instinct = spk.split(chr(35))[0] == "narrator" and V.VO["engine"] == "instinct"  # the Instinct narrator does not use ElevenLabs characters
-        if left is not None and left < len(joined) + 50 and not instinct: print("WARNING: ElevenLabs quota too low, using dry timing for", spk)
-        else:
-            al = speak_line(spk.split(chr(35))[0], joined, mp3); shown = " ".join(TASHKEEL.sub("", x[2]) for x in lst)
-            for attempt in range(7):
-                if al is None: break
-                good, sc = speech_ok(mp3, shown)
-                print(f"speech check {spk}: score={sc} {'ok' if good else 'MISMATCH - regenerating'}")
-                if good or attempt == 6: break
-                al = speak_line(spk.split(chr(35))[0], joined, mp3)
-        if al is None: print("WARNING: voice failed for", spk, "-> dry timing (no audio)")
+        # every voice = an Instinct human voice-over (owner 2026-12-19); a human read needs no ElevenLabs speech check / quota
+        al = speak_line(spk.split(chr(35))[0], joined, mp3)
     dry = al is None
     if not dry: json.dump(al, open(os.path.join(args.out, f'voice_{spk.replace(chr(35), chr(95))}.json'), 'w'))  # kept for debugging caption timing
     if not dry: json.dump(al, open(os.path.join(args.out, f'voice_{spk}.json'), 'w'))
@@ -147,7 +140,7 @@ tl = E.plan(sb, line_timing)
 dur = min(tl.dur, args.max_sec) if args.max_sec else tl.dur
 if os.environ.get("RK_DEBUG"):
     print("SCENES", [(round(x["t0"],2), round(x["t1"],2)) for x in tl.scenes]); print("CAPS", [(round(a, 2), round(b, 2), h[:14]) for a, b, h in tl.caps])
-print(f"timeline {tl.dur:.1f}s, {len(tl.scenes)} scenes, {sum(len(a['say']) for a in tl.actors.values())} lines, voices={'dry' if args.dry else 'ElevenLabs'}")
+print(f"timeline {tl.dur:.1f}s, {len(tl.scenes)} scenes, {sum(len(a['say']) for a in tl.actors.values())} lines, voices={'dry' if args.dry else 'Instinct'}")
 
 # ---------------------------------------------------------------- frames
 XF = 0.3  # crossfade between background shots (seconds)
