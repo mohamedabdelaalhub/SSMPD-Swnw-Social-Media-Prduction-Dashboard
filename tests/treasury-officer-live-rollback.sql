@@ -68,6 +68,7 @@ begin
     end if;
     select a.id into who from public.admins a
      where a.active and a.id <> p_not1 and a.id <> p_not2
+       and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = a.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
        and not exists (select 1 from clinic_finance.shifts s where s.cashier_id = a.id and s.status <> 'reviewed')
      order by (a.id = (select assigned_to from clinic_finance.registers where id = reg)) desc, (a.role = 'reception') desc, a.id limit 1;
     if who is null then return null; end if;
