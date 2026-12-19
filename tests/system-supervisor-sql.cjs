@@ -36,8 +36,12 @@ const MIG = rd('supabase/migrations/' + MIG_FILE), RB = rd('supabase/rollbacks/2
 // coverage of FUTURE tables: a migration after this one that creates a table must re-attach the wall (the event trigger may be missing on the server)
 { const dir = path.join(ROOT, 'supabase/migrations');
   const later = fs.readdirSync(dir).filter(f => f > MIG_FILE && /\bcreate\s+(unlogged\s+)?table\b/i.test(fs.readFileSync(path.join(dir, f), 'utf8')));
-  const bad = later.filter(f => !/public\.ro_wall_attach\(\)/.test(fs.readFileSync(path.join(dir, f), 'utf8')));
-  assert.deepEqual(bad, [], 'a migration that creates a table must end with `select public.ro_wall_attach();` (system supervisor write wall)'); }
+  // already on main before this file is applied on the server → applied BEFORE it, so step (b) walls their tables
+  const GRANDFATHERED = ['20261218900000_shift_checklist.sql'];
+  // guarded, so it also works on a server where this migration is not applied yet
+  const GUARD = /if\s+to_regprocedure\('public\.ro_wall_attach\(\)'\)\s+is\s+not\s+null\s+then\s+perform\s+public\.ro_wall_attach\(\);/i;
+  const bad = later.filter(f => !GRANDFATHERED.includes(f) && !GUARD.test(fs.readFileSync(path.join(dir, f), 'utf8')));
+  assert.deepEqual(bad, [], "a migration that creates a table must end with: do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$; (system supervisor write wall)"); }
 // the key is mentioned by no other migration, and by no edge function allow-list
 { const dir = path.join(ROOT, 'supabase/migrations');
   assert.deepEqual(fs.readdirSync(dir).filter(f => f !== MIG_FILE && /system_supervisor/.test(fs.readFileSync(path.join(dir, f), 'utf8'))), [], 'key in no other migration');
