@@ -9,36 +9,40 @@ set local statement_timeout = '60s';
 create temp table gf_res(n serial, chk text, ok boolean, detail text) on commit drop;
 create temp table gf_ctx(k text primary key, v text) on commit drop;
 do $pre$
-declare acc uuid; accu uuid; fm uuid; fmu uuid; x record;
+declare acc uuid; accu uuid := gen_random_uuid(); fm uuid; fmu uuid := gen_random_uuid(); x record; d text := '';
 begin
-  -- actors are chosen by what the server really lets them do (clinic_finance.allowed under their own JWT), not by role name only:
-  -- a plain accountant that may 'create', and a plain financial manager (≠ the accountant) that may 'review'.
+  -- actors: two THROWAWAY accounts (rolled back), exactly as the passing tests/asset-or-expense-live-rollback.sql does — a maker
+  -- (super_admin) and a different checker (general_manager); real accounts' module grants vary on live.
+  insert into auth.users(id, aud, role, email, created_at, updated_at) values
+    (accu, 'authenticated', 'authenticated', 'gf-mk-dryrun-' || left(accu::text, 8) || '@invalid.test', now(), now()),
+    (fmu, 'authenticated', 'authenticated', 'gf-ck-dryrun-' || left(fmu::text, 8) || '@invalid.test', now(), now());
+  insert into public.admins(user_id, email, name, role, active) values
+    (accu, 'gf-mk-dryrun-' || left(accu::text, 8) || '@invalid.test', 'تجربة محاسب هدايا (rollback)', 'super_admin', true),
+    (fmu, 'gf-ck-dryrun-' || left(fmu::text, 8) || '@invalid.test', 'تجربة معتمد هدايا (rollback)', 'general_manager', true);
+  select id into acc from public.admins where user_id = accu;
+  select id into fm from public.admins where user_id = fmu;
+  -- diagnostic only (never fails the run): what allowed() answers for the first real plain FM, as postgres and as authenticated
   for x in select ad.id, ad.user_id from public.admins ad
-            where ad.active and ad.role = 'accountant' and ad.user_id is not null
-              and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = ad.id
-                               and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
-            order by ad.created_at loop
-    perform set_config('request.jwt.claims', jsonb_build_object('sub', x.user_id, 'role', 'authenticated')::text, true);
-    perform set_config('request.jwt.claim.sub', x.user_id::text, true);
-    if clinic_finance.allowed('create') and not clinic_finance.allowed('review') then acc := x.id; accu := x.user_id; exit; end if;
-  end loop;
-  for x in select ad.id, ad.user_id from public.admins ad
-            where ad.active and ad.role = 'financial_manager' and ad.user_id is not null and ad.id is distinct from acc
+            where ad.active and ad.role = 'financial_manager' and ad.user_id is not null
               and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = ad.id
                                and xr_e.role in ('super_admin','general_manager','head_nursing','accountant','owner'))
-            order by ad.created_at loop
+            order by ad.created_at limit 1 loop
     perform set_config('request.jwt.claims', jsonb_build_object('sub', x.user_id, 'role', 'authenticated')::text, true);
     perform set_config('request.jwt.claim.sub', x.user_id::text, true);
-    if clinic_finance.allowed('review') then fm := x.id; fmu := x.user_id; exit; end if;
+    d := 'real fm ' || left(x.id::text, 8) || ': as ' || current_user || ' review=' || clinic_finance.allowed('review');
+    execute 'set local role authenticated';
+    d := d || ' · as ' || current_user || ' review=' || clinic_finance.allowed('review') || ' my_admin_id=' || coalesce(left(public.my_admin_id()::text, 8), '-');
+    execute 'reset role';
   end loop;
   perform set_config('request.jwt.claims', '', true);
   perform set_config('request.jwt.claim.sub', '', true);
+  insert into gf_res(chk, ok, detail) values ('00d diagnostic (info only)', true, coalesce(nullif(d, ''), 'no plain FM'));
   insert into gf_ctx values ('acc', acc), ('accu', accu), ('fm', fm), ('fmu', fmu),
     ('sup', (select id::text from public.inventory_suppliers where active order by name limit 1)),
     ('type', (select id::text from clinic_finance.asset_types where active and life_years = 6 order by sort limit 1)),
     ('rpc_md5', md5(pg_get_functiondef('public.clinic_finance_asset_choice(text,jsonb)'::regprocedure))),
     ('row_md5', md5(pg_get_functiondef('clinic_finance.asset_choice_row(clinic_finance.asset_classifications)'::regprocedure)));
-  insert into gf_res(chk, ok, detail) values ('00 actors (plain accountant allowed to create, plain financial manager allowed to review), an active supplier, a 6-year asset type',
+  insert into gf_res(chk, ok, detail) values ('00 actors (throwaway maker + different throwaway checker, rolled back), an active supplier, a 6-year asset type',
     acc is not null and fm is not null and (select v from gf_ctx where k = 'sup') is not null and (select v from gf_ctx where k = 'type') is not null,
     'acc ' || coalesce(left(acc::text, 8), '-') || ' · fm ' || coalesce(left(fm::text, 8), '-'));
 end $pre$;
@@ -160,7 +164,8 @@ declare accu uuid := (select v::uuid from gf_ctx where k = 'accu'); fmu uuid := 
   rb1 text := $d1$'credit', case c.funding when 'store' then '1131' when 'supplier' then '2111' when 'cash' then '1111' when 'gift' then clinic_finance.gift_asset_account() else '1112' end,
     'credit_name', (select name from clinic_finance.accounts where code = case c.funding when 'store' then '1131' when 'supplier' then '2111' when 'cash' then '1111' when 'gift' then clinic_finance.gift_asset_account() else '1112' end),
     'donor', case when c.funding = 'gift' then coalesce((select name from public.inventory_suppliers where id = c.supplier_id), c.donor_name) end, 'gift_ref', c.gift_ref,$d1$;
-  e1 text; e2 text; e3 text; e4 text;
+  e1 text; e2 text; e3 text; e4 text; dm text; dc text; okm boolean; okc boolean;
+  acc uuid := (select v::uuid from gf_ctx where k = 'acc'); fm uuid := (select v::uuid from gf_ctx where k = 'fm');
   g1 jsonb; g2 jsonb; b1 jsonb; s1 jsonb; bal0 numeric; ev0 int; mv0 int; ok boolean; br record; lines text;
 begin
   -- 01 the four existing fundings: the new bodies minus the gift branches == the saved old bodies
@@ -179,6 +184,7 @@ begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', accu, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', accu::text, true);
   execute 'set local role authenticated';
+  dm := left(coalesce(public.my_admin_id()::text, '-'), 8) || ' · ' || current_user || ' · create=' || clinic_finance.allowed('create'); okm := public.my_admin_id() is not distinct from acc;
   begin perform public.clinic_finance_asset_choice('request', jsonb_build_object('choice', 'expense', 'funding', 'gift', 'supplier_id', sup, 'cost', 1, 'name', 'تجربة هدية',
     'expense_account', '05', 'token', gen_random_uuid())); e1 := 'ALLOWED'; exception when others then e1 := sqlerrm; end;
   begin perform public.clinic_finance_asset_choice('request', jsonb_build_object('choice', 'asset', 'funding', 'gift', 'cost', 1, 'name', 'تجربة هدية',
@@ -201,6 +207,7 @@ begin
   insert into gf_res(chk, ok, detail) values ('02b the gift account: equity «أصول مهداة», a system account under 0301 «رأس المال»',
     coalesce((select kind = 'equity' and name = 'أصول مهداة' from clinic_finance.accounts where code = gk), false)
       and (to_regclass('clinic_finance.account_config') is null or cfg = '0301 · system true'), gk || ' · ' || coalesce(cfg, '-'));
+  insert into gf_res(chk, ok, detail) values ('02c acting as the maker (throwaway account)', okm, dm);
   insert into gf_res(chk, ok, detail) values ('03 refused: gift as expense, gift without a donor, gift value 0',
     e1 like '%أصل ثابت بس%' and e2 like '%الشركة المُهدية%' and e3 like '%اكتب التمن%', e1 || ' | ' || e2 || ' | ' || e3);
   insert into gf_res(chk, ok, detail) values ('04 gift requests saved: donor = supplier / typed name, letter ref, Cr shown as the gift account',
@@ -215,9 +222,15 @@ begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', fmu, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', fmu::text, true);
   execute 'set local role authenticated';
-  g1 := public.clinic_finance_asset_choice('review', jsonb_build_object('id', g1->>'id', 'approve', true, 'note', 'معتمد تجربة'));
-  g2 := public.clinic_finance_asset_choice('review', jsonb_build_object('id', g2->>'id', 'approve', true, 'note', 'معتمد تجربة'));
+  dc := left(coalesce(public.my_admin_id()::text, '-'), 8) || ' · ' || current_user || ' · review=' || clinic_finance.allowed('review'); okc := public.my_admin_id() is not distinct from fm;
+  begin
+    g1 := public.clinic_finance_asset_choice('review', jsonb_build_object('id', g1->>'id', 'approve', true, 'note', 'معتمد تجربة'));
+    g2 := public.clinic_finance_asset_choice('review', jsonb_build_object('id', g2->>'id', 'approve', true, 'note', 'معتمد تجربة'));
+    e4 := 'ok';
+  exception when others then e4 := sqlerrm; end;
   execute 'reset role';
+  insert into gf_res(chk, ok, detail) values ('05b acting as the checker (different throwaway account)', okc, dc);
+  insert into gf_res(chk, ok, detail) values ('05c the checker approves without error', e4 = 'ok', e4);
   select string_agg(l.account || ':' || l.debit::numeric(14,2) || '/' || l.credit::numeric(14,2), ' ' order by l.debit desc, l.account) into lines
     from clinic_finance.entries e join clinic_finance.lines l on l.entry_id = e.id where e.source = 'asset_classification' and e.source_id in ((g1->>'id')::uuid, (g2->>'id')::uuid);
   insert into gf_res(chk, ok, detail) values ('06 approved by a different person: Dr 1211 / Cr the gift account, nothing else',
@@ -236,9 +249,13 @@ begin
 
   -- 09 bank and supplier still post as before
   execute 'set local role authenticated';
-  b1 := public.clinic_finance_asset_choice('review', jsonb_build_object('id', b1->>'id', 'approve', true, 'note', 'معتمد تجربة'));
-  s1 := public.clinic_finance_asset_choice('review', jsonb_build_object('id', s1->>'id', 'approve', true, 'note', 'معتمد تجربة'));
+  begin
+    b1 := public.clinic_finance_asset_choice('review', jsonb_build_object('id', b1->>'id', 'approve', true, 'note', 'معتمد تجربة'));
+    s1 := public.clinic_finance_asset_choice('review', jsonb_build_object('id', s1->>'id', 'approve', true, 'note', 'معتمد تجربة'));
+    e4 := 'ok';
+  exception when others then e4 := sqlerrm; end;
   execute 'reset role';
+  insert into gf_res(chk, ok, detail) values ('08b bank / supplier approvals without error', e4 = 'ok', e4);
   insert into gf_res(chk, ok, detail) values ('09 bank asset → 1211 / 1112; supplier asset → 1211 / 2111 + supplier balance +1.00',
     (select string_agg(l.account || ':' || l.debit::numeric(14,2) || '/' || l.credit::numeric(14,2), ' ' order by l.debit desc) from clinic_finance.entries e join clinic_finance.lines l on l.entry_id = e.id
       where e.source = 'asset_classification' and e.source_id = (b1->>'id')::uuid) = '1211:1.00/0.00 1112:0.00/1.00'

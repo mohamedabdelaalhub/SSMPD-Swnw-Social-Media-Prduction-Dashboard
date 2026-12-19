@@ -31,10 +31,12 @@ const today=new Date(Date.now()+2*3600e3).toISOString().slice(0,10);
 
   // (2) the live file, with the fixture shaped like live (user_id, created_at, extra roles, jwt identity)
   const db=await fresh();
-  await db.exec(`alter table public.admins add column user_id uuid, add column created_at timestamptz default now(); update public.admins set user_id=id;
+  await db.exec(`alter table public.admins add column user_id uuid, add column created_at timestamptz default now(), add column email text; update public.admins set user_id=id;
+    create schema auth; create table auth.users(id uuid primary key, aud text, role text, email text, created_at timestamptz, updated_at timestamptz);
     create table public.admin_extra_roles(admin_id uuid, role text);
     create or replace function public.my_admin_id() returns uuid language sql stable as $$select coalesce((select id from public.admins where user_id=nullif(current_setting('request.jwt.claim.sub',true),'')::uuid),nullif(current_setting('t.me',true),'')::uuid)$$;
-    grant usage on schema clinic_finance to authenticated;`);
+    grant usage on schema clinic_finance to authenticated;
+    grant select on public.admins to authenticated; -- live allowed() / my_admin_id() are SECURITY DEFINER; the fixture copies are not`);
   // the live chart: account_config + its real hierarchy guard (20261017212113 + 20261018205000), 03 › 0301 «رأس المال» as group accounts
   const CHART=fs.readFileSync('supabase/migrations/20261018205000_accountant_chart_treasury.sql','utf8');
   const fn=n=>{const i=CHART.indexOf('create function clinic_finance.'+n+'(');return CHART.slice(i,CHART.indexOf('$$;',i)+3);};
