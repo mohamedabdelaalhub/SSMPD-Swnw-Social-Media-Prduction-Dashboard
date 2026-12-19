@@ -259,7 +259,6 @@ begin
   select count(*) into bad from jsonb_array_elements(coalesce(vp->'requests', '[]'::jsonb)) e where e->>'source' = any(srcs);
   insert into f3_res(chk, ok, detail) values ('04 nothing new for the page_manager', bad = 0, bad || ' rows');
 end $chk$;
-savepoint rb;
 -- >>> rollback >>>
 drop function public.clinic_review_inbox();
 alter function clinic_finance.review_inbox_before_fin2b() set schema public;
@@ -272,7 +271,6 @@ insert into f3_res(chk, ok, detail) values ('05 rollback block restores the prev
   and md5(pg_get_functiondef('public.clinic_review_inbox()'::regprocedure)) = (select vv from f3_ctx where kk = 'inbox_md5')
   and has_function_privilege('authenticated', 'public.clinic_review_inbox()', 'execute')
   and not has_function_privilege('anon', 'public.clinic_review_inbox()', 'execute'), '');
-rollback to savepoint rb;
 select chk, ok, detail from f3_res
 union all select '999 all checks', bool_and(ok), count(*) filter (where not ok) || ' failed' from f3_res
 order by 1;

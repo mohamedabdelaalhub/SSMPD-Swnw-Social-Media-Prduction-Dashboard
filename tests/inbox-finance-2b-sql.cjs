@@ -83,7 +83,7 @@ const by=(v,s)=>(v.requests||[]).filter(e=>e.source===s),find=(v,id)=>(v.request
 const SRC=['legacy_asset','advance_refund','ec_post','ec_claim_pay','own_case_retro','doctor_contract','journal_correction','manual_batch','pos_settlement','insurance_action'];
 (async()=>{
  {const db=await fresh();const res=await db.exec(L);const rows=res.find(r=>r.fields&&r.fields.some(f=>f.name==='chk')).rows;
-  for(const r of rows)assert.equal(r.ok,true,'live check '+r.chk+' '+r.detail);assert.ok(rows.find(r=>r.chk==='999 all checks'));
+  for(const r of rows)assert.equal(r.ok,true,'live check '+r.chk+' '+r.detail);assert.ok(rows.find(r=>r.chk==='999 all checks'));assert.ok(rows.some(r=>r.chk.startsWith('05 ')),'live check 05 present');
   assert.equal((await db.query("select to_regprocedure('clinic_finance.review_inbox_before_fin2b()') x")).rows[0].x,null,'live file keeps nothing');await db.close();}
  const db=await fresh();const before=(await db.query("select md5(pg_get_functiondef('public.clinic_review_inbox()'::regprocedure)) m")).rows[0].m;
  const old=await as(db,1);
