@@ -25,7 +25,7 @@ const rgb = h => { const n = parseInt(h.slice(1), 16); return 'rgb(' + (n >> 16)
       assert.deepEqual([cols.ok, cols.late, cols.stop], [rgb('#00B0BD'), rgb('#F15A22'), rgb('#D0402A')], width + ': bars use the approved palette'); assert.deepEqual(cols.leg, [rgb('#00B0BD'), rgb('#F15A22'), rgb('#D0402A')], width + ': legend matches the bars');
       if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'colors-after-' + width + '.png') });
       /* (2) both versions of the notice */
-      await page.waitForTimeout(300); const before = await page.evaluate(() => [...document.querySelectorAll('.fd-item')].filter(e => getComputedStyle(e).visibility !== 'hidden').length); assert.ok(before >= 2, width + ': shelf visible before the notice');
+      await page.waitForTimeout(300); const before = await page.evaluate(() => [...document.querySelectorAll('.fd-item')].filter(e => getComputedStyle(e).visibility !== 'hidden').length); assert.ok(before >= (width <= 768 ? 1 : 2), width + ': shelf visible before the notice (folded into «الأدوات» on phones, owner 2026-12-20)');
       for (const kind of ['trial', 'legacy']) {
         await page.evaluate(k => { const n = document.createElement(k === 'trial' ? 'section' : 'div'); n.id = 'ssmpd-refresh-notice';
           if (k === 'trial') { n.className = 'update-notice'; n.innerHTML = '<b>وصلت تحديثات تخص القسم المفتوح</b><p>اختر تحديث القسم الآن.</p><div class="update-notice-actions"><button type="button" id="nu-now">تحديث القسم</button><button type="button" id="nu-later">لاحقاً</button></div>'; }

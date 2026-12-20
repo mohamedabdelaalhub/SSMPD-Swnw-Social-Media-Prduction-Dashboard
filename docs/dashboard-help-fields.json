@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2719,
-    "labels": 1998,
-    "files": 253,
-    "groups": 2107
+    "definitions": 2736,
+    "labels": 2012,
+    "files": 255,
+    "groups": 2120
   },
   "fields": [
     {
@@ -8581,6 +8581,26 @@
     },
     {
       "file": "finance-supplier-pay.js",
+      "label": "0.00",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-amount-wht",
+      "text_sha256": "73cbf96da0fdd37479909273bcb0c9336cabbd55b571f8632556351b6e6c11f5"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "المبلغ المدفوع",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-amount-wht",
+      "text_sha256": "9b252c57f13df22858ba84994a7877bfca13f2686ddc9a821cd14ea4a6e8a6b6"
+    },
+    {
+      "file": "finance-supplier-pay.js",
       "label": "المبلغ من الفاتورة دي",
       "name": "",
       "kind": "aria",
@@ -8678,6 +8698,46 @@
       "tab": "accounting",
       "article": "supplier-pay-by-invoice",
       "text_sha256": "b856a4dc2551dfbf95b75341104ea63bf8d4972700107d6775bcaa8112d1f318"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "اخصم ضريبة من المنبع (المورد له فاتورة ضريبية)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-amount-wht",
+      "text_sha256": "86b02aec2e910e63a3a7e37a1ad140e1577e4093d69af8b855fc26da50cbd284"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "المبلغ اللي بيتحسب عليه الخصم (قيمة الفواتير من غير ضريبة القيمة المضافة)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-amount-wht",
+      "text_sha256": "4a1ff437bc8724ac0f0188793a21dd56095ed1a056c03ba63c61e37806af4f9c"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "000-000-000",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-amount-wht",
+      "text_sha256": "4324dd5b75635d13b2f4b2cbf864d55db1621df23805e90a2f821c6838f906ca"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "رقم التسجيل الضريبي للمورد",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-amount-wht",
+      "text_sha256": "90953855c5c11812f99a2ccc6921b3f8c218a8d503d2deed708d4c02e4571c3d"
     },
     {
       "file": "finance-supplier-return.js",
@@ -12197,6 +12257,26 @@
       "text_sha256": "6853649fe331f48e80f49690b035b7ebb48aba6a019232ee57d3a34219969420"
     },
     {
+      "file": "inventory-all-stores.js",
+      "label": "بحث عن صنف في كل المخازن",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "inventory",
+      "article": "inventory-all-stores-search",
+      "text_sha256": "b136c548694b3ee428e989387cc0c16e2d6b5fb17f9b8914d2fd258ba16a9948"
+    },
+    {
+      "file": "inventory-all-stores.js",
+      "label": "اكتب اسم الصنف أو الكود",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "inventory",
+      "article": "inventory-all-stores-search",
+      "text_sha256": "b136c548694b3ee428e989387cc0c16e2d6b5fb17f9b8914d2fd258ba16a9948"
+    },
+    {
       "file": "inventory-batch-dates.js",
       "label": "تاريخ الإنتاج إن وجد",
       "name": "",
@@ -12575,6 +12655,108 @@
       "tab": "inventory",
       "article": "internal-issue",
       "text_sha256": "498d515c47a19e9969087f3549b667af92430e4b59ee19d23722d031b7228027"
+    },
+    {
+      "file": "inventory-store-transfer.js",
+      "label": "الكمية اللي وصلت",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "store-transfer-simple",
+      "text_sha256": "72cacf2091ced396800a2bf58077a4c73df66070e58fc9be4ba369df9af5b847"
+    },
+    {
+      "file": "inventory-store-transfer.js",
+      "label": "مثال: كرتونة ناقصة",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "inventory",
+      "article": "store-transfer-simple",
+      "text_sha256": "51b4e115a70a75996d69592a1e2957012ad51b9e6b5fff9c0921ee9b1db935d0"
+    },
+    {
+      "file": "inventory-store-transfer.js",
+      "label": "سبب الفرق (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "inventory",
+      "article": "store-transfer-simple",
+      "text_sha256": "51b4e115a70a75996d69592a1e2957012ad51b9e6b5fff9c0921ee9b1db935d0"
+    },
+    {
+      "file": "inventory-store-transfer.js",
+      "label": "من",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
+      "tab": "inventory",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "inventory-store-transfer.js",
+      "label": "إلى",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
+      "tab": "inventory",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "inventory-store-transfer.js",
+      "label": "أضف صنف",
+      "name": "",
+      "kind": "aria",
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
+      "tab": "inventory",
+      "article": "store-transfer-simple",
+      "text_sha256": "b1729280c4b6d5e913009cf97019fa1e1ba14bb6abf22e90e49f4d6cd043cdc1"
+    },
+    {
+      "file": "inventory-store-transfer.js",
+      "label": "＋ أضف صنف (اكتب الاسم أو الكود)",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
+      "tab": "inventory",
+      "article": "store-transfer-simple",
+      "text_sha256": "b1729280c4b6d5e913009cf97019fa1e1ba14bb6abf22e90e49f4d6cd043cdc1"
+    },
+    {
+      "file": "inventory-store-transfer.js",
+      "label": "مثال: احتياج قسم الطوارئ للأسبوع",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
+      "tab": "inventory",
+      "article": "store-transfer-simple",
+      "text_sha256": "368e7ffeabd6dd6d5af23de2bed9e5c3ab429764788cdb85fc144aac1bf71229"
+    },
+    {
+      "file": "inventory-store-transfer.js",
+      "label": "ملاحظة (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
+      "tab": "inventory",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
     },
     {
       "file": "inventory-supplies.js",

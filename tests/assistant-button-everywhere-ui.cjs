@@ -33,7 +33,9 @@ async function app(browser,width,role){
  return {page,errors};
 }
 // the shelf, as the user sees it: every floating button that is on screen
+// on phones (≤768px, owner 2026-12-20) the shelf is folded into «الأدوات»: open its list first, like the user does
 const shelf=page=>page.evaluate(()=>{
+ if(window.SSMPDFloatingDock&&innerWidth<=768)window.SSMPDFloatingDock.open();
  const vis=e=>e&&!e.hidden&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none';
  // the shelf's own fixed order, bottom → top (floating-dock.js ITEMS)
  const ORDER=['#ssmpd-scroll-top','[data-qa-fab]','[data-sa-fab]','[data-rxa-fab]','.ssmpd-aa-launch','[data-chat-launcher]','[data-shift-fab]','[data-dp-badge]','.ssmpd-ea-launch'];
@@ -80,6 +82,7 @@ const hit=(a,b)=>a.l<b.r-0.5&&b.l<a.r-0.5&&a.t<b.b-0.5&&b.t<a.b-0.5;
   // the smoke fixture has no reception workspace: the assistant's own two calls answer like the live server for this member
   await page.evaluate(()=>{const c=window.SSMPDDb.client,rpc=c.rpc.bind(c);window.SSMPDDb.receptionWorkspaces=async()=>[{id:'71000000-0000-4000-8000-000000000001',mode:'live'}];
    c.rpc=(n,a)=>n==='clinic_reception_assistant'?Promise.resolve({data:a.p_action==='can'?{book:true,collect:true,cancel:true,reschedule:true}:{},error:null}):rpc(n,a);});
+  await page.evaluate(()=>{if(window.SSMPDFloatingDock&&innerWidth<=768)window.SSMPDFloatingDock.open();});
   await page.click('[data-rxa-fab]');
   await page.waitForSelector('[data-rxa-panel]:not([hidden])',{timeout:5000});
   assert(await page.isVisible('[data-rxa-input]'),`${role} ${width}: the panel opened on «دليل النظام»`);

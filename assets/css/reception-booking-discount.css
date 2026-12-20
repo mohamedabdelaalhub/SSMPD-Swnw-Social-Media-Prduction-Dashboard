@@ -52,3 +52,40 @@
 button.rbd-chip[data-rbd-lg-pct]{font:inherit;font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid #D5DEEE;background:#fff;color:#16212E;cursor:pointer;min-height:32px}
 button.rbd-chip[data-rbd-lg-pct][aria-pressed="true"]{background:#0F369D;border-color:#0F369D;color:#fff}
 button.rbd-chip[data-rbd-lg-pct]:focus-visible{outline:2px solid #0F369D;outline-offset:2px}
+/* «خصم رأس السنة» للجلدية والتجميل (owner 2026-12-19, mockup new-year-derm-discount p1–p4) */
+.rbd-chip input[value="new_year"]:checked+span{background:#F15A22;border-color:#F15A22;color:#fff;font-weight:700}
+.rbd-chip.is-off span{opacity:.6;text-decoration:line-through;cursor:not-allowed}
+.rbd-ny-off{background:#EEF3FC;color:#0F369D;border-radius:12px;padding:10px 12px}
+.rbd-ny-presets{grid-template-columns:auto 1fr;align-items:center}
+button.rbd-ny-p{font:inherit;font-size:15px;min-width:52px;min-height:36px;padding:4px 12px;border-radius:10px;border:1px solid #D5DEEE;background:#fff;color:#16212E;cursor:pointer}
+button.rbd-ny-p[aria-pressed="true"]{border-color:#F15A22;background:#FFF1EA;color:#B8430F;font-weight:700}
+button.rbd-ny-p:focus-visible{outline:2px solid #F15A22;outline-offset:2px}
+.rbd-ny-hint{margin:0;font-size:13px;color:#B8430F;background:#FFF1EA;border-radius:12px;padding:10px 12px;line-height:1.8}
+.rbd-ny-choice{display:grid;gap:8px;min-width:0}
+.rbd-ny-card{font:inherit;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;text-align:start;width:100%;padding:12px 14px;border-radius:14px;border:2px solid #D5DEEE;background:#fff;color:#16212E;cursor:pointer;min-width:0}
+.rbd-ny-card.is-on{border-color:#F15A22;background:#FFF8F4}
+.rbd-ny-card:disabled{opacity:.55;cursor:not-allowed}
+.rbd-ny-card:focus-visible{outline:2px solid #F15A22;outline-offset:2px}
+.rbd-ny-dot{width:20px;height:20px;border-radius:50%;border:2px solid #8a93a3;box-sizing:border-box}
+.rbd-ny-card.is-on .rbd-ny-dot{border:6px solid #F15A22}
+.rbd-ny-t{display:grid;gap:2px;font-weight:700;min-width:0}.rbd-ny-t small{font-weight:400;font-size:12px;color:#5b6577;overflow-wrap:anywhere}
+.rbd-ny-card b{color:#0F369D;font-size:17px;white-space:nowrap}
+.rbd-ny-diff{margin:0;font-size:13px;font-weight:700;color:#00808A;background:#E3F6F7;border-radius:12px;padding:8px 12px}
+.rbd-ny-confirm{z-index:1200}
+.rbd-ny-confirm .modal{max-width:460px}
+.rbd-ny-confirm .modal-head{display:flex;align-items:center;gap:8px}.rbd-ny-confirm .modal-head h3{flex:1;margin:0;font-size:17px;line-height:1.5}
+.rbd-ny-body{display:grid;gap:10px;padding:14px 16px}
+.rbd-ny-big{font-size:44px;font-weight:700;color:#F15A22;text-align:center;line-height:1.1}
+.rbd-ny-kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:14px}.rbd-ny-kv dt{color:#5b6577}.rbd-ny-kv dd{margin:0;font-weight:700;color:#16212E;min-width:0;overflow-wrap:anywhere}
+.rbd-ny-kv dd.rbd-ny-net{color:#0F369D}
+.rbd-ny-body footer{display:flex;gap:8px;flex-wrap:wrap}.rbd-ny-go{background:#F15A22;border-color:#F15A22}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rbd-ny-card{background:transparent;color:inherit}}
+/* «تقرير خصم رأس السنة» (p6) */
+.nyr .modal{max-width:560px}.nyr-body{display:grid;gap:12px;padding:14px 16px;min-width:0}
+.nyr-meta{color:#5b6577;font-size:13px}
+.nyr-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.nyr-tile{display:grid;gap:6px;background:#F4F7FC;border-radius:14px;padding:12px;min-width:0}.nyr-tile span{font-size:13px;color:#5b6577}.nyr-tile b{font-size:24px;color:#16212E;white-space:nowrap}
+.nyr-tile.nyr-hot{background:#F15A22}.nyr-tile.nyr-hot span,.nyr-tile.nyr-hot b{color:#fff}
+.nyr-t{width:100%;border-collapse:collapse;font-size:13px}.nyr-t th{text-align:start;color:#3B4658;font-weight:700;border-bottom:1px solid #D5DEEE;padding:6px 4px}.nyr-t td{padding:8px 4px;border-bottom:1px solid #EEF1F6;overflow-wrap:anywhere}
+@media (max-width:420px){.nyr-tile b{font-size:19px}}
+.rbd-ny-choice[hidden],.rbd-ny-presets[hidden],.rbd-ny-hint[hidden],.rbd-ny-off[hidden],.rbd label.rbd-chip[hidden],.rbd .rbd-sw[hidden]{display:none!important}

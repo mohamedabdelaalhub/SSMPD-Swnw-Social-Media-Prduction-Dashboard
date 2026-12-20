@@ -9757,6 +9757,34 @@
       "reviewed": true
     },
     {
+      "title": "0.00",
+      "labels": [
+        "0.00"
+      ],
+      "text": "اكتب المبلغ بالجنيه حتى قرشين؛ يظهر تحته توزيعه على الفواتير.",
+      "article": "supplier-pay-amount-wht",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المبلغ المدفوع",
+      "labels": [
+        "المبلغ المدفوع"
+      ],
+      "text": "مبلغ واحد يُوزَّع على الأقدم أولًا: الرصيد الافتتاحي ثم الفواتير بالتاريخ. لا يجوز أن يزيد عن الباقي كله للمورد.",
+      "article": "supplier-pay-amount-wht",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "المبلغ من الفاتورة دي",
       "labels": [
         "المبلغ من الفاتورة دي"
@@ -9875,6 +9903,62 @@
       ],
       "text": "سطر قصير يوضّح السداد (مثال: سداد فاتورة ديسمبر). 3 حروف على الأقل، وبيظهر للمدير المالي وفي إذن الصرف.",
       "article": "supplier-pay-by-invoice",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اخصم ضريبة من المنبع (المورد له فاتورة ضريبية)",
+      "labels": [
+        "اخصم ضريبة من المنبع (المورد له فاتورة ضريبية)"
+      ],
+      "text": "يُخصم 1% للتوريدات أو 3% للخدمات من المبلغ، ويُقيَّد على «ضرائب مستقطعة مستحقة»، ويخرج للمورد الصافي. غير متاح مع الشيك حاليًا.",
+      "article": "supplier-pay-amount-wht",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المبلغ اللي بيتحسب عليه الخصم (قيمة الفواتير من غير ضريبة القيمة المضافة)",
+      "labels": [
+        "المبلغ اللي بيتحسب عليه الخصم (قيمة الفواتير من غير ضريبة القيمة المضافة)"
+      ],
+      "text": "يساوي المدفوع افتراضيًا، ويُعدَّل إلى قيمة الفواتير بدون ضريبة القيمة المضافة؛ ولا يزيد عن المدفوع.",
+      "article": "supplier-pay-amount-wht",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "000-000-000",
+      "labels": [
+        "000-000-000"
+      ],
+      "text": "اكتب الأرقام التسعة؛ تُنسَّق تلقائيًا.",
+      "article": "supplier-pay-amount-wht",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "رقم التسجيل الضريبي للمورد",
+      "labels": [
+        "رقم التسجيل الضريبي للمورد"
+      ],
+      "text": "9 أرقام (000-000-000). إجباري مع الخصم من المنبع، ويُحفظ على المورد ويُطبع في إشعار الخصم.",
+      "article": "supplier-pay-amount-wht",
       "tabs": [
         "accounting",
         "booking_cash"
@@ -13771,6 +13855,21 @@
       "reviewed": true
     },
     {
+      "title": "بحث عن صنف في كل المخازن",
+      "labels": [
+        "بحث عن صنف في كل المخازن",
+        "اكتب اسم الصنف أو الكود"
+      ],
+      "text": "اكتب اسم الصنف أو كوده، فتظهر بطاقة لكل صنف مطابق فيها إجمالي الكمية وكمية كل مخزن مسموح لك به. البحث لا يفرّق بين أ/إ/آ ولا بين ة/ه ولا بين ى/ي. اضغط اسم المخزن في البطاقة لفتحه.",
+      "article": "inventory-all-stores-search",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "تاريخ الإنتاج إن وجد",
       "labels": [
         "تاريخ الإنتاج إن وجد"
@@ -14261,6 +14360,101 @@
         "accounting"
       ],
       "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الكمية اللي وصلت",
+      "labels": [
+        "الكمية اللي وصلت"
+      ],
+      "text": "اكتب الكمية التي وصلت فعلًا من هذا الصنف، من صفر حتى الكمية المبعوتة. ما يُكتب هنا هو ما يدخل رصيد مخزنك.",
+      "article": "store-transfer-simple",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثال: كرتونة ناقصة",
+      "labels": [
+        "مثال: كرتونة ناقصة",
+        "سبب الفرق (إجباري)"
+      ],
+      "text": "اكتب سبب اختلاف الكمية التي وصلت عن المبعوتة، مثل كرتونة ناقصة أو صنف تالف. السبب إجباري ويظهر لمسؤول مخزن «من».",
+      "article": "store-transfer-simple",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "من",
+      "labels": [
+        "من",
+        "إلى"
+      ],
+      "text": "حدد بداية أو نهاية الفترة أو اليوم وفق عنوان الحقل ونوع الإدخال. في الفلاتر يغير العرض فقط، وفي العقد أو التواجد يحدد السريان. راجع ترتيب البداية والنهاية والمنطقة الزمنية المكتوبة.",
+      "article": "personal",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "أضف صنف",
+      "labels": [
+        "أضف صنف",
+        "＋ أضف صنف (اكتب الاسم أو الكود)"
+      ],
+      "text": "اكتب جزءًا من اسم الصنف أو كوده، فتظهر الأصناف المتاحة في مخزن «من» مع الكمية المتاحة. اضغط الصنف لإضافته إلى النقل.",
+      "article": "store-transfer-simple",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "مثال: احتياج قسم الطوارئ للأسبوع",
+      "labels": [
+        "مثال: احتياج قسم الطوارئ للأسبوع"
+      ],
+      "text": "ملاحظة اختيارية تظهر لمن يوافق على النقل ولمن يستلمه، مثل سبب الاحتياج.",
+      "article": "store-transfer-simple",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "ملاحظة (اختياري)",
+      "labels": [
+        "ملاحظة (اختياري)"
+      ],
+      "text": "اكتب تفاصيل هذا السجل التي يحتاجها المراجع أو المنفذ ولا تغطيها الحقول الأخرى. تجنب نسخ بيانات حساسة لا تخص الغرض، ولا تستخدم الملاحظة بدل المستند أو القرار.",
+      "article": "personal",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
       "reviewed": true
     },
     {
@@ -30499,9 +30693,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2719,
-    "labels": 1998,
-    "files": 253,
-    "groups": 2107
+    "definitions": 2736,
+    "labels": 2012,
+    "files": 255,
+    "groups": 2120
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

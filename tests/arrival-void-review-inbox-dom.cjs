@@ -113,7 +113,7 @@ const last=(t,act)=>t.calls.filter(c=>c[0]==='clinic_finance_arrival_void_review
  // ── reception: no inbox, no counter call ──
  const dom=new JSDOM('<!doctype html><body><div data-journey-root></div></body>',{runScripts:'outside-only',url:'https://ssmpd.test/'}),rw=dom.window,rc=[];
  rw.SSMPDAuth={currentAdmin:{id:C1,role:'reception'}};rw.SSMPDRoles={rolesOf:a=>[a.role]};rw.SSMPDDb={client:{rpc:(n,a)=>{rc.push(n);return Promise.resolve({data:null,error:null});}}};rw.eval(money);rw.eval(src);await tick(60);
- assert(!rw.document.querySelector('[data-review-inbox]'));assert(!rc.length,'no RPC for reception');rw.SSMPDReviewInbox.stop();rw.close();
+ assert(!rw.document.querySelector('[data-review-inbox]'));assert(!rc.includes('clinic_finance_arrival_void_review'),'no counter read for reception (the narrow inbox read of #1654 is allowed)');rw.SSMPDReviewInbox.stop();rw.close();
  console.log('PASS arrival-void review inbox: rows «رد مبلغ» + «لم تُنفَّذ أي خدمة ✓» + reason / cashier today; FM: «راجعت» (window, optional note → reviewed), «وافق» / «ارفض» (window ✕, note) → approve / reject, blocked → only «ارفض»; per-cashier counter 1 / 7 / 30 (returns / cash receipts, red ≥ 3); GM approves; accountant «راجعت» only (also via the orange bar dialog); the cashier sees no button on his own; reception nothing.');
  process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});
