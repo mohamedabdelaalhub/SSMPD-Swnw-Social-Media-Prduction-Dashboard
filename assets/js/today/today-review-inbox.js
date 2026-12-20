@@ -427,6 +427,47 @@
     return h;
   }; })(itemHtml);
 
+  /* Batch 5a — HR (mig 20261220020000_inbox_hr_5a, same owner rule): leave / permission and other HR requests, external missions and their
+     travel hours, attendance waiting for review (manual lines, imported files), overtime and shift swaps — each to its EXISTING RPC with the
+     payload its own HR screen sends. */
+  var HR_KIND = { leave: 'إجازة', permission: 'إذن', training: 'تدريب', advance: 'طلب سلفة', overtime: 'ساعات إضافية', holiday_comp: 'بدل يوم إجازة رسمية', leave_credit: 'إضافة رصيد إجازات' };
+  var HR_LEAVE = { annual: 'اعتيادية', casual: 'عارضة', sick: 'مرضية', birth: 'وضع', excused: 'بدون أجر' };
+  var HR_SWAP = { same_day: 'تبديل وردية', cross_day: 'تبديل يومين', cover: 'تغطية وردية', credit_use: 'استخدام يوم بديل' };
+  function hrD(d) { return d ? '\u2066' + String(d).slice(0, 10) + '\u2069' : ''; }
+  function hrDays(it) { var a = hrD(it.from), b = hrD(it.to); return a + (b && b !== a ? ' ← ' + b : ''); }
+  function hrHm(v) { return v ? String(v).slice(0, 5) : ''; }
+  function hrClock(v) { if (!v) return '—'; var t = new Date(v); return isNaN(t) ? String(v) : t.toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Africa/Cairo' }); }
+  function hrMins(m) { m = Number(m || 0); var h = Math.floor(m / 60), r = m % 60; return (h ? h + ' ساعة' : '') + (h && r ? ' و' : '') + (r ? r + ' دقيقة' : ''); }
+  var F5A = {
+    hr_request: { t: function (it) { return (HR_KIND[it.kind] || 'طلب موارد بشرية') + (it.kind === 'leave' && HR_LEAVE[it.leave_type] ? ' ' + HR_LEAVE[it.leave_type] : '') + ' — ' + (it.person || ''); }, tone: 'v',
+      s: function (it) { return [it.department, hrDays(it), it.units != null ? money(it.units) + (it.kind === 'permission' ? ' ساعة' : ' يوم') : ''].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد يُسجَّل الطلب معتمدًا في ملف الموظف (والإجازة تُخصم من رصيده السنوي). سبب القرار إجباري في الحالتين. الرفض يغلق الطلب ويُبلَّغ الموظف.',
+      call: function (it, ok, note) { return rpc('hr_command', { p_action: 'request_review', p_payload: { id: it.id, decision: ok ? 'approved' : 'rejected', review_note: note } }); } },
+    hr_mission: { t: function (it) { return (it.kind === 'travel' ? 'ساعات سفر مهمة خارجية' : 'مهمة خارجية') + ' — ' + (it.person || ''); }, tone: 'v',
+      s: function (it) { return it.kind === 'travel' ? [it.place, hrDays(it), hrMins(it.travel_minutes)].filter(Boolean).join(' · ') : [it.place, hrDays(it), it.from_time ? hrHm(it.from_time) + ' ← ' + hrHm(it.to_time) : 'الوردية كاملة'].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد تُحتسب المهمة وقت عمل للموظف (وساعات السفر تُضاف لحسابه). الرفض لا يحتسبها. سبب القرار إجباري في الحالتين.',
+      call: function (it, ok, note) { return rpc('hr_mission', { p_action: it.kind === 'travel' ? 'travel_review' : 'review', p_payload: { id: it.id, decision: ok ? 'approved' : 'rejected', note: note } }); } },
+    hr_attendance: { t: function (it) { return it.kind === 'import' ? 'ملف حضور مستورد — ' + (it.file || '') : 'حضور يدوي — ' + (it.person || ''); }, tone: 'v',
+      s: function (it) { return it.kind === 'import' ? [(it.rows || 0) + ' سطر', (it.people || 0) + ' موظف', it.absent ? it.absent + ' غياب' : '', hrDays(it)].filter(Boolean).join(' · ') :
+        [hrD(it.day), 'الموعد ' + hrClock(it.scheduled_start) + ' ← ' + hrClock(it.scheduled_end), 'الفعلي ' + hrClock(it.actual_start) + ' ← ' + hrClock(it.actual_end)].join(' · '); },
+      e: 'عند الاعتماد يُعتمد الحضور ويدخل في حساب المرتب (التأخير والغياب). الملف المستورد يُعتمد أو يُرفض كله مرة واحدة. سبب القرار إجباري في الحالتين.',
+      call: function (it, ok, note) { var d = { decision: ok ? 'approved' : 'rejected', review_note: note };
+        return it.kind === 'import' ? rpc('hr_payroll_command', { p_action: 'attendance_import_review', p_payload: Object.assign({ id: it.id }, d) }) : rpc('hr_command', { p_action: 'attendance_review', p_payload: Object.assign({ id: it.id }, d) }); } },
+    hr_overtime: { t: function (it) { return 'ساعات إضافية — ' + (it.person || ''); }, tone: 'v',
+      s: function (it) { return [hrD(it.day), hrMins(it.minutes), it.task ? 'مهمة: ' + it.task : ''].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد تُعتمد المدة المطلوبة كاملة. لتعديل المدة المعتمدة افتح شاشة الساعات الإضافية. الرفض يحتاج سببًا.',
+      call: function (it, ok, note) { return rpc('hr_overtime', { p_action: 'review', p_payload: { id: it.id, approve: ok, note: note } }); } },
+    hr_swap: { t: function (it) { return (HR_SWAP[it.kind] || 'تبديل وردية') + (it.emergency ? ' (طارئ)' : '') + ' — ' + (it.person || '') + (it.partner ? ' و' + it.partner : ''); }, tone: 'v',
+      s: function (it) { return [it.department, hrD(it.day_a) + (it.day_b ? ' ↔ ' + hrD(it.day_b) : ''), it.partner_note ? 'رد الزميل: ' + it.partner_note : ''].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد تتغيّر الورديات في الجدول حسب الطلب (والتغطية تعطي الزميل يومًا بديلًا صالحًا 30 يومًا). سبب القرار إجباري في الحالتين.',
+      call: function (it, ok, note) { return rpc('hr_shift_swap_command', { p_action: ok ? 'approve' : 'reject', p_payload: { id: it.id, note: note } }); } }
+  };
+  Object.keys(F5A).forEach(function (k) { STUCK[k] = 1; EFFECT[k] = F5A[k].e; NO_AMOUNT[k] = 1; });
+  title = (function (base) { return function (it) { return F5A[it.source] ? F5A[it.source].t(it) : base(it); }; })(title);
+  tone = (function (base) { return function (it) { return F5A[it.source] ? F5A[it.source].tone : base(it); }; })(tone);
+  subject = (function (base) { return function (it) { return F5A[it.source] ? F5A[it.source].s(it) : base(it); }; })(subject);
+  decide = (function (base) { return function (it, approve, note) { return F5A[it.source] ? F5A[it.source].call(it, approve, note) : base(it, approve, note); }; })(decide);
+
   /* ---------- render ---------- */
   function items(list, group) { return (list || []).map(function (x) { var o = Object.assign({}, x); o.group = group; return o; }).filter(function (x) { return !state.hidden[key(x)]; }); }
   function cases(it) { var D = w.SSMPDReviewDetails; return D && D.fullSlot ? D.fullSlot(it, { data: state.data }) : D && D.casesSlot ? D.casesSlot(it) : ''; }
