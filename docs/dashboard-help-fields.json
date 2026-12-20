@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2725,
-    "labels": 2004,
-    "files": 253,
-    "groups": 2113
+    "definitions": 2727,
+    "labels": 2006,
+    "files": 254,
+    "groups": 2114
   },
   "fields": [
     {
@@ -12255,6 +12255,26 @@
       "tab": "contracting_entities",
       "article": "insurance",
       "text_sha256": "6853649fe331f48e80f49690b035b7ebb48aba6a019232ee57d3a34219969420"
+    },
+    {
+      "file": "inventory-all-stores.js",
+      "label": "بحث عن صنف في كل المخازن",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "inventory",
+      "article": "inventory-all-stores-search",
+      "text_sha256": "b136c548694b3ee428e989387cc0c16e2d6b5fb17f9b8914d2fd258ba16a9948"
+    },
+    {
+      "file": "inventory-all-stores.js",
+      "label": "اكتب اسم الصنف أو الكود",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "inventory",
+      "article": "inventory-all-stores-search",
+      "text_sha256": "b136c548694b3ee428e989387cc0c16e2d6b5fb17f9b8914d2fd258ba16a9948"
     },
     {
       "file": "inventory-batch-dates.js",

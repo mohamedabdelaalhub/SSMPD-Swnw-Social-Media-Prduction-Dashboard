@@ -13855,6 +13855,21 @@
       "reviewed": true
     },
     {
+      "title": "بحث عن صنف في كل المخازن",
+      "labels": [
+        "بحث عن صنف في كل المخازن",
+        "اكتب اسم الصنف أو الكود"
+      ],
+      "text": "اكتب اسم الصنف أو كوده، فتظهر بطاقة لكل صنف مطابق فيها إجمالي الكمية وكمية كل مخزن مسموح لك به. البحث لا يفرّق بين أ/إ/آ ولا بين ة/ه ولا بين ى/ي. اضغط اسم المخزن في البطاقة لفتحه.",
+      "article": "inventory-all-stores-search",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "تاريخ الإنتاج إن وجد",
       "labels": [
         "تاريخ الإنتاج إن وجد"
@@ -30583,9 +30598,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2725,
-    "labels": 2004,
-    "files": 253,
-    "groups": 2113
+    "definitions": 2727,
+    "labels": 2006,
+    "files": 254,
+    "groups": 2114
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
