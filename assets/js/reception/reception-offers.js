@@ -63,7 +63,8 @@ function attach(form,ctx,api){if(!form||form.querySelector('[data-rof]')||!form.
   '<div class="rof-list" data-rof-list role="radiogroup" aria-label="العروض المتاحة"></div><p class="rof-note" data-rof-note></p><div class="rof-sum" data-rof-sum hidden></div>'+
   '<p class="rof-was" data-rof-was hidden></p><p class="rof-info" data-rof-payer hidden>ℹ️ العروض لا تُطبَّق على بنود التعاقد والتأمين والنقابة — السعر من قايمة التعاقد كما هو.</p>'+
   '<input type="hidden" name="discount_kind" value="offer" data-rof-kind disabled><input type="hidden" name="discount_campaign" value="" data-rof-code disabled>';
- if(box&&box.parentNode)box.before(sec);else form.appendChild(sec);
+ var foot=form.querySelector(':scope > [data-rx-status]')||form.querySelector(':scope > footer');
+ if(box&&box.parentNode)box.before(sec);else if(foot)foot.before(sec);else form.appendChild(sec);
  var list=sec.querySelector('[data-rof-list]'),note=sec.querySelector('[data-rof-note]'),sum=sec.querySelector('[data-rof-sum]'),was=sec.querySelector('[data-rof-was]'),payerNote=sec.querySelector('[data-rof-payer]'),
      kind=sec.querySelector('[data-rof-kind]'),code=sec.querySelector('[data-rof-code]'),data=null,key='',seq=0,timer=0,want=ap&&ap.discount_kind==='offer'?ap.discount_campaign||'':'',GRP='rof_pick_'+Math.random().toString(36).slice(2,8);
  sec.querySelector('[data-rof-today]').onclick=function(){openToday(ws);};
