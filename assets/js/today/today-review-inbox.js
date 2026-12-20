@@ -509,6 +509,15 @@
   noAmount = (function (base) { return function (it) { return base(it) || !!(F4[it.source] && it.amount == null); }; })(noAmount);
   verbOf = (function (base) { return function (it, approve) { return it.source === 'hr_offboarding' && !approve ? 'إعادة الكشف' : base(it, approve); }; })(verbOf);
 
+  /* ---------- nurse share (20261220060000): the queued reversal of in-centre nurse shares — ONE row, per nurse lines / amount, owner's rule as the
+     reason; «اعتماد» / «رفض» → clinic_finance_nurse_share_fix (finance review, never the requester; paid out meanwhile → «رفض» only) ---------- */
+  STUCK.nurse_share_fix = 1;
+  EFFECT.nurse_share_fix = 'عند الاعتماد يُقيَّد عكس كل نسبة تمريض على خدمة داخل المركز (مدين 2120 مستحقات / دائن 5111 مصروف) بالمبلغ الذي ما زال للممرض/ة على كل خدمة، ولا تُحسب نسبة على هذه الخدمات بعد ذلك. نسب الزيارات المنزلية لا تتغير. الرفض يلغي الطلب ولا يُقيَّد شيء. لا يعتمد صاحب الطلب طلبه.';
+  title = (function (base) { return function (it) { return it.source === 'nurse_share_fix' ? 'عكس نسب تمريض داخل المركز' : base(it); }; })(title);
+  tone = (function (base) { return function (it) { return it.source === 'nurse_share_fix' ? 'd' : base(it); }; })(tone);
+  subject = (function (base) { return function (it) { return it.source === 'nurse_share_fix' ? (it.nurses || []).map(function (n) { return (n.nurse || n.nurse_key || '') + ': ' + n.lines + (n.lines >= 3 && n.lines <= 10 ? ' خدمات' : ' خدمة') + ' — ' + money(n.amount); }).join(' · ') : base(it); }; })(subject);
+  decide = (function (base) { return function (it, approve, note) { return it.source === 'nurse_share_fix' ? rpc('clinic_finance_nurse_share_fix', { p_action: approve ? 'approve' : 'reject', p: { note: note } }) : base(it, approve, note); }; })(decide);
+
   /* ---------- render ---------- */
   function items(list, group) { return (list || []).map(function (x) { var o = Object.assign({}, x); o.group = group; return o; }).filter(function (x) { return !state.hidden[key(x)]; }); }
   function cases(it) { var D = w.SSMPDReviewDetails; return D && D.fullSlot ? D.fullSlot(it, { data: state.data }) : D && D.casesSlot ? D.casesSlot(it) : ''; }

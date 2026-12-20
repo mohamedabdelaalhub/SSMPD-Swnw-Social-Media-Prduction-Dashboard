@@ -17,6 +17,8 @@
 -- (4) Nightly check: clinic_finance.nurse_share_checks (one row a day: in-centre nurse-share lines still held, count + sum — should be 0
 --     after the reversal), filled by clinic_finance.nurse_share_check_run() every night at 23:20 UTC (01:20 Cairo), when pg_cron is present, and after
 --     each approved reversal.
+-- (5) The queued reversal shows in the orange button «للمراجعة النهاردة» as one row (per nurse: lines + amount; reason = the owner's rule),
+--     «اعتماد» / «رفض» for finance reviewers other than the requester (wrapper by rename of public.clinic_review_inbox, read-only).
 -- Rollback: supabase/rollbacks/20261220060000_nurse_share_home_only.rollback.sql (refused once a reversal was approved).
 -- Live dry-run: tests/nurse-share-home-only-live-rollback.sql.
 begin;
@@ -30,6 +32,8 @@ begin
      or to_regprocedure('clinic_finance.require_access(text)') is null or to_regprocedure('clinic_finance.doctor_balance(text)') is null then
     raise exception 'المكونات المطلوبة مش موجودة'; end if;
   if to_regclass('clinic_reception.nurse_share_fix') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if to_regprocedure('public.clinic_review_inbox()') is null or to_regprocedure('clinic_finance.allowed(text)') is null then
+    raise exception 'طبّق «للمراجعة النهاردة» الأول'; end if;
 end $$;
 
 -- >>> body >>>
@@ -93,7 +97,7 @@ end $$;
 create table clinic_reception.nurse_share_fix(
   order_id uuid not null, provider_id uuid not null, workspace_id uuid not null, nurse_key text not null, invoice_id uuid, kind text not null,
   amount numeric(14,2) not null check (amount > 0), status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
-  requested_by uuid not null, requested_at timestamptz not null default now(), reviewed_by uuid, reviewed_at timestamptz, posted numeric(14,2),
+  requested_by uuid not null, requested_at timestamptz not null default now(), reviewed_by uuid, reviewed_at timestamptz, review_note text, posted numeric(14,2),
   primary key (order_id, provider_id));
 alter table clinic_reception.nurse_share_fix enable row level security;
 revoke all on clinic_reception.nurse_share_fix from public, anon, authenticated;
@@ -146,7 +150,8 @@ begin
     if exists (select 1 from clinic_reception.nurse_share_fix where status = 'pending' and requested_by = me) then
       raise exception 'لازم حد غير اللي طلب العكس هو اللي يعتمده'; end if;
     if p_action = 'reject' then
-      update clinic_reception.nurse_share_fix set status = 'rejected', reviewed_by = me, reviewed_at = now() where status = 'pending';
+      update clinic_reception.nurse_share_fix set status = 'rejected', reviewed_by = me, reviewed_at = now(), review_note = nullif(btrim(coalesce(p->>'note', '')), '')
+       where status = 'pending';
       get diagnostics n = row_count; return jsonb_build_object('rejected', n);
     end if;
     -- refuse when any line was paid out meanwhile
@@ -171,7 +176,8 @@ begin
         n := n + 1; tot := tot + held;
       end if;
       update clinic_reception.home_unit_nurse set rate = 0, updated_at = now() where order_id = r.order_id;
-      update clinic_reception.nurse_share_fix set status = 'approved', reviewed_by = me, reviewed_at = now(), posted = greatest(held, 0)
+      update clinic_reception.nurse_share_fix set status = 'approved', reviewed_by = me, reviewed_at = now(), posted = greatest(held, 0),
+             review_note = nullif(btrim(coalesce(p->>'note', '')), '')
        where order_id = r.order_id and provider_id = r.provider_id;
       insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail)
       values (r.workspace_id, me, 'nurse_share_incentre_reversal', r.order_id, jsonb_build_object('nurse_key', r.nurse_key, 'kind', r.kind, 'reversed', greatest(held, 0),
@@ -198,6 +204,68 @@ begin
 end $$;
 revoke all on function clinic_finance.desk_payout_rx_nurse_guard() from public, anon, authenticated;
 create trigger desk_payout_rx_nurse_guard before insert on clinic_finance.desk_payout_rx for each row execute function clinic_finance.desk_payout_rx_nurse_guard();
+
+-- (5) the orange button «للمراجعة النهاردة»: the queued reversal is ONE row (per-nurse count / amount, the owner's rule as the reason),
+--     decided by clinic_finance_nurse_share_fix('approve' | 'reject'); only clinic_finance.allowed('review'); the requester sees it as «mine»
+--     (no buttons, not counted); approve_blocked = the RPC would refuse (paid out meanwhile) → only «رفض». Wrapper by rename.
+create function clinic_finance.nurse_share_block() returns text
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare bad text;
+begin
+  begin
+    select string_agg(distinct f.nurse_key, '، ') into bad from clinic_reception.nurse_share_fix f
+     where f.status = 'pending' and exists (select 1 from clinic_finance.desk_payout_rx x join clinic_finance.doctor_payouts q on q.id = x.payout_id
+                                             where x.doctor_key = f.nurse_key and x.rx_invoice_id = f.invoice_id and q.status in ('pending', 'approved'));
+    if bad is not null then return 'فيه نسب داخل المركز دخلت في طلب صرف (' || bad || ') — راجع الصرف قبل العكس'; end if;
+    select string_agg(t.k, '، ') into bad
+      from (select f.nurse_key k, sum(f.amount) s from clinic_reception.nurse_share_fix f where f.status = 'pending' group by 1) t
+     where clinic_finance.doctor_balance(t.k) < t.s;
+    if bad is not null then return 'رصيد الممرض/ة أقل من المبلغ اللي هيتعكس — غالبًا اتصرف (' || bad || ')'; end if;
+  exception when others then return null; end;
+  return null;
+end $$;
+revoke all on function clinic_finance.nurse_share_block() from public, anon, authenticated;
+
+alter function public.clinic_review_inbox() set schema clinic_finance;
+alter function clinic_finance.clinic_review_inbox() rename to review_inbox_before_nurse_share;
+revoke all on function clinic_finance.review_inbox_before_nurse_share() from public, anon, authenticated;
+
+create function public.clinic_review_inbox() returns jsonb
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+-- nurse_share_home_only wrapper
+declare r jsonb := clinic_finance.review_inbox_before_nurse_share(); me uuid := public.my_admin_id(); rev boolean := false; sup boolean := false; x jsonb; mine boolean;
+begin
+  if not coalesce((r->>'visible')::boolean, false) or me is null or coalesce((r->>'narrow')::boolean, false) then return r; end if;
+  begin execute 'select public.is_supervisor()' into sup; exception when others then sup := false; end;
+  if coalesce(sup, false) then return r; end if;
+  begin execute 'select clinic_finance.allowed(''review'')' into rev; exception when others then rev := false; end;
+  if not coalesce(rev, false) then return r; end if;
+  begin
+    if not exists (select 1 from clinic_reception.nurse_share_fix where status = 'pending') then return r; end if;
+    mine := exists (select 1 from clinic_reception.nurse_share_fix where status = 'pending' and requested_by = me);
+    select jsonb_build_object('source', 'nurse_share_fix', 'kind', 'in_centre_reversal', 'id', '6e5f0000-0000-4000-8000-00000000f1c5'::uuid,
+             'amount', sum(f.amount), 'lines', count(*),
+             'nurses', (select coalesce(jsonb_agg(jsonb_build_object('nurse', t.nm, 'nurse_key', t.k, 'lines', t.c, 'amount', t.s) order by t.k), '[]'::jsonb)
+                          from (select g.nurse_key k, max(pv.name) nm, count(*) c, sum(g.amount) s
+                                  from clinic_reception.nurse_share_fix g left join clinic_reception.providers pv on pv.id = g.provider_id
+                                 where g.status = 'pending' group by 1) t),
+             'by', (select string_agg(distinct ad.name, '، ') from clinic_reception.nurse_share_fix g join public.admins ad on ad.id = g.requested_by where g.status = 'pending'),
+             'at', max(f.requested_at),
+             'reason', 'قرار المالك: «خدمات التمريض داخل المركز مش عليها نسب، النسب علي الخدمات المنزلية فقط»',
+             'mine', mine, 'approve_blocked', case when mine then null else clinic_finance.nurse_share_block() end,
+             'note_required', true, 'rpc', 'clinic_finance_nurse_share_fix', 'action', 'approve')
+      into x
+      from clinic_reception.nurse_share_fix f where f.status = 'pending';
+  exception when others then return r; end;
+  r := jsonb_set(r, '{requests}', coalesce(r->'requests', '[]'::jsonb) || jsonb_build_array(x));
+  if not mine then
+    r := jsonb_set(r, '{counts,requests}', to_jsonb(coalesce((r#>>'{counts,requests}')::int, 0) + 1));
+    r := jsonb_set(r, '{counts,total}', to_jsonb(coalesce((r#>>'{counts,total}')::int, 0) + 1));
+  end if;
+  return r;
+end $$;
+revoke all on function public.clinic_review_inbox() from public, anon;
+grant execute on function public.clinic_review_inbox() to authenticated;
 
 do $$ begin
   if to_regprocedure('cron.schedule(text,text,text)') is not null then

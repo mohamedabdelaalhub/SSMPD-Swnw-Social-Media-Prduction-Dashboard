@@ -38,7 +38,10 @@ create table clinic_finance.doctor_contracts(id uuid primary key default gen_ran
 create function clinic_finance.doctor_contract_for_service(k text,code text,nm text,dep text,d date) returns setof clinic_finance.doctor_contracts language sql stable as $$
  select gen_random_uuid(),k,20::numeric,'percent'::text$$;
 create table clinic_finance.paid_out(doctor_key text primary key,amount numeric);
-create table clinic_reception.providers(id uuid primary key,workspace_id uuid,doctor_key text,admin_id uuid);
+create table clinic_reception.providers(id uuid primary key,workspace_id uuid,doctor_key text,admin_id uuid,name text);
+create function public.is_supervisor() returns boolean language sql stable as $$select false$$;
+create function public.clinic_review_inbox() returns jsonb language sql stable security definer as $$select jsonb_build_object('visible',clinic_finance.allowed('view'),'requests','[]'::jsonb,'counts',jsonb_build_object('requests',0,'total',0))$$;
+grant execute on function public.clinic_review_inbox() to authenticated;
 create table clinic_reception.services(id uuid primary key,workspace_id uuid,name text,code text,department text,nursing boolean default false,is_home boolean not null default false);
 create table clinic_reception.appointments(id uuid primary key default gen_random_uuid(),performer_mode text,nurse_admin_id uuid);
 create table clinic_reception.appointment_extras(appointment_id uuid primary key,home boolean default false);
@@ -61,7 +64,7 @@ create function clinic_finance.doctor_balance(p_key text) returns numeric langua
  select coalesce((select sum(l.credit-l.debit) from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id=j.id and l.account='2120'
    join clinic_reception.providers p on p.id=nullif(j.dimensions->>'provider_id','')::uuid and p.doctor_key=p_key),0)-coalesce((select amount from clinic_finance.paid_out where doctor_key=p_key),0)$$;
 insert into clinic_reception.workspaces values('${WS}','live');
-insert into clinic_reception.providers values('${PU}','${WS}',null,null),('${PA}','${WS}','EMP-A','${U(4)}'),('${PB}','${WS}','EMP-B','${U(5)}');
+insert into clinic_reception.providers values('${PU}','${WS}',null,null,'unit'),('${PA}','${WS}','EMP-A','${U(4)}','ممرضة أ'),('${PB}','${WS}','EMP-B','${U(5)}','ممرض ب');
 insert into clinic_reception.services values('${SN}','${WS}','قياس سكر عشوائي','N1','تمريض',true,false),('${SH}','${WS}','خدمة تمريض منزلي - رسوم الزيارة','H1','تمريض',false,true),
  ('${SX}','${WS}','حقنة عضل','N2','تمريض',true,false);
 revoke all on schema clinic_finance from public,authenticated;revoke all on schema clinic_reception from public,authenticated;`;
@@ -79,8 +82,10 @@ async function visit(db,{home,nurse,net=50,service=SN,status='completed'}){
   return {order:o,invoice:i,visit:v};
 }
 const held=async(db,o)=>Number((await db.query(`select coalesce(sum(l.credit-l.debit),0) h from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id=j.id and l.account='2120' where j.dimensions->>'order_id'=$1`,[o])).rows[0].h);
-async function as(db,n,action){await db.exec(`set request.jwt.claim.sub='${U(900+n)}';set role authenticated`);
-  try{return (await db.query(`select public.clinic_finance_nurse_share_fix($1,'{}'::jsonb) v`,[action])).rows[0].v;}finally{await db.exec('reset role;reset request.jwt.claim.sub');}}
+async function inbox(db,n){await db.exec(`set request.jwt.claim.sub='${U(900+n)}';set role authenticated`);
+  try{const r=(await db.query(`select public.clinic_review_inbox() v`)).rows[0].v;return {r,it:(r.requests||[]).find(e=>e.source==='nurse_share_fix')||null};}finally{await db.exec('reset role;reset request.jwt.claim.sub');}}
+async function as(db,n,action,note){await db.exec(`set request.jwt.claim.sub='${U(900+n)}';set role authenticated`);
+  try{return (await db.query(`select public.clinic_finance_nurse_share_fix($1::text,jsonb_build_object('note',$2::text)) v`,[action,note||null])).rows[0].v;}finally{await db.exec('reset role;reset request.jwt.claim.sub');}}
 const q1=async(db,s,a)=>(await db.query(s,a||[])).rows[0];
 (async()=>{
   const db=await fresh();
@@ -99,7 +104,7 @@ const q1=async(db,s,a)=>(await db.query(s,a||[])).rows[0];
   {const d2=await fresh();await d2.exec(`set request.jwt.claim.sub='${U(902)}'`);
    await visit(d2,{home:false,nurse:U(4),net:50});await visit(d2,{home:true,nurse:U(4),net:100});await d2.exec('reset request.jwt.claim.sub');
    const res=await d2.exec(L);const rows=res.find(r=>r.fields&&r.fields.some(f=>f.name==='chk')).rows;
-   for(const r of rows)assert.equal(r.ok,true,'live check '+r.chk+' — '+r.detail);assert.equal(rows.length,12);
+   for(const r of rows)assert.equal(r.ok,true,'live check '+r.chk+' — '+r.detail);assert.equal(rows.length,14);
    console.log('live file in PGlite: '+rows.length+' checks ok — '+rows.find(r=>r.chk.startsWith('01')).detail);}
   // after the fix: a new in-centre nurse_alone order gives no share; a home visit still gives 20%
   await db.exec(`set request.jwt.claim.sub='${U(902)}'`);
@@ -117,7 +122,17 @@ const q1=async(db,s,a)=>(await db.query(s,a||[])).rows[0];
   assert.equal(plan.home_kept.lines,2);assert.equal(Number(plan.home_kept.amount),60);
   await assert.rejects(as(db,3,'plan'),/صلاحية/);await assert.rejects(as(db,3,'request'),/صلاحية/);
   // maker-checker
+  assert.equal((await inbox(db,2)).it,null,'nothing queued → no orange-button row');
   const rq=await as(db,1,'request');assert.equal(rq.queued,3);assert.equal(Number(rq.amount),40);
+  // the orange button: the checker sees ONE row (per nurse, owner's rule), counted; the requester sees it as «mine», not counted; page manager nothing
+  {const c=await inbox(db,2);assert.ok(c.it,'checker sees the row');assert.equal(c.it.lines,3);assert.equal(Number(c.it.amount),40);assert.equal(c.it.mine,false);
+   assert.equal(c.it.approve_blocked,null);assert.match(c.it.reason,/النسب علي الخدمات المنزلية فقط/);assert.equal(c.it.by,'acc');assert.equal(c.r.counts.total,1);
+   assert.deepEqual(c.it.nurses.map(x=>[x.nurse,x.nurse_key,x.lines,Number(x.amount)]),[['ممرضة أ','EMP-A',2,30],['ممرض ب','EMP-B',1,10]]);
+   const m=await inbox(db,1);assert.equal(m.it,null,'accountant has no review → no row');
+   await db.exec(`update public.admins set role='financial_manager' where id='${U(1)}'`);
+   const m2=await inbox(db,1);assert.equal(m2.it.mine,true);assert.equal(m2.r.counts.total,0,'mine is not counted');
+   await db.exec(`update public.admins set role='accountant' where id='${U(1)}'`);
+   assert.equal((await inbox(db,3)).it,null,'page manager: nothing');}
   await assert.rejects(as(db,1,'approve'),/صلاحية/,'accountant has no review');
   await db.exec(`update public.admins set role='financial_manager' where id='${U(1)}'`);
   await assert.rejects(as(db,1,'approve'),/غير اللي طلب/,'the requester cannot approve');
@@ -127,13 +142,15 @@ const q1=async(db,s,a)=>(await db.query(s,a||[])).rows[0];
   await db.query(`insert into clinic_finance.desk_payout_rx values($1,$2,'EMP-A',10)`,[pay,inA.invoice]);
   await db.exec(`alter table clinic_finance.desk_payout_rx enable trigger desk_payout_rx_nurse_guard`);
   await assert.rejects(as(db,2,'approve'),/طلب صرف \(EMP-A\)/);
+  assert.match((await inbox(db,2)).it.approve_blocked,/طلب صرف \(EMP-A\)/,'the row says why approval is blocked');
   await db.query(`update clinic_finance.doctor_payouts set status='rejected' where id=$1`,[pay]);
   // refused when the nurse was paid through the accounting screen (balance below the reversal)
   await db.exec(`insert into clinic_finance.paid_out values('EMP-B',55)`);
   await assert.rejects(as(db,2,'approve'),/رصيد الممرض\/ة أقل.*EMP-B/);
   await db.exec(`delete from clinic_finance.paid_out`);
   // approve
-  const ap=await as(db,2,'approve');assert.equal(ap.reversed,3);assert.equal(Number(ap.amount),40);
+  const ap=await as(db,2,'approve','راجعت الكشف');assert.equal((await inbox(db,2)).it,null,'row gone after approval');
+  assert.equal(Number((await q1(db,`select count(*) n from clinic_reception.nurse_share_fix where review_note='راجعت الكشف'`)).n),3);assert.equal(ap.reversed,3);assert.equal(Number(ap.amount),40);
   for(const [o,h] of [[inA.order,0],[inA2.order,0],[inB.order,0],[hmA.order,20],[hmNew.order,40]])assert.equal(await held(db,o),h,'held after');
   const ent=(await db.query(`select l.account,sum(l.debit) d,sum(l.credit) c from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id=j.id where j.dimensions ? 'in_centre_reversal' group by 1 order by 1`)).rows.map(r=>[r.account,Number(r.d),Number(r.c)]);
   assert.deepEqual(ent,[['2120',40,0],['5111',0,40]],'Dr 2120 / Cr 5111');
@@ -152,7 +169,14 @@ const q1=async(db,s,a)=>(await db.query(s,a||[])).rows[0];
   await assert.rejects(db.exec(RB),/الرجوع ممنوع/);await db.exec('rollback');
   console.log('behaviour: ok');
   // exact rollback
-  {const d3=await fresh();await d3.exec(M);await d3.exec(RB);
+  // reject path (fresh db): the row goes, nothing posted, the note kept
+  {const d5=await fresh();await d5.exec(`set request.jwt.claim.sub='${U(902)}'`);const o=await visit(d5,{home:false,nurse:U(4),net:50});await d5.exec('reset request.jwt.claim.sub');
+   await d5.exec(M);await as(d5,1,'request');const rj=await as(d5,2,'reject','مش دلوقتي');assert.equal(rj.rejected,1);
+   assert.equal((await inbox(d5,2)).it,null);assert.equal(await held(d5,o.order),10);
+   assert.equal((await q1(d5,`select review_note from clinic_reception.nurse_share_fix`)).review_note,'مش دلوقتي');console.log('reject path: ok');}
+  {const d3=await fresh();const ib0=(await q1(d3,`select md5(pg_get_functiondef('public.clinic_review_inbox()'::regprocedure)) m`)).m;await d3.exec(M);await d3.exec(RB);
+   assert.equal((await q1(d3,`select md5(pg_get_functiondef('public.clinic_review_inbox()'::regprocedure)) m`)).m,ib0,'inbox restored');
+   assert.equal(Number((await q1(d3,`select count(*) n from information_schema.role_routine_grants where routine_name='clinic_review_inbox' and grantee='authenticated'`)).n)>0,true);
    assert.equal((await q1(d3,`select md5(pg_get_functiondef('clinic_reception.home_unit_nurse_pick(uuid)'::regprocedure)) m`)).m,pick0);
    assert.equal((await q1(d3,`select to_regclass('clinic_reception.nurse_share_fix') x`)).x,null);
    assert.equal(Number((await q1(d3,`select count(*) n from pg_trigger where tgname='desk_payout_rx_nurse_guard'`)).n),0);console.log('rollback exact: ok');}
