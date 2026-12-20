@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصور — العروض</title>
+<link rel="stylesheet" href="../../../../assets/css/styles.css">
+<style>
+body{margin:0;background:var(--c-bg);font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:var(--c-dark)}
+.scr{position:relative;min-height:100vh;overflow:hidden}
+.tb{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#fff;border-bottom:1px solid var(--c-border)}
+.tb b{font-size:17px}.ib{width:38px;height:38px;border-radius:12px;border:1px solid var(--c-border);display:grid;place-items:center;font-size:18px;background:#fff}
+.wrap{padding:14px 16px;max-width:1200px;margin:0 auto}
+h1{font-size:20px;margin:4px 0 12px}h2{font-size:16px;margin:0 0 10px}
+.card{background:#fff;border:1px solid var(--c-border);border-radius:16px;padding:14px;margin-bottom:12px}
+.muted{color:var(--c-muted);font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--c-border);background:#fff;border-radius:12px;padding:9px 14px;font-size:14px;font-weight:700;color:var(--c-primary);white-space:nowrap}
+.btn.pri{background:var(--c-primary);color:#fff;border-color:var(--c-primary)}
+.pt{display:flex;gap:8px;align-items:center;font-size:13px;background:#F6F8FC;border-radius:12px;padding:8px 12px;margin-bottom:12px;flex-wrap:wrap}
+.badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.b-ok{background:var(--c-positive-tint);color:#00727B}.b-al{background:#FFF1EA;color:#B4400F}.b-pr{background:#EEF2FB;color:var(--c-primary)}.b-mu{background:#F0F2F6;color:var(--c-muted)}
+.svc .nm{font-weight:700;font-size:15px}.price{font-weight:700;font-size:16px;white-space:nowrap}
+.price s{color:var(--c-muted);font-weight:400;font-size:13px;margin-inline-end:8px;margin-inline-start:8px}
+.offh{display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px;font-size:13.5px;font-weight:700}
+.off{display:flex;align-items:center;gap:10px;border:1.5px solid var(--c-border);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.off.on{border-color:var(--c-primary);background:#F3F6FD}
+.rad{width:20px;height:20px;border-radius:50%;border:2px solid #B9C3D6;flex:none;display:grid;place-items:center}
+.off.on .rad{border-color:var(--c-primary)}.off.on .rad::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--c-primary)}
+.off .t{flex:1;min-width:0}.off .on1{font-weight:700;color:var(--c-primary);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:4px}
+.off .d{font-size:12.5px;color:var(--c-muted);margin-top:3px}
+.pct{font-weight:700;color:var(--c-alert);white-space:nowrap}
+.none{font-size:13px;color:var(--c-muted)}
+.net{margin-top:10px;background:var(--c-positive-tint);border-radius:12px;padding:10px 12px}
+.net .row b{font-size:17px}
+.note{font-size:12.5px;color:var(--c-muted);line-height:1.7;margin-top:8px}
+.shade{position:absolute;inset:0;background:rgba(22,33,46,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;padding:10px 16px 20px;box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+.grab{width:42px;height:5px;border-radius:9px;background:#D5DBE6;margin:0 auto 10px}
+.x{width:36px;height:36px;border-radius:50%;border:1px solid var(--c-border);display:grid;place-items:center;font-size:16px;background:#fff;flex:none}
+dl{margin:10px 0 0;display:grid;grid-template-columns:auto 1fr;gap:8px 12px;font-size:14px}dt{color:var(--c-muted)}dd{margin:0;font-weight:700}
+.otabs{display:flex;gap:6px;margin-bottom:12px;overflow:auto}.otabs span{padding:7px 14px;border-radius:999px;background:#fff;border:1px solid var(--c-border);font-size:13.5px;white-space:nowrap}.otabs .a{background:var(--c-primary);color:#fff;border-color:var(--c-primary)}
+.oc .top2{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.oc .nm{font-weight:700;font-size:15px}
+.big{font-size:22px;font-weight:700;color:var(--c-alert)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--c-muted);margin-top:8px}
+label.f{display:block;font-size:13px;color:var(--c-muted);margin:12px 0 5px}
+.in{border:1px solid var(--c-border);border-radius:12px;padding:10px 12px;font-size:14.5px;background:#fff;min-height:20px}
+.in.ph{color:#9AA4B5}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 11px;font-size:13px;background:#EEF2FB;color:var(--c-primary);border:1px solid #D6DFF5;font-weight:700;white-space:nowrap}
+.chip.ex{background:#FDEDEA;color:var(--c-negative);border-color:#F6CBC3}
+.chip i{font-style:normal;opacity:.7}
+.seg{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.sg{display:flex;align-items:center;gap:10px;border:1.5px solid var(--c-border);border-radius:12px;padding:10px 12px;font-size:14px}
+.sg.on{border-color:var(--c-primary);background:#F3F6FD}
+.sg .sub{display:flex;gap:6px;margin-inline-start:auto}
+.sg .sub span{border:1px solid var(--c-border);border-radius:8px;padding:3px 9px;font-size:12.5px;background:#fff}.sg .sub .a{background:var(--c-primary);color:#fff;border-color:var(--c-primary)}
+.foot{display:flex;gap:10px;margin-top:16px}.foot .btn{flex:1;justify-content:center;padding:12px}
+.sec{font-weight:700;font-size:14px;margin:18px 0 2px;color:var(--c-primary)}
+table.t{width:100%;border-collapse:collapse;background:#fff;font-size:14px}
+table.t th{background:#F6F8FC;color:var(--c-muted);font-weight:700;text-align:right;padding:10px 12px;font-size:13px}
+table.t td{padding:12px;border-top:1px solid #EEF1F6;vertical-align:middle}
+.tw{border:1px solid var(--c-border);border-radius:14px;overflow:hidden}
+.dk .cols{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}
+.panel{position:absolute;top:0;bottom:0;left:0;width:560px;background:#fff;box-shadow:12px 0 40px rgba(16,30,60,.18);padding:18px 22px;overflow:hidden}
+.ins{display:flex;gap:8px;align-items:center;background:#F6F8FC;border:1px dashed #C9D2E3;border-radius:12px;padding:9px 12px;font-size:12.5px;color:var(--c-muted);margin-top:8px}
+</style></head><body><div id="mk"></div>
+<script>
+var v=new URLSearchParams(location.search).get('v')||'desk',W=innerWidth,phone=W<700,mk=document.getElementById('mk');
+function bar(t){return '<div class="tb"><span class="ib">☰</span><b>'+t+'</b><span style="width:38px"></span></div>';}
+var OFFERS=[{n:'عرض رأس السنة',p:50,f:'19 ديسمبر',t:'15 يناير',seg:''},{n:'عرض عملاء الزيارات',p:20,f:'1 ديسمبر',t:'31 يناير',seg:'مؤهل: 12 زيارة'}];
+function offerRows(sel){return OFFERS.map(function(o,i){return '<div class="off'+(i===sel?' on':'')+'"><span class="rad"></span><div class="t"><span class="on1">'+o.n+'</span>'+(o.seg?' <span class="badge b-ok">'+o.seg+'</span>':'')+'<div class="d">من '+o.f+' لحد '+o.t+'</div></div><span class="pct">خصم '+o.p+'٪</span></div>';}).join('');}
+function desk(sel){var o=OFFERS[sel];return '<div class="pt"><b>المريض</b> P-2026-000123 <span class="badge b-pr">12 زيارة سابقة</span><span class="badge b-mu">نقدي</span></div>'+
+ '<div class="card svc"><div class="row"><div><div class="nm">جلسة تنظيف بشرة عميق</div><div class="muted">الجلدية والتجميل · طبيب الجلدية</div></div><div class="price">'+(sel!=null?'600 ج.م<s>1,200 ج.م</s>':'1,200 ج.م')+'</div></div>'+
+ '<div class="offh"><span>العروض المتاحة على الخدمة دي</span><span class="btn" style="padding:6px 11px;font-size:13px">🏷 العروض</span></div>'+offerRows(sel)+
+ '<div class="none">اختيار عرض واحد بس — من غير اختيار يبقى السعر كامل (1,200 ج.م).</div>'+
+ (sel!=null?'<div class="net"><div class="row"><span>السعر بعد خصم '+o.p+'٪</span><b>600 ج.م</b></div><div class="note" style="margin-top:4px">السعر الأصلي 1,200 ج.م من قائمة أسعار سونو 2026 · الخصم 600 ج.م · نصيب الطبيب بيتحسب بعد الخصم</div></div>':'')+'</div>'+
+ '<div class="card svc"><div class="row"><div><div class="nm">تحليل صورة دم كاملة</div><div class="muted">المعمل · تعاقد شركة</div></div><div class="price">280 ج.م</div></div><div class="ins">ℹ️ العروض لا تُطبَّق على بنود التعاقد والتأمين — السعر من قائمة التعاقد كما هو.</div></div>';}
+function sheet(inner){return '<div class="shade"></div><div class="sheet" role="dialog">'+'<div class="grab"></div>'+inner+'</div>';}
+function details(){return '<div class="row"><b style="font-size:17px">عرض رأس السنة</b><span class="x" aria-label="إغلاق">✕</span></div><div class="muted" style="margin-top:6px;line-height:1.7">بمناسبة السنة الجديدة، خصم على خدمات الجلدية والتجميل ونحت القوام لكل المرضى.</div><dl><dt>الخصم</dt><dd style="color:var(--c-alert)">50٪ من سعر القائمة</dd><dt>الخدمات</dt><dd>قسم الجلدية والتجميل + نحت وتنسيق القوام</dd><dt>مستثنى</dt><dd>الطوارئ، الجراحة، التقارير الطبية</dd><dt>الفترة</dt><dd>من 19 ديسمبر 2026 لحد 15 يناير 2027</dd><dt>المرضى</dt><dd>كل المرضى</dd><dt>الشروط</dt><dd>نقدي بس · مايتجمعش مع خصم تاني على نفس الخدمة · مش على الباكدجات</dd></dl>';}
+function today(){return '<div class="row"><b style="font-size:17px">عروض النهارده</b><span class="x">✕</span></div><div class="muted" style="margin:4px 0 10px">20 ديسمبر 2026 · 3 عروض شغالة</div>'+
+ [['عرض رأس السنة','50','الجلدية والتجميل + نحت القوام','لحد 15 يناير',''],['عرض عملاء الزيارات','20','كل الأقسام عدا المعمل','لحد 31 يناير','10 زيارات فأكتر'],['اليوم العالمي للسكر','30','كشف الغدد الصماء + تحليل السكر التراكمي','لحد 22 ديسمبر','زار قسم الغدد قبل كده']].map(function(o){return '<div class="off"><div class="t"><span class="on1">'+o[0]+'</span><div class="d">'+o[2]+' · '+o[3]+'</div>'+(o[4]?'<div class="d">👥 '+o[4]+'</div>':'')+'</div><span class="pct">'+o[1]+'٪</span></div>';}).join('');}
+var LIST=[['عرض رأس السنة','active',50,'الجلدية والتجميل + نحت القوام (عدا 3)','19 ديسمبر → 15 يناير','كل المرضى',148],['عرض عملاء الزيارات','active',20,'كل الأقسام عدا المعمل','1 ديسمبر → 31 يناير','10 زيارات فأكتر',37],['اليوم العالمي للسكر','active',30,'2 خدمة في الغدد الصماء','14 → 22 ديسمبر','زار قسم الغدد',12],['اليوم العالمي للسرطان','up',25,'قسم أمراض الدم','1 → 7 فبراير','زار قسم أمراض الدم',0],['يوم هاشيموتو','end',30,'خدمات د. الغدد (4 خدمات)','20 → 31 مايو','زار قسم الغدد',64]];
+var ST={active:['شغال','b-ok'],up:['قادم','b-pr'],end:['انتهى','b-mu']};
+function listCards(){return LIST.map(function(o){return '<div class="card oc"><div class="top2"><div><div class="nm">'+o[0]+'</div><span class="badge '+ST[o[1]][1]+'">'+ST[o[1]][0]+'</span></div><div class="big">'+o[2]+'٪</div></div><div class="meta"><span>🩺 '+o[3]+'</span><span>📅 '+o[4]+'</span><span>👥 '+o[5]+'</span><span>🔁 اتستخدم '+o[6]+' مرة</span></div></div>';}).join('');}
+function listTable(){return '<div class="tw"><table class="t"><tr><th>العرض</th><th>الحالة</th><th>الخصم</th><th>الخدمات</th><th>الفترة</th><th>المرضى</th><th>مرات الاستخدام</th></tr>'+LIST.map(function(o){return '<tr><td><b>'+o[0]+'</b></td><td><span class="badge '+ST[o[1]][1]+'">'+ST[o[1]][0]+'</span></td><td><b style="color:var(--c-alert)">'+o[2]+'٪</b></td><td>'+o[3]+'</td><td>'+o[4]+'</td><td>'+o[5]+'</td><td><b>'+o[6]+'</b></td></tr>';}).join('')+'</table></div>';}
+function tabHead(){return '<div class="row" style="margin-bottom:10px"><h1 style="margin:0">العروض</h1><span class="btn pri">＋ إضافة عرض جديد</span></div><div class="muted" style="margin-bottom:12px">العرض = نسبة خصم على خدمات لفترة محددة. الأسعار نفسها من قائمة أسعار سونو 2026 ومابتتغيرش.</div><div class="otabs"><span class="a">الكل 5</span><span>شغال 3</span><span>قادم 1</span><span>انتهى 1</span></div>';}
+function form(){return '<div class="row"><b style="font-size:17px">إضافة عرض جديد</b><span class="x">✕</span></div>'+
+ '<label class="f">اسم العرض</label><div class="in">اليوم العالمي للسرطان</div>'+
+ '<label class="f">المناسبة / الوصف (بيظهر للاستقبال في تفاصيل العرض)</label><div class="in" style="min-height:40px">بمناسبة اليوم العالمي للسرطان، خصم على متابعة أمراض الدم للمرضى اللي زاروا القسم قبل كده.</div>'+
+ '<div class="two"><div><label class="f">نسبة الخصم</label><div class="in"><b>25</b> ٪</div></div><div><label class="f">الفترة</label><div class="in">1 فبراير → 7 فبراير 2027</div></div></div>'+
+ '<div class="sec">الخدمات اللي عليها العرض</div><div class="muted">أي خليط: أقسام كاملة / خدمات طبيب / خدمات بعينها</div>'+
+ '<label class="f">أقسام كاملة</label><div class="in"><div class="chips" style="margin:0"><span class="chip">أمراض الدم <i>✕</i></span><span class="muted" style="align-self:center">+ اكتب اسم القسم</span></div></div>'+
+ '<label class="f">خدمات طبيب</label><div class="in ph">اكتب اسم الطبيب…</div>'+
+ '<label class="f">خدمات بعينها (بحث بالاسم أو الكود)</label><div class="in"><div class="chips" style="margin:0"><span class="chip">تحليل صورة دم كاملة <i>✕</i></span><span class="chip">مخزون الحديد <i>✕</i></span></div></div>'+
+ '<label class="f">استثناءات (خدمات مش داخلة)</label><div class="in"><div class="chips" style="margin:0"><span class="chip ex">جلسة علاج كيماوي <i>✕</i></span></div></div>'+
+ '<div class="sec">المرضى</div><div class="seg"><div class="sg"><span class="rad"></span>كل المرضى</div><div class="sg"><span class="rad"></span>عدد الزيارات<div class="sub"><span>5+</span><span>10+</span><span>20+</span></div></div><div class="sg on"><span class="rad" style="border-color:var(--c-primary);display:grid;place-items:center"><i style="width:10px;height:10px;border-radius:50%;background:var(--c-primary);display:block"></i></span>زار قسم معين قبل كده<div class="sub"><span class="a">أمراض الدم ▾</span></div></div></div>'+
+ '<div class="ins">ℹ️ الاستقبال هيشوف العرض للمرضى المؤهلين بس (مثال: «مؤهل: زار أمراض الدم»). لا يُطبَّق على التعاقد والتأمين ولا على الباكدجات (زي كانديلا 3 جلسات).</div>'+
+ '<div class="foot"><span class="btn pri">حفظ العرض</span><span class="btn">إلغاء</span></div>';}
+if(phone){
+ if(v==='desk')mk.innerHTML='<div class="scr">'+bar('الاستقبال — إضافة خدمة')+'<div class="wrap">'+desk(0)+'</div></div>';
+ if(v==='details')mk.innerHTML='<div class="scr">'+bar('الاستقبال — إضافة خدمة')+'<div class="wrap">'+desk(0)+'</div>'+sheet(details())+'</div>';
+ if(v==='today')mk.innerHTML='<div class="scr">'+bar('الاستقبال — إضافة خدمة')+'<div class="wrap">'+desk(null)+'</div>'+sheet(today())+'</div>';
+ if(v==='list')mk.innerHTML='<div class="scr">'+bar('العروض')+'<div class="wrap">'+tabHead()+listCards()+'</div></div>';
+ if(v==='form')mk.innerHTML='<div class="scr">'+bar('العروض')+'<div class="wrap"><div class="card">'+form()+'</div></div></div>';
+}else{
+ if(v==='desk')mk.innerHTML='<div class="scr dk">'+bar('الاستقبال — إضافة خدمة')+'<div class="wrap"><div class="cols"><div>'+desk(0)+'</div><div class="card">'+details()+'</div></div></div></div>';
+ if(v==='list')mk.innerHTML='<div class="scr dk">'+bar('العروض')+'<div class="wrap">'+tabHead()+listTable()+'</div></div>';
+ if(v==='form')mk.innerHTML='<div class="scr dk">'+bar('العروض')+'<div class="wrap">'+tabHead()+listTable()+'</div><div class="shade"></div><div class="panel">'+form()+'</div></div>';
+}
+</script></body></html>
