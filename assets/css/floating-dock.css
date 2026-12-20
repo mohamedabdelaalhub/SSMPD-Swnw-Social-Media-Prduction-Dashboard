@@ -24,5 +24,15 @@
 /* the shelf hides while any modal is open */
 body.fd-modal .fd-item{visibility:hidden!important;pointer-events:none!important}
 body.fd-has-dock{padding-bottom:calc(var(--fd-h,0px) + 16px)!important}
+/* phones (≤768px, owner 2026-12-20 «الدواير بتغطي الكروت»): the shelf folds into ONE «الأدوات» button; tapping it opens the same
+   buttons as a vertical list with their names shown next to the icons. Nothing removed — floating-dock.js only toggles body.fd-open. */
+.fd-toggle{display:none!important}
+body.fd-folded .fd-toggle:not([hidden]){display:grid!important}
+.fd-toggle .fd-badge[data-fd-dot]{min-width:12px;width:12px;height:12px;padding:0;top:0;right:0}
+body.fd-folded:not(.fd-open) .fd-in-list{visibility:hidden!important;pointer-events:none!important;opacity:0!important}
+body.fd-folded.fd-open .fd-in-list::after{opacity:1}
+body.fd-folded.fd-open .fd-toggle{background:#0F369D!important;color:#fff!important;border-color:#0F369D!important}
+body.fd-folded.fd-open::before{content:"";position:fixed;inset:0;background:rgba(22,33,46,.18);z-index:1189;pointer-events:none}
+body.fd-folded .fd-toggle::after{display:none}
 @media print{.fd-item{display:none!important}}
 @media(prefers-reduced-motion:reduce){.fd-item{transition:none}.fd-item:hover,.fd-item:focus-visible,.fd-item.fd-tip-on{transform:none}}

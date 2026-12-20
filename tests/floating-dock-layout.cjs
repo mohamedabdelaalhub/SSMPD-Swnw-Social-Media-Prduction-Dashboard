@@ -3,6 +3,8 @@
 // and for the owner (super_admin): no two buttons overlap, same left edge, fixed order bottom→top (↑ · ⚡ · ؟ · سيا · 💬 · shift · approvals · coach),
 // «سيا» absent for reception and present for the owner, every button is clicked and opens its own thing, hover = scale + full colour + name,
 // the ↑ appearing never moves the others, the last row of the page ends above the shelf, and the shelf hides while a modal is open.
+// At 390 (≤768px, owner 2026-12-20) the shelf is folded into ONE «الأدوات» button: closed = only it on screen; open = the same buttons in the
+// same order above it with their names; ↑ stays out of the list, right above «الأدوات»; each button is pressed from the open list.
 const { chromium } = require('./helpers/page-playwright.cjs'), path = require('path'), assert = require('node:assert/strict'), fs = require('fs');
 const css = f => fs.readFileSync('assets/css/' + f, 'utf8'), js = f => path.resolve('assets/js/' + f);
 const SAFE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
@@ -28,9 +30,14 @@ const SAFE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M
       const sia = await page.locator('.ssmpd-aa-launch').count();
       if (role === 'reception') assert.equal(sia, 0, tag + ': «سيا» is not shown to reception'); else assert.equal(sia, 1, tag + ': «سيا» is shown to the owner');
       if (role === 'super_admin') assert.match(await page.locator('.ssmpd-aa-launch').innerHTML(), /M12 3l1\.6 4\.4/, 'sparkles icon, not the robot');
-      const boxes = async () => page.evaluate(() => [...document.querySelectorAll('.fd-item')].filter(e => !e.hidden && e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return { n: e.id || e.getAttribute('data-sa-fab') !== null && 'sa' || e.className.split(' ')[0], x: r.x, y: r.y, w: r.width, h: r.height, tip: e.getAttribute('data-fd-tip') }; }));
+      const fold = width <= 768, openList = async () => { if (fold && (await page.getAttribute('[data-fd-toggle]', 'aria-expanded')) !== 'true') { await page.click('[data-fd-toggle]'); await page.mouse.move(width - 5, 5); await page.waitForTimeout(250); } };
+      if (fold) {
+        assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.fd-item')].filter(e => !e.hidden && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map(e => e.getAttribute('aria-label'))), ['الأدوات'], tag + ': folded — only «الأدوات» on screen');
+        await openList();
+      }
+      const boxes = async () => page.evaluate(() => [...document.querySelectorAll('.fd-item')].filter(e => !e.hidden && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map(e => { const r = e.getBoundingClientRect(); return { n: e.id || e.getAttribute('data-sa-fab') !== null && 'sa' || e.className.split(' ')[0], x: r.x, y: r.y, w: r.width, h: r.height, tip: e.getAttribute('data-fd-tip') }; }));
       const b = (await boxes()).sort((p, q) => q.y - p.y), names = b.map(x => x.n);
-      const want = role === 'reception' ? ['qa-fab', 'sa', 'shift-fab', 'dp-badge'] : ['sa', 'ssmpd-aa-launch', 'dc-launcher', 'shift-fab', 'dp-badge', 'ssmpd-ea-launch'];
+      const want = (fold ? ['fd-item'] : []).concat(role === 'reception' ? ['qa-fab', 'sa', 'shift-fab', 'dp-badge'] : ['sa', 'ssmpd-aa-launch', 'dc-launcher', 'shift-fab', 'dp-badge', 'ssmpd-ea-launch']);
       assert.deepEqual(names, want, tag + ': bottom→top order ' + names.join(','));
       for (let i = 0; i < b.length; i++) {
         assert.ok(b[i].x >= 0 && b[i].x + b[i].w <= width && b[i].y >= 0, tag + ': inside the screen ' + b[i].n);
@@ -39,12 +46,19 @@ const SAFE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M
         for (let j = i + 1; j < b.length; j++) assert.ok(b[i].y + b[i].h <= b[j].y + 0.5 || b[j].y + b[j].h <= b[i].y + 0.5, tag + ': no overlap ' + b[i].n + '/' + b[j].n);
       }
       assert.ok(b.every(x => x.tip), tag + ': every button has its name tooltip');
+      if (fold) {   /* open list: the names show next to the icons */
+        const lab = await page.evaluate(() => [...document.querySelectorAll('.fd-in-list')].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map(e => [e.getAttribute('data-fd-tip'), getComputedStyle(e, '::after').content]));
+        for (const [t, c] of lab) assert.equal(c, JSON.stringify(t), tag + ': name next to ' + t);
+        assert.ok(b[0].y - (b[1].y + b[1].h) >= 46, tag + ': the ↑ slot is kept between «الأدوات» and the list');
+        await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+      }
       /* ↑ appears only while scrolling down and never moves the others */
       const before = (await boxes()).sort((p, q) => q.y - p.y); await page.mouse.wheel(0, 600); await page.waitForTimeout(150);
       const up = await page.evaluate(() => { const e = document.getElementById('ssmpd-scroll-top'); return !e.hidden && e.getBoundingClientRect().toJSON(); });
       assert.ok(up, tag + ': ↑ shows while scrolling down'); const after = await boxes();
       for (const x of before) { const y2 = after.find(a => a.n === x.n); assert.ok(Math.abs(y2.y - x.y) < 1, tag + ': ' + x.n + ' did not jump when ↑ appeared'); }
-      assert.ok(up.y >= before[0].y + before[0].h && up.y + up.height <= 800 && Math.abs(up.x - before[0].x) < 1, tag + ': ↑ sits at the bottom of the same column');
+      if (fold) assert.ok(up.y + up.height <= before[0].y + 3 && before[0].y - (up.y + up.height) <= 14 && Math.abs(up.x + up.width / 2 - before[0].x - before[0].w / 2) < 1, tag + ': ↑ sits right above «الأدوات» ' + JSON.stringify([up, before]));
+      else assert.ok(up.y >= before[0].y + before[0].h && up.y + up.height <= 800 && Math.abs(up.x - before[0].x) < 1, tag + ': ↑ sits at the bottom of the same column');
       await page.click('#ssmpd-scroll-top'); await page.waitForTimeout(500);
       /* last row visible above the shelf at the bottom of the page */
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(200);
@@ -63,9 +77,10 @@ const SAFE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M
       /* every button is pressed and opens its own thing */
       for (const [sel, key] of [['[data-qa-fab]', 'qa'], ['[data-sa-fab]', 'sa'], ['[data-chat-launcher]', 'chat'], ['.ssmpd-ea-launch', 'ea'], ['[data-shift-fab]', 'shift'], ['[data-dp-badge]', 'dp']]) {
         if (!(await page.locator(sel).count())) continue;
-        await page.click(sel); assert.equal(await page.evaluate(k => window.__clicks[k], key), 1, tag + ': ' + sel + ' opens its own');
+        await openList(); await page.click(sel); assert.equal(await page.evaluate(k => window.__clicks[k], key), 1, tag + ': ' + sel + ' opens its own');
+        if (fold) { await page.waitForTimeout(60); assert.equal(await page.getAttribute('[data-fd-toggle]', 'aria-expanded'), 'false', tag + ': picking ' + sel + ' closes the list'); }
       }
-      if (role === 'super_admin') { await page.click('.ssmpd-aa-launch'); assert.equal(await page.evaluate(() => !document.querySelector('.ssmpd-aa-panel').hidden), true, tag + ': سيا opens its panel'); await page.evaluate(() => { document.querySelector('.ssmpd-aa-panel').hidden = true; }); }
+      if (role === 'super_admin') { await openList(); await page.click('.ssmpd-aa-launch'); assert.equal(await page.evaluate(() => !document.querySelector('.ssmpd-aa-panel').hidden), true, tag + ': سيا opens its panel'); await page.evaluate(() => { document.querySelector('.ssmpd-aa-panel').hidden = true; }); }
       /* a modal hides the shelf, closing it brings it back */
       await page.evaluate(() => { const m = document.createElement('div'); m.className = 'rx-modal'; m.style.cssText = 'position:fixed;inset:0;background:#0006;z-index:2000'; m.innerHTML = '<button id="mx">✕</button>'; document.body.appendChild(m); });
       await page.waitForTimeout(900);
@@ -75,6 +90,6 @@ const SAFE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M
       if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'dock-' + role + '-' + width + '.png') });
       await page.close();
     }
-    console.log('PASS floating dock (reception + owner, 1280/390): one shelf, fixed order, no overlap, سيا only for the owner, ↑ never shifts the rest, last row visible, hover/tooltip, every button opens its own, hides under a modal.');
+    console.log('PASS floating dock (reception + owner, 1280/390): one shelf (folded into «الأدوات» at 390, names in the open list), fixed order, no overlap, سيا only for the owner, ↑ never shifts the rest, last row visible, hover/tooltip, every button opens its own, hides under a modal.');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

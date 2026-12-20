@@ -3,9 +3,11 @@
 // fill the bar (tests/helpers/header-shell.cjs) + assets/js/header-layout.js, at 1440 / 1024 / 390, as super_admin (orange health,
 // 3 approvals, 2 handovers) and as reception (no counts):
 //  - no sideways scroll, no two controls on top of each other, no text cut with «…» (title, search, branch, «للاعتماد»);
-//  - the bell carries ONE count; «للاعتماد N» and «تسليمات N» are their own buttons (hidden at 0);
+//  - the bell carries ONE count; «تسليمات N» is its own button (hidden at 0); the small «للاعتماد» button stays hidden (owner 2026-12-20:
+//    the big orange banner is the signal — tests/header-fix-real-home-ui.cjs checks it on the real index.html);
+//  - ☰ replaces the photo (no photo in the header); «تشخيص النظام» lives in the menu, with a dot on ☰ when orange/red (super admin);
 //  - every visible icon has a tooltip; on phones every row-2 icon has its label under it;
-//  - every old action is still reachable and does its job: back, search («/» too), للاعتماد, تسليمات, رسائل الفريق, the bell,
+//  - every old action is still reachable and does its job: back, search («/» too), تسليمات, رسائل الفريق, the bell,
 //    the branch menu, and in the avatar menu: وضع التجربة, طلب تعديل, مساعدة الداشبورد, ابعت شكر, اللغة, تشخيص النظام, خروج;
 //  - Esc and a click outside close the menu (rule 10).
 // SHOTS=1 writes docs/ui-references/mockups/2026-12-20-header/built-*.png (before = the header on main, after = this one).
@@ -57,24 +59,26 @@ async function layout(page, tag, width) {
       const staff = role === 'reception', tag = `${width}/${role}`;
       const { page, errors } = await openHeader(browser, width, { role, health: 'orange', approvals: staff ? 0 : 3, handovers: staff ? 0 : 2 });
       await layout(page, tag, width);
-      assert.equal(await page.locator('.hx-appr').isVisible(), !staff, tag + ' «للاعتماد» only with requests');
+      // owner 2026-12-20 (live phone review): the big orange banner is the approvals signal — the small «للاعتماد» button is hidden on every width
+      assert.equal(await page.locator('.hx-appr').isVisible(), false, tag + ' small «للاعتماد» button hidden');
       assert.equal(await page.locator('.hx-hand').isVisible(), !staff, tag + ' «تسليمات» only with handovers');
       for (const sel of ['.practice-toggle', '#modreq-btn', '#dashboard-help-toggle']) assert.equal(await page.locator(sel).isVisible(), false, tag + ' moved: ' + sel);
+      // ☰ instead of the photo / person icon; no photo anywhere in the header; no lone diagnostics dot in the bar
+      const um = page.locator('#user-menu-btn');
+      assert.equal(await um.locator('svg.hx-burger').isVisible(), true, tag + ' ☰ icon');
+      assert.equal(await page.evaluate(() => [...document.querySelectorAll('.topbar .header-avatar, .topbar img.avatar, #user-menu-btn img, #user-menu-btn .um-user')].some(e => e.offsetParent)), false, tag + ' no photo in the header');
+      assert.equal(await page.locator('#system-diagnostics-toggle').isVisible(), false, tag + ' no lone diagnostics dot in the header');
+      assert.equal(await um.locator('.hcount').isVisible(), false, tag + ' no number on ☰');
       if (!staff) {
-        assert.equal((await page.locator('.hx-appr .hx-n').innerText()).trim(), '3');
-        assert.match(await page.locator('.hx-appr').getAttribute('title'), /طلبات مستنية موافقتك \(3\)/);
         assert.equal((await page.locator('.hx-hand .hx-n').innerText()).trim(), '2');
-        // «تشخيص النظام»: its own small indicator next to the avatar (main chat 2026-12-20), not merged into «للاعتماد»
-        const dg = page.locator('#system-diagnostics-toggle');
-        assert.equal(await dg.isVisible(), true, tag + ' «تشخيص النظام» indicator visible');
-        assert.match(await dg.getAttribute('title'), /3 تنبيه/, tag + ' indicator tooltip with the count');
-        assert.equal(await dg.evaluate(e => getComputedStyle(e, '::before').backgroundColor), 'rgb(241, 90, 34)', tag + ' orange dot');
-        if (width >= 1200) assert.equal(await dg.evaluate(e => getComputedStyle(e, '::after').content), '"تشخيص النظام"', tag + ' labelled');
-        const ax = (await dg.boundingBox()), av = await page.locator(width <= 860 ? '#user-menu-btn' : '.topbar > .header-account').boundingBox();
-        assert(Math.abs((ax.x + ax.width) - av.x) < 20 || Math.abs(ax.x - (av.x + av.width)) < 20, tag + ' next to the avatar');
-        assert.equal(await page.locator('#user-menu-btn .hcount').isVisible(), false, tag + ' no second copy on the avatar');
-        const d0 = await page.evaluate(() => __clicks.diag || 0); await dg.click(); assert.equal(await page.evaluate(() => __clicks.diag || 0), d0 + 1, tag + ' indicator opens «تشخيص النظام»');
-      } else assert.equal(await page.locator('#system-diagnostics-toggle').isVisible(), false, tag + ' staff never see the indicator');
+        // orange/red «تشخيص النظام» → a small coloured dot ON ☰ with the count in its tooltip (super admin only)
+        assert.match(await um.getAttribute('title'), /^القائمة — تشخيص النظام: 3 تنبيه$/, tag + ' ☰ tooltip carries the diagnostics count');
+        assert.equal(await um.evaluate(e => getComputedStyle(e, '::after').backgroundColor), 'rgb(241, 90, 34)', tag + ' orange dot on ☰');
+      } else {
+        assert.equal(await um.getAttribute('title'), 'القائمة', tag + ' ☰ tooltip');
+        assert.equal(await um.evaluate(e => getComputedStyle(e, '::after').content), 'none', tag + ' staff: no dot on ☰');
+      }
+      assert.equal(await um.getAttribute('aria-label') ? (await um.getAttribute('aria-label')).startsWith('القائمة') : false, true, tag + ' ☰ named «القائمة» for screen readers');
       if (SHOTS && !staff && width !== 360) {
         await page.screenshot({ path: path.join(OUT, `built-after-${width}.png`), clip: { x: 0, y: 0, width, height: width <= 860 ? 150 : 80 } });
         const old = await openHeader(browser, width, { role, health: 'orange', layout: false, scale: 1 });
@@ -93,10 +97,7 @@ async function layout(page, tag, width) {
       await page.mouse.click(5, 500); await page.keyboard.press('/');
       assert.equal(await page.locator('#global-search-panel').isVisible(), true, tag + ' «/» opens the search');
       await page.keyboard.press('Escape');
-      if (!staff) {
-        await did('approvals', () => page.locator('.hx-appr').click());
-        await did('handover', () => page.locator('.hx-hand').click());
-      }
+      if (!staff) await did('handover', () => page.locator('.hx-hand').click());
       await did('chat', () => page.locator('#sc-msg-btn').click());
       await did('bell', () => page.locator('#notif-bell-btn').click());
       await page.evaluate(() => { document.getElementById('notif-panel').hidden = true; });
@@ -130,8 +131,8 @@ async function layout(page, tag, width) {
       await did('lang', () => page.locator('#hdr-lang-row .hdr-lang-label').click());
       await page.keyboard.press('Escape');
       await page.locator('#user-menu-btn').click();
-      const order = await page.evaluate(() => { const r = s => document.querySelector('#user-dropdown ' + s).getBoundingClientRect().top; return [r('.hx-row-practice'), r('.hx-row-modreq'), r('#hdr-help-row'), r('.ud-items'), r('#logout-btn-dropdown')]; });
-      for (let i = 1; i < order.length; i++) assert(order[i] > order[i - 1], tag + ' menu order: practice, طلب تعديل, help … then the rest, then خروج');
+      const order = await page.evaluate(() => { const r = s => document.querySelector('#user-dropdown ' + s).getBoundingClientRect().top; return [r('.ud-diag'), r('.hx-row-practice'), r('.hx-row-modreq'), r('#hdr-help-row'), r('.ud-items'), r('#logout-btn-dropdown')]; });
+      for (let i = 1; i < order.length; i++) assert(order[i] > order[i - 1], tag + ' menu order: تشخيص النظام, practice, طلب تعديل, help … then the rest, then خروج');
       await page.keyboard.press('Escape');
       await row('#logout-btn-dropdown', 'logout', /خروج/, true);   // the real one signs out and reloads the page
       await page.keyboard.press('Escape');
@@ -143,6 +144,6 @@ async function layout(page, tag, width) {
       assert.deepEqual(errors, [], tag + ' no page errors');
       await page.close();
     }
-    console.log('PASS top header (super_admin + reception @1440/1024/390/360): one row (two on phones, labelled), no overlap / sideways scroll / «…», ONE count on the bell, «للاعتماد N» + «تسليمات N» buttons, a tooltip on every control, every old action reachable (back, search + «/», للاعتماد, تسليمات, رسائل, bell, branch, وضع التجربة, طلب تعديل, مساعدة, شكر, اللغة, تشخيص النظام, خروج), Esc / outside click close the menu');
+    console.log('PASS top header (super_admin + reception @1440/1024/390/360): one row (two on phones, labelled), no overlap / sideways scroll / «…», ONE count on the bell, «للاعتماد» hidden, ☰ + diagnostics dot, «تسليمات N» button, a tooltip on every control, every old action reachable (back, search + «/», تسليمات, رسائل, bell, branch, وضع التجربة, طلب تعديل, مساعدة, شكر, اللغة, تشخيص النظام, خروج), Esc / outside click close the menu');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
