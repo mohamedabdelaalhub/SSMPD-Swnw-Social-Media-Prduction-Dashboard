@@ -10,6 +10,8 @@ begin;
 set local statement_timeout = '120s';
 create temp table rp_res(n serial, chk text, ok boolean, detail text) on commit drop;
 create temp table rp_ctx(kk text primary key, vv text) on commit drop;
+create function pg_temp.rp_show() returns trigger language plpgsql as $f$ begin raise notice 'RP % | % | %', new.chk, new.ok, new.detail; return null; end $f$;
+create trigger rp_show after insert on rp_res for each row execute function pg_temp.rp_show();
 do $pre$
 declare u uuid; a uuid; w uuid; fn oid;
 begin
@@ -214,39 +216,47 @@ insert into rp_res(chk, ok, detail) select '04 resolve: patient price = the exac
   from (select pg_temp.rp_resolve('clinic_prices.resolve', s, null) p, pg_temp.rp_resolve('clinic_prices.resolve_before_rounding', s, null) bp,
                pg_temp.rp_resolve('clinic_prices.resolve', s, k) c, pg_temp.rp_resolve('clinic_prices.resolve_before_rounding', s, k) bc
           from (select gen_random_uuid() s, gen_random_uuid() k) g) x;
-do $$ declare w uuid := pg_temp.rp('w')::uuid; a uuid := pg_temp.rp('su_a')::uuid; pt uuid; ap uuid; vi uuid; o1 uuid; o2 uuid; sv record; pv uuid; i1 uuid; i2 uuid; begin
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.rp('su'), 'role', 'authenticated')::text, true);
-  perform set_config('request.jwt.claim.sub', pg_temp.rp('su'), true);
-  select * into sv from clinic_reception.services where workspace_id = w order by id limit 1;
-  select id into pv from clinic_reception.providers where workspace_id = w order by id limit 1;
-  insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by)
-    values (w, 'ZZ-DRY-RP-' || left(gen_random_uuid()::text, 6), 'مريض تجربة تقريب — يتلغي', '', a) returning id into pt;
-  insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, created_by)
-    values (w, pt, pv, sv.id, '2099-01-05 10:00+02', '2099-01-05 10:15+02', 'booked', a) returning id into ap;
-  insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by) values (w, ap, pt, 'open', a) returning id into vi;
-  insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, discount, snapshot, status, created_by)
-    values (w, vi, sv.id, pv, 350, 15, jsonb_build_object('code', sv.code, 'name', 'خدمة تجربة (rollback)', 'department', sv.department, 'bom', '[]'::jsonb), 'ordered', a) returning id into o1;
-  insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, status, created_by)
-    values (w, vi, sv.id, pv, 300, jsonb_build_object('code', sv.code, 'name', 'خدمة تجربة 2 (rollback)', 'department', sv.department, 'bom', '[]'::jsonb), 'ordered', a) returning id into o2;
-  insert into clinic_reception.invoices(workspace_id, patient_id, visit_id, order_id, kind, amount, description)
-    values (w, pt, vi, o1, 'service', 297.50, 'خدمة تجربة (rollback)') returning id into i1;
-  insert into clinic_reception.invoices(workspace_id, patient_id, visit_id, order_id, kind, amount, description)
-    values (w, pt, vi, o2, 'service', 300, 'خدمة تجربة 2 (rollback)') returning id into i2;
+-- 05/06 run inside a sub-transaction that is undone at its end (live invoices carry deferred constraint triggers: undoing the
+-- sub-transaction drops their pending events, so the rollback block below can still alter clinic_reception.invoices). The results are
+-- kept in variables and written after the undo.
+do $$ declare w uuid := pg_temp.rp('w')::uuid; a uuid := pg_temp.rp('su_a')::uuid; pt uuid; ap uuid; vi uuid; o1 uuid; o2 uuid; sv record; pv uuid;
+  i1 uuid; i2 uuid; r5 boolean; d5 text; r6 boolean; d6 text; amt numeric; rnd numeric;
+begin
+  begin
+    perform set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.rp('su'), 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', pg_temp.rp('su'), true);
+    select * into sv from clinic_reception.services where workspace_id = w order by id limit 1;
+    select id into pv from clinic_reception.providers where workspace_id = w order by id limit 1;
+    insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by)
+      values (w, 'ZZ-DRY-RP-' || left(gen_random_uuid()::text, 6), 'مريض تجربة تقريب — يتلغي', '', a) returning id into pt;
+    insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, created_by)
+      values (w, pt, pv, sv.id, '2099-01-05 10:00+02', '2099-01-05 10:15+02', 'booked', a) returning id into ap;
+    insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by) values (w, ap, pt, 'open', a) returning id into vi;
+    insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, discount, snapshot, status, created_by)
+      values (w, vi, sv.id, pv, 350, 15, jsonb_build_object('code', sv.code, 'name', 'خدمة تجربة (rollback)', 'department', sv.department, 'bom', '[]'::jsonb), 'ordered', a) returning id into o1;
+    insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, status, created_by)
+      values (w, vi, sv.id, pv, 300, jsonb_build_object('code', sv.code, 'name', 'خدمة تجربة 2 (rollback)', 'department', sv.department, 'bom', '[]'::jsonb), 'ordered', a) returning id into o2;
+    insert into clinic_reception.invoices(workspace_id, patient_id, visit_id, order_id, kind, amount, description)
+      values (w, pt, vi, o1, 'service', 297.50, 'خدمة تجربة (rollback)') returning id, amount, patient_rounding into i1, amt, rnd;
+    r5 := amt = 298 and rnd = 0.5
+      and (select count(*) from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id = j.id
+            where j.source = 'price_rounding' and j.source_id = i1 and ((l.account = '1122' and l.debit = 0.5) or (l.account = '4118' and l.credit = 0.5))) = 2
+      and (select count(*) from clinic_finance.entries e join clinic_finance.lines l on l.entry_id = e.id
+            where e.source = 'reception_price_rounding' and l.account = '4118' and l.credit = 0.5
+              and e.source_id = (select j.id from clinic_reception.journal j where j.source = 'price_rounding' and j.source_id = i1)) = 1;
+    d5 := 'amount ' || amt || ' · rounding ' || rnd;
+    insert into clinic_reception.invoices(workspace_id, patient_id, visit_id, order_id, kind, amount, description)
+      values (w, pt, vi, o2, 'service', 300, 'خدمة تجربة 2 (rollback)') returning id, amount, patient_rounding into i2, amt, rnd;
+    r6 := amt = 300 and rnd = 0 and not exists (select 1 from clinic_reception.journal j where j.source = 'price_rounding' and j.source_id = i2);
+    d6 := 'amount ' || amt;
+    raise exception 'rp_undo';
+  exception when others then
+    if sqlerrm <> 'rp_undo' then r5 := false; d5 := 'ERROR ' || left(sqlerrm, 180); end if;
+  end;
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
-  insert into rp_ctx values ('i1', i1), ('i2', i2);
+  insert into rp_res(chk, ok, detail) values ('05 invoice 297.50 → 298, rounding 0.50 posted 1122 → 4118 (reception + finance)', coalesce(r5, false), d5),
+    ('06 whole invoice untouched, nothing posted', coalesce(r6, false), coalesce(d6, 'not reached'));
 end $$;
-insert into rp_res(chk, ok, detail) select '05 invoice 297.50 → 298, rounding 0.50 posted 1122 → 4118 (reception + finance)',
-  i.amount = 298 and i.patient_rounding = 0.5
-  and (select count(*) from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id = j.id
-        where j.source = 'price_rounding' and j.source_id = i.id and ((l.account = '1122' and l.debit = 0.5) or (l.account = '4118' and l.credit = 0.5))) = 2
-  and (select count(*) from clinic_finance.entries e join clinic_finance.lines l on l.entry_id = e.id
-        where e.source = 'reception_price_rounding' and l.account = '4118' and l.credit = 0.5
-          and e.source_id = (select j.id from clinic_reception.journal j where j.source = 'price_rounding' and j.source_id = i.id)) = 1,
-  'amount ' || i.amount || ' · rounding ' || i.patient_rounding
-  from clinic_reception.invoices i where i.id = pg_temp.rp('i1')::uuid;
-insert into rp_res(chk, ok, detail) select '06 whole invoice untouched, nothing posted', i.amount = 300 and i.patient_rounding = 0
-  and not exists (select 1 from clinic_reception.journal j where j.source = 'price_rounding' and j.source_id = i.id), 'amount ' || i.amount
-  from clinic_reception.invoices i where i.id = pg_temp.rp('i2')::uuid;
 insert into rp_res(chk, ok, detail) select '07 coverage line patched once, old body saved',
   (select count(*) from clinic_prices.rounding_saved_defs) = 1
   and position('cover:=i.amount-clinic_prices.round_patient(i.amount-cover)' in pg_get_functiondef(pg_temp.rp('cmd')::regprocedure)) > 0,

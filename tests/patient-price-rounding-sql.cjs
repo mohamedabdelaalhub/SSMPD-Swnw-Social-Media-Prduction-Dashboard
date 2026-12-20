@@ -110,7 +110,11 @@ const STANDINS=`create role anon;create role authenticated;create schema auth;cr
  // the live dry-run file, whole
  const db2=new PGlite();await db2.exec(STANDINS);
  await db2.exec(`insert into clinic_reception.workspaces(mode) values('live');insert into clinic_reception.services(workspace_id) select id from clinic_reception.workspaces;
-   insert into clinic_reception.providers(workspace_id) select id from clinic_reception.workspaces;`);
+   insert into clinic_reception.providers(workspace_id) select id from clinic_reception.workspaces;
+   -- live invoices carry deferred constraint triggers: the rollback block's ALTER TABLE must still work after the fixture
+   create function clinic_reception.invoice_deferred_check() returns trigger language plpgsql as $$ begin return null; end $$;
+   create constraint trigger invoice_deferred_check after insert on clinic_reception.invoices deferrable initially deferred
+     for each row execute function clinic_reception.invoice_deferred_check();`);
  const res=await db2.exec(fs.readFileSync('tests/patient-price-rounding-live-rollback.sql','utf8'));
  const rows=res.filter(x=>x.fields&&x.fields.some(f=>f.name==='chk')).pop().rows;
  for(const x of rows)assert.equal(x.ok,true,x.chk+' → '+x.detail);
