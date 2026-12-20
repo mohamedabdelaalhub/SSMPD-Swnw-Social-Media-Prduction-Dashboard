@@ -95,7 +95,7 @@ body:not(.branch-zamzam) .app-shell .topbar.hx #brand-section-name .brand-center
 .user-dropdown.hx-menu.open{display:flex}
 /* owner 2026-12-20 «صلّح القايمة»: the WHOLE panel scrolls as one (it was only the sections list, squeezed to ~1.5 rows on a phone
    between a fixed top block and a fixed bottom block); only ✕ stays pinned. Order top→bottom: profile + ✕ · «ابحث عن قسم…» ·
-   the sections · «الأكثر استخدامًا» · the account block (تشخيص النظام, وضع التجربة, طلب تعديل, مساعدة, شكر, اللغة) · خروج. */
+   «الأكثر استخدامًا» (owner 2026-12-20 «طلع لي الأكثر استخداما فوق») · the sections · the account block (تشخيص النظام, وضع التجربة, طلب تعديل, مساعدة, شكر, اللغة) · خروج. */
 .app-shell .user-dropdown.nav2.hx-menu{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#B8C4E0 transparent}
 .user-dropdown.hx-menu>*{flex-shrink:0}
 .app-shell .user-dropdown.nav2.hx-menu>.ud-items{flex:none;overflow:visible;max-height:none;min-height:0}
@@ -103,8 +103,9 @@ body:not(.branch-zamzam) .app-shell .topbar.hx #brand-section-name .brand-center
 .user-dropdown.hx-menu>.mm-name{order:0}.user-dropdown.hx-menu>.mm-role{order:0}
 .user-dropdown.hx-menu>.nav-menu-head{order:1}
 .user-dropdown.hx-menu>.nav-menu-search{order:2}
-.user-dropdown.hx-menu>.ud-items{order:3}
-.user-dropdown.hx-menu>.nav-recent{order:4}
+/* owner 2026-12-20 «طلع لي الأكثر استخداما فوق»: the tiles right under the search, before the sections */
+.user-dropdown.hx-menu>.nav-recent{order:3}
+.user-dropdown.hx-menu>.ud-items{order:4}
 .user-dropdown.hx-menu>.ud-diag{order:5;display:flex}
 .user-dropdown.hx-menu>.hdr-extra{order:6;flex-direction:column;flex-wrap:nowrap;gap:2px;padding:6px 4px;border-top:1px solid #EDF0F5;border-bottom:1px solid #EDF0F5}
 .user-dropdown.hx-menu>:not(.hx-menu-x,.mm-name,.mm-role,.nav-menu-head,.nav-menu-search,.ud-items,.nav-recent,.ud-diag,.hdr-extra,#logout-btn-dropdown){order:7}
