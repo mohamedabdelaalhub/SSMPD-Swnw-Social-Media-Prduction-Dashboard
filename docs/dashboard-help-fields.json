@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2727,
-    "labels": 2006,
-    "files": 254,
-    "groups": 2114
+    "definitions": 2736,
+    "labels": 2012,
+    "files": 255,
+    "groups": 2120
   },
   "fields": [
     {
@@ -12655,6 +12655,108 @@
       "tab": "inventory",
       "article": "internal-issue",
       "text_sha256": "498d515c47a19e9969087f3549b667af92430e4b59ee19d23722d031b7228027"
+    },
+    {
+      "file": "inventory-store-transfer.js",
+      "label": "الكمية اللي وصلت",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "store-transfer-simple",
+      "text_sha256": "72cacf2091ced396800a2bf58077a4c73df66070e58fc9be4ba369df9af5b847"
+    },
+    {
+      "file": "inventory-store-transfer.js",
+      "label": "مثال: كرتونة ناقصة",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "inventory",
+      "article": "store-transfer-simple",
+      "text_sha256": "51b4e115a70a75996d69592a1e2957012ad51b9e6b5fff9c0921ee9b1db935d0"
+    },
+    {
+      "file": "inventory-store-transfer.js",
+      "label": "سبب الفرق (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "inventory",
+      "article": "store-transfer-simple",
+      "text_sha256": "51b4e115a70a75996d69592a1e2957012ad51b9e6b5fff9c0921ee9b1db935d0"
+    },
+    {
+      "file": "inventory-store-transfer.js",
+      "label": "من",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
+      "tab": "inventory",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "inventory-store-transfer.js",
+      "label": "إلى",
+      "name": "",
+      "kind": "html",
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
+      "tab": "inventory",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "inventory-store-transfer.js",
+      "label": "أضف صنف",
+      "name": "",
+      "kind": "aria",
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
+      "tab": "inventory",
+      "article": "store-transfer-simple",
+      "text_sha256": "b1729280c4b6d5e913009cf97019fa1e1ba14bb6abf22e90e49f4d6cd043cdc1"
+    },
+    {
+      "file": "inventory-store-transfer.js",
+      "label": "＋ أضف صنف (اكتب الاسم أو الكود)",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
+      "tab": "inventory",
+      "article": "store-transfer-simple",
+      "text_sha256": "b1729280c4b6d5e913009cf97019fa1e1ba14bb6abf22e90e49f4d6cd043cdc1"
+    },
+    {
+      "file": "inventory-store-transfer.js",
+      "label": "مثال: احتياج قسم الطوارئ للأسبوع",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
+      "tab": "inventory",
+      "article": "store-transfer-simple",
+      "text_sha256": "368e7ffeabd6dd6d5af23de2bed9e5c3ab429764788cdb85fc144aac1bf71229"
+    },
+    {
+      "file": "inventory-store-transfer.js",
+      "label": "ملاحظة (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
+      "tab": "inventory",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
     },
     {
       "file": "inventory-supplies.js",

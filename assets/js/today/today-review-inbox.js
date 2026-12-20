@@ -566,8 +566,8 @@
         return;
       }
       var L = w.SSMPDLazy; if (!L) return toast('حدّث الصفحة', true);
-      L.css('assets/css/inventory-store-transfer.css?v=1');
-      L.script(['assets/js/inventory/inventory-store-transfer.js?v=1']).then(function () { w.SSMPDStoreTransfer.receive(it.id, { onDone: function () { xferDone(it, ''); } }); },
+      L.css('assets/css/inventory-store-transfer.css?v=h-1fe075ac3bdd');
+      L.script(['assets/js/inventory/inventory-store-transfer.js?v=h-76eb33d772cb']).then(function () { w.SSMPDStoreTransfer.receive(it.id, { onDone: function () { xferDone(it, ''); } }); },
         function (e) { toast((e && e.message) || 'تعذّر التحميل', true); });
     }; });
   }
