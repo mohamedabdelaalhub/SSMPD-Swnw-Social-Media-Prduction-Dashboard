@@ -518,6 +518,16 @@
   subject = (function (base) { return function (it) { return it.source === 'nurse_share_fix' ? (it.nurses || []).map(function (n) { return (n.nurse || n.nurse_key || '') + ': ' + n.lines + (n.lines >= 3 && n.lines <= 10 ? ' خدمات' : ' خدمة') + ' — ' + money(n.amount); }).join(' · ') : base(it); }; })(subject);
   decide = (function (base) { return function (it, approve, note) { return it.source === 'nurse_share_fix' ? rpc('clinic_finance_nurse_share_fix', { p_action: approve ? 'approve' : 'reject', p: { note: note } }) : base(it, approve, note); }; })(decide);
 
+  /* ---------- leave: the direct manager first, then HR (owner 2026-12-20 «الاتنين», mig 20261220080000) ---------- */
+  STUCK.hr_leave_manager = 1; NO_AMOUNT.hr_leave_manager = 1;
+  EFFECT.hr_leave_manager = 'أنت المدير المباشر للموظف. «اعتماد» = موافقتك، وبعدها يروح الطلب للموارد البشرية للاعتماد النهائي (والإجازة لا تُخصم من الرصيد إلا بعده). «رفض» = الطلب يتقفل مرفوضًا بسببك، والموارد البشرية تشوفه في ملف الموظف. سبب القرار إجباري في الحالتين.';
+  title = (function (base) { return function (it) { return it.source === 'hr_leave_manager' ? 'إجازة ' + (HR_LEAVE[it.leave_type] || '') + ' — موافقة المدير المباشر — ' + (it.person || '') : base(it); }; })(title);
+  tone = (function (base) { return function (it) { return it.source === 'hr_leave_manager' ? 'v' : base(it); }; })(tone);
+  subject = (function (base) { return function (it) {
+    if (it.source === 'hr_leave_manager') return [it.department, hrDays(it), it.units != null ? money(it.units) + ' يوم' : ''].filter(Boolean).join(' · ');
+    var t = base(it); return it.source === 'hr_request' && it.manager_waiting ? t + ' · لسه مستني موافقة المدير المباشر' : t; }; })(subject);
+  decide = (function (base) { return function (it, approve, note) { return it.source === 'hr_leave_manager' ? rpc('hr_leave_manager', { p_action: approve ? 'approve' : 'reject', p: { id: it.id, note: note } }) : base(it, approve, note); }; })(decide);
+
   /* ---------- render ---------- */
   function items(list, group) { return (list || []).map(function (x) { var o = Object.assign({}, x); o.group = group; return o; }).filter(function (x) { return !state.hidden[key(x)]; }); }
   function cases(it) { var D = w.SSMPDReviewDetails; return D && D.fullSlot ? D.fullSlot(it, { data: state.data }) : D && D.casesSlot ? D.casesSlot(it) : ''; }
