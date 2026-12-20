@@ -63,3 +63,10 @@
 .rof label.rof-opt,.rof-overlay label.rof-opt{display:flex!important;flex-direction:row;align-items:center;gap:10px;margin:0}
 .rof label.rof-opt>input[type=radio],.rof-overlay label.rof-opt>input[type=radio]{margin:0;width:20px;height:20px;flex:0 0 auto}
 .rof label.rof-opt .rof-pct{margin-inline-start:auto}
+/* «سعر باقة» offers (20261220140000): the package list in the details sheet + the picker under «الباكج» */
+.rof-pkgs{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.rof-pkgs li{display:flex;gap:8px;align-items:baseline}
+.rof-pkgs li span{flex:1}
+.rof-pkgs s{color:#7b8594;font-size:.85em}
+.rof.rof-pkg{margin:8px 0}
+.rof.rof-pkg .rof-h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
