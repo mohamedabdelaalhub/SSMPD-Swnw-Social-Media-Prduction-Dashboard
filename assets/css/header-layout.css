@@ -93,11 +93,28 @@ body:not(.branch-zamzam) .app-shell .topbar.hx #brand-section-name .brand-center
 /* ---------- the avatar menu ---------- */
 .user-dropdown.hx-menu{display:none;flex-direction:column}
 .user-dropdown.hx-menu.open{display:flex}
-.user-dropdown.hx-menu>.mm-name{order:0}.user-dropdown.hx-menu>.mm-role{order:1}
-.user-dropdown.hx-menu>.ud-diag{order:2;display:flex}
-.user-dropdown.hx-menu>.hdr-extra{order:3;flex-direction:column;flex-wrap:nowrap;gap:2px;padding:6px 4px;border-top:1px solid #EDF0F5;border-bottom:1px solid #EDF0F5}
-.user-dropdown.hx-menu>.ud-items{order:4}
-.user-dropdown.hx-menu>:not(.mm-name,.mm-role,.ud-diag,.hdr-extra,.ud-items){order:5}
+/* owner 2026-12-20 «صلّح القايمة»: the WHOLE panel scrolls as one (it was only the sections list, squeezed to ~1.5 rows on a phone
+   between a fixed top block and a fixed bottom block); only ✕ stays pinned. Order top→bottom: profile + ✕ · «ابحث عن قسم…» ·
+   the sections · «الأكثر استخدامًا» · the account block (تشخيص النظام, وضع التجربة, طلب تعديل, مساعدة, شكر, اللغة) · خروج. */
+.app-shell .user-dropdown.nav2.hx-menu{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#B8C4E0 transparent}
+.user-dropdown.hx-menu>*{flex-shrink:0}
+.app-shell .user-dropdown.nav2.hx-menu>.ud-items{flex:none;overflow:visible;max-height:none;min-height:0}
+.user-dropdown.hx-menu>.hx-menu-x{order:-1}
+.user-dropdown.hx-menu>.mm-name{order:0}.user-dropdown.hx-menu>.mm-role{order:0}
+.user-dropdown.hx-menu>.nav-menu-head{order:1}
+.user-dropdown.hx-menu>.nav-menu-search{order:2}
+.user-dropdown.hx-menu>.ud-items{order:3}
+.user-dropdown.hx-menu>.nav-recent{order:4}
+.user-dropdown.hx-menu>.ud-diag{order:5;display:flex}
+.user-dropdown.hx-menu>.hdr-extra{order:6;flex-direction:column;flex-wrap:nowrap;gap:2px;padding:6px 4px;border-top:1px solid #EDF0F5;border-bottom:1px solid #EDF0F5}
+.user-dropdown.hx-menu>:not(.hx-menu-x,.mm-name,.mm-role,.nav-menu-head,.nav-menu-search,.ud-items,.nav-recent,.ud-diag,.hdr-extra,#logout-btn-dropdown){order:7}
+.user-dropdown.hx-menu>#logout-btn-dropdown{order:8}
+/* ✕ (navigation-ui.js's own close button, moved out of the profile row by header-layout.js) sits where it was and stays on screen */
+.app-shell .user-dropdown.nav2.hx-menu>.hx-menu-x{position:sticky;top:14px;z-index:3;align-self:flex-end;width:40px;height:40px;margin:18px 18px -58px;padding:0;display:grid;place-items:center;border-radius:12px;border:1px solid #E6E8EE;background:#fff;color:#16212E;cursor:pointer;box-shadow:0 4px 14px rgba(22,33,46,.10)}
+.app-shell .user-dropdown.nav2.hx-menu>.hx-menu-x:hover{background:#F3F5FA}
+.app-shell .user-dropdown.nav2.hx-menu>.hx-menu-x:focus-visible{outline:3px solid #F15A22;outline-offset:2px}
+.app-shell .user-dropdown.nav2.hx-menu>.nav-menu-head{padding-inline-end:76px}
+.app-shell .user-dropdown.nav2.hx-menu>.ud-diag{margin-top:6px;border-top:1px solid #EDF0F5}
 .user-dropdown.hx-menu .hdr-extra-row{justify-content:flex-start;flex:none;width:100%;min-height:42px;border:0;border-radius:10px;font-weight:600;text-align:start}
 .user-dropdown.hx-menu .hdr-extra-row[hidden]{display:none}
 .user-dropdown.hx-menu .hdr-extra-row .hx-row-t{white-space:nowrap}
