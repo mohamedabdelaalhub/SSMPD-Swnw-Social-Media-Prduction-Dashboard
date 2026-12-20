@@ -44,7 +44,12 @@
     'claim_correction', 'claim_submit', 'claim_contractual', 'claim_loss', 'claim_payment', 'visit_edit'];
   function financeReviewer() { var r = roles(); return ['super_admin', 'general_manager', 'financial_manager'].some(function (x) { return r.indexOf(x) >= 0; }); }
   function roles() { var a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; if (!a) return []; return w.SSMPDRoles && w.SSMPDRoles.rolesOf ? w.SSMPDRoles.rolesOf(a) : [a.role]; }
-  function eligible() { var r = roles(); return ROLES.some(function (x) { return r.indexOf(x) !== -1; }); }
+  /* owner 2026-12-20 «أمناء المخازن كمان يوصلهم الأورنج وموظفي شؤون العاملين والمديرين المباشرين» (mig 20261220040000): those staff have no
+     finance role, so the server says it — one read per sign-in; «narrow» = only the inventory / HR rows their own RPCs let them decide */
+  var narrow = { who: null, on: false };
+  function adminId() { var a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; return a && a.id || null; }
+  function byRole() { var r = roles(); return ROLES.some(function (x) { return r.indexOf(x) !== -1; }); }
+  function eligible() { return byRole() || (narrow.on && narrow.who === adminId()); }
   function root() { var r = d.querySelector('[data-journey-root]'); if (!r || r.dataset.journeyMode === 'trial') return null; return r; }
 
   /* ---------- item model ---------- */
@@ -500,6 +505,8 @@
   subject = (function (base) { return function (it) { return F5B[it.source] ? F5B[it.source].s(it) : base(it); }; })(subject);
   decide = (function (base) { return function (it, approve, note) { return F5B[it.source] ? F5B[it.source].call(it, approve, note) : base(it, approve, note); }; })(decide);
   noAmount = (function (base) { return function (it) { return base(it) || !!(F5B[it.source] && it.amount == null); }; })(noAmount);
+  /* inventory rows: the money comes only to those who may see costs — hidden (null) money is no «0» (mig 20261220040000) */
+  noAmount = (function (base) { return function (it) { return base(it) || !!(F4[it.source] && it.amount == null); }; })(noAmount);
   verbOf = (function (base) { return function (it, approve) { return it.source === 'hr_offboarding' && !approve ? 'إعادة الكشف' : base(it, approve); }; })(verbOf);
 
   /* ---------- render ---------- */
@@ -846,8 +853,17 @@
   d.addEventListener('swnw:approval-decided', function (e) { if (e && e.detail && e.detail.from === 'inbox') return; load(true); });
 
   /* ---------- data ---------- */
+  function probe() {
+    var id = adminId(); if (!id || narrow.who === id || !client()) return Promise.resolve(null);
+    narrow.who = id; narrow.on = false;
+    return rpc('clinic_review_inbox').then(function (v) {
+      if (narrow.who !== id || !v || !v.visible || !v.narrow) return null;
+      narrow.on = true; state.data = v; state.at = Date.now(); paint(); return v;
+    }).catch(function () { return null; });
+  }
   function load(force) {
-    if (!eligible() || !client()) return Promise.resolve(null);
+    if (!eligible()) return probe();
+    if (!client()) return Promise.resolve(null);
     if (state.loading) { if (force) state.again = true; return Promise.resolve(state.data); }   // a decision while a read is in flight → read again after it
     if (!force && Date.now() - state.at < 5000) return Promise.resolve(state.data);
     state.loading = true; var started = Date.now();
@@ -859,7 +875,7 @@
       .catch(function () { return null; }).then(function (v) { state.loading = false; if (state.again) { state.again = false; load(true); } return v; });
   }
   function onDom() {
-    if (!eligible()) return;
+    if (!eligible()) { if (adminId() && narrow.who !== adminId()) probe(); return; }
     var r = root(); if (!r) { if (!state.loading && (!state.at || Date.now() - state.at > POLL)) load(); badge(); return; }
     var hh = r.querySelector('[data-review-inbox]');
     if (!hh) { if (state.data) paint(); if (Date.now() - state.at > 15000) load(); } else { badge(); if (hh.innerHTML && !r.querySelector('[data-tri-chip]')) chip(summary()); }
