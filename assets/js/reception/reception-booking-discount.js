@@ -60,7 +60,9 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbd]')||!form.ele
    '<p class="rbd-note" data-rbd-note></p>'+
   '</fieldset>';
  var anchor=form.querySelector('.rbp-cont')||form.querySelector('[data-rbp]')||form.querySelector('.rx-combo-field');
- if(anchor&&anchor.parentNode)anchor.after(box);else form.appendChild(box);
+ /* no service field to sit under (⋯ «خصم على الحجز» / «خصم على الزيارة»): above the status line + «حفظ الخصم» / «إلغاء» (owner review 2026-12-20: buttons last) */
+ var foot=form.querySelector(':scope > [data-rx-status]')||form.querySelector(':scope > footer');
+ if(anchor&&anchor.parentNode)anchor.after(box);else if(foot)foot.before(box);else form.appendChild(box);
  var on=box.querySelector('[data-rbd-on]'),body=box.querySelector('[data-rbd-body]'),syn=box.querySelector('[data-rbd-syn]'),reason=box.querySelector('[data-rbd-reason]'),
      pct=form.elements.discount_percent,sum=box.querySelector('[data-rbd-sum]'),warn=box.querySelector('[data-rbd-warn]'),file=box.querySelector('[data-rbd-file]'),up=box.querySelector('[data-rbd-up]'),
      orgl=box.querySelector('[data-rbd-orgl]'),exp=form.elements.discount_card_expiry,path=form.elements.discount_card_path,

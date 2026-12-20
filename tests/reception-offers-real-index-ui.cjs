@@ -53,7 +53,10 @@ const digits=async(page,sel,label)=>{const t=await page.locator(sel).first().inn
    assert.equal(await page.evaluate(()=>document.querySelector('.rx-modal [data-rbd-on]').checked),false,'the other «خصم» box off');
    let t=await digits(page,'.rx-modal [data-rof]','picker');assert.match(t,/السعر بعد خصم 50٪/);assert.match(t,/نصيب الطبيب بيتحسب بعد الخصم/);
    await fits(page,'picker');
-   await page.locator('.rx-modal [data-rof]').scrollIntoViewIfNeeded();
+   // owner review 2026-12-20: «حفظ الخصم» / «إلغاء» come AFTER the offers and the «السعر بعد خصم» box (choose, then save)
+   assert.deepEqual(await page.evaluate(()=>{const f=document.querySelector('.rx-modal form'),kids=[...f.children],i=e=>kids.indexOf(e.closest('.rx-form > *'));
+     return [i(f.querySelector('[data-rof]'))<i(f.querySelector('[data-rbd]')),i(f.querySelector('[data-rbd]'))<i(f.querySelector('footer')),i(f.querySelector('[data-rof-sum]'))<i(f.querySelector('footer'))];}),[true,true,true],'the buttons are last');
+   await page.locator('.rx-modal footer').scrollIntoViewIfNeeded();
    if(SHOTS)await page.screenshot({path:path.join(SHOTS,width+'-reception-offers.png')});
    // details ✕
    await page.click('.rx-modal [data-rof-open="new_year_2027"]');await page.waitForSelector('.rof-details');await page.waitForFunction(()=>/كشف طوارئ جلدية/.test(document.querySelector('.rof-details').innerText));t=await digits(page,'.rof-details','details');assert.match(t,/50٪ من سعر القائمة/);assert.match(t,/كشف طوارئ جلدية/);
