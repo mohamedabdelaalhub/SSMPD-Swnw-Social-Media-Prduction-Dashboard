@@ -74,7 +74,7 @@ var ACT={
  relief:function(){var K=w.SSMPDLineRelief;if(K&&K.open)return Promise.resolve(K.open());return Promise.resolve(false);},
  /* «تقرير خصم رأس السنة» (owner 2026-12-19, reception-new-year-report.js — lazy): super admin / GM / FM only */
  nyreport:function(){var go=function(){var K=w.SSMPDNewYearReport;return K&&K.open?Promise.resolve(K.open()):Promise.resolve(false);};if(w.SSMPDNewYearReport||!w.SSMPDLazy)return go();
-  return w.SSMPDLazy.script(['assets/js/reception/reception-new-year-report.js?v=1']).then(go,function(){toast('تعذر فتح التقرير — حدّث الصفحة.','error');return false;});},
+  return w.SSMPDLazy.script(['assets/js/reception/reception-new-year-report.js?v=h-7c1e16a6a425']).then(go,function(){toast('تعذر فتح التقرير — حدّث الصفحة.','error');return false;});},
  opsok:function(){var K=w.SSMPDOpsApproval;if(K&&K.open)return Promise.resolve(K.open());return Promise.resolve(false);},
  swap:function(){var K=w.SSMPDServiceSwap;if(K&&K.open)return Promise.resolve(K.open());return Promise.resolve(false);},
  lateadd:function(){var K=w.SSMPDLateAdd;if(K&&K.open)return Promise.resolve(K.open());return Promise.resolve(false);},
