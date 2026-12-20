@@ -87,7 +87,7 @@ insert into clinic_finance.supplier_events(supplier_id,amount,description,create
   // «اطبع إشعار الخصم» in the request window (lazy-loaded printer)
   await openFor();const nb=q('[data-notice]');assert.ok(nb,'«اطبع إشعار الخصم»');assert.equal(nb.textContent,'اطبع إشعار الخصم');
   nb.click();await tick(200);
-  assert.deepEqual(lazy,['assets/js/finance/finance-wht-notice.js?v=1'],'loaded on demand');
+  assert.equal(lazy.length,1);assert.match(lazy[0],/^assets\/js\/finance\/finance-wht-notice\.js\?v=[A-Za-z0-9._-]+$/,'loaded on demand (the ?v= stamp is set after merge)');
   let html=printed.pop();assert.ok(html,'printed');
   assert.match(html,/swnw-official-letterhead\.png/,'official letterhead');
   const h2=html.match(/<h2>([^<]*)<\/h2>/)[1],ttl=html.match(/<title>([^<]*)<\/title>/)[1];
