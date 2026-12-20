@@ -3,17 +3,17 @@
 // live phone only the sections list scrolled (~1.5 rows) between a fixed top block and a fixed bottom block. On the REAL index.html
 // (tests/helpers/real-home.cjs, super admin, «الأكثر استخدامًا» filled) at 390, 360 and 1440:
 //  - the panel itself scrolls (scrollHeight > clientHeight) and the mouse wheel / finger reaches «خروج» at the very end;
-//  - order top→bottom: profile + ✕ · «ابحث عن قسم…» · sections · «الأكثر استخدامًا» · تشخيص النظام · وضع التجربة · طلب تعديل ·
+//  - order top→bottom: profile + ✕ · «ابحث عن قسم…» · «الأكثر استخدامًا» (owner «طلع لي الأكثر استخداما فوق») · sections · تشخيص النظام · وضع التجربة · طلب تعديل ·
 //    مساعدة · شكر · اللغة · خروج — nothing missing;
 //  - on opening, the sections list fills at least half of the screen;
 //  - ✕ stays visible and on top at the top, the middle and the bottom, and closes the menu (Esc too);
 //  - on a touch phone the focus goes to ✕ when the menu opens.
-// SHOTS=1 writes docs/ui-references/mockups/2026-12-20-menu-scroll/{390,360}-{top,middle,bottom}.png and 1440-{top,bottom}.png.
+// SHOTS=1 writes docs/ui-references/mockups/2026-12-20-menu-scroll/{390,360}-{top,middle,bottom}.png and 1440-{top,bottom}.png (SHOTS_DIR=<folder> to write elsewhere).
 const path = require('path'), assert = require('node:assert/strict');
 const { chromium } = require('./helpers/page-playwright.cjs');
 const { openRealHome, ROOT } = require('./helpers/real-home.cjs');
-const SHOTS = !!process.env.SHOTS, OUT = path.join(ROOT, 'docs/ui-references/mockups/2026-12-20-menu-scroll');
-const ORDER = ['.nav-menu-head', '.nav-menu-search', '.ud-items', '.nav-recent', '.ud-diag', '.hx-row-practice', '.hx-row-modreq', '#hdr-help-row', '#hdr-kudos-row', '#hdr-lang-row', '#logout-btn-dropdown'];
+const SHOTS = !!process.env.SHOTS, OUT = path.resolve(ROOT, process.env.SHOTS_DIR || 'docs/ui-references/mockups/2026-12-20-menu-scroll');
+const ORDER = ['.nav-menu-head', '.nav-menu-search', '.nav-recent', '.ud-items', '.ud-diag', '.hx-row-practice', '.hx-row-modreq', '#hdr-help-row', '#hdr-kudos-row', '#hdr-lang-row', '#logout-btn-dropdown'];
 
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
@@ -76,6 +76,6 @@ const ORDER = ['.nav-menu-head', '.nav-menu-search', '.ud-items', '.nav-recent',
       assert.deepEqual(errors, [], tag + ' no page errors');
       await ctx.close();
     }
-    console.log('PASS ☰ menu scrolls as one panel (real index.html @390/360/1440): profile · search · sections · الأكثر استخدامًا · account block · خروج in order, sections ≥ 50% of the screen on opening, the wheel reaches «خروج», ✕ pinned and on top at top/middle/bottom, ✕ / Esc close, touch focus on ✕');
+    console.log('PASS ☰ menu scrolls as one panel (real index.html @390/360/1440): profile · search · الأكثر استخدامًا · sections · account block · خروج in order, sections ≥ 50% of the screen on opening, the wheel reaches «خروج», ✕ pinned and on top at top/middle/bottom, ✕ / Esc close, touch focus on ✕');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
