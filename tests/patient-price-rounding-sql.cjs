@@ -25,6 +25,7 @@ const STANDINS=`create role anon;create role authenticated;create schema auth;cr
  create table clinic_reception.journal_lines(entry_id uuid,account text,debit numeric,credit numeric);
  create table clinic_finance.accounts(code text primary key,name text not null,kind text not null);
  insert into clinic_finance.accounts values('1122','ذمم المرضى','asset'),('4110','إيراد','income');
+ create table clinic_finance.account_config(code text primary key references clinic_finance.accounts(code),is_system boolean default false);
  create table clinic_finance.entries(id uuid primary key default gen_random_uuid(),source text,source_id uuid);
  create table clinic_finance.lines(entry_id uuid,account text references clinic_finance.accounts(code),debit numeric,credit numeric);
  create function clinic_reception.post(p_workspace uuid,p_source text,p_id uuid,p_description text,p_debit text,p_credit text,p_amount numeric,p_dimensions jsonb default '{}') returns uuid language plpgsql security definer as $$
@@ -107,6 +108,7 @@ const STANDINS=`create role anon;create role authenticated;create schema auth;cr
  const o6=await order(350,15);assert.equal(+(await invoice(o6,297.5)).amount,297.5,'rollback: invoice exact');
  assert.doesNotMatch((await q("select pg_get_functiondef('clinic_reception.command_cover_standin(uuid)'::regprocedure) d"))[0].d,/round_patient/,'rollback: command restored');
  assert.equal((await q("select count(*)::int n from clinic_finance.accounts where code='4118'"))[0].n,1,'4118 kept: a line was posted on it');
+ assert.equal((await q("select count(*)::int n from clinic_finance.account_config where code='4118' and is_system"))[0].n,1,'its chart row kept too');
  // the live dry-run file, whole
  const db2=new PGlite();await db2.exec(STANDINS);
  await db2.exec(`insert into clinic_reception.workspaces(mode) values('live');insert into clinic_reception.services(workspace_id) select id from clinic_reception.workspaces;

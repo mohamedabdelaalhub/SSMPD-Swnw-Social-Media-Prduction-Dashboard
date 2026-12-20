@@ -124,6 +124,10 @@ revoke all on function clinic_prices.resolve(uuid, numeric, date, uuid) from pub
 
 -- C. the patient's service invoice, rounded up; the difference is its own revenue line
 insert into clinic_finance.accounts(code, name, kind) values ('4118', 'فروق تقريب أسعار', 'income') on conflict (code) do nothing;
+do $$ begin   -- the chart's own row (system account, like every account created by a migration)
+  if to_regclass('clinic_finance.account_config') is not null then
+    insert into clinic_finance.account_config(code, is_system) values ('4118', true) on conflict (code) do nothing; end if;
+end $$;
 alter table clinic_reception.invoices add column patient_rounding numeric(14,2) not null default 0;
 
 create function clinic_reception.invoice_round_patient() returns trigger
@@ -270,7 +274,12 @@ drop trigger if exists invoice_round_patient on clinic_reception.invoices;
 drop function if exists clinic_reception.invoice_round_post();
 drop function if exists clinic_reception.invoice_round_patient();
 alter table clinic_reception.invoices drop column if exists patient_rounding;
-delete from clinic_finance.accounts a where a.code = '4118' and not exists (select 1 from clinic_finance.lines l where l.account = '4118');
+do $$ begin   -- account 4118 (and its chart row) only when nothing was posted on it
+  if not exists (select 1 from clinic_finance.lines l where l.account = '4118') then
+    if to_regclass('clinic_finance.account_config') is not null then delete from clinic_finance.account_config where code = '4118'; end if;
+    delete from clinic_finance.accounts where code = '4118';
+  end if;
+end $$;
 drop function if exists clinic_prices.resolve(uuid, numeric, date, uuid);
 alter function clinic_prices.resolve_before_rounding(uuid, numeric, date, uuid) rename to resolve;
 revoke all on function clinic_prices.resolve(uuid, numeric, date, uuid) from public, anon, authenticated;
@@ -288,8 +297,9 @@ insert into rp_res(chk, ok, detail) select '08 rollback block restores the comma
   and md5(pg_get_functiondef('clinic_prices.resolve(uuid,numeric,date,uuid)'::regprocedure)) = pg_temp.rp('resolve_md5')
   and to_regprocedure('clinic_prices.round_patient(numeric)') is null and to_regclass('clinic_reception.price_round_events') is null
   and not exists (select 1 from information_schema.columns where table_schema = 'clinic_reception' and table_name = 'invoices' and column_name = 'patient_rounding')
-  and not exists (select 1 from pg_trigger where tgname in ('zzzzz_reception_price_round', 'zzzzz_inventory_price_round', 'invoice_round_patient', 'invoice_round_post')),
-  'restored (account 4118 kept only because this run posted on it)';
+  and not exists (select 1 from pg_trigger where tgname in ('zzzzz_reception_price_round', 'zzzzz_inventory_price_round', 'invoice_round_patient', 'invoice_round_post'))
+  and not exists (select 1 from clinic_finance.accounts where code = '4118'),
+  'restored; account 4118 + its chart row removed (nothing posted on it outside the undone 05)';
 insert into rp_res(chk, ok, detail) select '999 all checks ok', bool_and(ok), count(*) filter (where not ok) || ' failed' from rp_res;
 select chk, ok, detail from rp_res order by n;
 rollback;

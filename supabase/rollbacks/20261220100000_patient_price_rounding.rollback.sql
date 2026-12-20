@@ -13,7 +13,12 @@ drop trigger if exists invoice_round_patient on clinic_reception.invoices;
 drop function if exists clinic_reception.invoice_round_post();
 drop function if exists clinic_reception.invoice_round_patient();
 alter table clinic_reception.invoices drop column if exists patient_rounding;
-delete from clinic_finance.accounts a where a.code = '4118' and not exists (select 1 from clinic_finance.lines l where l.account = '4118');
+do $$ begin   -- account 4118 (and its chart row) only when nothing was posted on it
+  if not exists (select 1 from clinic_finance.lines l where l.account = '4118') then
+    if to_regclass('clinic_finance.account_config') is not null then delete from clinic_finance.account_config where code = '4118'; end if;
+    delete from clinic_finance.accounts where code = '4118';
+  end if;
+end $$;
 drop function if exists clinic_prices.resolve(uuid, numeric, date, uuid);
 alter function clinic_prices.resolve_before_rounding(uuid, numeric, date, uuid) rename to resolve;
 revoke all on function clinic_prices.resolve(uuid, numeric, date, uuid) from public, anon, authenticated;

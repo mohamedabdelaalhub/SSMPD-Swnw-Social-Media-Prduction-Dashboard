@@ -122,6 +122,10 @@ revoke all on function clinic_prices.resolve(uuid, numeric, date, uuid) from pub
 
 -- C. the patient's service invoice, rounded up; the difference is its own revenue line
 insert into clinic_finance.accounts(code, name, kind) values ('4118', 'فروق تقريب أسعار', 'income') on conflict (code) do nothing;
+do $$ begin   -- the chart's own row (system account, like every account created by a migration)
+  if to_regclass('clinic_finance.account_config') is not null then
+    insert into clinic_finance.account_config(code, is_system) values ('4118', true) on conflict (code) do nothing; end if;
+end $$;
 alter table clinic_reception.invoices add column patient_rounding numeric(14,2) not null default 0;
 
 create function clinic_reception.invoice_round_patient() returns trigger
