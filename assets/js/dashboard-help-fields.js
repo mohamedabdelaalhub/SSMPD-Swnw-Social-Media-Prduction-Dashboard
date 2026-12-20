@@ -14363,6 +14363,101 @@
       "reviewed": true
     },
     {
+      "title": "الكمية اللي وصلت",
+      "labels": [
+        "الكمية اللي وصلت"
+      ],
+      "text": "اكتب الكمية التي وصلت فعلًا من هذا الصنف، من صفر حتى الكمية المبعوتة. ما يُكتب هنا هو ما يدخل رصيد مخزنك.",
+      "article": "store-transfer-simple",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثال: كرتونة ناقصة",
+      "labels": [
+        "مثال: كرتونة ناقصة",
+        "سبب الفرق (إجباري)"
+      ],
+      "text": "اكتب سبب اختلاف الكمية التي وصلت عن المبعوتة، مثل كرتونة ناقصة أو صنف تالف. السبب إجباري ويظهر لمسؤول مخزن «من».",
+      "article": "store-transfer-simple",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "من",
+      "labels": [
+        "من",
+        "إلى"
+      ],
+      "text": "حدد بداية أو نهاية الفترة أو اليوم وفق عنوان الحقل ونوع الإدخال. في الفلاتر يغير العرض فقط، وفي العقد أو التواجد يحدد السريان. راجع ترتيب البداية والنهاية والمنطقة الزمنية المكتوبة.",
+      "article": "personal",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "أضف صنف",
+      "labels": [
+        "أضف صنف",
+        "＋ أضف صنف (اكتب الاسم أو الكود)"
+      ],
+      "text": "اكتب جزءًا من اسم الصنف أو كوده، فتظهر الأصناف المتاحة في مخزن «من» مع الكمية المتاحة. اضغط الصنف لإضافته إلى النقل.",
+      "article": "store-transfer-simple",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "مثال: احتياج قسم الطوارئ للأسبوع",
+      "labels": [
+        "مثال: احتياج قسم الطوارئ للأسبوع"
+      ],
+      "text": "ملاحظة اختيارية تظهر لمن يوافق على النقل ولمن يستلمه، مثل سبب الاحتياج.",
+      "article": "store-transfer-simple",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "ملاحظة (اختياري)",
+      "labels": [
+        "ملاحظة (اختياري)"
+      ],
+      "text": "اكتب تفاصيل هذا السجل التي يحتاجها المراجع أو المنفذ ولا تغطيها الحقول الأخرى. تجنب نسخ بيانات حساسة لا تخص الغرض، ولا تستخدم الملاحظة بدل المستند أو القرار.",
+      "article": "personal",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [
+        "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
+      ],
+      "reviewed": true
+    },
+    {
       "title": "المخزن المطلوب منه",
       "labels": [
         "المخزن المطلوب منه"
@@ -30598,9 +30693,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2727,
-    "labels": 2006,
-    "files": 254,
-    "groups": 2114
+    "definitions": 2736,
+    "labels": 2012,
+    "files": 255,
+    "groups": 2120
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

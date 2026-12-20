@@ -528,6 +528,51 @@
     var t = base(it); return it.source === 'hr_request' && it.manager_waiting ? t + ' · لسه مستني موافقة المدير المباشر' : t; }; })(subject);
   decide = (function (base) { return function (it, approve, note) { return it.source === 'hr_leave_manager' ? rpc('hr_leave_manager', { p_action: approve ? 'approve' : 'reject', p: { id: it.id, note: note } }) : base(it, approve, note); }; })(decide);
 
+  /* ---------- simple store transfers (mig 20261220110000, owner «موافق على التلاتة»): the approval row says when the approval sends the items at
+     once; «وصلك نقل من …» → «استلم» opens the receive card (lazy inventory-store-transfer.js: «✓ استلمت» in one tap / «الكمية مختلفة» + reason); «تم
+     استلام النقل» / «اتستلم بفرق» for the storekeeper of «من» → «تمام» (inventory_transfer_dismiss). No reason box for these two. ---------- */
+  STUCK.inv_transfer_receive = 1; NO_AMOUNT.inv_transfer_receive = 1; NO_AMOUNT.inv_transfer_done = 1;
+  EFFECT.inv_transfer_receive = 'افتح النقل وأكّد اللي وصل: «✓ استلمت» لو كله وصل، أو «الكمية مختلفة» واكتب الكمية والسبب. الرصيد يدخل مخزنك لحظة التأكيد.';
+  EFFECT.inv_transfer_done = 'للعلم: مخزن «إلى» أكّد استلام النقل. «تمام» يشيل السطر من القايمة.';
+  title = (function (base) { return function (it) {
+    if (it.source === 'inv_transfer_receive') return 'وصلك نقل من ' + (it.from || '');
+    if (it.source === 'inv_transfer_done') return (it.kind === 'discrepancy' ? 'اتستلم بفرق — ' : 'تم استلام النقل — ') + (it.from || '') + ' ← ' + (it.to || '');
+    return base(it); }; })(title);
+  tone = (function (base) { return function (it) { return it.source === 'inv_transfer_receive' || it.source === 'inv_transfer_done' ? 'd' : base(it); }; })(tone);
+  subject = (function (base) { return function (it) {
+    if (it.source === 'inv_transfer_receive') return [it.to ? 'إلى ' + it.to : '', it.items].filter(Boolean).join(' · ');
+    if (it.source === 'inv_transfer_done') return [it.items, it.by ? 'استلم: ' + it.by : ''].filter(Boolean).join(' · ');
+    var t = base(it);
+    return it.source === 'inv_transfer' && it.final ? t + ' · موافقتك بتبعت الأصناف على طول' : t; }; })(subject);
+  effect = (function (base) { return function (it) {
+    if (it.source === 'inv_transfer' && it.final === true) return 'عند الموافقة تخرج الأصناف من مخزن «من» فورًا (الأقرب انتهاءً أولاً) وتبقى «في الطريق» لحد ما حد من مخزن «إلى» يأكد الاستلام. الرفض يقفل النقل كله ومفيش حاجة بتتحرك.';
+    if (it.source === 'inv_transfer' && it.final === false) return 'دي الموافقة الأولى من اتنين (النقل بين فرعين مختلفين): بعد موافقتك يستنى الموافقة التانية من شخص تاني، وبعدها الأصناف تخرج على طول. الرفض يقفل النقل كله.';
+    return base(it); }; })(effect);
+  itemHtml = (function (base) { return function (it) {
+    var h = base(it);
+    if (it.source !== 'inv_transfer_receive' && it.source !== 'inv_transfer_done') return h;
+    var btn = it.source === 'inv_transfer_receive' ? '<button type="button" class="btn tri-ok" data-tri-xfer="recv" data-tri-key="' + esc(key(it)) + '">استلم</button>'
+      : '<button type="button" class="btn tri-ok" data-tri-xfer="seen" data-tri-key="' + esc(key(it)) + '">تمام</button>';
+    return h.replace(/<button type="button" class="btn tri-no" data-tri-do="reject"[^>]*>[^<]*<\/button>/g, '').replace(/<button type="button" class="btn tri-ok" data-tri-do="approve"[^>]*>[^<]*<\/button>/, btn);
+  }; })(itemHtml);
+  function xferDone(it, msg) { state.hidden[key(it)] = Date.now(); paint(); if (w.SSMPDApprovalsBanner) w.SSMPDApprovalsBanner.tick(); decided('inbox', it.source); if (msg) toast(msg); load(true); }
+  /* also used by the orange bar's window (approvals-banner.js → wireExtra), which wires only «اعتماد» / «رفض» / «تفاصيل» itself */
+  function xferWire(h) {
+    h.querySelectorAll('[data-tri-xfer]').forEach(function (b) { b.onclick = function () {
+      var it = find(b.getAttribute('data-tri-key')); if (!it) return;
+      if (b.getAttribute('data-tri-xfer') === 'seen') {
+        b.disabled = true;
+        rpc('inventory_transfer_dismiss', { p_id: it.id }).then(function () { xferDone(it, 'تمام ✓'); }, function (e) { b.disabled = false; toast(e.message || 'حصل خطأ', true); });
+        return;
+      }
+      var L = w.SSMPDLazy; if (!L) return toast('حدّث الصفحة', true);
+      L.css('assets/css/inventory-store-transfer.css?v=h-1fe075ac3bdd');
+      L.script(['assets/js/inventory/inventory-store-transfer.js?v=h-76eb33d772cb']).then(function () { w.SSMPDStoreTransfer.receive(it.id, { onDone: function () { xferDone(it, ''); } }); },
+        function (e) { toast((e && e.message) || 'تعذّر التحميل', true); });
+    }; });
+  }
+  wire = (function (base) { return function (h) { base(h); xferWire(h); }; })(wire);
+
   /* ---------- render ---------- */
   function items(list, group) { return (list || []).map(function (x) { var o = Object.assign({}, x); o.group = group; return o; }).filter(function (x) { return !state.hidden[key(x)]; }); }
   function cases(it) { var D = w.SSMPDReviewDetails; return D && D.fullSlot ? D.fullSlot(it, { data: state.data }) : D && D.casesSlot ? D.casesSlot(it) : ''; }
@@ -921,6 +966,6 @@
     C.openReport(it.report || it, function () { state.hidden[key(it)] = Date.now(); paint(); load(true); });
   });
   w.SSMPDReviewInbox = { load: load, paint: paint, goInbox: function () { jump = Date.now(); goInbox(); }, _state: state, _decide: decide,
-    eligible: eligible, requests: pendingRequests, actionable: function (it) { return !it.mine && !(it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()) && !(it.source === 'pharmacy' && it.money_pending && !financeReviewer()); }, itemHtml: itemHtml, dialog: dialog, find: find, title: title, subject: subject, when: when, stop: function () { if (observer) observer.disconnect(); if (timer) clearInterval(timer); observer = null; } };
+    eligible: eligible, requests: pendingRequests, actionable: function (it) { return !it.mine && !(it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()) && !(it.source === 'pharmacy' && it.money_pending && !financeReviewer()); }, itemHtml: itemHtml, wireExtra: function (h) { xferWire(h); }, dialog: dialog, find: find, title: title, subject: subject, when: when, stop: function () { if (observer) observer.disconnect(); if (timer) clearInterval(timer); observer = null; } };
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
 })(window, document);
