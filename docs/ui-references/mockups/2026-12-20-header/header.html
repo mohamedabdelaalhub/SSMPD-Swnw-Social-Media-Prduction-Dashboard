@@ -1,0 +1,139 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصوّر الهيدر الجديد — 2026-12-20</title>
+<!-- MOCKUP ONLY (owner 2026-12-20 «اعمل»). Real fonts / colours of the dashboard; fake staff names. Nothing is built. -->
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url("../../../../assets/fonts/BigVesta-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url("../../../../assets/fonts/BigVesta-Bold.woff2") format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../../assets/fonts/Hiragino-W3.woff2") format("woff2");font-weight:300}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../../assets/fonts/Hiragino-W6.woff2") format("woff2");font-weight:600}
+:root{--p:#0F369D;--a:#F15A22;--ink:#16212E;--pos:#00B0BD;--neg:#D0402A;--bg:#F4F6FB;--card:#fff;--bd:#E3E8F2;--mut:#6B7688;--soft:#E8EDF8;--asoft:#FDEEE7}
+*{box-sizing:border-box}body{margin:0;background:#EEF0F3;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:var(--ink)}
+.page{padding:24px;display:flex;flex-direction:column;gap:22px}
+.cap{font-size:15px;font-weight:600;margin:0 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cap .tag{font-size:12px;border-radius:99px;padding:2px 10px;background:#FBE9E6;color:#A12A18}.cap .tag.ok{background:#E0F5F7;color:#007F88}
+.frame{background:var(--bg);border:1px solid var(--bd);border-radius:16px;overflow:visible;position:relative}
+.notes{font-size:12.5px;color:var(--mut);line-height:1.8;margin:8px 4px 0;padding:0;list-style:none}.notes li::before{content:"• ";color:var(--a)}
+.pg{height:70px;padding:14px 18px;color:var(--mut);font-size:13px}
+/* ---------- shared icon button ---------- */
+.ic{position:relative;flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--bd);background:#fff;display:inline-flex;align-items:center;justify-content:center;color:var(--ink)}
+.ic svg{width:21px;height:21px}
+.badge{position:absolute;top:-7px;left:-7px;min-width:20px;height:20px;border-radius:99px;border:2px solid #fff;color:#fff;font:700 11px/16px system-ui;padding:0 5px;text-align:center}
+.b-red{background:var(--neg)}.b-or{background:var(--a)}.b-bl{background:var(--p)}
+/* ---------- BEFORE (as reported, ~1060px) ---------- */
+.old{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid var(--bd);border-radius:16px 16px 0 0;white-space:nowrap;overflow:hidden}
+.old .brand{display:flex;align-items:center;gap:8px;min-width:0}.old .brand img{width:34px;height:34px}
+.old .two{display:flex;flex-direction:column;font-size:13px;line-height:1.3;min-width:0;max-width:110px;overflow:hidden;text-overflow:ellipsis}.old .two b{font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.old .pill{border:1px solid var(--bd);border-radius:12px;padding:8px 10px;font-size:13px;background:#fff;flex:none}
+.old .trial{color:var(--a);font-weight:700}
+.old .srch{border:1px solid var(--bd);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--mut);width:64px;overflow:hidden;text-overflow:ellipsis}
+.old .user{display:flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:12px;padding:4px 8px;max-width:96px;overflow:hidden}
+.old .user i{width:30px;height:30px;border-radius:50%;background:#C9D3EA;flex:none}.old .user span{font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.old .warn{color:#fff;background:var(--a);border-color:var(--a);font-weight:700;font-size:18px}
+.bad{outline:2px dashed var(--neg);outline-offset:2px}
+/* ---------- AFTER ---------- */
+.hdr{display:grid;grid-template-columns:auto minmax(150px,1fr) auto;align-items:center;gap:14px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--bd);border-radius:16px 16px 0 0}
+.h-r{display:flex;align-items:center;gap:10px;min-width:0}
+.h-r img{width:36px;height:36px;flex:none}
+.h-r h1{margin:0;font-size:17px;font-weight:600;white-space:nowrap}
+.search{width:100%;max-width:560px;justify-self:center;display:flex;align-items:center;gap:8px;height:42px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);padding:0 12px;color:var(--mut);font-size:14px;min-width:0;overflow:hidden}
+.search>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.search svg{width:19px;height:19px;flex:none}.search kbd{margin-inline-start:auto;font:600 11px system-ui;border:1px solid var(--bd);border-radius:6px;padding:1px 6px;background:#fff;color:var(--mut)}
+.h-l{display:flex;align-items:center;gap:8px;justify-content:flex-end;min-width:0}
+.appr{display:inline-flex;align-items:center;gap:8px;height:40px;border-radius:12px;border:0;background:var(--a);color:#fff;font:600 14px "Hiragino Kaku","BigVesta Arabic",system-ui;padding:0 12px;white-space:nowrap}
+.appr b{background:#fff;color:var(--a);border-radius:99px;min-width:24px;height:22px;line-height:22px;text-align:center;font:700 12.5px system-ui;padding:0 6px}
+.hand{display:inline-flex;align-items:center;gap:6px;height:40px;border-radius:12px;border:1px solid #C9D3EA;background:var(--soft);color:var(--p);font-size:13px;font-weight:600;padding:0 10px;white-space:nowrap}
+.hand b{background:var(--p);color:#fff;border-radius:99px;min-width:22px;height:20px;line-height:20px;text-align:center;font:700 12px system-ui;padding:0 5px}
+.branch{display:inline-flex;align-items:center;gap:6px;height:40px;border:1px solid var(--bd);border-radius:12px;background:#fff;padding:0 10px;font-size:13px;white-space:nowrap}
+.me{display:inline-flex;align-items:center;gap:8px;height:42px;border:1px solid var(--bd);border-radius:22px;background:#fff;padding:0 6px 0 10px;white-space:nowrap}
+.me i{width:32px;height:32px;border-radius:50%;background:var(--soft);color:var(--p);font:700 13px system-ui;display:flex;align-items:center;justify-content:center;font-style:normal}
+.me span{display:flex;flex-direction:column;line-height:1.25;font-size:13px;font-weight:600}.me small{font-size:11px;color:var(--mut);font-weight:300}
+.chev{color:var(--mut);font-size:12px}
+.tip{position:absolute;background:var(--ink);color:#fff;font-size:12px;border-radius:8px;padding:5px 9px;white-space:nowrap;z-index:5;pointer-events:none}
+.tip::after{content:"";position:absolute;top:-5px;left:50%;margin-left:-5px;border:5px solid transparent;border-top:0;border-bottom-color:var(--ink)}
+.menu{position:absolute;top:62px;left:16px;width:290px;background:#fff;border:1px solid var(--bd);border-radius:16px;box-shadow:0 12px 32px rgba(22,33,46,.16);padding:8px;z-index:6}
+.menu .who{display:flex;align-items:center;gap:10px;padding:8px 8px 10px;border-bottom:1px solid var(--bd);margin-bottom:6px}
+.menu .who i{width:40px;height:40px;border-radius:50%;background:var(--soft);color:var(--p);font:700 15px system-ui;display:flex;align-items:center;justify-content:center;font-style:normal}
+.menu .who b{display:block;font-size:14px}.menu .who small{color:var(--mut);font-size:12px}
+.mi{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:10px;font-size:14px}.mi svg{width:19px;height:19px;color:var(--p);flex:none}
+.mi.hot{background:var(--asoft);color:#A33A12}.mi.hot svg{color:var(--a)}.mi em{margin-inline-start:auto;font-style:normal;font-size:12px;color:var(--mut)}
+.mi.out{color:var(--neg)}.mi.out svg{color:var(--neg)}
+.sep{height:1px;background:var(--bd);margin:6px 4px}
+.x{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;background:#EEF0F3;display:flex;align-items:center;justify-content:center;font-size:14px}
+/* ---------- mobile ---------- */
+.m-hdr{background:#fff;border-bottom:1px solid var(--bd);border-radius:16px 16px 0 0;padding:8px 10px 6px}
+.m-r1{display:flex;align-items:center;gap:8px}.m-r1 img{width:32px;height:32px}.m-r1 h1{margin:0;font-size:16px;font-weight:600;flex:1;min-width:0}
+.m-r2{display:flex;justify-content:space-between;margin-top:6px;border-top:1px solid var(--bd);padding-top:6px}
+.lab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--ink);min-width:58px;position:relative}
+.lab .ic{width:38px;height:38px}.lab .ic.orange{background:var(--a);border-color:var(--a);color:#fff}
+.lab .badge{left:4px}
+</style></head><body>
+<div class="page" id="page"></div>
+<script>
+var I={
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>',
+ bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg>',
+ search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
+ help:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4"/><path d="M12 16h.01"/></svg>',
+ pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+ msg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
+ check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>',
+ flask:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 18a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7 15h10"/></svg>',
+ heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>',
+ globe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
+ key:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>',
+ out:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>',
+ pin:'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>'};
+var W=innerWidth,LOGO='../../../../assets/img/mark.svg',P=document.getElementById('page');
+function frame(cap,tag,ok,inner,notes,h){return '<section><p class="cap">'+cap+(tag?' <span class="tag'+(ok?' ok':'')+'">'+tag+'</span>':'')+'</p><div class="frame" style="min-height:'+(h||0)+'px">'+inner+'<div class="pg">… محتوى الصفحة …</div></div>'+(notes?'<ul class="notes">'+notes.map(function(n){return '<li>'+n+'</li>';}).join('')+'</ul>':'')+'</section>';}
+/* BEFORE — as the main chat described the live header (desktop ~1060px); dashed red = the problems */
+function before(){return '<div class="old">'+
+ '<span class="ic">'+I.back+'</span><span class="pill">📍 الفرع الرئيسي - حدائق الأهرام ▾</span><span class="pill trial bad">ادخل وضع التجربة</span>'+
+ '<span class="ic bad" title="">'+I.pen+'</span><span class="ic warn bad">!</span>'+
+ '<span class="brand"><img src="'+LOGO+'"><span class="two bad">مركز عيادات سونو التخصصية<b>دليل الن…</b></span></span>'+
+ '<span class="srch bad">ابح…</span><span class="ic bad">'+I.bell+'<span class="badge b-red">+7</span><span class="badge b-or" style="left:4px;top:-9px">1</span></span>'+
+ '<span class="ic">'+I.help+'</span><span class="user bad"><i></i><span>مدير عام (تجر…</span></span><span class="chev">▾</span></div>';}
+function after(w){var wide=w>=1200,mid=w>=1000&&w<1200;
+ return '<div class="hdr">'+
+  '<div class="h-r"><span class="ic" data-t="رجوع للصفحة السابقة">'+I.back+'</span><img src="'+LOGO+'" alt="Swnw"><h1>دليل النظام</h1></div>'+
+  '<div class="search">'+I.search+'<span>'+(innerWidth>=1200?'ابحث عن مريض أو شاشة…':'ابحث عن مريض…')+'</span>'+(wide?'<kbd>/</kbd>':'')+'</div>'+
+  '<div class="h-l"><span class="appr" data-t="طلبات مستنية موافقتك — افتحها">'+I.check+'للاعتماد<b>3</b></span>'+
+  '<span class="hand" data-t="تسليمات بانتظار استلامك">تسليمات<b>2</b></span>'+
+  '<span class="ic" data-t="رسائل الفريق">'+I.msg+'</span>'+
+  '<span class="ic" id="bell" data-t="الإشعارات (7 جديدة)">'+I.bell+'<span class="badge b-red">7</span></span>'+
+  '<span class="branch" data-t="الفرع">'+I.pin+(wide?'الفرع الرئيسي - حدائق الأهرام':'حدائق الأهرام')+' <span class="chev">▾</span></span>'+
+  '<span class="me" id="me" data-t="حسابي والقائمة"><i>م ع</i>'+(wide?'<span>مدير عام<small>تجريبي</small></span>':'')+'<span class="chev">▾</span></span></div></div>';}
+function menu(){return '<div class="menu"><div class="who"><i>م ع</i><div><b>مدير عام (تجريبي)</b><small>المدير العام · الفرع الرئيسي</small></div></div>'+
+ '<div class="mi hot">'+I.flask+'ادخل وضع التجربة<em>بدل الزرار البرتقالي</em></div>'+
+ '<div class="mi">'+I.pen+'طلب تعديل<em>كان القلم</em></div>'+
+ '<div class="mi">'+I.help+'مساعدة الداشبورد<em>كان «?»</em></div>'+
+ '<div class="mi">'+I.heart+'ابعت شكر لزميل</div>'+
+ '<div class="mi">'+I.globe+'اللغة<em>EN</em></div>'+
+ '<div class="mi">'+I.key+'تغيير كلمة السر</div>'+
+ '<div class="sep"></div><div class="mi" style="color:var(--mut);font-size:12.5px">… باقي القائمة الحالية كما هي (التابات، لوحة التحكم)</div><div class="sep"></div>'+
+ '<div class="mi out">'+I.out+'خروج</div></div>';}
+function mobile(){return '<div class="m-hdr"><div class="m-r1"><span class="ic">'+I.back+'</span><img src="'+LOGO+'"><h1>دليل النظام</h1><span class="me"><i>م ع</i><span class="chev">▾</span></span></div>'+
+ '<div class="m-r2">'+
+ '<span class="lab"><span class="ic">'+I.search+'</span>بحث</span>'+
+ '<span class="lab"><span class="ic orange">'+I.check+'</span><span class="badge b-or" style="background:#fff;color:var(--a);border-color:var(--a)">3</span>للاعتماد</span>'+
+ '<span class="lab"><span class="ic">'+I.bell+'</span><span class="badge b-red">7</span>الإشعارات</span>'+
+ '<span class="lab"><span class="ic">'+I.msg+'</span>الرسائل</span>'+
+ '<span class="lab"><span class="ic">'+I.pin.replace('width="17" height="17"','')+'</span>الفرع</span></div></div>';}
+var html='';
+if(W>=1000){
+ html+=frame('الحالي — كما وصله الموظفون (عرض حوالي 1060)','المشاكل بخط أحمر متقطع',false,'<div style="max-width:1060px">'+before()+'</div>',
+  ['العنوان والبحث وكارت المستخدم مقطوعين بـ«…»','على الجرس رقمين فوق بعض (+7 و1)','القلم و«!» من غير كلام — محدش عارف بيعملوا إيه','«ادخل وضع التجربة» ظاهر بلون قوي لكل الناس','اللوجو واسم المركز مكررين، وحوالي 10 حاجات في سطر واحد']);
+ html+=frame('المقترح — '+W+' بكسل','بعد',true,after(W)+'<div id="tips"></div>',
+  ['يمين: رجوع + اللوجو + اسم الصفحة كامل (من غير «مركز عيادات سونو» — اللوجو كفاية)','نص: بحث عريض «ابحث عن مريض أو شاشة…»','شمال: «للاعتماد» برقم واحد واضح · «تسليمات» (لما يكون فيه) · رسائل الفريق · الجرس برقم واحد · الفرع · صورة المستخدم','كل أيقونة لما تقف عليها يظهر اسمها (زي «الإشعارات (7 جديدة)»)'],110);
+ html+=frame('المقترح — قائمة المستخدم مفتوحة','بعد',true,after(W)+menu()+'<span class="x" style="display:none"></span>',
+  ['«وضع التجربة» و«طلب تعديل» (القلم) و«مساعدة الداشبورد» (?) اتنقلوا جوه القائمة بأسامي واضحة — مفيش حاجة اتشالت','القائمة بتتقفل بالدوس برّه أو Esc، وزرار الرجوع فاضل في الهيدر'],470);
+}else{
+ html+=frame('الحالي — الموبايل','للمقارنة',false,'<div class="old" style="flex-wrap:wrap;white-space:normal;gap:6px"><span class="ic">'+I.back+'</span><span class="ic bad">'+I.pen+'</span><span class="ic warn bad">!</span><img src="'+LOGO+'" style="width:30px"><span class="srch bad" style="width:46px">ابح…</span><span class="ic bad">'+I.bell+'<span class="badge b-red">+7</span><span class="badge b-or" style="left:4px;top:-9px">1</span></span><span class="ic">'+I.help+'</span><span class="pill trial bad" style="font-size:12px">ادخل وضع التجربة</span><span class="pill" style="font-size:12px">📍 حدائق الأهرام ▾</span></div>',
+  ['أيقونات من غير أسامي، ورقمين فوق الجرس']);
+ html+=frame('المقترح — الموبايل 390','بعد',true,mobile(),['سطر أول: رجوع + اللوجو + اسم الصفحة + صورة المستخدم (فيها وضع التجربة وطلب تعديل والمساعدة والخروج)','سطر تاني: أيقونات تحتها اسمها — «بحث» بيفتح خانة البحث كاملة','«للاعتماد» برتقالي برقم واحد، والجرس برقم واحد']);
+ html+=frame('المقترح — الموبايل: قائمة المستخدم','بعد',true,mobile()+menu().replace('class="menu"','class="menu" style="left:10px;right:10px;width:auto;top:56px"'),[],520);
+}
+P.innerHTML=html;
+/* one tooltip shown on the bell in the first «بعد» frame (desktop) */
+if(W>=1000){var f=document.querySelectorAll('.frame')[1],b=f.querySelector('#bell'),r=b.getBoundingClientRect(),fr=f.getBoundingClientRect(),t=document.createElement('span');t.className='tip';t.textContent=b.dataset.t;f.appendChild(t);
+ t.style.top=(r.bottom-fr.top+8)+'px';t.style.left=(r.left-fr.left+r.width/2-t.offsetWidth/2)+'px';}
+</script></body></html>
