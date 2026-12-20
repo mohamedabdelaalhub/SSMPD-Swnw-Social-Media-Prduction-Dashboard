@@ -23,6 +23,10 @@ function uploadCard(ws,file){var c=w.SSMPDDb&&w.SSMPDDb.client;if(!c||!c.storage
       path=u.id+'/'+ws+'/'+((w.SSMPDUploadBox&&w.SSMPDUploadBox.key(file))||rnd+'.'+ext);
   return Promise.resolve(c.storage.from('booking-discount-cards').upload(path,file,{upsert:false,contentType:file.type||undefined})).then(function(x){if(x&&x.error)throw x.error;return path;});});}
 function isOfferService(id,d){var s=((d&&d.services)||[]).find(function(x){return x.id===id;});return !!(s&&s.pricing_evidence&&s.pricing_evidence.source==='offer');}
+/* owner 2026-12-19 «خصم رأس السنة» (20261219500000): the snapshot's `campaigns` — chip only in the window (the VISIT day), Sono,
+   the derm / cosmetics services the server lists (exclusions: emergency / surgery / chemo / home / reports) */
+function nyCamp(d,sid,day){var cs=(d&&d.campaigns)||[];for(var i=0;i<cs.length;i++){var c=cs[i];if(!c||c.kind!=='new_year')continue;if(day&&(day<String(c.valid_from)||day>String(c.valid_to)))continue;if(sid&&(c.service_ids||[]).indexOf(sid)<0)continue;return c;}return null;}
+function nyFmt(v){var d=new Date(String(v)+'T12:00:00Z');if(isNaN(d))return String(v||'');return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',day:'numeric',month:'long'}).format(d);}
 function isOfferOrder(o,d){var ev=o&&o.snapshot&&o.snapshot.pricing_evidence;return ev?ev.source==='offer':isOfferService(o&&o.service_id,d);}
 function enhance(form,ctx){if(!form||form.querySelector('[data-rbd]')||!form.elements.service_id)return;
  var data=(ctx&&ctx.data)||{},ws=ctx&&ctx.workspace;
@@ -30,7 +34,7 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbd]')||!form.ele
  var payer=!!form.querySelector('[data-rpk]');
  box.innerHTML='<label class="rbd-sw"><input type="checkbox" data-rbd-on><span>'+(payer?'خصم إضافي (فيزيتا شامل / كارت العيلة / العاملين / خاص)':'خصم (نقابة / نادي / فيزيتا / كارت العيلة / العاملين / خاص)')+' <small>(اختياري)</small></span></label>'+(ctx&&ctx.appointment&&!ctx.order?'<input type="hidden" name="discount_kind" value="" data-rbd-clear disabled>':'')+
   '<fieldset class="rbd-body" data-rbd-body hidden disabled>'+
-   '<div class="rbd-row"><span class="rbd-l">نوع الخصم</span>'+chips('discount_kind',(payer?[]:[['syndicate','خصم نقابة / نادي']]).concat([['vezeeta','فيزيتا شامل'],['family','كارت العيلة'],['staff','خصم العاملين بالمركز'],['special','خصم خاص']]),payer?'vezeeta':'syndicate')+'</div>'+
+   '<div class="rbd-row"><span class="rbd-l">نوع الخصم</span>'+chips('discount_kind',(nyCamp(data)?[['new_year','🎉 خصم رأس السنة']]:[]).concat(payer?[]:[['syndicate','خصم نقابة / نادي']]).concat([['vezeeta','فيزيتا شامل'],['family','كارت العيلة'],['staff','خصم العاملين بالمركز'],['special','خصم خاص']]),payer?'vezeeta':'syndicate')+'</div>'+
    '<div data-rbd-syn>'+
     '<div class="rbd-row" data-rbd-org><span class="rbd-l">الجهة</span>'+chips('discount_org_type',[['syndicate','نقابة'],['club','نادي'],['other','أخرى']],'syndicate')+'</div>'+
     '<label class="rbd-row" data-rbd-orgn><span class="rbd-l" data-rbd-orgl>اسم النقابة</span><input name="discount_org_name" maxlength="120" required placeholder="مثلاً نقابة المهندسين"></label>'+
@@ -45,7 +49,10 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbd]')||!form.ele
    '<div class="rbd-fam" data-rbd-fam hidden></div>'+
    '<div class="rbd-staff" data-rbd-staff hidden><label class="rbd-row"><span class="rbd-l">الموظف (المريض نفسه أو قريبه من الدرجة الأولى)</span><select name="discount_staff_id" required data-rbd-staff-sel><option value="">جاري التحميل…</option></select></label><p class="rbd-note" data-rbd-staff-note></p></div>'+
    '<label class="rbd-row" data-rbd-reason hidden><span class="rbd-l">سبب الخصم</span><input name="discount_reason" maxlength="300" placeholder="مثلاً قريب موظف"></label>'+
+   '<p class="rbd-note rbd-ny-off" data-rbd-ny-off hidden></p>'+
+   '<div class="rbd-row rbd-ny-presets" data-rbd-ny-presets hidden><span class="rbd-l">نسبة الخصم ٪</span><span class="rbd-chips">'+((nyCamp(data)||{}).presets||[25,30,40,50]).map(function(v){return '<button type="button" class="rbd-chip rbd-ny-p" data-rbd-ny-p="'+esc(+v)+'" aria-pressed="false">'+esc(+v)+'</button>';}).join('')+'</span></div>'+
    '<label class="rbd-row rbd-pct"><span class="rbd-l">نسبة الخصم</span><span class="rbd-pctin"><input name="discount_percent" type="number" min="1" max="'+MAX+'" step="0.5" inputmode="decimal" required dir="ltr"> ٪</span></label>'+
+   '<p class="rbd-ny-hint" data-rbd-ny-hint hidden></p>'+
    '<div class="rbd-sum" data-rbd-sum hidden></div><p class="rbd-warn" data-rbd-warn hidden></p>'+
    '<p class="rbd-note" data-rbd-note></p>'+
   '</fieldset>';
@@ -142,7 +149,7 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbd]')||!form.ele
    if(!rid){upl.textContent='اختار القريب';return;}if(!proof){upl.textContent='ارفع مستند إثبات القرابة';return;}var bt=this;bt.disabled=true;
    rpc('link',{patient_id:pid,relative_id:rid,relation:rel,proof_path:proof}).then(function(){loadFam(true);}).catch(function(err){bt.disabled=false;upl.textContent=(err&&err.message)||'تعذر الربط';});};}
  function paint(){var pk=form.getAttribute('data-payer'),p=pkg()||(payer&&pk!=='cash');box.hidden=p;if(p&&on.checked)on.checked=false;body.hidden=!on.checked;body.disabled=!on.checked;
-  var kind=val('discount_kind')||(payer?'vezeeta':'syndicate'),isSyn=kind==='syndicate',isVz=kind==='vezeeta',isFam=kind==='family',card=isSyn||isVz,mx=KMAX[kind]||MAX;
+  nyPaint();var kind=val('discount_kind')||(payer?'vezeeta':'syndicate'),isSyn=kind==='syndicate',isVz=kind==='vezeeta',isFam=kind==='family',isNy=kind==='new_year',card=isSyn||isVz,mx=isNy?(+(nyNow()||{}).max||50):(KMAX[kind]||MAX);
   var isStaff=kind==='staff',proof=isVz&&vzCheck();card=isSyn;proofEl.disabled=!on.checked||!isVz;proofEl.required=isVz&&!legacyVz;vzBox.hidden=!isVz;box.querySelector('[data-rbd-proofnote]').hidden=!proof;syn.hidden=!card;reason.hidden=kind!=='special';famBox.hidden=!isFam;staffBox.hidden=!isStaff;staffSel.disabled=!on.checked||!isStaff;if(on.checked&&isStaff)loadStaff(false);
   Array.prototype.forEach.call(syn.querySelectorAll('input'),function(i){i.disabled=!on.checked||!card;});
   ['[data-rbd-org]','[data-rbd-orgn]'].forEach(function(q){var el=box.querySelector(q);el.hidden=!isSyn;el.querySelectorAll('input').forEach(function(i){i.disabled=!on.checked||!isSyn;});});
@@ -151,11 +158,11 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbd]')||!form.ele
   if(isVz)pct.value='40';else if(isFam){if(on.checked)loadFam(false);pct.value=famData?String(famData.next_percent):'';}
   orgl.textContent=ORG_LABEL[val('discount_org_type')]||'اسم الجهة';
   var day=form.elements.day&&form.elements.day.value;if(day)exp.min=day;
-  var s=svc(),q=Math.max(1,+(form.elements.quantity&&form.elements.quantity.value)||1),pr=preview(s&&s.price*q,pct.value);
-  sum.hidden=!(on.checked&&pr);if(pr){var who=isSyn?(form.elements.discount_org_name.value.trim()||''):isVz?'فيزيتا شامل':isFam?'كارت العيلة'+(famData?' — الزيارة '+famData.visit_no:''):isStaff?'العاملين بالمركز':'خصم خاص';
-   sum.innerHTML='<span>السعر</span><s>'+money(pr.price)+'</s><span>الخصم ('+esc(+pct.value)+'٪'+(who?' — '+esc(who):'')+')</span><span>− '+money(pr.off)+'</span><span>المريض يدفع</span><b>'+money(pr.net)+'</b>'+(isStaff?'<small data-rbd-staff-sup>لو في سعر الخدمة مستلزمات، الخصم على جزء الخدمة بس — المبلغ النهائي بيظهر بعد الحفظ.</small>':'');}
-  note.textContent=isStaff?'خصم العاملين بالمركز للموظف الشغال وقرايبه من الدرجة الأولى (زوج/زوجة، ابن/بنت، أب/أم، أخ/أخت) المربوطين في «أفراد العيلة». اكتب النسبة لحد ٤٠٪، وبتتطبّق من غير مراجعة على سعر الخدمة بس — المستلزمات اللي في سعر الخدمة بسعرها الكامل. مفيش خصم تاني على نفس الزيارة.':isVz?'«فيزيتا شامل» مالوش كارت — الإثبات هو رسالة فيزيتا (SMS) اللي فيها Shamel ورقم تليفون المريض وفرع حدائق الأهرام. النسبة ثابتة ٤٠٪، بتتطبّق لما المريض يوصل. مفيش خصم تاني على نفس الزيارة.':isFam?'السيستم بيحسب النسبة: ١٠٪ أول زيارة وتزيد ١٠٪ كل زيارة للمريض أو أي حد من عيلته لحد ٥٠٪، وبعدها ترجع ١٠٪. بتتحسب لما المريض يوصل.':'الخصم بيتطبّق على الخدمة لما المريض يوصل. أقصى خصم ٣٠٪. الحجز اللي عليه الخصم ده مايتعملوش أي خصم تاني ولا سعر تعاقد.';
-  var big=on.checked&&!isVz&&!isFam&&+pct.value>mx;warn.hidden=!big;if(big)warn.textContent=isStaff?'أقصى خصم للعاملين بالمركز ٤٠٪ — قلّل النسبة.':'أقصى خصم على الحجز ٣٠٪ — قلّل النسبة.';if(clear)syncClear();}
+  var s=svc(),q=Math.max(1,+(form.elements.quantity&&form.elements.quantity.value)||1),pr=preview(nyPrice(s)*q,pct.value);
+  sum.hidden=!(on.checked&&pr);if(pr){var who=isSyn?(form.elements.discount_org_name.value.trim()||''):isVz?'فيزيتا شامل':isFam?'كارت العيلة'+(famData?' — الزيارة '+famData.visit_no:''):isStaff?'العاملين بالمركز':isNy?'خصم رأس السنة':'خصم خاص';
+   sum.innerHTML='<span>السعر</span><s>'+money(pr.price)+'</s><span>'+(isNy?'خصم رأس السنة ('+esc(+pct.value)+'٪)':'الخصم ('+esc(+pct.value)+'٪'+(who?' — '+esc(who):'')+')')+'</span><span>− '+money(pr.off)+'</span><span>المريض يدفع</span><b>'+money(pr.net)+'</b>'+(isStaff?'<small data-rbd-staff-sup>لو في سعر الخدمة مستلزمات، الخصم على جزء الخدمة بس — المبلغ النهائي بيظهر بعد الحفظ.</small>':'');}
+  note.textContent=isNy?'خصم رأس السنة: النسبة من 1 لحد '+mx+'٪ على الخدمة دي بس، بتتطبّق من غير مراجعة لما المريض يوصل، ونصيب الطبيب بيتحسب على السعر بعد الخصم. قبل الحفظ هتطلع رسالة تأكيد.':isStaff?'خصم العاملين بالمركز للموظف الشغال وقرايبه من الدرجة الأولى (زوج/زوجة، ابن/بنت، أب/أم، أخ/أخت) المربوطين في «أفراد العيلة». اكتب النسبة لحد ٤٠٪، وبتتطبّق من غير مراجعة على سعر الخدمة بس — المستلزمات اللي في سعر الخدمة بسعرها الكامل. مفيش خصم تاني على نفس الزيارة.':isVz?'«فيزيتا شامل» مالوش كارت — الإثبات هو رسالة فيزيتا (SMS) اللي فيها Shamel ورقم تليفون المريض وفرع حدائق الأهرام. النسبة ثابتة ٤٠٪، بتتطبّق لما المريض يوصل. مفيش خصم تاني على نفس الزيارة.':isFam?'السيستم بيحسب النسبة: ١٠٪ أول زيارة وتزيد ١٠٪ كل زيارة للمريض أو أي حد من عيلته لحد ٥٠٪، وبعدها ترجع ١٠٪. بتتحسب لما المريض يوصل.':'الخصم بيتطبّق على الخدمة لما المريض يوصل. أقصى خصم ٣٠٪. الحجز اللي عليه الخصم ده مايتعملوش أي خصم تاني ولا سعر تعاقد.';
+  var big=on.checked&&!isVz&&!isFam&&+pct.value>mx;warn.hidden=!big;if(big)warn.textContent=isNy?'أقصى خصم رأس السنة '+mx+'٪ — قلّل النسبة.':isStaff?'أقصى خصم للعاملين بالمركز ٤٠٪ — قلّل النسبة.':'أقصى خصم على الحجز ٣٠٪ — قلّل النسبة.';if(clear)syncClear();}
  if(form.elements.patient_id)form.elements.patient_id.addEventListener('change',function(){famFor='';staffFor='';if(val('discount_kind')==='staff'&&on.checked)loadStaff(true);if(val('discount_kind')==='family'&&on.checked)loadFam(true);});
  file.addEventListener('change',function(){var f=file.files&&file.files[0];path.value='';if(!f)return;if(f.size>8*1024*1024){up.textContent='الصورة أكبر من ٨ ميجا — صوّرها تاني';clr(file);return;}
   up.textContent='جاري رفع الصورة…';uploadCard(ws,f).then(function(p){path.value=p;up.textContent='اترفعت ✓';}).catch(function(e){up.textContent='الرفع ما نجحش: '+((e&&e.message)||'حاول تاني');clr(file);});});
@@ -170,10 +177,56 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbd]')||!form.ele
  var src=form.elements.source,srcHint=null;if(src&&src.closest){srcHint=document.createElement('small');srcHint.className='rbd-srchint';srcHint.setAttribute('data-rbd-srchint','');srcHint.textContent=payer?'ده مصدر الحجز بس — خصم النقابة / النادي من «طريقة الدفع» فوق':'ده مصدر الحجز بس — الخصم من خانة «خصم» تحت';srcHint.hidden=true;(src.closest('label')||src).after(srcHint);
   var hint=function(){srcHint.hidden=!(src.value==='syndicate'||src.value==='club');};src.addEventListener('change',hint);hint();}
  function syncClear(){if(clear)clear.disabled=on.checked||!(ap&&ap.discount_kind);}
+ /* ---- «خصم رأس السنة» (owner 2026-12-19, mockup new-year-derm-discount p1–p4): chip, presets, hint, choice card, confirmation ---- */
+ function nyDay(){return (form.elements.day&&form.elements.day.value)||cairoToday();}
+ function nySid(){return form.elements.service_id&&form.elements.service_id.value;}
+ function nyNow(){return nyCamp(data,nySid(),nyDay());}
+ function nyBase(s){var c=nyNow();return s&&c&&c.offer_base&&c.offer_base[s.id]!=null?+c.offer_base[s.id]:null;}
+ function nyOrderPrice(){var o=ctx&&ctx.order,sel=form.elements.order_id;if(!o||!sel)return null;var oid=sel.value,ord=(data.orders||[]).find(function(x){return x.id===oid;});return ord?+ord.price:null;}
+ function nyPrice(s){var base=s&&val('discount_kind')==='new_year'&&offerNow()?nyBase(s):null;if(base!=null)return base;var op=nyOrderPrice();return op!=null?op:(s?+s.price:0);}
+ var nyChip=box.querySelector('input[name="discount_kind"][value="new_year"]'),nyOff=box.querySelector('[data-rbd-ny-off]'),nyPre=box.querySelector('[data-rbd-ny-presets]'),nyHint=box.querySelector('[data-rbd-ny-hint]');
+ function nyPaint(){if(!nyChip)return;var open=!!nyCamp(data,null,nyDay()),ok=!!nyNow(),lab=nyChip.closest('label');lab.hidden=!open;nyChip.disabled=!ok;lab.classList.toggle('is-off',open&&!ok);
+  if(nyChip.checked&&!ok){nyChip.checked=false;var first=box.querySelector('input[name="discount_kind"]:not([value="new_year"])');if(first)first.checked=true;}
+  var c=nyCamp(data,null,nyDay())||{};nyOff.hidden=!(open&&!ok&&on.checked);nyOff.textContent='«خصم رأس السنة» متاح للجلدية والتجميل ونحت وتنسيق القوام فقط. هذه الخدمة ليست ضمن العرض.';
+  var isNy=nyChip.checked;nyPre.hidden=!isNy;nyHint.hidden=!isNy;nyHint.textContent='حتى '+(+c.max||50)+'٪ — الجلدية والتجميل فقط حتى '+nyFmt(c.valid_to)+'. لا يُجمع مع أي خصم آخر أو تأمين أو تعاقد أو باقة.';
+  box.querySelectorAll('[data-rbd-ny-p]').forEach(function(b){b.setAttribute('aria-pressed',String(isNy&&String(+pct.value)===b.getAttribute('data-rbd-ny-p')));});
+  var kr=box.querySelector('.rbd-row .rbd-chips[role="radiogroup"]');if(kr)kr.closest('.rbd-row').hidden=!!(offerNow()&&nyNow());}
+ box.querySelectorAll('[data-rbd-ny-p]').forEach(function(b){b.addEventListener('click',function(){pct.value=b.getAttribute('data-rbd-ny-p');pct.dispatchEvent(new Event('input',{bubbles:true}));if(!choice.hidden)drawChoice();});});
+ /* a Candela line on an offer price: ONE of the offer price or «خصم رأس السنة» on the base price — never both (p4) */
+ var choice=document.createElement('div');choice.className='rbd-ny-choice';choice.setAttribute('data-rbd-ny-choice','');choice.hidden=true;box.insertBefore(choice,box.firstChild);var pick='offer';
+ function drawChoice(){var s=svc(),c=nyNow();if(!s||!c){choice.hidden=true;return;}var q=Math.max(1,+(form.elements.quantity&&form.elements.quantity.value)||1),offerP=(nyOrderPrice()!=null?nyOrderPrice():+s.price)*q,base=nyBase(s),p=+pct.value||0;
+  var nyNet=base!=null&&p>0?Math.round(base*q*(100-p))/100:null,ev=s.pricing_evidence||{};
+  choice.innerHTML='<div class="rbd-l">اختار عرض واحد</div>'+
+   '<button type="button" class="rbd-ny-card'+(pick==='offer'?' is-on':'')+'" role="radio" aria-checked="'+(pick==='offer')+'" data-rbd-ny-pick="offer"><span class="rbd-ny-dot"></span><span class="rbd-ny-t">سعر عرض النبضات<small>'+esc(ev.reason||'سعر العرض')+' — سعر ثابت</small></span><b>'+money(offerP)+'</b></button>'+
+   '<button type="button" class="rbd-ny-card'+(pick==='new_year'?' is-on':'')+'" role="radio" aria-checked="'+(pick==='new_year')+'" data-rbd-ny-pick="new_year"'+(base==null?' disabled':'')+'><span class="rbd-ny-dot"></span><span class="rbd-ny-t">خصم رأس السنة<small>'+(base==null?'مفيش سعر أساسي للخدمة دي':(p?p+'٪ من '+money(base*q)+' ← '+money(nyNet):'اختار النسبة')+' · النسبة لحد '+(+c.max)+'٪')+'</small></span><b>'+(nyNet!=null?money(nyNet):'—')+'</b></button>'+
+   (nyNet!=null?'<p class="rbd-ny-diff" data-rbd-ny-diff>'+(nyNet<offerP?'الفرق: خصم رأس السنة أوفر للمريض بـ '+money(offerP-nyNet):nyNet>offerP?'سعر عرض النبضات أوفر بـ '+money(nyNet-offerP):'نفس السعر')+'</p>':'')+
+   '<p class="rbd-note">لا يمكن اختيار الاتنين معاً. لو اخترت «خصم رأس السنة» السعر يرجع للأساسي'+(base!=null?' ('+money(base*q)+')':'')+' والنسبة تتحسب عليه، وتطلع رسالة التأكيد.</p>';
+  choice.querySelectorAll('[data-rbd-ny-pick]').forEach(function(b){b.onclick=function(){if(b.disabled)return;pick=b.getAttribute('data-rbd-ny-pick');
+   if(pick==='new_year'){on.disabled=false;on.checked=true;nyChip.checked=true;if(!pct.value)pct.value=String((c.presets||[40])[2]||40);}else{on.checked=false;}
+   on.dispatchEvent(new Event('change',{bubbles:true}));drawChoice();};});}
+ /* «تأكد من نسبة خصم رأس السنة» once per save (owner answer 5); «رجوع» / ✕ go back to the same form with the same data */
+ var nyOk=false;
+ function nyConfirm(go){var s=svc()||{},c=nyNow()||{},q=Math.max(1,+(form.elements.quantity&&form.elements.quantity.value)||1),pr=preview(nyPrice(s)*q,pct.value)||{price:0,off:0,net:0},pt=(data.patients||[]).find(function(x){return x.id===patientId();})||{};
+  var ov=document.createElement('div');ov.className='modal-backdrop rbd-ny-confirm';ov.setAttribute('data-rbd-ny-confirm','');
+  ov.innerHTML='<section class="modal" role="dialog" aria-modal="true" aria-labelledby="rbd-ny-title"><header class="modal-head"><button type="button" class="btn rbd-ny-back" data-rbd-ny-back>→ رجوع</button><h3 id="rbd-ny-title">تأكد من نسبة خصم رأس السنة في الجلدية والتجميل</h3><button type="button" class="modal-close" data-rbd-ny-x aria-label="إغلاق">×</button></header>'+
+   '<div class="rbd-ny-body"><div class="rbd-ny-big" dir="ltr">'+esc(+pct.value)+'%</div><dl class="rbd-ny-kv">'+
+   (pt.name?'<dt>المريض</dt><dd>'+esc(pt.name)+'</dd>':'')+'<dt>الخدمة</dt><dd>'+esc(s.name||'')+'</dd><dt>القسم</dt><dd>'+esc(s.department||'')+'</dd>'+
+   '<dt>السعر</dt><dd>'+money(pr.price)+'</dd><dt>الخصم</dt><dd>− '+money(pr.off)+'</dd><dt>المريض يدفع</dt><dd class="rbd-ny-net">'+money(pr.net)+'</dd></dl>'+
+   '<p class="rbd-note">يُسجَّل باسم «'+esc(c.label||'خصم رأس السنة')+'» وباسمك. نصيب الطبيب يُحسب على السعر بعد الخصم.</p>'+
+   '<footer><button type="button" class="btn btn-primary rbd-ny-go" data-rbd-ny-go>تأكيد الخصم</button><button type="button" class="btn" data-rbd-ny-cancel>رجوع</button></footer></div></section>';
+  document.body.appendChild(ov);var back=function(){ov.remove();pct.focus();};
+  ov.querySelector('[data-rbd-ny-x]').onclick=back;ov.querySelector('[data-rbd-ny-back]').onclick=back;ov.querySelector('[data-rbd-ny-cancel]').onclick=back;
+  ov.onkeydown=function(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();back();}};
+  ov.querySelector('[data-rbd-ny-go]').onclick=function(){ov.remove();nyOk=true;go();};ov.querySelector('[data-rbd-ny-go]').focus();}
+ function nyNeeds(){return on.checked&&!body.disabled&&val('discount_kind')==='new_year'&&!nyOk;}
+ function nyResubmit(){if(typeof form.requestSubmit==='function')form.requestSubmit();else form.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));}
+ var origSubmit=form.onsubmit;
+ if(typeof origSubmit==='function'){form.onsubmit=function(e){if(nyNeeds()&&form.checkValidity()){e.preventDefault();nyConfirm(nyResubmit);return false;}var r=origSubmit.call(this,e);nyOk=false;return r;};}
+ else form.addEventListener('submit',function(e){if(nyNeeds()&&form.checkValidity()){e.preventDefault();e.stopImmediatePropagation();nyConfirm(nyResubmit);}else nyOk=false;},true);
  /* owner 2026-11-24 «العروض ملهاش اي خصومات تانية»: an offer-priced service takes no other discount (server 20261123200000) */
  var offerNote=document.createElement('p');offerNote.className='rbd-offer';offerNote.setAttribute('data-rbd-offer','');offerNote.textContent='السعر ده عرض — مفيش خصم تاني عليه';offerNote.hidden=true;box.appendChild(offerNote);
  function offerNow(){var o=ctx&&ctx.order;if(o)return isOfferOrder(o,data);return isOfferService(form.elements.service_id&&form.elements.service_id.value,data);}
- function offerGate(){var off=offerNow();offerNote.hidden=!off;if(off&&on.checked){on.checked=false;paint();syncClear();}on.disabled=off;on.closest('label').classList.toggle('is-off',off);}
+ function offerGate(){var off=offerNow(),ch=off&&!!nyNow();offerNote.hidden=!off||ch;choice.hidden=!ch;on.closest('label').hidden=ch;if(ch){var want=pick==='new_year';on.disabled=false;if(on.checked!==want){on.checked=want;if(want&&nyChip)nyChip.checked=true;paint();syncClear();}drawChoice();return;}if(off&&on.checked){on.checked=false;paint();syncClear();}on.disabled=off;on.closest('label').classList.toggle('is-off',off);}
  form.addEventListener('input',paint);form.addEventListener('change',paint);on.addEventListener('change',function(){paint();syncClear();});form.addEventListener('change',offerGate);paint();syncClear();offerGate();}
 /* «⋯ ← خصم» on a booked card (booking_discount) and on an arrived card while the service is still «ordered» (order_discount).
    c = the reception context {data, workspace, modal, command}. */
@@ -188,7 +241,7 @@ function openForBooking(apId,c){var d=c.data||{},ap=(d.appointments||[]).find(fu
  var on=form.querySelector('[data-rbd-on]');if(!ap.discount_kind&&on){on.checked=true;on.dispatchEvent(new Event('change',{bubbles:true}));}return true;}
 function openForVisit(apId,c){var d=c.data||{},ap=(d.appointments||[]).find(function(x){return x.id===apId;});if(!ap)return false;
  var visit=(d.visits||[]).find(function(v){return v.appointment_id===ap.id;});
- var orders=visit?(d.orders||[]).filter(function(o){return o.visit_id===visit.id&&o.status==='ordered'&&!o.entitlement_id&&!(+o.discount>0)&&!isOfferOrder(o,d);}):[];if(visit&&!orders.length&&(d.orders||[]).some(function(o){return o.visit_id===visit.id&&o.status==='ordered'&&isOfferOrder(o,d);}))throw new Error('السعر ده عرض — مفيش خصم تاني عليه');
+ var today=dayOf(new Date().toISOString()),orders=visit?(d.orders||[]).filter(function(o){return o.visit_id===visit.id&&o.status==='ordered'&&!o.entitlement_id&&!(+o.discount>0)&&(!isOfferOrder(o,d)||!!nyCamp(d,o.service_id,today));}):[];if(visit&&!orders.length&&(d.orders||[]).some(function(o){return o.visit_id===visit.id&&o.status==='ordered'&&isOfferOrder(o,d);}))throw new Error('السعر ده عرض — مفيش خصم تاني عليه');
  if(ap.discount_kind)throw new Error('الزيارة دي عليها خصم بالفعل — خصم واحد بس لكل زيارة');
  if(!orders.length)throw new Error('مفيش خدمة لسه متنفذتش على الزيارة دي — الخصم قبل التحصيل بس');
  var svcName=function(o){return (o.snapshot&&o.snapshot.name)||((d.services||[]).find(function(s){return s.id===o.service_id;})||{}).name||'خدمة';};
@@ -198,10 +251,10 @@ function openForVisit(apId,c){var d=c.data||{},ap=(d.appointments||[]).find(func
  if(!root)return true;var form=root.querySelector('form'),sel=form.elements.order_id;sel.addEventListener('change',function(){form.elements.service_id.value=sel.options[sel.selectedIndex].getAttribute('data-svc');form.dispatchEvent(new Event('change'));});
  enhance(form,{data:d,workspace:c.workspace,appointment:ap,order:true});var on=form.querySelector('[data-rbd-on]');if(on){on.checked=true;on.dispatchEvent(new Event('change',{bubbles:true}));}return true;}
 /* which ⋯ item a card gets (shown only when the server would accept it) */
-function canBooking(ap,d){return !!ap&&ap.status==='booked'&&!ap.package_id&&!(d&&isOfferService(ap.service_id,d));}
-function canVisit(ap,d){if(!ap||ap.discount_kind||(ap.status!=='arrived'))return false;var v=((d&&d.visits)||[]).find(function(x){return x.appointment_id===ap.id;});return !!v&&((d.orders||[]).some(function(o){return o.visit_id===v.id&&o.status==='ordered'&&!o.entitlement_id&&!(+o.discount>0)&&!isOfferOrder(o,d);}));}
+function canBooking(ap,d){return !!ap&&ap.status==='booked'&&!ap.package_id&&(!(d&&isOfferService(ap.service_id,d))||!!nyCamp(d,ap.service_id,dayOf(ap.starts_at)));}
+function canVisit(ap,d){if(!ap||ap.discount_kind||(ap.status!=='arrived'))return false;var v=((d&&d.visits)||[]).find(function(x){return x.appointment_id===ap.id;});var today=dayOf(new Date().toISOString());return !!v&&((d.orders||[]).some(function(o){return o.visit_id===v.id&&o.status==='ordered'&&!o.entitlement_id&&!(+o.discount>0)&&(!isOfferOrder(o,d)||!!nyCamp(d,o.service_id,today));}));}
 /* owner case 2026-11-23 (20261123130000): «نفس خصم الزيارة» — the visit's approved discount on every other ordered service */
-function sameInfo(ap,d){if(!ap||ap.status!=='arrived')return null;var v=((d&&d.visits)||[]).find(function(x){return x.appointment_id===ap.id;});if(!v)return null;
+function sameInfo(ap,d){if(!ap||ap.status!=='arrived'||ap.discount_kind==='new_year')return null;var v=((d&&d.visits)||[]).find(function(x){return x.appointment_id===ap.id;});if(!v)return null;
  var ords=(d.orders||[]).filter(function(o){return o.visit_id===v.id&&o.status!=='cancelled';}),ids=ords.map(function(o){return o.id;}),reqs=(d.discounts||[]);
  var appr=reqs.filter(function(r){return ids.indexOf(r.order_id)>=0&&r.status==='approved'&&+r.percent>0;}).sort(function(a,b){return b.percent-a.percent;})[0];if(!appr)return null;
  var todo=ords.filter(function(o){return o.status==='ordered'&&!o.entitlement_id&&!(+o.discount>0)&&!isOfferOrder(o,d)&&!reqs.some(function(r){return r.order_id===o.id&&(r.status==='pending'||r.status==='approved');});});
@@ -210,5 +263,5 @@ function canSame(ap,d){return !!sameInfo(ap,d);}
 function sameLabel(ap,d){var i=sameInfo(ap,d);return i?'نفس خصم الزيارة ('+i.percent+'٪) على باقي الخدمات':'';}
 function applySame(apId,c){var d=c.data||{},ap=(d.appointments||[]).find(function(x){return x.id===apId;}),i=sameInfo(ap,d);if(!i)throw new Error('مفيش خدمات محتاجة نفس الخصم');
  return c.command('visit_same_discount',{visit_id:i.visit_id},crypto.randomUUID()).then(function(r){if(w.SSMPDToast)w.SSMPDToast.show('اتطبّق نفس خصم الزيارة '+(r&&r.percent)+'٪ على '+(r&&r.services)+' خدمة ✓');if(c.load)c.load();return r;});}
-w.SSMPDReceptionBookingDiscount={canSame:canSame,sameLabel:sameLabel,applySame:applySame,enhance:enhance,preview:preview,MAX:MAX,openForBooking:openForBooking,openForVisit:openForVisit,canBooking:canBooking,canVisit:canVisit};
+w.SSMPDReceptionBookingDiscount={nyCamp:nyCamp,canSame:canSame,sameLabel:sameLabel,applySame:applySame,enhance:enhance,preview:preview,MAX:MAX,openForBooking:openForBooking,openForVisit:openForVisit,canBooking:canBooking,canVisit:canVisit};
 })(window);

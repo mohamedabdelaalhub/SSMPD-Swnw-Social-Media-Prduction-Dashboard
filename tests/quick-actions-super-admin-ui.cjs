@@ -34,7 +34,8 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  await page.evaluate(()=>{const h=document.querySelector('[data-rd-home]');return h&&SSMPDReceptionDrawer.mountHome(h.parentElement);});
  assert.equal(await page.locator('[data-rd-home]').count(),0,'«درجي» strip stays reception-only (re-drawn as the super admin)');
  let rows=await sheet(page);
- assert.deepEqual(rows,['collect','refund'].concat(rows.filter(k=>k==='followup'||k==='fixvisit')),'no drawer: only rows that work without a drawer');
+ assert.deepEqual(rows,['collect','refund'].concat(rows.filter(k=>k==='followup'||k==='fixvisit'||k==='nyreport')),'no drawer: only rows that work without a drawer');
+ assert(rows.includes('nyreport'),'«تقرير خصم رأس السنة» (20261219500000, a read — no drawer needed) for the super admin');
  for(const k of ['expense','advance','payout','peer','end','mydetail','open_shift'])assert(!rows.includes(k),'hidden without own shift: '+k);
  assert((await page.evaluate(()=>calls)).includes('clinic_finance_drawer_request'),'own shift read from the server');
  assert(await page.locator('[data-rd-mgr-note]').isVisible(),'note: drawer rows need your own shift');
@@ -66,7 +67,7 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  await page.click('[data-rd-want] [data-rd-close]');
  // reception unchanged: full sheet incl. «افتح ورديتي», no manager note, no drawer-status read
  await as(page,RX,null);await page.waitForSelector('[data-qa-fab]');rows=await sheet(page);
- for(const k of ['collect','expense','advance','refund','peer','end','open_shift'])assert(rows.includes(k),'reception keeps: '+k);
+ for(const k of ['collect','expense','advance','refund','peer','end','open_shift'])assert(rows.includes(k),'reception keeps: '+k);assert(!rows.includes('nyreport'),'«تقرير خصم رأس السنة» is not a reception row');
  assert.equal(await page.locator('[data-rd-mgr-note]').count(),0);assert(!(await page.evaluate(()=>calls)).includes('clinic_finance_drawer_request'));
  const ov=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert(ov<=1,'overflow '+width+': '+ov);
  assert.deepEqual(errors,[]);await page.close();}

@@ -30,7 +30,7 @@ function ecAllowed(){var E=w.SSMPDExpensesClaims;return !!(E&&E.allowed&&E.allow
    who is not reception or a manager sees ONLY that row. */
 function ecOnly(a){return !eligible(a)&&!managerOnly(a)&&ecAllowed();}
 function sheetEligible(a){return eligible(a)||managerOnly(a)||ecOnly(a);}
-var MGR_ALWAYS={collect:1,followup:1,custompkg:1,relief:1,opsok:1,swap:1,lateadd:1,fixvisit:1,refund:1,want:1,ecmsg:1},MGR_SHIFT={expense:1,advance:1,payout:1,peer:1,end:1,mydetail:1},mgr={at:0,shift:null,reg:null,flight:null};
+var MGR_ALWAYS={nyreport:1,collect:1,followup:1,custompkg:1,relief:1,opsok:1,swap:1,lateadd:1,fixvisit:1,refund:1,want:1,ecmsg:1},MGR_SHIFT={expense:1,advance:1,payout:1,peer:1,end:1,mydetail:1},mgr={at:0,shift:null,reg:null,flight:null};
 /* owner 2026-11-30 (main custody PR): once a collection register is assigned to the manager (clinic_finance_main_custody 'status'
    → my_collection_register, a register of his with no open shift), «لسه ما فتحتش ورديتي» is offered too — opening is the existing path
    (clinic_finance_open_shift, proven for the super admin by tests/quick-actions-super-admin-live-rollback.sql step 7a). */
@@ -72,6 +72,9 @@ var ACT={
  custompkg:function(){var K=w.SSMPDCustomPackage;if(K&&K.open)return Promise.resolve(K.open());return Promise.resolve(false);},
  /* «خصم استثنائي / تنازل الطبيب» (owner 2026-12-14, reception-line-relief.js) */
  relief:function(){var K=w.SSMPDLineRelief;if(K&&K.open)return Promise.resolve(K.open());return Promise.resolve(false);},
+ /* «تقرير خصم رأس السنة» (owner 2026-12-19, reception-new-year-report.js — lazy): super admin / GM / FM only */
+ nyreport:function(){var go=function(){var K=w.SSMPDNewYearReport;return K&&K.open?Promise.resolve(K.open()):Promise.resolve(false);};if(w.SSMPDNewYearReport||!w.SSMPDLazy)return go();
+  return w.SSMPDLazy.script(['assets/js/reception/reception-new-year-report.js?v=1']).then(go,function(){toast('تعذر فتح التقرير — حدّث الصفحة.','error');return false;});},
  opsok:function(){var K=w.SSMPDOpsApproval;if(K&&K.open)return Promise.resolve(K.open());return Promise.resolve(false);},
  swap:function(){var K=w.SSMPDServiceSwap;if(K&&K.open)return Promise.resolve(K.open());return Promise.resolve(false);},
  lateadd:function(){var K=w.SSMPDLateAdd;if(K&&K.open)return Promise.resolve(K.open());return Promise.resolve(false);},
@@ -84,6 +87,7 @@ var ACT={
     the approved «حركات اليوم» for MY shift, in a sheet over the reception screen (no accounting tab needed) */
  mydetail:function(){return Promise.resolve(myDetailSheet());}
 };
+function nyReportAllowed(){var a=me(),r=R();return !!(a&&r&&(r.hasAnyRole?r.hasAnyRole(a,['super_admin','general_manager','financial_manager']):/^(super_admin|general_manager|financial_manager)$/.test(a.role)));}
 function myDetailApi(){var M=w.SSMPDShiftMovements;return M&&typeof M.mount==='function'&&w.SSMPDDb&&w.SSMPDDb.client?M:null;}
 function myDetailSheet(){var M=myDetailApi();if(!M){toast('الشاشة دي مش متاحة دلوقتي — حدّث الصفحة.','error');return false;}
  var old=d.querySelector('[data-rd-mine]');if(old)old.remove();
@@ -148,11 +152,11 @@ function mountBar(host){var a=me();if(!host)return Promise.resolve();if(!eligibl
 /* «إجراءات سريعة» — plain sentences that open the action directly */
 var WANT=[['collect','مريض عايز يدفع','كشف، خدمة، أو باقي فاتورة'],['expense','اشتريت حاجة للعيادة من الدرج','مياه، أدوات نظافة، صيانة، إكراميات…'],['advance','مريض بيحجز ودافع عربون','مقدم حجز'],
  ['refund','مريض عايز فلوسه ترجع','استرداد مقدم الحجز'],['payout','حد طالب فلوس من الدرج','دكتور أو مورد أو سلفة'],['peer','هسلّم كاش لزميل','والوردية تفضل مفتوحة'],
- ['end','خلصت ورديتي','العد والتسليم في خطوة واحدة'],['end','الدرج فاضي وعايز أقفل','بصفر وبسبب مكتوب'],['followup','مريض جاي متابعة','على زيارة أو باقة — مشمولة أو برسوم 100'],['custompkg','باكج مخصوص لمريض','باقتراح الطبيب — بموافقة الإدارة'],['relief','خصم استثنائي أو تنازل طبيب','فوق الخصم العادي — بموافقة الإدارة أو تأكيد الدكتور'],['opsok','اعتماد التشغيل','الإلغاء بعد الحضور وتعديل الزيارة — قبل الحسابات'],['swap','تبديل خدمة بعد التنفيذ','الخدمة اتسجلت غلط — بموافقة التشغيل والحسابات'],['lateadd','ضيف الخدمة اللي اتنست','خدمة المريض عملها واتنست — بعد اعتماد الحسابات'],['fixvisit','في غلط في زيارة أو حساب مريض','الخدمة، الحجز، الخصم، التحصيل اللي مش ظاهر'],['mydetail','عايز أشوف اللي حصّلته بالتفصيل','كل إيصال ومريض وخصم في ورديتي'],['open_shift','لسه ما فتحتش ورديتي','افتح وردية النهارده'],['ecmsg','إضافة سحبة من رسالة','الزق رسالة البنك أو صورتها — للمالك والمدير المالي']];
+ ['end','خلصت ورديتي','العد والتسليم في خطوة واحدة'],['end','الدرج فاضي وعايز أقفل','بصفر وبسبب مكتوب'],['followup','مريض جاي متابعة','على زيارة أو باقة — مشمولة أو برسوم 100'],['custompkg','باكج مخصوص لمريض','باقتراح الطبيب — بموافقة الإدارة'],['relief','خصم استثنائي أو تنازل طبيب','فوق الخصم العادي — بموافقة الإدارة أو تأكيد الدكتور'],['opsok','اعتماد التشغيل','الإلغاء بعد الحضور وتعديل الزيارة — قبل الحسابات'],['swap','تبديل خدمة بعد التنفيذ','الخدمة اتسجلت غلط — بموافقة التشغيل والحسابات'],['lateadd','ضيف الخدمة اللي اتنست','خدمة المريض عملها واتنست — بعد اعتماد الحسابات'],['fixvisit','في غلط في زيارة أو حساب مريض','الخدمة، الحجز، الخصم، التحصيل اللي مش ظاهر'],['mydetail','عايز أشوف اللي حصّلته بالتفصيل','كل إيصال ومريض وخصم في ورديتي'],['nyreport','تقرير خصم رأس السنة','الجلدية والتجميل — العدد والإجمالي وكل كاشير'],['open_shift','لسه ما فتحتش ورديتي','افتح وردية النهارده'],['ecmsg','إضافة سحبة من رسالة','الزق رسالة البنك أو صورتها — للمالك والمدير المالي']];
 function wantSheet(){var a=me();if(ecOnly(a))return drawWant(function(x){return x[0]==='ecmsg';},true);if(!eligible(a)&&managerOnly(a))return managerShift(true).then(function(sh){drawWant(function(x){return managerCan(x[0],sh);},sh);});drawWant(null);}
 function drawWant(only,mgrShift){var old=d.querySelector('[data-rd-want]');if(old)old.remove();
  var m=d.createElement('div');m.className='rd-sheet';m.setAttribute('data-rd-want','');m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-label','إجراءات سريعة');
- var rows=WANT.filter(function(x){return (x[0]!=='ecmsg'||ecAllowed())&&(x[0]!=='payout'||payoutApi())&&(x[0]!=='fixvisit'||fixVisitApi())&&(x[0]!=='followup'||(w.SSMPDFollowUp&&w.SSMPDFollowUp.open))&&(x[0]!=='custompkg'||(w.SSMPDCustomPackage&&w.SSMPDCustomPackage.open))&&(x[0]!=='relief'||(w.SSMPDLineRelief&&w.SSMPDLineRelief.open))&&(x[0]!=='opsok'||(w.SSMPDOpsApproval&&w.SSMPDOpsApproval.can()))&&(x[0]!=='swap'||(w.SSMPDServiceSwap&&w.SSMPDServiceSwap.open))&&(x[0]!=='lateadd'||(w.SSMPDLateAdd&&w.SSMPDLateAdd.open))&&(x[0]!=='mydetail'||myDetailApi())&&(!only||only(x));});
+ var rows=WANT.filter(function(x){return (x[0]!=='ecmsg'||ecAllowed())&&(x[0]!=='payout'||payoutApi())&&(x[0]!=='fixvisit'||fixVisitApi())&&(x[0]!=='followup'||(w.SSMPDFollowUp&&w.SSMPDFollowUp.open))&&(x[0]!=='custompkg'||(w.SSMPDCustomPackage&&w.SSMPDCustomPackage.open))&&(x[0]!=='relief'||(w.SSMPDLineRelief&&w.SSMPDLineRelief.open))&&(x[0]!=='opsok'||(w.SSMPDOpsApproval&&w.SSMPDOpsApproval.can()))&&(x[0]!=='swap'||(w.SSMPDServiceSwap&&w.SSMPDServiceSwap.open))&&(x[0]!=='lateadd'||(w.SSMPDLateAdd&&w.SSMPDLateAdd.open))&&(x[0]!=='mydetail'||myDetailApi())&&(x[0]!=='nyreport'||nyReportAllowed())&&(!only||only(x));});
  m.innerHTML='<div class="rd-sheet-box"><div class="rd-sheet-h"><b>إجراءات سريعة</b><button type="button" class="btn" data-rd-close aria-label="إغلاق">✕</button></div>'+(only&&!mgrShift?'<p class="rd-sheet-note" data-rd-mgr-note>'+(mgr.reg?'عندك «'+esc(mgr.reg.name)+'» — افتح ورديتك عليها علشان يظهرلك المصروف والمقدم والصرف والتسليم والقفل.':'مفيش وردية مفتوحة باسمك — اللي محتاج درج (مصروف، مقدم، صرف، تسليم، قفل) بيظهر هنا لما تفتح وردية على خزينة متخصصة ليك.')+'</p>':'')+'<input type="search" class="rd-sheet-q" placeholder="اكتب اللي عايزه… مثلاً: مصروف" aria-label="دوّر"><div class="rd-sheet-list">'+
   rows.map(function(x){return '<button type="button" data-rd-go="'+x[0]+'"><span>'+esc(x[1])+'<small>'+esc(x[2])+'</small></span><em>←</em></button>';}).join('')+'</div></div>';
  d.body.appendChild(m);var close=function(){m.remove();};
