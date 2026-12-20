@@ -662,7 +662,7 @@ insert into clinic_reception.desk_discount_campaigns(code, discount_kind, label_
   select 'new_year_2027_list', 'offer', 'عرض رأس السنة', 'sono', c.branch_id, l.valid_from, l.valid_to, 50, '{}', '{}', c.excluded_specialty_patterns, true,
     50, jsonb_build_object('الاسنان', 25, 'الأسنان', 25),
     array(select distinct s.code from clinic_prices.items i join clinic_reception.services s on s.pricing_service_id = i.service_id
-           where i.list_id = l.id and not (btrim(s.department) = any(c.department_names)) order by s.code),
+           where i.list_id = l.id and s.active and not (btrim(s.department) = any(c.department_names)) order by s.code),
     'بمناسبة رأس السنة: خصم 50٪ على الكشوفات والتحاليل والأشعة والعلاج الطبيعي وباقي التخصصات، و25٪ على الأسنان (ما عدا الطوارئ والجراحة والكيماوي والتمريض المنزلي والتقارير الطبية).',
     'price_list:a1502b18-c42d-4659-a75f-62c68f041b3e'
     from clinic_prices.lists l, clinic_reception.desk_discount_campaigns c
@@ -670,7 +670,7 @@ insert into clinic_reception.desk_discount_campaigns(code, discount_kind, label_
 do $$ begin
   if (select cardinality(scope_service_codes) from clinic_reception.desk_discount_campaigns where code = 'new_year_2027_list') is distinct from
      (select count(distinct s.code)::int from clinic_prices.items i join clinic_reception.services s on s.pricing_service_id = i.service_id
-       where i.list_id = 'a1502b18-c42d-4659-a75f-62c68f041b3e'
+       where i.list_id = 'a1502b18-c42d-4659-a75f-62c68f041b3e' and s.active
          and not (btrim(s.department) = any(array(select unnest(x.department_names) from clinic_reception.desk_discount_campaigns x where x.code = 'new_year_2027'))))
      or (select cardinality(scope_service_codes) from clinic_reception.desk_discount_campaigns where code = 'new_year_2027_list') = 0 then
     raise exception 'تحويل قائمة رأس السنة لعرض: عدد الخدمات مش مطابق'; end if;
@@ -684,18 +684,26 @@ declare ws uuid := pg_temp.of_u('ws'); derm uuid := pg_temp.of_u('derm'); lsvc u
   a1 uuid; a2 uuid; a3 uuid; a4 uuid; a5 uuid; a6 uuid; a7 uuid; o1 uuid; oe uuid; newc text; lcode text;
   t0 timestamptz := date_trunc('minute', now()) + interval '5 minutes'; today date := (now() at time zone 'Africa/Cairo')::date;
 begin
-  -- borrowed services after the body: a list service (50 %), a dental list service (25 %, if any), a service in no offer
+  -- the fixture bookings: 7 slots 30 min apart (the 5-minute gap rule per doctor), in the first window of the next 30 hours where the
+  -- borrowed doctor has no booking at all from 30 min before to 4 h after (live 2026-12-20: back-to-back slots were refused)
+  select g into t0 from generate_series(date_trunc('hour', now()) + interval '1 hour', date_trunc('hour', now()) + interval '30 hours', interval '30 minutes') g
+   where not exists (select 1 from clinic_reception.appointments a where a.provider_id = pg_temp.of_u('prov')
+                       and a.starts_at < g + interval '4 hours' and a.ends_at > g - interval '30 minutes')
+   order by g limit 1;
+  -- borrowed services after the body: a list service (50 %), a dental list service (25 %, if any), a service in no offer.
+  -- The list services are priced by the New-Year list (service_is_offer = true while it is active); the offer may replace that price.
   select s.id, s.code into lsvc, lcode from clinic_reception.services s where s.workspace_id = ws and s.active and s.price > 0
      and clinic_reception.desk_offer_service_out('new_year_2027_list', s.id, null) is null and clinic_reception.desk_offer_percent('new_year_2027_list', s.id) = 50
-     and not clinic_reception.service_is_offer(s.id) order by s.price desc, s.code limit 1;
+     order by s.price desc, s.code limit 1;
   select s.id into dent from clinic_reception.services s where s.workspace_id = ws and s.active and s.price > 0
      and clinic_reception.desk_offer_service_out('new_year_2027_list', s.id, null) is null and clinic_reception.desk_offer_percent('new_year_2027_list', s.id) = 25
-     and not clinic_reception.service_is_offer(s.id) order by s.price desc, s.code limit 1;
+     order by s.price desc, s.code limit 1;
   select s.id into outs from clinic_reception.services s where s.workspace_id = ws and s.active and s.price > 0
      and clinic_reception.desk_offer_service_out('new_year_2027_list', s.id, null) is not null and clinic_reception.desk_offer_service_out('new_year_2027', s.id, null) is not null
      and not clinic_reception.service_is_offer(s.id) order by s.price desc, s.code limit 1;
   insert into of_res(chk, ok, detail) values ('01 borrowed after the body: a list service (50 %), a service in no offer' || case when dent is null then ' (no dental list service)' else ', a dental list service (25 %)' end,
-    lsvc is not null and outs is not null, 'ok');
+    lsvc is not null and outs is not null and t0 is not null,
+    'list ' || coalesce(lcode, 'none') || ' · dental ' || (dent is not null) || ' · out ' || (outs is not null) || ' · slot ' || coalesce(to_char(t0 at time zone 'Africa/Cairo', 'YYYY-MM-DD HH24:MI'), 'none'));
   -- the chip
   begin
     select * into c from clinic_reception.desk_discount_campaigns where code = 'new_year_2027';
@@ -710,11 +718,15 @@ begin
     select * into c from clinic_reception.desk_discount_campaigns where code = 'new_year_2027_list';
     insert into of_res(chk, ok, detail) values ('03 the New-Year list → offer: 50 %, dental 25 %, its services minus the chip departments; the price list untouched',
       c.discount_kind = 'offer' and c.offer_percent = 50 and (c.dept_percents->>'الاسنان')::numeric = 25 and cardinality(c.scope_service_codes) > 0
-      and not exists (select 1 from clinic_reception.services s where s.code = any(c.scope_service_codes) and s.active
+      and not exists (select 1 from clinic_reception.services s where s.workspace_id = ws and s.code = any(c.scope_service_codes) and s.active
                         and btrim(s.department) = any(array(select unnest(x.department_names) from clinic_reception.desk_discount_campaigns x where x.code = 'new_year_2027')))
       and (select md5(coalesce(string_agg(to_jsonb(i)::text, '|' order by i.id), '')) from clinic_prices.items i where i.list_id = 'a1502b18-c42d-4659-a75f-62c68f041b3e') = pg_temp.of_v('list_md5')
       and (select md5(to_jsonb(l)::text) from clinic_prices.lists l where l.id = 'a1502b18-c42d-4659-a75f-62c68f041b3e') = pg_temp.of_v('list_row'),
-      cardinality(c.scope_service_codes) || ' service codes');
+      cardinality(c.scope_service_codes) || ' service codes (live before the fix: 1140, 12 of them chip-department codes) · chip-dept clash '
+      || (select count(*) from clinic_reception.services s where s.workspace_id = ws and s.code = any(c.scope_service_codes) and s.active
+            and btrim(s.department) = any(array(select unnest(x.department_names) from clinic_reception.desk_discount_campaigns x where x.code = 'new_year_2027')))
+      || ' · list items same ' || ((select md5(coalesce(string_agg(to_jsonb(i)::text, '|' order by i.id), '')) from clinic_prices.items i where i.list_id = 'a1502b18-c42d-4659-a75f-62c68f041b3e') = pg_temp.of_v('list_md5'))
+      || ' · list row same ' || ((select md5(to_jsonb(l)::text) from clinic_prices.lists l where l.id = 'a1502b18-c42d-4659-a75f-62c68f041b3e') = pg_temp.of_v('list_row')));
   exception when others then insert into of_res(chk, ok, detail) values ('03 the New-Year list', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
   -- the list RPC by role
   r := pg_temp.of_q('r', format('select public.clinic_reception_offers_list(%L::uuid)', ws));
@@ -742,23 +754,23 @@ begin
       coalesce(r->>'error', 'saved'));
   exception when others then insert into of_res(chk, ok, detail) values ('08 chip booking', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
   begin
-    a2 := pg_temp.of_book(lsvc, t0 + interval '15 minutes');
+    a2 := pg_temp.of_book(lsvc, t0 + interval '30 minutes');
     r := pg_temp.of_cmd('booking_discount', jsonb_build_object('id', a2, 'discount_kind', 'offer', 'discount_campaign', 'new_year_2027_list'));
     insert into of_res(chk, ok, detail) values ('09 list service + the list offer: 50 %',
       r->>'error' is null and (select discount_percent = 50 and discount_campaign = 'new_year_2027_list' from clinic_reception.appointments where id = a2), coalesce(r->>'error', 'saved'));
     if dent is not null then
-      a3 := pg_temp.of_book(dent, t0 + interval '30 minutes');
+      a3 := pg_temp.of_book(dent, t0 + interval '60 minutes');
       r := pg_temp.of_cmd('booking_discount', jsonb_build_object('id', a3, 'discount_kind', 'offer', 'discount_campaign', 'new_year_2027_list'));
       insert into of_res(chk, ok, detail) values ('10 dental list service + the list offer: 25 %',
         r->>'error' is null and (select discount_percent = 25 from clinic_reception.appointments where id = a3), coalesce(r->>'error', 'saved'));
     else insert into of_res(chk, ok, detail) values ('10 dental 25 %', true, 'no dental list service live — covered by the PGlite test'); end if;
   exception when others then insert into of_res(chk, ok, detail) values ('09-10 list bookings', false, left(sqlstate || ' ' || sqlerrm, 200)); end;
   begin
-    a4 := pg_temp.of_book(outs, t0 + interval '45 minutes');
+    a4 := pg_temp.of_book(outs, t0 + interval '90 minutes');
     r := pg_temp.of_cmd('booking_discount', jsonb_build_object('id', a4, 'discount_kind', 'offer', 'discount_campaign', 'new_year_2027_list'));
     insert into of_res(chk, ok, detail) values ('11 a service in no offer: refused, nothing saved', r->>'error' like '%العرض%'
       and (select discount_kind is null from clinic_reception.appointments where id = a4), coalesce(r->>'error', 'accepted?!'));
-    a5 := pg_temp.of_book(derm, t0 + interval '60 minutes');
+    a5 := pg_temp.of_book(derm, t0 + interval '120 minutes');
     update clinic_reception.appointments set payer_kind = 'contract' where id = a5;
     r := pg_temp.of_cmd('booking_discount', jsonb_build_object('id', a5, 'discount_kind', 'offer', 'discount_campaign', 'new_year_2027'));
     insert into of_res(chk, ok, detail) values ('12 contract payer: refused', r->>'error' like '%للكاش بس%', coalesce(r->>'error', 'accepted?!'));
@@ -786,12 +798,12 @@ begin
     newc := r->>'code';
     insert into of_res(chk, ok, detail) values ('18 super admin: adds an offer (active, Sono branch, created_by recorded)', r->>'error' is null and r->>'status' = 'active'
       and exists (select 1 from clinic_reception.desk_discount_campaigns x where x.code = newc and x.created_by = pg_temp.of_u('s_a') and x.discount_kind = 'offer'), coalesce(r->>'error', 'ok'));
-    a6 := pg_temp.of_book(lsvc, t0 + interval '75 minutes');
+    a6 := pg_temp.of_book(lsvc, t0 + interval '150 minutes');
     r := pg_temp.of_cmd('booking_discount', jsonb_build_object('id', a6, 'discount_kind', 'offer', 'discount_campaign', newc));
     insert into of_res(chk, ok, detail) values ('19 reception books with the new offer: 20 %', r->>'error' is null and (select discount_percent = 20 and discount_campaign = newc from clinic_reception.appointments where id = a6), coalesce(r->>'error', 'saved'));
     r := pg_temp.of_q('s', format('select public.clinic_reception_offers_manage(%L, %L::jsonb)', 'end', jsonb_build_object('code', newc)::text));
     insert into of_res(chk, ok, detail) values ('20 super admin ends it', r->>'error' is null and r->>'status' = 'ended', coalesce(r->>'error', 'ok'));
-    a7 := pg_temp.of_book(lsvc, t0 + interval '90 minutes');
+    a7 := pg_temp.of_book(lsvc, t0 + interval '180 minutes');
     r := pg_temp.of_cmd('booking_discount', jsonb_build_object('id', a7, 'discount_kind', 'offer', 'discount_campaign', newc));
     insert into of_res(chk, ok, detail) values ('21 an ended offer: refused', r->>'error' like '%اتقفل%', coalesce(r->>'error', 'accepted?!'));
   exception when others then insert into of_res(chk, ok, detail) values ('18-21 create / end', false, left(sqlstate || ' ' || sqlerrm, 200)); end;

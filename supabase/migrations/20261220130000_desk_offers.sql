@@ -601,7 +601,7 @@ insert into clinic_reception.desk_discount_campaigns(code, discount_kind, label_
   select 'new_year_2027_list', 'offer', 'عرض رأس السنة', 'sono', c.branch_id, l.valid_from, l.valid_to, 50, '{}', '{}', c.excluded_specialty_patterns, true,
     50, jsonb_build_object('الاسنان', 25, 'الأسنان', 25),
     array(select distinct s.code from clinic_prices.items i join clinic_reception.services s on s.pricing_service_id = i.service_id
-           where i.list_id = l.id and not (btrim(s.department) = any(c.department_names)) order by s.code),
+           where i.list_id = l.id and s.active and not (btrim(s.department) = any(c.department_names)) order by s.code),
     'بمناسبة رأس السنة: خصم 50٪ على الكشوفات والتحاليل والأشعة والعلاج الطبيعي وباقي التخصصات، و25٪ على الأسنان (ما عدا الطوارئ والجراحة والكيماوي والتمريض المنزلي والتقارير الطبية).',
     'price_list:a1502b18-c42d-4659-a75f-62c68f041b3e'
     from clinic_prices.lists l, clinic_reception.desk_discount_campaigns c
@@ -609,7 +609,7 @@ insert into clinic_reception.desk_discount_campaigns(code, discount_kind, label_
 do $$ begin
   if (select cardinality(scope_service_codes) from clinic_reception.desk_discount_campaigns where code = 'new_year_2027_list') is distinct from
      (select count(distinct s.code)::int from clinic_prices.items i join clinic_reception.services s on s.pricing_service_id = i.service_id
-       where i.list_id = 'a1502b18-c42d-4659-a75f-62c68f041b3e'
+       where i.list_id = 'a1502b18-c42d-4659-a75f-62c68f041b3e' and s.active
          and not (btrim(s.department) = any(array(select unnest(x.department_names) from clinic_reception.desk_discount_campaigns x where x.code = 'new_year_2027'))))
      or (select cardinality(scope_service_codes) from clinic_reception.desk_discount_campaigns where code = 'new_year_2027_list') = 0 then
     raise exception 'تحويل قائمة رأس السنة لعرض: عدد الخدمات مش مطابق'; end if;

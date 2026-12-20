@@ -75,6 +75,10 @@ try{
   const pid=(await db.query("insert into public.pricing_services(name,category,base_price) values($1,'x',$2) returning id",[nm,base])).rows[0].id;
   await db.query("update clinic_reception.services set pricing_service_id=$1 where id=$2",[pid,svc]);
   await db.query("insert into clinic_prices.items(list_id,service_id) values('a1502b18-c42d-4659-a75f-62c68f041b3e',$1)",[pid]);}
+ // live 2026-12-20: 12 chip-department codes also had an INACTIVE duplicate in another department on the list → never in scope
+ {const pid=(await db.query("insert into public.pricing_services(name,category,base_price) values('جلسة نحت (قديمة)','x',2000) returning id")).rows[0].id;
+  await db.query("insert into clinic_reception.services select (jsonb_populate_record(null::clinic_reception.services, to_jsonb(s) || jsonb_build_object('id', gen_random_uuid(), 'department', 'التغذية والتخسيس', 'active', false, 'version', coalesce(s.version, 1) + 1, 'pricing_service_id', $1::uuid))).* from clinic_reception.services s where s.id=$2",[pid,BODY]);
+  await db.query("insert into clinic_prices.items(list_id,service_id) values('a1502b18-c42d-4659-a75f-62c68f041b3e',$1)",[pid]);}
  // the New-Year migration (live: applied 2026-12-20)
  await db.exec(NY);
  const win=async(code,from,to)=>{await db.exec('reset role');await db.query("update clinic_reception.desk_discount_campaigns set valid_from=$2,valid_to=$3 where code=$1",[code,from,to]);await as(3);};
@@ -113,7 +117,7 @@ try{
  assert.equal(camp.new_year_2027.discount_kind,'offer');assert.equal(+camp.new_year_2027.offer_percent,50);
  assert.deepEqual(camp.new_year_2027.department_names,['الجلدية والتجميل','جلديه وتجميل','نحت وتنسيق القوام']);
  const L=camp.new_year_2027_list;assert.ok(L,'the list became an offer');assert.equal(+L.offer_percent,50);assert.equal(+L.dept_percents['الاسنان'],25);
- assert.deepEqual([...L.scope_service_codes].sort(),['DENT','ENT','LAB'],'the list services by code, minus the chip departments (BODY)');
+ assert.deepEqual([...L.scope_service_codes].sort(),['DENT','ENT','LAB'],'the ACTIVE list services by code, minus the chip departments (BODY, also its inactive duplicate in another department)');
  assert.deepEqual(L.excluded_specialty_patterns,camp.new_year_2027.excluded_specialty_patterns);assert.equal(L.may_replace_offer,true);
  assert.equal((await db.query("select status from clinic_prices.lists where id='a1502b18-c42d-4659-a75f-62c68f041b3e'")).rows[0].status,'active','the list itself is not touched');
  assert.equal((await db.query("select relrowsecurity r from pg_class where oid='clinic_reception.offer_saved_defs'::regclass")).rows[0].r,true);
