@@ -15,13 +15,13 @@ const { openHeader, ROOT } = require('./helpers/header-shell.cjs');
 const SHOTS = !!process.env.SHOTS, OUT = path.join(ROOT, 'docs/ui-references/mockups/2026-12-20-header');
 const innerWidthOf = w => w;
 const hit = (a, b) => a && b && a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1;
-const ROW = ['#back-nav-btn', '.topbar > .brand', '.global-search', '.hx-appr', '.hx-hand', '#sc-msg-btn', '.hx-bell', '#br-top', '.topbar > .header-account', '#user-menu-btn'];
+const ROW = ['#back-nav-btn', '.topbar > .brand', '.global-search', '.hx-appr', '.hx-hand', '#sc-msg-btn', '.hx-bell', '#br-top', '#br-top .br-top-btn', '#system-diagnostics-toggle', '.topbar > .header-account', '#user-menu-btn'];
 
 async function layout(page, tag, width) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), tag + ' no sideways scroll');
   const boxes = [];
   for (const sel of ROW) { const l = page.locator(sel).first(); if (await l.count() && await l.isVisible()) boxes.push([sel, await l.boundingBox()]); }
-  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) assert.equal(hit(boxes[i][1], boxes[j][1]), false, `${tag} ${boxes[i][0]} overlaps ${boxes[j][0]}`);
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) if (!(boxes[i][0] === '#br-top' && boxes[j][0] === '#br-top .br-top-btn')) assert.equal(hit(boxes[i][1], boxes[j][1]), false, `${tag} ${boxes[i][0]} overlaps ${boxes[j][0]}`);
   const cut = await page.evaluate(() => [...document.querySelectorAll('.topbar .brand-section, .topbar .gs-label, .topbar .br-top-btn span, .topbar .hx-word, .topbar .header-account-copy b')]
     .filter(e => e.offsetParent && e.clientWidth > 2 && (e.scrollWidth > e.clientWidth + 1)).map(e => e.className || e.id));   // a 1px screen-reader copy is not «cut»
   assert.deepEqual(cut, [], tag + ' nothing cut with «…»');
@@ -59,14 +59,22 @@ async function layout(page, tag, width) {
       await layout(page, tag, width);
       assert.equal(await page.locator('.hx-appr').isVisible(), !staff, tag + ' «للاعتماد» only with requests');
       assert.equal(await page.locator('.hx-hand').isVisible(), !staff, tag + ' «تسليمات» only with handovers');
-      for (const sel of ['.practice-toggle', '#modreq-btn', '#dashboard-help-toggle', '#system-diagnostics-toggle']) assert.equal(await page.locator(sel).isVisible(), false, tag + ' moved: ' + sel);
+      for (const sel of ['.practice-toggle', '#modreq-btn', '#dashboard-help-toggle']) assert.equal(await page.locator(sel).isVisible(), false, tag + ' moved: ' + sel);
       if (!staff) {
         assert.equal((await page.locator('.hx-appr .hx-n').innerText()).trim(), '3');
         assert.match(await page.locator('.hx-appr').getAttribute('title'), /طلبات مستنية موافقتك \(3\)/);
         assert.equal((await page.locator('.hx-hand .hx-n').innerText()).trim(), '2');
-        assert.equal(await page.locator('#user-menu-btn').getAttribute('data-health'), 'orange', tag + ' health dot on the avatar');
-        assert.equal((await page.locator('#user-menu-btn .hcount').innerText()).trim(), '3');
-      } else assert.equal(await page.locator('#user-menu-btn').getAttribute('data-health'), null, tag + ' no dot for staff');
+        // «تشخيص النظام»: its own small indicator next to the avatar (main chat 2026-12-20), not merged into «للاعتماد»
+        const dg = page.locator('#system-diagnostics-toggle');
+        assert.equal(await dg.isVisible(), true, tag + ' «تشخيص النظام» indicator visible');
+        assert.match(await dg.getAttribute('title'), /3 تنبيه/, tag + ' indicator tooltip with the count');
+        assert.equal(await dg.evaluate(e => getComputedStyle(e, '::before').backgroundColor), 'rgb(241, 90, 34)', tag + ' orange dot');
+        if (width >= 1200) assert.equal(await dg.evaluate(e => getComputedStyle(e, '::after').content), '"تشخيص النظام"', tag + ' labelled');
+        const ax = (await dg.boundingBox()), av = await page.locator(width <= 860 ? '#user-menu-btn' : '.topbar > .header-account').boundingBox();
+        assert(Math.abs((ax.x + ax.width) - av.x) < 20 || Math.abs(ax.x - (av.x + av.width)) < 20, tag + ' next to the avatar');
+        assert.equal(await page.locator('#user-menu-btn .hcount').isVisible(), false, tag + ' no second copy on the avatar');
+        const d0 = await page.evaluate(() => __clicks.diag || 0); await dg.click(); assert.equal(await page.evaluate(() => __clicks.diag || 0), d0 + 1, tag + ' indicator opens «تشخيص النظام»');
+      } else assert.equal(await page.locator('#system-diagnostics-toggle').isVisible(), false, tag + ' staff never see the indicator');
       if (SHOTS && !staff && width !== 360) {
         await page.screenshot({ path: path.join(OUT, `built-after-${width}.png`), clip: { x: 0, y: 0, width, height: width <= 860 ? 150 : 80 } });
         const old = await openHeader(browser, width, { role, health: 'orange', layout: false, scale: 1 });
