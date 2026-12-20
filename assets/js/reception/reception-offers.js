@@ -28,6 +28,11 @@ function scopeText(o){var p=[];if(o.departments&&o.departments.length)p.push(o.d
 function pctOf(o){var dp=o.dept_percents||{},ks=Object.keys(dp);if(!ks.length)return num(o.percent)+'٪';
  var vs={};ks.forEach(function(k){vs[+dp[k]]=1;});return num(o.percent)+'٪ (الأسنان '+Object.keys(vs).map(num).join('/')+'٪)';}
 var STATUS={active:'شغال',upcoming:'قادم',ended:'انتهى'};
+/* «سعر باقة» offers (20261220140000): a fixed price per package, chosen at «تعاقد باكج» */
+function isPkg(o){return !!o&&o.kind==='package_price';}
+function area(n){var t=String(n||''),i=t.lastIndexOf('— ');return i>=0?t.slice(i+2):t;}
+function badge(o){return isPkg(o)?'سعر باقة':num(o.percent)+'٪';}
+function pkgScope(o){var n=o.packages?o.packages.length:+o.package_count||0;return n+' باكدج';}
 
 /* ---------- sheets (✕ always, Esc and a click outside close too) ---------- */
 function sheet(title,html,cls){var m=d.createElement('div');m.className='rof-overlay';m.setAttribute('data-rof-overlay','');
@@ -36,18 +41,24 @@ function sheet(title,html,cls){var m=d.createElement('div');m.className='rof-ove
  m.addEventListener('click',function(e){if(e.target===m)close();});m.querySelector('[data-rof-x]').onclick=close;d.addEventListener('keydown',k);m.close=close;return m;}
 function openDetails(o,ws){if(!o)return null;var m=sheet(o.label,detailsHtml(o),'rof-details');
  /* the picker's row carries counts only: the full offer (service / excluded names, who added it) comes from the list */
- if(!o.excluded&&!o.services){rpc('clinic_reception_offers_list',{p_workspace:ws||ctxNow().workspace||null}).then(function(r){var f=((r&&r.offers)||[]).find(function(x){return x.code===o.code;});
+ if(!o.excluded&&!o.services&&!o.packages){rpc('clinic_reception_offers_list',{p_workspace:ws||ctxNow().workspace||null}).then(function(r){var f=((r&&r.offers)||[]).find(function(x){return x.code===o.code;});
   if(f&&m.isConnected)m.querySelector('.rof-sheet-b').innerHTML=detailsHtml(f);}).catch(function(){});}
  return m;}
 function detailsHtml(o){
+ if(isPkg(o))return pkgDetailsHtml(o);
  var rows=[['الخصم','<b class="rof-hot">'+esc(pctOf(o))+' من سعر القائمة</b>'],['الخدمات',esc(scopeText(o))]];
  if(o.excluded&&o.excluded.length)rows.push(['مستثنى',esc(o.excluded.slice(0,12).map(function(x){return x.name;}).join('، ')+(o.excluded.length>12?' و'+(o.excluded.length-12)+' كمان':''))]);
  rows.push(['الفترة','من '+esc(day(o.valid_from,true))+' لحد '+esc(day(o.valid_to,true))],['المرضى',esc(segText(o))],['الشروط','نقدي بس · مايتجمعش مع خصم تاني على نفس الخدمة · مش على الباكدجات والتعاقد والتأمين']);
  if(o.created_by)rows.push(['أضافه',esc(o.created_by)]);
  return (o.description?'<p class="rof-desc">'+esc(o.description)+'</p>':'')+'<dl class="rof-dl">'+rows.map(function(r){return '<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>';}).join('')+'</dl>';}
+function pkgDetailsHtml(o){
+ var ps=o.packages||[],rows=[['السعر',ps.length?'<ul class="rof-pkgs">'+ps.map(function(x){return '<li><span>'+esc(area(x.name))+'</span><b class="rof-hot">'+esc(money(x.offer_price))+'</b><s>'+esc(money(x.list_price))+'</s></li>';}).join('')+'</ul>':esc(pkgScope(o))]];
+ rows.push(['الفترة','من '+esc(day(o.valid_from,true))+' لحد '+esc(day(o.valid_to,true))],['المرضى',esc(segText(o))],['الشروط','بيتختار وقت «تعاقد باكج» · سعر الباكج في قايمة الأسعار زي ما هو · من غير جدول تقويم ولا زيارات متغيرة · الأقساط على سعر العرض']);
+ if(o.created_by)rows.push(['أضافه',esc(o.created_by)]);
+ return (o.description?'<p class="rof-desc">'+esc(o.description)+'</p>':'')+'<dl class="rof-dl">'+rows.map(function(r){return '<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>';}).join('')+'</dl>';}
 function card(o,opts){opts=opts||{};return '<article class="rof-card" data-rof-card="'+esc(o.code)+'"><div class="rof-card-h"><div><button type="button" class="rof-link" data-rof-open="'+esc(o.code)+'">'+esc(o.label)+'</button>'+
- (opts.status?' <span class="rof-pill rof-'+esc(o.status)+'">'+esc(STATUS[o.status]||o.status)+'</span>':'')+'</div><b class="rof-pct">'+esc(num(o.percent))+'٪</b></div>'+
- '<p class="rof-meta"><span>🩺 '+esc(scopeText(o))+'</span><span>📅 '+esc(day(o.valid_from))+' ← '+esc(day(o.valid_to))+'</span><span>👥 '+esc(segText(o))+'</span>'+(opts.uses?'<span>🔁 استخدم '+esc(num(o.uses||0))+' مرة</span>':'')+'</p>'+
+ (opts.status?' <span class="rof-pill rof-'+esc(o.status)+'">'+esc(STATUS[o.status]||o.status)+'</span>':'')+'</div><b class="rof-pct">'+esc(badge(o))+'</b></div>'+
+ '<p class="rof-meta"><span>'+(isPkg(o)?'📦 '+esc(pkgScope(o)):'🩺 '+esc(scopeText(o)))+'</span><span>📅 '+esc(day(o.valid_from))+' ← '+esc(day(o.valid_to))+'</span><span>👥 '+esc(segText(o))+'</span>'+(opts.uses?'<span>🔁 استخدم '+esc(num(o.uses||0))+' مرة</span>':'')+'</p>'+
  (opts.manage&&o.status!=='ended'?'<div class="rof-card-a"><button type="button" class="btn rof-end" data-rof-end="'+esc(o.code)+'">إيقاف العرض</button></div>':'')+'</article>';}
 function openToday(ws){var m=sheet('عروض النهارده','<p class="rof-note">جاري التحميل…</p>','rof-today');
  rpc('clinic_reception_offers_list',{p_workspace:ws||null}).then(function(r){var all=(r&&r.offers)||[],act=all.filter(function(o){return o.status==='active';}),b=m.querySelector('.rof-sheet-b');
@@ -107,10 +118,35 @@ function attach(form,ctx,api){if(!form||form.querySelector('[data-rof]')||!form.
  return {reload:function(){key='';load();},picked:picked,section:sec};}
 
 /* ---------- the «العروض» page ---------- */
+/* ---------- the picker in «تعاقد باكج» (package-price offers) ---------- */
+function attachPackage(root,ctx){var form=root&&(root.tagName==='FORM'?root:root.querySelector('form'))||root;var tpl=form&&form.querySelector('[name="template_id"]');
+ if(!tpl||form.querySelector('[data-rof-pkg]'))return null;ctx=ctx||{};var ws=ctx.workspace||ctxNow().workspace,data=null,seq=0,key='';
+ var sec=d.createElement('section');sec.className='rof rof-pkg';sec.setAttribute('data-rof-pkg','');sec.hidden=true;
+ sec.innerHTML='<div class="rof-h"><b>🏷 عروض الباكج</b><span class="rof-sub">اختيار واحد — من غير اختيار يتباع بسعره</span></div><div class="rof-list" data-rof-pkg-list></div><div class="rof-sum" data-rof-pkg-sum hidden></div>';
+ var anchor=tpl.closest('label')||tpl;anchor.parentNode.insertBefore(sec,anchor.nextSibling);
+ var list=sec.querySelector('[data-rof-pkg-list]'),sum=sec.querySelector('[data-rof-pkg-sum]');
+ function el(n){return form.elements[n];}
+ function picked(){var r=sec.querySelector('input[name="package_offer"]:checked');return r&&r.value||'';}
+ function offer(c){return data&&(data.offers||[]).find(function(o){return o.code===c;});}
+ function sync(){var o=offer(picked());list.querySelectorAll('.rof-opt').forEach(function(x){x.classList.toggle('is-on',!!x.querySelector('input:checked')&&!!x.querySelector('input').value);});sec.classList.toggle('is-on',!!o);
+  if(!o){sum.hidden=true;return;}sum.hidden=false;
+  sum.innerHTML='<div class="rof-sum-1"><span>سعر الباكج بالعرض</span><b>'+esc(money(o.offer_price))+'</b></div><p>بدل '+esc(money(o.price))+' · توفير '+esc(money(o.saving))+' · الأقساط (لو فيه) لازم يكون مجموعها '+esc(money(o.offer_price))+' · نصيب الطبيب على سعر العرض</p>';}
+ function draw(){var offs=(data&&data.offers)||[];if(!offs.length){list.innerHTML='';sec.hidden=true;sync();return;}sec.hidden=false;var keep=picked();if(keep&&!offer(keep))keep='';
+  list.innerHTML='<label class="rof-opt rof-none"><input type="radio" name="package_offer" value="" data-rof-pkg-pick'+(keep?'':' checked')+'><span>من غير عرض — '+esc(money(data.price))+'</span></label>'+
+   offs.map(function(o){return '<label class="rof-opt"><input type="radio" name="package_offer" value="'+esc(o.code)+'" data-rof-pkg-pick'+(keep===o.code?' checked':'')+'><span class="rof-opt-b"><button type="button" class="rof-link" data-rof-open="'+esc(o.code)+'">'+esc(o.label)+'</button>'+
+    '<small>'+esc(money(o.offer_price))+' بدل '+esc(money(o.price))+' · لحد '+esc(day(o.valid_to))+'</small></span><b class="rof-pct">'+esc(money(o.offer_price))+'</b></label>';}).join('');
+  list.querySelectorAll('[data-rof-open]').forEach(function(b){b.onclick=function(e){e.preventDefault();var o=offer(b.getAttribute('data-rof-open'));openDetails(o&&{code:o.code,kind:'package_price',label:o.label,description:o.description,valid_from:o.valid_from,valid_to:o.valid_to,segment:'all'},ws);};});
+  list.querySelectorAll('[data-rof-pkg-pick]').forEach(function(r){r.addEventListener('change',sync);});sync();}
+ function load(){var t=tpl.value,pt=el('patient_id')&&el('patient_id').value||'';if(!t||!ws){data=null;key='';draw();return;}var k=t+'|'+pt;if(k===key)return;key=k;var my=++seq;
+  rpc('clinic_reception_package_offers_for',{p_workspace:ws,p_template:t,p_patient:pt||null}).then(function(r){if(my!==seq)return;data=r||{offers:[]};draw();})
+   .catch(function(){if(my!==seq)return;data=null;key='';draw();});}
+ tpl.addEventListener('change',load);if(el('patient_id'))el('patient_id').addEventListener('change',load);load();
+ return {reload:function(){key='';load();},picked:picked,section:sec};}
+
 function openPage(opts){opts=opts||{};var ws=opts.workspace||ctxNow().workspace||null,tab='all',res=null;
  var m=d.createElement('div');m.className='rof-overlay rof-page-o';m.setAttribute('data-rof-overlay','');
  m.innerHTML='<div class="rof-page" role="dialog" aria-modal="true" aria-label="العروض"><div class="rof-page-h"><h2>العروض</h2><span class="rof-page-a"><button type="button" class="btn btn-primary" data-rof-add hidden>+ إضافة عرض جديد</button><button type="button" class="rof-x" data-rof-x aria-label="إغلاق">✕</button></span></div>'+
-  '<p class="rof-sub">العرض = نسبة خصم على خدمات لفترة محددة. الأسعار نفسها من قايمة الأسعار وماتتغيّرش.</p><div class="rof-tabs" role="tablist" data-rof-tabs></div><div data-rof-body><p class="rof-note">جاري التحميل…</p></div></div>';
+  '<p class="rof-sub">العرض = نسبة خصم على خدمات لفترة محددة، أو سعر باقة ثابت على باكدجات معينة. الأسعار نفسها من قايمة الأسعار وماتتغيّرش.</p><div class="rof-tabs" role="tablist" data-rof-tabs></div><div data-rof-body><p class="rof-note">جاري التحميل…</p></div></div>';
  d.body.appendChild(m);function close(){m.remove();d.removeEventListener('keydown',k);}function k(e){if(e.key==='Escape'&&!d.querySelector('.rof-overlay:not(.rof-page-o)'))close();}
  m.querySelector('[data-rof-x]').onclick=close;d.addEventListener('keydown',k);
  var body=m.querySelector('[data-rof-body]'),tabs=m.querySelector('[data-rof-tabs]'),add=m.querySelector('[data-rof-add]');
@@ -174,5 +210,5 @@ function openAdd(done){var c=ctxNow(),data=c.data||{},today=cairoToday();
    .catch(function(x){b.disabled=false;err.textContent=x.message;err.hidden=false;});});
  return m;}
 
-w.SSMPDReceptionOffers={attach:attach,openPage:openPage,openToday:openToday,openDetails:openDetails,openAdd:openAdd,_t:{scopeText:scopeText,segText:segText}};
+w.SSMPDReceptionOffers={attach:attach,attachPackage:attachPackage,openPage:openPage,openToday:openToday,openDetails:openDetails,openAdd:openAdd,_t:{scopeText:scopeText,segText:segText}};
 })(window);
