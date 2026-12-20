@@ -23,8 +23,10 @@ insert into clinic_finance.supplier_events(supplier_id,amount,description,create
   for(const f of ['finance-supplier-invoices','finance-supplier-pay','finance-supplier-return']) w.eval(fs.readFileSync('assets/js/finance/'+f+'.js','utf8'));
   const C=w.SSMPDFinanceControls,h={btn:(a,id,t)=>'<button data-fin-action="'+a+'">'+t+'</button>'};
   const box=()=>d.querySelector('.spay-back .sinv');
+  // 20261220050000: the window opens on «مبلغ واحد على الحساب»; these checks are for «أختار فواتير بنفسي»
+  const pm=()=>{const b=box().querySelector('[data-mode="pick"]');assert.ok(b,'mode toggle');b.click();};
   C.act('supplier-pay','',{can_create:true},h);await tick();
-  const s=box().querySelector('[data-sup]');s.value=U(10);s.dispatchEvent(new w.Event('change'));await tick(150);
+  const s=box().querySelector('[data-sup]');s.value=U(10);s.dispatchEvent(new w.Event('change'));await tick(150);pm();
   const pick=[...box().querySelectorAll('[data-pick]')].find(p=>p.getAttribute('data-pick')===U(80));
   assert.ok(pick,'the opening balance is a payable line');assert.match(pick.textContent,/رصيد افتتاحي \(حتى 30\/11\/2026\)/);assert.match(pick.textContent,/26,507\.00/);
   const chk=pick.querySelector('[data-chk]');chk.checked=true;chk.dispatchEvent(new w.Event('change'));
@@ -37,7 +39,7 @@ insert into clinic_finance.supplier_events(supplier_id,amount,description,create
   box().querySelector('[data-spay-done]').click();
   await db.exec(`set t.me='${U(2)}'`);await db.query(`select public.clinic_finance_supplier_command('review',$1::jsonb,null)`,[JSON.stringify({id,approve:true,note:'معتمد'})]);
   // reopen: 19,507 left
-  C.act('supplier-pay','',{can_create:true},h);await tick();const s2=box().querySelector('[data-sup]');s2.value=U(10);s2.dispatchEvent(new w.Event('change'));await tick(150);
+  C.act('supplier-pay','',{can_create:true},h);await tick();const s2=box().querySelector('[data-sup]');s2.value=U(10);s2.dispatchEvent(new w.Event('change'));await tick(150);pm();
   assert.match([...box().querySelectorAll('[data-pick]')].find(p=>p.getAttribute('data-pick')===U(80)).textContent,/19,507\.00/);
   box().querySelector('[data-spay-close]').click();
   // the voucher lists the opening line
