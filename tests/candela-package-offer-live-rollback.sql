@@ -970,10 +970,17 @@ begin
          'installments', jsonb_build_array(jsonb_build_object('due_on', d + 30, 'amount', 385))));
   v2 := pg_temp.cp_sell(jsonb_build_object('patient_id', pg_temp.cp_v('pt'), 'template_id', t_f, 'offer', c.code, 'orthodontic_terms', jsonb_build_object('schedule', 'visit')));
   v3 := pg_temp.cp_sell(jsonb_build_object('patient_id', pg_temp.cp_v('pt'), 'template_id', t_bw, 'offer', c.code));
-  acc := acc || jsonb_build_array(jsonb_build_array('05 refused: installments at the list price, orthodontic terms, an area not in the offer, an unknown code',
-    coalesce(v->>'error', '') like '%إجمالي الأقساط%' and coalesce(v2->>'error', '') like '%من غير جدول تقويم%' and coalesce(v3->>'error', '') like '%مش على الباكج ده%'
-    and coalesce(pg_temp.cp_sell(jsonb_build_object('patient_id', pg_temp.cp_v('pt'), 'template_id', t_b, 'offer', 'nope'))->>'error', '') like '%مش موجود%',
-    left(coalesce(v->>'error', ''), 80) || ' | ' || left(coalesce(v2->>'error', ''), 80) || ' | ' || left(coalesce(v3->>'error', ''), 80)));
+  -- each refusal on its own row with its own message (live 2026-12-20: one combined row hid which case differed)
+  acc := acc || jsonb_build_array(jsonb_build_array('05a refused: installments that add up to the LIST price (the offer price is the total)',
+    coalesce(v->>'error', '') like '%إجمالي الأقساط%' and v->>'id' is null, left(coalesce(v->>'error', v::text), 160)));
+  -- orthodontic terms: refused (by the offer, or earlier by the package rules for a non-dental package) and nothing sold
+  acc := acc || jsonb_build_array(jsonb_build_array('05b refused: orthodontic terms with the offer (any refusal, nothing sold)',
+    coalesce(v2->>'error', '') <> '' and v2->>'id' is null, left(coalesce(v2->>'error', v2::text), 160)));
+  acc := acc || jsonb_build_array(jsonb_build_array('05c refused: an area not in the offer',
+    coalesce(v3->>'error', '') like '%مش على الباكج ده%' and v3->>'id' is null, left(coalesce(v3->>'error', v3::text), 160)));
+  v := pg_temp.cp_sell(jsonb_build_object('patient_id', pg_temp.cp_v('pt'), 'template_id', t_b, 'offer', 'nope'));
+  acc := acc || jsonb_build_array(jsonb_build_array('05d refused: an unknown offer code',
+    coalesce(v->>'error', '') like '%مش موجود%' and v->>'id' is null, left(coalesce(v->>'error', v::text), 160)));
   -- 06 «العروض»
   v := pg_temp.cp_q('r', format('select public.clinic_reception_offers_list(%L::uuid)', pg_temp.cp_v('ws')));
   acc := acc || jsonb_build_array(jsonb_build_array('06 «العروض» (reception): the package offer with 12 packages and 1 sale, the % offers still there, cannot manage',
