@@ -54,11 +54,23 @@
     if (r.__src !== orig) { r.__src = orig; r.onclick = function () { var m = d.getElementById('user-dropdown'); if (m) m.classList.remove('open'); d.body.classList.remove('nav-menu-open'); if (r.__src && r.__src.isConnected) r.__src.click(); }; }
   }
 
+  var menuWasOpen = false;
   function tidy() {
     timer = 0;
     var bar = q('.app-shell .topbar'), tools = bar && q('.topbar-tools', bar); if (!tools) return;
     if (!bar.classList.contains('hx')) bar.classList.add('hx');
     var dd = d.getElementById('user-dropdown'); if (dd && !dd.classList.contains('hx-menu')) dd.classList.add('hx-menu');
+    /* the menu scrolls as one (owner 2026-12-20 «صلّح القايمة»): navigation-ui.js's ✕ leaves the profile row so it can stay pinned
+       while everything else scrolls — the same button and handler, only moved */
+    var mx = dd && q('.nav-menu-head > button', dd);
+    if (mx) { mx.classList.add('hx-menu-x'); setAttr(mx, 'title', 'إغلاق القائمة'); dd.insertBefore(mx, dd.firstChild); }
+    mx = dd && q('.hx-menu-x', dd);
+    var ddOpen = !!(dd && dd.classList.contains('open'));
+    if (ddOpen && !menuWasOpen) {
+      dd.scrollTop = 0;   /* opens at the top, profile first */
+      if (mx && w.matchMedia && !w.matchMedia('(pointer:fine)').matches && d.activeElement !== mx) mx.focus({ preventScroll: true });
+    }
+    menuWasOpen = ddOpen;
     var bell = d.getElementById('notif-bell-btn'), bellWrap = bell && bell.parentNode !== tools ? bell.parentNode : null;
     if (bellWrap && !bellWrap.classList.contains('hx-bell')) bellWrap.classList.add('hx-bell');
 

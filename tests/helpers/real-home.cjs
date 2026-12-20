@@ -1,6 +1,6 @@
 // The REAL dashboard (index.html with every script and stylesheet) on «الرئيسية الشخصية», signed in as super admin, with an empty fake
 // server, plus a fixture the owner saw live (2026-12-20): 1 request waiting for approval (SSMPDReviewInbox → approvals-banner.js) and
-// 77 notifications on the bell. opts: { width, approvals (default 1), notif (default '77'), role }
+// 77 notifications on the bell. opts: { width, approvals (default 1), notif (default '77'), role, recent: [tab keys for «الأكثر استخدامًا»] }
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
 const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg' };
@@ -19,6 +19,7 @@ async function openRealHome(browser, opts = {}) {
       rpc: n => Promise.resolve({ data: n === 'list_admins_basic' ? [ME] : n === 'branches_context' ? { can_switch: true, active_branch_id: 1, branches: [{ id: 1, name_ar: 'الفرع الرئيسي - حدائق الأهرام' }, { id: 2, name_ar: 'زمزم' }] } : null, error: null }),
       storage: { from: () => ({}) }, functions: { invoke: () => Promise.resolve({ data: null, error: null }) }, channel() { return { on() { return this; }, subscribe() { return this; } }; }, removeChannel() {} };
   }, opts.role || 'super_admin');
+  if (opts.recent) await page.addInitScript(list => { try { localStorage.setItem('ssmpd_nav_recent_admin-1', JSON.stringify(list)); } catch (e) {} }, opts.recent);   // «الأكثر استخدامًا»
   await page.goto('https://app.test/'); await page.waitForSelector('#view-container', { timeout: 30000 });
   await page.addStyleTag({ content: '.usage-notice{display:none!important}*{animation:none!important;transition:none!important}' });
   await page.waitForTimeout(1200);

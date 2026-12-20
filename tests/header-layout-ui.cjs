@@ -131,8 +131,8 @@ async function layout(page, tag, width) {
       await did('lang', () => page.locator('#hdr-lang-row .hdr-lang-label').click());
       await page.keyboard.press('Escape');
       await page.locator('#user-menu-btn').click();
-      const order = await page.evaluate(() => { const r = s => document.querySelector('#user-dropdown ' + s).getBoundingClientRect().top; return [r('.ud-diag'), r('.hx-row-practice'), r('.hx-row-modreq'), r('#hdr-help-row'), r('.ud-items'), r('#logout-btn-dropdown')]; });
-      for (let i = 1; i < order.length; i++) assert(order[i] > order[i - 1], tag + ' menu order: تشخيص النظام, practice, طلب تعديل, help … then the rest, then خروج');
+      const order = await page.evaluate(() => { const r = s => document.querySelector('#user-dropdown ' + s).getBoundingClientRect().top; return [r('.ud-items'), r('.ud-diag'), r('.hx-row-practice'), r('.hx-row-modreq'), r('#hdr-help-row'), r('#logout-btn-dropdown')]; });   // owner 2026-12-20 «صلّح القايمة»: sections, then the account block, then خروج
+      for (let i = 1; i < order.length; i++) assert(order[i] > order[i - 1], tag + ' menu order: the sections, then تشخيص النظام, practice, طلب تعديل, help, then خروج');
       await page.keyboard.press('Escape');
       await row('#logout-btn-dropdown', 'logout', /خروج/, true);   // the real one signs out and reloads the page
       await page.keyboard.press('Escape');
