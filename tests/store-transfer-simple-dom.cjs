@@ -10,10 +10,10 @@ const fs=require('fs'),path=require('path'),assert=require('node:assert/strict')
 const ST=fs.readFileSync(path.join(__dirname,'..','assets/js/inventory/inventory-store-transfer.js'),'utf8'),INBOX=fs.readFileSync(path.join(__dirname,'..','assets/js/today/today-review-inbox.js'),'utf8');
 const tick=(ms)=>new Promise(r=>setTimeout(r,ms||30));const now=new Date().toISOString();
 const A1='a1',A2='a2',B1='b1';
-const STORES=[{id:'c',name:'المخزن الرئيسي',branch_id:null,central:true,mine:false,can_view:false,can_receive:false,can_request:false},
- {id:A1,name:'فرع 1 / مخزن أ1',branch_id:'f1',central:false,mine:false,can_view:false,can_receive:false,can_request:false},
- {id:A2,name:'فرع 1 / مخزن التمريض',branch_id:'f1',central:false,mine:true,can_view:true,can_receive:true,can_request:true},
- {id:B1,name:'فرع 2 / مخزن ب1',branch_id:'f2',central:false,mine:false,can_view:false,can_receive:false,can_request:false}];
+const STORES=[{id:'c',name:'المخزن الرئيسي',branch_id:null,rule_branch:'f1',central:true,mine:false,can_view:false,can_receive:false,can_request:false},
+ {id:A1,name:'فرع 1 / مخزن أ1',branch_id:'f1',rule_branch:'f1',central:false,mine:false,can_view:false,can_receive:false,can_request:false},
+ {id:A2,name:'فرع 1 / مخزن التمريض',branch_id:'f1',rule_branch:'f1',central:false,mine:true,can_view:true,can_receive:true,can_request:true},
+ {id:B1,name:'فرع 2 / مخزن ب1',branch_id:'f2',rule_branch:'f2',central:false,mine:false,can_view:false,can_receive:false,can_request:false}];
 const lines=[{id:'L1',item_id:'i1',name:'جوانتي',unit:'قطعة',kind:'supply',quantity:50,sent:50,received:null,lots:[]},
  {id:'L2',item_id:'i2',name:'محلول ملح',unit:'كيس',kind:'medicine',quantity:20,sent:20,received:null,lots:[{lot_number:'LT-2291',expiry:'2027-03-31',quantity:12},{lot_number:'LT-2340',expiry:'2027-08-31',quantity:8}]}];
 function list(){return {me:'me',stores:STORES,transfers:[

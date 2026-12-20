@@ -10,8 +10,9 @@ end $$;
 drop function public.clinic_review_inbox();
 alter function clinic_finance.review_inbox_before_xfer() rename to clinic_review_inbox;
 alter function clinic_finance.clinic_review_inbox() set schema public;
-revoke all on function public.clinic_review_inbox() from public, anon;
+revoke all on function public.clinic_review_inbox() from public, anon, service_role;
 grant execute on function public.clinic_review_inbox() to authenticated;
+grant execute on function public.clinic_review_inbox() to service_role;
 drop function clinic_finance.xfer_final(text, text);
 drop function clinic_finance.xfer_short(uuid);
 
@@ -22,18 +23,21 @@ drop function public.inventory_confirm_transfer(uuid, jsonb, text);
 
 drop function public.inventory_receive_transfer(uuid, jsonb, text);
 alter function public.inventory_receive_transfer_before_simple(uuid, jsonb, text) rename to inventory_receive_transfer;
-revoke all on function public.inventory_receive_transfer(uuid, jsonb, text) from public, anon;
+revoke all on function public.inventory_receive_transfer(uuid, jsonb, text) from public, anon, service_role;
 grant execute on function public.inventory_receive_transfer(uuid, jsonb, text) to authenticated;
+grant execute on function public.inventory_receive_transfer(uuid, jsonb, text) to service_role;
 
 drop function public.inventory_review_transfer(uuid, text, boolean, text);
 alter function public.inventory_review_transfer_before_simple(uuid, text, boolean, text) rename to inventory_review_transfer;
-revoke all on function public.inventory_review_transfer(uuid, text, boolean, text) from public, anon;
+revoke all on function public.inventory_review_transfer(uuid, text, boolean, text) from public, anon, service_role;
 grant execute on function public.inventory_review_transfer(uuid, text, boolean, text) to authenticated;
+grant execute on function public.inventory_review_transfer(uuid, text, boolean, text) to service_role;
 
 drop function public.inventory_create_transfer(uuid, uuid, uuid, jsonb, text);
 alter function public.inventory_create_transfer_before_simple(uuid, uuid, uuid, jsonb, text) rename to inventory_create_transfer;
-revoke all on function public.inventory_create_transfer(uuid, uuid, uuid, jsonb, text) from public, anon;
+revoke all on function public.inventory_create_transfer(uuid, uuid, uuid, jsonb, text) from public, anon, service_role;
 grant execute on function public.inventory_create_transfer(uuid, uuid, uuid, jsonb, text) to authenticated;
+grant execute on function public.inventory_create_transfer(uuid, uuid, uuid, jsonb, text) to service_role;
 
 drop function public.inventory_transfer_auto_dispatch(uuid);
 drop function public.inventory_transfer_my_lane(uuid);

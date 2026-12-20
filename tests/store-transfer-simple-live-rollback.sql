@@ -9,7 +9,8 @@
 -- reason; with one → discrepancy + ka's «اتستلم بفرق» row with the reason · 09 kb (storekeeper of A1) requests A1→A2: su approves as manager →
 -- dispatched · 10 stock short → the inbox row is blocked and the approval refused, nothing signed · 11 a named receiver still takes the old path ·
 -- 12 «النقلات» list and «من» stock (FEFO lots, expired lot left out, no cost); pu refused · 13 ra (not in the old audience) sees the inbox narrow;
--- pu does not · 14 the rollback block (verbatim) restores everything exactly. No names printed.
+-- pu does not · 12b the central store counts as the Sono branch (owner 2026-12-20) · 14 the rollback block (verbatim) restores everything
+-- exactly (grants in the live order; on failure it names what differs). No names printed.
 begin;
 set local statement_timeout = '90s';
 create temp table st_res(n serial, chk text, ok boolean, detail text) on commit drop;
@@ -50,10 +51,11 @@ create table public.inventory_transfer_seen (
 alter table public.inventory_transfer_seen enable row level security;
 revoke all on table public.inventory_transfer_seen from public, anon, authenticated;
 
--- rule (a): does this transfer need a manager? (two different branches; the central store has no branch)
+-- rule (a): does this transfer need a manager? (two different branches). The central store has no branch: it counts as the Sono branch
+-- (owner 2026-12-20 «المخازن اللي موجودة دلوقتي كلها تتبع لفرع سونو») — the seeded «الفرع الحالي» row 00000000-0000-4000-8000-000000000002.
 create function public.inventory_transfer_cross_branch(p_id uuid) returns boolean
 language sql stable security definer set search_path = pg_catalog, public as $$
-  select coalesce(s.branch_id is not null and d.branch_id is not null and s.branch_id <> d.branch_id, false)
+  select coalesce(s.branch_id, '00000000-0000-4000-8000-000000000002'::uuid) <> coalesce(d.branch_id, '00000000-0000-4000-8000-000000000002'::uuid)
     from public.inventory_transfers t join public.inventory_locations s on s.id = t.source_id join public.inventory_locations d on d.id = t.destination_id
    where t.id = p_id
 $$;
@@ -242,7 +244,7 @@ language plpgsql stable security definer set search_path = pg_catalog, public as
 declare me uuid := public.my_admin_id(); v_stores jsonb; v_list jsonb;
 begin
   if me is null or not exists (select 1 from public.admins where id = me and active) then raise exception 'غير مسموح'; end if;
-  select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'name', concat_ws(' / ', b.name, l.name), 'branch_id', l.branch_id, 'central', l.branch_id is null,
+  select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'name', concat_ws(' / ', b.name, l.name), 'branch_id', l.branch_id, 'rule_branch', coalesce(l.branch_id, '00000000-0000-4000-8000-000000000002'::uuid), 'central', l.branch_id is null,
            'mine', exists (select 1 from public.inventory_location_staff s where s.location_id = l.id and s.admin_id = me),
            'can_view', public.inventory_location_can(l.id, 'view'), 'can_receive', public.inventory_location_can(l.id, 'receive'),
            'can_request', public.inventory_location_can(l.id, 'request') or public.inventory_location_can(l.id, 'receive'))
@@ -562,6 +564,17 @@ begin
       and exists (select 1 from jsonb_array_elements(v2) e where e->>'item_id' = i1::text and (e->>'available')::numeric = 33)
       and v2::text not like '%cost%' and v3 ? 'error',
       left(coalesce(v->>'error', ''), 100) || ' | ' || left(coalesce(v2::text, ''), 200) || ' | ' || coalesce(v3->>'error', '')));
+    -- 12b the central store counts as the Sono branch (owner 2026-12-20): central ↔ a Sono store = one branch, central ↔ another branch = two
+    insert into public.inventory_branches(id, name) values ('00000000-0000-4000-8000-000000000002', 'الفرع الحالي') on conflict do nothing;
+    select id into x from public.inventory_locations where kind = 'central' order by created_at limit 1;
+    if x is null then insert into public.inventory_locations(branch_id, name, kind) values (null, 'تجربة مخزن رئيسي', 'central') returning id into x; end if;
+    insert into public.inventory_locations(branch_id, name, kind) values ('00000000-0000-4000-8000-000000000002', 'تجربة مخزن سونو', 'substore') returning id into ln;
+    insert into public.inventory_transfers(source_id, destination_id, requested_by, receiver_id, note) values (x::uuid, ln, su, null, 'تجربة (rollback)') returning id into t4;
+    insert into public.inventory_transfers(source_id, destination_id, requested_by, receiver_id, note) values (x::uuid, b1, su, null, 'تجربة (rollback)') returning id into t5;
+    acc := acc || jsonb_build_array(jsonb_build_array('12b central store = Sono branch: central→Sono store one branch, central→other branch two',
+      not public.inventory_transfer_cross_branch(t4::uuid) and public.inventory_transfer_cross_branch(t5::uuid)
+      and not public.inventory_transfer_cross_branch((select id from public.inventory_transfers where source_id = a1 and destination_id = a2 order by created_at limit 1)),
+      public.inventory_transfer_cross_branch(t4::uuid)::text || ' / ' || public.inventory_transfer_cross_branch(t5::uuid)::text));
     -- 13 narrow inbox for receive staff
     v := pg_temp.st_as('ra', 'select public.clinic_review_inbox()'); v2 := pg_temp.st_as('pu', 'select public.clinic_review_inbox()');
     acc := acc || jsonb_build_array(jsonb_build_array('13 receive staff see the inbox narrow; a no-store user does not',
@@ -578,8 +591,9 @@ end $t$;
 drop function public.clinic_review_inbox();
 alter function clinic_finance.review_inbox_before_xfer() rename to clinic_review_inbox;
 alter function clinic_finance.clinic_review_inbox() set schema public;
-revoke all on function public.clinic_review_inbox() from public, anon;
+revoke all on function public.clinic_review_inbox() from public, anon, service_role;
 grant execute on function public.clinic_review_inbox() to authenticated;
+grant execute on function public.clinic_review_inbox() to service_role;
 drop function clinic_finance.xfer_final(text, text);
 drop function clinic_finance.xfer_short(uuid);
 
@@ -590,18 +604,21 @@ drop function public.inventory_confirm_transfer(uuid, jsonb, text);
 
 drop function public.inventory_receive_transfer(uuid, jsonb, text);
 alter function public.inventory_receive_transfer_before_simple(uuid, jsonb, text) rename to inventory_receive_transfer;
-revoke all on function public.inventory_receive_transfer(uuid, jsonb, text) from public, anon;
+revoke all on function public.inventory_receive_transfer(uuid, jsonb, text) from public, anon, service_role;
 grant execute on function public.inventory_receive_transfer(uuid, jsonb, text) to authenticated;
+grant execute on function public.inventory_receive_transfer(uuid, jsonb, text) to service_role;
 
 drop function public.inventory_review_transfer(uuid, text, boolean, text);
 alter function public.inventory_review_transfer_before_simple(uuid, text, boolean, text) rename to inventory_review_transfer;
-revoke all on function public.inventory_review_transfer(uuid, text, boolean, text) from public, anon;
+revoke all on function public.inventory_review_transfer(uuid, text, boolean, text) from public, anon, service_role;
 grant execute on function public.inventory_review_transfer(uuid, text, boolean, text) to authenticated;
+grant execute on function public.inventory_review_transfer(uuid, text, boolean, text) to service_role;
 
 drop function public.inventory_create_transfer(uuid, uuid, uuid, jsonb, text);
 alter function public.inventory_create_transfer_before_simple(uuid, uuid, uuid, jsonb, text) rename to inventory_create_transfer;
-revoke all on function public.inventory_create_transfer(uuid, uuid, uuid, jsonb, text) from public, anon;
+revoke all on function public.inventory_create_transfer(uuid, uuid, uuid, jsonb, text) from public, anon, service_role;
 grant execute on function public.inventory_create_transfer(uuid, uuid, uuid, jsonb, text) to authenticated;
+grant execute on function public.inventory_create_transfer(uuid, uuid, uuid, jsonb, text) to service_role;
 
 drop function public.inventory_transfer_auto_dispatch(uuid);
 drop function public.inventory_transfer_my_lane(uuid);
@@ -619,7 +636,14 @@ insert into st_res(chk, ok, detail) values ('14 rollback block restores the inbo
          from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('inventory_create_transfer', 'inventory_review_transfer', 'inventory_receive_transfer')) = (select vv from st_ctx where kk = 'fn_md5')
   and (select attnotnull::text from pg_attribute where attrelid = 'public.inventory_transfers'::regclass and attname = 'receiver_id') = (select vv from st_ctx where kk = 'notnull')
   and to_regprocedure('public.inventory_confirm_transfer(uuid,jsonb,text)') is null and to_regclass('public.inventory_transfer_seen') is null
-  and to_regprocedure('public.inventory_review_transfer_before_simple(uuid,text,boolean,text)') is null, '');
+  and to_regprocedure('public.inventory_review_transfer_before_simple(uuid,text,boolean,text)') is null,
+  concat_ws(' ', case when md5(pg_get_functiondef('public.clinic_review_inbox()'::regprocedure)) <> (select vv from st_ctx where kk = 'inbox_md5') then 'inbox body differs' end,
+    (select string_agg(p.proname || ' acl=' || coalesce(p.proacl::text, 'null'), '; ' order by p.proname) from pg_proc p
+      where p.pronamespace = 'public'::regnamespace and p.proname in ('inventory_create_transfer', 'inventory_review_transfer', 'inventory_receive_transfer')
+        and (select md5(string_agg(pg_get_functiondef(q.oid) || coalesce(q.proacl::text, ''), '|' order by q.proname)) from pg_proc q
+               where q.pronamespace = 'public'::regnamespace and q.proname in ('inventory_create_transfer', 'inventory_review_transfer', 'inventory_receive_transfer'))
+            is distinct from (select vv from st_ctx where kk = 'fn_md5')),
+    'notnull=' || (select attnotnull::text from pg_attribute where attrelid = 'public.inventory_transfers'::regclass and attname = 'receiver_id')));
 select chk, ok, detail from st_res
 union all select '999 all checks', bool_and(ok), count(*) filter (where not ok) || ' failed' from st_res
 order by 1;

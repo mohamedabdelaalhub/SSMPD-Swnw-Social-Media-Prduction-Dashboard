@@ -29,6 +29,8 @@
   function changed() { try { d.dispatchEvent(new w.CustomEvent('swnw:approval-decided', { detail: { from: 'store-transfer', source: 'inv_transfer' } })); } catch (_) {} }
   function load() { return rpc('inventory_transfers_list', { p_location: S.opts.location || null }).then(function (v) { S.data = v || { stores: [], transfers: [] }; return S.data; }); }
   function store(id) { return ((S.data && S.data.stores) || []).find(function (s) { return s.id === id; }) || {}; }
+  // the server sends rule_branch (the central store counts as the Sono branch, owner 2026-12-20); two different ones = two approvals
+  function crossOf(a, b) { var x = a.rule_branch || a.branch_id, y = b.rule_branch || b.branch_id; return !!(x && y && x !== y); }
   function units(t) { return (t.lines || []).reduce(function (a, l) { return a + Number(l.quantity || 0); }, 0); }
   function lotText(lots) {
     var xs = (lots || []).filter(function (l) { return l.lot_number || l.expiry; });
@@ -209,7 +211,7 @@
       return out;
     }
     function info() {
-      var a = store(st.from), b = store(st.to), cross = a.branch_id && b.branch_id && a.branch_id !== b.branch_id;
+      var a = store(st.from), b = store(st.to), cross = crossOf(a, b);
       $('[data-stx-ins]').innerHTML = 'ℹ️ بعد الإرسال: ' + (cross ? 'موافقة مسؤول مخزن «من» + موافقة المدير (شخصين مختلفين، لأن المخزنين في فرعين مختلفين)' : 'موافقة مسؤول مخزن «من» بس') +
         '، وبعد آخر موافقة الأصناف بتخرج على طول. أي حد في مخزن «إلى» عنده صلاحية الاستلام يأكد إنها وصلت.';
     }
@@ -270,7 +272,7 @@
       rpc('inventory_create_transfer', { p_source: st.from, p_destination: st.to, p_receiver: null,
         p_lines: st.lines.map(function (l) { return { item_id: l.item_id, quantity: l.qty }; }), p_note: String($('[data-stx-note]').value || '').trim() })
         .then(function () {
-          var a = store(st.from), c = store(st.to), cross = a.branch_id && c.branch_id && a.branch_id !== c.branch_id;
+          var a = store(st.from), c = store(st.to), cross = crossOf(a, c);
           m.close(); toast('اتبعت طلب النقل ✓ — مستني ' + (cross ? 'موافقة مسؤول مخزن «من» والمدير' : 'موافقة مسؤول مخزن «من»')); changed(); refresh();
         }, function (e) { b.disabled = false; b.textContent = 'ابعت النقل'; err.hidden = false; err.textContent = e.message; });
     };

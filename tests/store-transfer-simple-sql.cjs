@@ -15,7 +15,7 @@ assert.ok(body.trimEnd().endsWith("perform public.ro_wall_attach(); end if; end 
 function real(name){const i=OLD.indexOf('create or replace function public.'+name+'(');assert.ok(i>=0,name);const j=OLD.indexOf('$$;',OLD.indexOf('$$',OLD.indexOf(' as $$',i)+6)-2);return OLD.slice(i,OLD.indexOf('$$;',i+20)+3);}
 const REAL=['inventory_location_can','inventory_transfer_can_view','inventory_create_transfer','inventory_review_transfer','inventory_allocate_at','inventory_dispatch_transfer','inventory_receive_transfer'].map(real).join('\n');
 async function fresh(){const db=new PGlite();
- await db.exec(`create role authenticated;create role anon;create schema clinic_finance;create schema auth;
+ await db.exec(`create role authenticated;create role anon;create role service_role;create schema clinic_finance;create schema auth;
   create table auth.users(id uuid primary key,aud text,role text,email text,created_at timestamptz,updated_at timestamptz);
   create table public.admins(id uuid primary key default gen_random_uuid(),user_id uuid,email text,name text,role text,active boolean default true);
   create function public.my_admin_id() returns uuid language sql stable security definer as $$select id from public.admins where user_id=nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
@@ -60,10 +60,10 @@ async function fresh(){const db=new PGlite();
    if fin then x:=jsonb_build_array(jsonb_build_object('source','fin_request','id','f1','mine',false))||x;end if;
    select count(*) into n from jsonb_array_elements(x) e where not coalesce((e->>'mine')::boolean,false);
    return jsonb_build_object('visible',true,'narrow',not fin,'requests',x,'shifts','[]'::jsonb,'counts',jsonb_build_object('requests',n,'total',n+case when fin then 2 else 0 end));end$$;
-  revoke all on function public.clinic_review_inbox() from public,anon;grant execute on function public.clinic_review_inbox() to authenticated;
-  revoke all on function public.inventory_create_transfer(uuid,uuid,uuid,jsonb,text) from public,anon;grant execute on function public.inventory_create_transfer(uuid,uuid,uuid,jsonb,text) to authenticated;
-  revoke all on function public.inventory_review_transfer(uuid,text,boolean,text) from public,anon;grant execute on function public.inventory_review_transfer(uuid,text,boolean,text) to authenticated;
-  revoke all on function public.inventory_receive_transfer(uuid,jsonb,text) from public,anon;grant execute on function public.inventory_receive_transfer(uuid,jsonb,text) to authenticated;
+  revoke all on function public.clinic_review_inbox() from public,anon;grant execute on function public.clinic_review_inbox() to authenticated;grant execute on function public.clinic_review_inbox() to service_role;
+  revoke all on function public.inventory_create_transfer(uuid,uuid,uuid,jsonb,text) from public,anon;grant execute on function public.inventory_create_transfer(uuid,uuid,uuid,jsonb,text) to authenticated;grant execute on function public.inventory_create_transfer(uuid,uuid,uuid,jsonb,text) to service_role;
+  revoke all on function public.inventory_review_transfer(uuid,text,boolean,text) from public,anon;grant execute on function public.inventory_review_transfer(uuid,text,boolean,text) to authenticated;grant execute on function public.inventory_review_transfer(uuid,text,boolean,text) to service_role;
+  revoke all on function public.inventory_receive_transfer(uuid,jsonb,text) from public,anon;grant execute on function public.inventory_receive_transfer(uuid,jsonb,text) to authenticated;grant execute on function public.inventory_receive_transfer(uuid,jsonb,text) to service_role;
   revoke all on schema clinic_finance from public,authenticated;`);
  return db;}
 const FN="select md5(string_agg(pg_get_functiondef(p.oid)||coalesce(p.proacl::text,''),'|' order by p.proname)) m from pg_proc p where p.pronamespace='public'::regnamespace and p.proname in ('inventory_create_transfer','inventory_review_transfer','inventory_receive_transfer','clinic_review_inbox')";
@@ -75,20 +75,25 @@ const FN="select md5(string_agg(pg_get_functiondef(p.oid)||coalesce(p.proacl::te
   assert.equal((await db.query("select count(*)::int n from public.inventory_transfers")).rows[0].n,0,'live file keeps nothing');
   assert.equal((await db.query("select to_regprocedure('public.inventory_confirm_transfer(uuid,jsonb,text)') x")).rows[0].x,null);await db.close();}
  const db=await fresh();const before=(await db.query(FN)).rows[0].m;
- const keeper='00000000-0000-0000-0000-000000000801',recv='00000000-0000-0000-0000-000000000802',ids={b:'00000000-0000-0000-0000-000000000050'};
- await db.exec(`insert into public.inventory_branches(id,name) values('${ids.b}','فرع 1');insert into public.admins(id,user_id,name,role) values('${keeper}','00000000-0000-0000-0000-000000000901','مخزن','page_manager'),('${recv}','00000000-0000-0000-0000-000000000902','مستلم','page_manager');`);
+ const keeper='00000000-0000-0000-0000-000000000801',recv='00000000-0000-0000-0000-000000000802',ids={b:'00000000-0000-4000-8000-000000000002'};
+ await db.exec(`insert into public.inventory_branches(id,name) values('${ids.b}','الفرع الحالي');insert into public.admins(id,user_id,name,role) values('${keeper}','00000000-0000-0000-0000-000000000901','مخزن','page_manager'),('${recv}','00000000-0000-0000-0000-000000000902','مستلم','page_manager');`);
  await db.exec(`insert into public.inventory_locations(id,branch_id,name,kind) values('00000000-0000-4000-8000-000000000001',null,'المخزن الرئيسي','central'),('00000000-0000-4000-8000-000000000002','${ids.b}','مخزن التمريض','substore');
   insert into public.inventory_location_staff values('00000000-0000-4000-8000-000000000001','${keeper}','storekeeper'),('00000000-0000-4000-8000-000000000002','${recv}','receiver');
   insert into public.inventory_items(id,name,base_unit) values('00000000-0000-0000-0000-000000000061','جوانتي','قطعة');
   insert into public.inventory_movements(item_id,location_id,movement_type,quantity_delta,unit_cost,created_by) values('00000000-0000-0000-0000-000000000061','00000000-0000-4000-8000-000000000001','opening_balance',20,2,'${keeper}');`);
  await db.exec(M);await assert.rejects(()=>db.exec(M),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
  const as=async(uid,q)=>{await db.exec(`select set_config('request.jwt.claim.sub','${uid}',false)`);await db.exec('set role authenticated');try{return (await db.query(q)).rows[0];}finally{await db.exec('reset role');}};
- // the central store (no branch) counts as the same branch: the receiver asks, the central storekeeper's one approval dispatches
+ // the central store (no branch) counts as the Sono branch (owner 2026-12-20) — a Sono store is the same branch: the receiver asks, the central storekeeper's one approval dispatches
  const t=(await as('00000000-0000-0000-0000-000000000902',`select public.inventory_create_transfer('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002',null,'[{"item_id":"00000000-0000-0000-0000-000000000061","quantity":4}]','') id`)).id;
  const row=(await as('00000000-0000-0000-0000-000000000901',"select e from jsonb_array_elements(public.clinic_review_inbox()->'requests') e where e->>'source'='inv_transfer'")).e;
  assert.equal(row.lane,'storekeeper');assert.equal(row.final,true);assert.equal(row.cross_branch,false);
  await as('00000000-0000-0000-0000-000000000901',`select public.inventory_review_transfer('${t}','storekeeper',true,'') x`);
  assert.equal((await db.query(`select status from public.inventory_transfers where id='${t}'`)).rows[0].status,'in_transit','central → branch store: one approval');
+ // central → a store of another branch: two branches (the central store is Sono's)
+ await db.exec(`insert into public.inventory_branches(id,name) values('00000000-0000-0000-0000-000000000051','زمزم');insert into public.inventory_locations(id,branch_id,name,kind) values('00000000-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000051','مخزن زمزم','substore');`);
+ const tz=(await db.query(`insert into public.inventory_transfers(source_id,destination_id,requested_by,receiver_id,note) values('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003','${recv}',null,'') returning id`)).rows[0].id;
+ assert.equal((await db.query(`select public.inventory_transfer_cross_branch('${tz}') x`)).rows[0].x,true,'central → another branch = two branches');
+ await db.exec(`delete from public.inventory_transfers where id='${tz}'`);
  // the old manual dispatch still needs both signatures (nothing loosened there)
  await assert.rejects(()=>as('00000000-0000-0000-0000-000000000901',`select public.inventory_dispatch_transfer('${t}') x`),/الموافقتين/);
  // private helpers are not callable

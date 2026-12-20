@@ -42,10 +42,11 @@ create table public.inventory_transfer_seen (
 alter table public.inventory_transfer_seen enable row level security;
 revoke all on table public.inventory_transfer_seen from public, anon, authenticated;
 
--- rule (a): does this transfer need a manager? (two different branches; the central store has no branch)
+-- rule (a): does this transfer need a manager? (two different branches). The central store has no branch: it counts as the Sono branch
+-- (owner 2026-12-20 «المخازن اللي موجودة دلوقتي كلها تتبع لفرع سونو») — the seeded «الفرع الحالي» row 00000000-0000-4000-8000-000000000002.
 create function public.inventory_transfer_cross_branch(p_id uuid) returns boolean
 language sql stable security definer set search_path = pg_catalog, public as $$
-  select coalesce(s.branch_id is not null and d.branch_id is not null and s.branch_id <> d.branch_id, false)
+  select coalesce(s.branch_id, '00000000-0000-4000-8000-000000000002'::uuid) <> coalesce(d.branch_id, '00000000-0000-4000-8000-000000000002'::uuid)
     from public.inventory_transfers t join public.inventory_locations s on s.id = t.source_id join public.inventory_locations d on d.id = t.destination_id
    where t.id = p_id
 $$;
@@ -234,7 +235,7 @@ language plpgsql stable security definer set search_path = pg_catalog, public as
 declare me uuid := public.my_admin_id(); v_stores jsonb; v_list jsonb;
 begin
   if me is null or not exists (select 1 from public.admins where id = me and active) then raise exception 'غير مسموح'; end if;
-  select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'name', concat_ws(' / ', b.name, l.name), 'branch_id', l.branch_id, 'central', l.branch_id is null,
+  select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'name', concat_ws(' / ', b.name, l.name), 'branch_id', l.branch_id, 'rule_branch', coalesce(l.branch_id, '00000000-0000-4000-8000-000000000002'::uuid), 'central', l.branch_id is null,
            'mine', exists (select 1 from public.inventory_location_staff s where s.location_id = l.id and s.admin_id = me),
            'can_view', public.inventory_location_can(l.id, 'view'), 'can_receive', public.inventory_location_can(l.id, 'receive'),
            'can_request', public.inventory_location_can(l.id, 'request') or public.inventory_location_can(l.id, 'receive'))
