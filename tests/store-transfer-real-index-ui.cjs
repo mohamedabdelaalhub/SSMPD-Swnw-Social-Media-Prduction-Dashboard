@@ -3,6 +3,7 @@
 // staff (page_manager), at 390 and 1440: «المخزن» → «التحويلات» lazy-loads inventory-store-transfer.js; the receive card «✓ استلمت» in one tap →
 // inventory_confirm_transfer; «⇄ نقل» → the one screen: item by typing, the quantity TYPED (and −/+), the earliest-expiry lot line, «ابعت النقل» →
 // inventory_create_transfer with no named receiver; ✕ closes (rule 10); nothing wider than the screen; English digits. Fake server, sample data.
+// The orange bar window «افتح الطلبات»: the transfer rows, «تمام» → inventory_transfer_dismiss, «استلم» closes the window and opens the receive card.
 // SHOTS=<dir> saves the screenshots shown to the owner.
 const path=require('path'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const {openRealHome}=require('./helpers/real-home.cjs');
 const SHOTS=process.env.SHOTS;
@@ -66,9 +67,37 @@ const SHOTS=process.env.SHOTS;
    assert.deepEqual(await page.evaluate(()=>window.__calls.filter(c=>c[0]==='inventory_create_transfer').pop()[1]),{p_source:'c',p_destination:'n',p_receiver:null,p_lines:[{item_id:'i2',quantity:20},{item_id:'i1',quantity:50}],p_note:'احتياج قسم الطوارئ للأسبوع'});
    assert.equal(await page.locator('.stx-back').count(),0,'closed after send');
    await page.click('[data-stx-new]');await page.waitForSelector('.stx-back [data-stx-x]');await page.click('.stx-back [data-stx-x]');assert.equal(await page.locator('.stx-back').count(),0,'✕ closes');
+   // the orange bar «افتح الطلبات»: the three transfer rows (approval that sends at once, «وصلك نقل» → «استلم», «اتستلم بفرق» → «تمام»)
+   await page.evaluate(()=>{const now=new Date().toISOString(),b={at:now,by:'سارة',mine:false,approve_blocked:null,amount:null};
+    window.__inbox={visible:true,can_review:true,treasury:{configured:false},shifts:[],open_shifts:[],handovers:[],counts:{requests:3,total:3},requests:[
+     {...b,source:'inv_transfer',kind:'storekeeper',lane:'storekeeper',id:'t5',from:'الفرع الرئيسي / مخزن الصيدلية',to:'الفرع الرئيسي / مخزن التمريض',items:'شاش × 5 لفة',other_signed:false,final:true,cross_branch:false,rpc:'inventory_review_transfer',action:'storekeeper',note_required:true},
+     {...b,source:'inv_transfer_receive',kind:'receive',id:'t6',from:'المخزن الرئيسي',to:'الفرع الرئيسي / مخزن التمريض',items:'جوانتي × 50 قطعة، محلول ملح × 20 كيس',note_required:false,rpc:'inventory_confirm_transfer',action:'receive'},
+     {...b,source:'inv_transfer_done',kind:'discrepancy',id:'t7',info:true,approve_only:true,from:'الفرع الرئيسي / مخزن التمريض',to:'زمزم / مخزن الصيدلية',items:'قطن × 3 من 5 لفة',reason:'كرتونة ناقصة',rpc:'inventory_transfer_dismiss',action:'seen'}]};
+    const t6={id:'t6',source_id:'c',destination_id:'n',from:'المخزن الرئيسي',to:'الفرع الرئيسي / مخزن التمريض',status:'in_transit',created_at:now,storekeeper_at:now,dispatched_at:now,by:'سارة',mine:false,cross_branch:false,lane:null,can_receive:true,
+     lines:[{id:'L6',item_id:'i1',name:'جوانتي لاتكس مقاس M',unit:'قطعة',kind:'supply',quantity:50,sent:50,lots:[]}]};
+    const prev=window.__fake.rpc;window.__fake.rpc=(n,a)=>{
+     if(n==='clinic_review_inbox')return Promise.resolve({data:window.__inbox,error:null});
+     if(n==='inventory_transfers_list'){window.__calls.push([n,a]);return Promise.resolve({data:{me:'admin-1',stores:[],transfers:[JSON.parse(JSON.stringify(t6))]},error:null});}
+     return prev(n,a);};});
+   await page.evaluate(()=>window.SSMPDReviewInbox.load(true));await page.evaluate(()=>window.SSMPDApprovalsBanner.tick());
+   const bar=page.locator('[data-apb-bar]');await bar.waitFor({timeout:15000});await bar.locator('[data-apb-open]').click();
+   const win=page.locator('[data-apb-modal]');await win.waitFor();await page.waitForTimeout(300);
+   const wt=await win.innerText();
+   assert.match(wt,/موافقتك بتبعت الأصناف على طول/);assert.match(wt,/وصلك نقل من المخزن الرئيسي/);assert.match(wt,/اتستلم بفرق — الفرع الرئيسي \/ مخزن التمريض ← زمزم \/ مخزن الصيدلية/);
+   assert.equal(await win.locator('[data-tri-xfer="recv"]').count(),1,'«استلم»');assert.equal(await win.locator('[data-tri-xfer="seen"]').count(),1,'«تمام»');
+   await fits('الطلبات');
+   if(SHOTS)await page.screenshot({path:path.join(SHOTS,width+'-inbox-rows.png')});
+   await win.locator('[data-tri-xfer="seen"]').click();await page.waitForFunction(()=>window.__calls.some(c=>c[0]==='inventory_transfer_dismiss'));
+   assert.deepEqual(await page.evaluate(()=>window.__calls.filter(c=>c[0]==='inventory_transfer_dismiss').pop()[1]),{p_id:'t7'});
+   await page.waitForFunction(()=>!document.querySelector('[data-apb-modal] [data-tri-key="inv_transfer_done:t7"]'),null,{timeout:5000});
+   // «استلم» from the same window → the receive card (lazy) → «✓ استلمت» → inventory_confirm_transfer
+   await page.locator('[data-apb-modal] [data-tri-xfer="recv"]').click();
+   const rc=page.locator('[data-stx-receive="t6"]');await rc.waitFor({timeout:15000});assert.equal(await page.locator('[data-apb-modal]').count(),0,'the orange window closed, the card is on top');assert.match(await rc.innerText(),/وصلك نقل من المخزن الرئيسي/);
+   await rc.locator('[data-stx-got-all]').click();
+   await page.waitForFunction(()=>window.__calls.some(c=>c[0]==='inventory_confirm_transfer'&&c[1]&&c[1].p_id==='t6'));
    assert.deepEqual(errors.filter(e=>!/ResizeObserver/.test(e)),[],'no page errors');
    await ctx.close();
   }
-  console.log('PASS store transfer on the real index.html at 390/1440: lazy load from «التحويلات», one-tap receive, the one screen (typed quantity, −/+, FEFO lot line, send with no named receiver), ✕, fits the screen, English digits.');
+  console.log('PASS store transfer on the real index.html at 390/1440: lazy load from «التحويلات», one-tap receive, the orange window rows («تمام» / «استلم» → card on top), the one screen (typed quantity, −/+, FEFO lot line, send with no named receiver), ✕, fits the screen, English digits.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

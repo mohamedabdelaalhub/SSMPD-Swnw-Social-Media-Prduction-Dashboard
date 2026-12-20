@@ -555,9 +555,9 @@
       : '<button type="button" class="btn tri-ok" data-tri-xfer="seen" data-tri-key="' + esc(key(it)) + '">تمام</button>';
     return h.replace(/<button type="button" class="btn tri-no" data-tri-do="reject"[^>]*>[^<]*<\/button>/g, '').replace(/<button type="button" class="btn tri-ok" data-tri-do="approve"[^>]*>[^<]*<\/button>/, btn);
   }; })(itemHtml);
-  function xferDone(it, msg) { state.hidden[key(it)] = Date.now(); paint(); decided('inbox', it.source); if (msg) toast(msg); load(true); }
-  wire = (function (base) { return function (h) {
-    base(h);
+  function xferDone(it, msg) { state.hidden[key(it)] = Date.now(); paint(); if (w.SSMPDApprovalsBanner) w.SSMPDApprovalsBanner.tick(); decided('inbox', it.source); if (msg) toast(msg); load(true); }
+  /* also used by the orange bar's window (approvals-banner.js → wireExtra), which wires only «اعتماد» / «رفض» / «تفاصيل» itself */
+  function xferWire(h) {
     h.querySelectorAll('[data-tri-xfer]').forEach(function (b) { b.onclick = function () {
       var it = find(b.getAttribute('data-tri-key')); if (!it) return;
       if (b.getAttribute('data-tri-xfer') === 'seen') {
@@ -570,7 +570,8 @@
       L.script(['assets/js/inventory/inventory-store-transfer.js?v=1']).then(function () { w.SSMPDStoreTransfer.receive(it.id, { onDone: function () { xferDone(it, ''); } }); },
         function (e) { toast((e && e.message) || 'تعذّر التحميل', true); });
     }; });
-  }; })(wire);
+  }
+  wire = (function (base) { return function (h) { base(h); xferWire(h); }; })(wire);
 
   /* ---------- render ---------- */
   function items(list, group) { return (list || []).map(function (x) { var o = Object.assign({}, x); o.group = group; return o; }).filter(function (x) { return !state.hidden[key(x)]; }); }
@@ -965,6 +966,6 @@
     C.openReport(it.report || it, function () { state.hidden[key(it)] = Date.now(); paint(); load(true); });
   });
   w.SSMPDReviewInbox = { load: load, paint: paint, goInbox: function () { jump = Date.now(); goInbox(); }, _state: state, _decide: decide,
-    eligible: eligible, requests: pendingRequests, actionable: function (it) { return !it.mine && !(it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()) && !(it.source === 'pharmacy' && it.money_pending && !financeReviewer()); }, itemHtml: itemHtml, dialog: dialog, find: find, title: title, subject: subject, when: when, stop: function () { if (observer) observer.disconnect(); if (timer) clearInterval(timer); observer = null; } };
+    eligible: eligible, requests: pendingRequests, actionable: function (it) { return !it.mine && !(it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()) && !(it.source === 'pharmacy' && it.money_pending && !financeReviewer()); }, itemHtml: itemHtml, wireExtra: function (h) { xferWire(h); }, dialog: dialog, find: find, title: title, subject: subject, when: when, stop: function () { if (observer) observer.disconnect(); if (timer) clearInterval(timer); observer = null; } };
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
 })(window, document);
