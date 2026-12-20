@@ -55,6 +55,7 @@ async function fresh(){const db=new PGlite();
   -- stand-ins for the three decide RPCs (live file): same argument names; maker ≠ checker where the live one has it; note rules
   create function public.price_lists_command(p_action text,p_payload jsonb) returns uuid language plpgsql security definer as $f$begin
     if not public.can_approve_contracts() then raise exception 'denied';end if;if length(coalesce(p_payload->>'review_note',''))<3 then raise exception 'note';end if;
+    if p_payload->>'decision'='active' and not exists(select 1 from clinic_prices.items where list_id=(p_payload->>'id')::uuid) then raise exception 'أضف سعر خدمة واحدًا على الأقل';end if;
     update clinic_prices.lists set status=p_payload->>'decision' where id=(p_payload->>'id')::uuid and status='pending';if not found then raise exception 'gone';end if;return null;end$f$;
   create function public.clinic_reception_custom_package(p_workspace uuid,p_action text,p_payload jsonb) returns jsonb language plpgsql security definer as $f$declare r record;begin
     perform clinic_reception.access(p_workspace,'view');if not clinic_reception.custom_package_approver() then raise exception 'denied';end if;
@@ -101,7 +102,7 @@ const SRC=['price_list','custom_package','line_relief','waiver_term'];
  {const db=await fresh();const res=await db.exec(L);const rows=res.find(r=>r.fields&&r.fields.some(f=>f.name==='chk')).rows;
   for(const r of rows)assert.equal(r.ok,true,'live check '+r.chk+' '+r.detail);assert.ok(rows.find(r=>r.chk==='999 all checks'));
   for(const c of ['00','01','02','03','04','05','06','07','08','09','10'])assert.ok(rows.some(r=>r.chk.startsWith(c+' ')),'live check '+c+' present');
-  assert.match(rows.find(r=>r.chk.startsWith('10 ')).detail,/price_list approved.*decided 4/);
+  assert.match(rows.find(r=>r.chk.startsWith('10 ')).detail,/price_list rejected.*decided 4/);
   assert.equal((await db.query("select to_regprocedure('clinic_finance.review_inbox_before_fin3()') x")).rows[0].x,null,'live file keeps nothing');await db.close();}
  const db=await fresh();const before=(await db.query("select md5(pg_get_functiondef('public.clinic_review_inbox()'::regprocedure)) m")).rows[0].m;
  const old=await as(db,6);
