@@ -7,7 +7,7 @@
 -- financial_manager on existing rows used only as foreign keys (a live workspace's patient / provider / service / open order, a doctor
 -- contract): the super admin sees each with the right rpc/action, the maker never as decidable (a price list has one approver by design,
 -- so it is never «mine»), the page_manager never; then the super admin decides each with exactly the arguments the button sends — the
--- price list is APPROVED (a 2099 fixed-price offer list with no items — offers must be mode 'fixed'), the other three are REJECTED (approving a package / discount / waiver term
+-- price list and the other three are all REJECTED (the seeded 2099 fixed-price offer list has no items, and the server refuses to approve an empty list; approving a package / discount / waiver term
 -- would create a template / change a live line / change a contract) — all leave the list and the count drops. No names printed.
 begin;
 set local statement_timeout = '60s';
@@ -311,8 +311,8 @@ begin
     begin
       execute 'set local role authenticated';
       if e->>'source' = 'price_list' then
-        perform public.price_lists_command(p_action => 'review', p_payload => jsonb_build_object('id', e->>'id', 'decision', 'active', 'review_note', 'اختبار اعتماد (rollback)'));
-        r := 'approved';
+        perform public.price_lists_command(p_action => 'review', p_payload => jsonb_build_object('id', e->>'id', 'decision', 'rejected', 'review_note', 'اختبار رفض (rollback)'));
+        r := 'rejected';
       elsif e->>'source' = 'custom_package' then
         perform public.clinic_reception_custom_package(p_workspace => (e->>'workspace_id')::uuid, p_action => 'review',
           p_payload => jsonb_build_object('id', e->>'id', 'approve', false, 'note', 'اختبار رفض (rollback)'));
