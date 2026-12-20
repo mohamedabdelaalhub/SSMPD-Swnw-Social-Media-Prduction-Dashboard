@@ -468,6 +468,40 @@
   subject = (function (base) { return function (it) { return F5A[it.source] ? F5A[it.source].s(it) : base(it); }; })(subject);
   decide = (function (base) { return function (it, approve, note) { return F5A[it.source] ? F5A[it.source].call(it, approve, note) : base(it, approve, note); }; })(decide);
 
+  /* ---------- batch 5b (20261220030000): HR money items — salary items, pay rules, early return from leave, final settlement, commitment deductions ---------- */
+  var HR_ADJ = { bonus: 'مكافأة', deduction: 'خصم', commission: 'عمولة' };
+  function hrMonth(d) { return d ? '\u2066' + String(d).slice(0, 7) + '\u2069' : ''; }
+  var F5B = {
+    hr_pay_adjustment: { t: function (it) { return (HR_ADJ[it.kind] || 'بند مرتب') + ' — ' + (it.person || ''); }, tone: 'v',
+      s: function (it) { return [it.department, 'مرتب شهر ' + hrMonth(it.month), it.reference].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد يدخل البند في مرتب الشهر المذكور (المكافأة والعمولة تُضاف، والخصم يُخصم). الرفض يلغي البند. سبب القرار إجباري في الحالتين.',
+      call: function (it, ok, note) { return rpc('hr_payroll_command', { p_action: 'adjustment_review', p_payload: { id: it.id, decision: ok ? 'approved' : 'rejected', review_note: note } }); } },
+    hr_pay_rule: { t: function (it) { return (it.kind === 'replace' ? 'قاعدة أجر بديلة' : 'قاعدة أجر') + ' — ' + (it.person || ''); }, tone: 'v', noAmt: 1,
+      s: function (it) { return [it.department, hrDays(it), 'الغياب ' + money(it.absence_day) + ' لليوم', 'التأخير ' + money(it.late_minute) + ' للدقيقة' + (it.late_grace ? ' بعد ' + it.late_grace + ' دقيقة سماح' : ''),
+        'الإضافي ' + money(it.overtime_hour) + ' للساعة', it.guaranteed_minimum ? 'حد أدنى مضمون' : ''].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد تُستخدم القاعدة في حساب المرتب خلال فترة سريانها (والقاعدة البديلة تنهي القاعدة القديمة). سبب القرار إجباري في الحالتين.',
+      call: function (it, ok, note) { return rpc('hr_payroll_command', { p_action: 'rule_review', p_payload: { id: it.id, decision: ok ? 'approved' : 'rejected', review_note: note } }); } },
+    hr_leave_return: { t: function (it) { return 'رجوع مبكر من إجازة — ' + (it.person || ''); }, tone: 'v', noAmt: 1,
+      s: function (it) { return [it.department, 'الإجازة ' + hrDays(it), 'يرجع ' + hrD(it.return_date), it.units_back != null ? money(it.units_back) + ' يوم للرصيد' : ''].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد تنتهي الإجازة قبل يوم الرجوع، وترجع الأيام لرصيد الموظف، ولو مرتب الشهر اتبعت للحسابات يتعمل بند استرداد يراجعه الموارد البشرية. الرفض يُبقي الإجازة كما هي. سبب القرار إجباري في الحالتين.',
+      call: function (it, ok, note) { return rpc('hr_leave_return', { p_action: 'review', p_payload: { id: it.id, decision: ok ? 'approved' : 'rejected', note: note } }); } },
+    hr_offboarding: { t: function (it) { return 'مخالصة نهاية خدمة — ' + (it.person || ''); }, tone: 'v',
+      s: function (it) { return [it.department, 'آخر يوم ' + hrD(it.last_day), 'له ' + money(it.to_him), 'عليه ' + money(it.on_him)].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد يُقفل كشف المخالصة بصافي المبلغ الظاهر ويُجهَّز نص المخالصة للتوقيع. «إعادة الكشف» ترجعه للموارد البشرية بالسبب لتعديله.',
+      call: function (it, ok, note) { return ok ? rpc('hr_offboarding_command', { p_action: 'approve', p_payload: { id: it.id, revision: it.revision } }) : rpc('hr_offboarding_command', { p_action: 'return_sheet', p_payload: { id: it.id, note: note } }); } },
+    staff_commit: { t: function (it) { return 'خصم الالتزام — ' + (it.person || ''); }, tone: 'v',
+      s: function (it) { return [it.department, hrDays(it), money(it.days) + ' يوم خصم', it.work_days ? it.work_days + ' أيام شغل بدون حالات' : '', it.over_cap ? 'يتخطى سقف الخصم الشهري' : ''].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد يُنشأ بند خصم في مرتب الشهر (بقيمة يوم الغياب من قاعدة الأجر) وينتظر مراجعة الموارد البشرية. لو الخصم يتخطى سقف الشهر، الاعتماد هنا تأكيد لتخطيه. الرفض يغلق الحالة بدون خصم.',
+      call: function (it, ok, note) { return rpc('staff_commitment_decide', { p_event: it.id, p_action: ok ? 'approve' : 'reject', p_payload: { note: note, confirm_over_cap: !!it.over_cap } }); } }
+  };
+  Object.keys(F5B).forEach(function (k) { STUCK[k] = 1; EFFECT[k] = F5B[k].e; if (F5B[k].noAmt) NO_AMOUNT[k] = 1; });
+  title = (function (base) { return function (it) { return F5B[it.source] ? F5B[it.source].t(it) : base(it); }; })(title);
+  tone = (function (base) { return function (it) { return F5B[it.source] ? F5B[it.source].tone : base(it); }; })(tone);
+  subject = (function (base) { return function (it) { return F5B[it.source] ? F5B[it.source].s(it) : base(it); }; })(subject);
+  decide = (function (base) { return function (it, approve, note) { return F5B[it.source] ? F5B[it.source].call(it, approve, note) : base(it, approve, note); }; })(decide);
+  noAmount = (function (base) { return function (it) { return base(it) || !!(F5B[it.source] && it.amount == null); }; })(noAmount);
+  verbOf = (function (base) { return function (it, approve) { return it.source === 'hr_offboarding' && !approve ? 'إعادة الكشف' : base(it, approve); }; })(verbOf);
+
   /* ---------- render ---------- */
   function items(list, group) { return (list || []).map(function (x) { var o = Object.assign({}, x); o.group = group; return o; }).filter(function (x) { return !state.hidden[key(x)]; }); }
   function cases(it) { var D = w.SSMPDReviewDetails; return D && D.fullSlot ? D.fullSlot(it, { data: state.data }) : D && D.casesSlot ? D.casesSlot(it) : ''; }
