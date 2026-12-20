@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصور — نقل أصناف بين المخازن</title>
+<link rel="stylesheet" href="../../../../assets/css/styles.css">
+<style>
+body{margin:0;background:var(--c-bg);font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:var(--c-dark)}
+.scr{position:relative;min-height:100vh;overflow:hidden}
+.tb{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#fff;border-bottom:1px solid var(--c-border)}
+.tb b{font-size:17px}.ib{width:38px;height:38px;border-radius:12px;border:1px solid var(--c-border);display:grid;place-items:center;font-size:18px;background:#fff}
+.wrap{padding:14px 16px;max-width:1200px;margin:0 auto}
+h1{font-size:20px;margin:4px 0 12px}h2{font-size:16px;margin:0 0 10px}
+.card{background:#fff;border:1px solid var(--c-border);border-radius:16px;padding:14px;margin-bottom:12px}
+.muted{color:var(--c-muted);font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--c-border);background:#fff;border-radius:12px;padding:9px 14px;font-size:14px;font-weight:700;color:var(--c-primary);white-space:nowrap}
+.btn.pri{background:var(--c-primary);color:#fff;border-color:var(--c-primary)}
+.pt{display:flex;gap:8px;align-items:center;font-size:13px;background:#F6F8FC;border-radius:12px;padding:8px 12px;margin-bottom:12px;flex-wrap:wrap}
+.badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.b-ok{background:var(--c-positive-tint);color:#00727B}.b-al{background:#FFF1EA;color:#B4400F}.b-pr{background:#EEF2FB;color:var(--c-primary)}.b-mu{background:#F0F2F6;color:var(--c-muted)}
+.svc .nm{font-weight:700;font-size:15px}.price{font-weight:700;font-size:16px;white-space:nowrap}
+.price s{color:var(--c-muted);font-weight:400;font-size:13px;margin-inline-end:8px;margin-inline-start:8px}
+.offh{display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px;font-size:13.5px;font-weight:700}
+.off{display:flex;align-items:center;gap:10px;border:1.5px solid var(--c-border);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.off.on{border-color:var(--c-primary);background:#F3F6FD}
+.rad{width:20px;height:20px;border-radius:50%;border:2px solid #B9C3D6;flex:none;display:grid;place-items:center}
+.off.on .rad{border-color:var(--c-primary)}.off.on .rad::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--c-primary)}
+.off .t{flex:1;min-width:0}.off .on1{font-weight:700;color:var(--c-primary);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:4px}
+.off .d{font-size:12.5px;color:var(--c-muted);margin-top:3px}
+.pct{font-weight:700;color:var(--c-alert);white-space:nowrap}
+.none{font-size:13px;color:var(--c-muted)}
+.net{margin-top:10px;background:var(--c-positive-tint);border-radius:12px;padding:10px 12px}
+.net .row b{font-size:17px}
+.note{font-size:12.5px;color:var(--c-muted);line-height:1.7;margin-top:8px}
+.shade{position:absolute;inset:0;background:rgba(22,33,46,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;padding:10px 16px 20px;box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+.grab{width:42px;height:5px;border-radius:9px;background:#D5DBE6;margin:0 auto 10px}
+.x{width:36px;height:36px;border-radius:50%;border:1px solid var(--c-border);display:grid;place-items:center;font-size:16px;background:#fff;flex:none}
+dl{margin:10px 0 0;display:grid;grid-template-columns:auto 1fr;gap:8px 12px;font-size:14px}dt{color:var(--c-muted)}dd{margin:0;font-weight:700}
+.otabs{display:flex;gap:6px;margin-bottom:12px;overflow:auto}.otabs span{padding:7px 14px;border-radius:999px;background:#fff;border:1px solid var(--c-border);font-size:13.5px;white-space:nowrap}.otabs .a{background:var(--c-primary);color:#fff;border-color:var(--c-primary)}
+.oc .top2{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.oc .nm{font-weight:700;font-size:15px}
+.big{font-size:22px;font-weight:700;color:var(--c-alert)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--c-muted);margin-top:8px}
+label.f{display:block;font-size:13px;color:var(--c-muted);margin:12px 0 5px}
+.in{border:1px solid var(--c-border);border-radius:12px;padding:10px 12px;font-size:14.5px;background:#fff;min-height:20px}
+.in.ph{color:#9AA4B5}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 11px;font-size:13px;background:#EEF2FB;color:var(--c-primary);border:1px solid #D6DFF5;font-weight:700;white-space:nowrap}
+.chip.ex{background:#FDEDEA;color:var(--c-negative);border-color:#F6CBC3}
+.chip i{font-style:normal;opacity:.7}
+.seg{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.sg{display:flex;align-items:center;gap:10px;border:1.5px solid var(--c-border);border-radius:12px;padding:10px 12px;font-size:14px}
+.sg.on{border-color:var(--c-primary);background:#F3F6FD}
+.sg .sub{display:flex;gap:6px;margin-inline-start:auto}
+.sg .sub span{border:1px solid var(--c-border);border-radius:8px;padding:3px 9px;font-size:12.5px;background:#fff}.sg .sub .a{background:var(--c-primary);color:#fff;border-color:var(--c-primary)}
+.foot{display:flex;gap:10px;margin-top:16px}.foot .btn{flex:1;justify-content:center;padding:12px}
+.sec{font-weight:700;font-size:14px;margin:18px 0 2px;color:var(--c-primary)}
+table.t{width:100%;border-collapse:collapse;background:#fff;font-size:14px}
+table.t th{background:#F6F8FC;color:var(--c-muted);font-weight:700;text-align:right;padding:10px 12px;font-size:13px}
+table.t td{padding:12px;border-top:1px solid #EEF1F6;vertical-align:middle}
+.tw{border:1px solid var(--c-border);border-radius:14px;overflow:hidden}
+.dk .cols{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}
+.panel{position:absolute;top:0;bottom:0;left:0;width:560px;background:#fff;box-shadow:12px 0 40px rgba(16,30,60,.18);padding:18px 22px;overflow:hidden}
+.ins{display:flex;gap:8px;align-items:center;background:#F6F8FC;border:1px dashed #C9D2E3;border-radius:12px;padding:9px 12px;font-size:12.5px;color:var(--c-muted);margin-top:8px}
+.chip{white-space:nowrap}
+.schip{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #D6DFF5;background:#F3F6FD;border-radius:12px;padding:8px 10px;margin-top:8px}
+.schip b{color:var(--c-primary)}.schip .q{font-weight:700}
+.schip.low{background:#FFF1EA;border-color:#FBD3BF}.schip.low b{color:#B4400F}
+.mini{font-size:12.5px;padding:6px 10px;border-radius:10px}
+.ft{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end}
+.ft .arrow{font-size:20px;color:var(--c-primary);padding-bottom:10px}
+.sel{border:1.5px solid var(--c-primary);border-radius:12px;padding:10px 12px;font-weight:700;color:var(--c-primary);background:#F3F6FD;display:flex;justify-content:space-between}
+.it{border:1px solid var(--c-border);border-radius:14px;padding:10px 12px;margin-top:8px}
+.it .h{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.step{display:inline-flex;align-items:center;border:1px solid var(--c-border);border-radius:12px;overflow:hidden;flex:none}
+.step span{width:36px;height:36px;display:grid;place-items:center;font-size:18px;color:var(--c-primary);background:#fff}
+.step b{min-width:44px;text-align:center;font-size:16px}
+.lot{font-size:12px;color:var(--c-muted);margin-top:6px;background:#F6F8FC;border-radius:8px;padding:5px 8px}
+.rm{color:var(--c-negative);font-size:13px}
+.statusline{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12.5px;margin-top:8px}
+.statusline .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-inline-end:4px}
+.rc{border:1.5px solid var(--c-alert);background:#FFF8F4}
+.mv{font-size:13px;color:var(--c-muted)}
+@media(max-width:700px){.ft{grid-template-columns:1fr}.ft .arrow{transform:rotate(-90deg);justify-self:center;padding:0;line-height:1}}
+table.t .statusline{flex-wrap:nowrap;white-space:nowrap;margin:0}table.t td:first-child{min-width:260px}
+.qbtn{flex:1;justify-content:center;padding:12px}
+</style></head><body><div id="mk"></div>
+<script>
+var v=new URLSearchParams(location.search).get('v')||'search',W=innerWidth,phone=W<700,mk=document.getElementById('mk');
+function bar(t){return '<div class="tb"><span class="ib">☰</span><b>'+t+'</b><span style="width:38px"></span></div>';}
+function search(){return '<div class="card" style="padding:12px 14px"><div class="muted">المكان</div><div class="sel" style="margin-top:6px"><span>كل المخازن</span><span>▾</span></div></div><div class="card" style="padding:10px 14px">⌕ <b>جوانتي</b></div>'+
+ '<div class="card"><div class="row"><b style="font-size:15px">جوانتي لاتكس مقاس M</b><b>128 <span class="muted">قطعة</span></b></div><div class="muted">SUP-0142 · موجود في 2 مخزن</div>'+
+ '<div class="schip"><span><b>رئيسي مستلزمات</b> <span class="q">120</span></span><span class="btn mini">⇄ انقل لمخزن…</span></div>'+
+ '<div class="schip low"><span><b>فرعي مستلزمات تمريض</b> <span class="q">8</span> <span class="badge b-al">أقل من الحد</span></span><span class="btn mini">⇄ انقل لمخزن…</span></div></div>'+
+ '<div class="note">«انقل لمخزن…» يفتح شاشة النقل وفيها «من» = المخزن ده، و«إلى» = مخزنك، والصنف مضاف.</div>';}
+function items(){return '<div class="it"><div class="h"><div><b>جوانتي لاتكس مقاس M</b><div class="muted">متاح في «من»: 120 قطعة</div></div><div class="step"><span>−</span><b>50</b><span>+</span></div></div></div>'+
+ '<div class="it"><div class="h"><div><b>محلول ملح 0.9٪ 500 مل</b> <span class="badge b-pr">دواء</span><div class="muted">متاح في «من»: 64 كيس</div></div><div class="step"><span>−</span><b>20</b><span>+</span></div></div><div class="lot">تشغيلة LT-2291 · صلاحية 03/2027 (12) + تشغيلة LT-2340 · صلاحية 08/2027 (8) — الأقرب انتهاءً أولاً، تلقائي</div></div>'+
+ '<div class="in ph" style="margin-top:8px">＋ أضف صنف (اكتب الاسم أو الكود)</div>';}
+function form(){return '<div class="row"><b style="font-size:17px">نقل أصناف</b><span class="x" aria-label="إغلاق">✕</span></div>'+
+ '<div class="ft" style="margin-top:12px"><div><label class="f" style="margin-top:0">من</label><div class="sel"><span>رئيسي مستلزمات</span><span>▾</span></div></div><span class="arrow">←</span><div><label class="f" style="margin-top:0">إلى</label><div class="sel"><span>فرعي مستلزمات تمريض</span><span>▾</span></div></div></div>'+
+ '<div class="sec">الأصناف</div>'+items()+
+ '<label class="f">ملاحظة (اختياري)</label><div class="in ph">مثال: احتياج قسم الطوارئ للأسبوع</div>'+
+ '<div class="ins">ℹ️ بعد الإرسال: موافقة مسؤول مخزن «من» + موافقة المدير (شخصين مختلفين) — كما هو اليوم. المستلم = مسؤول استلام مخزن «إلى» (تلقائي).</div>'+
+ '<div class="foot"><span class="btn pri">ابعت النقل</span></div>';}
+function receive(){return '<div class="card rc"><div class="row"><b style="font-size:16px">وصلك نقل من رئيسي مستلزمات</b><span class="badge b-al">في الطريق</span></div><div class="mv">اتبعت النهارده 11:40 · ملاحظة: احتياج قسم الطوارئ للأسبوع</div>'+
+ '<div class="it"><div class="h"><b>جوانتي لاتكس مقاس M</b><b>50 قطعة</b></div></div>'+
+ '<div class="it"><div class="h"><b>محلول ملح 0.9٪ 500 مل</b><b>20 كيس</b></div><div class="lot">LT-2291 · 03/2027 (12) + LT-2340 · 08/2027 (8)</div></div>'+
+ '<div class="foot"><span class="btn pri qbtn">✓ استلمت</span><span class="btn qbtn">الكمية مختلفة</span></div>'+
+ '<div class="note">«الكمية مختلفة» يفتح نفس السطور بخانة كمية لكل صنف + سبب الفرق (إجباري). الرصيد يدخل مخزنك لحظة «استلمت».</div></div>';}
+var H=[['رئيسي مستلزمات ← فرعي مستلزمات تمريض','2 صنف · 70 وحدة','بانتظار الموافقتين','b-al','اليوم 11:20','pend'],['رئيسي مستلزمات ← فرعي مستلزمات تمريض','1 صنف · 30 وحدة','في الطريق','b-pr','اليوم 09:05','tr'],['رئيسي أدوية ← فرعي مستلزمات تمريض','4 أصناف · 112 وحدة','تم الاستلام','b-ok','أمس 16:30','ok'],['رئيسي أسنان ← فرعي مستلزمات تمريض','1 صنف · 10 وحدة','فرق استلام (9 من 10)','b-al','18 ديسمبر','diff']];
+function steps(k){var s=[['طلب',1],['مسؤول المخزن',k!=='pend'],['المدير',k!=='pend'],['اتبعت',k!=='pend'],['استلمت',k==='ok'||k==='diff']];return '<div class="statusline">'+s.map(function(x){return '<span><i class="dot" style="background:'+(x[1]?'var(--c-positive)':'#C9D2E3')+'"></i>'+x[0]+'</span>';}).join('<span class="muted">›</span>')+'</div>';}
+function hist(){return '<div class="row" style="margin-bottom:10px"><h1 style="margin:0">النقلات</h1><span class="btn pri">⇄ نقل</span></div><div class="otabs"><span class="a">الكل 4</span><span>مستني 2</span><span>اتستلم 2</span></div>'+H.map(function(h){return '<div class="card"><div class="row"><b>'+h[0]+'</b><span class="badge '+h[3]+'">'+h[2]+'</span></div><div class="muted" style="margin-top:4px">'+h[1]+' · '+h[4]+'</div>'+steps(h[5])+'</div>';}).join('');}
+function histTable(){return '<div class="row" style="margin-bottom:10px"><h1 style="margin:0">النقلات — فرعي مستلزمات تمريض</h1><span class="btn pri">⇄ نقل</span></div><div class="otabs"><span class="a">الكل 4</span><span>مستني 2</span><span>اتستلم 2</span></div><div class="tw"><table class="t"><tr><th>المسار</th><th>الأصناف</th><th>الحالة</th><th>المراحل</th><th>التاريخ</th></tr>'+H.map(function(h){return '<tr><td><b>'+h[0]+'</b></td><td>'+h[1]+'</td><td><span class="badge '+h[3]+'">'+h[2]+'</span></td><td>'+steps(h[5])+'</td><td>'+h[4]+'</td></tr>';}).join('')+'</table></div>';}
+if(phone){
+ if(v==='search')mk.innerHTML='<div class="scr">'+bar('المخزن والجرد')+'<div class="wrap">'+search()+'</div></div>';
+ if(v==='form')mk.innerHTML='<div class="scr">'+bar('المخزن والجرد')+'<div class="wrap"><div class="card">'+form()+'</div></div></div>';
+ if(v==='receive')mk.innerHTML='<div class="scr">'+bar('المخزن والجرد')+'<div class="wrap"><div class="muted" style="margin-bottom:8px">فرعي مستلزمات تمريض</div>'+receive()+'</div></div>';
+ if(v==='hist')mk.innerHTML='<div class="scr">'+bar('المخزن والجرد')+'<div class="wrap">'+hist()+'</div></div>';
+}else{
+ if(v==='form')mk.innerHTML='<div class="scr dk">'+bar('المخزن والجرد')+'<div class="wrap">'+histTable()+'</div><div class="shade"></div><div class="panel">'+form()+'</div></div>';
+ if(v==='hist')mk.innerHTML='<div class="scr dk">'+bar('المخزن والجرد')+'<div class="wrap"><div class="cols"><div>'+histTable()+'</div><div>'+receive()+'</div></div></div></div>';
+}
+</script></body></html>
