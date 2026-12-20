@@ -27,7 +27,7 @@
   function getStatus(){
     if(window.SWNWErrorMonitor&&typeof window.SWNWErrorMonitor.getStatus==="function")return window.SWNWErrorMonitor.getStatus();
     var now=Date.now(),items=safeItems().filter(function(x){return !x.resolved&&(!x.ts||now-new Date(x.ts).getTime()<STATUS_WINDOW);});
-    items=items.filter(function(x){return !x.transient;});if(items.some(function(x){return x.severity==="red";}))return{level:"red",count:items.length};
+    items=items.filter(function(x){return !x.transient&&!(x.endpoint&&/\/rest\/v1\/rpc\/ui_usage_track/.test(String(x.endpoint)));});  /* usage tracking = side request, never a fault (owner 2026-12-20) */if(items.some(function(x){return x.severity==="red";}))return{level:"red",count:items.length};
     if(items.length)return{level:"orange",count:items.length};
     return{level:"green",count:0};
   }
