@@ -7,7 +7,10 @@
 --   Line 1 (never write 0 over a price): BEFORE UPDATE triggers that fire LAST on clinic_reception.items (zzzz_reception_price_keep) and
 --     public.inventory_items (zzzz_inventory_price_keep): when a patient-billable item's price would go from > 0 to 0 / null — whatever
 --     path writes it (sync_stock, the mirror, a catalog sync, an edit) — the previous price is kept and the attempt is logged in
---     clinic_reception.price_zero_events. A pharmacy ceiling (max_sale_price) below the old price lets the 0 through (no override of it).
+--     clinic_reception.price_zero_events. A billable reception row with no previous price takes the inventory item's own sale price
+--     (main chat 2026-12-20 after the live probe: 6 billable items sat at reception price 0 while their inventory price was set, no
+--     receipt yet → the cost × margin formula gave 0); a one-time update applies it to those rows now (logged 'inventory_fallback').
+--     A pharmacy ceiling (max_sale_price) below the old inventory price lets the 0 through (no override of it).
 --     Free items (patient_billable = false) are untouched.
 --   Line 2 (refuse billing at 0): BEFORE INSERT trigger on clinic_reception.movements (reception_price_missing_guard) — the one place
 --     every supply of an order goes through (execute, «تنفيذ وتسجيل المستلزمات», «مستلزمات الزيارة» add): an issue ('sale' / 'included',
@@ -32,7 +35,7 @@ end $$;
 create table clinic_reception.price_zero_events(
   id bigserial primary key,
   at timestamptz not null default now(),
-  source text not null check (source in ('reception_items', 'inventory_items')),
+  source text not null check (source in ('reception_items', 'inventory_items', 'inventory_fallback')),
   inventory_item_id uuid,
   reception_item_id uuid,
   kept_price numeric(14,2) not null,
@@ -43,19 +46,30 @@ alter table clinic_reception.price_zero_events enable row level security;
 revoke all on clinic_reception.price_zero_events from public, anon, authenticated;
 revoke all on sequence clinic_reception.price_zero_events_id_seq from public, anon, authenticated;
 
--- Line 1a: the reception price of a billable item never drops from > 0 to 0 / null
+-- Line 1a: the reception price of a billable item never becomes 0 / null while a price is known: the previous price, else the inventory
+-- item's own sale price (the price the store set — used when the item has no lots / cost yet, so the cost × margin formula gives 0)
 create function clinic_reception.price_keep_reception() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public as $$
+declare prev numeric := case when tg_op = 'UPDATE' then coalesce(old.sale_price, 0) else 0 end; inv numeric;
 begin
-  if coalesce(new.patient_billable, false) and coalesce(new.sale_price, 0) <= 0 and coalesce(old.sale_price, 0) > 0 then
-    insert into clinic_reception.price_zero_events(source, inventory_item_id, reception_item_id, kept_price, attempted_price, actor_id)
-      values ('reception_items', new.inventory_item_id, new.id, old.sale_price, new.sale_price, public.my_admin_id());
-    new.sale_price := old.sale_price;
+  if coalesce(new.patient_billable, false) and coalesce(new.sale_price, 0) <= 0 then
+    if prev > 0 then
+      insert into clinic_reception.price_zero_events(source, inventory_item_id, reception_item_id, kept_price, attempted_price, actor_id)
+        values ('reception_items', new.inventory_item_id, new.id, prev, new.sale_price, public.my_admin_id());
+      new.sale_price := prev;
+    else
+      select i.current_sale_price into inv from public.inventory_items i where i.id = new.inventory_item_id;
+      if coalesce(inv, 0) > 0 then
+        insert into clinic_reception.price_zero_events(source, inventory_item_id, reception_item_id, kept_price, attempted_price, actor_id)
+          values ('inventory_fallback', new.inventory_item_id, new.id, inv, new.sale_price, public.my_admin_id());
+        new.sale_price := inv;
+      end if;
+    end if;
   end if;
   return new;
 end $$;
 revoke all on function clinic_reception.price_keep_reception() from public, anon, authenticated;
-create trigger zzzz_reception_price_keep before update on clinic_reception.items
+create trigger zzzz_reception_price_keep before insert or update on clinic_reception.items
   for each row execute function clinic_reception.price_keep_reception();
 
 -- Line 1b: the same on the inventory item (the mirror, a catalog sync or an edit); a pharmacy ceiling below the old price wins
@@ -104,6 +118,12 @@ end $$;
 revoke all on function clinic_reception.price_missing_guard() from public, anon, authenticated;
 create trigger reception_price_missing_guard before insert on clinic_reception.movements
   for each row execute function clinic_reception.price_missing_guard();
+
+-- one-time: billable reception rows already at 0 take their inventory sale price (the trigger above does it and logs each one;
+-- live probe 2026-12-20: 6 items, inventory price set, no receipt yet)
+update clinic_reception.items rx set sale_price = 0
+ where rx.patient_billable and coalesce(rx.sale_price, 0) <= 0
+   and exists (select 1 from public.inventory_items i where i.id = rx.inventory_item_id and coalesce(i.current_sale_price, 0) > 0);
 
 -- Line 3: read-only list «أصناف بدون سعر»
 create function public.inventory_items_without_price() returns jsonb

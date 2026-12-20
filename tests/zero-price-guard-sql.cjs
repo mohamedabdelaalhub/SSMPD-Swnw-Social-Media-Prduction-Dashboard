@@ -59,6 +59,7 @@ const STANDINS=`create role anon;create role authenticated;create schema auth;cr
  const item=async(tag,billable,price)=>{const [ii]=await q('insert into public.inventory_items(name,current_sale_price,patient_billable) values($1::text,$2::numeric,$3::boolean) returning id',[tag,price,billable]);
    const [rx]=await q("insert into clinic_reception.items(workspace_id,code,name,unit,markup,sale_price,inventory_item_id) values($1::uuid,$2::text,$2::text,'pc',20,$3::numeric,$4::uuid) returning id",[W,tag,price,ii.id]);
    return {inv:ii.id,rx:rx.id};};
+ const BI=await item('billableInv',true,30);await q('update clinic_reception.items set sale_price=0 where id=$1::uuid',[BI.rx]);await q('update public.inventory_items set current_sale_price=30 where id=$1::uuid',[BI.inv]);
  const B=await item('billable15',true,15),F=await item('free15',false,15),B0=await item('billable0',true,0),F0=await item('free0',false,0);
  const rxp=async id=>+(await q('select sale_price from clinic_reception.items where id=$1::uuid',[id]))[0].sale_price;
  const invp=async id=>+(await q('select current_sale_price from public.inventory_items where id=$1::uuid',[id]))[0].current_sale_price;
@@ -70,9 +71,14 @@ const STANDINS=`create role anon;create role authenticated;create schema auth;cr
  await q('update clinic_reception.items set sale_price=15 where id=$1::uuid',[B.rx]);await q('update clinic_reception.items set sale_price=15 where id=$1::uuid',[F.rx]);
  await db.exec(fs.readFileSync(MIG,'utf8'));
  // Line 1
+ assert.equal(await rxp(BI.rx),30,'one-time: a billable reception row at 0 takes its inventory price');
+ assert.equal((await q("select count(*)::int n from clinic_reception.price_zero_events where source='inventory_fallback' and reception_item_id=$1::uuid",[BI.rx]))[0].n,1,'one-time logged');
  await q('select clinic_reception.sync_stock($1::uuid)',[W]);
  assert.equal(await rxp(B.rx),15,'sync_stock keeps the billable price');assert.equal(await invp(B.inv),15,'inventory keeps it too (the mirror saw no change)');
- assert.equal(await rxp(F.rx),0,'free item still follows the formula');
+ assert.equal(await rxp(F.rx),0,'free item still follows the formula');assert.equal(await rxp(BI.rx),30,'sync_stock keeps the inventory price');
+ assert.equal(await rxp(B0.rx),0,'no price anywhere → stays 0 (Line 2 refuses it)');
+ const NI=await item('newInv',true,0);await q('update public.inventory_items set current_sale_price=40 where id=$1::uuid',[NI.inv]);
+ const [nr]=await q("insert into clinic_reception.items(workspace_id,code,name,unit,markup,sale_price,inventory_item_id) values($1::uuid,'new2','new2','pc',0,0,$2::uuid) returning sale_price",[W,NI.inv]);assert.equal(+nr.sale_price,40,'a new billable row at 0 takes the inventory price');
  const [ev]=await q("select count(*)::int n from clinic_reception.price_zero_events where reception_item_id=$1::uuid and source='reception_items' and kept_price=15",[B.rx]);assert.equal(ev.n,1,'logged');
  await q('insert into public.inventory_lots(item_id,unit_cost) values($1::uuid,20)',[B.inv]);await q('select clinic_reception.sync_stock($1::uuid)',[W]);
  assert.equal(await rxp(B.rx),24,'a real cost still reprices it (20 × 1.2)');assert.equal(await invp(B.inv),24,'mirrored');
@@ -111,7 +117,7 @@ const STANDINS=`create role anon;create role authenticated;create schema auth;cr
  const res=await db2.exec(fs.readFileSync('tests/zero-price-guard-live-rollback.sql','utf8'));
  const rows=res.filter(r=>r.fields&&r.fields.some(f=>f.name==='chk')).pop().rows;
  for(const r of rows)assert.equal(r.ok,true,r.chk+' → '+r.detail);
- assert.equal(rows.length,14,'live rows');
+ assert.equal(rows.length,16,'live rows');
  console.log('PASS zero price guard sql: sync_stock/mirror keep billable prices (logged), free items + real costs + ceiling unchanged, execute/add refused at 0, free/marked-free/returns/non-order pass, list gated, rerun refused, rollback, live file '+rows.length+' rows');
  process.exit(0);
  function gen(){return '00000000-0000-4000-8000-000000000001';}
