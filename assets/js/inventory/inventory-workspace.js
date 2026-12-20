@@ -1,7 +1,7 @@
 /* Branch/location controls for the existing inventory ledger. */
 (function(){
  'use strict';
- var selected=null;
+ var selected=null,oldTransfersOpen=false;
  var labels={pending:'بانتظار الموافقتين',approved:'جاهز للصرف',rejected:'مرفوض',in_transit:'قيد النقل',received:'تم الاستلام',discrepancy:'فرق استلام',open:'مفتوح',submitted:'بانتظار الاعتماد'};
  var responsibilities={senior_nursing:'سينيور التمريض',storekeeper:'مسؤول المخزن',manager:'المدير',receiver:'مستلم',counter:'مسؤول جرد'};
  function num(v){var s=String(v==null?'':v).trim().replace(/[٠-٩]/g,function(c){return '٠١٢٣٤٥٦٧٨٩'.indexOf(c);}).replace(/[۰-۹]/g,function(c){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(c);}).replace(/٫/g,'.').replace(/[٬,]/g,'');return s===''?null:Number(s);}
@@ -40,7 +40,8 @@
   if(t.status==='in_transit'&&t.receiver_id===d.me)action+=button(c,'receive',t.id,'تأكيد الاستلام');
   return '<tr><td>'+c.date(t.created_at)+'</td><td>'+c.esc(locName(c,t.source_id))+' ← '+c.esc(locName(c,t.destination_id))+'</td><td>'+t.lines.map(function(l){return c.esc(l.item_name)+' × '+c.fmt(l.quantity);}).join('<br>')+'</td><td>'+c.esc(labels[t.status]||t.status)+'<br><small>المخزن '+(t.storekeeper_by?'وافق':'لم يوافق')+' / المدير '+(t.manager_by?'وافق':'لم يوافق')+'</small></td><td>'+button(c,'transfer-detail',t.id,'التفاصيل والإذن')+action+'</td></tr>';
  }).join('');
- return '<section class="inv-card"><div class="inv-card-head"><h2>التحويلات بين المخازن</h2>'+(d.can_request?button(c,'new-transfer','','طلب تحويل'):'')+'</div><p>موافقتان من شخصين مختلفين، ثم صرف، ثم تأكيد الاستلام. فروق الاستلام تظل ظاهرة.</p>'+table(c,['التاريخ','المسار','الأصناف','الحالة','إجراء'],rows||'<tr><td colspan="5">لا توجد تحويلات لهذا المكان</td></tr>')+'</section>';
+ /* owner 2026-12-20 «مبدأ البساطة» (mig 20261220110000): «النقلات» (inventory-store-transfer.js, lazy) on top; the old table, its «طلب تحويل» and the permits stay below, folded (hidden, not removed) */
+ return '<div data-store-transfer></div><details class="inv-old-transfers"'+(oldTransfersOpen?' open':'')+'><summary>كل التحويلات بالتفصيل والأذونات (الشاشة السابقة)</summary>'+'<section class="inv-card"><div class="inv-card-head"><h2>التحويلات بين المخازن</h2>'+(d.can_request?button(c,'new-transfer','','طلب تحويل'):'')+'</div><p>موافقتان من شخصين مختلفين، ثم صرف، ثم تأكيد الاستلام. فروق الاستلام تظل ظاهرة.</p>'+table(c,['التاريخ','المسار','الأصناف','الحالة','إجراء'],rows||'<tr><td colspan="5">لا توجد تحويلات لهذا المكان</td></tr>')+'</section>'+'</details>';
  }
  function counts(c){var d=c.state.data,rows=(d.counts||[]).map(function(s){var canEdit=s.status==='open'&&(s.assigned_to===d.me||d.can_manage),left=(s.lines||[]).filter(function(l){return l.counted_quantity==null;}).length;
   return '<tr><td>'+c.esc(s.title)+'</td><td>'+c.esc(s.assignee_name)+'</td><td>'+c.date(s.starts_at)+' — '+c.date(s.due_at)+(s.status==='open'&&new Date(s.due_at)<new Date()?' <span class="inv-badge bad">متأخر</span>':'')+'</td><td>'+c.esc(({open:'مفتوح',submitted:'بانتظار الاعتماد',approved:'معتمد',cancelled:'ملغي'})[s.status]||s.status)+'<br>لم تُعدّ '+left+'</td><td>'+(canEdit?button(c,'count-edit',s.id,'إدخال الجرد / متابعة'):'')+(s.status==='submitted'&&d.can_approve?button(c,'count-approve',s.id,'مراجعة واعتماد'):'')+'</td></tr>';
@@ -101,6 +102,8 @@
 
   var sel=root.querySelector('[data-w-location]');if(sel)sel.onchange=function(){selected=sel.value;c.state.page={};c.refresh();};
   on('new-transfer',function(){newTransfer(c);});
+  var oldT=root.querySelector('details.inv-old-transfers');if(oldT)oldT.addEventListener('toggle',function(){oldTransfersOpen=oldT.open;});
+  var stx=root.querySelector('[data-store-transfer]');if(stx&&window.SSMPDLazy){window.SSMPDLazy.css('assets/css/inventory-store-transfer.css?v=1');window.SSMPDLazy.script(['assets/js/inventory/inventory-store-transfer.js?v=1']).then(function(){if(stx.isConnected)window.SSMPDStoreTransfer.mount(stx,{location:c.state.data.location_id,name:locName(c,c.state.data.location_id)});},function(e){stx.innerHTML='<p class="inv-error">'+c.esc(e.message)+'</p>';});}
   on('review',function(v){var a=v.split('|');c.modal(a[2]==='1'?'الموافقة':'رفض التحويل','<label>ملاحظة<input name="note"></label>',function(m){run(c,c.rpc('inventory_review_transfer',{p_id:a[0],p_lane:a[1],p_approve:a[2]==='1',p_note:value(m,'note')}),m);},a[2]==='1'?'موافقة':'رفض');});
   on('dispatch',function(id){c.modal('صرف التحويل','<p>تأكيد خروج الأصناف من المخزن ووضعها قيد النقل؟</p>',function(m){run(c,c.rpc('inventory_dispatch_transfer',{p_id:id}),m);},'تأكيد الصرف');});
   on('transfer-detail',function(id){transferDetail(c,c.state.data.transfers.find(function(t){return t.id===id;}));});
