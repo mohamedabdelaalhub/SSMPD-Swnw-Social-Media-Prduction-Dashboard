@@ -5,7 +5,7 @@
 // own row has no buttons; paid out meanwhile → «رفض» only with the reason; ✕ closes the dialog (rule 10); English digits. Sample data only.
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');const {JSDOM}=require('./helpers/page-jsdom.cjs');
 const src=fs.readFileSync(path.join(__dirname,'..','assets','js','today/today-review-inbox.js'),'utf8');
-const RULE='قرار المالك: «خدمات التمريض داخل المركز مش عليها نسب، النسب علي الخدمات المنزلية فقط»';
+const RULE='قرار المالك: خدمات التمريض داخل المركز مش عليها نسب، النسب علي الخدمات المنزلية فقط';
 const row=o=>({source:'nurse_share_fix',kind:'in_centre_reversal',id:'6e5f0000-0000-4000-8000-00000000f1c5',amount:281.2,lines:25,
  nurses:[{nurse:'ممرضة تجريبية',nurse_key:'EMP-000001',lines:3,amount:30},{nurse:'ممرض تجريبي',nurse_key:'EMP-000003',lines:12,amount:150},{nurse:'',nurse_key:'EMP-000008',lines:1,amount:30},{nurse:'ممرضة أخرى',nurse_key:'EMP-000011',lines:9,amount:71.2}],
  by:'المالك',at:new Date().toISOString(),reason:RULE,mine:false,approve_blocked:null,note_required:true,rpc:'clinic_finance_nurse_share_fix',action:'approve',...o});

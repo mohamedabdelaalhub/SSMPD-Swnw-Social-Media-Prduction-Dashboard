@@ -251,7 +251,7 @@ begin
                                  where g.status = 'pending' group by 1) t),
              'by', (select string_agg(distinct ad.name, '، ') from clinic_reception.nurse_share_fix g join public.admins ad on ad.id = g.requested_by where g.status = 'pending'),
              'at', max(f.requested_at),
-             'reason', 'قرار المالك: «خدمات التمريض داخل المركز مش عليها نسب، النسب علي الخدمات المنزلية فقط»',
+             'reason', 'قرار المالك: خدمات التمريض داخل المركز مش عليها نسب، النسب علي الخدمات المنزلية فقط',
              'mine', mine, 'approve_blocked', case when mine then null else clinic_finance.nurse_share_block() end,
              'note_required', true, 'rpc', 'clinic_finance_nurse_share_fix', 'action', 'approve')
       into x
