@@ -14,25 +14,40 @@ create temp table a6_res(n serial, chk text, ok boolean, detail text) on commit 
 create temp table a6_ctx(kk text primary key, vv text) on commit drop;
 create temp table a6_v(who text primary key, v jsonb) on commit drop;
 do $pre$
-declare u uuid; k text; ma uuid; pm uuid; pe uuid;
+declare u uuid; k text; ma uuid; pm uuid; pe uuid; note text := ''; n_ok int := 0;
 begin
   foreach k in array array['su', 'mu', 'sk', 'hr', 'dm', 'np'] loop
     u := gen_random_uuid();
     insert into auth.users(id, aud, role, email, created_at, updated_at)
       values (u, 'authenticated', 'authenticated', 'a6-' || k || '-dryrun-' || left(u::text, 8) || '@invalid.test', now(), now());
-    insert into public.admins(user_id, email, name, role, active, has_hr_access)
+    insert into public.admins(user_id, email, name, role, active)
       values (u, 'a6-' || k || '-dryrun-' || left(u::text, 8) || '@invalid.test', 'تجربة (rollback) ' || k,
-              case k when 'su' then 'super_admin' when 'mu' then 'financial_manager' else 'page_manager' end, true, k = 'hr');
+              case k when 'su' then 'super_admin' when 'mu' then 'financial_manager' else 'page_manager' end, true);
     insert into a6_ctx values (k, u), ('a_' || k, (select id from public.admins where user_id = u));
   end loop;
   ma := (select vv::uuid from a6_ctx where kk = 'a_mu');
-  insert into public.inventory_location_staff(location_id, admin_id, responsibility)
-    values ('00000000-0000-4000-8000-000000000001', (select vv::uuid from a6_ctx where kk = 'a_sk'), 'storekeeper');
-  insert into clinic_people.people(full_name, admin_id, created_by) values ('مدير تجربة (rollback)', (select vv::uuid from a6_ctx where kk = 'a_dm'), ma) returning id into pm;
-  insert into clinic_people.people(full_name, manager_id, created_by) values ('موظف تجربة (rollback)', pm, ma) returning id into pe;
-  insert into a6_ctx values ('pm', pm), ('pe', pe),
-    ('inbox_md5', md5(pg_get_functiondef('public.clinic_review_inbox()'::regprocedure))),
+  -- the HR grant is a super-admin act (guard_people_price_grants): granted with the throwaway super admin's claims
+  begin
+    perform set_config('request.jwt.claims', jsonb_build_object('sub', (select vv from a6_ctx where kk = 'su'), 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', (select vv from a6_ctx where kk = 'su'), true);
+    update public.admins set has_hr_access = true where id = (select vv::uuid from a6_ctx where kk = 'a_hr');
+    n_ok := n_ok + 1;
+  exception when others then note := note || 'hr grant: ' || left(sqlerrm, 90) || '; '; end;
+  perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+  begin
+    insert into public.inventory_location_staff(location_id, admin_id, responsibility)
+      values ('00000000-0000-4000-8000-000000000001', (select vv::uuid from a6_ctx where kk = 'a_sk'), 'storekeeper');
+    n_ok := n_ok + 1;
+  exception when others then note := note || 'storekeeper: ' || left(sqlerrm, 90) || '; '; end;
+  begin
+    insert into clinic_people.people(full_name, admin_id, created_by) values ('مدير تجربة (rollback)', (select vv::uuid from a6_ctx where kk = 'a_dm'), ma) returning id into pm;
+    insert into clinic_people.people(full_name, manager_id, created_by) values ('موظف تجربة (rollback)', pm, ma) returning id into pe;
+    insert into a6_ctx values ('pm', pm), ('pe', pe);
+    n_ok := n_ok + 1;
+  exception when others then note := note || 'manager + employee: ' || left(sqlerrm, 90) || '; '; end;
+  insert into a6_ctx values ('inbox_md5', md5(pg_get_functiondef('public.clinic_review_inbox()'::regprocedure))),
     ('base_md5', md5(pg_get_functiondef('clinic_reception.review_inbox_before_source_fix()'::regprocedure)));
+  insert into a6_res(chk, ok, detail) values ('00a throwaway actors (HR grant, storekeeper, manager + employee)', n_ok = 3, n_ok || '/3 ' || coalesce(nullif(note, ''), 'ok'));
 end $pre$;
 create function pg_temp.a6_as(k text) returns jsonb language plpgsql as $f$
 declare u text := (select vv from a6_ctx where kk = k); v jsonb;

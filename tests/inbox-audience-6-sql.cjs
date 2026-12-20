@@ -21,6 +21,13 @@ const STANDINS=(anchor)=>`create role authenticated;create role anon;create sche
   create function public.my_admin_id() returns uuid language sql stable security definer as $$select id from public.admins where user_id=nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
   create function public.has_role(p text) returns boolean language sql stable security definer as $$select exists(select 1 from public.admins where id=public.my_admin_id() and role=p)$$;
   create function public.is_supervisor() returns boolean language sql stable security definer as $$select public.has_role('system_supervisor')$$;
+  create function public.is_super() returns boolean language sql stable security definer as $$select public.has_role('super_admin')$$;
+  create function public.guard_people_price_grants() returns trigger language plpgsql security definer as $$begin
+    if not public.is_super() then
+      if tg_op='INSERT' then if new.has_hr_access then raise exception 'الصلاحيات للسوبر أدمن';end if;
+      elsif new.has_hr_access is distinct from old.has_hr_access then raise exception 'الصلاحيات للسوبر أدمن';end if;
+    end if;return new;end$$;
+  create trigger guard_people_price_grants before insert or update on public.admins for each row execute function public.guard_people_price_grants();
   create function clinic_finance.allowed(p text) returns boolean language sql stable security definer as $$select public.has_role('super_admin') or public.has_role('financial_manager')$$;
   create table public.inventory_locations(id uuid primary key,active boolean default true,created_at timestamptz default now());
   insert into public.inventory_locations values('${CENTRAL}',true),('${U(88)}',false);
@@ -120,7 +127,7 @@ const defs=async db=>(await db.query(`select md5(pg_get_functiondef('public.clin
   // 1) the live dry-run file, as written
   {const db=await fresh();const res=await db.exec(L);const rows=res.find(r=>r.fields&&r.fields.some(f=>f.name==='chk')).rows;
    for(const r of rows)assert.equal(r.ok,true,'live check '+r.chk+' — '+r.detail);
-   assert.ok(rows.length>=12,'all live checks ran ('+rows.length+')');
+   assert.ok(rows.length>=13,'all live checks ran ('+rows.length+')');
    console.log('live file in PGlite: '+rows.length+' checks ok');}
   // 2) the migration file itself, behaviour per actor, re-run refused, rollback exact
   {const db=await fresh();
