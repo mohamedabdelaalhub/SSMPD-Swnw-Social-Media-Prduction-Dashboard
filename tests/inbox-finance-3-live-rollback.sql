@@ -7,7 +7,7 @@
 -- financial_manager on existing rows used only as foreign keys (a live workspace's patient / provider / service / open order, a doctor
 -- contract): the super admin sees each with the right rpc/action, the maker never as decidable (a price list has one approver by design,
 -- so it is never «mine»), the page_manager never; then the super admin decides each with exactly the arguments the button sends — the
--- price list is APPROVED (a 2099 offer list with no items), the other three are REJECTED (approving a package / discount / waiver term
+-- price list is APPROVED (a 2099 fixed-price offer list with no items — offers must be mode 'fixed'), the other three are REJECTED (approving a package / discount / waiver term
 -- would create a template / change a live line / change a contract) — all leave the list and the count drops. No names printed.
 begin;
 set local statement_timeout = '60s';
@@ -219,7 +219,7 @@ begin
       x := null;
       if k = 'price_list' then
         insert into clinic_prices.lists(name, version, mode, fallback, valid_from, valid_to, notes, status, created_by, list_kind)
-          values ('f4 dryrun ' || left(gen_random_uuid()::text, 8), 1, 'discount', 'base', date '2099-01-01', date '2099-01-31', 'تجربة اختبار (rollback)',
+          values ('f4 dryrun ' || left(gen_random_uuid()::text, 8), 1, 'fixed', 'base', date '2099-01-01', date '2099-01-31', 'تجربة اختبار (rollback)',
                   'pending', ma, 'offer') returning id into x;
       elsif k = 'custom_package' then
         if live is null then raise exception 'no live workspace'; end if;

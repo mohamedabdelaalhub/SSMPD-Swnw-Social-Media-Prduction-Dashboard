@@ -28,7 +28,7 @@ async function fresh(){const db=new PGlite();
   revoke all on function public.clinic_review_inbox() from public,anon;grant execute on function public.clinic_review_inbox() to authenticated;
   create table public.contracting_entities(id uuid primary key,name text);insert into public.contracting_entities values('${U(31)}','شركة تجريبية');
   create table public.contracting_entity_contracts(id uuid primary key,entity_id uuid);insert into public.contracting_entity_contracts values('${U(32)}','${U(31)}');
-  create table clinic_prices.lists(id uuid primary key default gen_random_uuid(),name text,version int,contract_id uuid,mode text,fallback text,valid_from date,valid_to date,notes text default '',status text default 'draft',created_by uuid,created_at timestamptz default now(),list_kind text default 'center',deleted_at timestamptz);
+  create table clinic_prices.lists(id uuid primary key default gen_random_uuid(),name text,version int,contract_id uuid,mode text,fallback text,valid_from date,valid_to date,notes text default '',status text default 'draft',created_by uuid,created_at timestamptz default now(),list_kind text default 'center',deleted_at timestamptz,check(list_kind<>'offer' or mode='fixed'));
   create table clinic_prices.items(id uuid primary key default gen_random_uuid(),list_id uuid);
   create table clinic_prices.batches(id uuid primary key default gen_random_uuid(),list_id uuid,status text);
   create table clinic_prices.audit(id serial,actor_id uuid,action text,list_id uuid,created_at timestamptz default now());
@@ -77,7 +77,7 @@ async function fresh(){const db=new PGlite();
   revoke all on schema clinic_finance from public, authenticated;revoke all on schema clinic_reception from public, authenticated;revoke all on schema clinic_prices from public, authenticated;
   -- rows (maker = the accountant ${U(3)} unless said otherwise)
   insert into clinic_prices.lists(id,name,version,mode,fallback,valid_from,valid_to,status,created_by,list_kind) values
-    ('${U(101)}','عروض رأس السنة',1,'discount','base','2026-12-19','2027-01-15','pending','${U(1)}','offer'),
+    ('${U(101)}','عروض رأس السنة',1,'fixed','base','2026-12-19','2027-01-15','pending','${U(1)}','offer'),
     ('${U(102)}','لائحة 2027',1,'fixed','base','2027-01-01','2027-12-31','pending','${U(3)}','center'),
     ('${U(103)}','لائحة 2026',1,'fixed','base','2026-01-01','2027-03-31','active','${U(3)}','center'),
     ('${U(104)}','لائحة محذوفة',1,'fixed','base','2027-01-01','2027-12-31','pending','${U(3)}','offer'),('${U(105)}','مسودة',1,'fixed','base','2027-01-01','2027-12-31','draft','${U(3)}','offer');
