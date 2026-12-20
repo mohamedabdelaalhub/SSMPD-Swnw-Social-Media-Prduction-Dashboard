@@ -3,8 +3,9 @@
    «ابحث عن مريض أو شاشة…» («/» or Ctrl+K opens it). Left: «للاعتماد N» (the approvals count, approvals-banner.js), «تسليمات N»
    (only when there are some, finance-handover-inbox.js), رسائل الفريق, the bell with ONE count, the branch, then the avatar menu.
    The avatar menu now also holds «ادخل وضع التجربة» (practice-mode.js), «طلب تعديل» (the pencil, modification-request.js),
-   «مساعدة الداشبورد» (the «?»), ابعت شكر لزميل, اللغة and «تشخيص النظام» (the orange «!» circle, system-diagnostics-launcher.js —
-   its colour and count stay as a dot on the avatar).
+   «مساعدة الداشبورد» (the «?»), ابعت شكر لزميل, اللغة and «تشخيص النظام» (the orange «!» circle, system-diagnostics-launcher.js).
+   Owner, live on his phone (2026-12-20): the big orange approvals banner is the signal, so the small «للاعتماد» button is hidden; the
+   avatar is a ☰ «القائمة» button (no photo in the header); «تشخيص النظام» lives in the menu, with a coloured dot on ☰ when orange/red.
    Nothing is removed (rule 11): every original control stays in the page, hidden only by header-layout.css, and each new entry just
    clicks the original, so its own module keeps doing the work. Phones (≤860px): row 1 = back, logo, title, avatar; row 2 = labelled
    icons. Every icon has a tooltip (title). Esc or a click outside closes the menu. */
@@ -15,6 +16,9 @@
     check: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="m8.5 12.5 2.5 2.5 5-5.5"></path></svg>',
     hand: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h12l-3-3M20 16H8l3 3"></path></svg>',
     flask: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"></path><path d="M7.5 15h9"></path></svg>',
+    menu: '<svg class="hx-burger" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>',
+    pin: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"></path><circle cx="12" cy="10" r="2.4"></circle></svg>',
+    lock: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"></rect><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"></path></svg>',
     pen: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg>'
   };
   function q(s, r) { return (r || d).querySelector(s); }
@@ -77,9 +81,24 @@
       var full = ((q('span:nth-child(2)', br) || {}).textContent || '').trim(), short = full.split(' - ').pop().trim();
       setAttr(br, 'title', full ? 'الفرع: ' + full : 'الفرع');
       if (short && short !== full) setAttr(br, 'data-hx-short', short); else if (br.hasAttribute('data-hx-short')) br.removeAttribute('data-hx-short');
+      /* the same outline icon as the others instead of the 📍 / 🔒 emoji (owner 2026-12-20) — branch-selector.js redraws it, so it is redone here */
+      var ic = q('span:first-child', br), want = br.hasAttribute('data-br-top-lock') ? 'lock' : 'pin';
+      if (ic && ic.getAttribute('data-hx-icon') !== want) { ic.setAttribute('data-hx-icon', want); ic.classList.add('hx-br-ic'); ic.innerHTML = ICON[want]; }
     }
+    /* the menu button: ☰ «القائمة», no photo in the header (owner 2026-12-20 «كفاية صورتي اللي في المربع الأزرق»); a coloured dot on it
+       when «تشخيص النظام» (super admin) has an orange / red status — the row itself is inside the menu */
     var um = d.getElementById('user-menu-btn');
-    if (um) { setAttr(um, 'title', 'حسابي والقائمة'); setAttr(um, 'aria-haspopup', 'menu'); setAttr(um, 'aria-expanded', dd && dd.classList.contains('open') ? 'true' : 'false'); }
+    if (um) {
+      if (!q('.hx-burger', um)) um.insertAdjacentHTML('afterbegin', ICON.menu);
+      var lvl = um.getAttribute('data-health'), hc = q('.hcount', um), nAlerts = hc ? (hc.textContent || '').trim() : '';
+      /* the plain «القائمة» title / aria-label come from app.js and i18n.js re-applies them from data-i18n-*, so the alert text is
+         written there too (else the next language pass puts «القائمة» back and the count disappears from the tooltip) */
+      var tip = lvl === 'orange' || lvl === 'red' ? 'القائمة — تشخيص النظام: ' + (nAlerts || '1') + ' تنبيه' : 'القائمة';
+      if (tip !== 'القائمة' || /تشخيص النظام/.test(um.getAttribute('title') || '')) ['title', 'aria-label'].forEach(function (k) {
+        setAttr(um, 'data-i18n-' + k, encodeURIComponent(tip)); setAttr(um, k, tip);
+      });
+      setAttr(um, 'aria-haspopup', 'menu'); setAttr(um, 'aria-expanded', dd && dd.classList.contains('open') ? 'true' : 'false');
+    }
 
     /* the avatar menu: the controls that left the row */
     var extra = dd && q('.hdr-extra', dd);
@@ -107,7 +126,7 @@
   function start() {
     tidy();
     var root = d.getElementById('app-root') || d.body;
-    new w.MutationObserver(schedule).observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+    new w.MutationObserver(schedule).observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-health'] });
     d.addEventListener('keydown', key);
     w.addEventListener('resize', schedule);
   }

@@ -35,15 +35,15 @@ async function session(browser,width,role,caps){
    const can=(await rpc('clinic_reception_assistant',{p_workspace:w,p_action:'can',p_payload:{}})).data;
    return {data:L.propose(Object.assign({},EX[body.message]),snap,{},window.SSMPDAuth.currentAdmin.id,new Date(),can),error:null};}}})});
   const tab=document.createElement('button');tab.className='tab-btn active';tab.setAttribute('data-tab','reception_services');tab.hidden=true;document.body.appendChild(tab);},{LOGIC,EX,w});
- await page.evaluate(()=>window.SSMPDStaffAssistant.mount());await page.waitForSelector('[data-sa-fab]');
+ await page.evaluate(()=>window.SSMPDStaffAssistant.mount());await page.waitForSelector('[data-sa-fab]',{state:'attached'});
  return h;
 }
 const shotOf=async(page,n,width)=>{if(SHOTS){await page.screenshot({path:SHOTS+'/ask-'+n+'-'+width+'.png'});await page.evaluate(()=>document.querySelectorAll('[data-gk]').forEach(x=>x.remove()));}};
-const askIt=async(page,text)=>{if(!(await page.locator('.sa-panel').count()))await page.click('[data-sa-fab]');await page.fill('[data-sa-input]',text);await page.click('[data-sa-send]');};
+const askIt=async(page,text)=>{if(!(await page.locator('.sa-panel').count()))await page.evaluate(()=>{if(window.SSMPDFloatingDock&&innerWidth<=768)window.SSMPDFloatingDock.open();});await page.click('[data-sa-fab]');await page.fill('[data-sa-input]',text);await page.click('[data-sa-send]');};
 (async()=>{const browser=await chromium.launch();try{for(const width of [1280,390])for(const role of ['reception','super_admin']){
  const tag=role+' '+width,h=await session(browser,width,role,['view','book','execute']),{page,errors,db}=h;
  // 1) an order → «✦ مساعد الاستقبال» opens by itself with the same sentence
- await page.click('[data-sa-fab]');await page.fill('[data-sa-input]',SAY);
+ await page.evaluate(()=>{if(window.SSMPDFloatingDock&&innerWidth<=768)window.SSMPDFloatingDock.open();});await page.click('[data-sa-fab]');await page.fill('[data-sa-input]',SAY);
  await MARK(page,[{sel:'[data-sa-input]',n:1},{sel:'[data-sa-send]',n:2,side:'left'}]);if(role==='reception')await shotOf(page,'1-ask',width);
  await page.click('[data-sa-send]');
  await page.waitForSelector('[data-rxa-panel]:not([hidden])',{timeout:15000});await page.waitForSelector('[data-rxa-hold]',{timeout:15000});

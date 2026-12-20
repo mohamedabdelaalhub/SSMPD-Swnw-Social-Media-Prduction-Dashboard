@@ -16,12 +16,15 @@ body:not(.branch-zamzam) .app-shell .topbar.hx #brand-section-name .brand-center
 .app-shell .topbar.hx #global-search-toggle::after{content:"/";margin-inline-start:auto;font:600 11px system-ui;border:1px solid #E3E9F4;border-radius:6px;padding:1px 6px;background:#fff;color:#65748a}
 .app-shell .topbar.hx .gs-label{display:inline;font-size:14px;font-weight:400;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .app-shell .topbar.hx .hx-appr{order:2}
+/* owner, live (2026-12-20 «الشريط البرتقالي الكبير يفضل وشيل الزرار الصغير»): the approvals banner (approvals-banner.js) is the signal;
+   the small «للاعتماد» button stays in the page, hidden on every width */
+.app-shell .topbar.hx .hx-appr{display:none!important}
 .app-shell .topbar.hx .hx-hand{order:3}
 .app-shell .topbar.hx #sc-msg-btn{order:4}
 .app-shell .topbar.hx>.topbar-tools>.hx-bell{order:5;position:relative;flex:none}
 .app-shell .topbar.hx #br-top{order:6;flex:none}
 .app-shell .topbar.hx>.header-account{order:8;flex:0 1 auto;min-width:0}
-.app-shell .topbar.hx>.topbar-tools .who{order:9;margin-inline-start:-6px;flex:none}
+.app-shell .topbar.hx>.topbar-tools .who{order:9;flex:none}
 
 /* the moved controls (each one is in the avatar menu now) */
 .app-shell .topbar.hx .practice-toggle,.app-shell .topbar.hx #modreq-btn,.app-shell .topbar.hx #dashboard-help-toggle,
@@ -46,35 +49,39 @@ body:not(.branch-zamzam) .app-shell .topbar.hx #brand-section-name .brand-center
 /* the branch */
 .app-shell .topbar.hx .br-top-btn,.app-shell .topbar.hx .br-top-lock{height:42px;border-radius:12px;max-width:260px;border-color:#E3E9F4}
 
-/* «تشخيص النظام» (system-diagnostics-launcher.js, super_admin only — main chat 2026-12-20: its own small labelled indicator next to the
-   avatar, the menu item stays): a coloured dot + the words, the dot alone below 1200px; the tooltip is the launcher's own
-   («يوجد تنبيه أو صلاحية تحتاج مراجعة — N تنبيه»). Others (level neutral) never see it. */
-.app-shell .topbar.hx #system-diagnostics-toggle{order:7;display:inline-flex!important;align-items:center;gap:7px;width:auto!important;min-width:0!important;height:42px!important;padding:0 11px!important;border:1px solid #E3E9F4!important;border-radius:12px!important;background:#fff!important;color:#16212E!important;box-shadow:none!important;font-size:0!important;cursor:pointer;flex:none}
-.app-shell .topbar.hx #system-diagnostics-toggle::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--hdot,#8A919C);flex:none}
-.app-shell .topbar.hx #system-diagnostics-toggle::after{content:"تشخيص النظام";font-size:13px;font-weight:600;white-space:nowrap}
-.app-shell .topbar.hx #system-diagnostics-toggle[data-health-level="green"]{--hdot:var(--c-positive)}
-.app-shell .topbar.hx #system-diagnostics-toggle[data-health-level="orange"]{--hdot:#F15A22}
-.app-shell .topbar.hx #system-diagnostics-toggle[data-health-level="red"]{--hdot:#D0402A}
-.app-shell .topbar.hx #system-diagnostics-toggle[data-health-level="neutral"],.app-shell .topbar.hx #system-diagnostics-toggle:not([data-health-level]){display:none!important}
-/* so the avatar carries no second copy of it */
-.app-shell .topbar.hx .user-menu-icon[data-health]::after,.app-shell .topbar.hx .user-menu-icon .hcount{display:none!important}
+/* «تشخيص النظام» (system-diagnostics-launcher.js, super admin only): owner 2026-12-20 «no unlabeled dot in the header» — the indicator
+   stays in the page, hidden; its row (status colour + count) is the first item of the menu, and ☰ carries a small coloured dot when
+   the status is orange or red (tooltip «القائمة — تشخيص النظام: N تنبيه», header-layout.js). */
+.app-shell .topbar.hx #system-diagnostics-toggle{display:none!important}
+.app-shell .topbar.hx .user-menu-icon .hcount,.app-shell .topbar.hx .user-menu-icon[data-health]::after{display:none!important}
+.app-shell .topbar.hx .user-menu-icon:is([data-health="orange"],[data-health="red"])::after{display:block!important;content:"";position:absolute;top:-3px;inset-inline-start:-3px;width:12px;height:12px;border-radius:50%;border:2px solid #fff;background:var(--hdot);bottom:auto}
+.app-shell .topbar.hx .user-menu-icon[data-health="orange"]{--hdot:#F15A22}
+.app-shell .topbar.hx .user-menu-icon[data-health="red"]{--hdot:#D0402A}
+
+/* ☰ «القائمة» — no photo in the header (owner 2026-12-20 «كفاية صورتي اللي في المربع الأزرق»); the name + role card stays on wide screens
+   (it still opens «الرئيسية الشخصية») */
+.app-shell .topbar.hx .user-menu-icon{width:42px!important;height:42px!important;min-width:42px!important;border:1px solid #E3E9F4!important;border-radius:12px!important;background:#fff!important;color:#0F369D!important;display:inline-flex!important;align-items:center;justify-content:center;padding:0!important}
+.app-shell .topbar.hx .user-menu-icon:hover{background:#EDF2FF!important}
+.app-shell .topbar.hx .user-menu-icon :is(.um-user,.um-chev){display:none!important}
+.app-shell .topbar.hx .user-menu-icon .hx-burger{display:block;width:22px;height:22px}
+.app-shell .topbar.hx>.header-account .header-avatar{display:none!important}
+.app-shell .topbar.hx>.topbar-tools .who{margin-inline-start:0}
+
+/* the branch: an outline pin / lock like the other icons (header-layout.js puts it in place of the emoji) */
+.app-shell .topbar.hx .hx-br-ic{display:inline-grid;place-items:center;color:#0F369D;font-size:0;line-height:0}
+.app-shell .topbar.hx .hx-br-ic svg{width:18px;height:18px}
 
 /* the avatar: name + role on wide screens, the photo alone below 1200px */
-.app-shell .topbar.hx>.header-account{max-width:220px}
+.app-shell .topbar.hx>.header-account{max-width:220px;padding:5px 12px}
 .app-shell .topbar.hx .user-menu-icon{position:relative}
 @media (max-width:1199px){
- .app-shell .topbar.hx>.header-account{padding:4px;border-radius:50%}
- .app-shell .topbar.hx>.header-account .header-account-copy{display:none}
+ .app-shell .topbar.hx>.header-account{display:none}   /* only the photo was left here; it is in the blue welcome card */
  .app-shell .topbar.hx #global-search-toggle::after{content:none}   /* the «/» hint: wide screens only (the key still works) */
- .app-shell .topbar.hx #system-diagnostics-toggle{width:42px!important;padding:0!important;justify-content:center}
- .app-shell .topbar.hx #system-diagnostics-toggle::before{width:14px;height:14px}
- .app-shell .topbar.hx #system-diagnostics-toggle::after{content:none}
  /* the branch: its short name («حدائق الأهرام» from «الفرع الرئيسي - حدائق الأهرام», header-layout.js), never cut with «…» */
  .app-shell .topbar.hx :is(.br-top-btn,.br-top-lock)[data-hx-short] span:nth-child(2){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
  .app-shell .topbar.hx :is(.br-top-btn,.br-top-lock)[data-hx-short]::before{content:attr(data-hx-short);order:1;white-space:nowrap}
  .app-shell .topbar.hx :is(.br-top-btn,.br-top-lock)[data-hx-short] span:nth-child(3){order:2}
  .app-shell .topbar.hx :is(.hx-appr,.hx-hand){padding:0 10px}
- .app-shell .topbar.hx .hx-appr svg{display:none}   /* the word + the count are enough here */
  .app-shell .topbar.hx{gap:6px}
 }
 @media (min-width:861px) and (max-width:1023px){
@@ -112,7 +119,6 @@ body:not(.branch-zamzam) .app-shell .topbar.hx #brand-section-name .brand-center
  .app-shell .topbar.hx #brand-section-name .brand-section{font-size:16px;white-space:normal}
  .app-shell .topbar.hx>.header-account{display:none}
  .app-shell .topbar.hx>.topbar-tools .who{order:2;margin:0}
- .app-shell .topbar.hx #system-diagnostics-toggle{order:1;width:40px!important;height:40px!important}
  /* row 2 */
  .app-shell .topbar.hx .global-search{order:10;flex:0 0 auto;max-width:none;min-width:0;margin:0}
  .app-shell .topbar.hx #global-search-toggle{width:44px;height:44px;min-height:44px;padding:0;justify-content:center;border-radius:12px;background:#fff;border:1px solid #E3E9F4;color:#0F369D}
