@@ -172,10 +172,12 @@
         '<div class="sinv-sum"><span>الرصيد في آخر الفترة <b class="red">' + money(s.closing) + '</b></span><span>رصيد المورد الرسمي النهارده <b>' + money(s.balance) + '</b></span></div>' +
         '<b>الفواتير (قبل ربط السداد)</b><div class="sinv-chips">' + (s.invoices || []).map(function (i) {
           return '<button type="button" class="sinv-chip" data-open-inv="' + esc(i.id) + '">' + ltr(i.reference) + ': ' + money(i.remaining) + '</button>'; }).join('') + '</div>' +
-        (Number(s.unlinked_paid) > 0 ? '<div class="sinv-note">سداد قديم غير مربوط بفواتير: ' + money(s.unlinked_paid) + ' — هيتربط بالفواتير لما «طلب سداد مورد» الجديد يتعمل.</div>' : '');
+        (Number(s.unlinked_paid) > 0 ? '<div class="sinv-note">سداد قديم غير مربوط بفواتير: ' + money(s.unlinked_paid) + ' — هيتربط بالفواتير لما «طلب سداد مورد» الجديد يتعمل.</div>' : '') +
+        '<div data-wht-notices></div>';
       body.querySelector('[data-apply]').onclick = function () { showStatement(supplierId, backTo, body.querySelector('[data-from]').value, body.querySelector('[data-to]').value); };
       body.querySelectorAll('[data-open-inv]').forEach(function (b) { b.onclick = function () { showInvoice(b.getAttribute('data-open-inv')); }; });
       body.querySelectorAll('[data-print-sp]').forEach(function (b) { b.onclick = function () { printDoc('print_voucher', { id: b.getAttribute('data-print-sp') }, voucherHtml); }; });
+      if (w.SSMPDSupplierPay && w.SSMPDSupplierPay.notices) w.SSMPDSupplierPay.notices(body.querySelector('[data-wht-notices]'), supplierId);
     }).catch(function (e) { fail(body, e); });
   }
 
