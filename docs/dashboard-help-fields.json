@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2719,
-    "labels": 1998,
+    "definitions": 2725,
+    "labels": 2004,
     "files": 253,
-    "groups": 2107
+    "groups": 2113
   },
   "fields": [
     {
@@ -8581,6 +8581,26 @@
     },
     {
       "file": "finance-supplier-pay.js",
+      "label": "0.00",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-amount-wht",
+      "text_sha256": "73cbf96da0fdd37479909273bcb0c9336cabbd55b571f8632556351b6e6c11f5"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "المبلغ المدفوع",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-amount-wht",
+      "text_sha256": "9b252c57f13df22858ba84994a7877bfca13f2686ddc9a821cd14ea4a6e8a6b6"
+    },
+    {
+      "file": "finance-supplier-pay.js",
       "label": "المبلغ من الفاتورة دي",
       "name": "",
       "kind": "aria",
@@ -8678,6 +8698,46 @@
       "tab": "accounting",
       "article": "supplier-pay-by-invoice",
       "text_sha256": "b856a4dc2551dfbf95b75341104ea63bf8d4972700107d6775bcaa8112d1f318"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "اخصم ضريبة من المنبع (المورد له فاتورة ضريبية)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-amount-wht",
+      "text_sha256": "86b02aec2e910e63a3a7e37a1ad140e1577e4093d69af8b855fc26da50cbd284"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "المبلغ اللي بيتحسب عليه الخصم (قيمة الفواتير من غير ضريبة القيمة المضافة)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-amount-wht",
+      "text_sha256": "4a1ff437bc8724ac0f0188793a21dd56095ed1a056c03ba63c61e37806af4f9c"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "000-000-000",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-amount-wht",
+      "text_sha256": "4324dd5b75635d13b2f4b2cbf864d55db1621df23805e90a2f821c6838f906ca"
+    },
+    {
+      "file": "finance-supplier-pay.js",
+      "label": "رقم التسجيل الضريبي للمورد",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-pay-amount-wht",
+      "text_sha256": "90953855c5c11812f99a2ccc6921b3f8c218a8d503d2deed708d4c02e4571c3d"
     },
     {
       "file": "finance-supplier-return.js",

@@ -234,7 +234,7 @@
   }
   function lazyNotice() {
     if (w.SSMPDWhtNotice) return Promise.resolve();
-    if (w.SSMPDLazy) return w.SSMPDLazy.script(['assets/js/finance/finance-wht-notice.js?v=1']);
+    if (w.SSMPDLazy) return w.SSMPDLazy.script(['assets/js/finance/finance-wht-notice.js?v=h-4b5330327469']);
     return new Promise(function (ok, no) { var t = d.createElement('script'); t.src = 'assets/js/finance/finance-wht-notice.js'; t.onload = ok; t.onerror = function () { no(new Error('تعذر تحميل الإشعار — حدّث الصفحة')); }; d.head.appendChild(t); });
   }
   function printNotice(id) {

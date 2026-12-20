@@ -9757,6 +9757,34 @@
       "reviewed": true
     },
     {
+      "title": "0.00",
+      "labels": [
+        "0.00"
+      ],
+      "text": "اكتب المبلغ بالجنيه حتى قرشين؛ يظهر تحته توزيعه على الفواتير.",
+      "article": "supplier-pay-amount-wht",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المبلغ المدفوع",
+      "labels": [
+        "المبلغ المدفوع"
+      ],
+      "text": "مبلغ واحد يُوزَّع على الأقدم أولًا: الرصيد الافتتاحي ثم الفواتير بالتاريخ. لا يجوز أن يزيد عن الباقي كله للمورد.",
+      "article": "supplier-pay-amount-wht",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "المبلغ من الفاتورة دي",
       "labels": [
         "المبلغ من الفاتورة دي"
@@ -9875,6 +9903,62 @@
       ],
       "text": "سطر قصير يوضّح السداد (مثال: سداد فاتورة ديسمبر). 3 حروف على الأقل، وبيظهر للمدير المالي وفي إذن الصرف.",
       "article": "supplier-pay-by-invoice",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اخصم ضريبة من المنبع (المورد له فاتورة ضريبية)",
+      "labels": [
+        "اخصم ضريبة من المنبع (المورد له فاتورة ضريبية)"
+      ],
+      "text": "يُخصم 1% للتوريدات أو 3% للخدمات من المبلغ، ويُقيَّد على «ضرائب مستقطعة مستحقة»، ويخرج للمورد الصافي. غير متاح مع الشيك حاليًا.",
+      "article": "supplier-pay-amount-wht",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المبلغ اللي بيتحسب عليه الخصم (قيمة الفواتير من غير ضريبة القيمة المضافة)",
+      "labels": [
+        "المبلغ اللي بيتحسب عليه الخصم (قيمة الفواتير من غير ضريبة القيمة المضافة)"
+      ],
+      "text": "يساوي المدفوع افتراضيًا، ويُعدَّل إلى قيمة الفواتير بدون ضريبة القيمة المضافة؛ ولا يزيد عن المدفوع.",
+      "article": "supplier-pay-amount-wht",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "000-000-000",
+      "labels": [
+        "000-000-000"
+      ],
+      "text": "اكتب الأرقام التسعة؛ تُنسَّق تلقائيًا.",
+      "article": "supplier-pay-amount-wht",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "رقم التسجيل الضريبي للمورد",
+      "labels": [
+        "رقم التسجيل الضريبي للمورد"
+      ],
+      "text": "9 أرقام (000-000-000). إجباري مع الخصم من المنبع، ويُحفظ على المورد ويُطبع في إشعار الخصم.",
+      "article": "supplier-pay-amount-wht",
       "tabs": [
         "accounting",
         "booking_cash"
@@ -30499,9 +30583,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2719,
-    "labels": 1998,
+    "definitions": 2725,
+    "labels": 2004,
     "files": 253,
-    "groups": 2107
+    "groups": 2113
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
