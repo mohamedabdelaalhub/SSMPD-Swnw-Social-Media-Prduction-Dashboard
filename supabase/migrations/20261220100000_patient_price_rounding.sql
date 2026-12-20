@@ -107,8 +107,9 @@ alter function clinic_prices.resolve(uuid, numeric, date, uuid) rename to resolv
 revoke all on function clinic_prices.resolve_before_rounding(uuid, numeric, date, uuid) from public, anon, authenticated;
 create function clinic_prices.resolve(p_service uuid, p_base numeric, p_date date, p_contract uuid default null) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare r jsonb := clinic_prices.resolve_before_rounding(p_service, p_base, p_date, p_contract); pr numeric;
+declare r jsonb; pr numeric;
 begin
+  r := clinic_prices.resolve_before_rounding(p_service, p_base, p_date, p_contract);   -- arguments passed through unchanged (its refusals too)
   if p_contract is null and jsonb_typeof(r->'price') = 'number' then
     pr := (r->>'price')::numeric;
     if pr > 0 and pr <> ceil(pr) then

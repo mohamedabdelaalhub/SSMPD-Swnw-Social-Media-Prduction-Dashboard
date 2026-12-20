@@ -107,8 +107,9 @@ alter function clinic_prices.resolve(uuid, numeric, date, uuid) rename to resolv
 revoke all on function clinic_prices.resolve_before_rounding(uuid, numeric, date, uuid) from public, anon, authenticated;
 create function clinic_prices.resolve(p_service uuid, p_base numeric, p_date date, p_contract uuid default null) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare r jsonb := clinic_prices.resolve_before_rounding(p_service, p_base, p_date, p_contract); pr numeric;
+declare r jsonb; pr numeric;
 begin
+  r := clinic_prices.resolve_before_rounding(p_service, p_base, p_date, p_contract);   -- arguments passed through unchanged (its refusals too)
   if p_contract is null and jsonb_typeof(r->'price') = 'number' then
     pr := (r->>'price')::numeric;
     if pr > 0 and pr <> ceil(pr) then
@@ -199,12 +200,19 @@ do $$ begin perform clinic_reception.sync_stock(pg_temp.rp('w')::uuid); end $$;
 insert into rp_res(chk, ok, detail) select '03 after the real sync_stock: no reception price with piasters', count(*) = 0,
   count(*) || ' left (before: ' || pg_temp.rp('pt_before') || ')'
   from clinic_reception.items where workspace_id = pg_temp.rp('w')::uuid and sale_price <> ceil(sale_price);
-insert into rp_res(chk, ok, detail) select '04 resolve: patient price = the exact price rounded up; contract price unchanged',
-  (p->>'price')::numeric = ceil((bp->>'price')::numeric) and (p->>'price')::numeric = ceil((p->>'price')::numeric)
-  and (c->>'price')::numeric = (bc->>'price')::numeric,
-  (bp->>'price') || ' → ' || (p->>'price') || ' · contract ' || (bc->>'price') || ' → ' || (c->>'price')
-  from (select clinic_prices.resolve(s, 99.45, current_date) p, clinic_prices.resolve_before_rounding(s, 99.45, current_date) bp,
-               clinic_prices.resolve(s, 99.45, current_date, k) c, clinic_prices.resolve_before_rounding(s, 99.45, current_date, k) bc
+-- a resolve call as text: the result, or the refusal message (a contract without an approved list is refused by the inner resolve)
+create function pg_temp.rp_resolve(fn text, s uuid, k uuid) returns text language plpgsql as $f$
+declare v jsonb;
+begin
+  execute format('select %s($1, 99.45, current_date, $2)', fn) into v using s, k;
+  return v->>'price';
+exception when others then return 'ERR ' || sqlerrm;
+end $f$;
+insert into rp_res(chk, ok, detail) select '04 resolve: patient price = the exact price rounded up; with a contract the wrapper answers exactly as before',
+  p = ceil(bp::numeric)::text and c = bc,
+  bp || ' → ' || p || ' · contract: ' || left(c, 60)
+  from (select pg_temp.rp_resolve('clinic_prices.resolve', s, null) p, pg_temp.rp_resolve('clinic_prices.resolve_before_rounding', s, null) bp,
+               pg_temp.rp_resolve('clinic_prices.resolve', s, k) c, pg_temp.rp_resolve('clinic_prices.resolve_before_rounding', s, k) bc
           from (select gen_random_uuid() s, gen_random_uuid() k) g) x;
 do $$ declare w uuid := pg_temp.rp('w')::uuid; a uuid := pg_temp.rp('su_a')::uuid; pt uuid; ap uuid; vi uuid; o1 uuid; o2 uuid; sv record; pv uuid; i1 uuid; i2 uuid; begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.rp('su'), 'role', 'authenticated')::text, true);

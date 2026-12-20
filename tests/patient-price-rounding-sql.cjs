@@ -44,7 +44,7 @@ const STANDINS=`create role anon;create role authenticated;create schema auth;cr
    update clinic_reception.items rx set sale_price=round(greatest(rx.highest_cost,coalesce((select max(unit_cost) from public.inventory_lots where item_id=rx.inventory_item_id),0))*(1+rx.markup/100),2)
     where rx.workspace_id=p_workspace and rx.inventory_item_id is not null $$;
  create function clinic_prices.resolve(p_service uuid,p_base numeric,p_date date,p_contract uuid default null) returns jsonb language plpgsql stable security definer as $$
- begin return jsonb_build_object('price',round(p_base*(1-case when p_contract is null then 0.1 else 0 end),2),'reason','r','source','existing'); end $$;
+ begin if p_contract is not null and p_contract<>'00000000-0000-4000-8000-0000000000cc' then raise exception 'لا توجد قائمة أسعار مرتبطة ومعتمدة لعقد الجهة'; end if; return jsonb_build_object('price',round(p_base*(1-case when p_contract is null then 0.1 else 0 end),2),'reason','r','source','existing'); end $$;
  revoke all on function clinic_prices.resolve(uuid,numeric,date,uuid) from public,anon,authenticated;
  -- the reception command's coverage step, with the live line verbatim
  create function clinic_reception.command_cover_standin(p_invoice uuid) returns numeric language plpgsql security definer set search_path=pg_catalog,public as $$
@@ -79,7 +79,7 @@ const STANDINS=`create role anon;create role authenticated;create schema auth;cr
  await q('select clinic_reception.sync_stock($1::uuid)',[W]);
  assert.equal(+(await q('select sale_price from clinic_reception.items where id=$1::uuid',[rx.id]))[0].sale_price,41,'sync_stock formula 33.95 × 1.2 = 40.74 → 41');
  // B
- const r=(await q('select clinic_prices.resolve($1::uuid,99.5,current_date) p, clinic_prices.resolve($1::uuid,99.5,current_date,gen_random_uuid()) c',[sv.id]))[0];
+ const r=(await q('select clinic_prices.resolve($1::uuid,99.5,current_date) p, clinic_prices.resolve($1::uuid,99.5,current_date,$2::uuid) c',[sv.id,'00000000-0000-4000-8000-0000000000cc']))[0];
  assert.equal(+r.p.price,90,'list price 89.55 → 90');assert.equal(+r.p.price_before_rounding,89.55,'the exact value kept beside it');
  assert.equal(+r.c.price,99.5,'contract price unchanged');
  // C
