@@ -41,7 +41,7 @@ function pkgMinimum(p){if(!p||p.min_first_percent==null||p.min_first_percent==='
  var min=first?base:Math.max(base,Math.round(owed/left*100)/100);return {percent:pct,first:first,owed:Math.round(owed*100)/100,minimum:Math.min(Math.round(owed*100)/100,min)};}
 // «عروض الباكج» (owner 2026-12-20, 20261220140000): a package-price offer picked at sale — lazy reception-offers.js
 function pkgOffersAttach(root,c){if(!root)return;var go=function(){var K=window.SSMPDReceptionOffers;if(K&&K.attachPackage)K.attachPackage(root,{workspace:c.workspace});};if(window.SSMPDReceptionOffers||!window.SSMPDLazy)return go();
- window.SSMPDLazy.css('assets/css/reception-offers.css?v=1');window.SSMPDLazy.script(['assets/js/reception/reception-offers.js?v=1']).then(go,function(){});}
+ window.SSMPDLazy.css('assets/css/reception-offers.css?v=h-90a5090b7cf5');window.SSMPDLazy.script(['assets/js/reception/reception-offers.js?v=h-44134fe1b4d7']).then(go,function(){});}
 // Packages whose number of visits the patient chooses at sale (laser: one package per device). The template price is ONE visit.
 function attachVariableVisits(root,templates,money){
  var fieldset=root.querySelector('[data-rx-variable]'),template=root.querySelector('[name="template_id"]');
