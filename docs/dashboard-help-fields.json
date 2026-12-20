@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2736,
-    "labels": 2012,
-    "files": 255,
-    "groups": 2120
+    "definitions": 2744,
+    "labels": 2017,
+    "files": 256,
+    "groups": 2124
   },
   "fields": [
     {
@@ -17375,6 +17375,86 @@
       "tab": "reception_services",
       "article": "requests",
       "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "reception-offers.js",
+      "label": "مثلاً اليوم العالمي للسكر",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-offers",
+      "text_sha256": "009d18e6e46c864cc62b4c24c5dd3971fd5ba6c409db19b15a79bffbb16e1dbe"
+    },
+    {
+      "file": "reception-offers.js",
+      "label": "اسم العرض",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "chatbot",
+      "text_sha256": "210441e180ac57b34097565ade80654f797a3baf70e15b77f9e72d3ddc4d26d6"
+    },
+    {
+      "file": "reception-offers.js",
+      "label": "المناسبة / الوصف (بيظهر للاستقبال في تفاصيل العرض)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-offers",
+      "text_sha256": "b029b4ac0c71678a488043b55fb9ee894dcf1ba8a93bdbeb9b7868013362d152"
+    },
+    {
+      "file": "reception-offers.js",
+      "label": "نسبة الخصم ٪",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "invoice",
+      "text_sha256": "ea39a04f2d933c5be7f40811637a3ee239a7e73d1b1481ebeb5a5034e4c00575"
+    },
+    {
+      "file": "reception-offers.js",
+      "label": "كل المرضى",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-offers",
+      "text_sha256": "bc674447c133b88d40bdc631a81c4469b43246739c8379934869d98ece7615b9"
+    },
+    {
+      "file": "reception-offers.js",
+      "label": "عدد الزيارات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "package",
+      "text_sha256": "751cfbd8e85127b2132c9a51ed90b7419a70aea235679dac6225350d529e8cfb"
+    },
+    {
+      "file": "reception-offers.js",
+      "label": "عدد",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "supply-map",
+      "text_sha256": "2e0b4f805a08925026535a1b41a17475c806152215285d42cc2eeb1901a937f5"
+    },
+    {
+      "file": "reception-offers.js",
+      "label": "القسم",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "content",
+      "text_sha256": "8781afaef1012c14a5b9f99b05513e1852e02bb6c191b2fc0b339518d671a4a9"
     },
     {
       "file": "reception-ops-approval.js",

@@ -235,7 +235,7 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbd]')||!form.ele
  form.addEventListener('input',paint);form.addEventListener('change',paint);on.addEventListener('change',function(){paint();syncClear();});form.addEventListener('change',offerGate);paint();syncClear();offerGate();offersAttach(form,ctx,{box:box,on:on});}
 /* «العروض» (owner 2026-12-20, 20261220130000): the offers picker under the service — lazy reception-offers.js */
 function offersAttach(form,ctx,api){var go=function(){var K=w.SSMPDReceptionOffers;if(K&&K.attach)K.attach(form,ctx,api);};if(w.SSMPDReceptionOffers||!w.SSMPDLazy)return go();
- w.SSMPDLazy.css('assets/css/reception-offers.css?v=1');w.SSMPDLazy.script(['assets/js/reception/reception-offers.js?v=1']).then(go,function(){});}
+ w.SSMPDLazy.css('assets/css/reception-offers.css?v=h-90c680fd227c');w.SSMPDLazy.script(['assets/js/reception/reception-offers.js?v=h-8f01b691ca23']).then(go,function(){});}
 /* «⋯ ← خصم» on a booked card (booking_discount) and on an arrived card while the service is still «ordered» (order_discount).
    c = the reception context {data, workspace, modal, command}. */
 function dayOf(iso){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(iso));}catch(_){return '';}}
