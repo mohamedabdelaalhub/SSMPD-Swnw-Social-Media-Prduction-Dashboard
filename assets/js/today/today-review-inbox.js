@@ -389,6 +389,44 @@
     return r;
   }; })(dialog);
 
+  /* Batch 4 — inventory (mig 20261220010000_inbox_inventory_4, same owner rule): staff supply requests, purchase / issue requests, store-to-store
+     transfers (the lane this reviewer can still sign), submitted stock counts (approve only — the count RPC has no reject) and imported opening
+     balances / counts — each to its EXISTING RPC with the arguments its own inventory screen sends. */
+  var INV_LANE = { storekeeper: 'موافقة مسؤول مخزن المصدر', manager: 'موافقة المدير' };
+  var F4 = {
+    inv_supply: { t: function (it) { return 'طلب مستلزمات — ' + (it.store || ''); }, tone: 's',
+      s: function (it) { return it.items || ''; },
+      e: 'عند الاعتماد تُصرف الكمية كاملة من المخزن فورًا وتُخصم من رصيده وتُسلَّم لصاحب الطلب. الرفض لا يصرف شيئًا ويُبلَّغ صاحب الطلب بالسبب.',
+      call: function (it, ok, note) { return rpc('inventory_supply_process', { p_id: it.id, p_action: ok ? 'dispatch' : 'reject', p_note: ok ? '' : note }); } },
+    inv_request: { t: function (it) { return it.kind === 'purchase' ? 'طلب شراء' + (it.supplier ? ' — ' + it.supplier : '') : 'طلب صرف من المخزن الرئيسي'; }, tone: 'p',
+      s: function (it) { return it.items || ''; },
+      e: 'عند الاعتماد يصبح الطلب معتمدًا: طلب الشراء يُستلم بعد ذلك بفاتورة المورد، وطلب الصرف يُصرف من المخزن. الرفض يغلق الطلب. الاعتماد لا يغيّر الرصيد بذاته.',
+      call: function (it, ok, note) { return rpc('inventory_review_request', { p_id: it.id, p_approve: ok, p_note: note || '' }); } },
+    inv_transfer: { t: function (it) { return 'تحويل مخزني — ' + (it.from || '') + ' ← ' + (it.to || ''); }, tone: 'd',
+      s: function (it) { return [INV_LANE[it.lane] + (it.other_signed ? ' (الموافقة الأخرى تمت)' : ''), it.items].filter(Boolean).join(' · '); },
+      e: 'التحويل يحتاج موافقتين من شخصين مختلفين: مسؤول مخزن المصدر والمدير. بعد الموافقتين يُجهَّز ويُرسَل ويُستلم من شاشة المخزن. الرفض يرفض التحويل كله.',
+      call: function (it, ok, note) { return rpc('inventory_review_transfer', { p_id: it.id, p_lane: it.lane, p_approve: ok, p_note: note || '' }); } },
+    inv_count: { t: function (it) { return 'اعتماد جرد — ' + (it.name || it.store || ''); }, tone: 'v',
+      s: function (it) { return [it.store, (it.lines || 0) + ' صنف', (it.diffs || 0) + ' بفرق'].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد تُسجَّل فروق الجرد في رصيد المخزن (زيادة أو عجز بتكلفة الصنف) وتُغلق مهمة الجرد. لا يوجد رفض للجرد؛ للتعديل افتحه من شاشة المخزن.',
+      call: function (it) { return rpc('inventory_approve_count', { p_session_id: it.id }); } },
+    inv_import: { t: function (it) { return (it.kind === 'opening' ? 'رصيد افتتاحي مستورد' : 'جرد مستورد') + ' — ' + (it.store || ''); }, tone: 'v',
+      s: function (it) { return [it.file, (it.rows || 0) + ' سطر', it.as_of ? 'بتاريخ ' + String(it.as_of).slice(0, 10) : ''].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد تُضاف أسطر الملف إلى رصيد المخزن بتكلفتها (والأصناف الجديدة تُنشأ). الرفض لا يغيّر شيئًا.',
+      call: function (it, ok) { return rpc('inventory_approve_import', { p_id: it.id, p_approve: ok }); } }
+  };
+  Object.keys(F4).forEach(function (k) { STUCK[k] = 1; EFFECT[k] = F4[k].e; });
+  title = (function (base) { return function (it) { return F4[it.source] ? F4[it.source].t(it) : base(it); }; })(title);
+  tone = (function (base) { return function (it) { return F4[it.source] ? F4[it.source].tone : base(it); }; })(tone);
+  subject = (function (base) { return function (it) { return F4[it.source] ? F4[it.source].s(it) : base(it); }; })(subject);
+  decide = (function (base) { return function (it, approve, note) { return F4[it.source] ? F4[it.source].call(it, approve, note) : base(it, approve, note); }; })(decide);
+  /* a submitted count has no reject on the server: never offer «رفض» for it (rule 9) */
+  itemHtml = (function (base) { return function (it) {
+    var h = base(it);
+    if (it && it.approve_only) h = h.replace(/<button type="button" class="btn tri-no" data-tri-do="reject"[^>]*>[^<]*<\/button>/g, '');
+    return h;
+  }; })(itemHtml);
+
   /* ---------- render ---------- */
   function items(list, group) { return (list || []).map(function (x) { var o = Object.assign({}, x); o.group = group; return o; }).filter(function (x) { return !state.hidden[key(x)]; }); }
   function cases(it) { var D = w.SSMPDReviewDetails; return D && D.fullSlot ? D.fullSlot(it, { data: state.data }) : D && D.casesSlot ? D.casesSlot(it) : ''; }
