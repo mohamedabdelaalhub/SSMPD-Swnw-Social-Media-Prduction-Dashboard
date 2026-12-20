@@ -25,7 +25,7 @@ const STANDINS=(anchor)=>`create role authenticated;create role anon;create sche
   insert into auth.users(id) values('${U(901)}'),('${U(902)}'),('${U(903)}');
   insert into public.admins(id,user_id,name,role) values('${U(1)}','${U(901)}','su','super_admin'),('${U(2)}','${U(902)}','fm','financial_manager'),('${U(3)}','${U(903)}','pm','page_manager');
   create function public.my_admin_id() returns uuid language sql stable security definer as $$select id from public.admins where user_id=nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
-  create function clinic_finance.allowed(p text) returns boolean language sql stable security definer as $$select exists(select 1 from public.admins where id=public.my_admin_id() and role in ('super_admin','financial_manager'))$$;
+  create function clinic_finance.allowed(p text) returns boolean language sql stable security definer as $$select exists(select 1 from public.admins where id=public.my_admin_id() and role in ('super_admin','general_manager','financial_manager'))$$;
   create function clinic_finance.require_access(p text) returns uuid language plpgsql stable security definer as $$begin
     if not clinic_finance.allowed(p) then raise exception 'غير مسموح' using errcode='42501';end if;return public.my_admin_id();end$$;
   create function clinic_finance.lock_day() returns void language sql as $$select$$;

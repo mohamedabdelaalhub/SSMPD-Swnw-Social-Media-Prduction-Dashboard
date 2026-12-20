@@ -1,5 +1,5 @@
 -- Live dry-run of 20261220050000_supplier_pay_amount_wht («طلب سداد مورد»: one amount + withholding + notice) — ONE transaction ending in
--- ROLLBACK: nothing kept. Actors and data are THROWAWAY rows (rolled back): a super_admin (checker), a financial_manager (maker), a
+-- ROLLBACK: nothing kept. Actors and data are THROWAWAY rows (rolled back): a super_admin (maker), a general_manager (checker) (as the passing opening dry-run), a
 -- page_manager (no finance access) and a supplier with an approved payable opening balance of 5,000.00 made directly as a fixture.
 -- 00 body applied · 01 preview: 3,000 over the open lines (oldest first) · 02 an amount above everything open is refused · 03 the page
 -- manager is refused · 04 cheque + withholding is refused, a bad tax number is refused · 05 request 3,000 by bank, services 3% on a base
@@ -19,7 +19,7 @@ begin
       values (u, 'authenticated', 'authenticated', 'sw-' || k || '-dryrun-' || left(u::text, 8) || '@invalid.test', now(), now());
     insert into public.admins(user_id, email, name, role, active)
       values (u, 'sw-' || k || '-dryrun-' || left(u::text, 8) || '@invalid.test', 'تجربة (rollback) ' || k,
-              case k when 'su' then 'super_admin' when 'mu' then 'financial_manager' else 'page_manager' end, true);
+              case k when 'su' then 'general_manager' when 'mu' then 'super_admin' else 'page_manager' end, true);
     insert into sw_ctx values (k, u), ('a_' || k, (select id from public.admins where user_id = u));
   end loop;
   insert into public.inventory_suppliers(name, created_by) values ('مورد تجربة (rollback) ' || left(gen_random_uuid()::text, 8), (select vv::uuid from sw_ctx where kk = 'a_mu'))
