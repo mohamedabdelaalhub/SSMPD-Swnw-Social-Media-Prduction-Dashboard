@@ -12,6 +12,7 @@ const DESK=fs.readFileSync('supabase/migrations/20261220130000_desk_offers.sql',
 const MIG=fs.readFileSync('supabase/migrations/20261220140000_candela_package_offer.sql','utf8');
 const RB=fs.readFileSync('supabase/rollbacks/20261220140000_candela_package_offer.rollback.sql','utf8');
 const LIVE=fs.readFileSync('tests/candela-package-offer-live-rollback.sql','utf8');
+assert.equal(LIVE.split('-- >>> desk offers body >>>\n')[1].split('\n-- <<< desk offers body <<<')[0],DESK.split("\nbegin;\nset local lock_timeout = '5s';\n")[1].split('\ncommit;')[0],'the live file carries the current «العروض» body');
 const body=t=>t.split('\nbegin;\nset local lock_timeout = \'5s\';\n')[1].split('\ncommit;')[0];
 assert.equal(LIVE.split('-- >>> body >>>\n')[1].split('\n-- <<< body <<<')[0],body(MIG),'live dry-run body == migration body');
 assert.equal(LIVE.split('-- >>> desk offers body >>>\n')[1].split('\n-- <<< desk offers body <<<')[0],body(DESK),'live dry-run prerequisite == the desk offers body');
