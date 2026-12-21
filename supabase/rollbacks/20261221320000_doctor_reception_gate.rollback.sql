@@ -1,4 +1,4 @@
--- Rollback of 20261221320000_doctor_reception_gate.sql: restores the three gates and doctor_day from the saved bodies and
+-- Rollback of 20261221320000_doctor_reception_gate.sql: restores the two gates and doctor_day from the saved bodies and
 -- unwraps clinic_reception_nursing. Nothing else changes.
 begin;
 set local lock_timeout = '5s';

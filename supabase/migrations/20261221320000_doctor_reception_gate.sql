@@ -3,7 +3,7 @@
 -- server side too). Until now clinic_reception.access(ws, 'view' / 'execute') let ANY sono_doctor in on the live workspace, so a doctor
 -- could call clinic_reception_snapshot / journey snapshot / owed / follow_ups / family / social_links / booking_details / holds /
 -- cross_shift / custom_package / supply_sale … directly and read phones and amounts.
--- What changes: in the three gate functions, every `public.has_role('sono_doctor')` becomes
+-- What changes: in the two gate functions, every `public.has_role('sono_doctor')` becomes
 --     (public.has_role('sono_doctor') and (current_setting('ssmpd.doctor_scope', true) = '1' or <performer flag of this workspace>))
 -- i.e. the doctor passes only while one of HIS screens is running on the server:
 --   * public.doctor_day («عيادتي اليوم»: نادِ / ابدأ / إنهاء) sets the transaction-local flag ssmpd.doctor_scope around its
@@ -17,7 +17,9 @@
 -- A doctor who ALSO holds reception / nursing / head_nursing / finance … keeps everything through that role. Nursing, head
 -- nursing, doctor assistant, reception, customer service, finance: unchanged (same text, only the sono_doctor term is narrowed).
 -- Gates (live text, anchors counted): clinic_reception.access_before_journey_sandbox (1), clinic_reception.access_before_management_pilot
--- (2: view + execute), clinic_reception.is_pilot_participant (1). Old bodies saved in clinic_reception.doctor_day_saved_defs.
+-- (2: view + execute). Old bodies saved in clinic_reception.doctor_day_saved_defs.
+-- NOT changed: clinic_reception.is_pilot_participant (pilot membership / the workspace list — ids and names only, no patient data).
+-- The doctor's «تنفيذ» (performer) finds the live workspace through clinic_reception_workspaces, which depends on it.
 -- Needs 20261221310000 (doctor_day ICD) applied first, so a later doctor_day replace cannot drop the flag.
 -- Not in this file (owner decision): RLS "archive or leads read patients" / search_patients_basic follow the archive flag.
 -- Nothing removed. Rollback: supabase/rollbacks/20261221320000_doctor_reception_gate.rollback.sql
@@ -39,21 +41,19 @@ do $$
 declare r record; d text; n int; total int := 0;
   a text := $a$public.has_role('sono_doctor')$a$;
   b_ws text := $b$(public.has_role('sono_doctor') and (current_setting('ssmpd.doctor_scope', true) = '1' or coalesce(current_setting('clinic_reception.performer_exec', true), '') = p_workspace::text))$b$;
-  b_any text := $b$(public.has_role('sono_doctor') and (current_setting('ssmpd.doctor_scope', true) = '1' or coalesce(current_setting('clinic_reception.performer_exec', true), '') <> ''))$b$;
 begin
   for r in select x.sig, x.expected, x.ws from (values
       ('clinic_reception.access_before_journey_sandbox(uuid,text)', 1, true),
-      ('clinic_reception.access_before_management_pilot(uuid,text)', 2, true),
-      ('clinic_reception.is_pilot_participant()', 1, false)) x(sig, expected, ws) loop
+      ('clinic_reception.access_before_management_pilot(uuid,text)', 2, true)) x(sig, expected, ws) loop
     if to_regprocedure(r.sig) is null then raise exception 'gate % not found', r.sig; end if;
     d := pg_get_functiondef(to_regprocedure(r.sig));
     n := (length(d) - length(replace(d, a, ''))) / length(a);
     if n <> r.expected then raise exception 'gate %: sono_doctor term found % times (expected %)', r.sig, n, r.expected; end if;
     insert into clinic_reception.doctor_day_saved_defs values ('gate-prior:' || r.sig, d);
-    execute replace(d, a, case when r.ws then b_ws else b_any end);
+    execute replace(d, a, b_ws);
     total := total + n;
   end loop;
-  if total <> 4 then raise exception 'gates patched % times (expected 4)', total; end if;
+  if total <> 3 then raise exception 'gates patched % times (expected 3)', total; end if;
 end $$;
 
 -- ---------------------------------------------------------------- 2. doctor_day sets the flag around its journey call

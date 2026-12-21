@@ -7,6 +7,7 @@
 --   G3/G4 doctor: view / execute refused                         G5 with the doctor_day flag: execute passes
 --   G6 with the performer flag of this workspace: execute passes G7 doctor_day list answers; a foreign call still refused
 --   G8 nursing triage_get (doctor action) passes, flag cleared; nursing «day» refused
+--   G11 the doctor still finds the live workspace (performer «تنفيذ»)
 --   G9 nursing, G10 reception: view + execute unchanged          R1 rollback: the doctor passes view again, wrapper gone
 begin;
 savepoint gate_live_guard;   -- fails outside an explicit transaction: then nothing below runs and nothing is kept
@@ -70,21 +71,19 @@ do $$
 declare r record; d text; n int; total int := 0;
   a text := $a$public.has_role('sono_doctor')$a$;
   b_ws text := $b$(public.has_role('sono_doctor') and (current_setting('ssmpd.doctor_scope', true) = '1' or coalesce(current_setting('clinic_reception.performer_exec', true), '') = p_workspace::text))$b$;
-  b_any text := $b$(public.has_role('sono_doctor') and (current_setting('ssmpd.doctor_scope', true) = '1' or coalesce(current_setting('clinic_reception.performer_exec', true), '') <> ''))$b$;
 begin
   for r in select x.sig, x.expected, x.ws from (values
       ('clinic_reception.access_before_journey_sandbox(uuid,text)', 1, true),
-      ('clinic_reception.access_before_management_pilot(uuid,text)', 2, true),
-      ('clinic_reception.is_pilot_participant()', 1, false)) x(sig, expected, ws) loop
+      ('clinic_reception.access_before_management_pilot(uuid,text)', 2, true)) x(sig, expected, ws) loop
     if to_regprocedure(r.sig) is null then raise exception 'gate % not found', r.sig; end if;
     d := pg_get_functiondef(to_regprocedure(r.sig));
     n := (length(d) - length(replace(d, a, ''))) / length(a);
     if n <> r.expected then raise exception 'gate %: sono_doctor term found % times (expected %)', r.sig, n, r.expected; end if;
     insert into clinic_reception.doctor_day_saved_defs values ('gate-prior:' || r.sig, d);
-    execute replace(d, a, case when r.ws then b_ws else b_any end);
+    execute replace(d, a, b_ws);
     total := total + n;
   end loop;
-  if total <> 4 then raise exception 'gates patched % times (expected 4)', total; end if;
+  if total <> 3 then raise exception 'gates patched % times (expected 3)', total; end if;
 end $$;
 
 do $$
@@ -162,12 +161,15 @@ begin
    limit 1;
   if rec_admin is null then raise exception 'no plain reception account to test with'; end if;
   select count(*) into n from clinic_reception.doctor_day_saved_defs where sig like 'gate-prior:%';
-  insert into dry values ('G2 4 bodies saved (3 gates + doctor_day)', '4', n::text, n = 4);
+  insert into dry values ('G2 3 bodies saved (2 gates + doctor_day)', '3', n::text, n = 3);
   insert into dry values ('G2b doctor_day + nursing wrapper carry the flag', 'true true',
     (strpos((select prosrc from pg_proc where oid = 'public.doctor_day(text,jsonb)'::regprocedure), 'ssmpd.doctor_scope') > 0)::text || ' ' ||
     (strpos((select prosrc from pg_proc where oid = 'public.clinic_reception_nursing(uuid,text,jsonb)'::regprocedure), 'ssmpd.doctor_scope') > 0)::text,
     strpos((select prosrc from pg_proc where oid = 'public.doctor_day(text,jsonb)'::regprocedure), 'ssmpd.doctor_scope') > 0
     and strpos((select prosrc from pg_proc where oid = 'public.clinic_reception_nursing(uuid,text,jsonb)'::regprocedure), 'ssmpd.doctor_scope') > 0);
+  insert into dry values ('G2c is_pilot_participant unchanged (workspace list for the performer)', 'sono term kept',
+    case when strpos(pg_get_functiondef('clinic_reception.is_pilot_participant()'::regprocedure), 'ssmpd.doctor_scope') = 0 then 'sono term kept' else 'changed' end,
+    strpos(pg_get_functiondef('clinic_reception.is_pilot_participant()'::regprocedure), 'ssmpd.doctor_scope') = 0);
   -- ---- doctor
   perform set_config('request.jwt.claims', jsonb_build_object('sub', doc_uid, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', doc_uid::text, true);
@@ -209,6 +211,12 @@ begin
     execute 'reset role'; err := 'ACCEPTED'; st := '';
   exception when others then execute 'reset role'; err := sqlerrm; st := sqlstate; end;
   insert into dry values ('G8c doctor: nursing day (not a doctor action) refused', 'refused', st || ' ' || err, st <> '');
+  begin
+    execute 'set local role authenticated';
+    v := public.clinic_reception_workspaces();
+    execute 'reset role'; err := 'live=' || (select count(*) from jsonb_array_elements(coalesce(v, '[]'::jsonb)) x where x->>'mode' = 'live'); st := '';
+  exception when others then execute 'reset role'; err := sqlerrm; st := sqlstate; end;
+  insert into dry values ('G11 doctor: still finds the live workspace (performer «تنفيذ»)', 'live=1', st || err, st = '' and err = 'live=1');
   -- ---- nursing / reception unchanged
   perform set_config('request.jwt.claims', jsonb_build_object('sub', nur_uid, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', nur_uid::text, true);
