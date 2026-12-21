@@ -58,10 +58,12 @@ function cleanFile(v){return String(v||'').replace(/[^A-Za-z0-9]/g,'').slice(-12
 function freeRef(method,base){var c=window.SSMPDDb&&window.SSMPDDb.client;if(!c)return Promise.resolve(base);
  return Promise.resolve(c.rpc('clinic_reception_reference_free',{p_method:method,p_base:base})).then(function(r){return r&&!r.error&&r.data?r.data:base;},function(){return base;});}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function bind(form,n){var f=form&&(form.tagName==='FORM'?form:form.querySelector('form')),name='proof_file'+(n?'_'+n:''),method=f&&f.elements[n?'method_'+n:'method'],input=f&&f.elements[name];if(!method||!input)return null;var box=f.querySelector('[data-pay-proof="'+name+'"]');
+function bind(form,n,workspace){var f=form&&(form.tagName==='FORM'?form:form.querySelector('form')),name='proof_file'+(n?'_'+n:''),method=f&&f.elements[n?'method_'+n:'method'],input=f&&f.elements[name];if(!method||!input)return null;var box=f.querySelector('[data-pay-proof="'+name+'"]');
  var cam=box.querySelector('[data-pp-cam]'),drop=box.querySelector('[data-pp-drop]'),done=box.querySelector('[data-pp-done]'),err=box.querySelector('[data-pp-err]'),url='';
  var ref=f.elements[n?'reference_'+n:'reference'],readBox=box.querySelector('[data-pp-read]'),readSeq=0;
- if(ref)ref.addEventListener('input',function(){if(!ref.__ppSetting){delete ref.dataset.ppFilled;ref.removeAttribute('data-pp-filled');ref.dataset.ppTyped='1';}});
+ /* «مراجعة إيصال الفيزا» (receipt-check.js, owner 2026-12-21) draws outside this box; the box itself stays as it is */
+ var RC=window.SSMPDReceiptCheck?window.SSMPDReceiptCheck.attach({form:f,n:n,box:box,ref:ref,method:method,workspace:workspace}):null;
+ if(ref)ref.addEventListener('input',function(){if(!ref.__ppSetting&&!ref.__rcSetting){delete ref.dataset.ppFilled;ref.removeAttribute('data-pp-filled');ref.dataset.ppTyped='1';}});
  function canFill(){return ref&&(!String(ref.value||'').trim()||ref.dataset.auto==='1'||ref.hasAttribute('data-pp-filled'))&&ref.dataset.ppTyped!=='1';}
  function put(v,kind){if(!ref||!canFill())return false;ref.__ppSetting=true;ref.value=v;ref.dataset.auto='0';ref.dataset.ppKind=kind||'read';ref.setAttribute('data-pp-filled','1');ref.dispatchEvent(new Event('input',{bubbles:true}));ref.__ppSetting=false;return true;}
  /* owner 2026-12-02 «فودافون كاش مالهاش رقم عملية… الداشبورد هتولد رقم عملية لكل مريض في بقية التحويلات اللي غير الفيزا»:
@@ -71,9 +73,11 @@ function bind(form,n){var f=form&&(form.tagName==='FORM'?form:form.querySelector
   var base=(LETTER[m]||'TX')+'-'+(cleanFile(fileNoOf(f))||'0')+'-'+todayDM();if(ref.dataset.ppBase===base&&String(ref.value||'').indexOf(base)===0)return;ref.dataset.ppBase=base;put(base,'auto');
   freeRef(m,base).then(function(v){if(ref.dataset.ppBase===base&&ref.dataset.ppKind==='auto'&&canFill())put(v,'auto');});}
  function say(cls,html){if(!readBox)return;readBox.className='pp-read'+(cls?' '+cls:'');readBox.innerHTML=html;readBox.hidden=!html;}
- function readPhoto(file){var me=++readSeq;if(!ref||!file||!/^image\//.test(file.type||'')||method.value==='cash'){say('','');return;}
+ function readPhoto(file){var me=++readSeq;if(RC)RC.clear();if(!ref||!file||!/^image\//.test(file.type||'')||method.value==='cash'){say('','');return;}
   say('wait','⏳ بقرا رقم العملية من الصورة… (أول مرة بس بتاخد ثواني لحد ما أداة القراية تتحمّل)');
   ocrText(file,function(pc){if(me===readSeq)say('wait','⏳ بقرا رقم العملية من الصورة… '+pc+'%');}).then(function(text){if(me!==readSeq)return;var r=parseReceipt(text),m=method.value,L=LETTER[m]||'TX';
+   var fx=m==='pos'&&RC?window.SSMPDReceiptCheck.parse(text):null;
+   if(fx){r={numbers:fx.ref.clear?[{label:'الرقم المرجعي',value:fx.ref.value}]:[],mobile:null,day:null};if(!fx.ref.clear){RC.show(fx);say('bad','مقدرتش أقرا رقم العملية من الصورة (ممكن تكون مش واضحة) — اكتبه بإيدك. الصورة هتتحفظ عادي.');return;}setTimeout(function(){if(me===readSeq)RC.show(fx);},0);}
    if(r.numbers.length){var best=r.numbers[0];if(!put(best.value)){
      /* owner 2026-12-05 «عايز الرقم المرجعي اللي في الصورة يتملي أوتوماتيك»: the employee had typed something else → ask, never a silent skip */
      var typed=String(ref.value||'').trim();if(!typed||typed===best.value){say('','');return;}
@@ -91,7 +95,7 @@ function bind(form,n){var f=form&&(form.tagName==='FORM'?form:form.querySelector
   }).catch(function(){if(me!==readSeq)return;autoRef();if(ref&&ref.dataset.ppKind==='auto'&&method.value!=='pos')say('','مقدرتش أقرا الصورة، فعملنا مرجع تلقائي <b dir="ltr">'+esc(ref.value)+'</b> (حرف الطريقة + رقم الملف + التاريخ) — الصورة هتتحفظ عادي.');else say('bad','مقدرتش أقرا رقم العملية من الصورة (ممكن تكون مش واضحة) — اكتبه بإيدك. الصورة هتتحفظ عادي.');});}
  function oops(m){err.textContent=m||'';err.hidden=!m;}
  function paint(){var file=input.files&&input.files[0];if(url){try{URL.revokeObjectURL(url);}catch(_){}url='';}
-  if(!file){done.hidden=true;done.innerHTML='';drop.hidden=false;return;}
+  if(!file){if(RC)RC.clear();done.hidden=true;done.innerHTML='';drop.hidden=false;return;}
   var pic=/^image\//.test(file.type||'')&&window.URL&&URL.createObjectURL?(url=URL.createObjectURL(file)):'';
   done.innerHTML=(pic?'<img alt="صورة الإيصال" src="'+pic+'">':'<span class="pp-pdf">PDF</span>')+'<div><b>✓ الصورة جاهزة</b><small></small></div><button type="button" class="btn" data-pp-change>تغيير</button>';
   done.querySelector('small').textContent=(file.name||'صورة')+' · '+kb(file.size||0)+' — هتترفع مع الحفظ';
@@ -125,6 +129,7 @@ async function upload(workspace,method,reference,file){
  var client=window.SSMPDDb.client,path=workspace+'/'+me+'/'+((window.SSMPDUploadBox&&window.SSMPDUploadBox.key(file))||(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(16).slice(2))+'.'+ext(file));
  var up=await client.storage.from('payment-proofs').upload(path,file,{upsert:false,contentType:file.type||undefined});if(up&&up.error)throw new Error('تعذر رفع الصورة — جرّب تاني');
  var r=await client.rpc('clinic_reception_payment_proof',{p_workspace:workspace,p_reference:ref,p_path:path});if(r&&r.error)throw r.error;
+ if(method==='pos'&&window.SSMPDReceiptCheck)await window.SSMPDReceiptCheck.save(client,workspace,ref,path);
  return ref;}
 async function attach(workspace,values){var v=Object.assign({},values),file=v.proof_file;delete v.proof_file;if(v.method&&v.method!=='cash')v.reference=await upload(workspace,v.method,v.reference,file);return v;}
 function open(path){var c=window.SSMPDDb.client,win=window.open('','_blank');return Promise.resolve(c.storage.from('payment-proofs').createSignedUrl(path,300)).then(function(r){if(r.error)throw r.error;if(win){win.opener=null;win.location.href=r.data.signedUrl;}else window.location.assign(r.data.signedUrl);},function(e){if(win)win.close();throw e;});}
