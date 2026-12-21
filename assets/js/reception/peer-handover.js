@@ -284,7 +284,30 @@
       (box.querySelector(".peer-choice button:not([disabled])") || box.querySelector("[data-peer-close]")).focus();
     }).catch(function (e) { if (opts.end && opts.fallback) return back(); toast(e.message || "تعذر فتح التسليم"); });
   }
-  w.SSMPDPeerHandover = { openSend: openSend, openChoice: openChoice, poll: function () { poll(true); } };
+  /* «عِد الجرد وسلّم تاني» on an ENDED shift (staff request 2026-12-21): the server refuses reopen_end while a peer handover from that shift is still pending
+     (e.g. the colleague left and his account was deactivated), and «إلغاء التسليم» used to exist only inside the «سلّم» chooser of the current shift.
+     cancelFirst(shiftId, next): when this cashier has a pending peer handover from that shift, a window lists it with «إلغاء التسليم لـ <name>: <amount>» →
+     «متأكد — إلغاء التسليم» → rpc 'cancel' (sender only, server-checked) → next(); no pending / any failure to read → next() at once. ✕ and «رجوع» keep it. */
+  function cancelFirst(shiftId, next) {
+    var go = function () { return typeof next === "function" ? next() : undefined; };
+    if (d.querySelector("[data-peer-cancel-first]")) return Promise.resolve();
+    return rpc("inbox").then(function (r) {
+      var out = ((r && r.outgoing) || []).filter(function (h) { var f = h.from_shift_id || h.from_shift; return !f || f === shiftId; });
+      if (!out.length) return go();
+      var box = shell("تسليم معلّق على ورديتك", '<p>عندك تسليم من هذه الوردية لسه ما اتستلمش، ولازم يتلغي الأول علشان تعيد الجرد وتسلّم تاني:</p>' +
+        out.map(function (h) { return '<div class="peer-cf-row" data-peer-cf-row="' + esc(h.id) + '"><button type="button" class="btn btn-primary" data-peer-cf-cancel>إلغاء التسليم لـ ' + esc(h.to_name || "") + ': ' + money(h.amount) + '</button>' +
+          '<span data-peer-cf-sure hidden><small>الإلغاء ما بيحرّكش فلوس.</small> <button type="button" class="btn btn-primary" data-peer-cf-yes>متأكد — إلغاء التسليم</button></span></div>'; }).join("") +
+        '<div class="shift-reminder-actions"><button type="button" class="btn" data-peer-close>رجوع</button></div>', "data-peer-cancel-first");
+      box.querySelector("[data-peer-close]").onclick = function () { close(box); };
+      Array.prototype.forEach.call(box.querySelectorAll("[data-peer-cf-row]"), function (row) {
+        var first = row.querySelector("[data-peer-cf-cancel]"), sure = row.querySelector("[data-peer-cf-sure]"), yes = row.querySelector("[data-peer-cf-yes]");
+        first.onclick = function () { first.hidden = true; sure.hidden = false; yes.focus(); };
+        yes.onclick = function () { yes.disabled = true; status(box, "");
+          rpc("cancel", { id: row.getAttribute("data-peer-cf-row") }, uuid()).then(function () { close(box); toast("اتلغى التسليم"); go(); }, function (e) { yes.disabled = false; status(box, e.message || "تعذر إلغاء التسليم"); }); };
+      });
+    }, go);
+  }
+  w.SSMPDPeerHandover = { openSend: openSend, openChoice: openChoice, cancelFirst: cancelFirst, poll: function () { poll(true); } };
   w.setInterval(function () { poll(false); }, 15000);
   w.setTimeout(function () { poll(true); }, 4000);
 })(window, document);
