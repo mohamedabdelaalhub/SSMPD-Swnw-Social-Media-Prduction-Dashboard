@@ -882,7 +882,7 @@
       if (!window.SSMPDDoctorDay) throw new Error("doctor-day missing");
       window.SSMPDDoctorDay.render(root, { onBack: function () { showHome(root); } });
     };
-    root.innerHTML = '<div class="rc-empty">بيحمّل…</div>';
+    root.innerHTML = '<div class="rc-empty">جارٍ التحميل…</div>';
     var p = window.SSMPDDoctorDay ? Promise.resolve() : (window.SSMPDLazy ? window.SSMPDLazy.script(["assets/js/management/doctor-day.js?v=1"]) : Promise.reject(new Error("no lazy")));
     p.then(go).catch(function () { openReport(root, "doctor_day", preset, back, true); });
   }

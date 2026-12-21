@@ -112,7 +112,7 @@ declare
   chronic jsonb;
   note_txt text; diag_txt text;
 begin
-  if me is null or not exists (select 1 from public.admins where id = me and active) then raise exception 'سجل الدخول' using errcode = '42501'; end if;
+  if me is null or not exists (select 1 from public.admins where id = me and active) then raise exception 'يرجى تسجيل الدخول' using errcode = '42501'; end if;
   select coalesce(array_agg(k), '{}') into v_keys from public.report_my_doctor_keys() k;
   v_day := clinic_reception.business_day(now());
   lo := public.staff_bd_lo(v_day); hi := public.staff_bd_lo(v_day + 1);
@@ -166,7 +166,7 @@ begin
   -- every other action is about ONE own appointment of today
   begin appt := nullif(p->>'appointment_id', '')::uuid; exception when others then appt := null; end;
   if not clinic_reception.doctor_day_own(appt) then
-    raise exception 'الحالة دي مش من حالاتك النهارده' using errcode = '42501'; end if;
+    raise exception 'هذه الحالة ليست من حالاتك اليوم' using errcode = '42501'; end if;
   select * into a from clinic_reception.appointments where id = appt;
   select * into rp from clinic_reception.patients where id = a.patient_id;
 
@@ -222,7 +222,7 @@ begin
     return public.clinic_reception_journey_command(a.workspace_id,
       case p_action when 'call' then 'call' when 'start' then 'consultation_start' else 'visit_complete' end,
       case when p_action = 'done'
-           then jsonb_build_object('appointment_id', a.id, 'reason', 'خلص الكشف — من شاشة الدكتور')
+           then jsonb_build_object('appointment_id', a.id, 'reason', 'انتهى الكشف — من شاشة الطبيب')
                 || case when coalesce(nullif(p->>'missing_ack', '')::boolean, false) then '{"missing_ack":true}'::jsonb else '{}'::jsonb end
            else jsonb_build_object('appointment_id', a.id) end,
       coalesce(tok, gen_random_uuid()));

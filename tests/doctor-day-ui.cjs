@@ -1,5 +1,5 @@
 // ci:fast
-// «عيادتي النهارده» (owner 2026-12-21 «ابني الشكل الأول الكروت»): a real sono_doctor account lands on «التقارير», which opens the
+// «عيادتي اليوم» (owner 2026-12-21 «ابني الشكل الأول الكروت»): a real sono_doctor account lands on «التقارير», which opens the
 // cards (doctor-day.js, lazy ?v=1) instead of the table. Every button is clicked as that doctor: نادِ / بدأ / خلص (+ confirm),
 // the card → patient sheet (triage first with amber out-of-range values, allergy, chronic, last visits), احفظ الملاحظة,
 // طلب تحاليل / أشعة (archive forms), خلص الكشف (+ the missing-supply second confirm), ✕ / Esc / outside click, ⟳ تحديث,
@@ -56,29 +56,31 @@ const acts = (calls, a) => calls.filter(c => c[0] === 'doctor_day' && c[1].p_act
 (async () => {
   // landing: a doctor lands on «التقارير»
   { const dom = new JSDOM('<body></body>', { runScripts: 'outside-only' }); dom.window.eval(fs.readFileSync('assets/js/roles.js', 'utf8'));
-    assert.equal(dom.window.SSMPDRoles.defaultTab({ role: 'sono_doctor' }), 'reports', 'sono_doctor lands on reports → عيادتي النهارده'); }
+    assert.equal(dom.window.SSMPDRoles.defaultTab({ role: 'sono_doctor' }), 'reports', 'sono_doctor lands on reports → عيادتي اليوم'); }
 
   let { w, host, calls, lazy } = await mount();
   const doc = w.document;
   assert.ok(lazy.includes('assets/js/management/doctor-day.js?v=1'), 'cards are lazy-loaded with ?v=1');
   assert.ok(!calls.some(c => c[0] === 'report_doctor_day'), 'the doctor does not get the table');
-  assert.match(host.textContent, /عيادتي النهارده/);
+  assert.match(host.textContent, /عيادتي اليوم/);
   assert.match(host.textContent, /د\. تجربة/);
   assert.equal(host.querySelectorAll('[data-dd-card]').length, 5);
-  assert.deepEqual([...host.querySelectorAll('.dd-cnt b')].map(b => b.textContent), ['1', '2', '1', '1'], 'counters محجوز / وصل ومستني / معايا / خلص');
-  assert.deepEqual([...host.querySelectorAll('.dd-sec')].map(s => s.textContent), ['معايا دلوقتي', 'مستنيين (بالترتيب)', 'محجوزين لسه ماوصلوش', 'خلصوا النهارده']);
-  assert.match(host.querySelector(`[data-dd-card="${A3}"]`).textContent, /لسه ما اتفحصش/);
-  assert.match(host.querySelector(`[data-dd-card="${A2}"]`).textContent, /الفحص اتعمل ✓/);
+  assert.deepEqual([...host.querySelectorAll('.dd-cnt b')].map(b => b.textContent), ['1', '2', '1', '1'], 'counters محجوز / في الانتظار / معي الآن / انتهى');
+  assert.deepEqual([...host.querySelectorAll('.dd-sec')].map(s => s.textContent), ['معي الآن', 'في الانتظار (بالترتيب)', 'محجوز ولم يصل', 'انتهى اليوم']);
+  assert.match(host.querySelector(`[data-dd-card="${A3}"]`).textContent, /لم يُفحص بعد/);
+  assert.match(host.querySelector(`[data-dd-card="${A2}"]`).textContent, /تم الفحص ✓/);
   assert.equal(host.querySelector(`[data-dd-card="${A4}"] [data-dd-triage]`), null, 'no triage chip before arrival');
-  assert.match(host.querySelector(`[data-dd-card="${A1}"] [data-dd-paid]`).textContent, /اتحصّل ✓/);
-  assert.match(host.querySelector(`[data-dd-card="${A3}"] [data-dd-paid]`).textContent, /لسه ما اتحصّلش/);
+  assert.match(host.querySelector(`[data-dd-card="${A1}"] [data-dd-paid]`).textContent, /تم التحصيل ✓/);
+  assert.match(host.querySelector(`[data-dd-card="${A3}"] [data-dd-paid]`).textContent, /لم يُحصَّل/);
   assert.doesNotMatch(host.textContent, /ج\.م|جنيه|EGP|01[0-9]{9}/, 'no prices, no phones');
+  const COLLOQ = /النهارده|دلوقتي|معايا|مستني|لسه|مفيش|اتحصّل|اتعمل|اتفحص|ماوصلوش|خلصوا|بيحمّل|هيت|بيت|كلّم/;
+  assert.doesNotMatch(host.textContent, COLLOQ, 'owner 2026-12-21: the doctor screen is Modern Standard Arabic');
 
   // نادِ (first waiting is the orange one) / بدأ / خلص
   const call = host.querySelector(`[data-dd-card="${A3}"] [data-dd-act="call"]`);
   assert.ok(call.classList.contains('al')); call.click(); await tick();
   assert.equal(acts(calls, 'call').pop()[1].p_payload.appointment_id, A3);
-  assert.ok(calls.some(c => c[0] === 'toast' && /اتنادى/.test(c[1])));
+  assert.ok(calls.some(c => c[0] === 'toast' && /تم نداء المريض/.test(c[1])));
   host.querySelector(`[data-dd-card="${A2}"] [data-dd-act="start"]`).click(); await tick();
   assert.equal(acts(calls, 'start').pop()[1].p_payload.appointment_id, A2);
   host.querySelector(`[data-dd-card="${A1}"] [data-dd-act="done"]`).click(); await tick();
@@ -104,6 +106,7 @@ const acts = (calls, a) => calls.filter(c => c[0] === 'doctor_day' && c[1].p_act
   assert.match(sh.querySelector('[data-dd-allergy]').textContent, /بنسلين/);
   assert.match(sh.querySelector('[data-dd-chronic]').textContent, /ضغط · سكر/);
   assert.match(sh.textContent, /2026-12-02 — متابعة · د\. تجربة · التشخيص: توتر/);
+  assert.doesNotMatch(sh.textContent, COLLOQ, 'the sheet is Modern Standard Arabic too');
   sh.querySelector('[data-dd-note]').value = 'صداع'; sh.querySelector('[data-dd-diag]').value = 'توتر';
   sh.querySelector('[data-dd-save]').click(); await tick();
   assert.deepEqual(JSON.parse(JSON.stringify(acts(calls, 'note_save').pop()[1].p_payload)), { appointment_id: A1, note: 'صداع', diagnosis: 'توتر' });

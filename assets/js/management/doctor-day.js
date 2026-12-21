@@ -1,4 +1,4 @@
-/* «عيادتي النهارده» — the signed-in doctor's day as cards (owner 2026-12-21: «ابني الشكل الأول الكروت»;
+/* «عيادتي اليوم» — the signed-in doctor's day as cards (owner 2026-12-21: «ابني الشكل الأول الكروت»;
    mockup docs/ui-references/mockups/2026-12-21-doctor-day/, v1). Lazy-loaded by render-reports.js when a doctor opens «حالاتي اليوم».
    Talks only to public.doctor_day (list / patient / note_save / call / start / done) — own appointments of today only, no prices,
    no phones. Lab / radiology requests reuse the archive forms (SSMPDRenderPatients.clinicalForms). ✕ / back on every screen. */
@@ -6,12 +6,12 @@
   'use strict';
   if (w.SSMPDDoctorDay) return;
   var S = { root: null, data: null, timer: null, busy: {}, onBack: null };
-  var LABEL = { booked: 'محجوز', waiting: 'وصل ومستني', called: 'اتنادى', on_hold: 'انتظار تحليل/إجراء', in_visit: 'معايا', done: 'خلص', no_show: 'ماجاش' };
+  var LABEL = { booked: 'محجوز', waiting: 'في الانتظار', called: 'تم النداء', on_hold: 'انتظار تحليل/إجراء', in_visit: 'معي الآن', done: 'انتهى', no_show: 'لم يحضر' };
   var CHIP = { booked: 'mu', waiting: 'w', called: 'w', on_hold: 'w', in_visit: 'm', done: 'd', no_show: 'mu' };
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function toast(m, k) { if (w.SSMPDToast && w.SSMPDToast.show) w.SSMPDToast.show(m, k || 'success'); }
-  function errText(e) { return (e && (e.message || e.details)) || 'حصلت مشكلة، جرّب تاني'; }
+  function errText(e) { return (e && (e.message || e.details)) || 'حدثت مشكلة، حاول مرة أخرى'; }
   function rpc(action, payload) {
     var c = w.SSMPDDb && w.SSMPDDb.client;
     if (!c) return Promise.reject(new Error('تعذر الاتصال'));
@@ -49,7 +49,7 @@
       '.dd-empty{background:#fff;border:1px dashed #D5DEEE;border-radius:14px;padding:16px;text-align:center;color:var(--c-muted,#5b6577);font-size:14px}' +
       '.dd-shade{position:fixed;inset:0;background:rgba(22,33,46,.45);z-index:9990;display:flex;align-items:flex-end;justify-content:center}' +
       '.dd-sheet{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:10px 16px 20px;box-shadow:0 -8px 30px rgba(0,0,0,.18)}' +
-      '@media(max-width:640px){.dd-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.dd-cnt{max-width:none}}@media(min-width:900px){.dd-shade{align-items:center}.dd-sheet{border-radius:18px;max-height:88vh}}' +
+      '@media(max-width:640px){.dd-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.dd-cnt{max-width:none}.dd-card{flex-wrap:wrap}.dd-inf{flex:1 1 0;min-width:0}.dd-card>.dd-b{flex:1 0 100%}}@media(min-width:900px){.dd-shade{align-items:center}.dd-sheet{border-radius:18px;max-height:88vh}}' +
       '.dd-grab{width:42px;height:5px;border-radius:9px;background:#D5DBE6;margin:0 auto 10px}' +
       '.dd-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}' +
       '.dd-x{width:40px;height:40px;border-radius:50%;border:1px solid #D5DEEE;display:grid;place-items:center;font-size:17px;background:#fff;cursor:pointer;flex:none;font-family:inherit;color:#16212E}' +
@@ -70,15 +70,15 @@
   // ------------------------------------------------------------------ list
   function card(r, firstWaiting) {
     var arrived = ['waiting', 'called', 'on_hold', 'in_visit'].indexOf(r.state) !== -1, act = '';
-    if (r.state === 'waiting') act = '<button type="button" class="dd-b' + (firstWaiting ? ' al' : '') + '" data-dd-act="call" data-id="' + esc(r.appointment_id) + '">📢 نادِ</button>';
-    else if (r.state === 'called' || r.state === 'on_hold') act = '<button type="button" class="dd-b pri" data-dd-act="start" data-id="' + esc(r.appointment_id) + '">▶ بدأ</button>';
-    else if (r.state === 'in_visit') act = '<button type="button" class="dd-b ok" data-dd-act="done" data-id="' + esc(r.appointment_id) + '">✓ خلص</button>';
+    if (r.state === 'waiting') act = '<button type="button" class="dd-b' + (firstWaiting ? ' al' : '') + '" data-dd-act="call" data-id="' + esc(r.appointment_id) + '">📢 نادِ المريض</button>';
+    else if (r.state === 'called' || r.state === 'on_hold') act = '<button type="button" class="dd-b pri" data-dd-act="start" data-id="' + esc(r.appointment_id) + '">▶ ابدأ الكشف</button>';
+    else if (r.state === 'in_visit') act = '<button type="button" class="dd-b ok" data-dd-act="done" data-id="' + esc(r.appointment_id) + '">✓ إنهاء الكشف</button>';
     return '<div class="dd-card' + (r.state === 'in_visit' ? ' now' : '') + '" data-dd-card="' + esc(r.appointment_id) + '" role="button" tabindex="0">' +
       '<div class="dd-tm">' + esc(r.time) + '</div><div class="dd-inf"><div class="dd-nm">' + esc(r.patient) + ' <span class="dd-fno">· ' + esc(r.file_no) + '</span></div>' +
-      '<div class="dd-sv">' + esc(r.service || '') + (r.wait_min != null ? ' · مستني من ' + esc(r.wait_min) + ' دقيقة' : '') + '</div>' +
+      '<div class="dd-sv">' + esc(r.service || '') + (r.wait_min != null ? ' · ينتظر منذ ' + esc(r.wait_min) + ' دقيقة' : '') + '</div>' +
       '<div class="dd-chips"><span class="dd-c ' + (CHIP[r.state] || 'mu') + '">' + esc(LABEL[r.state] || r.state) + '</span>' +
-      (arrived ? '<span class="dd-c ' + (r.triage === 'recorded' ? 'ok' : 'no') + '" data-dd-triage>' + (r.triage === 'recorded' ? 'الفحص اتعمل ✓' : 'لسه ما اتفحصش') + '</span>' : '') +
-      '<span class="dd-c ' + (r.paid ? 'ok' : 'no') + '" data-dd-paid>' + (r.paid ? 'اتحصّل ✓' : 'لسه ما اتحصّلش') + '</span></div></div>' + act + '</div>';
+      (arrived ? '<span class="dd-c ' + (r.triage === 'recorded' ? 'ok' : 'no') + '" data-dd-triage>' + (r.triage === 'recorded' ? 'تم الفحص ✓' : 'لم يُفحص بعد') + '</span>' : '') +
+      '<span class="dd-c ' + (r.paid ? 'ok' : 'no') + '" data-dd-paid>' + (r.paid ? 'تم التحصيل ✓' : 'لم يُحصَّل') + '</span></div></div>' + act + '</div>';
   }
   function listHtml(v) {
     var rows = (v && v.rows) || [], t = (v && v.totals) || {}, g = { in_visit: [], waiting: [], booked: [], done: [] }, fw = true;
@@ -90,14 +90,14 @@
       return '<div class="dd-sec">' + title + '</div>' + (arr.length ? arr.map(function (r) { var h = card(r, fw && r.state === 'waiting'); if (r.state === 'waiting') fw = false; return h; }).join('') : '<div class="dd-empty">' + empty + '</div>');
     }
     var body = v && v.linked === false
-      ? '<div class="dd-empty" data-dd-unlinked>حسابك لسه مش متربط باسمك كدكتور في الاستقبال. كلّم الإدارة تربطه من «الموارد البشرية» (كود الدكتور)، وبعدها هتلاقي حالاتك هنا.</div>'
-      : '<div class="dd-cnt"><div><b>' + (t.booked || 0) + '</b><span>محجوز</span></div><div class="w"><b>' + (t.waiting || 0) + '</b><span>وصل ومستني</span></div>' +
-        '<div class="m"><b>' + (t.in_visit || 0) + '</b><span>معايا</span></div><div class="d"><b>' + (t.done || 0) + '</b><span>خلص</span></div></div>' +
-        sec('معايا دلوقتي', g.in_visit, 'مفيش حد معاك دلوقتي') + sec('مستنيين (بالترتيب)', g.waiting, 'مفيش حد مستني') +
-        sec('محجوزين لسه ماوصلوش', g.booked, 'مفيش حجوزات تانية النهارده') + sec('خلصوا النهارده', g.done, 'لسه محدش خلص');
-    return '<div class="dd" data-dd><div class="dd-top"><div><h2>عيادتي النهارده</h2><div class="dd-sub">' + esc(v && v.doctor ? v.doctor + ' · ' : '') + esc(todayText(v && v.day)) + '</div></div>' +
+      ? '<div class="dd-empty" data-dd-unlinked>حسابك غير مربوط باسمك كطبيب في الاستقبال بعد. تواصل مع الإدارة لربطه من «الموارد البشرية» (كود الطبيب)، وبعدها ستظهر حالاتك هنا.</div>'
+      : '<div class="dd-cnt"><div><b>' + (t.booked || 0) + '</b><span>محجوز</span></div><div class="w"><b>' + (t.waiting || 0) + '</b><span>في الانتظار</span></div>' +
+        '<div class="m"><b>' + (t.in_visit || 0) + '</b><span>معي الآن</span></div><div class="d"><b>' + (t.done || 0) + '</b><span>انتهى</span></div></div>' +
+        sec('معي الآن', g.in_visit, 'لا يوجد مريض معك الآن') + sec('في الانتظار (بالترتيب)', g.waiting, 'لا يوجد أحد في الانتظار') +
+        sec('محجوز ولم يصل', g.booked, 'لا توجد حجوزات أخرى اليوم') + sec('انتهى اليوم', g.done, 'لم ينتهِ أحد بعد');
+    return '<div class="dd" data-dd><div class="dd-top"><div><h2>عيادتي اليوم</h2><div class="dd-sub">' + esc(v && v.doctor ? v.doctor + ' · ' : '') + esc(todayText(v && v.day)) + '</div></div>' +
       '<div class="dd-acts"><button type="button" class="dd-b" data-dd-refresh>⟳ تحديث</button>' +
-      (S.onBack ? '<button type="button" class="dd-b" data-dd-back aria-label="رجوع لكل التقارير">→ كل التقارير</button>' : '') + '</div></div>' + body + '</div>';
+      (S.onBack ? '<button type="button" class="dd-b" data-dd-back aria-label="العودة إلى كل التقارير">→ كل التقارير</button>' : '') + '</div></div>' + body + '</div>';
   }
   function paint() { if (S.root) { S.root.innerHTML = listHtml(S.data); wire(); } }
   function load() {
@@ -111,12 +111,12 @@
     if (S.busy[id]) return Promise.resolve();
     S.busy[id] = true;
     return rpc(kind, Object.assign({ appointment_id: id, token: uuid() }, extra || {})).then(function () {
-      toast(kind === 'call' ? 'اتنادى على المريض على شاشة الانتظار' : kind === 'start' ? 'بدأ الكشف' : 'خلص الكشف واتبلّغ الاستقبال');
+      toast(kind === 'call' ? 'تم نداء المريض على شاشة الانتظار' : kind === 'start' ? 'بدأ الكشف' : 'انتهى الكشف وتم إبلاغ الاستقبال');
       return load();
     }).catch(function (e) {
       var m = errText(e);
       if (kind === 'done' && /مستلزم/.test(m) && !(extra && extra.missing_ack)) {
-        return confirmBox('فيه مستلزم ناقص على الزيارة', m + ' — لو متأكد إن الكشف خلص، الاستقبال هيشوف التنبيه ده على الزيارة.', 'أيوه، خلص الكشف').then(function (ok) {
+        return confirmBox('يوجد مستلزم ناقص على الزيارة', m + ' — إذا كنت متأكدًا من انتهاء الكشف، سيرى الاستقبال هذا التنبيه على الزيارة.', 'نعم، إنهاء الكشف').then(function (ok) {
           S.busy[id] = false; if (ok) return act('done', id, { missing_ack: true });
         });
       }
@@ -126,7 +126,7 @@
   function confirmBox(title, text, okLabel) {
     return new Promise(function (resolve) {
       var sh = d.createElement('div'); sh.className = 'dd-shade'; sh.setAttribute('data-dd-confirm', '');
-      sh.innerHTML = '<div class="dd-dlg" role="dialog" aria-modal="true"><div class="dd-row"><b style="font-size:16px">' + esc(title) + '</b><button type="button" class="dd-x" data-dd-x aria-label="قفل">✕</button></div>' +
+      sh.innerHTML = '<div class="dd-dlg" role="dialog" aria-modal="true"><div class="dd-row"><b style="font-size:16px">' + esc(title) + '</b><button type="button" class="dd-x" data-dd-x aria-label="إغلاق">✕</button></div>' +
         '<p class="dd-note" style="font-size:14px;color:#16212E">' + esc(text) + '</p><div class="dd-grid2"><button type="button" class="dd-b ok" data-dd-yes>' + esc(okLabel) + '</button><button type="button" class="dd-b" data-dd-no>رجوع</button></div></div>';
       d.body.appendChild(sh);
       function done(v) { sh.remove(); d.removeEventListener('keydown', onKey); resolve(v); }
@@ -146,7 +146,7 @@
       b.onclick = function (e) {
         e.stopPropagation();
         var k = b.getAttribute('data-dd-act'), id = b.getAttribute('data-id');
-        if (k === 'done') { confirmBox('خلص الكشف', 'الاستقبال هيتبلّغ إن الزيارة جاهزة للتحصيل والقفل.', '✓ خلص الكشف').then(function (ok) { if (ok) act('done', id); }); return; }
+        if (k === 'done') { confirmBox('إنهاء الكشف', 'سيتم إبلاغ الاستقبال بأن الزيارة جاهزة للتحصيل والإغلاق.', '✓ إنهاء الكشف').then(function (ok) { if (ok) act('done', id); }); return; }
         b.disabled = true; act(k, id).then(function () { b.disabled = false; });
       };
     });
@@ -185,29 +185,29 @@
   function sheetHtml(p, r) {
     var st = r ? r.state : '', canDone = ['waiting', 'called', 'on_hold', 'in_visit'].indexOf(st) !== -1, forms = !!(p.archive_patient_id && w.SSMPDRenderPatients && w.SSMPDRenderPatients.clinicalForms);
     var n = p.note || {};
-    return '<div class="dd-sheet" role="dialog" aria-modal="true" aria-label="ملف الحالة"><div class="dd-grab"></div>' +
+    return '<div class="dd-sheet" role="dialog" aria-modal="true" aria-label="ملف المريض"><div class="dd-grab"></div>' +
       '<div class="dd-row"><div><div class="dd-nm" style="font-size:17px">' + esc(p.patient) + ' <span class="dd-fno">· ' + esc(p.file_no) + '</span></div>' +
-      '<div class="dd-sv">' + esc(r ? (r.service || '') + ' · ' + r.time : '') + (r ? ' <span class="dd-c ' + (CHIP[st] || 'mu') + '">' + esc(LABEL[st] || st) + '</span> <span class="dd-c ' + (r.paid ? 'ok' : 'no') + '">' + (r.paid ? 'اتحصّل ✓' : 'لسه') + '</span>' : '') + '</div></div>' +
-      '<button type="button" class="dd-x" data-dd-close aria-label="قفل">✕</button></div>' +
+      '<div class="dd-sv">' + esc(r ? (r.service || '') + ' · ' + r.time : '') + (r ? ' <span class="dd-c ' + (CHIP[st] || 'mu') + '">' + esc(LABEL[st] || st) + '</span> <span class="dd-c ' + (r.paid ? 'ok' : 'no') + '">' + (r.paid ? 'تم التحصيل ✓' : 'لم يُحصَّل') + '</span>' : '') + '</div></div>' +
+      '<button type="button" class="dd-x" data-dd-close aria-label="إغلاق">✕</button></div>' +
       triageHtml(p.triage) +
       (p.allergies ? '<div class="dd-flag" data-dd-allergy>⚠ حساسية: ' + esc(p.allergies) + '</div>' : '') +
       ((p.chronic || []).length ? '<div class="dd-flag c" data-dd-chronic>أمراض مزمنة: ' + esc(p.chronic.join(' · ')) + '</div>' : '') +
       '<div class="dd-box"><h3>آخر الزيارات</h3>' + ((p.visits || []).length ? '<ul>' + p.visits.map(function (v) {
         return '<li>' + esc(v.day) + ' — ' + esc(v.service || '') + (v.doctor ? ' · ' + esc(v.doctor) : '') + (v.diagnosis ? ' · التشخيص: ' + esc(v.diagnosis) : '') + '</li>';
       }).join('') + '</ul>' : '<div class="dd-note">أول زيارة.</div>') + '</div>' +
-      '<div class="dd-box"><h3>الملاحظة / التشخيص</h3><label class="dd-lbl" for="dd-note">الملاحظة</label><textarea class="dd-ta" id="dd-note" data-dd-note maxlength="2000" placeholder="اكتب الملاحظة…">' + esc(n.note || '') + '</textarea>' +
+      '<div class="dd-box"><h3>الملاحظات / التشخيص</h3><label class="dd-lbl" for="dd-note">الملاحظات</label><textarea class="dd-ta" id="dd-note" data-dd-note maxlength="2000" placeholder="اكتب الملاحظات…">' + esc(n.note || '') + '</textarea>' +
       '<label class="dd-lbl" for="dd-diag">التشخيص</label><input class="dd-in" id="dd-diag" data-dd-diag maxlength="500" placeholder="التشخيص" value="' + esc(n.diagnosis || '') + '">' +
-      '<div class="dd-note">بتتحفظ على زيارة النهارده وبتظهر في «آخر الزيارات» المرة الجاية.</div></div>' +
+      '<div class="dd-note">تُحفظ على زيارة اليوم وتظهر في «آخر الزيارات» في المرة القادمة.</div></div>' +
       '<div class="dd-grid2">' +
       (forms ? '<button type="button" class="dd-b" data-dd-lab>🧪 طلب تحاليل</button><button type="button" class="dd-b" data-dd-rad>🩻 طلب أشعة</button>' : '') +
-      '<button type="button" class="dd-b full" data-dd-save>💾 احفظ الملاحظة</button>' +
-      (canDone ? '<button type="button" class="dd-b ok full" data-dd-finish>✓ خلص الكشف — بلّغ الاستقبال</button>' : '') + '</div>' +
-      (canDone ? '<div class="dd-note">«خلص الكشف» بيبلّغ الاستقبال إن الزيارة جاهزة للتحصيل والقفل. مفيش أسعار هنا.</div>' : '') + '</div>';
+      '<button type="button" class="dd-b full" data-dd-save>💾 حفظ الملاحظات</button>' +
+      (canDone ? '<button type="button" class="dd-b ok full" data-dd-finish>✓ إنهاء الكشف وإبلاغ الاستقبال</button>' : '') + '</div>' +
+      (canDone ? '<div class="dd-note">«إنهاء الكشف» يُبلغ الاستقبال بأن الزيارة جاهزة للتحصيل والإغلاق. لا تظهر الأسعار هنا.</div>' : '') + '</div>';
   }
   function openSheet(id) {
     css();
     var sh = d.createElement('div'); sh.className = 'dd-shade'; sh.setAttribute('data-dd-sheet', id);
-    sh.innerHTML = '<div class="dd-sheet"><div class="dd-row"><div class="dd-load">بيحمّل…</div><button type="button" class="dd-x" data-dd-close aria-label="قفل">✕</button></div></div>';
+    sh.innerHTML = '<div class="dd-sheet"><div class="dd-row"><div class="dd-load">جارٍ التحميل…</div><button type="button" class="dd-x" data-dd-close aria-label="إغلاق">✕</button></div></div>';
     d.body.appendChild(sh);
     function close() { sh.remove(); d.removeEventListener('keydown', onKey); }
     function onKey(e) { if (e.key === 'Escape' && !d.querySelector('[data-dd-confirm]')) close(); }
@@ -225,14 +225,14 @@
       save.onclick = function () {
         save.disabled = true;
         rpc('note_save', { appointment_id: id, note: sh.querySelector('[data-dd-note]').value, diagnosis: sh.querySelector('[data-dd-diag]').value })
-          .then(function () { toast('اتحفظت الملاحظة'); }).catch(function (e) { toast(errText(e), 'error'); }).then(function () { save.disabled = false; });
+          .then(function () { toast('تم حفظ الملاحظات'); }).catch(function (e) { toast(errText(e), 'error'); }).then(function () { save.disabled = false; });
       };
       var lab = sh.querySelector('[data-dd-lab]'), rad = sh.querySelector('[data-dd-rad]'), F = w.SSMPDRenderPatients && w.SSMPDRenderPatients.clinicalForms;
-      if (lab) lab.onclick = function () { F.labRequest(patient, null, function () { toast('اتحفظ طلب التحاليل'); }); };
-      if (rad) rad.onclick = function () { F.radiologyRequest(patient, null, function () { toast('اتحفظ طلب الأشعة'); }); };
+      if (lab) lab.onclick = function () { F.labRequest(patient, null, function () { toast('تم حفظ طلب التحاليل'); }); };
+      if (rad) rad.onclick = function () { F.radiologyRequest(patient, null, function () { toast('تم حفظ طلب الأشعة'); }); };
       var fin = sh.querySelector('[data-dd-finish]');
       if (fin) fin.onclick = function () {
-        confirmBox('خلص الكشف', 'الاستقبال هيتبلّغ إن الزيارة جاهزة للتحصيل والقفل.', '✓ خلص الكشف').then(function (ok) {
+        confirmBox('إنهاء الكشف', 'سيتم إبلاغ الاستقبال بأن الزيارة جاهزة للتحصيل والإغلاق.', '✓ إنهاء الكشف').then(function (ok) {
           if (!ok) return;
           var note = sh.querySelector('[data-dd-note]').value, diag = sh.querySelector('[data-dd-diag]').value;
           var pre = (note.trim() || diag.trim()) ? rpc('note_save', { appointment_id: id, note: note, diagnosis: diag }).catch(function () {}) : Promise.resolve();
@@ -241,7 +241,7 @@
       };
     }).catch(function (e) {
       if (!sh.isConnected) return;
-      sh.innerHTML = '<div class="dd-sheet"><div class="dd-row"><div class="dd-empty" role="alert">' + esc(errText(e)) + '</div><button type="button" class="dd-x" data-dd-close aria-label="قفل">✕</button></div></div>';
+      sh.innerHTML = '<div class="dd-sheet"><div class="dd-row"><div class="dd-empty" role="alert">' + esc(errText(e)) + '</div><button type="button" class="dd-x" data-dd-close aria-label="إغلاق">✕</button></div></div>';
       bindClose();
     });
   }
@@ -250,7 +250,7 @@
   function render(container, opts) {
     css(); stop();
     S.root = container; S.onBack = (opts && opts.onBack) || null; S.data = null;
-    container.innerHTML = '<div class="dd"><div class="dd-load">بيحمّل…</div></div>';
+    container.innerHTML = '<div class="dd"><div class="dd-load">جارٍ التحميل…</div></div>';
     S.timer = setInterval(function () {
       if (!S.root || !S.root.isConnected || !S.root.querySelector('[data-dd]')) { stop(); return; }
       if (d.visibilityState === 'visible' && !d.querySelector('[data-dd-sheet],[data-dd-confirm]')) load();
