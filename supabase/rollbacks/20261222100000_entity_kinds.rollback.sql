@@ -9,6 +9,15 @@ do $$ begin
   if exists (select 1 from public.contracting_entities where entity_kind is not null or entity_type in ('union', 'club')) or exists (select 1 from clinic_reception.entity_discount_terms) then
     raise exception 'فيه جهات اتحدد نوعها أو ليها خصومات — رجّعها الأول'; end if;
 end $$;
+do $$ begin
+  if to_regprocedure('clinic_finance.review_inbox_before_entity_kinds()') is not null then
+    drop function public.clinic_review_inbox();
+    alter function clinic_finance.review_inbox_before_entity_kinds() rename to clinic_review_inbox;
+    alter function clinic_finance.clinic_review_inbox() set schema public;
+    revoke all on function public.clinic_review_inbox() from public, anon;
+    grant execute on function public.clinic_review_inbox() to authenticated;
+  end if;
+end $$;
 drop function public.contracting_entity_kinds_command(text, jsonb);
 drop function public.contracting_entity_kinds();
 drop function public.clinic_reception_entity_options(uuid, uuid, date);

@@ -20,7 +20,8 @@
 -- Nothing changes on the screens until an entity has a kind: public.clinic_reception_entity_options answers ready = false.
 -- The entity data (kinds, merged duplicates, percents) is NOT here: scripts/data/2026-12-22-entity-kinds.sql, for the main chat's dry-run.
 -- Wraps (previous bodies kept): clinic_reception.set_payer, clinic_reception.payer_quote, clinic_reception.apply_visit_discount,
---   public.clinic_reception_command ('order_payer' with payer_mode only). Patched (exact anchors, saved in entity_kinds_saved_defs):
+--   public.clinic_reception_command ('order_payer' with payer_mode only), public.clinic_review_inbox (a discount waiting for approval
+--   appears in «للمراجعة النهاردة» for whoever may approve it). Patched (exact anchors, saved in entity_kinds_saved_defs):
 --   clinic_reception.booking_discount_apply, clinic_reception.booking_discount_exclusive.
 -- Rollback: supabase/rollbacks/20261222100000_entity_kinds.rollback.sql — Live dry-run: tests/entity-kinds-live-rollback.sql
 begin;
@@ -659,6 +660,48 @@ begin
 end $$;
 revoke all on function public.contracting_entity_kinds_command(text, jsonb) from public, anon;
 grant execute on function public.contracting_entity_kinds_command(text, jsonb) to authenticated;
+
+-- ------------------------------------------------------------------------------------------------ «للمراجعة النهاردة»
+-- owner 2026-12-19: every request waiting for an approval reaches the one who may approve it in the orange inbox. Same rule as the command
+-- (entity_terms_can_decide), same RPC. Wraps public.clinic_review_inbox (called first), read-only.
+do $$ begin
+  if to_regprocedure('public.clinic_review_inbox()') is not null and to_regnamespace('clinic_finance') is not null then
+    alter function public.clinic_review_inbox() set schema clinic_finance;
+    alter function clinic_finance.clinic_review_inbox() rename to review_inbox_before_entity_kinds;
+    revoke all on function clinic_finance.review_inbox_before_entity_kinds() from public, anon, authenticated;
+    execute $f$
+create function public.clinic_review_inbox() returns jsonb
+language plpgsql stable security definer set search_path = pg_catalog, public as $b$
+-- entity_kinds wrapper
+declare r jsonb := clinic_finance.review_inbox_before_entity_kinds(); me uuid := public.my_admin_id(); x jsonb; n int; vis boolean := coalesce((r->>'visible')::boolean, false);
+begin
+  if me is null then return r; end if;
+  begin
+    select coalesce(jsonb_agg(jsonb_build_object('source', 'entity_discount', 'kind', t.scope, 'id', t.id, 'entity', e.name, 'entity_type', clinic_reception.entity_type_label(e.entity_type),
+             'percent', t.percent, 'excluded', cardinality(t.excluded_service_codes), 'from', t.valid_from, 'to', t.valid_to, 'by', (select a.name from public.admins a where a.id = t.created_by),
+             'at', t.created_at, 'reason', nullif(t.notes, ''), 'amount', null, 'mine', not clinic_reception.entity_terms_can_decide(t.percent), 'approve_blocked', null, 'note_required', false,
+             'rpc', 'contracting_entity_kinds_command', 'action', 'review') order by t.created_at), '[]'::jsonb)
+      into x
+      from clinic_reception.entity_discount_terms t join public.contracting_entities e on e.id = t.entity_id
+     where t.status = 'pending' and e.entity_kind is distinct from 'closed' and public.contracting_entity_in_scope(e.id)
+       and (clinic_reception.entity_terms_can_decide(t.percent) or vis and t.created_by = me);
+    if jsonb_array_length(x) = 0 then return r; end if;
+    select count(*) into n from jsonb_array_elements(x) q where not (q->>'mine')::boolean;
+    if not vis then
+      r := jsonb_build_object('visible', true, 'narrow', true, 'can_review', false, 'requests', '[]'::jsonb, 'shifts', '[]'::jsonb, 'handovers', '[]'::jsonb,
+                              'open_shifts', '[]'::jsonb, 'counts', jsonb_build_object('requests', 0, 'total', 0));
+    end if;
+    r := jsonb_set(r, '{requests}', coalesce(r->'requests', '[]'::jsonb) || x);
+    r := jsonb_set(r, '{counts,requests}', to_jsonb(coalesce((r#>>'{counts,requests}')::int, 0) + n));
+    r := jsonb_set(r, '{counts,total}', to_jsonb(coalesce((r#>>'{counts,total}')::int, 0) + n));
+  exception when others then null;
+  end;
+  return r;
+end $b$ $f$;
+    revoke all on function public.clinic_review_inbox() from public, anon;
+    grant execute on function public.clinic_review_inbox() to authenticated;
+  end if;
+end $$;
 
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'clinic_reception'

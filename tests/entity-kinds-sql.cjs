@@ -133,6 +133,11 @@ try{
  const tid=async(e)=>(await kinds()).entities.find(x=>x.id===e).terms.find(t=>t.status==='pending');
  let t=await tid(r.entity_id);assert.equal(t.can_decide,false);await assert.rejects(()=>kc('approve',{term_id:t.id}),/الاعتماد للمدير المالي/);
  const r4=await kc('save_discount',{...N,name:'شامل تجربة',type:'center',percent:'40'}),t4=await tid(r4.entity_id);
+ // «للمراجعة النهاردة»: 30 % → the financial manager and above; 40 % → the general manager only; never reception
+ const inbox=async()=>(await db.query('select public.clinic_review_inbox() v')).rows[0].v,ed=v=>(v.requests||[]).filter(x=>x.source==='entity_discount');
+ await be(3);assert.deepEqual(await inbox(),{visible:false},'reception: unchanged');await be(4);assert.deepEqual(await inbox(),{visible:false},'the maker cannot approve → nothing new');
+ await be(5);let iv=await inbox();assert.equal(iv.visible,true);assert.deepEqual(ed(iv).map(x=>[x.entity,+x.percent,x.mine]),[['نقابة جديدة تجربة',30,false]]);assert.equal(iv.counts.total,1);assert.equal(ed(iv)[0].excluded,1);
+ await be(6);assert.deepEqual(ed(await inbox()).map(x=>+x.percent),[40,30,40]);
  await be(5);assert.equal((await tid(r.entity_id)).can_decide,true);await kc('approve',{term_id:t.id});
  await assert.rejects(()=>kc('approve',{term_id:t4.id}),/للمدير العام/);await assert.rejects(()=>kc('save_discount',{...N,name:'س تجربة'}),/لإدارة التعاقدات/);
  await be(6);await kc('approve',{term_id:t4.id});
