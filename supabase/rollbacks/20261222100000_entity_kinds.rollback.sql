@@ -27,7 +27,7 @@ drop function clinic_reception.apply_visit_discount(uuid, uuid, text);
 alter function clinic_reception.apply_visit_discount_before_entity_kinds(uuid, uuid, text) rename to apply_visit_discount;
 do $$ declare r record; begin
   for r in select * from clinic_reception.entity_kinds_saved_defs loop
-    if r.name like '%()' then execute r.def;
+    if r.name like '%)' then execute r.def;
     else
       execute format('alter table %s drop constraint %I', case when r.name like 'contracting%' then 'public.contracting_entities' else 'clinic_reception.appointments' end, r.name);
       execute format('alter table %s add constraint %I %s', case when r.name like 'contracting%' then 'public.contracting_entities' else 'clinic_reception.appointments' end, r.name, r.def);
@@ -41,7 +41,7 @@ drop function clinic_reception.entity_order_payer(uuid, jsonb, uuid), clinic_rec
   clinic_reception.entity_payer_check(jsonb, uuid, date, uuid), clinic_reception.entity_money(text), clinic_reception.entity_doc_key(text),
   clinic_reception.entity_type_label(text), clinic_reception.entity_percent(uuid, uuid, date), clinic_reception.entity_terms_can_decide(numeric);
 drop table clinic_reception.entity_letters, clinic_reception.entity_discount_terms, clinic_reception.entity_kinds_saved_defs;
-alter table clinic_reception.appointments drop column payer_mode, drop column payer_entity_id, drop column payer_note;
+alter table clinic_reception.appointments drop column payer_mode, drop column payer_entity_id, drop column payer_note, drop column payer_claim, drop column payer_doc_until;
 alter table public.contracting_entities drop constraint contracting_entities_merged_check, drop column entity_kind, drop column kind_before_close,
   drop column entity_aliases, drop column merged_into, drop column reception_default_mode;
 notify pgrst, 'reload schema';

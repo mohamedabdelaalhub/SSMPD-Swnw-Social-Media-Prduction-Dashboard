@@ -2,7 +2,7 @@
 // 20261222100000 «أنواع الجهات» (owner 2026-12-21 «موافق على التصورين، ابدأ البناء»). PGlite on the real reception functions + the real discount
 // chain. As a RECEPTION user: direct discount, discount card, cash with the entity's discount (AMIS 50 % / 30 %), approval letter (360 = 180 + 180),
 // coupon (100 = 10 + 90), one-time numbers, expiry, inactive contract, doctor fee on the net incl. the claim, management RPCs, exact rollback.
-const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{randomUUID}=require('crypto');
+const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{randomUUID}=require('crypto'),{prereq}=require('./helpers/entity-kinds-db.cjs');
 const mig=n=>fs.readFileSync('supabase/migrations/'+n+'.sql','utf8');
 const MIG=mig('20261222100000_entity_kinds'),RB=fs.readFileSync('supabase/rollbacks/20261222100000_entity_kinds.rollback.sql','utf8');
 assert.match(MIG,/set local lock_timeout = '5s'/);assert.match(MIG.trim(),/perform public\.ro_wall_attach\(\); end if; end \$\$;$/);
@@ -24,37 +24,7 @@ try{
  const CONS=await mkSvc('KSF','كشف تجريبي',500),SESS=await mkSvc('SES','جلسة تجريبية',800),CONS2=await mkSvc('KS2','كشف متابعة تجريبي',100),OFF=await mkSvc('OFR','جلسة عرض',600);const LAB=(await cmd('service',{code:'LAB',name:'تحليل تجريبي',department:'التحاليل',price:300,minutes:15,bom:[]})).id;
  for(const c of ['KSF','SES','KS2']){await be(1);const ag=(await cmd('agreement',{provider_id:provider,service_code:c,rate:20,deduct_material_cost:false,from:addD(-1),to:'2030-01-01',reference:'AG-'+c})).id;await be(2);await cmd('agreement_review',{id:ag,approve:true});}
  await be(1);await cmd('availability',{provider_id:provider,starts_at:today+'T00:00:00Z',ends_at:today+'T23:30:00Z'});
- // live-shaped prerequisites
- await db.exec('reset role');
- await db.exec(`
-  create table public.contracting_entities(id uuid primary key default gen_random_uuid(),name text not null,entity_type text not null default 'other',category text not null,created_by uuid,
-    constraint contracting_entities_entity_type_check check (entity_type in ('school','nursery','center','clinic','other')));
-  create table public.contracting_entity_contracts(id uuid primary key default gen_random_uuid(),entity_id uuid not null references public.contracting_entities(id),status text not null,start_date date,end_date date,discount_percent numeric,cashback_percent numeric,booking_billing_kind text);
-  create table public.contracting_entity_activities(id uuid primary key default gen_random_uuid(),entity_id uuid,activity_type text,summary text,created_by uuid);
-  create function public.can_manage_contracting_entities() returns boolean language sql stable as $$select has_role('contract_manager') or has_role('general_manager') or has_role('super_admin')$$;
-  create function public.contracting_entity_in_scope(p uuid) returns boolean language sql stable as $$select true$$;
-  create table public.pricing_services(id uuid primary key default gen_random_uuid(),name text,category text,base_price numeric,supplies_used jsonb default '[]',profit_margin_percent numeric default 0,active boolean default true);
-  create table public.pricing_supplies(id uuid primary key default gen_random_uuid(),name text,package_price numeric,units_per_package numeric,active boolean default true);
-  alter table clinic_reception.services add column if not exists pricing_evidence jsonb, add column if not exists pricing_service_id uuid, add column if not exists is_home boolean not null default false;
-  create schema clinic_prices;
-  create table clinic_prices.lists(id uuid primary key default gen_random_uuid(),name text not null,list_kind text,version int not null default 1,contract_id uuid,mode text,fallback text,discount_percent numeric,discount_amount numeric,valid_from date,valid_to date,status text not null);
-  create table clinic_prices.items(id uuid primary key default gen_random_uuid(),list_id uuid not null,service_id uuid not null,fixed_price numeric,discount_percent numeric,discount_amount numeric);
-  create table public.contract_patient_links(id uuid primary key default gen_random_uuid(),contract_id uuid not null,patient_id uuid not null,member_reference text,insurance_plan_id uuid,linked_from date not null,linked_until date,linked_by uuid);
-  create unique index one_link on public.contract_patient_links(patient_id) where linked_until is null;
-  create schema storage;create table storage.objects(bucket_id text,name text);
-  alter table public.patients add column if not exists phone text;create schema if not exists clinic_people;create table clinic_people.people(id uuid primary key default gen_random_uuid(),code text not null,full_name text not null,phone text not null default '',status text not null default 'active',end_date date);
-  create function public.default_branch_id() returns uuid language sql stable as $$select '00000000-0000-4000-8000-000000000002'::uuid$$;
-  create table clinic_reception.line_reliefs(id uuid primary key default gen_random_uuid(),order_id uuid,status text);
-  create function public.clinic_reception_invoice_print(p_workspace uuid,p_visit uuid) returns jsonb language sql stable security definer as $$select '{}'::jsonb$$;`);
- for(const m of ['20261123070000_booking_payer_kind','20261123130000_visit_discount_all_services','20261123200000_offer_no_other_discount','20261126170000_staff_discount','20261126190000_vezeeta_sms_proof','20261127210000_consult_no_approval','20261203100000_vezeeta_sms_only'])
-  try{await db.exec(mig(m));}catch(e){throw new Error(m+': '+e.message);}
- await db.exec(`alter table clinic_reception.appointments add column payer_pending boolean not null default false;
-  create function clinic_reception.approval_case_drop(p_appointment uuid,p_order uuid,p_me uuid,p_why text) returns int language sql as $$select 0$$;
-  insert into clinic_prices.lists(id,name,list_kind,status,valid_from,valid_to) values('a1502b18-c42d-4659-a75f-62c68f041b3e','عرض خصومات رأس السنة','offer','active','2026-12-19','2027-01-15');
-  insert into public.pricing_services(id,name) values('00000000-0000-4000-8000-0000000000bb','تحليل');insert into clinic_prices.items(list_id,service_id) values('a1502b18-c42d-4659-a75f-62c68f041b3e','00000000-0000-4000-8000-0000000000bb');`);
- await db.query("update clinic_reception.services set pricing_service_id='00000000-0000-4000-8000-0000000000bb' where id=$1",[LAB]);
- for(const m of ['20261219500000_new_year_derm_discount','20261220130000_desk_offers'])try{await db.exec(mig(m));}catch(e){throw new Error(m+': '+e.message);}
- await db.query(`update clinic_reception.services set pricing_evidence='{"source":"offer","price":600}' where id=$1`,[OFF]);
+ await prereq(db,{LAB,OFF});
  const sig=async()=>(await db.query(`select (select string_agg(n.nspname||'.'||p.proname||':'||md5(pg_get_functiondef(p.oid))||':'||coalesce(p.proacl::text,''),',' order by n.nspname,p.proname,p.oid) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('clinic_reception','public') and p.prokind='f') f,
   (select string_agg(conrelid::regclass||':'||conname||':'||pg_get_constraintdef(oid),',' order by conrelid::regclass::text,conname) from pg_constraint where conrelid in ('clinic_reception.appointments'::regclass,'public.contracting_entities'::regclass)) c,
   (select string_agg(attrelid::regclass||'.'||attname,',' order by attrelid::regclass::text,attnum) from pg_attribute where attrelid in ('clinic_reception.appointments'::regclass,'public.contracting_entities'::regclass) and attnum>0 and not attisdropped) k`)).rows[0];
@@ -148,7 +118,8 @@ try{
   await assert.rejects(()=>cmd('order_payer',{order_id:o.id,...L,payer_doc_no:'N-1'}),/عليها خصم/);await assert.rejects(()=>cmd('order_payer',{order_id:o.id,...D,payer_entity_id:CLUB}),/خصم/);
   const p2=await pat(),b2=await book(p2,SESS);await cmd('arrive',{id:b2});o=(await ords(b2))[0];const r2=await cmd('order_payer',{order_id:o.id,...L,payer_doc_no:'N-2'});assert.equal(+r2.patient_share,180);assert.equal(+(await ords(b2))[0].price,360);
   await assert.rejects(()=>cmd('order_payer',{order_id:o.id,...D}),/مطالبة/);
-  const p3=await pat(),b3=await book(p3,CONS);await cmd('arrive',{id:b3});o=(await ords(b3))[0];await cmd('order_payer',{order_id:o.id,payer_kind:'union',payer_mode:'entity_cash',payer_entity_id:AMIS,payer_member_no:'T-1'});assert.equal(+(await ords(b3))[0].discount,50);}
+  assert.deepEqual(await rpc('clinic_reception_payer_last_cards',{p_workspace:w,p_patient:p2}),{},'a letter number is not the patient\'s card number');
+  const p3=await pat(),b3=await book(p3,CONS);await cmd('arrive',{id:b3});o=(await ords(b3))[0];await cmd('order_payer',{order_id:o.id,payer_kind:'contract',payer_mode:'entity_cash',payer_entity_id:AMIS,payer_member_no:'T-1'});assert.equal(+(await ords(b3))[0].discount,50);}
  // ---------- the older calls behave as before while entities have kinds
  {await db.exec('reset role');await db.query("insert into storage.objects values('booking-discount-cards',$1)",['u/'+w+'/c.jpg']);await as(cur);
   const p=await pat(),b=await book(p,CONS,{payer_kind:'union',payer_union:'',payer_union_other:'نادي قديم تجربة',payer_card_no:'C-1',payer_card_expiry:'2030-01-01',payer_card_path:'u/'+w+'/c.jpg'});const a=await ap(b);assert.deepEqual([a.discount_kind,a.payer_mode],['syndicate',null]);}

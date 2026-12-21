@@ -9,7 +9,7 @@
 --   * payer_mode on a booking / visit line, sent with payer_kind (existing calls without payer_mode behave exactly as before):
 --       union    + direct       — a direct discount: membership no (valid until when written); cash after the discount, no claim
 --       union    + card         — a discount card: card no (valid until when written); cash after the discount, no claim
---       union    + entity_cash  — (أ) «كاش بخصم الجهة» of a contracted entity: card no; no approval, no claim
+--       union / contract + entity_cash — (أ) «كاش بخصم الجهة» of a contracted entity: card no; no approval, no claim
 --       contract + letter       — (ب) «بجواب موافقة»: approval no (one visit only), valid until, the letter's total, the entity's part.
 --                                 The line price = the total, the claim = the entity's part, the patient pays the rest
 --       contract + coupon       — (ج) «كوبون», consultation only: coupon no, coupon value = the claim, the patient pays the rest
@@ -111,7 +111,10 @@ revoke all on clinic_reception.entity_letters from public, anon, authenticated;
 alter table clinic_reception.appointments
   add column payer_mode text constraint appointments_payer_mode_check check (payer_mode in ('direct', 'card', 'entity_cash', 'letter', 'coupon')),
   add column payer_entity_id uuid references public.contracting_entities(id),
-  add column payer_note text;
+  add column payer_note text,
+  -- what the letter / coupon says, so «تعديل الحجز» opens with the same values (read only while payer_mode is letter / coupon)
+  add column payer_claim numeric(14,2),
+  add column payer_doc_until date;
 
 create table clinic_reception.entity_kinds_saved_defs(name text primary key, def text not null);
 alter table clinic_reception.entity_kinds_saved_defs enable row level security;
@@ -166,7 +169,8 @@ language plpgsql stable security definer set search_path = pg_catalog, public as
 declare m text := p->>'payer_mode'; e public.contracting_entities%rowtype; eid uuid; card text; until_d date; pc jsonb; cid uuid; tot numeric; clm numeric; k text; pr jsonb; out jsonb;
 begin
   if m is null or m not in ('direct', 'card', 'entity_cash', 'letter', 'coupon') then raise exception 'اختار الزيارة دي هتتحسب إزاي'; end if;
-  if (m in ('letter', 'coupon')) is distinct from (p->>'payer_kind' = 'contract') then raise exception 'طريقة الدفع مش راكبة على الاختيار'; end if;
+  -- the form's «جهة تعاقد» sends 'contract' for its three ways; what is stored follows the way itself (entity_cash → union, no claim)
+  if coalesce(p->>'payer_kind', '') not in ('contract', 'union') or m in ('letter', 'coupon') and p->>'payer_kind' <> 'contract' or m in ('direct', 'card') and p->>'payer_kind' <> 'union' then raise exception 'طريقة الدفع مش راكبة على الاختيار'; end if;
   begin eid := nullif(p->>'payer_entity_id', '')::uuid; exception when others then eid := null; end;
   select * into e from public.contracting_entities where id = eid;
   if eid is null or not found then raise exception 'اختار الجهة'; end if;
@@ -263,6 +267,7 @@ begin
   update clinic_reception.appointments set
       payer_kind = case when claimed then 'contract' else 'union' end, payer_mode = c->>'mode', payer_entity_id = (c->>'entity_id')::uuid,
       payer_entity_name = c->>'entity_name', payer_note = c->>'note', payer_pending = false,
+      payer_claim = case when claimed then (c->>'claim')::numeric end, payer_doc_until = case when claimed then (c->>'until')::date end,
       payer_contract_id = case when claimed then (c->>'contract_id')::uuid end,
       payer_coupon_no = case when claimed then c->>'card' end, payer_auth_ref = case when claimed then c->>'card' end,
       payer_coverage_percent = case when claimed then round((c->>'claim')::numeric * 100 / (c->>'total')::numeric, 2) end,
@@ -512,19 +517,21 @@ end $$;
 revoke all on function public.clinic_reception_command(uuid, text, jsonb, uuid) from public, anon;
 grant execute on function public.clinic_reception_command(uuid, text, jsonb, uuid) to authenticated;
 
--- the two trigger bodies: one branch each, exact anchors
+-- the two trigger bodies: one branch each, exact anchors; and the remembered card number (20261129220000) skips letter / coupon numbers
 do $$ declare r record; d text; n int; begin
   for r in select * from (values
     ('clinic_reception.booking_discount_apply()', $a$  if ap.discount_kind = 'offer' then$a$,
      $b$  if ap.discount_kind = 'entity' then perform clinic_reception.entity_discount_arrival(new.id, ap.id); return new; end if;
   if ap.discount_kind = 'offer' then$b$),
-    ('clinic_reception.booking_discount_exclusive()', $a$when 'new_year' then 'رأس السنة'$a$, $b$when 'entity' then 'جهة (' || ap.discount_org_name || ')' when 'new_year' then 'رأس السنة'$b$)) x(fn, a, b) loop
+    ('clinic_reception.booking_discount_exclusive()', $a$when 'new_year' then 'رأس السنة'$a$, $b$when 'entity' then 'جهة (' || ap.discount_org_name || ')' when 'new_year' then 'رأس السنة'$b$),
+    ('public.clinic_reception_payer_last_cards(uuid,uuid)', $a$ and a.payer_coverage_percent is not null$a$, $b$ and a.payer_coverage_percent is not null and a.payer_mode is null$b$)) x(fn, a, b) loop
+    continue when to_regprocedure(r.fn) is null;
     d := pg_get_functiondef(r.fn::regprocedure);
     n := (length(d) - length(replace(d, r.a, ''))) / length(r.a);
     if n <> 1 then raise exception 'نقطة الربط في % موجودة % مرة', r.fn, n; end if;
     insert into clinic_reception.entity_kinds_saved_defs values (r.fn, d);
     execute replace(d, r.a, r.b);
-    execute format('revoke all on function %s from public, anon, authenticated', r.fn);
+    if r.fn like 'clinic_reception.%' then execute format('revoke all on function %s from public, anon, authenticated', r.fn); end if;
   end loop;
 end $$;
 
@@ -541,6 +548,8 @@ begin
              'type_label', clinic_reception.entity_type_label(e.entity_type), 'default_mode', e.reception_default_mode,
              'percent', case when p_service is not null then clinic_reception.entity_percent(e.id, p_service, d)->'percent' end,
              'reason', case when p_service is not null then clinic_reception.entity_percent(e.id, p_service, d)->'reason' end,
+             'percents', (select coalesce(jsonb_agg(jsonb_build_object('scope', t.scope, 'percent', t.percent) order by t.scope), '[]'::jsonb) from clinic_reception.entity_discount_terms t
+                            where t.entity_id = e.id and t.status = 'active' and d >= t.valid_from and (t.valid_to is null or d <= t.valid_to)),
              'contract_id', k.id, 'coupon_total', case when cons and k.id is not null then coalesce((clinic_reception.payer_price(k.id, p_service, d)->>'price')::numeric, base) end) x
       from public.contracting_entities e
       left join lateral (select c.id from public.contracting_entity_contracts c where e.entity_kind = 'contracted' and c.entity_id = e.id and c.status = 'active'
@@ -574,6 +583,9 @@ begin
                   from clinic_reception.entity_discount_terms t where t.entity_id = e.id and t.status in ('active', 'pending'))) order by e.name), '[]'::jsonb)
     into rows from public.contracting_entities e where e.merged_into is null and public.contracting_entity_in_scope(e.id);
   return jsonb_build_object('entities', rows, 'can_edit', public.can_manage_contracting_entities(),
+    'services', (select coalesce(jsonb_agg(jsonb_build_object('code', x.code, 'name', x.name) order by x.name), '[]'::jsonb)
+                   from (select distinct on (s.code) s.code, s.name from clinic_reception.services s join clinic_reception.workspaces w on w.id = s.workspace_id
+                          where s.active and w.mode = 'live' order by s.code, s.name) x),
     'can_decide_30', clinic_reception.entity_terms_can_decide(30), 'can_decide_50', clinic_reception.entity_terms_can_decide(50));
 end $$;
 revoke all on function public.contracting_entity_kinds() from public, anon;
