@@ -684,6 +684,22 @@ end $b$ $f$;
   end if;
 end $$;
 
+-- all revoked in the loop below:
+-- grant-decision: clinic_reception.entity_percent
+-- grant-decision: clinic_reception.entity_payer_check
+-- grant-decision: clinic_reception.entity_letter_drop
+-- grant-decision: clinic_reception.entity_letter_add
+-- grant-decision: clinic_reception.entity_letter_lock
+-- grant-decision: clinic_reception.entity_link_patient
+-- grant-decision: clinic_reception.entity_mark_appointment
+-- grant-decision: clinic_reception.entity_letter_release
+-- grant-decision: clinic_reception.set_payer
+-- grant-decision: clinic_reception.payer_quote
+-- grant-decision: clinic_reception.entity_order_discount
+-- grant-decision: clinic_reception.entity_discount_arrival
+-- grant-decision: clinic_reception.apply_visit_discount
+-- grant-decision: clinic_reception.entity_order_payer
+-- grant-decision: clinic_reception.entity_terms_can_decide
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'clinic_reception'
      and (p.proname like 'entity\_%' or p.proname in ('set_payer', 'payer_quote', 'apply_visit_discount')) and p.prokind = 'f' loop
