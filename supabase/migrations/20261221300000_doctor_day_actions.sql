@@ -9,7 +9,7 @@
 --      note_save  the doctor's note + diagnosis of this visit (new table clinic_reception.doctor_visit_notes, logged).
 --      call / start / done  → public.clinic_reception_journey_command('call' / 'consultation_start' / 'visit_complete'): the existing
 --                 path (role rules, shift guard, supplies finish-ack, queue screen chime, WhatsApp once) — nothing is bypassed.
--- 2. The journey role rules learn ONE rule: a sono_doctor may «call» his OWN appointment of today (clinic_reception.doctor_day_own).
+-- 2. (anchor = live text after 20261120290000 doctor_assistant) The journey role rules learn ONE rule: a sono_doctor may «call» his OWN appointment of today (clinic_reception.doctor_day_own).
 --    In-place text patch on the ONE function that holds the rule line (anchor exactly once across public / clinic_reception), old
 --    body saved in clinic_reception.doctor_day_saved_defs. Every other role / action is unchanged.
 -- 3. Lab / radiology requests: additive PERMISSIVE policies — the case doctor of a booking of TODAY may insert / read the requests of
@@ -235,8 +235,8 @@ grant execute on function public.doctor_day(text, jsonb) to authenticated;
 -- ---------------------------------------------------------------- «نادِ» for the doctor's own patient
 do $$
 declare r record; d text; total int := 0;
-  ca text := $a$when p_action in ('arrive','call','priority') then public.has_role('reception') or public.has_role('nursing') or public.has_role('head_nursing')$a$;
-  cb text := $b$when p_action in ('arrive','call','priority') then public.has_role('reception') or public.has_role('nursing') or public.has_role('head_nursing')
+  ca text := $a$when p_action in ('arrive','call','priority') then public.has_role('reception') or (public.has_role('nursing') or public.has_role('doctor_assistant')) or public.has_role('head_nursing')$a$;
+  cb text := $b$when p_action in ('arrive','call','priority') then public.has_role('reception') or (public.has_role('nursing') or public.has_role('doctor_assistant')) or public.has_role('head_nursing')
       or (p_action = 'call' and public.has_role('sono_doctor') and clinic_reception.doctor_day_own(nullif(p_payload->>'appointment_id', '')::uuid))$b$;
 begin
   for r in select p.oid from pg_proc p join pg_namespace s on s.oid = p.pronamespace

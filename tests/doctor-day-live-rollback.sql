@@ -233,8 +233,8 @@ grant execute on function public.doctor_day(text, jsonb) to authenticated;
 -- ---------------------------------------------------------------- «نادِ» for the doctor's own patient
 do $$
 declare r record; d text; total int := 0;
-  ca text := $a$when p_action in ('arrive','call','priority') then public.has_role('reception') or public.has_role('nursing') or public.has_role('head_nursing')$a$;
-  cb text := $b$when p_action in ('arrive','call','priority') then public.has_role('reception') or public.has_role('nursing') or public.has_role('head_nursing')
+  ca text := $a$when p_action in ('arrive','call','priority') then public.has_role('reception') or (public.has_role('nursing') or public.has_role('doctor_assistant')) or public.has_role('head_nursing')$a$;
+  cb text := $b$when p_action in ('arrive','call','priority') then public.has_role('reception') or (public.has_role('nursing') or public.has_role('doctor_assistant')) or public.has_role('head_nursing')
       or (p_action = 'call' and public.has_role('sono_doctor') and clinic_reception.doctor_day_own(nullif(p_payload->>'appointment_id', '')::uuid))$b$;
 begin
   for r in select p.oid from pg_proc p join pg_namespace s on s.oid = p.pronamespace
