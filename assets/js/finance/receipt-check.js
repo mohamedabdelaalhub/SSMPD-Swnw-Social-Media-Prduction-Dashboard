@@ -94,7 +94,7 @@
         else if (f && !f.amountSure) h += msg('w', 'المبلغ مش واضح في الصورة. قارنه بعينك.', 'amount-doubt');
         if (f && (f.status === 'unclear' || f.service === 'unclear')) h += msg('w', 'حالة العملية أو نوعها مش واضح في الصورة. راجعهم على الإيصال.', 'status-doubt');
         if (f && f.fee > 0) h += msg('w', 'الماكينة ضافت ' + money(f.fee) + ' تكلفة خدمة.', 'fee');
-        if (f && f.day && f.day !== today()) h += msg('w', 'الإيصال من يوم تاني: <bdi dir="ltr">' + dmy(f.day) + '</bdi>', 'day') + '<label class="rc-why">السبب (إجباري)<input type="text" data-rc-reason maxlength="200" value="' + esc(c.reason) + '"></label>';
+        if (f && f.day && f.day !== today()) h += msg('w', 'الإيصال من يوم تاني: <bdi dir="ltr">' + dmy(f.day) + '</bdi>', 'day') + '<label class="rc-why">سبب إن الإيصال من يوم تاني (إجباري)<input type="text" data-rc-reason maxlength="200" value="' + esc(c.reason) + '"></label>';
         if (w.SSMPDDashboardHelp) h += '<button type="button" class="rc-how" data-rc-how>إزاي؟</button>';
       }
       el.innerHTML = h; el.hidden = !show; gate();
