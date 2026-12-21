@@ -2,9 +2,9 @@
 // Real phone screens with numbered call-outs on every page (docs/guides/README.md). Test data only («مستفيد تجربة 1», «شركة تأمين تجربة 1»).
 // Run from the repo root:   node docs/guides/claims-collection-guide-v1/build.cjs   (SKIP_SHOTS=1 reuses .guide-out/claims-collection-src/shots)
 // → .guide-out/claims-collection-src/guide.html + دليل-المطالبات-ومتابعة-التحصيل.pdf (git-ignored) + scripts/guides/claims-collection.titles.json.
-// Publish (main chat, service role) — roles to confirm with the owner:
+// Publish (main chat, service role) — owner 2026-12-21: audience «المالي والحسابات»:
 //   node scripts/publish-guide.mjs .guide-out/claims-collection-src/دليل-المطالبات-ومتابعة-التحصيل.pdf --slug claims-collection
-//   --title "دليل المطالبات ومتابعة التحصيل" --summary "مطالبات الجهات من الفاتورة للتحصيل، ومتابعة المستحق على الجهات والمرضى" --roles super_admin,general_manager,financial_manager,accountant
+//   --title "دليل المطالبات ومتابعة التحصيل" --summary "مطالبات الجهات من الفاتورة للتحصيل، ومتابعة المستحق على الجهات والمرضى" --roles financial_manager,accountant --sort 90
 //   --titles scripts/guides/claims-collection.titles.json --publish
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const K = require('../_lib/guide-kit.cjs');
