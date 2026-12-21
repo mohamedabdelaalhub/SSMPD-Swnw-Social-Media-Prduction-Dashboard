@@ -883,7 +883,7 @@
       window.SSMPDDoctorDay.render(root, { onBack: function () { showHome(root); } });
     };
     root.innerHTML = '<div class="rc-empty">جارٍ التحميل…</div>';
-    var p = window.SSMPDDoctorDay ? Promise.resolve() : (window.SSMPDLazy ? window.SSMPDLazy.script(["assets/js/management/doctor-day.js?v=h-94c8328c2325"]) : Promise.reject(new Error("no lazy")));
+    var p = window.SSMPDDoctorDay ? Promise.resolve() : (window.SSMPDLazy ? window.SSMPDLazy.script(["assets/js/management/doctor-day.js?v=h-10892bc477fd"]) : Promise.reject(new Error("no lazy")));
     p.then(go).catch(function () { openReport(root, "doctor_day", preset, back, true); });
   }
   function openReport(root, code, preset, back, asTable) {
