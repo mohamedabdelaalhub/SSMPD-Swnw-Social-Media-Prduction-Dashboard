@@ -1,0 +1,581 @@
+-- «إلغاء واسترداد» on the visit card (owner approved the mockup 2026-12-21 «موافق على التصورين، ابدأ البناء»), server part. Owner words:
+--   * «لا طالما ماعملش الخدمة لا ظاعي للاعتماد»: a service that was NOT performed → void + money back with NO approval, one service or the
+--     whole visit. A performed service → ONE approval for the void and the refund together («اعتماد واحد»).
+--   * «يبقي اوبشن لو فيه كاش يرجع كاش ولو مفيش يبقي بنفس طريقة الدفع»: cash comes back as cash, card / InstaPay the same way — reception does
+--     it on the machine and types the NEW operation number; only then is the refund posted.
+--   * «موافق، شيل الحد وخليه تنبيه للمدير المالي»: the 2026-12-18 cap (2 returns / 1,000 EGP in a shift) no longer blocks an unperformed
+--     service; above it the money still goes back and the financial manager gets a notification (amount, count, shift, cashier — no patient).
+-- Unchanged: the cashier's own open shift, enough cash in that drawer, cash collected by her on this shift, a required reason, the audit
+-- trail, the accounts review after the fact («للمراجعة النهاردة»), maker ≠ checker on a performed service.
+--
+-- One RPC: public.clinic_reception_cancel_refund(ws, action, payload, token)
+--   context {visit_id | appointment_id, order_ids?} · board {appointment_ids} · submit {...} · finish {id, op, reference} · keep_credit {id, reason}
+-- How a line is cancelled: not performed → the EXISTING 'order_cancel' command. Performed → the EXISTING 'service_void' request with
+--   payload.cancel_refund; the same review chain approves it and a trigger pays the money back in the same transaction (or waits for the
+--   machine number). Cash taken before the service without a receipt → the EXISTING hold 'return'.
+-- Money out: per receipt an approved 'refund' request + its journal row, Dr 2150 / Cr the method account, source 'refund' — exactly the shape
+--   of the existing refunds, so every screen and report that reads them sees it. The receipts are never touched.
+-- Money waiting for the machine number is reserved: credit_free leaves it out, so it cannot be spent on another service meanwhile.
+-- Patches (exact anchors, count-checked, old bodies in clinic_reception.cancel_refund_saved for the rollback):
+--   clinic_finance.cash_line_guard() — one more door for source 'reception_refund' (a request of THIS screen while posting, that shift, that amount);
+--   clinic_reception.arrival_void_state(...) — never asks for approval any more, returns over_cap, and counts both kinds of returns.
+-- Wraps (kept, nothing removed): clinic_reception.credit_free → credit_free_before_cancel_refund,
+--   public.clinic_review_inbox → clinic_finance.review_inbox_before_cancel_refund.
+-- Rollback: supabase/rollbacks/20261222110000_cancel_refund.rollback.sql — Live dry-run: tests/cancel-refund-live-rollback.sql
+begin;
+-- >>> body (copied verbatim into tests/cancel-refund-live-rollback.sql) >>>
+set local lock_timeout = '5s';
+
+do $$
+declare d text; x text;
+begin
+  if to_regclass('clinic_reception.cancel_refunds') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  foreach x in array array['clinic_reception.access(uuid,text)', 'clinic_reception.post(uuid,text,uuid,text,text,text,numeric,jsonb)',
+      'clinic_reception.credit_free(uuid,uuid)', 'clinic_reception.order_patient_estimate(uuid)', 'clinic_reception.due(uuid)',
+      'clinic_reception.method_account(text)', 'clinic_reception.check_money_reference(uuid,text,text,text,uuid)',
+      'clinic_reception.arrival_void_state(uuid,uuid,uuid,uuid)', 'clinic_finance.cash_limit(uuid)', 'clinic_finance.cash_line_guard()',
+      'clinic_finance.allowed(text)', 'public.has_role(text)', 'public.clinic_review_inbox()',
+      'public.clinic_reception_command(uuid,text,jsonb,uuid)', 'public.clinic_reception_holds(uuid,text,jsonb,uuid)'] loop
+    if to_regprocedure(x) is null then raise exception 'مش موجودة: %', x; end if;
+  end loop;
+  if to_regclass('clinic_reception.arrival_voids') is null or to_regclass('clinic_reception.pre_service_holds') is null
+     or to_regclass('public.task_notifications') is null then raise exception 'جداول رد الفلوس / الإشعارات مش موجودة'; end if;
+  d := pg_get_functiondef('clinic_finance.cash_line_guard()'::regprocedure);
+  x := $a$and e.source<>'treasury_transfer_out'$a$;
+  if (length(d) - length(replace(d, x, ''))) / length(x) <> 1 then raise exception 'نقطة الربط في cash_line_guard اتغيّرت (md5 %)', md5(d); end if;
+end $$;
+
+create table clinic_reception.cancel_refund_saved(name text primary key, def text not null);
+alter table clinic_reception.cancel_refund_saved enable row level security;
+revoke all on clinic_reception.cancel_refund_saved from public, anon, authenticated;
+insert into clinic_reception.cancel_refund_saved values
+  ('cash_line_guard', pg_get_functiondef('clinic_finance.cash_line_guard()'::regprocedure)),
+  ('arrival_void_state', pg_get_functiondef('clinic_reception.arrival_void_state(uuid,uuid,uuid,uuid)'::regprocedure));
+
+create table clinic_reception.cancel_refunds(
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references clinic_reception.workspaces(id),
+  visit_id uuid not null references clinic_reception.visits(id),
+  appointment_id uuid references clinic_reception.appointments(id),
+  patient_id uuid not null references clinic_reception.patients(id),
+  order_ids uuid[] not null check (cardinality(order_ids) > 0),
+  performed boolean not null,
+  request_id uuid references clinic_reception.requests(id),
+  settle text not null check (settle in ('none', 'credit', 'cash', 'pos', 'instapay', 'bank', 'wallet')),
+  amount numeric(14,2) not null check (amount >= 0),
+  hold_returned numeric(14,2) not null default 0,
+  legs jsonb not null default '[]'::jsonb,
+  shift_id uuid references clinic_reception.shifts(id),
+  created_by uuid not null references public.admins(id),
+  reason_code text not null check (reason_code in ('changed_mind', 'wrong_service', 'doctor_excused', 'other')),
+  reason_text text check (reason_text is null or length(reason_text) <= 300),
+  status text not null check (status in ('waiting_approval', 'awaiting_machine', 'posting', 'done', 'rejected', 'kept_credit')),
+  machine_op text check (machine_op in ('void', 'refund', 'transfer')),
+  reference text,
+  over_cap boolean not null default false,
+  token uuid not null,
+  journal_id uuid,
+  created_at timestamptz not null default now(),
+  decided_by uuid references public.admins(id), decided_at timestamptz, decide_note text,
+  done_by uuid references public.admins(id), done_at timestamptz,
+  reviewed_by uuid references public.admins(id), reviewed_at timestamptz, review_note text,
+  unique (created_by, token),
+  check (settle not in ('cash') or shift_id is not null),
+  check (performed or request_id is null));
+create index cancel_refunds_visit on clinic_reception.cancel_refunds(visit_id, created_at desc);
+create index cancel_refunds_shift on clinic_reception.cancel_refunds(shift_id, created_by);
+create index cancel_refunds_open on clinic_reception.cancel_refunds(patient_id) where status in ('waiting_approval', 'awaiting_machine');
+create unique index cancel_refunds_request on clinic_reception.cancel_refunds(request_id) where request_id is not null;
+alter table clinic_reception.cancel_refunds enable row level security;
+revoke all on clinic_reception.cancel_refunds from public, anon, authenticated;
+
+-- ---------------------------------------------------------------- the drawer door + the reserved money
+create function clinic_reception.cancel_refund_drawer_ok(p_journal uuid, p_fin_shift uuid, p_amount numeric) returns boolean
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select exists (select 1 from clinic_reception.journal j
+                   join clinic_reception.requests r on r.id = j.source_id and r.workspace_id = j.workspace_id and r.kind = 'refund' and r.status = 'approved'
+                   join clinic_reception.cancel_refunds x on x.id::text = r.payload->>'cancel_refund' and x.workspace_id = j.workspace_id
+                   join clinic_reception.shifts rs on rs.id = x.shift_id
+                  where j.id = p_journal and j.source = 'refund' and x.status = 'posting' and x.settle = 'cash'
+                    and rs.finance_shift_id = p_fin_shift and rs.status = 'open' and (p_amount is null or p_amount <= r.amount))
+$$;
+revoke all on function clinic_reception.cancel_refund_drawer_ok(uuid, uuid, numeric) from public, anon, authenticated;
+
+alter function clinic_reception.credit_free(uuid, uuid) rename to credit_free_before_cancel_refund;
+create function clinic_reception.credit_free(p_workspace uuid, p_patient uuid) returns numeric
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select greatest(0, round(clinic_reception.credit_free_before_cancel_refund(p_workspace, p_patient)
+    - coalesce((select sum(x.amount) from clinic_reception.cancel_refunds x where x.workspace_id = p_workspace and x.patient_id = p_patient
+                  and x.status = 'awaiting_machine'), 0), 2))
+$$;
+revoke all on function clinic_reception.credit_free(uuid, uuid) from public, anon, authenticated;
+
+-- the cashier's returns without approval in this shift, both kinds — the 2 / 1,000 numbers are an ALERT now
+create function clinic_reception.shift_returns(p_shift uuid, p_cashier uuid, p_skip uuid default null, out n int, out total numeric)
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select count(*)::int, coalesce(sum(amount), 0) from (
+    select id, amount from clinic_reception.arrival_voids where shift_id = p_shift and cashier_id = p_cashier and status in ('pending', 'posting', 'done')
+    union all
+    select id, amount from clinic_reception.cancel_refunds where shift_id = p_shift and created_by = p_cashier and not performed
+       and settle not in ('none', 'credit') and status in ('awaiting_machine', 'posting', 'done')) q
+   where id is distinct from p_skip
+$$;
+revoke all on function clinic_reception.shift_returns(uuid, uuid, uuid) from public, anon, authenticated;
+
+do $$
+declare d text; o text; nw text; i int;
+  a constant text[] := array[
+    $q$select count(*), coalesce(sum(amount), 0) into cnt, tot from clinic_reception.arrival_voids
+   where shift_id = rs.id and cashier_id = p_cashier and status in ('pending', 'posting', 'done') and id is distinct from p_skip;$q$,
+    $q$if amt > lim and p_skip is null and not (cnt >= 2 or tot + amt > 1000) then$q$,
+    $q$'needs_approval', (cnt >= 2 or tot + amt > 1000)$q$];
+  b constant text[] := array[
+    $q$select t.n, t.total into cnt, tot from clinic_reception.shift_returns(rs.id, p_cashier, p_skip) t;$q$,
+    $q$if amt > lim then$q$,
+    $q$'needs_approval', false, 'over_cap', (cnt >= 2 or tot + amt > 1000)$q$];
+begin
+  execute replace(pg_get_functiondef('clinic_finance.cash_line_guard()'::regprocedure),
+    $a$and e.source<>'treasury_transfer_out'$a$,
+    $b$and e.source<>'treasury_transfer_out' and not (e.source='reception_refund' and clinic_reception.cancel_refund_drawer_ok(e.source_id,e.shift_id,new.credit))$b$);
+  d := pg_get_functiondef('clinic_reception.arrival_void_state(uuid,uuid,uuid,uuid)'::regprocedure);
+  for i in 1..3 loop
+    o := a[i]; nw := b[i];
+    if (length(d) - length(replace(d, o, ''))) / length(o) <> 1 then raise exception 'نقطة الربط % في arrival_void_state اتغيّرت (md5 %)', i, md5(d); end if;
+    d := replace(d, o, nw);
+  end loop;
+  execute d;
+end $$;
+
+-- the notification: amount, count, shift and the cashier — never a patient name or phone. A failure never stops the money.
+create function clinic_reception.shift_returns_alert(p_shift uuid, p_cashier uuid, p_amount numeric) returns boolean
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare t record; msg text; roles text[] := array['financial_manager'];
+begin
+  select * into t from clinic_reception.shift_returns(p_shift, p_cashier);
+  if not (t.n > 2 or t.total > 1000) then return false; end if;
+  begin
+    msg := 'تنبيه للمراجعة: رد فلوس خدمة ما اتعملتش ' || trim(to_char(p_amount, 'FM999999990.00')) || ' ج.م · ' ||
+           coalesce((select name from public.admins where id = p_cashier), 'موظف') || ' · ده الرد رقم ' || t.n || ' في الوردية، والإجمالي ' ||
+           trim(to_char(t.total, 'FM999999990.00')) || ' ج.م · وردية ' ||
+           coalesce((select r.name || ' — فتحت ' || to_char(s.opened_at at time zone 'Africa/Cairo', 'YYYY-MM-DD HH24:MI') from clinic_reception.shifts s
+                       left join clinic_reception.registers r on r.id = s.register_id where s.id = p_shift), '');
+    if not exists (select 1 from public.admins a where a.active and a.id <> p_cashier and (a.role = 'financial_manager'
+                     or exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role = 'financial_manager'))) then
+      roles := array['general_manager', 'super_admin']; end if;
+    insert into public.task_notifications(recipient_id, task_id, kind, message)
+      select a.id, null, 'review', left(msg, 1000) from public.admins a where a.active and a.id <> p_cashier
+         and (a.role = any(roles) or exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role = any(roles)));
+  exception when others then null;
+  end;
+  return true;
+end $$;
+revoke all on function clinic_reception.shift_returns_alert(uuid, uuid, numeric) from public, anon, authenticated;
+
+create function clinic_reception.arrival_void_alert() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  if new.status = 'done' and old.status is distinct from 'done' and new.decided_by is null then
+    perform clinic_reception.shift_returns_alert(new.shift_id, new.cashier_id, new.amount); end if;
+  return new;
+end $$;
+revoke all on function clinic_reception.arrival_void_alert() from public, anon, authenticated;
+create trigger trg_arrival_void_alert after update of status on clinic_reception.arrival_voids for each row execute function clinic_reception.arrival_void_alert();
+
+-- ---------------------------------------------------------------- what can be cancelled, and where its money can go (read only)
+-- the visit's receipts that still have something to return
+create function clinic_reception.cancel_refund_receipts(p_workspace uuid, p_visit uuid, p_me uuid, p_shift uuid)
+returns table(payment_id uuid, method text, left_amount numeric, own boolean, at timestamptz)
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select q.id, q.method, q.l, q.method <> 'cash' or (q.created_by = p_me and q.shift_id is not distinct from p_shift and p_shift is not null), q.created_at
+    from (select p.id, p.method, p.created_by, p.shift_id, p.created_at,
+                 p.amount - coalesce((select sum(r.amount) from clinic_reception.requests r where r.workspace_id = p_workspace and r.kind = 'refund'
+                                        and r.subject_id = p.id and r.status in ('pending', 'approved')), 0)
+                          - coalesce((select sum((g->>'amount')::numeric) from clinic_reception.cancel_refunds x, jsonb_array_elements(x.legs) g
+                                        where x.patient_id = p.patient_id and x.status in ('waiting_approval', 'awaiting_machine')
+                                          and (g->>'payment_id')::uuid = p.id), 0) l
+            from clinic_reception.payments p join clinic_reception.visits v on v.id = p_visit and v.patient_id = p.patient_id
+           where p.workspace_id = p_workspace and p.package_id is null
+             and (p.created_at >= v.opened_at or exists (select 1 from clinic_reception.allocations al join clinic_reception.invoices i on i.id = al.invoice_id
+                                                           where al.payment_id = p.id and i.visit_id = v.id))) q
+   where q.l > 0
+$$;
+revoke all on function clinic_reception.cancel_refund_receipts(uuid, uuid, uuid, uuid) from public, anon, authenticated;
+
+
+create function clinic_reception.cancel_refund_state(p_workspace uuid, p_visit uuid, p_me uuid, p_orders uuid[] default null) returns jsonb
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare v clinic_reception.visits%rowtype; w clinic_reception.workspaces%rowtype; rs clinic_reception.shifts%rowtype; o record; i clinic_reception.invoices%rowtype;
+  started boolean := false; kept uuid[] := '{}'; svcs jsonb := '[]'; st text; why text; share numeric; paid numeric; req numeric; pend text;
+  picked int := 0; n_free int := 0; n_done int := 0; sel numeric := 0; sel_due numeric := 0; rest numeric := 0; owed numeric := 0; amt numeric := 0; free numeric;
+  hold numeric; hold_mine numeric; hold_who text; opts jsonb := '[]'; q jsonb := null; m record; lim numeric; closes boolean; note text; blocked text;
+begin
+  select * into w from clinic_reception.workspaces where id = p_workspace;
+  select * into v from clinic_reception.visits where id = p_visit and workspace_id = p_workspace;
+  if not found then raise exception 'الزيارة مش موجودة'; end if;
+  select s.* into rs from clinic_reception.shifts s where s.workspace_id = p_workspace and s.cashier_id = p_me and s.status = 'open'
+     and (w.mode <> 'live' or exists (select 1 from clinic_finance.shifts f where f.id = s.finance_shift_id and f.status = 'open' and f.ended_at is null))
+   order by s.opened_at desc limit 1;
+  if to_regclass('clinic_reception.queue_entries') is not null then
+    execute 'select exists (select 1 from clinic_reception.queue_entries q where q.appointment_id = $1 and q.status = ''in_service'')' into started using v.appointment_id; end if;
+  if to_regclass('clinic_reception.order_done') is not null then
+    execute 'select coalesce(array_agg(d.order_id), ''{}'') from clinic_reception.order_done d where d.visit_id = $1 and d.replayed_at is null' into kept using v.id; end if;
+  free := clinic_reception.credit_free(p_workspace, v.patient_id);
+  select coalesce(sum(greatest(clinic_reception.due(x.id), 0)), 0) into owed from clinic_reception.invoices x where x.visit_id = v.id;
+  select coalesce(sum(h.amount), 0), coalesce(sum(h.amount) filter (where h.holder_id = p_me), 0),
+         max((select a.name from public.admins a where a.id = h.holder_id)) filter (where h.holder_id <> p_me)
+    into hold, hold_mine, hold_who from clinic_reception.pre_service_holds h where h.workspace_id = p_workspace and h.status = 'pending'
+     and (h.visit_id = v.id or (h.visit_id is null and h.appointment_id = v.appointment_id));
+
+  for o in select x.*, coalesce(x.snapshot->>'name', s.name, 'خدمة') as sname from clinic_reception.orders x left join clinic_reception.services s on s.id = x.service_id
+            where x.visit_id = v.id and x.status in ('ordered', 'completed') order by x.created_at, x.id loop
+    why := null; share := 0; paid := 0; i := null;
+    if o.status = 'ordered' then
+      share := coalesce(clinic_reception.order_patient_estimate(o.id), 0);
+      st := case when o.id = any(kept) then 'kept' when started then 'started' when v.status <> 'open' then 'closed' else 'free' end;
+      why := case st when 'kept' then 'اتعملت ومستنية «إنهاء الزيارة» — خلّص الزيارة الأول'
+                     when 'started' then 'المريض دخل للدكتور — خلّص الخدمة، أو خلّي الدكتور يرجّعه الأول' when 'closed' then 'الزيارة مقفولة' end;
+    else
+      select * into i from clinic_reception.invoices x where x.order_id = o.id and x.kind = 'service';
+      st := 'performed';
+      if i.id is null then st := 'blocked'; why := case when o.entitlement_id is not null then 'جلسة من باكدج — كلّم الحسابات' else 'مفيش فاتورة للخدمة — كلّم الحسابات' end;
+      else
+        req := i.amount - coalesce(i.payer_amount, 0) - coalesce((select sum(r.amount) from clinic_reception.requests r where r.workspace_id = p_workspace
+                 and r.kind in ('credit_note', 'service_void') and r.subject_id = i.id and r.status = 'approved'), 0);
+        select r.kind into pend from clinic_reception.requests r where r.workspace_id = p_workspace and r.kind in ('credit_note', 'service_void')
+           and r.subject_id = i.id and r.status = 'pending' limit 1;
+        share := greatest(req, 0); paid := greatest(share - least(greatest(clinic_reception.due(i.id), 0), share), 0);
+        if exists (select 1 from clinic_reception.claims c where c.invoice_id = i.id) then st := 'blocked'; why := 'عليها مطالبة لجهة تعاقد — كلّم الحسابات';
+        elsif pend is not null then st := 'pending'; why := 'فيه طلب على نفس الخدمة مستني المدير المالي';
+        elsif req <= 0 then st := 'blocked'; why := 'قيمتها اتلغت قبل كده'; end if;
+      end if;
+    end if;
+    svcs := svcs || jsonb_build_object('order_id', o.id, 'invoice_id', i.id, 'name', o.sname, 'state', st, 'why', why, 'amount', share, 'paid', paid,
+                                       'package', o.entitlement_id is not null);
+    if o.id = any(coalesce(p_orders, '{}')) then
+      picked := picked + 1; sel := sel + share;
+      if st = 'free' then n_free := n_free + 1; elsif st = 'performed' then n_done := n_done + 1; amt := amt + paid; sel_due := sel_due + share - paid;
+      else blocked := coalesce(blocked, o.sname || ': ' || why); end if;
+    elsif o.status = 'ordered' then rest := rest + share; end if;
+  end loop;
+
+  if p_orders is not null then
+    if picked = 0 or picked <> cardinality(p_orders) then blocked := coalesce(blocked, 'اختار الخدمة من الزيارة');
+    elsif blocked is null and n_done > 1 then blocked := 'الخدمة اللي اتعملت بتتبعت لوحدها — اختار خدمة واحدة';
+    elsif blocked is null and n_done = 1 and n_free > 0 then blocked := 'اختار اللي اتعملت لوحدها، واللي ما اتعملتش لوحدها'; end if;
+    if blocked is null then
+      -- not performed: only what the patient paid ABOVE what he still owes on the visit comes back
+      if n_done = 0 then amt := least(sel, greatest(free - rest - owed, 0));
+      -- performed and still due while his money sits as credit: that money comes back too
+      else amt := amt + least(sel_due, greatest(free - rest - greatest(owed - sel_due, 0), 0)); end if;
+      closes := n_done = 0 and v.status = 'open' and picked = jsonb_array_length(svcs)
+                and not exists (select 1 from clinic_reception.invoices x where x.visit_id = v.id);
+      if hold > 0 and n_done = 0 and rest <= 0 and hold_mine < hold then
+        blocked := 'الكاش اللي اتاخد قبل الخدمة مع ' || coalesce(hold_who, 'زميلك') || ' — هو اللي يرجّعه من «كاش قبل الخدمة»'; end if;
+    end if;
+    if blocked is null and amt > 0 then
+      opts := jsonb_build_array(jsonb_build_object('settle', 'credit', 'ok', true));
+      for m in select c.method, sum(c.left_amount) total, sum(c.left_amount) filter (where c.own) usable
+                 from clinic_reception.cancel_refund_receipts(p_workspace, v.id, p_me, rs.id) c group by c.method order by (c.method = 'cash') desc, 1 loop
+        note := null;
+        if rs.id is null then note := 'افتح ورديتك الأول';
+        elsif m.method = 'cash' and n_done = 0 and coalesce(m.usable, 0) < amt then
+          if m.total >= amt then note := 'الكاش ده اتحصّل في وردية تانية — خليه رصيد أو كلّم الحسابات'; else continue; end if;
+        elsif m.total < amt then continue;
+        elsif m.method = 'cash' and w.mode = 'live' then
+          lim := clinic_finance.cash_limit(rs.finance_shift_id);
+          if amt > lim then note := 'الكاش اللي في درجك مش مكفّي'; end if;
+        end if;
+        opts := opts || jsonb_build_object('settle', m.method, 'ok', note is null, 'why', note);
+      end loop;
+    end if;
+    q := jsonb_build_object('ok', blocked is null, 'why', blocked, 'performed', n_done > 0, 'amount', amt, 'options', opts, 'closes_visit', coalesce(closes, false),
+           'other_money', amt > 0 and jsonb_array_length(opts) < 2,
+           'keeps_for_rest', case when n_done = 0 and amt < sel and free > 0 and rest + owed > 0 then least(free, rest + owed) else 0 end,
+           'hold_return', case when n_done = 0 and rest <= 0 and blocked is null then hold_mine else 0 end, 'hold_stays', case when n_done = 0 and rest > 0 then hold else 0 end);
+  end if;
+  return jsonb_build_object('visit_id', v.id, 'appointment_id', v.appointment_id, 'patient_id', v.patient_id, 'visit_status', v.status, 'services', svcs,
+    'credit', free, 'shift_id', rs.id, 'hold', hold, 'hold_mine', hold_mine, 'quote', q);
+end $$;
+revoke all on function clinic_reception.cancel_refund_state(uuid, uuid, uuid, uuid[]) from public, anon, authenticated;
+
+-- which receipts the money comes from, newest first
+create function clinic_reception.cancel_refund_legs(p_workspace uuid, p_visit uuid, p_me uuid, p_shift uuid, p_method text, p_amount numeric, p_own boolean)
+returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare c record; rest numeric := p_amount; r jsonb := '[]'; t numeric;
+begin
+  for c in select * from clinic_reception.cancel_refund_receipts(p_workspace, p_visit, p_me, p_shift) x where x.method = p_method and (x.own or not p_own)
+            order by x.own desc, x.at desc, x.payment_id loop
+    exit when rest <= 0; t := least(rest, c.left_amount); rest := rest - t;
+    r := r || jsonb_build_object('payment_id', c.payment_id, 'amount', t);
+  end loop;
+  if rest > 0 then raise exception 'المبلغ أكبر من اللي اتدفع بالطريقة دي' using hint = 'amount_changed'; end if;
+  return r;
+end $$;
+revoke all on function clinic_reception.cancel_refund_legs(uuid, uuid, uuid, uuid, text, numeric, boolean) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------- posting: Dr 2150 / Cr the method account
+create function clinic_reception.cancel_refund_apply(p_id uuid, p_actor uuid, p_op text, p_reference text) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare x clinic_reception.cancel_refunds%rowtype; j uuid; j1 uuid; q uuid; g jsonb; ref text := btrim(coalesce(p_reference, '')); over_ boolean := false; sh uuid; rs clinic_reception.shifts%rowtype;
+begin
+  select * into x from clinic_reception.cancel_refunds where id = p_id for update;
+  sh := x.shift_id;
+  if x.settle = 'cash' then
+    select * into rs from clinic_reception.shifts where id = x.shift_id for update;
+    if rs.id is null or rs.status <> 'open' then raise exception 'وردية الموظف اللي هيرجّع الكاش اتقفلت — ارفض الطلب، ويتعمل من جديد' using hint = 'other_shift'; end if;
+    ref := 'رد كاش ' || upper(left(x.id::text, 8));
+  else
+    perform clinic_reception.check_money_reference(x.workspace_id, x.settle, ref, 'out');
+    select s.id into sh from clinic_reception.shifts s where s.workspace_id = x.workspace_id and s.cashier_id = p_actor and s.status = 'open' order by s.opened_at desc limit 1;
+  end if;
+  update clinic_reception.cancel_refunds set status = 'posting' where id = x.id;     -- its own reserved money is free again from here
+  if x.amount > clinic_reception.credit_free(x.workspace_id, x.patient_id) then
+    raise exception 'رصيد المريض بقى أقل من المبلغ — كلّم الحسابات' using hint = 'credit_used'; end if;
+  for g in select * from jsonb_array_elements(x.legs) loop
+    insert into clinic_reception.requests(workspace_id, kind, subject_id, amount, payload, reason, evidence, status, created_by, reviewed_by, review_note)
+    values (x.workspace_id, 'refund', (g->>'payment_id')::uuid, (g->>'amount')::numeric,
+            jsonb_build_object('reference', ref, 'shift_id', sh, 'patient_id', x.patient_id, 'cancel_refund', x.id, 'method', x.settle),
+            'إلغاء واسترداد — ' || coalesce(nullif(x.reason_text, ''), x.reason_code), 'كارت الزيارة', 'approved', x.created_by, x.decided_by,
+            case when x.performed then coalesce(x.decide_note, 'اعتماد واحد للإلغاء والاسترداد') else 'من غير اعتماد — الخدمة ما اتعملتش' end) returning id into q;
+    j := clinic_reception.post(x.workspace_id, 'refund', q, 'إلغاء واسترداد — رد فلوس للمريض', '2150', clinic_reception.method_account(x.settle), (g->>'amount')::numeric,
+           jsonb_build_object('patient_id', x.patient_id, 'payment_id', g->>'payment_id', 'visit_id', x.visit_id, 'shift_id', sh, 'request_id', q,
+                              'method', x.settle, 'reference', ref, 'cancel_refund', x.id));
+    j1 := coalesce(j1, j);
+  end loop;
+  if not x.performed then over_ := clinic_reception.shift_returns_alert(x.shift_id, x.created_by, x.amount); end if;
+  update clinic_reception.cancel_refunds set status = 'done', journal_id = j1, reference = ref, machine_op = case when x.settle = 'cash' then null else p_op end,
+         over_cap = over_, done_by = p_actor, done_at = now() where id = x.id;
+  insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail)
+  values (x.workspace_id, p_actor, 'cancel_refund_paid', x.visit_id, jsonb_build_object('cancel_refund', x.id, 'amount', x.amount, 'method', x.settle, 'op', p_op,
+          'reference', ref, 'journal_id', j1, 'over_cap', over_));
+  return jsonb_build_object('id', x.id, 'status', 'done', 'amount', x.amount, 'settle', x.settle, 'over_cap', over_);
+end $$;
+revoke all on function clinic_reception.cancel_refund_apply(uuid, uuid, text, text) from public, anon, authenticated;
+
+-- the ONE approval of a performed service: when its void is approved the money follows in the same transaction; a refusal leaves everything
+create function clinic_reception.cancel_refund_after_review() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare x clinic_reception.cancel_refunds%rowtype;
+begin
+  if new.kind <> 'service_void' or not (coalesce(new.payload, '{}'::jsonb) ? 'cancel_refund') or old.status <> 'pending' or new.status = 'pending' then return new; end if;
+  select * into x from clinic_reception.cancel_refunds where id = (new.payload->>'cancel_refund')::uuid and status = 'waiting_approval' for update;
+  if not found then return new; end if;
+  update clinic_reception.cancel_refunds set decided_by = new.reviewed_by, decided_at = now(), decide_note = left(new.review_note, 300),
+         status = case when new.status = 'rejected' then 'rejected' when settle in ('none', 'credit') then 'done' when settle = 'cash' then status else 'awaiting_machine' end,
+         done_at = case when new.status = 'approved' and settle in ('none', 'credit') then now() end where id = x.id;
+  if new.status = 'approved' and x.settle = 'cash' then perform clinic_reception.cancel_refund_apply(x.id, coalesce(new.reviewed_by, public.my_admin_id()), null, null);
+  elsif new.status = 'approved' and x.settle not in ('none', 'credit')
+        and x.amount > clinic_reception.credit_free_before_cancel_refund(x.workspace_id, x.patient_id) then
+    raise exception 'رصيد المريض أقل من المبلغ المطلوب — ارفض الطلب، ويتعمل من جديد' using hint = 'credit_used'; end if;
+  return new;
+end $$;
+revoke all on function clinic_reception.cancel_refund_after_review() from public, anon, authenticated;
+create trigger trg_cancel_refund_after_review after update of status on clinic_reception.requests for each row execute function clinic_reception.cancel_refund_after_review();
+
+create function clinic_reception.cancel_refund_json(x clinic_reception.cancel_refunds) returns jsonb
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select jsonb_build_object('id', x.id, 'visit_id', x.visit_id, 'appointment_id', x.appointment_id, 'status', x.status, 'performed', x.performed, 'settle', x.settle,
+    'amount', x.amount, 'reason_code', x.reason_code, 'at', x.created_at, 'done_at', x.done_at, 'note', x.decide_note, 'over_cap', x.over_cap,
+    'pay_day', (select max(p.created_at) from clinic_reception.payments p where p.id in (select (g->>'payment_id')::uuid from jsonb_array_elements(x.legs) g)),
+    'services', (select string_agg(coalesce(o.snapshot->>'name', 'خدمة'), ' + ' order by o.created_at) from clinic_reception.orders o where o.id = any(x.order_ids)))
+$$;
+revoke all on function clinic_reception.cancel_refund_json(clinic_reception.cancel_refunds) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------- the one RPC of the visit card
+create function public.clinic_reception_cancel_refund(p_workspace uuid, p_action text, p_payload jsonb default '{}', p_token uuid default null) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare me uuid; p jsonb := coalesce(p_payload, '{}'); v clinic_reception.visits%rowtype; x clinic_reception.cancel_refunds%rowtype; s jsonb; q jsonb; ids uuid[]; aps uuid[];
+  pick text; code text; why text; label text; o uuid; h record; r uuid; can boolean := false; amt numeric; ref text; op text; hret numeric := 0;
+begin
+  if p_action = 'board' then
+    perform clinic_reception.access(p_workspace, 'view');
+    begin perform clinic_reception.access(p_workspace, 'collect'); perform clinic_reception.access(p_workspace, 'execute'); can := true;
+    exception when others then can := false; end;
+    begin select array_agg(t::uuid) into aps from jsonb_array_elements_text(coalesce(p->'appointment_ids', '[]'::jsonb)) t; exception when others then aps := null; end;
+    return jsonb_build_object('can', can, 'rows', coalesce((select jsonb_agg(jsonb_build_object('appointment_id', y.appointment_id, 'visit_id', y.id,
+        'can', can and exists (select 1 from clinic_reception.orders z where z.visit_id = y.id and ((z.status = 'ordered' and y.status = 'open')
+                 or (z.status = 'completed' and exists (select 1 from clinic_reception.invoices i where i.order_id = z.id and i.kind = 'service')))),
+        'items', coalesce((select jsonb_agg(clinic_reception.cancel_refund_json(c) order by c.created_at desc) from (select * from clinic_reception.cancel_refunds k
+                   where k.visit_id = y.id and (k.settle <> 'none' or k.performed) order by k.created_at desc limit 3) c), '[]'::jsonb)))
+      from clinic_reception.visits y where y.workspace_id = p_workspace and y.appointment_id = any(aps[1:300])), '[]'::jsonb));
+  end if;
+
+  me := clinic_reception.access(p_workspace, 'collect');
+  if p_action in ('context', 'submit') then
+    select * into v from clinic_reception.visits t where t.workspace_id = p_workspace
+       and case when nullif(p->>'visit_id', '') is not null then t.id = (p->>'visit_id')::uuid else t.appointment_id = nullif(p->>'appointment_id', '')::uuid end;
+    if v.id is null then raise exception 'الزيارة مش موجودة'; end if;
+    if jsonb_typeof(p->'order_ids') = 'array' then select coalesce(array_agg(distinct t::uuid), '{}') into ids from jsonb_array_elements_text(p->'order_ids') t; end if;
+  end if;
+
+  if p_action = 'context' then
+    return clinic_reception.cancel_refund_state(p_workspace, v.id, me, ids);
+
+  elsif p_action = 'submit' then
+    if p_token is null then raise exception 'مفتاح العملية مطلوب'; end if;
+    select * into x from clinic_reception.cancel_refunds where created_by = me and token = p_token;
+    if found then
+      if x.visit_id <> v.id then raise exception 'مفتاح مستخدم لعملية أخرى'; end if;
+      return clinic_reception.cancel_refund_json(x) || '{"replayed": true}';
+    end if;
+    code := p->>'reason_code'; why := nullif(btrim(coalesce(p->>'reason_text', '')), ''); pick := coalesce(nullif(p->>'settle', ''), 'none');
+    if code is null or code not in ('changed_mind', 'wrong_service', 'doctor_excused', 'other') then raise exception 'اختار السبب' using hint = 'reason'; end if;
+    if code = 'other' and length(coalesce(why, '')) < 3 then raise exception 'اكتب السبب' using hint = 'reason'; end if;
+    if length(coalesce(why, '')) > 300 then raise exception 'السبب طويل' using hint = 'reason'; end if;
+    if ids is null or cardinality(ids) = 0 then raise exception 'اختار الخدمة اللي هتتلغي' using hint = 'services'; end if;
+    label := case code when 'changed_mind' then 'المريض مش عايز يكمّل' when 'wrong_service' then 'الخدمة اتسجلت غلط' when 'doctor_excused' then 'الدكتور اعتذر' else 'سبب تاني' end
+             || coalesce(' — ' || why, '');
+    perform 1 from clinic_reception.visits where id = v.id for update;
+    perform 1 from clinic_reception.shifts where workspace_id = p_workspace and cashier_id = me and status = 'open' for update;
+    perform 1 from clinic_reception.orders where id = any(ids) for update;
+    s := clinic_reception.cancel_refund_state(p_workspace, v.id, me, ids); q := s->'quote';
+    if not (q->>'ok')::boolean then raise exception '%', q->>'why' using hint = 'not_allowed'; end if;
+    amt := (q->>'amount')::numeric;
+    if nullif(p->>'expect_amount', '') is not null and (p->>'expect_amount')::numeric <> amt then
+      raise exception 'المبلغ اتغيّر من وقت ما فتحت الشاشة — راجعه تاني' using hint = 'amount_changed'; end if;
+    if amt = 0 then pick := 'none';
+    elsif pick = 'none' then raise exception 'اختار الفلوس تروح فين' using hint = 'settle';
+    elsif not exists (select 1 from jsonb_array_elements(q->'options') t where t->>'settle' = pick and (t->>'ok')::boolean) then
+      raise exception '%', coalesce((select t->>'why' from jsonb_array_elements(q->'options') t where t->>'settle' = pick), 'الطريقة دي مش متاحة للمبلغ ده') using hint = 'settle'; end if;
+
+    insert into clinic_reception.cancel_refunds(workspace_id, visit_id, appointment_id, patient_id, order_ids, performed, settle, amount, legs, shift_id, created_by,
+                                                reason_code, reason_text, status, token)
+    values (p_workspace, v.id, v.appointment_id, v.patient_id, ids, (q->>'performed')::boolean, pick, amt,
+            case when pick in ('none', 'credit') then '[]'::jsonb
+                 else clinic_reception.cancel_refund_legs(p_workspace, v.id, me, (s->>'shift_id')::uuid, pick, amt, not (q->>'performed')::boolean) end,
+            case when pick in ('none', 'credit') then null else (s->>'shift_id')::uuid end, me, code, why,
+            case when (q->>'performed')::boolean then 'waiting_approval' when pick in ('none', 'credit') then 'done' when pick = 'cash' then 'posting' else 'awaiting_machine' end, p_token)
+    returning * into x;
+
+    if x.performed then
+      insert into clinic_reception.requests(workspace_id, kind, subject_id, amount, payload, reason, evidence, created_by)
+      select p_workspace, 'service_void', i.id, 0, jsonb_build_object('kind', 'service_void', 'subject_id', i.id, 'cancel_refund', x.id, 'refund_settle', x.settle,
+               'refund_amount', x.amount, 'visit_id', v.id, 'appointment_id', v.appointment_id), label, 'كارت الزيارة — إلغاء واسترداد', me
+        from clinic_reception.invoices i where i.order_id = ids[1] and i.kind = 'service' returning id into r;
+      update clinic_reception.cancel_refunds set request_id = r where id = x.id;
+    else
+      -- cash that never became a receipt goes back first, then the orders, then the posted money
+      if (q->>'hold_return')::numeric > 0 then
+        for h in select t.id, t.amount from clinic_reception.pre_service_holds t where t.workspace_id = p_workspace and t.status = 'pending' and t.holder_id = me
+                    and (t.visit_id = v.id or (t.visit_id is null and t.appointment_id = v.appointment_id)) loop
+          perform public.clinic_reception_holds(p_workspace, 'return', jsonb_build_object('id', h.id, 'reason', label), md5(p_token::text || h.id::text)::uuid);
+          hret := hret + h.amount;
+        end loop;
+      end if;
+      foreach o in array ids loop
+        perform public.clinic_reception_command(p_workspace, 'order_cancel', jsonb_build_object('id', o, 'reason', label), md5(p_token::text || o::text)::uuid);
+      end loop;
+      if pick = 'cash' then perform clinic_reception.cancel_refund_apply(x.id, me, null, null);
+      elsif pick in ('none', 'credit') then update clinic_reception.cancel_refunds set done_by = me, done_at = now() where id = x.id; end if;
+      if hret > 0 then update clinic_reception.cancel_refunds set hold_returned = hret where id = x.id; end if;
+      -- nothing left on the visit → it closes; a wrongly entered service leaves it open for the right one
+      if (q->>'closes_visit')::boolean and code <> 'wrong_service' then
+        update clinic_reception.visits set status = 'completed', closed_at = now(),
+               close_note = left('إلغاء واسترداد — ' || label || coalesce(' — ملاحظة سابقة: ' || nullif(close_note, ''), ''), 1000) where id = v.id and status = 'open';
+        update clinic_reception.appointments set status = 'no_show' where id = v.appointment_id and status in ('booked', 'arrived');
+        if to_regclass('clinic_reception.queue_entries') is not null then
+          begin execute 'update clinic_reception.queue_entries set status = ''cancelled'', updated_by = $1, updated_at = now() where appointment_id = $2 and status <> ''done'''
+                  using me, v.appointment_id;
+          exception when others then null; end;
+        end if;
+      end if;
+    end if;
+    insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail)
+    values (p_workspace, me, 'cancel_refund', v.id, jsonb_build_object('cancel_refund', x.id, 'orders', to_jsonb(ids), 'performed', x.performed, 'settle', pick,
+            'amount', amt, 'hold_returned', hret, 'reason', label, 'request_id', r));
+    select * into x from clinic_reception.cancel_refunds where id = x.id;
+    return clinic_reception.cancel_refund_json(x) || jsonb_build_object('hold_returned', hret, 'visit_closed', (select status <> 'open' from clinic_reception.visits where id = v.id));
+
+  elsif p_action in ('finish', 'keep_credit') then
+    select * into x from clinic_reception.cancel_refunds where id = nullif(p->>'id', '')::uuid and workspace_id = p_workspace for update;
+    if not found then raise exception 'العملية مش موجودة'; end if;
+    if p_action = 'keep_credit' then
+      if x.status = 'kept_credit' then return clinic_reception.cancel_refund_json(x) || '{"replayed": true}'; end if;
+      if x.status <> 'awaiting_machine' then raise exception 'العملية دي مش مستنية رقم'; end if;
+      why := nullif(btrim(coalesce(p->>'reason', '')), '');
+      if length(coalesce(why, '')) < 3 then raise exception 'اكتب السبب' using hint = 'reason'; end if;
+      update clinic_reception.cancel_refunds set status = 'kept_credit', done_by = me, done_at = now(), decide_note = left(why, 300) where id = x.id returning * into x;
+      insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail)
+      values (p_workspace, me, 'cancel_refund_kept_credit', x.visit_id, jsonb_build_object('cancel_refund', x.id, 'amount', x.amount, 'reason', why));
+      return clinic_reception.cancel_refund_json(x);
+    end if;
+    ref := btrim(coalesce(p->>'reference', '')); op := case when x.settle = 'pos' then p->>'op' else 'transfer' end;
+    if x.status = 'done' and x.reference = ref then return clinic_reception.cancel_refund_json(x) || '{"replayed": true}'; end if;
+    if x.status <> 'awaiting_machine' then raise exception 'العملية دي مش مستنية رقم'; end if;
+    if op is null or op not in ('void', 'refund', 'transfer') then raise exception 'اختار عملت إيه على الماكينة: إلغاء عملية ولا رد عملية' using hint = 'op'; end if;
+    if length(ref) < 4 then raise exception 'اكتب رقم العملية الجديد' using hint = 'reference'; end if;
+    perform clinic_reception.cancel_refund_apply(x.id, me, op, ref);
+    select * into x from clinic_reception.cancel_refunds where id = x.id;
+    return clinic_reception.cancel_refund_json(x);
+  end if;
+  raise exception 'إجراء غير معروف';
+end $$;
+revoke all on function public.clinic_reception_cancel_refund(uuid, text, jsonb, uuid) from public, anon;
+grant execute on function public.clinic_reception_cancel_refund(uuid, text, jsonb, uuid) to authenticated;
+
+-- ---------------------------------------------------------------- the accounts: «راجعت» after the fact
+create function public.clinic_finance_cancel_refund_review(p_id uuid, p_note text default null) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare me uuid := public.my_admin_id(); x clinic_reception.cancel_refunds%rowtype;
+begin
+  if me is null then raise exception 'سجّل الدخول' using errcode = '42501'; end if;
+  if not (public.has_role('financial_manager') or public.has_role('general_manager') or public.has_role('super_admin') or coalesce(clinic_finance.allowed('review'), false)) then
+    raise exception 'المراجعة للحسابات فقط' using errcode = '42501'; end if;
+  select * into x from clinic_reception.cancel_refunds where id = p_id for update;
+  if not found or x.performed or x.settle in ('none', 'credit') then raise exception 'العملية غير موجودة'; end if;
+  if me in (x.created_by, x.done_by) then raise exception 'لا يراجع الموظف عمليته' using errcode = '42501'; end if;
+  if x.status <> 'done' then raise exception 'العملية لم تتم بعد'; end if;
+  if x.reviewed_at is null then
+    update clinic_reception.cancel_refunds set reviewed_by = me, reviewed_at = now(), review_note = left(nullif(btrim(coalesce(p_note, '')), ''), 300) where id = x.id;
+    insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail)
+    values (x.workspace_id, me, 'cancel_refund_reviewed', x.visit_id, jsonb_build_object('cancel_refund', x.id, 'note', p_note));
+  end if;
+  return jsonb_build_object('status', 'reviewed', 'id', x.id);
+end $$;
+revoke all on function public.clinic_finance_cancel_refund_review(uuid, text) from public, anon;
+grant execute on function public.clinic_finance_cancel_refund_review(uuid, text) to authenticated;
+
+-- «للمراجعة النهاردة»: the paid refunds nobody reviewed yet (source 'cancel_refund'), and on the one approval of a performed service what
+-- happens to the money (refund_settle / refund_amount). Wrapper by rename; read only.
+alter function public.clinic_review_inbox() set schema clinic_finance;
+alter function clinic_finance.clinic_review_inbox() rename to review_inbox_before_cancel_refund;
+revoke all on function clinic_finance.review_inbox_before_cancel_refund() from public, anon, authenticated;
+create function public.clinic_review_inbox() returns jsonb
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+-- cancel_refund wrapper
+declare r jsonb := clinic_finance.review_inbox_before_cancel_refund(); me uuid := public.my_admin_id(); x jsonb; n int; today date := (now() at time zone 'Africa/Cairo')::date;
+begin
+  if not coalesce((r->>'visible')::boolean, false) or me is null then return r; end if;
+  begin
+    if jsonb_typeof(r->'requests') = 'array' and jsonb_array_length(r->'requests') > 0 then
+      r := jsonb_set(r, '{requests}', (select jsonb_agg(case when c.id is null then e else e || jsonb_build_object('refund_settle', c.settle, 'refund_amount', c.amount,
+               'refund_blocked', case when c.settle = 'cash' and not exists (select 1 from clinic_reception.shifts rs where rs.id = c.shift_id and rs.status = 'open')
+                                      then 'وردية الموظف اتقفلت — ارفض الطلب، ويتعمل من جديد' end) end order by o)
+             from jsonb_array_elements(r->'requests') with ordinality t(e, o)
+             left join clinic_reception.cancel_refunds c on e->>'source' = 'rx_request' and e->>'kind' = 'service_void' and c.request_id::text = e->>'id'));
+    end if;
+    if public.has_role('financial_manager') or public.has_role('general_manager') or public.has_role('super_admin') or coalesce(clinic_finance.allowed('review'), false) then
+      select coalesce(jsonb_agg(jsonb_build_object('source', 'cancel_refund', 'kind', 'cancel_refund', 'id', c.id, 'status', c.status, 'amount', c.amount,
+               'settle', c.settle, 'reason_code', c.reason_code, 'reason', c.reason_text, 'over_cap', c.over_cap, 'at', c.done_at, 'visit_id', c.visit_id,
+               'shift_id', c.shift_id, 'by', (select a.name from public.admins a where a.id = c.created_by), 'mine', me in (c.created_by, coalesce(c.done_by, c.created_by)),
+               'late', (c.done_at at time zone 'Africa/Cairo')::date < today, 'actions', '["reviewed"]'::jsonb, 'note_required', false,
+               'rpc', 'clinic_finance_cancel_refund_review', 'action', 'reviewed') order by c.over_cap desc, c.done_at), '[]'::jsonb) into x
+        from clinic_reception.cancel_refunds c where c.status = 'done' and c.reviewed_at is null and not c.performed and c.settle not in ('none', 'credit');
+      if jsonb_array_length(x) > 0 then
+        select count(*) into n from jsonb_array_elements(x) e where not (e->>'mine')::boolean;
+        r := jsonb_set(r, '{requests}', coalesce(r->'requests', '[]'::jsonb) || x);
+        r := jsonb_set(r, '{counts,requests}', to_jsonb(coalesce((r#>>'{counts,requests}')::int, 0) + n));
+        r := jsonb_set(r, '{counts,total}', to_jsonb(coalesce((r#>>'{counts,total}')::int, 0) + n));
+      end if;
+    end if;
+  exception when others then null;
+  end;
+  return r;
+end $$;
+revoke all on function public.clinic_review_inbox() from public, anon;
+grant execute on function public.clinic_review_inbox() to authenticated;
+-- system-supervisor write wall (#1605): the new tables get the `_ro_wall` trigger when the wall is present (no-op otherwise)
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
+-- <<< body <<<
+notify pgrst, 'reload schema';
+commit;
