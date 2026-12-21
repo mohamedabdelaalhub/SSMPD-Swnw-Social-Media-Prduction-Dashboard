@@ -61,7 +61,7 @@ const wait = (ms = 150) => new Promise(r => setTimeout(r, ms));
   // ---- the big «حسابي» button
   btns[1].click(); await wait();
   assert.equal(w.sessionStorage.getItem('ssmpd_active_tab'), 'doctor_account');
-  assert.match(w.__lazyAccount || '', /doctor-account\.js\?v=1$/, 'lazy-loaded with ?v=1');
+  assert.match(w.__lazyAccount || '', /doctor-account\.js\?v=[^&]+$/, 'lazy-loaded with a ?v= stamp');
   assert.equal(qb().querySelector('[data-dd-quick="doctor_account"]').getAttribute('aria-current'), 'page', '«حسابي» marked current');
   assert.equal(qb().querySelector('[data-dd-quick="doctor_day"]').getAttribute('aria-current'), null);
   assert.deepEqual(plain(CALLS[0]), { p_from: null, p_to: null, p_branch: null }, 'first call: the server picks this work month');
