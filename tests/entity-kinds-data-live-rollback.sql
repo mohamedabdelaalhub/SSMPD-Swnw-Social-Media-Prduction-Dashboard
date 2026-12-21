@@ -3,8 +3,8 @@
 -- it also ends in rollback as written.) Entity names only — no patient data. Output: step / entity / result, «999 all checks» last.
 -- Both parts are verbatim copies; tests/entity-kinds-data-sql.cjs compares them. Reads no scheduler table.
 begin;
-set local lock_timeout = '5s';
-set local statement_timeout = '120s';
+set local lock_timeout = '3s';
+set local statement_timeout = '20s';
 -- >>> body >>>
 do $$ begin
   if to_regclass('clinic_reception.entity_discount_terms') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
@@ -358,8 +358,9 @@ begin
   code := coalesce(o.snapshot->>'code', (select s.code from clinic_reception.services s where s.id = o.service_id));
   ref := case when l.mode = 'letter' then 'جواب موافقة رقم ' else 'كوبون رقم ' end || l.doc_no;
   cov := l.claim * 100 / l.total;
+  -- least(): «تنفيذ» compares with current_date, which is still yesterday just after midnight in Cairo when the server clock is UTC
   insert into clinic_reception.entity_contracts(workspace_id, entity_id, service_code, price, coverage, valid_from, valid_to, reference, terms, status, created_by, reviewed_by, external_contract_id)
-    values (o.workspace_id, eid, code, l.total, round(cov, 2), d, coalesce(l.valid_until, d + 1), ref, ref || ' — ' || ent, 'active', p_me, p_me, l.contract_id)
+    values (o.workspace_id, eid, code, l.total, round(cov, 2), least(d, current_date), coalesce(l.valid_until, d + 1), ref, ref || ' — ' || ent, 'active', p_me, p_me, l.contract_id)
     returning * into ec;
   insert into clinic_reception.order_quotes(order_id, workspace_id, contract_id, snapshot, authorization_ref, quoted_by, quoted_at)
     values (o.id, o.workspace_id, ec.id, to_jsonb(ec) || jsonb_build_object('coverage', cov, 'entity_id', eid, 'entity_name', ent, 'entity_kind', 'insurer',
@@ -498,7 +499,9 @@ revoke all on function public.clinic_reception_command(uuid, text, jsonb, uuid) 
 grant execute on function public.clinic_reception_command(uuid, text, jsonb, uuid) to authenticated;
 
 -- the two trigger bodies: one branch each, exact anchors; and the remembered card number (20261129220000) skips letter / coupon numbers
-do $$ declare r record; d text; n int; begin
+-- a function behind the read-only wall (20261218610000) is only a wrapper in public; its body is ro_inner.<same signature>, so that one is patched.
+-- create or replace keeps its owner and grants, and the public wrapper is not touched.
+do $$ declare r record; d text; n int; fn text; begin
   for r in select * from (values
     ('clinic_reception.booking_discount_apply()', $a$  if ap.discount_kind = 'offer' then$a$,
      $b$  if ap.discount_kind = 'entity' then perform clinic_reception.entity_discount_arrival(new.id, ap.id); return new; end if;
@@ -507,11 +510,12 @@ do $$ declare r record; d text; n int; begin
     ('public.clinic_reception_payer_last_cards(uuid,uuid)', $a$ and a.payer_coverage_percent is not null$a$, $b$ and a.payer_coverage_percent is not null and a.payer_mode is null$b$),
     -- «الجهات»: a merged duplicate is one row, under the name that stays
     ('public.contracting_entities_overview_categories()', $a$on e.id = o.entity_id$a$, $b$on e.id = o.entity_id and e.merged_into is null$b$)) x(fn, a, b) loop
-    continue when to_regprocedure(r.fn) is null;
-    d := pg_get_functiondef(r.fn::regprocedure);
+    fn := case when to_regprocedure(replace(r.fn, 'public.', 'ro_inner.')) is not null then replace(r.fn, 'public.', 'ro_inner.') else r.fn end;
+    continue when to_regprocedure(fn) is null;
+    d := pg_get_functiondef(fn::regprocedure);
     n := (length(d) - length(replace(d, r.a, ''))) / length(r.a);
-    if n <> 1 then raise exception 'نقطة الربط في % موجودة % مرة', r.fn, n; end if;
-    insert into clinic_reception.entity_kinds_saved_defs values (r.fn, d);
+    if n <> 1 then raise exception 'نقطة الربط في % موجودة % مرة', fn, n; end if;
+    insert into clinic_reception.entity_kinds_saved_defs values (fn, d);
     execute replace(d, r.a, r.b);
     if r.fn like 'clinic_reception.%' then execute format('revoke all on function %s from public, anon, authenticated', r.fn); end if;
   end loop;
@@ -719,7 +723,7 @@ insert into ek_plan(name, kind, type, percent, term) values
   ('ميدي كونسلت', 'contracted', null, null, null), ('مشروع علاج نقابة الأطباء', 'contracted', 'union', null, null),
   ('نقابة الصحفيين', 'contracted', 'union', null, null), ('نقابة المهندسين', 'contracted', 'union', null, null),
   ('نقابة التجاريين (AMIS)', 'contracted', 'union', null, null),                                     -- its two rates are written below
-  ('selektiv', 'discount_card', null, 20, 'pending'), ('ميد كارد', 'discount_card', null, 25, 'pending'),
+  ('selektiv', 'discount_card', null, 20, 'active'), ('ميد كارد', 'discount_card', null, 25, 'active'),   -- owner 2026-12-21: «شغّل خصم سيلكتيف وميد كارد من أول يوم»
   ('المركز العربي', 'cashback_partner', 'center', null, 'contract'), ('جهة تجربة', 'closed', null, null, null),
   ('2learn academy', 'direct_discount', 'school', null, 'contract'), ('بايونيرز', 'direct_discount', 'school', null, 'contract'),
   ('دار الارقم', 'direct_discount', 'school', null, 'contract'), ('دار الارقم فرع ٢', 'direct_discount', 'school', null, 'contract'),

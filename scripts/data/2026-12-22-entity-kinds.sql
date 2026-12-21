@@ -5,11 +5,12 @@
 -- Nothing is deleted: a duplicate stays as a hidden closed record (merged_into) and its links move to the kept one; the cash-back
 -- percents stay on the contracts; no contract status, price list, claim, invoice, booking or patient is changed.
 -- NOT done here, on purpose — a contract is activated from the contracts screen with its price list and its approval:
---   لميتلس كير (agreed 2026-12-21), نقابة الصحفيين (the deferred contract), نقابة المهندسين (turns deferred). They are listed in the report.
+--   لميتلس كير (agreed 2026-12-21), نقابة الصحفيين (the deferred contract), نقابة المهندسين (turns deferred), نقابة التجاريين (AMIS — its
+--   50 / 30 cash discount works from day one; approval letters open only with an active contract). They are listed in the report.
 -- Output: one table (step / entity / result), «999 all checks» last. No patient data. Reads no scheduler table.
 begin;
 set local lock_timeout = '5s';
-set local statement_timeout = '120s';
+set local statement_timeout = '20s';
 create temp table ek_out(n serial, step text, entity text, result text) on commit drop;
 create temp table ek_plan(name text primary key, kind text not null, type text, percent numeric, term text) on commit drop;
 -- term: 'contract' = the percent of the entity's own current contract (active contract → active, still negotiating → pending);
@@ -21,7 +22,7 @@ insert into ek_plan(name, kind, type, percent, term) values
   ('ميدي كونسلت', 'contracted', null, null, null), ('مشروع علاج نقابة الأطباء', 'contracted', 'union', null, null),
   ('نقابة الصحفيين', 'contracted', 'union', null, null), ('نقابة المهندسين', 'contracted', 'union', null, null),
   ('نقابة التجاريين (AMIS)', 'contracted', 'union', null, null),                                     -- its two rates are written below
-  ('selektiv', 'discount_card', null, 20, 'pending'), ('ميد كارد', 'discount_card', null, 25, 'pending'),
+  ('selektiv', 'discount_card', null, 20, 'active'), ('ميد كارد', 'discount_card', null, 25, 'active'),   -- owner 2026-12-21: «شغّل خصم سيلكتيف وميد كارد من أول يوم»
   ('المركز العربي', 'cashback_partner', 'center', null, 'contract'), ('جهة تجربة', 'closed', null, null, null),
   ('2learn academy', 'direct_discount', 'school', null, 'contract'), ('بايونيرز', 'direct_discount', 'school', null, 'contract'),
   ('دار الارقم', 'direct_discount', 'school', null, 'contract'), ('دار الارقم فرع ٢', 'direct_discount', 'school', null, 'contract'),

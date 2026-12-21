@@ -2,7 +2,7 @@
 // 20261222100000 «أنواع الجهات» (owner 2026-12-21 «موافق على التصورين، ابدأ البناء»). PGlite on the real reception functions + the real discount
 // chain. As a RECEPTION user: direct discount, discount card, cash with the entity's discount (AMIS 50 % / 30 %), approval letter (360 = 180 + 180),
 // coupon (100 = 10 + 90), one-time numbers, expiry, inactive contract, doctor fee on the net incl. the claim, management RPCs, exact rollback.
-const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{randomUUID}=require('crypto'),{prereq}=require('./helpers/entity-kinds-db.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{randomUUID}=require('crypto'),{prereq,wall}=require('./helpers/entity-kinds-db.cjs');
 const mig=n=>fs.readFileSync('supabase/migrations/'+n+'.sql','utf8');
 const MIG=mig('20261222100000_entity_kinds'),RB=fs.readFileSync('supabase/rollbacks/20261222100000_entity_kinds.rollback.sql','utf8');
 assert.match(MIG,/set local lock_timeout = '5s'/);assert.match(MIG.trim(),/perform public\.ro_wall_attach\(\); end if; end \$\$;$/);
@@ -25,13 +25,20 @@ try{
  for(const c of ['KSF','SES','KS2']){await be(1);const ag=(await cmd('agreement',{provider_id:provider,service_code:c,rate:20,deduct_material_cost:false,from:addD(-1),to:'2030-01-01',reference:'AG-'+c})).id;await be(2);await cmd('agreement_review',{id:ag,approve:true});}
  await be(1);await cmd('availability',{provider_id:provider,starts_at:today+'T00:00:00Z',ends_at:today+'T23:30:00Z'});
  await prereq(db,{LAB,OFF});
- const sig=async()=>(await db.query(`select (select string_agg(n.nspname||'.'||p.proname||':'||md5(pg_get_functiondef(p.oid))||':'||coalesce(p.proacl::text,''),',' order by n.nspname,p.proname,p.oid) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('clinic_reception','public') and p.prokind='f') f,
+ const sig=async()=>(await db.query(`select (select string_agg(n.nspname||'.'||p.proname||':'||md5(pg_get_functiondef(p.oid))||':'||coalesce(p.proacl::text,''),',' order by n.nspname,p.proname,p.oid) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('clinic_reception','public','ro_inner') and p.prokind='f') f,
   (select string_agg(conrelid::regclass||':'||conname||':'||pg_get_constraintdef(oid),',' order by conrelid::regclass::text,conname) from pg_constraint where conrelid in ('clinic_reception.appointments'::regclass,'public.contracting_entities'::regclass)) c,
   (select string_agg(attrelid::regclass||'.'||attname,',' order by attrelid::regclass::text,attnum) from pg_attribute where attrelid in ('clinic_reception.appointments'::regclass,'public.contracting_entities'::regclass) and attnum>0 and not attisdropped) k`)).rows[0];
- const before=await sig();
+ let before=await sig();
  await db.exec(MIG);await assert.rejects(()=>db.exec(MIG),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
  // rollback with no data: byte-identical functions, checks and columns; then apply again
- await db.exec(RB);assert.deepEqual(await sig(),before,'exact rollback');await db.exec(MIG);
+ await db.exec(RB);assert.deepEqual(await sig(),before,'exact rollback');
+ // the live shape: last_cards is a read-only-wall wrapper. The body in ro_inner is patched, the wrapper and every grant stay, and the rollback puts it back
+ await wall(db);const LC='clinic_reception_payer_last_cards(uuid,uuid)',look=async()=>(await db.query(`select pg_get_functiondef('public.${LC}'::regprocedure) w,pg_get_functiondef('ro_inner.${LC}'::regprocedure) b,
+  (select string_agg(p.pronamespace::regnamespace::text||':'||p.proowner::text||':'||p.provolatile::text||':'||coalesce(p.proacl::text,''),',' order by p.pronamespace::regnamespace::text) from pg_proc p where p.proname='clinic_reception_payer_last_cards') a`)).rows[0];
+ before=await sig();const l0=await look();await db.exec(MIG);const l1=await look();
+ assert.equal(l1.w,l0.w,'the wall wrapper is untouched');assert.match(l1.w,/ro_shape/);assert.equal(l1.a,l0.a,'owner, volatility and grants kept');assert.match(l1.b,/and a\.payer_mode is null/);
+ assert.equal((await db.query("select has_schema_privilege('authenticated','ro_inner','usage') v")).rows[0].v,false);
+ await db.exec(RB);assert.deepEqual(await sig(),before,'exact rollback behind the wall');await db.exec(MIG);
 
  // ---------- entities (fake)
  const one=async(sql,a)=>(await db.query(sql,a)).rows[0];

@@ -38,4 +38,10 @@ async function prereq(db,o={}){
  for(const m of ['20261219500000_new_year_derm_discount','20261220130000_desk_offers'])try{await db.exec(mig(m));}catch(e){throw new Error(m+': '+e.message);}
  if(o.OFF)await db.query(`update clinic_reception.services set pricing_evidence='{"source":"offer","price":600}' where id=$1`,[o.OFF]);
 }
-module.exports={prereq,mig};
+// live shape (20261218610000): public.clinic_reception_payer_last_cards is only the read-only-wall wrapper, its body lives in ro_inner
+async function wall(db){await db.exec(`reset role;create schema ro_inner;revoke all on schema ro_inner from public,anon,authenticated;
+ create or replace function public.ro_shape(p_mode text,v jsonb) returns jsonb language sql stable as $$select v$$;revoke all on function public.ro_shape(text,jsonb) from public,anon,authenticated;
+ alter function public.clinic_reception_payer_last_cards(uuid,uuid) set schema ro_inner;revoke all on function ro_inner.clinic_reception_payer_last_cards(uuid,uuid) from public,anon,authenticated;
+ create function public.clinic_reception_payer_last_cards(p_workspace uuid,p_patient uuid) returns jsonb language plpgsql stable security definer set search_path=pg_catalog,public as 'begin return public.ro_shape(''patients'', ro_inner.clinic_reception_payer_last_cards($1, $2)); end';
+ revoke all on function public.clinic_reception_payer_last_cards(uuid,uuid) from public,anon;grant execute on function public.clinic_reception_payer_last_cards(uuid,uuid) to authenticated;`);}
+module.exports={prereq,wall,mig};

@@ -2,19 +2,19 @@
 // scripts/data/2026-12-22-entity-kinds.sql (the approved move plan) on a stand-in of the 43 live records: every entity gets its kind, the two
 // duplicates are merged and hidden, percents come from the entity's own contract, AMIS 50 / 30, the 9 new ones; as written it keeps NOTHING;
 // a missing or an already existing name stops the whole script; a second run is refused.
-const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{prereq,mig}=require('./helpers/entity-kinds-db.cjs');
+const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{prereq,wall,mig}=require('./helpers/entity-kinds-db.cjs');
 const SQL=fs.readFileSync('scripts/data/2026-12-22-entity-kinds.sql','utf8');
 assert.match(SQL.trim(),/\nrollback;[^\n]*$/,'ships as a dry run');assert.equal((SQL.match(/^commit;/gm)||[]).length,0);
 assert.doesNotMatch(SQL,/\bdelete\s+from\b|\btruncate\b/i,'nothing is deleted');
 const MIG=mig('20261222100000_entity_kinds'),BODY=MIG.split('-- >>> body >>>\n')[1].split('\n-- <<< body <<<')[0],DRY=fs.readFileSync('tests/entity-kinds-data-live-rollback.sql','utf8'),LT=fs.readFileSync('tests/entity-kinds-live-rollback.sql','utf8');
 const part=(t,n)=>t.split('-- >>> '+n+' >>>\n')[1].split('\n-- <<< '+n+' <<<')[0];
 assert.equal(part(LT,'body'),BODY,'live dry-run body == migration body');assert.equal(part(DRY,'body'),BODY,'data dry-run body == migration body');
-assert.equal(part(DRY,'data'),SQL.split("\nset local statement_timeout = '120s';\n")[1].split('\nrollback;')[0],'data dry-run == the data script');
+assert.equal(part(DRY,'data'),SQL.split("\nset local statement_timeout = '20s';\n")[1].split('\nrollback;')[0],'data dry-run == the data script');
 for(const t of [LT,DRY]){assert.match(t.trim(),/\nrollback;$/);assert.doesNotMatch(t,/cron\.job|masa/i);assert.equal((t.match(/^commit;/gm)||[]).length,0);}
 (async()=>{const {db,as,rpc,id}=await boot(['reception_services_packages','reception_contracts_controls','reception_booking_qty_continuation_no_answer','reception_booking_confirm_duration','reception_weekly_schedule_walk_in','booking_discount','discount_vezeeta_family','booking_discount_everywhere']);
 try{
  const w=await rpc('clinic_reception_bootstrap');const LAB=(await rpc('clinic_reception_command',{p_workspace:w,p_action:'service',p_payload:{code:'LAB',name:'تحليل تجريبي',department:'المعمل',price:100,minutes:15,bom:[]},p_token:require('crypto').randomUUID()})).id;
- await db.exec('reset role;alter table admins add column if not exists name text');await prereq(db,{LAB});await db.exec('reset role');
+ await db.exec('reset role;alter table admins add column if not exists name text');await prereq(db,{LAB});await wall(db);await db.exec('reset role');
  await db.exec(`create table if not exists public.contracting_entity_contacts(id uuid primary key default gen_random_uuid(),entity_id uuid not null references public.contracting_entities(id),full_name text,is_primary boolean not null default false);
   create unique index if not exists one_primary on public.contracting_entity_contacts(entity_id) where is_primary;create unique index ent_name on public.contracting_entities(lower(name));`);
  // name → [contract status, percent, cash-back]
@@ -40,10 +40,10 @@ try{
  const out=await run(SQL);
  const last=out[out.length-1];assert.equal(last.step,'999 all checks',JSON.stringify(last));assert.ok(!/false|null/.test(last.result),last.result);
  const line=n=>out.find(r=>r.step==='نوع'&&r.entity===n).result;
- assert.match(line('Miss mamy'),/40٪ · شغال/);assert.match(line('Funny bunny'),/30٪ · مستني اعتماد/);assert.match(line('جولدن بلس'),/من غير نسبة/);assert.match(line('ميد كارد'),/25٪ · مستني اعتماد/);
+ assert.match(line('Miss mamy'),/40٪ · شغال/);assert.match(line('Funny bunny'),/30٪ · مستني اعتماد/);assert.match(line('جولدن بلس'),/من غير نسبة/);assert.match(line('ميد كارد'),/25٪ · شغال/);assert.match(line('selektiv'),/20٪ · شغال/);
  assert.match(line('Green beans'),/30٪ · شغال/,'the merged contract gives the percent');
  assert.ok(out.some(r=>r.step==='دمج'&&/contacts.*فضل على السجل المخفي 1/.test(r.result)),'a second primary contact stays on the hidden record');
- assert.equal(out.filter(r=>r.step==='مش في الخطة').length,0);assert.ok(out.some(r=>r.step==='عقد مش شغال'&&r.entity==='لميتلس كير'));
+ assert.equal(out.filter(r=>r.step==='مش في الخطة').length,0);for(const n of ['لميتلس كير','نقابة التجاريين (AMIS)'])assert.ok(out.some(r=>r.step==='عقد مش شغال'&&r.entity===n),n);
  assert.deepEqual(await count(),{n:43,k:0},'as written it keeps nothing');
  // a wrong name stops everything
  await db.exec("update public.contracting_entities set name='اسم تاني' where name='دارك'");await assert.rejects(()=>db.exec(SQL),/أسماء مش موجودة أو متكررة: دارك/);await db.exec('rollback');await db.exec("update public.contracting_entities set name='دارك' where name='اسم تاني'");

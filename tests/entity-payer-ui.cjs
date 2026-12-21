@@ -27,6 +27,8 @@ const SHOTS=process.env.SHOTS;
   };
   const h=await openBooking(browser,{width,height:mobile?844:1000,dpr:SHOTS?2:1,seed}),{page,errors,rpc,w,today,cmd,db,as,calls}=h;
   await page.addScriptTag({url:'/assets/js/lazy-load.js'});
+  // late in the evening the booked slot is the last row of the page and the floating assistant button (not under test) lies on it
+  await page.addStyleTag({content:'.rxa-fab{display:none!important}'});
   await page.evaluate(()=>{window.__help=[];window.SSMPDDashboardHelp={open:i=>window.__help.push(i)};});
   const M='.rx-modal',$=s=>page.locator(M+' '+s),shot=async n=>{if(SHOTS)await $('[data-rpk]').screenshot({path:SHOTS+'/'+n+'-'+width+'.png'});};
   const S=()=>rpc('clinic_reception_snapshot',{p_workspace:w,p_from:today,p_to:today});
