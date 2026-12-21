@@ -229,7 +229,9 @@ begin
     else
       select * into i from clinic_reception.invoices x where x.order_id = o.id and x.kind = 'service';
       st := 'performed';
-      if i.id is null then st := 'blocked'; why := case when o.entitlement_id is not null then 'جلسة من باكدج — كلّم الحسابات' else 'مفيش فاتورة للخدمة — كلّم الحسابات' end;
+      -- a used package session: its void gives credit but does not return the session to the package (owner's decision pending) → never from here
+      if o.entitlement_id is not null then st := 'blocked'; why := 'دي جلسة من باكج — كلّم الحسابات';
+      elsif i.id is null then st := 'blocked'; why := 'مفيش فاتورة للخدمة — كلّم الحسابات';
       else
         req := i.amount - coalesce(i.payer_amount, 0) - coalesce((select sum(r.amount) from clinic_reception.requests r where r.workspace_id = p_workspace
                  and r.kind in ('credit_note', 'service_void') and r.subject_id = i.id and r.status = 'approved'), 0);
@@ -386,7 +388,7 @@ begin
     begin select array_agg(t::uuid) into aps from jsonb_array_elements_text(coalesce(p->'appointment_ids', '[]'::jsonb)) t; exception when others then aps := null; end;
     return jsonb_build_object('can', can, 'rows', coalesce((select jsonb_agg(jsonb_build_object('appointment_id', y.appointment_id, 'visit_id', y.id,
         'can', can and exists (select 1 from clinic_reception.orders z where z.visit_id = y.id and ((z.status = 'ordered' and y.status = 'open')
-                 or (z.status = 'completed' and exists (select 1 from clinic_reception.invoices i where i.order_id = z.id and i.kind = 'service')))),
+                 or (z.status = 'completed' and z.entitlement_id is null and exists (select 1 from clinic_reception.invoices i where i.order_id = z.id and i.kind = 'service')))),
         'items', coalesce((select jsonb_agg(clinic_reception.cancel_refund_json(c) order by c.created_at desc) from (select * from clinic_reception.cancel_refunds k
                    where k.visit_id = y.id and (k.settle <> 'none' or k.performed) order by k.created_at desc limit 3) c), '[]'::jsonb)))
       from clinic_reception.visits y where y.workspace_id = p_workspace and y.appointment_id = any(aps[1:300])), '[]'::jsonb));

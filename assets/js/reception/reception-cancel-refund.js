@@ -112,7 +112,7 @@
       if (a > 0 && !settle) return '';
       if (x.performed) t = 'هيتبعت طلب واحد للمدير المالي: إلغاء الخدمة' + (a > 0 ? (settle === 'credit' ? ' و' + money(a) + ' رصيد للمريض' : ' ورجوع ' + money(a) + ' ' + esc(back({ settle: settle }))) : '') + '. ما تدفعش حاجة قبل الاعتماد.';
       else if (+x.hold_return > 0) t = 'هتتلغي دلوقتي، ورجّع ' + money(+x.hold_return + (settle === 'cash' ? a : 0)) + ' كاش للمريض على طول.';
-      else if (a <= 0) t = 'هتتلغي دلوقتي.';
+      else if (a <= 0) t = (data.services || []).some(function (s) { return s.package && sel.indexOf(s.order_id) >= 0; }) ? 'هتتلغي دلوقتي، والجلسة تفضل في الباكج.' : 'هتتلغي دلوقتي.';
       else if (settle === 'credit') t = 'هتتلغي دلوقتي، و' + money(a) + ' تبقى رصيد للمريض.';
       else if (settle === 'cash') t = 'هتتلغي دلوقتي، ورجّع ' + money(a) + ' كاش من درجك.';
       else t = 'هتتلغي دلوقتي، وبعدها رجّع ' + money(a) + ' ' + esc(back({ settle: settle })) + ' واكتب رقم العملية الجديد.';
@@ -124,7 +124,7 @@
       var x = q(), free = (data.services || []).filter(function (s) { return s.state === 'free'; }), all = free.length > 1 && free.every(function (s) { return sel.indexOf(s.order_id) >= 0; }), focus = d.activeElement && S.el.contains(d.activeElement) && d.activeElement.getAttribute('data-k');
       var h = '<section class="cxr-q"><p class="cxr-l" id="cxr-l1">هتلغي إيه؟ <i>*</i></p><div class="cxr-list" role="group" aria-labelledby="cxr-l1">' + (data.services || []).map(function (s) {
         var on = sel.indexOf(s.order_id) >= 0, can = s.state === 'free' || s.state === 'performed';
-        return pick(on, 'checkbox', 'data-k="s-' + esc(s.order_id) + '" data-cr-svc="' + esc(s.order_id) + '"', esc(s.name), STATE[s.state] + (s.package ? ' · من باكدج' : '') + (s.state === 'performed' && +s.paid > 0 ? ' · مدفوعة' : '') + (can ? '' : ' — ' + esc(s.why)), '<b class="cxr-n">' + (s.package ? 'باكدج' : money(s.amount)) + '</b>', !can);
+        return pick(on, 'checkbox', 'data-k="s-' + esc(s.order_id) + '" data-cr-svc="' + esc(s.order_id) + '"', esc(s.name), STATE[s.state] + (s.package && can ? ' · من باكج' : '') + (s.state === 'performed' && +s.paid > 0 ? ' · مدفوعة' : '') + (can ? '' : ' — ' + esc(s.why)), '<b class="cxr-n">' + (s.package ? 'باكج' : money(s.amount)) + '</b>', !can);
       }).join('') + ((data.services || []).length ? '' : '<p class="cxr-note">مفيش خدمة تتلغي في الزيارة دي.</p>') + '</div>' +
         (free.length > 1 ? '<button type="button" class="cxr-link" data-k="all" data-cr-all>' + (all ? 'شيل الاختيار' : 'اختار كل اللي ما اتعملش') + '</button>' : '') + '</section>';
       if (x && x.ok && +x.amount > 0) h += '<section class="cxr-q"><p class="cxr-l" id="cxr-l2">الـ' + money(x.amount) + ' تروح فين؟ <i>*</i></p><div class="cxr-list" role="radiogroup" aria-labelledby="cxr-l2">' + x.options.map(function (o) {

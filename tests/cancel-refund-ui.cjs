@@ -12,7 +12,7 @@ const SHOTS=process.env.SHOTS||'';if(SHOTS)fs.mkdirSync(SHOTS,{recursive:true});
 const BOARD=['today-operations','today-operations-consistency','today-operations-display','today-operations-unified','today-operations-finalize','today-operations-queue'];
 function fake(arg){
  const S=window.__cr={calls:[],items:[],allowed:true,missing:false,ap:arg.ap,visit:arg.visit,no:arg.no,services:[],ways:[],pay:'pos',fail:null};
- const svc=(id,name,state,amount,paid,why)=>({order_id:id,invoice_id:null,name,state,why:why||null,amount,paid,package:false});
+ const svc=(id,name,state,amount,paid,why,pk)=>({order_id:id,invoice_id:null,name,state,why:why||null,amount,paid,package:!!pk});
  S.svc=svc;
  S.quote=ids=>{const L=S.services.filter(s=>ids.includes(s.order_id)),perf=L.some(s=>s.state==='performed'),amount=L.reduce((a,s)=>a+s.paid,0);
   return {ok:true,why:null,performed:perf,amount,options:amount?[{settle:'credit',ok:true,why:null}].concat(S.ways):[],closes_visit:true,other_money:false,keeps_for_rest:0,hold_return:0,hold_stays:0};};
@@ -41,6 +41,7 @@ function fake(arg){
  const card=(id,q)=>({id,patient_id:'p',patient_name:'مريض تجربة',file_no:'F-1',provider_id:'d1',provider_name:'د. تجربة',department:'جلدية',service_name:'كشف',starts_at:at('20:00'),queue_status:q,priority:0,wait_minutes:5,can_view_finance:true,patient_due:0,patient_payable_total:300,patient_paid:0,due_invoices:[],visit_id:id===ap?visit:null});
  await page.evaluate(fake,{ap,visit,no,at:at('12:30'),snap:{day:today,settings:{},can_view_finance:true,doctor_sessions:[],help_requests:[],events:[],outbox:[],appointments:[card(ap,'waiting'),card(no,'expected')]}});
  await page.evaluate(()=>{window.__toasts=[];window.SSMPDToast={show:(m,k)=>window.__toasts.push([m,k])};});
+ await page.addStyleTag({content:'.rxa-fab{display:none!important}'}); // the floating assistant (not under test) lies on the last evening rows
  await page.addScriptTag({url:'/assets/js/dashboard-help.js'});await page.evaluate(()=>{window.__help=[];const H=window.SSMPDDashboardHelp;window.SSMPDDashboardHelp={open:id=>{window.__help.push(id);}};});
  const set=(services,ways)=>page.evaluate(([s,w])=>{const S=window.__cr;S.items=[];S.services=s.map(x=>S.svc(...x));S.ways=w;S.calls=[];},[services,ways||[]]);
  const calls=a=>page.evaluate(a=>window.__cr.calls.filter(c=>c.p_action===a),a),toast=async()=>(await page.evaluate(()=>window.__toasts.at(-1)||[]))[0];
@@ -70,6 +71,12 @@ function fake(arg){
  await btn().click();await line.waitFor();await sheet.locator('[data-cr-help="cancel-refund"]').click();assert.deepEqual(await page.evaluate(()=>window.__help),['cancel-refund'],'«إزاي؟» opens the article');
  await sheet.locator('[data-cr-reason="other"]').click();assert.equal(await go.isDisabled(),true);await sheet.locator('[data-cr-text]').fill('سبب تجربة');assert.equal(await go.isDisabled(),false);
  await fits('nothing paid');await go.click();await sheet.waitFor({state:'detached'});let s=(await calls('submit')).at(-1);assert.deepEqual([s.p_payload.settle,s.p_payload.reason_code,s.p_payload.reason_text,s.p_payload.order_ids],['none','other','سبب تجربة',['o1']]);assert.match(s.p_token,/^[0-9a-f-]{36}$/);
+
+ /* 2b. package sessions: a used one cannot be chosen, an unused one is a plain cancel that asks nothing about money */
+ await set([['k1','جلسة ليزر','free',0,0,null,true],['k2','جلسة ليزر قديمة','blocked',0,0,'دي جلسة من باكج — كلّم الحسابات',true]]);await fresh();await btn().click();await sheet.locator('[data-cr-svc="k2"]').waitFor();
+ assert.equal(await sheet.locator('[data-cr-svc="k2"]').isDisabled(),true);assert.match(await sheet.locator('[data-cr-svc="k2"]').innerText(),/دي جلسة من باكج — كلّم الحسابات/);
+ if(await sheet.locator('[data-cr-svc="k1"]').getAttribute('aria-checked')!=='true')await sheet.locator('[data-cr-svc="k1"]').click();await line.waitFor();assert.equal(await line.innerText(),'هتتلغي دلوقتي، والجلسة تفضل في الباكج.');assert.equal(await sheet.locator('[data-cr-way]').count(),0);
+ await sheet.locator('[data-cr-reason="changed_mind"]').click();await fits('package');await digits();await shot('9-package');await go.click();await sheet.waitFor({state:'detached'});{const k=(await calls('submit')).at(-1).p_payload;assert.deepEqual([k.settle,k.order_ids],['none',['k1']]);}
 
  /* 3. two unperformed + one with the doctor; cash; a refusal keeps the sheet; the same token on retry */
  await set([['o1','كشف جلدية','free',300,300],['o2','جلسة ليزر','free',250,250],['o3','متابعة','started',100,0,'كمّل الخدمة، أو خلي الدكتور يرجّع المريض الأول']],[{settle:'cash',ok:true,why:null}]);await fresh();await btn().click();await sheet.locator('[data-cr-svc]').first().waitFor();
