@@ -1,0 +1,101 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تصور — زرار إلغاء واسترداد</title><style>
+@font-face{font-family:"BigVesta Arabic";src:url("../../../../assets/fonts/BigVesta-Regular.woff2") format("woff2")}@font-face{font-family:"BigVesta Arabic";font-weight:700;src:url("../../../../assets/fonts/BigVesta-Bold.woff2") format("woff2")}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../../assets/fonts/Hiragino-W3.woff2") format("woff2")}@font-face{font-family:"Hiragino Kaku";font-weight:700;src:url("../../../../assets/fonts/Hiragino-W6.woff2") format("woff2")}
+*{box-sizing:border-box}
+body{margin:0;background:#EEF2F8;color:#16212E;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;padding:18px 12px 40px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:14px}
+.intro{font-size:13px;color:#5b6577;line-height:1.8;margin:0}
+.intro b{color:#16212E}
+h2.sec{margin:10px 0 0;font-size:18px;color:#0F369D}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.row2{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;align-items:start}
+.card{background:#fff;border:1px solid #D5DEEE;border-radius:16px;padding:14px;display:grid;gap:10px;box-shadow:0 10px 26px rgba(15,54,157,.07);min-width:0}
+.card h3{margin:0;font-size:15px;color:#0F369D;display:flex;gap:8px;align-items:center}
+.card h3 .x{margin-inline-start:auto;min-width:40px;min-height:40px;border:1px solid #D5DEEE;border-radius:10px;background:#fff;font-size:16px;color:#16212E}
+.lbl{font-size:13px;font-weight:700}.lbl i{color:#D0402A;font-style:normal}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.seg span{border:1.5px solid #CBD5E1;border-radius:12px;padding:8px 6px;text-align:center;font-size:13px;font-weight:700;line-height:1.35}
+.seg span small{display:block;font-weight:400;font-size:11px;color:#5b6577}
+.seg span.on{border-color:#0F369D;background:#EAF0FC;color:#0F369D}
+.f{display:grid;gap:5px;font-size:13px}.f input,.f select,.f textarea{font:inherit;padding:9px 11px;border:1px solid #CBD5E1;border-radius:10px;min-width:0;background:#fff;color:#16212E}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid #CBD5E1;border-radius:999px;padding:6px 12px;font-size:13px;background:#fff}
+.chip.on{border-color:#0F369D;background:#0F369D;color:#fff}
+.chip.of{border-color:#F15A22;color:#8A441E;background:#FFF2E8}
+.sum{background:#F4F7FD;border-radius:12px;padding:10px 12px;display:grid;gap:4px;font-size:13px}
+.sum div{display:flex;justify-content:space-between;gap:8px}.sum b{font-variant-numeric:tabular-nums}
+.sum .t{font-size:15px;color:#0F369D;font-weight:700}
+.sum s{color:#8a93a3}
+.note{font-size:12px;color:#5b6577;line-height:1.7;margin:0}
+.warn{background:#FFF7E8;border:1px solid #F5D9A8;color:#7A4B00;border-radius:12px;padding:9px 12px;font-size:12.5px;line-height:1.7}
+.ok{background:#E8F7F8;border:1px solid #BEE7EA;color:#00626A;border-radius:12px;padding:9px 12px;font-size:12.5px;line-height:1.7}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:1.5px solid #CBD5E1;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;background:#fff}
+.tab.on{border-color:#0F369D;background:#0F369D;color:#fff}.tab small{font-weight:400;opacity:.85}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tools input{flex:1 1 200px;font:inherit;padding:9px 11px;border:1px solid #CBD5E1;border-radius:10px;min-width:0}
+.btn{min-height:42px;border:1px solid #D5DEEE;background:#fff;border-radius:12px;padding:8px 14px;font:inherit;font-size:13px;color:#0F369D;font-weight:700}
+.btn.p{background:#0F369D;color:#fff;border-color:#0F369D}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:12px;color:#5b6577;font-weight:400;text-align:start;padding:8px 6px;border-bottom:1px solid #E4E9F2}
+td{padding:9px 6px;border-bottom:1px solid #EEF2F8;vertical-align:top}
+.pill{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12px}
+.p-a{background:#EAF1FF;color:#0F369D}.p-d{background:#E3F6F7;color:#007E87}.p-c{background:#FFF2E8;color:#8A441E}.p-m{background:#EEF2F8;color:#536177}.p-x{background:#FDECEA;color:#A23324}
+.list{display:none}
+.item{border:1px solid #E4E9F2;border-radius:12px;padding:10px;display:grid;gap:4px;font-size:13px}
+.item .top{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.item .s{color:#5b6577;font-size:12px}
+.map td:first-child{font-weight:700}
+.arrow{color:#5b6577}
+@media(max-width:900px){.row,.row2{grid-template-columns:1fr}.desk{display:none}.list{display:grid;gap:8px}}
+
+.row{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vc .line{font-size:13px;color:#5b6577}.vc .name{font-size:16px;font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:8px}.btn.x{color:#A23324;border-color:#E9B5AC}.btn.d{background:#A23324;color:#fff;border-color:#A23324}
+.menu{border:1px solid #D5DEEE;border-radius:12px;padding:8px;display:grid;gap:6px;font-size:13px;color:#5b6577}
+.svc{display:flex;gap:10px;align-items:center;border:1.5px solid #CBD5E1;border-radius:12px;padding:10px 12px;font-size:13px}
+.svc.on{border-color:#0F369D;background:#F4F7FD}.svc .g{flex:1;min-width:0}.svc small{display:block;color:#5b6577;line-height:1.6}
+.bx{width:20px;height:20px;border:2px solid #94A3B8;border-radius:6px;flex:none;text-align:center;line-height:16px;color:#fff;font-size:13px}.bx.r{border-radius:50%}
+.on .bx{background:#0F369D;border-color:#0F369D}
+.q{display:grid;gap:7px}.foot{display:flex;gap:8px;flex-wrap:wrap}.foot .btn:first-child{flex:1}
+.case{font-size:13px;font-weight:700;color:#5b6577;margin-bottom:6px}
+.st{border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.7}.st b{display:block}
+.st.w{background:#FFF2E8;color:#8A441E;border:1px solid #F7C9AC}.st.g{background:#E3F6F7;color:#00626A;border:1px solid #BEE7EA}.st.r{background:#FDECEA;color:#A23324;border:1px solid #F3C3BC}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.row,.g3{grid-template-columns:1fr}td,th{display:block;border:0;padding:3px 0}thead{display:none}tr{display:block;border-bottom:1px solid #E4E9F2;padding:8px 0}}
+</style></head><body><div class="wrap">
+<p class="intro"><b>تصور بس (مفيش تنفيذ)</b> — زرار واحد «إلغاء واسترداد» على كارت الزيارة، بيسأل سؤالين: تلغي إيه، والفلوس تروح فين. السيستم بيختار الطريق الصح لوحده. الأسماء والأرقام للتجربة.</p>
+<h2 class="sec">1. مكان الزرار — ظاهر على الكارت، مش جوه «المزيد»</h2>
+<div class="row"><div class="card vc"><div><span class="pill p-a">اتنادى</span></div><div class="name">مريض تجربة</div><div class="line">6:30 م · د. تجربة · كشف · رقم الملف 1001</div><div class="acts"><button class="btn p">بدأ الكشف</button><button class="btn">إعادة النداء</button><button class="btn">تحصيل</button><button class="btn">تفاصيل</button><button class="btn">طريقة الدفع / الخصم (قبل التحصيل)</button><button class="btn">ملف المريض</button><button class="btn x">إلغاء واسترداد</button><button class="btn">المزيد ⋯</button></div><p class="note">كل الزراير القديمة مكانها. «إلغاء الطلب» اللي جوه «تفاصيل» موجود زي ما هو.</p></div>
+<div class="card"><h3>السيستم بيختار الطريق لوحده</h3><table><thead><tr><th>حالة الخدمة</th><th>اللي بيحصل</th></tr></thead><tbody>
+<tr><td><b>ما اتعملتش ومش مدفوعة</b></td><td>بتتلغي على طول</td></tr>
+<tr><td><b>ما اتعملتش ومدفوعة</b></td><td>بتتلغي على طول، والفلوس رصيد للمريض — أو طلب استرداد للمدير المالي</td></tr>
+<tr><td><b>بدأت أو اتعملت</b></td><td>مش بتتلغي من الاستقبال: طلب للحسابات بس</td></tr></tbody></table></div></div>
+<h2 class="sec">2. الشاشة اللي بتفتح — 4 حالات</h2>
+<div class="row">
+<div><div class="case">الحالة أ — ما اتعملتش ومش مدفوعة</div><div class="card"><h3>إلغاء واسترداد — مريض تجربة <button class="x" aria-label="إغلاق">✕</button></h3>
+<div class="q"><div class="lbl">1) هتلغي إيه؟ <i>*</i></div><div class="svc on"><span class="bx ">✓</span><span class="g"><b>كشف</b><small>لسه ما اتعملتش · مش مدفوعة</small></span><b>500 ج.م</b></div><div class="svc "><span class="bx "></span><span class="g"><b>إيكو</b><small>لسه ما اتعملتش · مش مدفوعة</small></span><b>800 ج.م</b></div></div>
+<div class="q"><div class="lbl">السبب <i>*</i></div><div class="chips"><span class="chip on">المريض مش عايز يكمّل</span><span class="chip ">الخدمة اتسجلت غلط</span><span class="chip ">الدكتور اعتذر</span><span class="chip ">سبب تاني</span></div></div><div class="st g"><b>هتتلغي دلوقتي</b>مفيش فلوس مدفوعة، فمفيش سؤال عن الفلوس.</div>
+<div class="foot"><button class="btn d">الغي الخدمة</button><button class="btn">رجوع</button></div></div></div>
+<div><div class="case">الحالة ب — مدفوعة، والفلوس تفضل رصيد</div><div class="card"><h3>إلغاء واسترداد — مريض تجربة <button class="x" aria-label="إغلاق">✕</button></h3>
+<div class="q"><div class="lbl">1) هتلغي إيه؟ <i>*</i></div><div class="svc on"><span class="bx ">✓</span><span class="g"><b>كشف</b><small>لسه ما اتعملتش · مدفوعة</small></span><b>500 ج.م</b></div></div>
+<div class="q"><div class="lbl">2) الفلوس تروح فين؟ (مدفوع 500 ج.م كاش) <i>*</i></div><div class="svc on"><span class="bx r">✓</span><span class="g"><b>يفضل رصيد للمريض</b><small>يستخدمه في أي خدمة بعدين — من غير اعتماد</small></span><b></b></div><div class="svc "><span class="bx r"></span><span class="g"><b>يرجع كاش</b><small>يتبعت للمدير المالي يعتمد — مفيش فلوس تخرج من الدرج قبل الاعتماد</small></span><b></b></div></div><div class="q"><div class="lbl">السبب <i>*</i></div><div class="chips"><span class="chip ">المريض مش عايز يكمّل</span><span class="chip ">الخدمة اتسجلت غلط</span><span class="chip on">الدكتور اعتذر</span><span class="chip ">سبب تاني</span></div></div><div class="st g"><b>هتتلغي دلوقتي، و500 ج.م تبقى رصيد للمريض</b>من غير اعتماد، والدرج مش بيتغيّر.</div>
+<div class="foot"><button class="btn d">الغي وخلّيها رصيد</button><button class="btn">رجوع</button></div></div></div>
+<div><div class="case">الحالة ج — مدفوعة، والفلوس ترجع كاش</div><div class="card"><h3>إلغاء واسترداد — مريض تجربة <button class="x" aria-label="إغلاق">✕</button></h3>
+<div class="q"><div class="lbl">1) هتلغي إيه؟ <i>*</i></div><div class="svc on"><span class="bx ">✓</span><span class="g"><b>كشف</b><small>لسه ما اتعملتش · مدفوعة</small></span><b>500 ج.م</b></div></div>
+<div class="q"><div class="lbl">2) الفلوس تروح فين؟ (مدفوع 500 ج.م كاش) <i>*</i></div><div class="svc "><span class="bx r"></span><span class="g"><b>يفضل رصيد للمريض</b><small>يستخدمه في أي خدمة بعدين — من غير اعتماد</small></span><b></b></div><div class="svc on"><span class="bx r">✓</span><span class="g"><b>يرجع كاش</b><small>يتبعت للمدير المالي يعتمد — مفيش فلوس تخرج من الدرج قبل الاعتماد</small></span><b></b></div></div><div class="q"><div class="lbl">السبب <i>*</i></div><div class="chips"><span class="chip on">المريض مش عايز يكمّل</span><span class="chip ">الخدمة اتسجلت غلط</span><span class="chip ">الدكتور اعتذر</span><span class="chip ">سبب تاني</span></div></div><div class="st w"><b>الخدمة هتتلغي دلوقتي، والـ500 ج.م هتستنى اعتماد المدير المالي</b>لحد ما يعتمد: المبلغ محفوظ للمريض، وما تدفعش حاجة من الدرج.</div>
+<div class="foot"><button class="btn d">الغي وابعت طلب الاسترداد</button><button class="btn">رجوع</button></div></div></div>
+<div><div class="case">الحالة د — الخدمة بدأت أو اتعملت</div><div class="card"><h3>إلغاء واسترداد — مريض تجربة <button class="x" aria-label="إغلاق">✕</button></h3>
+<div class="q"><div class="lbl">1) هتلغي إيه؟ <i>*</i></div><div class="svc on"><span class="bx ">✓</span><span class="g"><b>كشف</b><small>اتعملت · مدفوعة</small></span><b>500 ج.م</b></div></div>
+<div class="q"><div class="lbl">2) الفلوس تروح فين؟ (مدفوع 500 ج.م كاش) <i>*</i></div><div class="svc "><span class="bx r"></span><span class="g"><b>يفضل رصيد للمريض</b><small>يستخدمه في أي خدمة بعدين — بعد اعتماد إلغاء الخدمة</small></span><b></b></div><div class="svc on"><span class="bx r">✓</span><span class="g"><b>يرجع كاش</b><small>يتبعت للمدير المالي يعتمد — مفيش فلوس تخرج من الدرج قبل الاعتماد</small></span><b></b></div></div><div class="q"><div class="lbl">السبب <i>*</i></div><div class="chips"><span class="chip ">المريض مش عايز يكمّل</span><span class="chip on">الخدمة اتسجلت غلط</span><span class="chip ">الدكتور اعتذر</span><span class="chip ">سبب تاني</span></div></div><div class="st w"><b>مش هتتلغي دلوقتي — هيتبعت طلب للحسابات</b>الخدمة والفلوس زي ما هم لحد الاعتماد. نصيب الدكتور بيترجع بقواعد الاسترداد الحالية.</div>
+<div class="foot"><button class="btn d">ابعت الطلب للحسابات</button><button class="btn">رجوع</button></div></div></div>
+</div>
+<h2 class="sec">3. بعد ما تبعت — الحالة بتظهر على الكارت</h2>
+<div class="g3">
+<div class="card vc"><div><span class="pill p-a">اتلغت</span></div><div class="name">مريض تجربة</div><div class="line">6:30 م · د. تجربة · كشف · رقم الملف 1001</div><div class="st w"><b>مستني اعتماد المدير المالي</b>استرداد 500 ج.م كاش · اتبعت 6:42 م</div><p class="note">ما تدفعش للمريض لسه. الزرار مش بيتبعت مرتين لنفس الخدمة.</p></div>
+<div class="card vc"><div><span class="pill p-a">اتلغت</span></div><div class="name">مريض تجربة</div><div class="line">6:30 م · د. تجربة · كشف · رقم الملف 1001</div><div class="st g"><b>المدير المالي اعتمد</b>رجّع 500 ج.م كاش للمريض من الدرج</div><p class="note">الاسترداد بيتسجل على الوردية اللي دفعت.</p></div>
+<div class="card vc"><div><span class="pill p-a">اتلغت</span></div><div class="name">مريض تجربة</div><div class="line">6:30 م · د. تجربة · كشف · رقم الملف 1001</div><div class="st r"><b>المدير المالي رفض</b>السبب مكتوب هنا · الـ500 ج.م رصيد للمريض</div><p class="note">الفلوس مش بتضيع: بتفضل رصيد باسم المريض.</p></div>
+</div>
+<p class="note">الـ3 كروت دي للحالة ج. مفيش قاعدة فلوس جديدة، ومفيش حاجة اتشالت. جلسة الباكيدج اللي بتتلغي مش بتتخصم من الباكيدج، زي النهارده.</p>
+</div></body></html>
