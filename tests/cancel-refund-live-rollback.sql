@@ -1,6 +1,6 @@
 -- LIVE dry-run of 20261222110000_cancel_refund.sql («إلغاء واسترداد»). ONE transaction, everything is rolled back; nothing is sent.
 -- Fixture (needs nobody's open shift): a THROWAWAY reception cashier (view / book / collect) on an idle real COLLECTION drawer — its shift is
--- opened under the drawer's own cashier (the assignment guard) and handed to her, with her own reception register + shift; five throwaway
+-- opened under the drawer's own cashier (the assignment guard) and handed to her, with her reception shift on that drawer's register; five throwaway
 -- patients / visits (no real patient data) on a real doctor + service, each with one waiting order. She collects through the REAL
 -- clinic_reception_command('collect'), then cancels and returns through the new RPC.
 -- Checks: cash back with no approval (posting pair, drawer, order, visit), replay, a shift over 2 returns / 1,000 still goes through and the
@@ -39,8 +39,10 @@ do $x$ declare w uuid; u uuid := gen_random_uuid(); a uuid; g record; fs uuid; r
     begin
       insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (g.id, g.assigned_to, gen_random_uuid(), 0) returning id into fs;
       update clinic_finance.shifts set cashier_id = a where id = fs;
-      insert into clinic_reception.registers(workspace_id, name, direction, finance_register_id) values (w, 'dry-run ' || left(u::text, 8), 'both', g.id) returning id into rr;
-      insert into clinic_reception.shifts(workspace_id, register_id, cashier_id, finance_shift_id) values (w, rr, a, fs) returning id into rsh;
+      -- the drawer's own mapped register: sync_native_links names every mapped register after the finance one, so a second would collide
+      select x.id into rr from clinic_reception.registers x where x.workspace_id = w and x.finance_register_id = g.id order by x.id limit 1;
+      if rr is null then insert into clinic_reception.registers(workspace_id, name, direction, finance_register_id) select w, f.name, 'both', f.id from clinic_finance.registers f where f.id = g.id returning id into rr; end if;
+      insert into clinic_reception.shifts(id, workspace_id, register_id, cashier_id, finance_shift_id) values (fs, w, rr, a, fs) returning id into rsh;
       exit;
     exception when others then why := sqlerrm; rsh := null; end;
   end loop;
