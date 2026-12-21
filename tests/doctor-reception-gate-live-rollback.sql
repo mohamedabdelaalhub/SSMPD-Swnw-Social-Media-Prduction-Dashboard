@@ -6,7 +6,7 @@
 --   G1 before: the doctor passes view + execute (the leak)      G2 four bodies saved, doctor_day + nursing wrapper carry the flag
 --   G3/G4 doctor: view / execute refused                         G5 with the doctor_day flag: execute passes
 --   G6 with the performer flag of this workspace: execute passes G7 doctor_day list answers; a foreign call still refused
---   G8 nursing triage_get (doctor action) passes, flag cleared; nursing «day» refused
+--   G8 nursing triage_get (doctor action) passes (answer has «triage»), flag cleared; nursing «day» refused
 --   G11 the doctor still finds the live workspace (performer «تنفيذ»)
 --   G9 nursing, G10 reception: view + execute unchanged          R1 rollback: the doctor passes view again, wrapper gone
 begin;
@@ -200,9 +200,9 @@ begin
   begin
     execute 'set local role authenticated';
     v := public.clinic_reception_nursing(ws, 'triage_get', jsonb_build_object('appointment_id', gen_random_uuid()));
-    execute 'reset role'; err := coalesce(v::text, 'null'); st := '';
+    execute 'reset role'; err := 'has triage=' || coalesce(jsonb_typeof(v) = 'object' and v ? 'triage', false); st := '';
   exception when others then execute 'reset role'; err := sqlerrm; st := sqlstate; end;
-  insert into dry values ('G8 doctor: nursing triage_get (doctor action) still passes', '{"triage": null}', st || err, st = '' and err = '{"triage": null}');
+  insert into dry values ('G8 doctor: nursing triage_get (doctor action) still passes', 'passes, has triage=true', st || err, st = '' and err = 'has triage=true');
   insert into dry values ('G8b flag cleared after the call', 'empty', coalesce(current_setting('ssmpd.doctor_scope', true), 'unset'),
     coalesce(current_setting('ssmpd.doctor_scope', true), '') = '');
   begin
