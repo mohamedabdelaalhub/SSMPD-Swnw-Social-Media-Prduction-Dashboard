@@ -60,7 +60,7 @@ const acts = (calls, a) => calls.filter(c => c[0] === 'doctor_day' && c[1].p_act
 
   let { w, host, calls, lazy } = await mount();
   const doc = w.document;
-  assert.ok(lazy.includes('assets/js/management/doctor-day.js?v=1'), 'cards are lazy-loaded with ?v=1');
+  assert.ok(/assets\/js\/management\/doctor-day\.js\?v=/.test(lazy), 'cards are lazy-loaded with a ?v= version');
   assert.ok(!calls.some(c => c[0] === 'report_doctor_day'), 'the doctor does not get the table');
   assert.match(host.textContent, /عيادتي اليوم/);
   assert.match(host.textContent, /د\. تجربة/);
