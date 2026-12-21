@@ -719,7 +719,7 @@ create temp table ek_plan(name text primary key, kind text not null, type text, 
 insert into ek_plan(name, kind, type, percent, term) values
   ('شركة ميد نت', 'contracted', null, null, null), ('صحة وان', 'contracted', null, null, null), ('مصر لتامينات الحياة', 'contracted', null, null, null),
   ('مصر هيلث كير', 'contracted', null, null, null), ('ميد شور', 'contracted', null, null, null), ('عناية Enaya', 'contracted', null, null, null),
-  ('لميتلس كير', 'contracted', null, null, null), ('ميد رايت', 'contracted', null, null, null), ('ميد مارك TPA', 'contracted', null, null, null),
+  ('لميتلس كير', 'contracted', null, null, null), ('ميد رايت MedRight', 'contracted', null, null, null), ('ميد مارك MedMark TPA', 'contracted', null, null, null),
   ('ميدي كونسلت', 'contracted', null, null, null), ('مشروع علاج نقابة الأطباء', 'contracted', 'union', null, null),
   ('نقابة الصحفيين', 'contracted', 'union', null, null), ('نقابة المهندسين', 'contracted', 'union', null, null),
   ('نقابة التجاريين (AMIS)', 'contracted', 'union', null, null),                                     -- its two rates are written below
