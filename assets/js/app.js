@@ -298,6 +298,7 @@
       '<div class="mm-tabs">' + tabButtonsHtml() + '</div>' +
       "<button class=\"btn ghost sm mm-logout\" id=\"logout-btn-mobile\"> <!--ssmpd-i18n:%D8%AE%D8%B1%D9%88%D8%AC-->خروج</button>" +
       '</div>' +
+      '<nav class="dd-quickbar" id="dd-quickbar" hidden aria-label="اختصارات الطبيب"></nav>' +   // «زرار واضح جدا» للطبيب (owner 2026-12-21)
       '<main class="view" id="view-container"></main>' +
       "<footer style=\"text-align:center;font-size:11px;color:var(--c-muted);padding:14px 0;\"> <!--ssmpd-i18n:%C2%A9%20%D8%AC%D9%85%D9%8A%D8%B9%20%D8%A7%D9%84%D8%AD%D9%82%D9%88%D9%82%20%D9%85%D8%AD%D9%81%D9%88%D8%B8%D8%A9%20%D9%84%D8%B4%D8%B1%D9%83%D8%A9%20%D8%AF%D8%A7%D8%B1%20%D8%A7%D9%84%D9%86%D9%82%D8%A7%D9%87%D8%A9%20%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%D8%A9-->© جميع الحقوق محفوظة لشركة دار النقاهة الطبية</footer></div>";
     root().innerHTML = html;
@@ -850,9 +851,23 @@
     var inventoryNavigation = document.getElementById("inventory-navigation");
     if (inventoryNavigation) { inventoryNavigation.innerHTML = ""; inventoryNavigation.hidden = true; }
 
+    drawDoctorBar(tab, activeAdmin);
     var renderer = RENDERERS[tab];
     var previousView=document.getElementById('view-container');
     if(renderer && previousView){var freshView=previousView.cloneNode(false);previousView.replaceWith(freshView);renderer.render(freshView);}
+  }
+
+  // «عيادتي اليوم» as a big, obvious button at the top of EVERY screen a doctor opens (owner 2026-12-21: «زرار واضح جدا في شاشات الطبيب»)
+  function drawDoctorBar(tab, admin) {
+    var bar = document.getElementById('dd-quickbar');
+    if (!bar) return;
+    var show = !!admin && R.hasRole(admin, 'sono_doctor') && R.canSeeTab(admin, 'doctor_day');
+    bar.hidden = !show;
+    if (!show) { bar.innerHTML = ''; return; }
+    var on = tab === 'doctor_day';
+    bar.innerHTML = '<button type="button" class="dd-qb' + (on ? ' on' : '') + '" data-dd-quick="doctor_day"' + (on ? ' aria-current="page"' : '') + '>' +
+      '<span class="dd-qb-ic" aria-hidden="true">🩺</span><span class="dd-qb-t">عيادتي اليوم</span>' + (on ? '' : '<span class="dd-qb-go" aria-hidden="true">←</span>') + '</button>';
+    bar.querySelector('[data-dd-quick]').onclick = function () { if (!on) switchTab('doctor_day'); };
   }
 
   window.addEventListener('popstate', function () {
