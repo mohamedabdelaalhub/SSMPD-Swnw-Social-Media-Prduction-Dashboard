@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصور — عيادتي النهارده</title>
+<link rel="stylesheet" href="../../../../assets/css/styles.css">
+<style>
+body{margin:0;background:var(--c-bg);font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:var(--c-dark)}
+#mk{position:relative;min-height:100vh;overflow:hidden}
+.tb{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#fff;border-bottom:1px solid var(--c-border)}
+.tb b{font-size:17px}.ib{width:38px;height:38px;border-radius:12px;border:1px solid var(--c-border);display:grid;place-items:center;font-size:18px;background:#fff}
+.wrap{padding:14px 16px;max-width:1280px;margin:0 auto}
+.hd{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.hd h1{font-size:20px;margin:0}.muted{color:var(--c-muted);font-size:13px}
+.cnt{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.cnt div{background:#fff;border:1px solid var(--c-border);border-radius:14px;padding:10px 6px;text-align:center}
+.cnt b{display:block;font-size:22px}.cnt span{font-size:12.5px;color:var(--c-muted)}
+.cnt .w b{color:var(--c-alert)}.cnt .m b{color:var(--c-primary)}.cnt .d b{color:var(--c-positive)}
+.sec{font-size:13.5px;font-weight:700;margin:14px 0 8px;color:var(--c-muted)}
+.pt{background:#fff;border:1px solid var(--c-border);border-radius:16px;padding:12px;margin-bottom:10px;display:flex;gap:12px;align-items:center}
+.pt.now{border:2px solid var(--c-primary);background:#F3F6FD}.pt.sel{outline:3px solid #C9D5F2}
+.tm{font-weight:700;font-size:15px;min-width:52px;text-align:center;direction:ltr}
+.inf{flex:1;min-width:0}.nm{font-weight:700;font-size:15px}.sv{font-size:13px;color:var(--c-muted);margin-top:2px}
+.chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.b-w{background:#FFF1EA;color:#B4400F}.b-m{background:#EEF2FB;color:var(--c-primary)}.b-d{background:var(--c-positive-tint);color:#00727B}.b-mu{background:#F0F2F6;color:var(--c-muted)}
+.b-ok{background:var(--c-positive-tint);color:#00727B}.b-no{background:#F0F2F6;color:var(--c-muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--c-border);background:#fff;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:700;color:var(--c-primary);white-space:nowrap}
+.btn.pri{background:var(--c-primary);color:#fff;border-color:var(--c-primary)}.btn.al{background:var(--c-alert);color:#fff;border-color:var(--c-alert)}.btn.ok{background:var(--c-positive);color:#fff;border-color:var(--c-positive)}
+.shade{position:absolute;inset:0;background:rgba(22,33,46,.45)}
+.sheet{background:#fff}
+.m390 .sheet{position:absolute;left:0;right:0;bottom:0;border-radius:20px 20px 0 0;padding:10px 16px 20px;box-shadow:0 -8px 30px rgba(0,0,0,.18);max-height:88vh;overflow:hidden}
+.grab{width:42px;height:5px;border-radius:9px;background:#D5DBE6;margin:0 auto 10px}
+.x{width:36px;height:36px;border-radius:50%;border:1px solid var(--c-border);display:grid;place-items:center;font-size:16px;background:#fff;flex:none}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.box{border:1px solid var(--c-border);border-radius:14px;padding:10px 12px;margin-top:10px}
+.box h3{font-size:14px;margin:0 0 6px}.box ul{margin:0;padding-inline-start:18px;font-size:13.5px;line-height:1.8}
+.flag{background:#FDECE9;color:var(--c-negative);border-radius:12px;padding:8px 12px;font-size:13.5px;font-weight:700;margin-top:10px}
+.flag.c{background:#FFF6E5;color:#8A5A00}
+textarea{width:100%;box-sizing:border-box;border:1px solid var(--c-border);border-radius:12px;padding:10px;font:inherit;font-size:14px;min-height:64px;resize:none}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.acts .full{grid-column:1/-1}
+.note{font-size:12px;color:var(--c-muted);margin-top:8px;line-height:1.7}
+.m1440 .grid{display:grid;grid-template-columns:1fr 470px;gap:18px;align-items:start}
+.m1440 .sheet{border:1px solid var(--c-border);border-radius:18px;padding:16px;position:sticky;top:12px}
+.m1440 .cnt{max-width:620px}
+</style></head><body><div id="mk"></div>
+<script>
+var Q=new URLSearchParams(location.search),V=Q.get('v')||'list',W=innerWidth>=1000;
+var P=[
+ {t:'10:30',n:'تجربة ١',f:'P-2026-000118',s:'كشف باطنة',st:'m',pay:1},
+ {t:'10:45',n:'تجربة ٢',f:'P-2026-000342',s:'متابعة',st:'called',pay:1},
+ {t:'11:00',n:'تجربة ٣',f:'P-2026-000507',s:'كشف باطنة',st:'w',pay:0,first:1},
+ {t:'11:30',n:'تجربة ٤',f:'P-2026-000611',s:'استشارة',st:'b',pay:0},
+ {t:'12:00',n:'تجربة ٥',f:'P-2026-000733',s:'كشف باطنة',st:'b',pay:0},
+ {t:'09:30',n:'تجربة ٦',f:'P-2026-000021',s:'متابعة',st:'d',pay:1},
+ {t:'10:00',n:'تجربة ٧',f:'P-2026-000090',s:'كشف باطنة',st:'d',pay:0}];
+var L={called:['اتنادى','b-w'],w:['وصل ومستني','b-w'],m:['معايا','b-m'],b:['محجوز','b-mu'],d:['خلص','b-d']};
+function card(p,i){var a='';
+ if(p.st==='w')a=p.first?'<span class="btn al">📢 نادِ</span>':'<span class="btn">📢 نادِ</span>';
+ if(p.st==='m')a='<span class="btn ok">✓ خلص</span>';
+ if(p.st==='called')a='<span class="btn pri">▶ بدأ</span>';
+ return '<div class="pt'+(p.st==='m'?' now':'')+(V==='sheet'&&i===0?' sel':'')+'"><div class="tm">'+p.t+'</div><div class="inf"><div class="nm">'+p.n+' <span class="muted" style="white-space:nowrap">· '+p.f+'</span></div><div class="sv">'+p.s+'</div><div class="chips"><span class="badge '+L[p.st][1]+'">'+L[p.st][0]+'</span><span class="badge '+(p.pay?'b-ok':'b-no')+'">'+(p.pay?'اتحصّل ✓':'لسه')+'</span></div></div>'+a+'</div>';}
+function list(){
+ var g={m:[],w:[],b:[],d:[]};P.forEach(function(p,i){g[p.st==='called'?'w':p.st].push(card(p,i));});
+ return '<div class="hd"><div><h1>عيادتي النهارده</h1><div class="muted">د. تجربة · الاثنين 21-12-2026</div></div><span class="btn">⟳ تحديث</span></div>'+
+ '<div class="cnt"><div><b>2</b><span>محجوز</span></div><div class="w"><b>2</b><span>وصل ومستني</span></div><div class="m"><b>1</b><span>معايا</span></div><div class="d"><b>2</b><span>خلص</span></div></div>'+
+ '<div class="sec">معايا دلوقتي</div>'+g.m.join('')+'<div class="sec">مستنيين (بالترتيب)</div>'+g.w.join('')+'<div class="sec">محجوزين لسه ماوصلوش</div>'+g.b.join('')+'<div class="sec">خلصوا النهارده</div>'+g.d.join('');}
+function sheet(){return (W?'':'<div class="grab"></div>')+
+ '<div class="row"><div><div class="nm" style="font-size:17px">تجربة ١ <span class="muted">· P-2026-000118</span></div><div class="muted">كشف باطنة · 10:30 · <span class="badge b-m">معايا</span> <span class="badge b-ok">اتحصّل ✓</span></div></div><span class="x">✕</span></div>'+
+ '<div class="flag">⚠ حساسية: بنسلين</div><div class="flag c">أمراض مزمنة: ضغط · سكر</div>'+
+ '<div class="box"><h3>آخر الزيارات</h3><ul><li>02-12-2026 — متابعة · د. تجربة</li><li>15-10-2026 — كشف باطنة · تحليل صورة دم</li><li>01-08-2026 — استشارة</li></ul></div>'+
+ '<div class="box"><h3>الملاحظة / التشخيص</h3><textarea placeholder="اكتب الملاحظة أو التشخيص…">الشكوى: صداع من 3 أيام…</textarea><div class="note">بتتحفظ مسودة لحد ما تخلص الكشف.</div></div>'+
+ '<div class="acts"><span class="btn">🧪 طلب تحاليل</span><span class="btn">🩻 طلب أشعة</span><span class="btn">💾 احفظ الملاحظة</span><span class="btn">📂 ملف المريض</span><span class="btn ok full">✓ خلص الكشف — بلّغ الاستقبال</span></div>'+
+ '<div class="note">«خلص الكشف» بيبلّغ الاستقبال إن الزيارة جاهزة للتحصيل والقفل. مفيش أسعار هنا.</div>';}
+var topBar='<div class="tb"><span class="ib">☰</span><b>عيادتي النهارده</b><span class="ib">→</span></div>';
+var mk=document.getElementById('mk');
+if(W){mk.className='m1440';mk.innerHTML=topBar+'<div class="wrap"><div class="grid"><div>'+list()+'</div>'+(V==='sheet'?'<div class="sheet">'+sheet()+'</div>':'<div class="sheet muted" style="text-align:center;padding:40px 16px">اختار مريض من القايمة تشوف ملخّصه هنا</div>')+'</div></div>';}
+else{mk.className='m390';mk.innerHTML=topBar+'<div class="wrap">'+list()+'</div>'+(V==='sheet'?'<div class="shade"></div><div class="sheet">'+sheet()+'</div>':'');}
+</script></body></html>
