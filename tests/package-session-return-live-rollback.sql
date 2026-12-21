@@ -165,6 +165,8 @@ begin
     execute d;
   end loop;
 end $patch$;
+-- system-supervisor write wall (#1605): the new table gets the `_ro_wall` trigger when the wall is present (no-op otherwise)
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
 
 insert into _r(step, ok, detail) select '00 patched: ' || s.name, true, md5(s.def) from clinic_reception.package_return_saved s order by 1;
