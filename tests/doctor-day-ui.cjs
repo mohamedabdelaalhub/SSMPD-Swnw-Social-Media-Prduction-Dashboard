@@ -70,6 +70,9 @@ const acts = (calls, a) => calls.filter(c => c[0] === 'doctor_day' && c[1].p_act
   assert.match(host.querySelector(`[data-dd-card="${A3}"]`).textContent, /لم يُفحص بعد/);
   assert.match(host.querySelector(`[data-dd-card="${A2}"]`).textContent, /تم الفحص ✓/);
   assert.equal(host.querySelector(`[data-dd-card="${A4}"] [data-dd-triage]`), null, 'no triage chip before arrival');
+  assert.match(host.querySelector(`[data-dd-card="${A2}"]`).textContent, /ينتظر منذ 9 دقائق/);
+  assert.match(host.querySelector(`[data-dd-card="${A3}"]`).textContent, /ينتظر منذ دقيقتين/);
+  assert.deepEqual([0, 1, 2, 3, 10, 11, 25].map(w.SSMPDDoctorDay._minutes), ['دقيقة واحدة', 'دقيقة واحدة', 'دقيقتين', '3 دقائق', '10 دقائق', '11 دقيقة', '25 دقيقة'], 'Arabic number agreement');
   assert.match(host.querySelector(`[data-dd-card="${A1}"] [data-dd-paid]`).textContent, /تم التحصيل ✓/);
   assert.match(host.querySelector(`[data-dd-card="${A3}"] [data-dd-paid]`).textContent, /لم يُحصَّل/);
   assert.doesNotMatch(host.textContent, /ج\.م|جنيه|EGP|01[0-9]{9}/, 'no prices, no phones');

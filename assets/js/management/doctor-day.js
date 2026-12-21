@@ -18,6 +18,14 @@
     return Promise.resolve(c.rpc('doctor_day', { p_action: action, p_payload: payload || {} })).then(function (r) { if (r && r.error) throw r.error; return r.data; });
   }
   function uuid() { return w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
+  // Arabic number agreement (owner 2026-12-21, فصحى): 0–1 دقيقة واحدة، 2 دقيقتين، 3–10 دقائق، 11+ دقيقة.
+  function minutes(n) {
+    n = Math.max(0, Math.round(Number(n) || 0));
+    if (n <= 1) return 'دقيقة واحدة';
+    if (n === 2) return 'دقيقتين';
+    if (n <= 10) return n + ' دقائق';
+    return n + ' دقيقة';
+  }
   function todayText(day) {
     try { var dt = day ? new Date(day + 'T12:00:00') : new Date(); return dt.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', year: 'numeric', month: '2-digit', day: '2-digit' }); }
     catch (e) { return day || ''; }
@@ -75,7 +83,7 @@
     else if (r.state === 'in_visit') act = '<button type="button" class="dd-b ok" data-dd-act="done" data-id="' + esc(r.appointment_id) + '">✓ إنهاء الكشف</button>';
     return '<div class="dd-card' + (r.state === 'in_visit' ? ' now' : '') + '" data-dd-card="' + esc(r.appointment_id) + '" role="button" tabindex="0">' +
       '<div class="dd-tm">' + esc(r.time) + '</div><div class="dd-inf"><div class="dd-nm">' + esc(r.patient) + ' <span class="dd-fno">· ' + esc(r.file_no) + '</span></div>' +
-      '<div class="dd-sv">' + esc(r.service || '') + (r.wait_min != null ? ' · ينتظر منذ ' + esc(r.wait_min) + ' دقيقة' : '') + '</div>' +
+      '<div class="dd-sv">' + esc(r.service || '') + (r.wait_min != null ? ' · ينتظر منذ ' + esc(minutes(r.wait_min)) : '') + '</div>' +
       '<div class="dd-chips"><span class="dd-c ' + (CHIP[r.state] || 'mu') + '">' + esc(LABEL[r.state] || r.state) + '</span>' +
       (arrived ? '<span class="dd-c ' + (r.triage === 'recorded' ? 'ok' : 'no') + '" data-dd-triage>' + (r.triage === 'recorded' ? 'تم الفحص ✓' : 'لم يُفحص بعد') + '</span>' : '') +
       '<span class="dd-c ' + (r.paid ? 'ok' : 'no') + '" data-dd-paid>' + (r.paid ? 'تم التحصيل ✓' : 'لم يُحصَّل') + '</span></div></div>' + act + '</div>';
@@ -257,5 +265,5 @@
     }, 45000);
     return load();
   }
-  w.SSMPDDoctorDay = { render: render, open: openSheet, _flags: flags };
+  w.SSMPDDoctorDay = { render: render, open: openSheet, _minutes: function (n) { return minutes(n); }, _flags: flags };
 })(window, document);
