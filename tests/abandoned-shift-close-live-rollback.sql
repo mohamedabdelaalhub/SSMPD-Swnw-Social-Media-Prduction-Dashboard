@@ -109,12 +109,20 @@ begin
   v := pg_temp.ab_call('su', s, 'تجربة سبب');
   insert into ab_res values ('04 cash 300 refused', coalesce(v->>'error', '') like '%فيها 300%', coalesce(v->>'error', 'it closed'));
   delete from clinic_finance.lines where entry_id = e; delete from clinic_finance.entries where id = e;
+  -- the drawer guard needs the cash in the drawer before a handover is created: put 10 in, create the pending handover, then take the
+  -- 10 back out (throwaway entries) so cash and every channel are 0 again and only «pending» can refuse
+  insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('dry_run', gen_random_uuid(), 'dry-run cash in', s, src.assigned_to) returning id into e;
+  insert into clinic_finance.lines(entry_id, account, debit, credit) values (e, '1111', 10, 0), (e, '4110', 0, 10);
   insert into clinic_finance.peer_handovers(from_shift, to_shift, amount, created_by, token) values (s, real1, 10, src.assigned_to, gen_random_uuid()) returning id into h;
+  insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('dry_run', gen_random_uuid(), 'dry-run cash out', s, src.assigned_to) returning id into e;
+  insert into clinic_finance.lines(entry_id, account, debit, credit) values (e, '4110', 10, 0), (e, '1111', 0, 10);
+  insert into ab_res values ('05a cash back to 0 before the pending check', clinic_finance.shift_cash(s) = 0, clinic_finance.shift_cash(s)::text);
   v := pg_temp.ab_call('su', s, 'تجربة سبب');
   insert into ab_res values ('05 pending handover refused', coalesce(v->>'error', '') like '%مستنية%', coalesce(v->>'error', 'it closed'));
   insert into ab_res values ('06 refusals changed nothing', (select status from clinic_finance.shifts where id = s) = 'open'
      and (ms is null or (select status from clinic_finance.shifts where id = ms) = 'open'), '');
-  delete from clinic_finance.peer_handovers where id = h;
+  begin delete from clinic_finance.peer_handovers where id = h;
+  exception when others then update clinic_finance.peer_handovers set status = 'cancelled' where id = h; end;
   v := pg_temp.ab_call('su', s, 'تجربة سبب الإقفال');
   insert into ab_res values ('07 empty throwaway shift closed', v->>'error' is null
      and (select status = 'submitted' and counted = 0 and closed_at is not null from clinic_finance.shifts where id = s)
