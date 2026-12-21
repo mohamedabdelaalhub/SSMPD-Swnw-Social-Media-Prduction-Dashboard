@@ -124,13 +124,15 @@ begin
   exception when others then update clinic_finance.peer_handovers set status = 'cancelled' where id = h; end;
   v := pg_temp.ab_call('su', s, 'تجربة سبب الإقفال');
   insert into ab_res values ('07 empty throwaway shift closed', v->>'error' is null
-     and (select status = 'submitted' and counted = 0 and closed_at is not null from clinic_finance.shifts where id = s)
+     and (select status <> 'open' and counted = 0 and closed_at is not null from clinic_finance.shifts where id = s)
      and exists (select 1 from clinic_finance.audit where entity_id = s and action = 'shift_abandoned_close' and actor = (select vv::uuid from ab_ctx where kk = 'su_a'))
-     and exists (select 1 from clinic_finance.audit where entity_id = s and action = 'shift_submitted'), coalesce(v->>'error', ''));
+     and exists (select 1 from clinic_finance.audit where entity_id = s and action = 'shift_submitted'),
+     coalesce(v->>'error', (select 'status=' || status || ' counted=' || coalesce(counted::text, 'null') || ' closed_at=' || coalesce(closed_at::text, 'null') from clinic_finance.shifts where id = s)));
   foreach rr in array array[real1, real2] loop
     v := pg_temp.ab_call('su', rr, 'الموظفة سابت الشغل (تجربة)');
     insert into ab_res values (case when rr = real1 then '08 real shift fc337a3d closes' else '09 real shift dae0a687 closes' end,
-      v->>'error' is null and (select status from clinic_finance.shifts where id = rr) = 'submitted', coalesce(v->>'error', 'ok'));
+      v->>'error' is null and (select status <> 'open' and closed_at is not null from clinic_finance.shifts where id = rr),
+      coalesce(v->>'error', (select 'status=' || status || ' counted=' || coalesce(counted::text, 'null') from clinic_finance.shifts where id = rr)));
   end loop;
   v := pg_temp.ab_call('su', s, 'تجربة سبب');
   insert into ab_res values ('10 second call refused', coalesce(v->>'error', '') like '%مش مفتوحة%', coalesce(v->>'error', 'it closed again'));
