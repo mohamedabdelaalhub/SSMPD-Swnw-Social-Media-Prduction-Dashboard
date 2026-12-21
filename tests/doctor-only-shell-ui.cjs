@@ -2,6 +2,7 @@
 // A pure «طبيب سونو» (role sono_doctor only, + archive access) in the REAL shell (every dashboard script, loaded like index.html —
 // harness = test/smoke.js up to the boot). Owner 2026-12-21 («ليه طبيب سونو ظاهرله دا؟ ايه العك دا»):
 //   * after login she opens «عيادتي اليوم» (not «الرئيسية الشخصية»);
+//   * a big «عيادتي اليوم» button sits at the top of EVERY screen (landing, personal home, reports) and opens the cards;
 //   * «عيادتي اليوم» is the FIRST menu item and pinned first in «الأكثر استخدامًا»;
 //   * «خدمات العيادات الخارجية» (treasury, shift expenses, patient balances + phones) is hidden from her — nothing deleted;
 //   * a doctor who ALSO has reception keeps that screen; the reception, nurse and owner landings are unchanged.
@@ -27,6 +28,9 @@ setTimeout(() => {
   assert.ok(doc.querySelector('[data-dd]'), 'the doctor cards are drawn');
   assert.match(doc.getElementById('view-container').textContent, /عيادتي اليوم/);
   assert.equal(root.querySelector('.personal-home'), null, 'not the personal home');
+  const qb = () => doc.getElementById('dd-quickbar');
+  assert.equal(qb().hidden, false, 'big «عيادتي اليوم» button at the top (owner «زرار واضح جدا»)');
+  assert.equal(qb().querySelector('[data-dd-quick]').getAttribute('aria-current'), 'page', 'marked as the current screen');
   const items = [...root.querySelectorAll('#user-dropdown .ud-item[data-goto]')].map(b => b.getAttribute('data-goto'));
   assert.equal(items[0], 'doctor_day', '«عيادتي اليوم» is the first menu item: ' + items.join());
   assert.equal(root.querySelector('#user-dropdown [data-goto="doctor_day"]').textContent.trim(), 'عيادتي اليوم');
@@ -54,13 +58,25 @@ setTimeout(() => {
   root.querySelector('#user-dropdown [data-goto="home"]').click();
   setTimeout(() => {
     assert.ok(doc.querySelector('.personal-home'), 'the personal home still opens from the menu');
+    assert.equal(qb().hidden, false, 'the big button is on the personal home too');
+    assert.equal(qb().querySelector('[data-dd-quick]').getAttribute('aria-current'), null);
+    assert.match(qb().textContent, /عيادتي اليوم/);
     root.querySelector('#user-dropdown [data-goto="doctor_day"]').click();
     setTimeout(() => {
       assert.ok(doc.querySelector('[data-dd]'), 'the menu item opens the cards');
       doc.querySelector('[data-dd-back]').click();
       setTimeout(() => {
         assert.equal(w.sessionStorage.getItem('ssmpd_active_tab'), 'reports', '→ كل التقارير goes to the reports tab');
-        console.log('PASS doctor-only-shell-ui'); process.exit(0);
+        assert.equal(qb().hidden, false, 'the big button is on the reports screen too');
+        qb().querySelector('[data-dd-quick]').click();
+        setTimeout(() => {
+          assert.equal(w.sessionStorage.getItem('ssmpd_active_tab'), 'doctor_day', 'the big button opens «عيادتي اليوم»');
+          assert.ok(doc.querySelector('[data-dd]'), 'cards drawn from the big button');
+          // not shown to a non-doctor
+          const nd = { id: 'n', role: 'reception', active: true };
+          assert.equal(w.SSMPDRoles.hasRole(nd, 'sono_doctor'), false);
+          console.log('PASS doctor-only-shell-ui'); process.exit(0);
+        }, 150);
       }, 150);
     }, 150);
   }, 200);
