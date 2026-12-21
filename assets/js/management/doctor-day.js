@@ -1,12 +1,16 @@
 /* «عيادتي اليوم» — the signed-in doctor's day as cards (owner 2026-12-21: «ابني الشكل الأول الكروت»;
    mockup docs/ui-references/mockups/2026-12-21-doctor-day/, v1). Lazy-loaded by render-reports.js when a doctor opens «حالاتي اليوم».
    Talks only to public.doctor_day (list / patient / note_save / call / start / done) — own appointments of today only, no prices,
-   no phones. Lab / radiology requests reuse the archive forms (SSMPDRenderPatients.clinicalForms). ✕ / back on every screen. */
+   no phones. Prescription / lab / radiology reuse the archive forms (SSMPDRenderPatients.clinicalForms); the diagnosis uses the shared ICD-11 picker (SSMPDIcd11). ✕ / back on every screen. */
 (function (w, d) {
   'use strict';
   if (w.SSMPDDoctorDay) return;
   var S = { root: null, data: null, timer: null, busy: {}, onBack: null };
   var LABEL = { booked: 'محجوز', waiting: 'في الانتظار', called: 'تم النداء', on_hold: 'انتظار تحليل/إجراء', in_visit: 'معي الآن', done: 'انتهى', no_show: 'لم يحضر' };
+  // ICD-11 picker wording in فصحى on this screen (owner 2026-12-21); the archive forms keep their own wording
+  var ICD_TX = { linked: '✓ مربوط بالكود', change: 'تغيير', none: 'لا يوجد كود مطابق — يمكنك متابعة الكتابة الحرة.',
+    free: '✎ استخدم «{q}» كما هو، بدون كود', source: 'المصدر: ICD-11، منظمة الصحة العالمية — نسخة ', close: 'إغلاق الاقتراحات',
+    loading: 'جارٍ تحميل قائمة الأكواد…', unavailable: 'قائمة الأكواد غير متاحة الآن — اكتب التشخيص كتابة حرة.' };
   var CHIP = { booked: 'mu', waiting: 'w', called: 'w', on_hold: 'w', in_visit: 'm', done: 'd', no_show: 'mu' };
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -49,6 +53,8 @@
       '.dd-card{background:#fff;border:1px solid #D5DEEE;border-radius:16px;padding:12px;margin-bottom:10px;display:flex;gap:12px;align-items:center;cursor:pointer}' +
       '.dd-card.now{border:2px solid var(--c-primary,#0F369D);background:#F3F6FD}' +
       '.dd-tm{font-weight:700;font-size:15px;min-width:52px;text-align:center;direction:ltr}.dd-inf{flex:1;min-width:0}' +
+      'body.dd-open .modal-backdrop{z-index:9995}' +   /* the archive forms (روشتة / تحاليل / أشعة) open above the sheet */
+      '.dd-icd{display:inline-block;direction:ltr;font-size:12px;font-weight:700;color:#0F369D;background:#EEF3FC;border-radius:6px;padding:0 6px;margin-inline-start:4px}' +
       '.dd-nm{font-weight:700;font-size:15px}.dd-fno{color:var(--c-muted,#5b6577);font-weight:400;white-space:nowrap}.dd-sv{font-size:13px;color:var(--c-muted,#5b6577);margin-top:2px}' +
       '.dd-chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}' +
       '.dd-c{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}' +
@@ -201,13 +207,13 @@
       (p.allergies ? '<div class="dd-flag" data-dd-allergy>⚠ حساسية: ' + esc(p.allergies) + '</div>' : '') +
       ((p.chronic || []).length ? '<div class="dd-flag c" data-dd-chronic>أمراض مزمنة: ' + esc(p.chronic.join(' · ')) + '</div>' : '') +
       '<div class="dd-box"><h3>آخر الزيارات</h3>' + ((p.visits || []).length ? '<ul>' + p.visits.map(function (v) {
-        return '<li>' + esc(v.day) + ' — ' + esc(v.service || '') + (v.doctor ? ' · ' + esc(v.doctor) : '') + (v.diagnosis ? ' · التشخيص: ' + esc(v.diagnosis) : '') + '</li>';
+        return '<li>' + esc(v.day) + ' — ' + esc(v.service || '') + (v.doctor ? ' · ' + esc(v.doctor) : '') + (v.diagnosis ? ' · التشخيص: ' + esc(v.diagnosis) + (v.diagnosis_icd_code ? ' <bdi class="dd-icd">' + esc(v.diagnosis_icd_code) + '</bdi>' : '') : '') + '</li>';
       }).join('') + '</ul>' : '<div class="dd-note">أول زيارة.</div>') + '</div>' +
       '<div class="dd-box"><h3>الملاحظات / التشخيص</h3><label class="dd-lbl" for="dd-note">الملاحظات</label><textarea class="dd-ta" id="dd-note" data-dd-note maxlength="2000" placeholder="اكتب الملاحظات…">' + esc(n.note || '') + '</textarea>' +
       '<label class="dd-lbl" for="dd-diag">التشخيص</label><input class="dd-in" id="dd-diag" data-dd-diag maxlength="500" placeholder="التشخيص" value="' + esc(n.diagnosis || '') + '">' +
       '<div class="dd-note">تُحفظ على زيارة اليوم وتظهر في «آخر الزيارات» في المرة القادمة.</div></div>' +
       '<div class="dd-grid2">' +
-      (forms ? '<button type="button" class="dd-b" data-dd-lab>🧪 طلب تحاليل</button><button type="button" class="dd-b" data-dd-rad>🩻 طلب أشعة</button>' : '') +
+      (forms ? '<button type="button" class="dd-b full" data-dd-rx>💊 الروشتة</button><button type="button" class="dd-b" data-dd-lab>🧪 طلب تحاليل</button><button type="button" class="dd-b" data-dd-rad>🩻 طلب أشعة</button>' : '') +
       '<button type="button" class="dd-b full" data-dd-save>💾 حفظ الملاحظات</button>' +
       (canDone ? '<button type="button" class="dd-b ok full" data-dd-finish>✓ إنهاء الكشف وإبلاغ الاستقبال</button>' : '') + '</div>' +
       (canDone ? '<div class="dd-note">«إنهاء الكشف» يُبلغ الاستقبال بأن الزيارة جاهزة للتحصيل والإغلاق. لا تظهر الأسعار هنا.</div>' : '') + '</div>';
@@ -216,9 +222,9 @@
     css();
     var sh = d.createElement('div'); sh.className = 'dd-shade'; sh.setAttribute('data-dd-sheet', id);
     sh.innerHTML = '<div class="dd-sheet"><div class="dd-row"><div class="dd-load">جارٍ التحميل…</div><button type="button" class="dd-x" data-dd-close aria-label="إغلاق">✕</button></div></div>';
-    d.body.appendChild(sh);
-    function close() { sh.remove(); d.removeEventListener('keydown', onKey); }
-    function onKey(e) { if (e.key === 'Escape' && !d.querySelector('[data-dd-confirm]')) close(); }
+    d.body.appendChild(sh); d.body.classList.add('dd-open');
+    function close() { sh.remove(); d.removeEventListener('keydown', onKey); if (!d.querySelector('[data-dd-sheet]')) d.body.classList.remove('dd-open'); }
+    function onKey(e) { if (e.key === 'Escape' && !d.querySelector('[data-dd-confirm],.modal-backdrop')) close(); }
     function bindClose() { sh.querySelectorAll('[data-dd-close]').forEach(function (b) { b.onclick = close; }); }
     d.addEventListener('keydown', onKey);
     sh.onclick = function (e) { if (e.target === sh) close(); };
@@ -229,21 +235,27 @@
       sh.innerHTML = sheetHtml(p || {}, r);
       bindClose();
       var patient = { id: p.archive_patient_id, full_name: p.full_name || p.patient };
+      var icd = w.SSMPDIcd11 ? w.SSMPDIcd11.attach(sh.querySelector('[data-dd-diag]'), { code: (p.note && p.note.diagnosis_icd_code) || null, texts: ICD_TX }) : null;
+      function notePayload() {
+        return Object.assign({ appointment_id: id, note: sh.querySelector('[data-dd-note]').value, diagnosis: sh.querySelector('[data-dd-diag]').value }, icd ? icd.patch() : {});
+      }
       var save = sh.querySelector('[data-dd-save]');
       save.onclick = function () {
         save.disabled = true;
-        rpc('note_save', { appointment_id: id, note: sh.querySelector('[data-dd-note]').value, diagnosis: sh.querySelector('[data-dd-diag]').value })
+        rpc('note_save', notePayload())
           .then(function () { toast('تم حفظ الملاحظات'); }).catch(function (e) { toast(errText(e), 'error'); }).then(function () { save.disabled = false; });
       };
       var lab = sh.querySelector('[data-dd-lab]'), rad = sh.querySelector('[data-dd-rad]'), F = w.SSMPDRenderPatients && w.SSMPDRenderPatients.clinicalForms;
       if (lab) lab.onclick = function () { F.labRequest(patient, null, function () { toast('تم حفظ طلب التحاليل'); }); };
       if (rad) rad.onclick = function () { F.radiologyRequest(patient, null, function () { toast('تم حفظ طلب الأشعة'); }); };
+      var rx = sh.querySelector('[data-dd-rx]');
+      if (rx) rx.onclick = function () { F.prescription(patient, null, function () { toast('تم حفظ الروشتة'); }); };
       var fin = sh.querySelector('[data-dd-finish]');
       if (fin) fin.onclick = function () {
         confirmBox('إنهاء الكشف', 'سيتم إبلاغ الاستقبال بأن الزيارة جاهزة للتحصيل والإغلاق.', '✓ إنهاء الكشف').then(function (ok) {
           if (!ok) return;
           var note = sh.querySelector('[data-dd-note]').value, diag = sh.querySelector('[data-dd-diag]').value;
-          var pre = (note.trim() || diag.trim()) ? rpc('note_save', { appointment_id: id, note: note, diagnosis: diag }).catch(function () {}) : Promise.resolve();
+          var pre = (note.trim() || diag.trim()) ? rpc('note_save', notePayload()).catch(function () {}) : Promise.resolve();
           return pre.then(function () { return act('done', id); }).then(function () { close(); });
         });
       };
