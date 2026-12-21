@@ -33,7 +33,7 @@ function correctionSubject(c,r,k){var d=c.data,e=c.esc,subject=r.querySelector('
  }
  subject.required=true;subject.innerHTML='<option value="">اختر</option>'+rows.map(function(x){return '<option value="'+e(x[0])+'">'+e(x[1])+'</option>';}).join('');
  var hint=r.querySelector('[data-correction-hint]');if(!hint){hint=document.createElement('p');hint.className='rx-guide-tip';hint.setAttribute('data-correction-hint','');subject.closest('label').after(hint);}
- hint.textContent=k==='method_fix'?'نفس الإيصال ونفس المبلغ، بس بالطريقة الصحيحة. لازم الوردية تكون لسه مفتوحة. المدير المالي يعتمد، ولو هو اللي طلب يعتمد المدير العام أو السوبر أدمن.':'الخدمة بتتلغي، واللي اتدفع فيها بيبقى رصيد للمريض: تستخدمه في الخدمة الصح أو ترجّعه بطلب استرداد. المستلزمات اللي اتصرفت بتتسوّى من المخزن.';
+ hint.textContent=k==='method_fix'?'نفس الإيصال ونفس المبلغ، بس بالطريقة الصحيحة. لازم الوردية تكون لسه مفتوحة. المدير المالي يعتمد، ولو هو اللي طلب يعتمد المدير العام أو السوبر أدمن.':'الخدمة بتتلغي، واللي اتدفع فيها بيبقى رصيد للمريض: تستخدمه في الخدمة الصح أو ترجّعه بطلب استرداد. لو جلسة من باكج، الجلسة وقيمتها بيرجعوا للباكج. المستلزمات اللي اتصرفت بتتسوّى من المخزن.';
 }
 function restoreGeneric(r){var m=r.querySelector('[name="method"]'),ref=r.querySelector('[name="reference"]'),hint=r.querySelector('[data-correction-hint]');if(hint)hint.remove();
  if(m&&m.dataset.generic){m.innerHTML=m.dataset.generic;m.onchange=null;m.closest('label').firstChild.textContent=m.dataset.genericLabel;}

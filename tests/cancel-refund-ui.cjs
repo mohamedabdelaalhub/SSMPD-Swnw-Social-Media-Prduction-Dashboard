@@ -78,6 +78,11 @@ function fake(arg){
  if(await sheet.locator('[data-cr-svc="k1"]').getAttribute('aria-checked')!=='true')await sheet.locator('[data-cr-svc="k1"]').click();await line.waitFor();assert.equal(await line.innerText(),'هتتلغي دلوقتي، والجلسة تفضل في الباكج.');assert.equal(await sheet.locator('[data-cr-way]').count(),0);
  await sheet.locator('[data-cr-reason="changed_mind"]').click();await fits('package');await digits();await shot('9-package');await go.click();await sheet.waitFor({state:'detached'});{const k=(await calls('submit')).at(-1).p_payload;assert.deepEqual([k.settle,k.order_ids],['none',['k1']]);}
 
+ /* 2c. a used session that can go back to its package (owner 2026-12-22): one approval, no money question; paid extras stay his credit */
+ await set([['k3','جلسة ليزر','performed',0,0,null,true]]);await fresh();await btn().click();await sheet.locator('[data-cr-svc="k3"]').waitFor();if(await sheet.locator('[data-cr-svc="k3"]').getAttribute('aria-checked')!=='true')await sheet.locator('[data-cr-svc="k3"]').click();
+ await line.waitFor();assert.equal(await line.innerText(),'هيتبعت طلب واحد للمدير المالي: إلغاء الخدمة، والجلسة ترجع للباكج.');assert.equal(await sheet.locator('[data-cr-way]').count(),0);assert.equal((await go.innerText()).trim(),'ابعت الطلب');
+ await sheet.locator('[data-cr-reason="wrong_service"]').click();await fits('package session return');await digits();await shot('10-package-return');await go.click();await sheet.waitFor({state:'detached'});{const k=(await calls('submit')).at(-1).p_payload;assert.deepEqual([k.settle,k.order_ids],['none',['k3']]);}
+
  /* 3. two unperformed + one with the doctor; cash; a refusal keeps the sheet; the same token on retry */
  await set([['o1','كشف جلدية','free',300,300],['o2','جلسة ليزر','free',250,250],['o3','متابعة','started',100,0,'كمّل الخدمة، أو خلي الدكتور يرجّع المريض الأول']],[{settle:'cash',ok:true,why:null}]);await fresh();await btn().click();await sheet.locator('[data-cr-svc]').first().waitFor();
  assert.equal(await sheet.locator('[data-cr-svc="o3"]').isDisabled(),true);assert.match(await sheet.locator('[data-cr-svc="o3"]').innerText(),/خلي الدكتور/);
