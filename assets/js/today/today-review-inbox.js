@@ -604,6 +604,28 @@
   }
   wire = (function (base) { return function (h) { base(h); xferWire(h); }; })(wire);
 
+  /* open shifts (read-only). Name + kind on the start side, the amount always on the end side of the first line (owner 2026-12-21:
+     same place on every row). «قفل وردية موظف ساب الشغل» (owner 2026-12-21 «موافق ابنيه»): a super admin gets
+     «🔒 قفل (موظف ساب الشغل)» on an EMPTY shift (expected 0) that is not theirs — the sheet is lazy (today-abandon-shift.js) */
+  function canAbandon(s) { return roles().indexOf('super_admin') >= 0 && !s.mine && s.id && Number(s.expected || 0) === 0; }
+  function openRow(s) {
+    var ab = canAbandon(s);
+    return '<div class="tri-item tri-ro tri-open' + (ab ? ' tri-abl' : '') + '" data-tri-open="' + esc(s.id || '') + '"><div class="tri-it tri-oit"><span class="tri-oname"><span class="tri-kind s">' + esc(s.register || 'خزنة') + '</span><b>وردية ' + esc(s.cashier || '') + '</b></span><span class="tri-amt">' + money(s.expected) + '</span></div><div class="tri-sub">مفتوحة من ' + esc(when(s.opened_at)) + ' · لسه ما اتسلمتش</div>' +
+      (ab ? '<div class="tri-ab"><button type="button" class="btn" data-tri-abandon="' + esc(s.id) + '">🔒 قفل (موظف ساب الشغل)</button></div>' : '') + '</div>';
+  }
+  function abandonWire(h) {
+    h.querySelectorAll('[data-tri-abandon]').forEach(function (b) { b.onclick = function () {
+      var id = b.getAttribute('data-tri-abandon'), s = ((state.data && state.data.open_shifts) || []).filter(function (x) { return x.id === id; })[0];
+      if (!s) return;
+      var L = w.SSMPDLazy; if (!L) return toast('حدّث الصفحة', true);
+      L.script(['assets/js/today/today-abandon-shift.js?v=1']).then(function () {
+        w.SSMPDAbandonShift.open(s, { modal: modal, rpc: rpc, toast: toast, when: when, money: money,
+          onDone: function () { state.data.open_shifts = (state.data.open_shifts || []).filter(function (x) { return x.id !== id; }); paint(); load(true); } });
+      }, function (e) { toast((e && e.message) || 'تعذّر التحميل', true); });
+    }; });
+  }
+  wire = (function (base) { return function (h) { base(h); abandonWire(h); }; })(wire);
+
   /* ---------- render ---------- */
   function items(list, group) { return (list || []).map(function (x) { var o = Object.assign({}, x); o.group = group; return o; }).filter(function (x) { return !state.hidden[key(x)]; }); }
   function cases(it) { var D = w.SSMPDReviewDetails; return D && D.fullSlot ? D.fullSlot(it, { data: state.data }) : D && D.casesSlot ? D.casesSlot(it) : ''; }
@@ -730,7 +752,7 @@
     if (shifts.length || hand.length || openS.length) {
       var shUrg = shifts.concat(hand).filter(function (x) { return !x.mine && (Number(x.difference || 0) !== 0 || x.late === true || old(x.closed_at || x.at)); }).length;
       out += grpHtml('shifts', 'ورديات مستنية استلام', nShift, shUrg, '<div data-tri-shifts>' + shiftsHtml(shifts) + hand.map(itemHtml).join('') +
-        openS.map(function (s) { return '<div class="tri-item tri-ro"><div class="tri-it"><span class="tri-kind s">' + esc(s.register || 'خزنة') + '</span><b>وردية ' + esc(s.cashier || '') + '</b><span class="tri-amt">' + money(s.expected) + '</span></div><div class="tri-sub">مفتوحة من ' + esc(when(s.opened_at)) + ' · لسه ما اتسلمتش</div></div>'; }).join('') + '</div>');
+        openS.map(openRow).join('') + '</div>');
     }
     out += avCashiersHtml(reqs);   /* mockup p8: the per-cashier counter above the list */
     if (reqs.length) out += grpHtml('requests', 'طلبات مستنية موافقة', nReq, 0, chipsHtml(reqs) + '<div data-tri-requests>' + reqs.filter(function (x) { var c = state.chip || 'all'; return c === 'all' || chipOf(x) === c; }).map(itemHtml).join('') + '</div>');

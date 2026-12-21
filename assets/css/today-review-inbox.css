@@ -100,3 +100,14 @@
 .tri .tri-av-t td{padding:7px 4px;border-bottom:1px dashed #E3E9F4}
 .tri .tri-av-t .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .tri .tri-av-t .tri-neg{color:#D0402A;font-weight:700}
+/* open shifts: the amount sits on the end side of the first line on every row (owner 2026-12-21) + «قفل وردية موظف ساب الشغل» */
+.tri-oit{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:8px}
+.tri-oname{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}.tri-oname b{min-width:0;overflow-wrap:break-word}
+.tri-ro.tri-abl{opacity:1}.tri-ro.tri-abl .tri-it,.tri-ro.tri-abl .tri-sub{opacity:.75}
+.tri-ab{margin-top:8px;display:flex;justify-content:flex-start}
+.tri-ab .btn{border:1px solid #F1B8A8;color:#B33A1F;background:#FFF6F3;font-size:13px;padding:6px 12px;border-radius:10px;min-height:36px}
+.tri-ab-sum{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;background:#F4F7FC;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
+.tri-ab-sum dt{color:#5b6577}.tri-ab-sum dd{margin:0;font-weight:700;color:#16212E;min-width:0;overflow-wrap:break-word}
+.tri-ab-sum dd.tri-ab-ok{color:var(--c-positive)}
+.tri-ab-list{margin:6px 0 0;padding-inline-start:18px;font-size:13px;color:#16212E;line-height:1.7}
+.tri-ab-modal textarea{width:100%;box-sizing:border-box;font:inherit;border:1px solid rgba(15,54,157,.2);border-radius:10px;padding:8px;margin-top:4px;resize:vertical}

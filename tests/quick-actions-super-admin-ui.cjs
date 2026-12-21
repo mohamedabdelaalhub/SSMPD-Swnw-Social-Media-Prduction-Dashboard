@@ -34,7 +34,7 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  await page.evaluate(()=>{const h=document.querySelector('[data-rd-home]');return h&&SSMPDReceptionDrawer.mountHome(h.parentElement);});
  assert.equal(await page.locator('[data-rd-home]').count(),0,'«درجي» strip stays reception-only (re-drawn as the super admin)');
  let rows=await sheet(page);
- assert.deepEqual(rows,['collect','refund'].concat(rows.filter(k=>k==='followup'||k==='fixvisit'||k==='nyreport')),'no drawer: only rows that work without a drawer');
+ assert.deepEqual(rows,['collect','refund'].concat(rows.filter(k=>k==='followup'||k==='fixvisit'||k==='offers'||k==='nyreport')),'no drawer: only rows that work without a drawer');
  assert(rows.includes('nyreport'),'«تقرير خصم رأس السنة» (20261219500000, a read — no drawer needed) for the super admin');
  for(const k of ['expense','advance','payout','peer','end','mydetail','open_shift'])assert(!rows.includes(k),'hidden without own shift: '+k);
  assert((await page.evaluate(()=>calls)).includes('clinic_finance_drawer_request'),'own shift read from the server');
