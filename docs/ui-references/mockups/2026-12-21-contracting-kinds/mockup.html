@@ -1,0 +1,141 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصور — الجهات ٣ أنواع: تعاقد آجل / خصم مباشر / كروت خصم</title>
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url("../../../../assets/fonts/BigVesta-Regular.woff2") format("woff2")}@font-face{font-family:"BigVesta Arabic";font-weight:700;src:url("../../../../assets/fonts/BigVesta-Bold.woff2") format("woff2")}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../../assets/fonts/Hiragino-W3.woff2") format("woff2")}@font-face{font-family:"Hiragino Kaku";font-weight:700;src:url("../../../../assets/fonts/Hiragino-W6.woff2") format("woff2")}
+*{box-sizing:border-box}
+body{margin:0;background:#EEF2F8;color:#16212E;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;padding:18px 12px 40px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:14px}
+.intro{font-size:13px;color:#5b6577;line-height:1.8;margin:0}
+.intro b{color:#16212E}
+h2.sec{margin:10px 0 0;font-size:18px;color:#0F369D}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.row2{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;align-items:start}
+.card{background:#fff;border:1px solid #D5DEEE;border-radius:16px;padding:14px;display:grid;gap:10px;box-shadow:0 10px 26px rgba(15,54,157,.07);min-width:0}
+.card h3{margin:0;font-size:15px;color:#0F369D;display:flex;gap:8px;align-items:center}
+.card h3 .x{margin-inline-start:auto;min-width:40px;min-height:40px;border:1px solid #D5DEEE;border-radius:10px;background:#fff;font-size:16px;color:#16212E}
+.lbl{font-size:13px;font-weight:700}.lbl i{color:#D0402A;font-style:normal}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.seg span{border:1.5px solid #CBD5E1;border-radius:12px;padding:8px 6px;text-align:center;font-size:13px;font-weight:700;line-height:1.35}
+.seg span small{display:block;font-weight:400;font-size:11px;color:#5b6577}
+.seg span.on{border-color:#0F369D;background:#EAF0FC;color:#0F369D}
+.f{display:grid;gap:5px;font-size:13px}.f input,.f select,.f textarea{font:inherit;padding:9px 11px;border:1px solid #CBD5E1;border-radius:10px;min-width:0;background:#fff;color:#16212E}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid #CBD5E1;border-radius:999px;padding:6px 12px;font-size:13px;background:#fff}
+.chip.on{border-color:#0F369D;background:#0F369D;color:#fff}
+.chip.of{border-color:#F15A22;color:#8A441E;background:#FFF2E8}
+.sum{background:#F4F7FD;border-radius:12px;padding:10px 12px;display:grid;gap:4px;font-size:13px}
+.sum div{display:flex;justify-content:space-between;gap:8px}.sum b{font-variant-numeric:tabular-nums}
+.sum .t{font-size:15px;color:#0F369D;font-weight:700}
+.sum s{color:#8a93a3}
+.note{font-size:12px;color:#5b6577;line-height:1.7;margin:0}
+.warn{background:#FFF7E8;border:1px solid #F5D9A8;color:#7A4B00;border-radius:12px;padding:9px 12px;font-size:12.5px;line-height:1.7}
+.ok{background:#E8F7F8;border:1px solid #BEE7EA;color:#00626A;border-radius:12px;padding:9px 12px;font-size:12.5px;line-height:1.7}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:1.5px solid #CBD5E1;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;background:#fff}
+.tab.on{border-color:#0F369D;background:#0F369D;color:#fff}.tab small{font-weight:400;opacity:.85}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tools input{flex:1 1 200px;font:inherit;padding:9px 11px;border:1px solid #CBD5E1;border-radius:10px;min-width:0}
+.btn{min-height:42px;border:1px solid #D5DEEE;background:#fff;border-radius:12px;padding:8px 14px;font:inherit;font-size:13px;color:#0F369D;font-weight:700}
+.btn.p{background:#0F369D;color:#fff;border-color:#0F369D}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:12px;color:#5b6577;font-weight:400;text-align:start;padding:8px 6px;border-bottom:1px solid #E4E9F2}
+td{padding:9px 6px;border-bottom:1px solid #EEF2F8;vertical-align:top}
+.pill{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12px}
+.p-a{background:#EAF1FF;color:#0F369D}.p-d{background:#E3F6F7;color:#007E87}.p-c{background:#FFF2E8;color:#8A441E}.p-m{background:#EEF2F8;color:#536177}.p-x{background:#FDECEA;color:#A23324}
+.list{display:none}
+.item{border:1px solid #E4E9F2;border-radius:12px;padding:10px;display:grid;gap:4px;font-size:13px}
+.item .top{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.item .s{color:#5b6577;font-size:12px}
+.map td:first-child{font-weight:700}
+.arrow{color:#5b6577}
+@media(max-width:900px){.row,.row2{grid-template-columns:1fr}.desk{display:none}.list{display:grid;gap:8px}}
+</style></head><body><div class="wrap">
+
+<p class="intro"><b>تصور بس (مفيش تنفيذ)</b> — قرار المالك 2026-12-21: الجهات ٣ أنواع. أسماء الجهات حقيقية، والمرضى «تجربة». الأسعار من قايمة سونو 2026.<br>
+<b>١) جهات تعاقد (آجل بلائحة)</b> = شركات تأمين / TPA + مشروع علاج الأطباء والصحفيين والمهندسين → مطالبات وفواتير زي النهارده.
+<b>٢) خصم مباشر</b> = نقابات ونوادي وحضانات ومدارس ومراكز → نسبة ثابتة من قايمة سونو 2026، المريض يدفع كاش، مفيش مطالبة ولا فاتورة لجهة.
+<b>٣) كروت خصم (كاش)</b> = سيلكتيف ٢٠٪ وميد كارد ٢٥٪ → المريض يدفع كاش بعد خصم الكارت، ونسجل رقم الكارت، مفيش مطالبة.</p>
+
+<h2 class="sec">١. الاستقبال — الحجز / الزيارة (شيت الخصم جنب «العروض»)</h2>
+<div class="row">
+
+<div class="card">
+<h3>طريقة الدفع — خصم مباشر <button class="x" aria-label="إغلاق">✕</button></h3>
+<div class="lbl">طريقة الدفع <i>*</i></div>
+<div class="seg"><span>كاش<small>المريض بيدفع</small></span><span>جهة تعاقد<small>آجل بلائحة</small></span><span class="on">خصم مباشر<small>نقابة / نادي / حضانة</small></span><span>كارت خصم<small>سيلكتيف / ميد كارد</small></span></div>
+<div class="f"><span class="lbl">الجهة (اكتب للبحث)</span><select><option>نادي تجربة الرياضي — 30٪</option></select></div>
+<div class="chips"><span class="chip on">نادي تجربة — 30٪</span><span class="chip">نقابة التجاريين — 50٪</span><span class="chip">حضانة تجربة — 40٪</span><span class="chip">المركز العربي — 30٪</span></div>
+<div class="two"><div class="f"><span class="lbl">رقم الكارنيه / العضوية <i>*</i></span><input value="C-55120"></div><div class="f"><span class="lbl">ساري لحد</span><input value="2027-06-30"></div></div>
+<div class="f"><span class="lbl">ملاحظة (اختياري)</span><input value="ابن العضو — صورة الكارنيه اتشافت"></div>
+<div class="sum"><div><span>سعر سونو 2026</span><b><s>500 ج.م</s></b></div><div><span>خصم 30٪ — نادي تجربة</span><b>− 150 ج.م</b></div><div class="t"><span>المريض يدفع كاش</span><b>350 ج.م</b></div></div>
+<p class="note">مفيش مطالبة ولا فاتورة للنادي — الخصم بيتسجل على الزيارة باسم الجهة (دعاية للمركز). نصيب الدكتور بيتحسب بعد الخصم (قاعدة ٠٣). مفيش خصم تاني على نفس الخدمة، والعروض ملهاش خصم.</p>
+</div>
+
+<div class="card">
+<h3>طريقة الدفع — كارت خصم <button class="x" aria-label="إغلاق">✕</button></h3>
+<div class="lbl">طريقة الدفع <i>*</i></div>
+<div class="seg"><span>كاش<small>المريض بيدفع</small></span><span>جهة تعاقد<small>آجل بلائحة</small></span><span>خصم مباشر<small>نقابة / نادي / حضانة</small></span><span class="on">كارت خصم<small>سيلكتيف / ميد كارد</small></span></div>
+<div class="chips"><span class="chip on">ميد كارد — 25٪</span><span class="chip">سيلكتيف — 20٪</span></div>
+<div class="two"><div class="f"><span class="lbl">رقم الكارت <i>*</i></span><input value="MC-4471-0093"></div><div class="f"><span class="lbl">ساري لحد</span><input value="2027-03-31"></div></div>
+<div class="sum"><div><span>سعر سونو 2026</span><b><s>500 ج.م</s></b></div><div><span>خصم 25٪ — ميد كارد</span><b>− 125 ج.م</b></div><div class="t"><span>المريض يدفع كاش</span><b>375 ج.م</b></div></div>
+<p class="note">التعامل كاش مش آجل: مفيش مطالبة ولا انتظار تأمين. رقم الكارت بيتسجل على الزيارة. الكاش باك (ميد كارد 10٪) بيفضل في العقد مرجع للحسابات زي ما هو.</p>
+<div class="ok">لو الكارت مش ساري أو العقد مش متفعّل: الاختيار بيقفل وبيقول «العقد مش متفعّل — كلّم الحسابات».</div>
+</div>
+
+<div class="card">
+<h3>طريقة الدفع — جهة تعاقد (آجل) <button class="x" aria-label="إغلاق">✕</button></h3>
+<div class="lbl">طريقة الدفع <i>*</i></div>
+<div class="seg"><span>كاش<small>المريض بيدفع</small></span><span class="on">جهة تعاقد<small>آجل بلائحة</small></span><span>خصم مباشر<small>نقابة / نادي / حضانة</small></span><span>كارت خصم<small>سيلكتيف / ميد كارد</small></span></div>
+<div class="f"><span class="lbl">الجهة (العقود المتفعّلة بس)</span><select><option>مشروع علاج نقابة الأطباء</option></select></div>
+<div class="two"><div class="f"><span class="lbl">رقم الكارنيه</span><input value="DS-90311"></div><div class="f"><span class="lbl">جواب التحويل / الموافقة</span><input value="AP-2207"></div></div>
+<div class="sum"><div><span>سعر اللائحة (نقابة 2026)</span><b>420 ج.م</b></div><div><span>الجهة بتدفع (آجل)</span><b>336 ج.م</b></div><div class="t"><span>المريض يدفع</span><b>84 ج.م</b></div></div>
+<p class="note">زي النهارده بالظبط: مطالبة للجهة وفاتورة، والسعر من لائحة العقد. هنا بس: التأمين و TPA ومشروع علاج الأطباء والصحفيين والمهندسين ومصر لتأمينات الحياة.</p>
+</div>
+</div>
+
+<h2 class="sec">٢. الإدارة — «الجهات» بـ ٣ تابات</h2>
+<div class="row2">
+<div class="card">
+<h3>الجهات <button class="x" aria-label="إغلاق">✕</button></h3>
+<div class="tabs"><span class="tab">جهات تعاقد (آجل) <small>11</small></span><span class="tab on">خصم مباشر <small>27</small></span><span class="tab">كروت خصم <small>2</small></span><span class="tab">مقفولة <small>3</small></span></div>
+<div class="tools"><input placeholder="ابحث باسم الجهة…"><span class="chip on">الكل</span><span class="chip">نقابة</span><span class="chip">نادي</span><span class="chip">حضانة / مدرسة</span><span class="chip">مركز</span><button class="btn p">+ إضافة خصم مباشر</button></div>
+<table class="desk"><thead><tr><th>الجهة</th><th>النوع</th><th>الخصم</th><th>الخدمات</th><th>الفترة</th><th>الحالة</th><th></th></tr></thead><tbody>
+<tr><td>نقابة التجاريين (AMIS)</td><td>نقابة</td><td><b>50٪</b> <span class="pill p-c">فوق 30٪ — معتمد</span></td><td>كل الخدمات</td><td>2026/01/01 – 2026/12/31</td><td><span class="pill p-d">شغال</span></td><td><button class="btn">تعديل</button></td></tr>
+<tr><td>نادي تجربة الرياضي</td><td>نادي</td><td><b>30٪</b></td><td>كل الخدمات ماعدا العروض والأشعة</td><td>2026/07/01 – 2027/06/30</td><td><span class="pill p-d">شغال</span></td><td><button class="btn">تعديل</button></td></tr>
+<tr><td>حضانة تجربة</td><td>حضانة</td><td><b>40٪</b> <span class="pill p-x">مستني اعتماد</span></td><td>أطفال + أسنان</td><td>2026/09/01 – 2027/08/31</td><td><span class="pill p-m">مش شغال</span></td><td><button class="btn">اعتماد</button></td></tr>
+<tr><td>المركز العربي</td><td>مركز</td><td><b>30٪</b></td><td>كل الخدمات</td><td>من غير تاريخ نهاية</td><td><span class="pill p-d">شغال</span></td><td><button class="btn">تعديل</button></td></tr>
+</tbody></table>
+<div class="list">
+<div class="item"><div class="top"><span>نقابة التجاريين (AMIS)</span><span>50٪</span></div><div class="s">نقابة · كل الخدمات · لحد 2026/12/31</div><div><span class="pill p-c">فوق 30٪ — معتمد</span> <span class="pill p-d">شغال</span></div></div>
+<div class="item"><div class="top"><span>نادي تجربة الرياضي</span><span>30٪</span></div><div class="s">نادي · ماعدا العروض والأشعة · لحد 2027/06/30</div><div><span class="pill p-d">شغال</span></div></div>
+<div class="item"><div class="top"><span>حضانة تجربة</span><span>40٪</span></div><div class="s">حضانة · أطفال + أسنان · من 2026/09/01</div><div><span class="pill p-x">مستني اعتماد</span> <span class="pill p-m">مش شغال</span></div></div>
+</div>
+<p class="note">تاب «مقفولة» فيه اللي اتقفل (زي «جهة تجربة») — بيتخفى من الاستقبال بس ما بيتمسحش، ونقدر نرجّعه.</p>
+</div>
+
+<div class="card">
+<h3>إضافة خصم مباشر <button class="x" aria-label="إغلاق">✕</button></h3>
+<div class="f"><span class="lbl">اسم الجهة <i>*</i></span><input value="نادي تجربة الرياضي"></div>
+<div class="lbl">النوع <i>*</i></div>
+<div class="chips"><span class="chip">نقابة</span><span class="chip on">نادي</span><span class="chip">حضانة</span><span class="chip">مدرسة</span><span class="chip">مركز</span></div>
+<div class="f"><span class="lbl">نسبة الخصم من قايمة سونو 2026 <i>*</i></span><input value="30 ٪"></div>
+<div class="chips"><span class="chip">20٪</span><span class="chip on">30٪</span><span class="chip of">40٪</span><span class="chip of">50٪</span></div>
+<div class="lbl">الخدمات</div>
+<div class="chips"><span class="chip">كل الخدمات</span><span class="chip on">كل الخدمات ماعدا…</span></div>
+<div class="f"><select><option>ماعدا: العروض، الأشعة (اكتب للبحث)</option></select></div>
+<div class="two"><div class="f"><span class="lbl">من <i>*</i></span><input value="2026-07-01"></div><div class="f"><span class="lbl">إلى</span><input value="2027-06-30"></div></div>
+<div class="f"><span class="lbl">ملاحظات</span><textarea rows="2">الكارنيه + صورة البطاقة؛ أفراد الأسرة من الدرجة الأولى</textarea></div>
+<div class="warn">أقصى نسبة 50٪. لحد 30٪ مدير الحسابات يفعّل. <b>فوق 30٪</b> (40٪ / 50٪) لازم موافقة المدير العام أو السوبر أدمن قبل ما يظهر في الاستقبال.</div>
+<p class="note">نصيب الدكتور بيتحسب بعد الخصم (قاعدة ٠٣). الخصم ده ما بيتجمعش مع عرض ولا خصم تاني.</p>
+<div class="tools"><button class="btn p">حفظ</button><button class="btn">إلغاء</button></div>
+</div>
+</div>
+
+<h2 class="sec">٣. خطة النقل (من غير تنفيذ — ومفيش حاجة بتتمسح)</h2>
+<div class="card" id="plan">
+PLAN_PLACEHOLDER
+</div>
+
+</div></body></html>
