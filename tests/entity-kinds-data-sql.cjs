@@ -54,6 +54,7 @@ try{
  assert.deepEqual(t,[{scope:'consultation',p:50,status:'active'},{scope:'other',p:30,status:'active'}]);
  const m=(await db.query("select d.name dup,k.name keep,k.entity_aliases a,(select count(*)::int from public.contracting_entity_contracts c where c.entity_id=k.id) n from public.contracting_entities d join public.contracting_entities k on k.id=d.merged_into order by 2")).rows;
  assert.deepEqual(m,[{dup:'جرين بيز',keep:'Green beans',a:['جرين بيز'],n:1},{dup:'بيبي اينشتاين',keep:'بيبي أينشتاين',a:['بيبي اينشتاين'],n:2}]);
+ assert.equal((await db.query('select count(*)::int n from public.contracting_entities_overview_categories()')).rows[0].n,50,'«الجهات»: merged duplicates are not listed');
  await assert.rejects(()=>db.exec(LIVE),/السكريبت ده بيتشغل مرة واحدة/);await db.exec('rollback');
  console.log('PASS entity kinds data: dry run keeps nothing, 43 records → 41 entities + 9 new, merges, percents, wrong names refused, runs once; both live dry-runs pass on the stand-in');
 }finally{await db.close();}

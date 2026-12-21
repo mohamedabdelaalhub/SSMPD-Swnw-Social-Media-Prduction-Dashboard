@@ -19,6 +19,7 @@ async function prereq(db,o={}){
   create table clinic_prices.items(id uuid primary key default gen_random_uuid(),list_id uuid not null,service_id uuid not null,fixed_price numeric,discount_percent numeric,discount_amount numeric);
   create table public.contract_patient_links(id uuid primary key default gen_random_uuid(),contract_id uuid not null,patient_id uuid not null,member_reference text,insurance_plan_id uuid,linked_from date not null,linked_until date,linked_by uuid);
   create unique index one_link on public.contract_patient_links(patient_id) where linked_until is null;
+  create function public.contracting_entities_overview_categories() returns table(entity_id uuid,entity_name text) language sql stable security invoker as $$select o.entity_id,o.entity_name from (select id entity_id,name entity_name from public.contracting_entities) o join public.contracting_entities e on e.id = o.entity_id$$;
   create schema if not exists clinic_finance;create or replace function public.clinic_review_inbox() returns jsonb language sql stable security definer as $$select case when has_role('general_manager') or has_role('super_admin') then
     jsonb_build_object('visible',true,'can_review',true,'shifts','[]'::jsonb,'open_shifts','[]'::jsonb,'handovers','[]'::jsonb,'requests','[]'::jsonb,'counts',jsonb_build_object('requests',0,'total',0)) else jsonb_build_object('visible',false) end$$;
   revoke all on function public.clinic_review_inbox() from public;grant execute on function public.clinic_review_inbox() to authenticated;

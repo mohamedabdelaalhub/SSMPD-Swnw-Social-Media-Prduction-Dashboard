@@ -22,7 +22,8 @@
 -- Wraps (previous bodies kept): clinic_reception.set_payer, clinic_reception.payer_quote, clinic_reception.apply_visit_discount,
 --   public.clinic_reception_command ('order_payer' with payer_mode only), public.clinic_review_inbox (a discount waiting for approval
 --   appears in «للمراجعة النهاردة» for whoever may approve it). Patched (exact anchors, saved in entity_kinds_saved_defs):
---   clinic_reception.booking_discount_apply, clinic_reception.booking_discount_exclusive.
+--   clinic_reception.booking_discount_apply, clinic_reception.booking_discount_exclusive, public.clinic_reception_payer_last_cards,
+--   public.contracting_entities_overview_categories (a merged duplicate is not listed twice).
 -- Rollback: supabase/rollbacks/20261222100000_entity_kinds.rollback.sql — Live dry-run: tests/entity-kinds-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
@@ -525,7 +526,9 @@ do $$ declare r record; d text; n int; begin
      $b$  if ap.discount_kind = 'entity' then perform clinic_reception.entity_discount_arrival(new.id, ap.id); return new; end if;
   if ap.discount_kind = 'offer' then$b$),
     ('clinic_reception.booking_discount_exclusive()', $a$when 'new_year' then 'رأس السنة'$a$, $b$when 'entity' then 'جهة (' || ap.discount_org_name || ')' when 'new_year' then 'رأس السنة'$b$),
-    ('public.clinic_reception_payer_last_cards(uuid,uuid)', $a$ and a.payer_coverage_percent is not null$a$, $b$ and a.payer_coverage_percent is not null and a.payer_mode is null$b$)) x(fn, a, b) loop
+    ('public.clinic_reception_payer_last_cards(uuid,uuid)', $a$ and a.payer_coverage_percent is not null$a$, $b$ and a.payer_coverage_percent is not null and a.payer_mode is null$b$),
+    -- «الجهات»: a merged duplicate is one row, under the name that stays
+    ('public.contracting_entities_overview_categories()', $a$on e.id = o.entity_id$a$, $b$on e.id = o.entity_id and e.merged_into is null$b$)) x(fn, a, b) loop
     continue when to_regprocedure(r.fn) is null;
     d := pg_get_functiondef(r.fn::regprocedure);
     n := (length(d) - length(replace(d, r.a, ''))) / length(r.a);
