@@ -185,7 +185,7 @@
       if (Roles.hasRole(admin, "reception") || Roles.hasRole(admin, "customer_service")) return "leads";
       if (Roles.hasAnyRole(admin, ["nursing","head_nursing"])) return Roles.isNursingDayOnly(admin) ? "reception_services" : "patients";
       if (Roles.hasRole(admin, "doctor_assistant")) return "reception_services";
-      if (Roles.hasRole(admin, "sono_doctor")) return "patients";
+      if (Roles.hasRole(admin, "sono_doctor")) return "reports";  // «عيادتي النهارده» (owner 2026-12-21; was "patients" — a doctor without archive access could not even open it)
       if (Roles.hasRole(admin, "approver")) return "review";
       if (Roles.hasRole(admin, "designer")) return "design";
       if (Roles.hasRole(admin, "page_manager")) return "production";

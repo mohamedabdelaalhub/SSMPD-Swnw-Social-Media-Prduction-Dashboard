@@ -1,0 +1,261 @@
+/* «عيادتي النهارده» — the signed-in doctor's day as cards (owner 2026-12-21: «ابني الشكل الأول الكروت»;
+   mockup docs/ui-references/mockups/2026-12-21-doctor-day/, v1). Lazy-loaded by render-reports.js when a doctor opens «حالاتي اليوم».
+   Talks only to public.doctor_day (list / patient / note_save / call / start / done) — own appointments of today only, no prices,
+   no phones. Lab / radiology requests reuse the archive forms (SSMPDRenderPatients.clinicalForms). ✕ / back on every screen. */
+(function (w, d) {
+  'use strict';
+  if (w.SSMPDDoctorDay) return;
+  var S = { root: null, data: null, timer: null, busy: {}, onBack: null };
+  var LABEL = { booked: 'محجوز', waiting: 'وصل ومستني', called: 'اتنادى', on_hold: 'انتظار تحليل/إجراء', in_visit: 'معايا', done: 'خلص', no_show: 'ماجاش' };
+  var CHIP = { booked: 'mu', waiting: 'w', called: 'w', on_hold: 'w', in_visit: 'm', done: 'd', no_show: 'mu' };
+
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function toast(m, k) { if (w.SSMPDToast && w.SSMPDToast.show) w.SSMPDToast.show(m, k || 'success'); }
+  function errText(e) { return (e && (e.message || e.details)) || 'حصلت مشكلة، جرّب تاني'; }
+  function rpc(action, payload) {
+    var c = w.SSMPDDb && w.SSMPDDb.client;
+    if (!c) return Promise.reject(new Error('تعذر الاتصال'));
+    return Promise.resolve(c.rpc('doctor_day', { p_action: action, p_payload: payload || {} })).then(function (r) { if (r && r.error) throw r.error; return r.data; });
+  }
+  function uuid() { return w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
+  function todayText(day) {
+    try { var dt = day ? new Date(day + 'T12:00:00') : new Date(); return dt.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', year: 'numeric', month: '2-digit', day: '2-digit' }); }
+    catch (e) { return day || ''; }
+  }
+
+  function css() {
+    if (d.getElementById('dd-style')) return;
+    var s = d.createElement('style'); s.id = 'dd-style';
+    s.textContent =
+      '.dd{max-width:1100px;margin:0 auto;padding:4px 2px 24px;color:var(--c-dark,#16212E);font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif}' +
+      '.dd-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}' +
+      '.dd-top h2{margin:0;font-size:20px}.dd-sub{color:var(--c-muted,#5b6577);font-size:13px;margin-top:2px}' +
+      '.dd-acts{display:flex;gap:8px;align-items:center}' +
+      '.dd-b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1px solid #D5DEEE;background:#fff;border-radius:12px;padding:8px 14px;font:inherit;font-size:14px;font-weight:700;color:var(--c-primary,#0F369D);cursor:pointer;white-space:nowrap}' +
+      '.dd-b:disabled{opacity:.55;cursor:default}.dd-b.pri{background:var(--c-primary,#0F369D);border-color:var(--c-primary,#0F369D);color:#fff}' +
+      '.dd-b.al{background:var(--c-alert,#F15A22);border-color:var(--c-alert,#F15A22);color:#fff}.dd-b.ok{background:var(--c-positive,#00B0BD);border-color:var(--c-positive,#00B0BD);color:#fff}' +
+      '.dd-cnt{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:6px;max-width:640px}' +
+      '.dd-cnt div{background:#fff;border:1px solid #D5DEEE;border-radius:14px;padding:10px 6px;text-align:center}.dd-cnt b{display:block;font-size:22px}.dd-cnt span{font-size:12.5px;color:var(--c-muted,#5b6577)}' +
+      '.dd-cnt .w b{color:var(--c-alert,#F15A22)}.dd-cnt .m b{color:var(--c-primary,#0F369D)}.dd-cnt .d b{color:var(--c-positive,#00B0BD)}' +
+      '.dd-sec{font-size:13.5px;font-weight:700;margin:16px 0 8px;color:var(--c-muted,#5b6577)}' +
+      '.dd-card{background:#fff;border:1px solid #D5DEEE;border-radius:16px;padding:12px;margin-bottom:10px;display:flex;gap:12px;align-items:center;cursor:pointer}' +
+      '.dd-card.now{border:2px solid var(--c-primary,#0F369D);background:#F3F6FD}' +
+      '.dd-tm{font-weight:700;font-size:15px;min-width:52px;text-align:center;direction:ltr}.dd-inf{flex:1;min-width:0}' +
+      '.dd-nm{font-weight:700;font-size:15px}.dd-fno{color:var(--c-muted,#5b6577);font-weight:400;white-space:nowrap}.dd-sv{font-size:13px;color:var(--c-muted,#5b6577);margin-top:2px}' +
+      '.dd-chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}' +
+      '.dd-c{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}' +
+      '.dd-c.w{background:#FFF1EA;color:#B4400F}.dd-c.m{background:#EEF2FB;color:var(--c-primary,#0F369D)}.dd-c.d{background:var(--c-positive-tint,#E0F6F8);color:#00727B}.dd-c.mu{background:#F0F2F6;color:var(--c-muted,#5b6577)}' +
+      '.dd-c.ok{background:var(--c-positive-tint,#E0F6F8);color:#00727B}.dd-c.no{background:#F0F2F6;color:var(--c-muted,#5b6577)}' +
+      '.dd-empty{background:#fff;border:1px dashed #D5DEEE;border-radius:14px;padding:16px;text-align:center;color:var(--c-muted,#5b6577);font-size:14px}' +
+      '.dd-shade{position:fixed;inset:0;background:rgba(22,33,46,.45);z-index:9990;display:flex;align-items:flex-end;justify-content:center}' +
+      '.dd-sheet{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:10px 16px 20px;box-shadow:0 -8px 30px rgba(0,0,0,.18)}' +
+      '@media(max-width:640px){.dd-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.dd-cnt{max-width:none}}@media(min-width:900px){.dd-shade{align-items:center}.dd-sheet{border-radius:18px;max-height:88vh}}' +
+      '.dd-grab{width:42px;height:5px;border-radius:9px;background:#D5DBE6;margin:0 auto 10px}' +
+      '.dd-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}' +
+      '.dd-x{width:40px;height:40px;border-radius:50%;border:1px solid #D5DEEE;display:grid;place-items:center;font-size:17px;background:#fff;cursor:pointer;flex:none;font-family:inherit;color:#16212E}' +
+      '.dd-box{border:1px solid #D5DEEE;border-radius:14px;padding:10px 12px;margin-top:10px}.dd-box h3{font-size:14px;margin:0 0 6px}' +
+      '.dd-box ul{margin:0;padding-inline-start:18px;font-size:13.5px;line-height:1.8}' +
+      '.dd-flag{border-radius:12px;padding:8px 12px;font-size:13.5px;font-weight:700;margin-top:10px;background:#FDECE9;color:var(--c-negative,#D0402A)}.dd-flag.c{background:#FFF6E5;color:#8A5A00}' +
+      '.dd-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}' +
+      '.dd-tile{background:#F6F8FC;border:1px solid #D5DEEE;border-radius:12px;padding:7px;text-align:center}.dd-tile small{display:block;color:#5b6577;font-size:11px}.dd-tile b{display:block;font-size:16px;color:var(--c-primary,#0F369D)}.dd-tile em{font-style:normal;font-size:11px;color:#5b6577}' +
+      '.dd-tile.wn{background:#FFF6E5;border-color:#F0C36A}.dd-tile.wn b,.dd-tile.wn em{color:#8A5A00}' +
+      '.dd-lbl{display:block;font-size:12.5px;color:#5b6577;font-weight:700;margin:8px 0 4px}' +
+      '.dd-ta,.dd-in{width:100%;box-sizing:border-box;border:1px solid #BFCBE3;border-radius:12px;padding:9px 10px;font:inherit;font-size:14px;background:#fff;color:#16212E}.dd-ta{min-height:70px;resize:vertical}' +
+      '.dd-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.dd-grid2 .full{grid-column:1/-1}' +
+      '.dd-note{font-size:12px;color:#5b6577;margin-top:8px;line-height:1.7}.dd-load{padding:24px;text-align:center;color:#5b6577}' +
+      '.dd-dlg{background:#fff;border-radius:18px;padding:16px;width:min(440px,92vw);margin:auto;align-self:center}';
+    d.head.appendChild(s);
+  }
+
+  // ------------------------------------------------------------------ list
+  function card(r, firstWaiting) {
+    var arrived = ['waiting', 'called', 'on_hold', 'in_visit'].indexOf(r.state) !== -1, act = '';
+    if (r.state === 'waiting') act = '<button type="button" class="dd-b' + (firstWaiting ? ' al' : '') + '" data-dd-act="call" data-id="' + esc(r.appointment_id) + '">📢 نادِ</button>';
+    else if (r.state === 'called' || r.state === 'on_hold') act = '<button type="button" class="dd-b pri" data-dd-act="start" data-id="' + esc(r.appointment_id) + '">▶ بدأ</button>';
+    else if (r.state === 'in_visit') act = '<button type="button" class="dd-b ok" data-dd-act="done" data-id="' + esc(r.appointment_id) + '">✓ خلص</button>';
+    return '<div class="dd-card' + (r.state === 'in_visit' ? ' now' : '') + '" data-dd-card="' + esc(r.appointment_id) + '" role="button" tabindex="0">' +
+      '<div class="dd-tm">' + esc(r.time) + '</div><div class="dd-inf"><div class="dd-nm">' + esc(r.patient) + ' <span class="dd-fno">· ' + esc(r.file_no) + '</span></div>' +
+      '<div class="dd-sv">' + esc(r.service || '') + (r.wait_min != null ? ' · مستني من ' + esc(r.wait_min) + ' دقيقة' : '') + '</div>' +
+      '<div class="dd-chips"><span class="dd-c ' + (CHIP[r.state] || 'mu') + '">' + esc(LABEL[r.state] || r.state) + '</span>' +
+      (arrived ? '<span class="dd-c ' + (r.triage === 'recorded' ? 'ok' : 'no') + '" data-dd-triage>' + (r.triage === 'recorded' ? 'الفحص اتعمل ✓' : 'لسه ما اتفحصش') + '</span>' : '') +
+      '<span class="dd-c ' + (r.paid ? 'ok' : 'no') + '" data-dd-paid>' + (r.paid ? 'اتحصّل ✓' : 'لسه ما اتحصّلش') + '</span></div></div>' + act + '</div>';
+  }
+  function listHtml(v) {
+    var rows = (v && v.rows) || [], t = (v && v.totals) || {}, g = { in_visit: [], waiting: [], booked: [], done: [] }, fw = true;
+    rows.forEach(function (r) {
+      var k = r.state === 'in_visit' ? 'in_visit' : (r.state === 'waiting' || r.state === 'called' || r.state === 'on_hold') ? 'waiting' : r.state === 'booked' ? 'booked' : 'done';
+      g[k].push(r);
+    });
+    function sec(title, arr, empty) {
+      return '<div class="dd-sec">' + title + '</div>' + (arr.length ? arr.map(function (r) { var h = card(r, fw && r.state === 'waiting'); if (r.state === 'waiting') fw = false; return h; }).join('') : '<div class="dd-empty">' + empty + '</div>');
+    }
+    var body = v && v.linked === false
+      ? '<div class="dd-empty" data-dd-unlinked>حسابك لسه مش متربط باسمك كدكتور في الاستقبال. كلّم الإدارة تربطه من «الموارد البشرية» (كود الدكتور)، وبعدها هتلاقي حالاتك هنا.</div>'
+      : '<div class="dd-cnt"><div><b>' + (t.booked || 0) + '</b><span>محجوز</span></div><div class="w"><b>' + (t.waiting || 0) + '</b><span>وصل ومستني</span></div>' +
+        '<div class="m"><b>' + (t.in_visit || 0) + '</b><span>معايا</span></div><div class="d"><b>' + (t.done || 0) + '</b><span>خلص</span></div></div>' +
+        sec('معايا دلوقتي', g.in_visit, 'مفيش حد معاك دلوقتي') + sec('مستنيين (بالترتيب)', g.waiting, 'مفيش حد مستني') +
+        sec('محجوزين لسه ماوصلوش', g.booked, 'مفيش حجوزات تانية النهارده') + sec('خلصوا النهارده', g.done, 'لسه محدش خلص');
+    return '<div class="dd" data-dd><div class="dd-top"><div><h2>عيادتي النهارده</h2><div class="dd-sub">' + esc(v && v.doctor ? v.doctor + ' · ' : '') + esc(todayText(v && v.day)) + '</div></div>' +
+      '<div class="dd-acts"><button type="button" class="dd-b" data-dd-refresh>⟳ تحديث</button>' +
+      (S.onBack ? '<button type="button" class="dd-b" data-dd-back aria-label="رجوع لكل التقارير">→ كل التقارير</button>' : '') + '</div></div>' + body + '</div>';
+  }
+  function paint() { if (S.root) { S.root.innerHTML = listHtml(S.data); wire(); } }
+  function load() {
+    return rpc('list').then(function (v) { S.data = v || {}; paint(); }).catch(function (e) {
+      if (S.root) S.root.innerHTML = '<div class="dd"><div class="dd-empty" role="alert">' + esc(errText(e)) + '</div></div>';
+    });
+  }
+  function rowOf(id) { return ((S.data && S.data.rows) || []).filter(function (r) { return r.appointment_id === id; })[0]; }
+
+  function act(kind, id, extra) {
+    if (S.busy[id]) return Promise.resolve();
+    S.busy[id] = true;
+    return rpc(kind, Object.assign({ appointment_id: id, token: uuid() }, extra || {})).then(function () {
+      toast(kind === 'call' ? 'اتنادى على المريض على شاشة الانتظار' : kind === 'start' ? 'بدأ الكشف' : 'خلص الكشف واتبلّغ الاستقبال');
+      return load();
+    }).catch(function (e) {
+      var m = errText(e);
+      if (kind === 'done' && /مستلزم/.test(m) && !(extra && extra.missing_ack)) {
+        return confirmBox('فيه مستلزم ناقص على الزيارة', m + ' — لو متأكد إن الكشف خلص، الاستقبال هيشوف التنبيه ده على الزيارة.', 'أيوه، خلص الكشف').then(function (ok) {
+          S.busy[id] = false; if (ok) return act('done', id, { missing_ack: true });
+        });
+      }
+      toast(m, 'error');
+    }).then(function () { S.busy[id] = false; });
+  }
+  function confirmBox(title, text, okLabel) {
+    return new Promise(function (resolve) {
+      var sh = d.createElement('div'); sh.className = 'dd-shade'; sh.setAttribute('data-dd-confirm', '');
+      sh.innerHTML = '<div class="dd-dlg" role="dialog" aria-modal="true"><div class="dd-row"><b style="font-size:16px">' + esc(title) + '</b><button type="button" class="dd-x" data-dd-x aria-label="قفل">✕</button></div>' +
+        '<p class="dd-note" style="font-size:14px;color:#16212E">' + esc(text) + '</p><div class="dd-grid2"><button type="button" class="dd-b ok" data-dd-yes>' + esc(okLabel) + '</button><button type="button" class="dd-b" data-dd-no>رجوع</button></div></div>';
+      d.body.appendChild(sh);
+      function done(v) { sh.remove(); d.removeEventListener('keydown', onKey); resolve(v); }
+      function onKey(e) { if (e.key === 'Escape') done(false); }
+      d.addEventListener('keydown', onKey);
+      sh.querySelector('[data-dd-yes]').onclick = function () { done(true); };
+      sh.querySelector('[data-dd-no]').onclick = function () { done(false); };
+      sh.querySelector('[data-dd-x]').onclick = function () { done(false); };
+      sh.onclick = function (e) { if (e.target === sh) done(false); };
+    });
+  }
+  function wire() {
+    var root = S.root; if (!root) return;
+    var rf = root.querySelector('[data-dd-refresh]'); if (rf) rf.onclick = function () { load(); };
+    var bk = root.querySelector('[data-dd-back]'); if (bk) bk.onclick = function () { stop(); if (S.onBack) S.onBack(); };
+    root.querySelectorAll('[data-dd-act]').forEach(function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        var k = b.getAttribute('data-dd-act'), id = b.getAttribute('data-id');
+        if (k === 'done') { confirmBox('خلص الكشف', 'الاستقبال هيتبلّغ إن الزيارة جاهزة للتحصيل والقفل.', '✓ خلص الكشف').then(function (ok) { if (ok) act('done', id); }); return; }
+        b.disabled = true; act(k, id).then(function () { b.disabled = false; });
+      };
+    });
+    root.querySelectorAll('[data-dd-card]').forEach(function (c) {
+      c.onclick = function () { openSheet(c.getAttribute('data-dd-card')); };
+      c.onkeydown = function (e) { if (e.key === 'Enter') openSheet(c.getAttribute('data-dd-card')); };
+    });
+  }
+
+  // ------------------------------------------------------------------ patient sheet
+  function flags(t) {   // the same thresholds as «الفحص قبل الكشف» (patients/nursing-triage-strip.js)
+    var f = {};
+    if (t.bp_sys != null && t.bp_dia != null) { if (t.bp_sys >= 140 || t.bp_dia >= 90) f.bp = 'مرتفع'; else if (t.bp_sys < 90 || t.bp_dia < 60) f.bp = 'منخفض'; }
+    if (t.pulse != null) { if (t.pulse > 100) f.pulse = 'سريع'; else if (t.pulse < 50) f.pulse = 'بطيء'; }
+    if (t.spo2 != null && t.spo2 < 94) f.spo2 = 'منخفض';
+    if (t.temp_c != null && Number(t.temp_c) >= 38) f.temp = 'مرتفعة';
+    if (t.sugar_mgdl != null) { if (t.sugar_mgdl > 180) f.sugar = 'مرتفع'; else if (t.sugar_mgdl < 70) f.sugar = 'منخفض'; }
+    return f;
+  }
+  function tile(label, val, unit, warn) { return '<div class="dd-tile' + (warn ? ' wn' : '') + '" ' + (warn ? 'data-dd-warn' : '') + '><small>' + label + '</small><b>' + esc(val) + '</b><em>' + esc(warn || unit) + '</em></div>'; }
+  function triageHtml(t) {
+    if (!t) return '';
+    var f = flags(t), has = function (v) { return v != null && v !== ''; }, tiles = '';
+    if (has(t.bp_sys) && has(t.bp_dia)) tiles += tile('ضغط الدم', t.bp_sys + '/' + t.bp_dia, '', f.bp);
+    if (has(t.pulse)) tiles += tile('النبض', t.pulse, 'نبضة/د', f.pulse);
+    if (has(t.temp_c)) tiles += tile('الحرارة', t.temp_c, '°م', f.temp);
+    if (has(t.spo2)) tiles += tile('الأكسجين', t.spo2 + '%', '', f.spo2);
+    if (has(t.sugar_mgdl)) tiles += tile('السكر', t.sugar_mgdl, 'مجم/دل', f.sugar);
+    if (has(t.weight_kg)) tiles += tile('الوزن', t.weight_kg, 'كجم', '');
+    return '<div class="dd-box" data-dd-triage-box><h3>الفحص قبل الكشف' + (t.status === 'draft' ? ' (مسودة)' : '') + '</h3>' + (tiles ? '<div class="dd-tiles">' + tiles + '</div>' : '') +
+      (t.chief_complaint ? '<div class="dd-note" style="font-size:13.5px;color:#16212E"><b>الشكوى:</b> ' + esc(t.chief_complaint) + '</div>' : '') +
+      (t.chronic_meds ? '<div class="dd-note"><b>أدوية مزمنة:</b> ' + esc(t.chronic_meds) + '</div>' : '') +
+      (t.surgery_note ? '<div class="dd-note"><b>عمليات:</b> ' + esc(t.surgery_note) + '</div>' : '') +
+      (t.nursing_note ? '<div class="dd-note"><b>ملاحظة التمريض:</b> ' + esc(t.nursing_note) + '</div>' : '') + '</div>';
+  }
+  function sheetHtml(p, r) {
+    var st = r ? r.state : '', canDone = ['waiting', 'called', 'on_hold', 'in_visit'].indexOf(st) !== -1, forms = !!(p.archive_patient_id && w.SSMPDRenderPatients && w.SSMPDRenderPatients.clinicalForms);
+    var n = p.note || {};
+    return '<div class="dd-sheet" role="dialog" aria-modal="true" aria-label="ملف الحالة"><div class="dd-grab"></div>' +
+      '<div class="dd-row"><div><div class="dd-nm" style="font-size:17px">' + esc(p.patient) + ' <span class="dd-fno">· ' + esc(p.file_no) + '</span></div>' +
+      '<div class="dd-sv">' + esc(r ? (r.service || '') + ' · ' + r.time : '') + (r ? ' <span class="dd-c ' + (CHIP[st] || 'mu') + '">' + esc(LABEL[st] || st) + '</span> <span class="dd-c ' + (r.paid ? 'ok' : 'no') + '">' + (r.paid ? 'اتحصّل ✓' : 'لسه') + '</span>' : '') + '</div></div>' +
+      '<button type="button" class="dd-x" data-dd-close aria-label="قفل">✕</button></div>' +
+      triageHtml(p.triage) +
+      (p.allergies ? '<div class="dd-flag" data-dd-allergy>⚠ حساسية: ' + esc(p.allergies) + '</div>' : '') +
+      ((p.chronic || []).length ? '<div class="dd-flag c" data-dd-chronic>أمراض مزمنة: ' + esc(p.chronic.join(' · ')) + '</div>' : '') +
+      '<div class="dd-box"><h3>آخر الزيارات</h3>' + ((p.visits || []).length ? '<ul>' + p.visits.map(function (v) {
+        return '<li>' + esc(v.day) + ' — ' + esc(v.service || '') + (v.doctor ? ' · ' + esc(v.doctor) : '') + (v.diagnosis ? ' · التشخيص: ' + esc(v.diagnosis) : '') + '</li>';
+      }).join('') + '</ul>' : '<div class="dd-note">أول زيارة.</div>') + '</div>' +
+      '<div class="dd-box"><h3>الملاحظة / التشخيص</h3><label class="dd-lbl" for="dd-note">الملاحظة</label><textarea class="dd-ta" id="dd-note" data-dd-note maxlength="2000" placeholder="اكتب الملاحظة…">' + esc(n.note || '') + '</textarea>' +
+      '<label class="dd-lbl" for="dd-diag">التشخيص</label><input class="dd-in" id="dd-diag" data-dd-diag maxlength="500" placeholder="التشخيص" value="' + esc(n.diagnosis || '') + '">' +
+      '<div class="dd-note">بتتحفظ على زيارة النهارده وبتظهر في «آخر الزيارات» المرة الجاية.</div></div>' +
+      '<div class="dd-grid2">' +
+      (forms ? '<button type="button" class="dd-b" data-dd-lab>🧪 طلب تحاليل</button><button type="button" class="dd-b" data-dd-rad>🩻 طلب أشعة</button>' : '') +
+      '<button type="button" class="dd-b full" data-dd-save>💾 احفظ الملاحظة</button>' +
+      (canDone ? '<button type="button" class="dd-b ok full" data-dd-finish>✓ خلص الكشف — بلّغ الاستقبال</button>' : '') + '</div>' +
+      (canDone ? '<div class="dd-note">«خلص الكشف» بيبلّغ الاستقبال إن الزيارة جاهزة للتحصيل والقفل. مفيش أسعار هنا.</div>' : '') + '</div>';
+  }
+  function openSheet(id) {
+    css();
+    var sh = d.createElement('div'); sh.className = 'dd-shade'; sh.setAttribute('data-dd-sheet', id);
+    sh.innerHTML = '<div class="dd-sheet"><div class="dd-row"><div class="dd-load">بيحمّل…</div><button type="button" class="dd-x" data-dd-close aria-label="قفل">✕</button></div></div>';
+    d.body.appendChild(sh);
+    function close() { sh.remove(); d.removeEventListener('keydown', onKey); }
+    function onKey(e) { if (e.key === 'Escape' && !d.querySelector('[data-dd-confirm]')) close(); }
+    function bindClose() { sh.querySelectorAll('[data-dd-close]').forEach(function (b) { b.onclick = close; }); }
+    d.addEventListener('keydown', onKey);
+    sh.onclick = function (e) { if (e.target === sh) close(); };
+    bindClose();
+    rpc('patient', { appointment_id: id }).then(function (p) {
+      if (!sh.isConnected) return;
+      var r = rowOf(id);
+      sh.innerHTML = sheetHtml(p || {}, r);
+      bindClose();
+      var patient = { id: p.archive_patient_id, full_name: p.full_name || p.patient };
+      var save = sh.querySelector('[data-dd-save]');
+      save.onclick = function () {
+        save.disabled = true;
+        rpc('note_save', { appointment_id: id, note: sh.querySelector('[data-dd-note]').value, diagnosis: sh.querySelector('[data-dd-diag]').value })
+          .then(function () { toast('اتحفظت الملاحظة'); }).catch(function (e) { toast(errText(e), 'error'); }).then(function () { save.disabled = false; });
+      };
+      var lab = sh.querySelector('[data-dd-lab]'), rad = sh.querySelector('[data-dd-rad]'), F = w.SSMPDRenderPatients && w.SSMPDRenderPatients.clinicalForms;
+      if (lab) lab.onclick = function () { F.labRequest(patient, null, function () { toast('اتحفظ طلب التحاليل'); }); };
+      if (rad) rad.onclick = function () { F.radiologyRequest(patient, null, function () { toast('اتحفظ طلب الأشعة'); }); };
+      var fin = sh.querySelector('[data-dd-finish]');
+      if (fin) fin.onclick = function () {
+        confirmBox('خلص الكشف', 'الاستقبال هيتبلّغ إن الزيارة جاهزة للتحصيل والقفل.', '✓ خلص الكشف').then(function (ok) {
+          if (!ok) return;
+          var note = sh.querySelector('[data-dd-note]').value, diag = sh.querySelector('[data-dd-diag]').value;
+          var pre = (note.trim() || diag.trim()) ? rpc('note_save', { appointment_id: id, note: note, diagnosis: diag }).catch(function () {}) : Promise.resolve();
+          return pre.then(function () { return act('done', id); }).then(function () { close(); });
+        });
+      };
+    }).catch(function (e) {
+      if (!sh.isConnected) return;
+      sh.innerHTML = '<div class="dd-sheet"><div class="dd-row"><div class="dd-empty" role="alert">' + esc(errText(e)) + '</div><button type="button" class="dd-x" data-dd-close aria-label="قفل">✕</button></div></div>';
+      bindClose();
+    });
+  }
+
+  function stop() { if (S.timer) { clearInterval(S.timer); S.timer = null; } }
+  function render(container, opts) {
+    css(); stop();
+    S.root = container; S.onBack = (opts && opts.onBack) || null; S.data = null;
+    container.innerHTML = '<div class="dd"><div class="dd-load">بيحمّل…</div></div>';
+    S.timer = setInterval(function () {
+      if (!S.root || !S.root.isConnected || !S.root.querySelector('[data-dd]')) { stop(); return; }
+      if (d.visibilityState === 'visible' && !d.querySelector('[data-dd-sheet],[data-dd-confirm]')) load();
+    }, 45000);
+    return load();
+  }
+  w.SSMPDDoctorDay = { render: render, open: openSheet, _flags: flags };
+})(window, document);
