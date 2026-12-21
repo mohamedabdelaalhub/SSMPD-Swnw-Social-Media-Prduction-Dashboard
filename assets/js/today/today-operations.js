@@ -142,6 +142,10 @@ function payPill(a){
  if(hasDue(a))return can('collect')&&a.due_invoices&&a.due_invoices.length?'<button type="button" class="journey-pay journey-pay-due" data-journey-action="collect_due" data-id="'+esc(a.id)+'" title="'+(Number(a.patient_paid)>0?'دفع جزء — الباقي ':'عليه ')+esc(money(a.patient_due))+'">'+(Number(a.patient_paid)>0?'دفع جزئي':'التحصيل')+'</button>':'<span class="journey-pay journey-pay-due is-static">عليه '+money(a.patient_due)+'</span>';
  return Number(a.patient_payable_total)>0?'<span class="journey-pay journey-pay-done" role="status">✓ تم التحصيل</span>':'';
 }
+/* «إلغاء واسترداد» on the card of a patient who arrived (owner 2026-12-21, mig 20261222110000): the button stays hidden until the server
+   says this person may use it on this visit; the file loads with the first such card (reception-cancel-refund.js). */
+function crCard(a,c){return !!(c&&!c.sandbox&&a.visit_id);}
+function crScan(root){if(window.SSMPDLazy&&root&&root.querySelector('[data-cr-status]'))Promise.all([window.SSMPDLazy.css('assets/css/reception-cancel-refund.css?v=1'),window.SSMPDLazy.script(['assets/js/reception/reception-cancel-refund.js?v=1'])]).then(function(){window.SSMPDCancelRefund.scan(root);}).catch(function(){});}
 /* Owner 2026-11-22 (SPEC A): the chip shows time + name (+ channel) + a short status; the opened card shows the name once (on the chip), a status badge, one line «time · doctor · service · رقم الملف N» and one main button. */
 function shortTime(v){if(!v)return '';var t=new Date(v).toLocaleTimeString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'});return t.replace(/\s*[صم]$/,'');}
 function chipStatus(a){
@@ -166,7 +170,7 @@ function card(a,c){
  if(a.can_view_finance&&hasDue(a))tags+='<span class="journey-tag journey-tag-due">عليه '+money(a.patient_due)+'</span>';
  var open=state.open===a.id,flags=(late>0?' is-late':'')+(hasDue(a)?' is-due':'')+(Number(a.wait_minutes)>waitLimit()?' is-long-wait':'');
  var st=chipStatus(a),when=shortTime(a.starts_at),line=[time(a.starts_at),a.provider_name,a.service_name,a.file_no?'رقم الملف '+a.file_no:''].filter(function(x){return x&&x!=='—';}).map(esc).join(' · ');
- return '<article class="journey-card is-compact'+(open?' is-open':'')+flags+'" data-appointment="'+esc(a.id)+'" data-lane="'+lane(a)+'" data-status="'+esc(s)+'"><button type="button" class="journey-chip" data-journey-open="'+esc(a.id)+'" aria-expanded="'+open+'" title="'+esc(a.patient_name+' — '+time(a.starts_at))+'">'+(when?'<span class="journey-chip-time">'+esc(when)+'</span>':'')+'<span class="journey-chip-name">'+esc(a.patient_name)+'</span>'+srcTag(a)+leadTag(a)+(laterAppt(c,a.id)?'<span class="journey-chip-later" data-later-chip>محتاج تختار الخدمة</span>':'')+(st?'<span class="journey-chip-sub'+(st[0]?' is-'+st[0]:'')+'">'+esc(st[1])+'</span>':'')+'</button>'+payPill(a)+'<div class="journey-card-detail"'+(open?'':' hidden')+'><header>'+(c&&c.sandbox?badge(s):'<div class="journey-badges">'+badge(s)+stateChip(a,c)+'</div>')+'<p class="journey-card-line">'+line+'</p>'+detailsLink(a,c)+'</header>'+(tags?'<div class="journey-card-meta">'+tags+'</div>':'')+'<div class="journey-card-actions">'+cardActions(a,c)+'</div></div></article>';
+ return '<article class="journey-card is-compact'+(open?' is-open':'')+flags+'" data-appointment="'+esc(a.id)+'" data-lane="'+lane(a)+'" data-status="'+esc(s)+'"><button type="button" class="journey-chip" data-journey-open="'+esc(a.id)+'" aria-expanded="'+open+'" title="'+esc(a.patient_name+' — '+time(a.starts_at))+'">'+(when?'<span class="journey-chip-time">'+esc(when)+'</span>':'')+'<span class="journey-chip-name">'+esc(a.patient_name)+'</span>'+srcTag(a)+leadTag(a)+(laterAppt(c,a.id)?'<span class="journey-chip-later" data-later-chip>محتاج تختار الخدمة</span>':'')+(st?'<span class="journey-chip-sub'+(st[0]?' is-'+st[0]:'')+'">'+esc(st[1])+'</span>':'')+'</button>'+payPill(a)+'<div class="journey-card-detail"'+(open?'':' hidden')+'><header>'+(c&&c.sandbox?badge(s):'<div class="journey-badges">'+badge(s)+stateChip(a,c)+'</div>')+'<p class="journey-card-line">'+line+'</p>'+detailsLink(a,c)+'</header>'+(tags?'<div class="journey-card-meta">'+tags+'</div>':'')+'<div class="journey-card-actions">'+cardActions(a,c)+(crCard(a,c)?'<button type="button" class="btn rx-cr-btn" data-cr-open="'+esc(a.id)+'" hidden>إلغاء واسترداد</button>':'')+'</div>'+(crCard(a,c)?'<div class="rx-cr-status" data-cr-status="'+esc(a.id)+'" hidden></div>':'')+'</div></article>';
 }
 function column(key,title,items,c){return '<section class="journey-column" data-journey-lane="'+key+'"><header><h3>'+esc(title)+'</h3><span>'+num(items.length)+'</span></header><div class="journey-column-body">'+(items.map(function(a){return card(a,c);}).join('')||'<p class="journey-empty">مفيش حد هنا.</p>')+'</div></section>';}
 function doctorStrip(data,c){
@@ -279,6 +283,7 @@ function paintBoard(c){
  host.innerHTML=(filtered?'<p class="journey-filter-note" role="status">بيظهر '+num(apps.length)+' من '+num(all.length)+' '+action('clear_filter','','عرض الكل')+'</p>':'')+
   (groups.length?'<div class="journey-board journey-hours journey-rail">'+railHtml(groups,c)+'</div>':'<p class="journey-empty">'+(filtered?'مفيش حد بالفلتر ده.':'مفيش حجوزات في اليوم ده.')+'</p>');
  if(fx('SSMPDReceptionExtras','decorate')&&c&&!c.sandbox&&c.workspace)window.SSMPDReceptionExtras.decorate(host,c.workspace,apps);
+ crScan(host);
 }
 function dayText(day){
  var t=cairoDay(),rel=day===t?'النهارده':day===shiftDay(t,-1)?'امبارح':day===shiftDay(t,1)?'بكرة':'';

@@ -1,0 +1,50 @@
+/* «إلغاء واسترداد» (assets/js/reception/reception-cancel-refund.js, mig 20261222110000). Swnw Calm; the window shell is .dp-backdrop / .dp-modal. */
+.rx-cr-btn[hidden],.rx-cr-status[hidden]{display:none!important}
+.rx-tl-card footer>.btn.rx-cr-btn,.journey-card-actions>.btn.rx-cr-btn{background:#fff;color:#D0402A;border:1.5px solid #D0402A;min-height:40px}
+.rx-cr-status{display:grid;gap:8px;margin-top:10px}
+.cxr-st{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.7;color:var(--calm-ink)}
+.cxr-st>span{display:grid;min-width:0;flex:1 1 200px}
+.cxr-st b{font-size:14px}
+.cxr-st small{font-size:12.5px;color:var(--calm-ink-2);overflow-wrap:anywhere}
+.cxr-st.w,.cxr-line.w{background:var(--calm-orange-tint)}
+.cxr-st.g,.cxr-line.g{background:var(--calm-green-tint)}
+.cxr-st.r,.cxr-line.r{background:var(--calm-red-tint)}
+.cxr-backdrop{z-index:9170}
+.cxr-modal{width:min(560px,100%)}
+.cxr-modal .dp-x{min-width:40px;min-height:40px}
+.cxr-modal h2{min-width:0;overflow-wrap:anywhere}
+.cxr-body{gap:16px}
+.cxr-q{display:grid;gap:8px;min-width:0}
+.cxr-l{margin:0;font-size:14px;font-weight:700;color:var(--calm-ink)}
+.cxr-l i,.cxr-f i{color:var(--calm-red);font-style:normal}
+.cxr-list{display:grid;gap:8px}
+.cxr-pick{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 12px;border:1.5px solid var(--calm-line);border-radius:14px;background:#fff;color:var(--calm-ink);font:inherit;font-size:14px;text-align:start;cursor:pointer}
+.cxr-pick.on{border-color:var(--calm-blue);background:var(--calm-blue-tint)}
+.cxr-pick:disabled{background:var(--calm-sunk);color:var(--calm-ink-2);cursor:default}
+.cxr-pick .cxr-g{flex:1;display:grid;min-width:0;overflow-wrap:anywhere}
+.cxr-pick small{font-size:12.5px;line-height:1.6;color:var(--calm-ink-2)}
+.cxr-n{white-space:nowrap}
+.cxr-box{flex:none;width:22px;height:22px;border:2px solid var(--calm-ink-4);border-radius:7px;display:grid;place-items:center;background:#fff}
+.cxr-box.radio{border-radius:50%}
+.cxr-pick.on .cxr-box{background:var(--calm-blue);border-color:var(--calm-blue)}
+.cxr-pick.on .cxr-box::after{content:"";width:10px;height:5px;border:solid #fff;border-width:0 0 2px 2px;transform:rotate(-45deg) translate(1px,-1px)}
+.cxr-chips{display:flex;flex-wrap:wrap;gap:8px}
+.cxr-chip{min-height:40px;padding:8px 14px;border:1.5px solid var(--calm-line);border-radius:999px;background:#fff;color:var(--calm-ink);font:inherit;font-size:13px;cursor:pointer}
+.cxr-chip.on{border-color:var(--calm-blue);background:var(--calm-blue-tint);color:var(--calm-blue);font-weight:700}
+.cxr-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cxr-seg button{display:grid;gap:2px;min-height:56px;padding:10px;border:1.5px solid var(--calm-line);border-radius:14px;background:#fff;color:var(--calm-ink);font:inherit;font-size:14px;cursor:pointer}
+.cxr-seg button.on{border-color:var(--calm-blue);background:var(--calm-blue-tint);color:var(--calm-blue)}
+.cxr-seg small{font-size:12px;color:var(--calm-ink-2)}
+.cxr-f{display:grid;gap:6px;font-size:14px;font-weight:700;color:var(--calm-ink)}
+.cxr-f .calm-input{width:100%;box-sizing:border-box}
+.cxr-line{border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.8;color:var(--calm-ink)}
+.cxr-note{margin:0;font-size:13px;line-height:1.7;color:var(--calm-ink-2)}
+.cxr-err{margin:0;font-size:13px;font-weight:700;color:var(--calm-red)}
+.cxr-err:empty{display:none}
+.cxr-link{justify-self:start;min-height:40px;padding:0 4px;border:0;background:none;color:var(--calm-blue);font:inherit;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.cxr-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cxr-sp{flex:1}
+.cxr-foot .calm-btn{min-height:44px}
+.cxr-foot .calm-btn:disabled{opacity:.45;cursor:default}
+.cxr-modal button:focus-visible,.cxr-st button:focus-visible{outline:3px solid var(--calm-blue-soft);outline-offset:2px}
+.cxr-foot .calm-btn.danger:not(:disabled){background:var(--calm-red);border-color:var(--calm-red);color:#fff}

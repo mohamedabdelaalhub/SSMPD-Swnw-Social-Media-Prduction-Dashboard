@@ -241,7 +241,7 @@
   var AV_REASON = { doctor_late: 'تأخّر الطبيب', could_not_wait: 'لم يستطع الانتظار', changed_mind: 'غيّر رأيه', other: 'سبب آخر' };
   STUCK.arrival_void = 1; /* a pending return whose cashier shift closed: only «رفض» (approve_blocked from the server) */
   EFFECT.arrival_void = 'مريض انصرف دون كشف: عند الاعتماد يُرَدّ المبلغ المحسوب على السيرفر من درج الكاشير نفسه بقيد واحد (مدين 2150 / دائن 1111)، وتُلغى طلبات الزيارة غير المنفّذة وتُغلق الزيارة، بشرط أن تكون وردية الكاشير ما زالت مفتوحة. الرفض يُبقي الزيارة والمبلغ كما هما.';
-  var AV_DONE = 'رُدّ المبلغ بالفعل من درج الكاشير في حدود المسموح دون اعتماد مسبق. «راجعت» يسجّل أنك راجعت العملية، ولا يغيّر أي مبلغ.';
+  var AV_DONE = 'رُدّ المبلغ بالفعل من درج الكاشير دون اعتماد مسبق. «راجعت» يسجّل أنك راجعت العملية، ولا يغيّر أي مبلغ.';
   title = (function (base) { return function (it) {
     if (it.source !== 'arrival_void') return base(it);
     return (it.status === 'done' ? 'رُدّ مبلغ — للمراجعة' : 'رد مبلغ — بانتظار الاعتماد') + (it.late ? ' (من يوم سابق)' : '');
@@ -259,6 +259,32 @@
     var act = it.status === 'done' ? 'reviewed' : approve ? 'approve' : 'reject';
     return rpc('clinic_finance_arrival_void_review', { p_action: act, p_payload: { id: it.id, note: note }, p_token: uuid() });
   }; })(decide);
+
+  /* «إلغاء واسترداد» (owner 2026-12-21, mig 20261222110000_cancel_refund): source 'cancel_refund' = money reception already gave back for a
+     service that was not performed («راجعت» only; above the old shift limits it comes first with «فوق الحد»), and the one 'service_void'
+     request of a performed service carries refund_settle / refund_amount — the same approval cancels and pays. */
+  var CR_REASON = { changed_mind: 'المريض مش عايز يكمّل', wrong_service: 'الخدمة اتسجلت غلط', doctor_excused: 'الدكتور اعتذر', other: 'سبب آخر' };
+  var CR_WAY = { cash: 'كاش', pos: 'فيزا', instapay: 'إنستا باي', bank: 'تحويل بنكي', wallet: 'محفظة' };
+  function crVoid(it) { return it.source === 'rx_request' && it.kind === 'service_void' && !!it.refund_settle; }
+  function crBack(it) { return Number(it.refund_amount) > 0 && !!CR_WAY[it.refund_settle]; }
+  title = (function (base) { return function (it) {
+    if (crVoid(it)) return crBack(it) ? 'إلغاء خدمة واسترداد' : 'إلغاء خدمة';
+    return it.source === 'cancel_refund' ? 'رجع للمريض — للمراجعة' + (it.over_cap ? ' · فوق الحد' : '') + (it.late ? ' (من يوم سابق)' : '') : base(it);
+  }; })(title);
+  tone = (function (base) { return function (it) { return it.source === 'cancel_refund' ? 'd' : base(it); }; })(tone);
+  subject = (function (base) { return function (it) {
+    if (crVoid(it)) return base(it) + (crBack(it) ? ' · يرجع ' + money(it.refund_amount) + ' ' + CR_WAY[it.refund_settle] : Number(it.refund_amount) > 0 ? ' · ' + money(it.refund_amount) + ' رصيد للمريض' : '');
+    return it.source === 'cancel_refund' ? 'الكاشير: ' + (it.by || '') + ' · ' + (CR_REASON[it.reason_code] || '') + ' · رجع ' + (CR_WAY[it.settle] || '') : base(it);
+  }; })(subject);
+  effect = (function (base) { return function (it) {
+    if (crVoid(it) && it.refund_blocked) return 'الرفض يسيب الخدمة والفلوس زي ما هي، والاستقبال يبعت طلب جديد.';
+    if (crVoid(it) && crBack(it)) return 'اعتماد واحد للاتنين: الخدمة تتلغي وأتعاب الدكتور تتعكس، ' + (it.refund_settle === 'cash' ? 'والمبلغ يطلع كاش من درج الكاشير اللي طلب.' : 'والاستقبال يرجّع المبلغ ' + CR_WAY[it.refund_settle] + ' ويكتب رقم العملية.') + ' الرفض يسيب كل حاجة زي ما هي.';
+    return it.source === 'cancel_refund' ? 'الخدمة ما اتعملتش، والمبلغ رجع للمريض خلاص. «راجعت» يسجّل إنك راجعت العملية، ومش بيغيّر أي مبلغ.' : base(it);
+  }; })(effect);
+  noAmount = (function (base) { return function (it) { return crVoid(it) || base(it); }; })(noAmount);
+  verbOf = (function (base) { return function (it, approve) { return it.source === 'cancel_refund' ? (approve ? 'راجعت' : 'رجوع') : base(it, approve); }; })(verbOf);
+  chipOf = (function (base) { return function (it) { return it.source === 'cancel_refund' ? 'ret' : base(it); }; })(chipOf);
+  decide = (function (base) { return function (it, approve, note) { return it.source === 'cancel_refund' ? rpc('clinic_finance_cancel_refund_review', { p_id: it.id, p_note: note || null }) : base(it, approve, note); }; })(decide);
 
   /* Finance batch 2a (mig 20261219370000_inbox_finance_2a, owner standing rule 2026-12-19 «اي طلب يتعمل يوصل للي المفروض يعتمده في الزرار
      الاورنج»): seven finance requests, each decided here by its EXISTING RPC with the same payload its own screen sends. */
@@ -616,6 +642,10 @@
     /* the cash shift of this request already ended (orphaned before 20261218270000): approval would be refused — only «رفض» (rule 9) */
     else if (STUCK[it.source] && it.approve_blocked && !it.mine) acts = '<span class="tri-mine" data-tri-blocked>' + esc(it.approve_blocked) + '</span>' +
       '<button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">رفض</button>';
+    /* «إلغاء واسترداد» of a performed service whose cashier closed the shift: approving would be refused — only «رفض» (rule 9) */
+    else if (crVoid(it) && it.refund_blocked && !it.mine) acts = '<span class="tri-mine" data-tri-blocked>' + esc(it.refund_blocked) + '</span>' +
+      '<button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">رفض</button>';
+    else if (it.source === 'cancel_refund') acts = it.mine ? '<span class="tri-mine">عمليتك — يراجعها غيرك</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '" data-tri-cr-reviewed>راجعت</button>';
     else if (it.source === 'arrival_void' && it.status === 'done') acts = it.mine ? '<span class="tri-mine">عمليتك — يراجعها غيرك</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '" data-tri-av-reviewed>راجعت</button>';
     else if (it.source === 'late_handover') acts = '<span class="tri-mine" data-tri-late>للمتابعة — يستلمه المستلِم بالعدّ من شاشته</span>';
     else if (it.source === 'cash_case') acts = it.mine ? '<span class="tri-mine">فرق ورديتك — لازم حد تاني يقرّر</span>' : '<button type="button" class="btn tri-ok" data-tri-case="' + esc(k) + '">قرّر</button>';
