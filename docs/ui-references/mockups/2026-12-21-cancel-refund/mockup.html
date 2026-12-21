@@ -71,8 +71,10 @@ td{padding:9px 6px;border-bottom:1px solid #EEF2F8;vertical-align:top}
 <div class="card"><h3>السيستم بيختار الطريق لوحده</h3><table><thead><tr><th>حالة الخدمة</th><th>اللي بيحصل</th></tr></thead><tbody>
 <tr><td><b>ما اتعملتش ومش مدفوعة</b></td><td>بتتلغي على طول</td></tr>
 <tr><td><b>ما اتعملتش ومدفوعة</b></td><td>بتتلغي على طول، والفلوس رصيد للمريض — أو طلب استرداد للمدير المالي</td></tr>
-<tr><td><b>بدأت أو اتعملت</b></td><td>مش بتتلغي من الاستقبال: طلب للحسابات بس</td></tr></tbody></table></div></div>
-<h2 class="sec">2. الشاشة اللي بتفتح — 4 حالات</h2>
+<tr><td><b>بدأت أو اتعملت</b></td><td>طلب واحد للإلغاء والفلوس مع بعض، واعتماد واحد من المدير المالي</td></tr>
+<tr><td><b>كاش قبل الخدمة من غير إيصال</b></td><td>بتتلغي والفلوس ترجع على طول من غير اعتماد</td></tr>
+<tr><td><b>الفلوس ترجع إزاي؟</b></td><td>دافع كاش ← كاش · دافع فيزا أو إنستا باي ← بنفس الطريقة</td></tr></tbody></table></div></div>
+<h2 class="sec">2. الشاشة اللي بتفتح — 6 حالات</h2>
 <div class="row">
 <div><div class="case">الحالة أ — ما اتعملتش ومش مدفوعة</div><div class="card"><h3>إلغاء واسترداد — مريض تجربة <button class="x" aria-label="إغلاق">✕</button></h3>
 <div class="q"><div class="lbl">1) هتلغي إيه؟ <i>*</i></div><div class="svc on"><span class="bx ">✓</span><span class="g"><b>كشف</b><small>لسه ما اتعملتش · مش مدفوعة</small></span><b>500 ج.م</b></div><div class="svc "><span class="bx "></span><span class="g"><b>إيكو</b><small>لسه ما اتعملتش · مش مدفوعة</small></span><b>800 ج.م</b></div></div>
@@ -88,8 +90,16 @@ td{padding:9px 6px;border-bottom:1px solid #EEF2F8;vertical-align:top}
 <div class="foot"><button class="btn d">الغي وابعت طلب الاسترداد</button><button class="btn">رجوع</button></div></div></div>
 <div><div class="case">الحالة د — الخدمة بدأت أو اتعملت</div><div class="card"><h3>إلغاء واسترداد — مريض تجربة <button class="x" aria-label="إغلاق">✕</button></h3>
 <div class="q"><div class="lbl">1) هتلغي إيه؟ <i>*</i></div><div class="svc on"><span class="bx ">✓</span><span class="g"><b>كشف</b><small>اتعملت · مدفوعة</small></span><b>500 ج.م</b></div></div>
-<div class="q"><div class="lbl">2) الفلوس تروح فين؟ (مدفوع 500 ج.م كاش) <i>*</i></div><div class="svc "><span class="bx r"></span><span class="g"><b>يفضل رصيد للمريض</b><small>يستخدمه في أي خدمة بعدين — بعد اعتماد إلغاء الخدمة</small></span><b></b></div><div class="svc on"><span class="bx r">✓</span><span class="g"><b>يرجع كاش</b><small>يتبعت للمدير المالي يعتمد — مفيش فلوس تخرج من الدرج قبل الاعتماد</small></span><b></b></div></div><div class="q"><div class="lbl">السبب <i>*</i></div><div class="chips"><span class="chip ">المريض مش عايز يكمّل</span><span class="chip on">الخدمة اتسجلت غلط</span><span class="chip ">الدكتور اعتذر</span><span class="chip ">سبب تاني</span></div></div><div class="st w"><b>مش هتتلغي دلوقتي — هيتبعت طلب للحسابات</b>الخدمة والفلوس زي ما هم لحد الاعتماد. نصيب الدكتور بيترجع بقواعد الاسترداد الحالية.</div>
-<div class="foot"><button class="btn d">ابعت الطلب للحسابات</button><button class="btn">رجوع</button></div></div></div>
+<div class="q"><div class="lbl">2) الفلوس تروح فين؟ (مدفوع 500 ج.م كاش) <i>*</i></div><div class="svc "><span class="bx r"></span><span class="g"><b>يفضل رصيد للمريض</b><small>يستخدمه في أي خدمة بعدين — بعد اعتماد إلغاء الخدمة</small></span><b></b></div><div class="svc on"><span class="bx r">✓</span><span class="g"><b>يرجع كاش</b><small>يتبعت للمدير المالي يعتمد — مفيش فلوس تخرج من الدرج قبل الاعتماد</small></span><b></b></div></div><div class="q"><div class="lbl">السبب <i>*</i></div><div class="chips"><span class="chip ">المريض مش عايز يكمّل</span><span class="chip on">الخدمة اتسجلت غلط</span><span class="chip ">الدكتور اعتذر</span><span class="chip ">سبب تاني</span></div></div><div class="st w"><b>طلب واحد واعتماد واحد: إلغاء الخدمة + رجوع 500 ج.م كاش</b>الخدمة والفلوس زي ما هم لحد ما المدير المالي يعتمد. نصيب الدكتور بيترجع بقواعد الاسترداد الحالية.</div>
+<div class="foot"><button class="btn d">ابعت الطلب</button><button class="btn">رجوع</button></div></div></div>
+<div><div class="case">الحالة هـ — كاش اتاخد قبل الخدمة ولسه من غير إيصال</div><div class="card"><h3>إلغاء واسترداد — مريض تجربة <button class="x" aria-label="إغلاق">✕</button></h3>
+<div class="q"><div class="lbl">1) هتلغي إيه؟ <i>*</i></div><div class="svc on"><span class="bx ">✓</span><span class="g"><b>كشف</b><small>لسه ما اتعملتش · 500 ج.م كاش من غير إيصال</small></span><b>500 ج.م</b></div></div>
+<div class="q"><div class="lbl">السبب <i>*</i></div><div class="chips"><span class="chip on">المريض مش عايز يكمّل</span><span class="chip ">الخدمة اتسجلت غلط</span><span class="chip ">الدكتور اعتذر</span><span class="chip ">سبب تاني</span></div></div><div class="st g"><b>هتتلغي دلوقتي، ورجّع 500 ج.م للمريض على طول</b>من غير اعتماد: الفلوس لسه مع الموظف اللي استلمها، ومدخلتش الدرج ولا الحسابات.</div>
+<div class="foot"><button class="btn d">الغي ورجّع الفلوس</button><button class="btn">رجوع</button></div></div></div>
+<div><div class="case">الحالة و — مدفوعة فيزا أو إنستا باي</div><div class="card"><h3>إلغاء واسترداد — مريض تجربة <button class="x" aria-label="إغلاق">✕</button></h3>
+<div class="q"><div class="lbl">1) هتلغي إيه؟ <i>*</i></div><div class="svc on"><span class="bx ">✓</span><span class="g"><b>كشف</b><small>لسه ما اتعملتش · مدفوعة فيزا</small></span><b>500 ج.م</b></div></div>
+<div class="q"><div class="lbl">2) الفلوس تروح فين؟ (مدفوع 500 ج.م فيزا) <i>*</i></div><div class="svc "><span class="bx r"></span><span class="g"><b>يفضل رصيد للمريض</b><small>يستخدمه في أي خدمة بعدين — من غير اعتماد</small></span><b></b></div><div class="svc on"><span class="bx r">✓</span><span class="g"><b>يرجع بنفس طريقة الدفع (فيزا)</b><small>يتبعت للمدير المالي يعتمد — مفيش فلوس ترجع قبل الاعتماد</small></span><b></b></div></div><div class="q"><div class="lbl">السبب <i>*</i></div><div class="chips"><span class="chip ">المريض مش عايز يكمّل</span><span class="chip ">الخدمة اتسجلت غلط</span><span class="chip on">الدكتور اعتذر</span><span class="chip ">سبب تاني</span></div></div><div class="st w"><b>الخدمة هتتلغي دلوقتي، والـ500 ج.م هتستنى اعتماد المدير المالي</b>بعد الاعتماد ترجع على نفس الفيزا. الدفع بإنستا باي يرجع إنستا باي.</div>
+<div class="foot"><button class="btn d">الغي وابعت طلب الاسترداد</button><button class="btn">رجوع</button></div></div></div>
 </div>
 <h2 class="sec">3. بعد ما تبعت — الحالة بتظهر على الكارت</h2>
 <div class="g3">
@@ -97,5 +107,5 @@ td{padding:9px 6px;border-bottom:1px solid #EEF2F8;vertical-align:top}
 <div class="card vc"><div><span class="pill p-a">اتلغت</span></div><div class="name">مريض تجربة</div><div class="line">6:30 م · د. تجربة · كشف · رقم الملف 1001</div><div class="st g"><b>المدير المالي اعتمد</b>رجّع 500 ج.م كاش للمريض من الدرج</div><p class="note">الاسترداد بيتسجل على الوردية اللي دفعت.</p></div>
 <div class="card vc"><div><span class="pill p-a">اتلغت</span></div><div class="name">مريض تجربة</div><div class="line">6:30 م · د. تجربة · كشف · رقم الملف 1001</div><div class="st r"><b>المدير المالي رفض</b>السبب مكتوب هنا · الـ500 ج.م رصيد للمريض</div><p class="note">الفلوس مش بتضيع: بتفضل رصيد باسم المريض.</p></div>
 </div>
-<p class="note">الـ3 كروت دي للحالة ج. مفيش قاعدة فلوس جديدة، ومفيش حاجة اتشالت. جلسة الباكيدج اللي بتتلغي مش بتتخصم من الباكيدج، زي النهارده.</p>
+<p class="note">الـ3 كروت دي للحالة ج، والحالة و زيها بس الفلوس ترجع على الفيزا. في الحالة د الخدمة نفسها بتستنى نفس الاعتماد، ولو اترفض كل حاجة تفضل زي ما هي. الجديد في القواعد حاجة واحدة: الإلغاء والاسترداد في الحالة د باعتماد واحد بدل اتنين (قرار المالك 2026-12-21). ومفيش حاجة اتشالت. جلسة الباكيدج اللي بتتلغي مش بتتخصم من الباكيدج، زي النهارده.</p>
 </div></body></html>
