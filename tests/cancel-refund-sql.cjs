@@ -130,6 +130,16 @@ const D3=await perf('pos');r=await CR(RC,'submit',sub(D3,D3.o,'pos'));await as(3
 assert.equal((await one('select status from clinic_reception.cancel_refunds where id=$1',[r.id])).status,'awaiting_machine');assert.equal((await CR(RC,'finish',{id:r.id,op:'refund',reference:'RET-0009'})).status,'done');assert.equal(await bal(D3),0);
 // performed while his money is still credit (not applied to the invoice): it comes back with the same approval
 const D4=await perf('cash',false);const d4=await cash();c=await CR(RC,'context',{visit_id:D4.v,order_ids:D4.o},null);assert.equal(+c.quote.amount,300);r=await CR(RC,'submit',sub(D4,D4.o,'cash'));await as(3);await cmd(live,'request_review',{id:(await one('select request_id from clinic_reception.cancel_refunds where id=$1',[r.id])).request_id,approve:true,note:'تمام'});assert.equal(await cash(),d4-300);assert.equal(await bal(D4),0);
+// ---- the real cashier on live: collects and books, never «تنفيذ» — the whole not-performed path is hers; without «حجز» there is no button and no way in
+await as(1);const NX=await visitOf(),NY=await perf();await pay(NX,300);await as(1);await cmd(live,'member',{admin_id:id(RC),capabilities:['view','book','collect']});
+await as(RC);await rejects(()=>cmd(live,'order_cancel',{id:NX.o[0],reason:'تجربة'}),/ليس لديك صلاحية هذه المساحة/);await rejects(()=>cmd(live,'execute',{id:NX.o[0],materials:[]}),/ليس لديك صلاحية هذه المساحة/);
+bd=await CR(RC,'board',{appointment_ids:[NX.a]},null);assert.equal(bd.can,true);assert.equal(bd.rows[0].can,true);
+await as(1);await cmd(live,'member',{admin_id:id(RC),capabilities:['view','collect']});bd=await CR(RC,'board',{appointment_ids:[NX.a]},null);assert.equal(bd.can,false);assert.equal(bd.rows[0].can,false);
+for(const z of [()=>CR(RC,'context',{visit_id:NX.v,order_ids:NX.o},null),()=>CR(RC,'submit',sub(NX,NX.o,'cash'))])await rejects(z,/ليس لديك صلاحية هذه المساحة/);
+await as(1);await cmd(live,'member',{admin_id:id(RC),capabilities:['view','book','collect']});const nx=await cash();r=await CR(RC,'submit',sub(NX,NX.o,'cash'));assert.equal(r.status,'done');assert.equal(await cash(),nx-300);
+await db.exec('reset role');assert.equal((await one("select count(*)::int n from clinic_reception.audit where action='order_cancel' and entity_id=$1 and actor_id=$2",[NX.o[0],id(RC)])).n,1,'the activity log keeps the cancelled service');
+r=await CR(RC,'submit',sub(NY,NY.o,'cash'));assert.equal(r.status,'waiting_approval','performed: her request still waits for the approval');await as(3);await cmd(live,'request_review',{id:(await one('select request_id from clinic_reception.cancel_refunds where id=$1',[r.id])).request_id,approve:false,note:'تجربة'});
+await as(1);await cmd(live,'member',{admin_id:id(RC),capabilities:['view','book','execute','collect']});
 // ---- package sessions: not performed → plain cancel, the session stays in the package and can be booked again; performed → never from here
 await as(1);const tpl=(await cmd(live,'template',{code:'CR-PK',name:'باكج تجربة',price:350,visits:2,validity_days:90,terms:'تجربة',lines:[1,2].map(visit_no=>({visit_no,service_id:svcA,quantity:1}))})).id;
 const PKG=await visitOf();r=await CR(RC,'submit',sub(PKG,PKG.o));await as(1);const pk=(await cmd(live,'package_sell',{template_id:tpl,patient_id:PKG.p})).id;await as(RC);await cmd(live,'collect',{patient_id:PKG.p,package_id:pk,amount:350,method:'cash',shift_id:s4,reference:'PAY-PK'});await pay(PKG,300);
@@ -144,9 +154,9 @@ c=await CR(RC,'context',{visit_id:K2.v,order_ids:K2.o},null);assert.equal(c.serv
 for(const s of ['cash','credit',undefined])await rejects(()=>CR(RC,'submit',sub(K2,K2.o,s)),/دي جلسة من باكج — كلّم الحسابات/);assert.equal(await credit(PKG),300);assert.deepEqual(await en(),[1,175,175]);
 bd=await CR(RC,'board',{appointment_ids:[K2.a]},null);assert.equal(bd.rows[0].can,false,'only a used package session → no button');
 // ---- the accounts review after the fact; reception never sees it, the maker never reviews
-ib=await inbox(3);const rows=ib.requests.filter(z=>z.source==='cancel_refund');assert.equal(rows.length,4);assert.equal(rows[0].over_cap,true,'over the number first');assert.equal(ib.counts.requests,ib.requests.length);assert.equal((await inbox(RC)).visible,false);
+ib=await inbox(3);const rows=ib.requests.filter(z=>z.source==='cancel_refund');assert.equal(rows.length,5);assert.equal(rows[0].over_cap,true,'over the number first');assert.equal(ib.counts.requests,ib.requests.length);assert.equal((await inbox(RC)).visible,false);
 await as(RC);await rejects(()=>call('clinic_finance_cancel_refund_review',[rows[0].id,null]),/للحسابات فقط/);await as(3);assert.equal((await call('clinic_finance_cancel_refund_review',[rows[0].id,'تمام'])).status,'reviewed');
-assert.equal((await inbox(3)).requests.filter(z=>z.source==='cancel_refund').length,3);
+assert.equal((await inbox(3)).requests.filter(z=>z.source==='cancel_refund').length,4);
 // ---- the drawer door stays shut for anything else; clients cannot touch the tables
 await db.exec('reset role');
 await rejects(async()=>{await db.exec('begin');try{const e=(await db.query("insert into clinic_finance.entries(source,source_id,description,shift_id,created_by) values('reception_refund',$1,'x',$2,$3) returning id",[key(),fs4,id(1)])).rows[0].id;await db.query("insert into clinic_finance.lines(entry_id,account,credit,debit) values($1,'1111',10,0)",[e]);}finally{await db.exec('rollback');}},/الخزينة الرئيسية فقط/);
@@ -160,9 +170,13 @@ assert.equal((await one("select to_regclass('clinic_reception.cancel_refunds') t
 await db.exec("alter table public.admins add column if not exists user_id uuid;alter table public.admins add column if not exists active boolean default true;update public.admins set user_id=id where user_id is null;select set_config('test.admin','',false)");
 const mad=(await one("select pg_get_functiondef('public.my_admin_id()'::regprocedure) d")).d;
 await db.exec("create or replace function public.my_admin_id() returns uuid language sql stable security definer as $f$select coalesce(nullif(current_setting('request.jwt.claim.sub',true),''),nullif(current_setting('test.admin',true),''))::uuid$f$");
-await db.exec("insert into public.admins(id,name,role,user_id) values('"+id(77)+"','Test 77','reception','"+id(77)+"')");await db.exec("update clinic_reception.services set active=false where code not in ('CR-A','CR-B')");
+await db.exec("insert into public.admins(id,name,role,user_id) values('"+id(77)+"','Test 77','reception','"+id(77)+"')");await db.exec("update clinic_reception.services set active=false where code not in ('CR-A','CR-B')");await as(1);await cmd(live,'member',{admin_id:id(77),capabilities:['view','execute']});await db.exec('reset role');
+await db.exec("create table if not exists clinic_reception.payment_proofs(id uuid primary key default gen_random_uuid(),workspace_id uuid not null,admin_id uuid not null,reference text not null,path text not null,created_at timestamptz not null default now(),payment_id uuid)");
+// her live shape: she collects and books, she does not perform; a second open drawer is the main treasury
+await as(1);await cmd(live,'member',{admin_id:id(RC),capabilities:['view','book','collect']});await db.exec('reset role');
+await q("update clinic_finance.registers set treasury_kind='main' where id in (select register_id from clinic_finance.shifts where status='open' and id<>$1)",[fs4]);
 await db.exec('grant select,insert on all tables in schema pg_temp to public').catch(()=>{});
-const lr=(await db.exec(LV)).filter(z=>z.rows&&z.rows.length&&'step' in z.rows[0]).pop().rows;const bad=lr.filter(z=>!z.ok);assert.equal(bad.length,0,'live dry-run in PGlite: '+JSON.stringify(bad,null,1));assert(lr.length>=20,'every live step ran ('+lr.length+')');
+const lr=(await db.exec(LV)).filter(z=>z.rows&&z.rows.length&&'step' in z.rows[0]).pop().rows;const bad=lr.filter(z=>!z.ok);assert.equal(bad.length,0,'live dry-run in PGlite: '+JSON.stringify(bad,null,1));for(const w of ['13 performed service: waits','14 the approval voids it','kind=main · before: let through · after: let through','(this cashier) · before: الصرف من الخزينة الرئيسية فقط'])assert(lr.some(z=>(z.step+' '+z.detail).includes(w)),'live file covers: '+w);assert(lr.length>=20,'every live step ran ('+lr.length+')');
 if(process.env.SHOW)console.log(lr.map(z=>z.step+' | '+z.ok+' | '+z.detail).join('\n'));
 assert.equal((await one("select to_regclass('clinic_reception.cancel_refunds') t")).t,null,'the live file rolls everything back');
 await db.close();console.log('PASS cancel & refund: unpaid / credit / cash / partial / other shift / Visa + machine number / keep credit / started / holds / one approval for a performed service (cash, refused, Visa) / cap = alert only / inbox + review / drawer door / exact rollback / live dry-run');

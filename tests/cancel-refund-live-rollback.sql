@@ -12,6 +12,22 @@ end $g$;
 begin;
 create temp table _r(n serial, step text, ok boolean, detail text) on commit drop;
 create temp table _md5(name text primary key, h text) on commit drop;
+create function pg_temp.sign_in(p_uid uuid) returns void language plpgsql as $f$ begin
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', p_uid::text, true); end $f$;
+-- a refund entry nobody made, on that shift: the guard's message, or null when it was let through. Always undone.
+create function pg_temp.stray(p_shift uuid, p_by uuid) returns text language plpgsql as $f$ declare e uuid; begin
+  insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('reception_refund', gen_random_uuid(), 'dry-run stray', p_shift, p_by) returning id into e;
+  insert into clinic_finance.lines(entry_id, account, debit, credit) values (e, '2150', 1, 0), (e, '1111', 0, 1);
+  raise exception 'LET_THROUGH';
+exception when others then return nullif(sqlerrm, 'LET_THROUGH'); end $f$;
+-- BEFORE the migration: the same stray refund on every open drawer, so step 18 can prove the guard is unchanged
+create temp table _stray(shift uuid primary key, cashier uuid, kind text, msg text) on commit drop;
+do $s$ declare r record; begin
+  for r in select f.id, f.cashier_id, g.treasury_kind, a.user_id from clinic_finance.shifts f join clinic_finance.registers g on g.id = f.register_id
+             join public.admins a on a.id = f.cashier_id where f.status = 'open' and f.ended_at is null loop
+    perform pg_temp.sign_in(r.user_id); insert into _stray values (r.id, r.cashier_id, r.treasury_kind, pg_temp.stray(r.id, r.cashier_id)); end loop;
+end $s$;
 insert into _md5 select x, md5(pg_get_functiondef(x::regprocedure)) from unnest(array['clinic_finance.cash_line_guard()',
   'clinic_reception.arrival_void_state(uuid,uuid,uuid,uuid)', 'clinic_reception.credit_free(uuid,uuid)', 'public.clinic_review_inbox()']) x;
 
@@ -376,6 +392,16 @@ $$;
 revoke all on function clinic_reception.cancel_refund_json(clinic_reception.cancel_refunds) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------- the one RPC of the visit card
+-- who may use it: the person who collects AND books. One check for the button, the sheet and the submit, so a button never ends in a refusal.
+-- «تنفيذ» is not asked for: nothing is performed here. clinic_reception.access itself is untouched.
+create function clinic_reception.cancel_refund_access(p_workspace uuid) returns uuid
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  perform clinic_reception.access(p_workspace, 'book');
+  return clinic_reception.access(p_workspace, 'collect');
+end $$;
+revoke all on function clinic_reception.cancel_refund_access(uuid) from public, anon, authenticated;
+
 create function public.clinic_reception_cancel_refund(p_workspace uuid, p_action text, p_payload jsonb default '{}', p_token uuid default null) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid; p jsonb := coalesce(p_payload, '{}'); v clinic_reception.visits%rowtype; x clinic_reception.cancel_refunds%rowtype; s jsonb; q jsonb; ids uuid[]; aps uuid[];
@@ -383,7 +409,7 @@ declare me uuid; p jsonb := coalesce(p_payload, '{}'); v clinic_reception.visits
 begin
   if p_action = 'board' then
     perform clinic_reception.access(p_workspace, 'view');
-    begin perform clinic_reception.access(p_workspace, 'collect'); perform clinic_reception.access(p_workspace, 'execute'); can := true;
+    begin perform clinic_reception.cancel_refund_access(p_workspace); can := true;
     exception when others then can := false; end;
     begin select array_agg(t::uuid) into aps from jsonb_array_elements_text(coalesce(p->'appointment_ids', '[]'::jsonb)) t; exception when others then aps := null; end;
     return jsonb_build_object('can', can, 'rows', coalesce((select jsonb_agg(jsonb_build_object('appointment_id', y.appointment_id, 'visit_id', y.id,
@@ -394,7 +420,7 @@ begin
       from clinic_reception.visits y where y.workspace_id = p_workspace and y.appointment_id = any(aps[1:300])), '[]'::jsonb));
   end if;
 
-  me := clinic_reception.access(p_workspace, 'collect');
+  me := clinic_reception.cancel_refund_access(p_workspace);
   if p_action in ('context', 'submit') then
     select * into v from clinic_reception.visits t where t.workspace_id = p_workspace
        and case when nullif(p->>'visit_id', '') is not null then t.id = (p->>'visit_id')::uuid else t.appointment_id = nullif(p->>'appointment_id', '')::uuid end;
@@ -457,7 +483,11 @@ begin
         end loop;
       end if;
       foreach o in array ids loop
-        perform public.clinic_reception_command(p_workspace, 'order_cancel', jsonb_build_object('id', o, 'reason', label), md5(p_token::text || o::text)::uuid);
+        -- the same update + audit row as the command 'order_cancel' (which asks for «تنفيذ»); the triggers on orders run as usual
+        update clinic_reception.orders set status = 'cancelled' where workspace_id = p_workspace and id = o and visit_id = v.id and status = 'ordered';
+        if not found then raise exception 'لا يمكن إلغاء خدمة منفذة' using hint = 'not_allowed'; end if;
+        insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail)
+        values (p_workspace, me, 'order_cancel', o, jsonb_build_object('reason', label, 'cancel_refund', x.id));
       end loop;
       if pick = 'cash' then perform clinic_reception.cancel_refund_apply(x.id, me, null, null);
       elsif pick in ('none', 'credit') then update clinic_reception.cancel_refunds set done_by = me, done_at = now() where id = x.id; end if;
@@ -572,15 +602,14 @@ grant execute on function public.clinic_review_inbox() to authenticated;
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
 
-create function pg_temp.sign_in(p_uid uuid) returns void language plpgsql as $f$ begin
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
-  perform set_config('request.jwt.claim.sub', p_uid::text, true); end $f$;
+create function pg_temp.can(p_ws uuid, p_action text) returns boolean language plpgsql as $f$ begin
+  perform clinic_reception.access(p_ws, p_action); return true; exception when others then return false; end $f$;
 
 do $t$
 declare ws uuid; rs clinic_reception.shifts%rowtype; c_uid uuid; c_id uuid; o_uid uuid; o_id uuid; fm_uid uuid; fm_id uuid; prov uuid; svc uuid; price numeric; snap jsonb;
   pts uuid[] := '{}'; aps uuid[] := '{}'; vis uuid[] := '{}'; ords uuid[] := '{}'; share numeric; i int; p uuid; a uuid; v uuid; o1 uuid; cash0 numeric; cash1 numeric; cash2 numeric;
   r1 jsonb; r2 jsonb; r3 jsonb; r4 jsonb; r5 jsonb; ctx jsonb; octx jsonb; ib jsonb; rv jsonb; e1 text; e2 text; e3 text; e4 text; e5 text; e6 text; n0 int; n1 int; tk uuid := gen_random_uuid();
-  jl text; req uuid; msg text; fake_e uuid; ref text := 'CRT-' || substr(md5(random()::text), 1, 8); st text;
+  jl text; req uuid; msg text; x_uid uuid; bd jsonb; t0 timestamptz := (((now() at time zone 'Africa/Cairo')::date - 1) + time '03:00') at time zone 'Africa/Cairo'; ref text := 'CRT-' || substr(md5(random()::text), 1, 8); st text;
 begin
   select w.id into ws from clinic_reception.workspaces w where w.mode = 'live' order by w.id limit 1;
   select s.* into rs from clinic_reception.shifts s join public.admins ad on ad.id = s.cashier_id and ad.active and ad.user_id is not null
@@ -602,7 +631,7 @@ begin
     insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by)
     values (ws, ref || '-' || i, 'مريض تجربة ' || i, '0109' || lpad((floor(random() * 10000000))::int::text, 7, '0'), c_id) returning id into p;
     insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, source, status, created_by)
-    values (ws, p, prov, svc, now() - interval '30 minutes', now() - interval '10 minutes', 'unknown', 'arrived', c_id) returning id into a;
+    values (ws, p, prov, svc, t0 + i * interval '30 minutes', t0 + i * interval '30 minutes' + interval '10 minutes', 'unknown', 'arrived', c_id) returning id into a;
     insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by) values (ws, a, p, 'open', c_id) returning id into v;
     insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, created_by) values (ws, v, svc, prov, price, snap, c_id) returning id into o1;
     pts := pts || p; aps := aps || a; vis := vis || v; ords := ords || o1;
@@ -612,7 +641,11 @@ begin
   select count(*) into n0 from public.task_notifications where kind = 'review' and message like 'تنبيه للمراجعة: رد فلوس%';
 
   -- ===== the cashier: 4 cash receipts + 1 Visa, then the new screen
-  perform pg_temp.sign_in(c_uid); execute 'set local role authenticated';
+  insert into clinic_reception.payment_proofs(workspace_id, admin_id, reference, path) values (ws, c_id, ref || '-4', 'dry-run/' || gen_random_uuid());
+  perform pg_temp.sign_in(c_uid);
+  insert into _r(step, ok, detail) values ('00 the cashier may collect and book', pg_temp.can(ws, 'collect') and pg_temp.can(ws, 'book'),
+    'collect=' || pg_temp.can(ws, 'collect') || ' book=' || pg_temp.can(ws, 'book') || ' execute=' || pg_temp.can(ws, 'execute') || ' · drawer ' || coalesce((select kind from _stray where shift = rs.finance_shift_id), '-'));
+  execute 'set local role authenticated';
   begin
     for i in 1..5 loop
       perform public.clinic_reception_command(ws, 'collect', jsonb_build_object('patient_id', pts[i], 'method', case when i = 4 then 'pos' else 'cash' end,
@@ -625,7 +658,8 @@ begin
   cash1 := clinic_finance.cash_limit(rs.finance_shift_id);
 
   execute 'set local role authenticated';
-  ctx := public.clinic_reception_cancel_refund(ws, 'context', jsonb_build_object('visit_id', vis[1], 'order_ids', jsonb_build_array(ords[1])), null);
+  bd := public.clinic_reception_cancel_refund(ws, 'board', jsonb_build_object('appointment_ids', to_jsonb(aps)), null);
+  begin ctx := public.clinic_reception_cancel_refund(ws, 'context', jsonb_build_object('visit_id', vis[1], 'order_ids', jsonb_build_array(ords[1])), null); exception when others then e6 := sqlerrm; end;
   begin r1 := public.clinic_reception_cancel_refund(ws, 'submit', jsonb_build_object('visit_id', vis[1], 'order_ids', jsonb_build_array(ords[1]), 'settle', 'cash', 'reason_code', 'changed_mind', 'expect_amount', ctx#>>'{quote,amount}'), tk);
   exception when others then e1 := sqlerrm; end;
   begin r5 := public.clinic_reception_cancel_refund(ws, 'submit', jsonb_build_object('visit_id', vis[1], 'order_ids', jsonb_build_array(ords[1]), 'settle', 'cash', 'reason_code', 'changed_mind'), tk);
@@ -634,7 +668,8 @@ begin
   exception when others then e2 := sqlerrm; end;
   execute 'reset role';
   insert into _r(step, ok, detail) values ('02 context: free, full amount, cash allowed', (ctx#>>'{quote,ok}')::boolean and (ctx#>>'{quote,amount}')::numeric = share
-    and exists (select 1 from jsonb_array_elements(ctx#>'{quote,options}') t where t->>'settle' = 'cash' and (t->>'ok')::boolean), (ctx->'quote')::text);
+    and exists (select 1 from jsonb_array_elements(ctx#>'{quote,options}') t where t->>'settle' = 'cash' and (t->>'ok')::boolean), coalesce(e6, (ctx->'quote')::text));
+  insert into _r(step, ok, detail) values ('02 the button shows exactly when submit works', (bd->>'can')::boolean = (r1 is not null), 'button=' || (bd->>'can') || ' submit=' || coalesce(e1, 'works'));
   select status into st from clinic_reception.visits where id = vis[1];
   insert into _r(step, ok, detail) values ('03 cancel + cash back, no approval, visit closed', r1->>'status' = 'done' and (r1->>'amount')::numeric = share and st = 'completed'
     and (select status from clinic_reception.orders where id = ords[1]) = 'cancelled', coalesce(e1, r1->>'status') || ' visit=' || coalesce(st, '-'));
@@ -676,9 +711,19 @@ begin
   insert into _r(step, ok, detail) values ('12 drawer: 4 receipts in, 3 back', cash1 - cash0 = 4 * share and cash1 - cash2 = 3 * share, 'before=' || cash0 || ' collected=' || cash1 || ' now=' || cash2);
 
   -- ===== performed: ONE approval (only if the real «تنفيذ» accepts the fixture)
-  e1 := null; e2 := null; execute 'set local role authenticated';
-  begin perform public.clinic_reception_command(ws, 'execute', jsonb_build_object('id', ords[5], 'materials', '[]'::jsonb, 'additional_confirmed', true), gen_random_uuid()); exception when others then e1 := sqlerrm; end;
-  execute 'reset role';
+  -- performed by someone who may perform (the cashier, else the other reception user); the cashier still does the cancel + refund herself
+  foreach x_uid in array array[c_uid, o_uid] loop
+    exit when x_uid is null or exists (select 1 from clinic_reception.invoices x where x.order_id = ords[5]);
+    e1 := null; e2 := null; perform pg_temp.sign_in(x_uid); execute 'set local role authenticated';
+    begin perform public.clinic_reception_command(ws, 'execute', jsonb_build_object('id', ords[5], 'materials', '[]'::jsonb, 'additional_confirmed', true), gen_random_uuid()); exception when others then e1 := sqlerrm; end;
+    execute 'reset role';
+    -- on live «تنفيذ» is posted at the end of the visit
+    if e1 is null and not exists (select 1 from clinic_reception.invoices x where x.order_id = ords[5]) then
+      execute 'set local role authenticated';
+      begin perform public.clinic_reception_command(ws, 'visit_close', jsonb_build_object('id', vis[5], 'reason', 'dry-run'), gen_random_uuid()); exception when others then e1 := sqlerrm; end;
+      execute 'reset role'; end if;
+  end loop;
+  perform pg_temp.sign_in(c_uid);
   if e1 is not null or not exists (select 1 from clinic_reception.invoices x where x.order_id = ords[5]) then
     insert into _r(step, ok, detail) values ('13 performed service', true, 'SKIPPED: «تنفيذ» did not post on the fixture — ' || coalesce(e1, 'kept for the visit end'));
   else
@@ -712,11 +757,14 @@ begin
   begin perform public.clinic_finance_cancel_refund_review((r2->>'id')::uuid, null); exception when others then e2 := sqlerrm; end;
   execute 'reset role';
   insert into _r(step, ok, detail) values ('17 the cashier cannot review her own', e2 is not null, coalesce(e2, 'NOT refused'));
-  begin
-    insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('reception_refund', gen_random_uuid(), 'dry-run stray', rs.finance_shift_id, fm_id) returning id into fake_e;
-    insert into clinic_finance.lines(entry_id, account, debit, credit) values (fake_e, '2150', 1, 0), (fake_e, '1111', 0, 1);
-  exception when others then e6 := sqlerrm; end;
-  insert into _r(step, ok, detail) values ('18 the drawer refuses a stray refund', e6 is not null, coalesce(e6, 'NOT refused'));
+  -- the guard: a drawer that is not the main treasury refuses it; the main treasury has always been allowed to pay out. Every open drawer, before = after
+  for o1 in select shift from _stray loop
+    select a.user_id into x_uid from _stray k join public.admins a on a.id = k.cashier where k.shift = o1; perform pg_temp.sign_in(x_uid);
+    insert into _r(step, ok, detail) select '18 stray refund on an open drawer: same answer as before the migration', k.msg is not distinct from n.msg
+        and (n.msg is not null or k.kind = 'main' or not exists (select 1 from clinic_finance.registers where treasury_kind = 'main')) and not clinic_reception.cancel_refund_drawer_ok(gen_random_uuid(), o1, 1),
+        'kind=' || k.kind || case when o1 = rs.finance_shift_id then ' (this cashier)' else '' end || ' · before: ' || coalesce(k.msg, 'let through') || ' · after: ' || coalesce(n.msg, 'let through')
+      from _stray k, (select pg_temp.stray(k2.shift, k2.cashier) msg from _stray k2 where k2.shift = o1) n where k.shift = o1;
+  end loop;
 end $t$;
 
 -- clean the fixture's operations so the rollback body can run, then check every function is back
@@ -736,6 +784,7 @@ revoke all on function public.clinic_review_inbox() from public, anon;
 grant execute on function public.clinic_review_inbox() to authenticated;
 drop function public.clinic_finance_cancel_refund_review(uuid, text);
 drop function public.clinic_reception_cancel_refund(uuid, text, jsonb, uuid);
+drop function clinic_reception.cancel_refund_access(uuid);
 drop trigger trg_cancel_refund_after_review on clinic_reception.requests;
 drop trigger trg_arrival_void_alert on clinic_reception.arrival_voids;
 do $$ begin

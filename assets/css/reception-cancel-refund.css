@@ -1,6 +1,7 @@
 /* «إلغاء واسترداد» (assets/js/reception/reception-cancel-refund.js, mig 20261222110000). Swnw Calm; the window shell is .dp-backdrop / .dp-modal. */
+.rx-cr-slot{display:contents}
 .rx-cr-btn[hidden],.rx-cr-status[hidden]{display:none!important}
-.rx-tl-card footer>.btn.rx-cr-btn,.journey-card-actions>.btn.rx-cr-btn{background:#fff;color:#D0402A;border:1.5px solid #D0402A;min-height:40px}
+.rx-tl-card footer>.btn.rx-cr-btn,.rx-cr-slot>.btn.rx-cr-btn{background:#fff;color:#D0402A;border:1.5px solid #D0402A;min-height:40px}
 .rx-cr-status{display:grid;gap:8px;margin-top:10px}
 .cxr-st{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.7;color:var(--calm-ink)}
 .cxr-st>span{display:grid;min-width:0;flex:1 1 200px}

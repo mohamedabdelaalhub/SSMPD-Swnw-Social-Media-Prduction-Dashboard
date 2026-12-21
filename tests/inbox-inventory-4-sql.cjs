@@ -143,7 +143,7 @@ const SRC=['inv_supply','inv_request','inv_transfer','inv_count','inv_import'];
  const gm=await as(db,2);assert.equal(gm.requests.filter(e=>SRC.includes(e.source)).length,10);
  for(const n of [4,5]){const v=await as(db,n);assert.equal(v.requests.filter(e=>SRC.includes(e.source)).length,0,ROLES[n]+' sees none');}
  // period closed: purchase / issue approval blocked, supply too
- await db.exec("insert into clinic_finance.periods values(current_date)");const lk=await as(db,6);
+ await db.exec("insert into clinic_finance.periods values((now() at time zone 'Africa/Cairo')::date)");const lk=await as(db,6);
  assert.match(find(lk,U(104)).approve_blocked,/مقفلة/);assert.match(find(lk,U(101)).approve_blocked,/مقفلة/);await db.exec('delete from clinic_finance.periods');
  // a broken part drops itself only
  await db.exec('drop table public.inventory_import_batches');const br=await as(db,6);assert.equal(by(br,'inv_import').length,0);assert.equal(by(br,'inv_count').length,2,'others stay');

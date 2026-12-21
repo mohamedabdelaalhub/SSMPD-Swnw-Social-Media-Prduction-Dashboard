@@ -10,7 +10,7 @@
 --
 -- One RPC: public.clinic_reception_cancel_refund(ws, action, payload, token)
 --   context {visit_id | appointment_id, order_ids?} · board {appointment_ids} · submit {...} · finish {id, op, reference} · keep_credit {id, reason}
--- How a line is cancelled: not performed → the EXISTING 'order_cancel' command. Performed → the EXISTING 'service_void' request with
+-- How a line is cancelled: not performed → the same update + audit row as the EXISTING 'order_cancel' (needs «تحصيل» + «حجز», not «تنفيذ»). Performed → the EXISTING 'service_void' request with
 --   payload.cancel_refund; the same review chain approves it and a trigger pays the money back in the same transaction (or waits for the
 --   machine number). Cash taken before the service without a receipt → the EXISTING hold 'return'.
 -- Money out: per receipt an approved 'refund' request + its journal row, Dr 2150 / Cr the method account, source 'refund' — exactly the shape
@@ -384,6 +384,16 @@ $$;
 revoke all on function clinic_reception.cancel_refund_json(clinic_reception.cancel_refunds) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------- the one RPC of the visit card
+-- who may use it: the person who collects AND books. One check for the button, the sheet and the submit, so a button never ends in a refusal.
+-- «تنفيذ» is not asked for: nothing is performed here. clinic_reception.access itself is untouched.
+create function clinic_reception.cancel_refund_access(p_workspace uuid) returns uuid
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  perform clinic_reception.access(p_workspace, 'book');
+  return clinic_reception.access(p_workspace, 'collect');
+end $$;
+revoke all on function clinic_reception.cancel_refund_access(uuid) from public, anon, authenticated;
+
 create function public.clinic_reception_cancel_refund(p_workspace uuid, p_action text, p_payload jsonb default '{}', p_token uuid default null) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid; p jsonb := coalesce(p_payload, '{}'); v clinic_reception.visits%rowtype; x clinic_reception.cancel_refunds%rowtype; s jsonb; q jsonb; ids uuid[]; aps uuid[];
@@ -391,7 +401,7 @@ declare me uuid; p jsonb := coalesce(p_payload, '{}'); v clinic_reception.visits
 begin
   if p_action = 'board' then
     perform clinic_reception.access(p_workspace, 'view');
-    begin perform clinic_reception.access(p_workspace, 'collect'); perform clinic_reception.access(p_workspace, 'execute'); can := true;
+    begin perform clinic_reception.cancel_refund_access(p_workspace); can := true;
     exception when others then can := false; end;
     begin select array_agg(t::uuid) into aps from jsonb_array_elements_text(coalesce(p->'appointment_ids', '[]'::jsonb)) t; exception when others then aps := null; end;
     return jsonb_build_object('can', can, 'rows', coalesce((select jsonb_agg(jsonb_build_object('appointment_id', y.appointment_id, 'visit_id', y.id,
@@ -402,7 +412,7 @@ begin
       from clinic_reception.visits y where y.workspace_id = p_workspace and y.appointment_id = any(aps[1:300])), '[]'::jsonb));
   end if;
 
-  me := clinic_reception.access(p_workspace, 'collect');
+  me := clinic_reception.cancel_refund_access(p_workspace);
   if p_action in ('context', 'submit') then
     select * into v from clinic_reception.visits t where t.workspace_id = p_workspace
        and case when nullif(p->>'visit_id', '') is not null then t.id = (p->>'visit_id')::uuid else t.appointment_id = nullif(p->>'appointment_id', '')::uuid end;
@@ -465,7 +475,11 @@ begin
         end loop;
       end if;
       foreach o in array ids loop
-        perform public.clinic_reception_command(p_workspace, 'order_cancel', jsonb_build_object('id', o, 'reason', label), md5(p_token::text || o::text)::uuid);
+        -- the same update + audit row as the command 'order_cancel' (which asks for «تنفيذ»); the triggers on orders run as usual
+        update clinic_reception.orders set status = 'cancelled' where workspace_id = p_workspace and id = o and visit_id = v.id and status = 'ordered';
+        if not found then raise exception 'لا يمكن إلغاء خدمة منفذة' using hint = 'not_allowed'; end if;
+        insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail)
+        values (p_workspace, me, 'order_cancel', o, jsonb_build_object('reason', label, 'cancel_refund', x.id));
       end loop;
       if pick = 'cash' then perform clinic_reception.cancel_refund_apply(x.id, me, null, null);
       elsif pick in ('none', 'credit') then update clinic_reception.cancel_refunds set done_by = me, done_at = now() where id = x.id; end if;

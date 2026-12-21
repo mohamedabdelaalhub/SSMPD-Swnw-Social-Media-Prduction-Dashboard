@@ -14,6 +14,7 @@ revoke all on function public.clinic_review_inbox() from public, anon;
 grant execute on function public.clinic_review_inbox() to authenticated;
 drop function public.clinic_finance_cancel_refund_review(uuid, text);
 drop function public.clinic_reception_cancel_refund(uuid, text, jsonb, uuid);
+drop function clinic_reception.cancel_refund_access(uuid);
 drop trigger trg_cancel_refund_after_review on clinic_reception.requests;
 drop trigger trg_arrival_void_alert on clinic_reception.arrival_voids;
 do $$ begin
