@@ -50,6 +50,7 @@
     indicator_reports: ["general_manager", "super_admin"],
     staff_kpi: ["general_manager", "super_admin"],
     doctor_day: ["sono_doctor"],  // «عيادتي اليوم» — tab of its own, first in the menu (owner 2026-12-21)
+    doctor_account: ["sono_doctor"],  // «حسابي» — the doctor's own account, read-only (owner 2026-12-21)
     my_kpi: ["page_manager", "designer", "approver", "reception", "customer_service", "general_manager", "nursing", "head_nursing", "sono_doctor", "doctor_assistant"],
     archive: ["page_manager", "designer", "approver", "general_manager", "super_admin"],
     leads: ["reception", "customer_service", "general_manager", "super_admin"],
