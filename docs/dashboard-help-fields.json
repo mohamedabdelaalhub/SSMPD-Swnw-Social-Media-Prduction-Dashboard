@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2744,
-    "labels": 2017,
-    "files": 256,
-    "groups": 2124
+    "definitions": 2746,
+    "labels": 2018,
+    "files": 257,
+    "groups": 2126
   },
   "fields": [
     {
@@ -26898,6 +26898,30 @@
       "tab": "admin",
       "article": "test-records",
       "text_sha256": "10d0b45c72c5ce0b36bb4b4cd3c21aea9831688e3754cc2c55d650a46ac804a3"
+    },
+    {
+      "file": "today-abandon-shift.js",
+      "label": "مثلاً: الموظفة سابت الشغل والوردية فاضية",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [
+        "<div class=\"tri-ch tri-dh\"><h3>قفل وردية موظف ساب الشغل</h3><button type=\"button\" class=\"tri-x\" data-tri-x aria-label=\"قفل\">✕</button></div>"
+      ],
+      "tab": "production",
+      "article": "today-abandoned-shift-close",
+      "text_sha256": "88c2c8a6f31a6d29ff0610b3a1ea2168216c319083dec7ca05cc67047ad5b496"
+    },
+    {
+      "file": "today-abandon-shift.js",
+      "label": "السبب (إجباري)",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "<div class=\"tri-ch tri-dh\"><h3>قفل وردية موظف ساب الشغل</h3><button type=\"button\" class=\"tri-x\" data-tri-x aria-label=\"قفل\">✕</button></div>"
+      ],
+      "tab": "production",
+      "article": "accounting-platform-custody",
+      "text_sha256": "60c89babff4a7069e8796cc7cc00bc4cce68305162c7174cb92861042ea9567a"
     },
     {
       "file": "today-auto-bookings.js",

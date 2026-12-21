@@ -587,7 +587,7 @@
       var id = b.getAttribute('data-tri-abandon'), s = ((state.data && state.data.open_shifts) || []).filter(function (x) { return x.id === id; })[0];
       if (!s) return;
       var L = w.SSMPDLazy; if (!L) return toast('حدّث الصفحة', true);
-      L.script(['assets/js/today/today-abandon-shift.js?v=1']).then(function () {
+      L.script(['assets/js/today/today-abandon-shift.js?v=h-6b701f8f44b0']).then(function () {
         w.SSMPDAbandonShift.open(s, { modal: modal, rpc: rpc, toast: toast, when: when, money: money,
           onDone: function () { state.data.open_shifts = (state.data.open_shifts || []).filter(function (x) { return x.id !== id; }); paint(); load(true); } });
       }, function (e) { toast((e && e.message) || 'تعذّر التحميل', true); });

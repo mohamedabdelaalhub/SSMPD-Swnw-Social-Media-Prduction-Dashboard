@@ -28556,6 +28556,36 @@
       "reviewed": true
     },
     {
+      "title": "مثلاً: الموظفة سابت الشغل والوردية فاضية",
+      "labels": [
+        "مثلاً: الموظفة سابت الشغل والوردية فاضية"
+      ],
+      "text": "اكتب لماذا تُقفل هذه الوردية دون عدّ، مثل: الموظفة تركت العمل والوردية فارغة. السبب إجباري من 3 إلى 300 حرف، ويُحفظ مع اسمك في سجل الوردية.",
+      "article": "today-abandoned-shift-close",
+      "tabs": [
+        "production"
+      ],
+      "forms": [
+        "<div class=\"tri-ch tri-dh\"><h3>قفل وردية موظف ساب الشغل</h3><button type=\"button\" class=\"tri-x\" data-tri-x aria-label=\"قفل\">✕</button></div>"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "السبب (إجباري)",
+      "labels": [
+        "السبب (إجباري)"
+      ],
+      "text": "ليه الفلوس دي زيادة في العهدة: خصم في «مراجعة الفترة» أو تصحيح مصدر زيارة بعد التسليم.",
+      "article": "accounting-platform-custody",
+      "tabs": [
+        "production"
+      ],
+      "forms": [
+        "<div class=\"tri-ch tri-dh\"><h3>قفل وردية موظف ساب الشغل</h3><button type=\"button\" class=\"tri-x\" data-tri-x aria-label=\"قفل\">✕</button></div>"
+      ],
+      "reviewed": true
+    },
+    {
       "title": "مثلاً: هيكلمنا الأسبوع الجاي",
       "labels": [
         "مثلاً: هيكلمنا الأسبوع الجاي"
@@ -30747,9 +30777,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2744,
-    "labels": 2017,
-    "files": 256,
-    "groups": 2124
+    "definitions": 2746,
+    "labels": 2018,
+    "files": 257,
+    "groups": 2126
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
