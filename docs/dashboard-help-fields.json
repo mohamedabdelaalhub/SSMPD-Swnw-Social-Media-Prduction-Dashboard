@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2749,
+    "definitions": 2752,
     "labels": 2020,
-    "files": 258,
-    "groups": 2128
+    "files": 259,
+    "groups": 2129
   },
   "fields": [
     {
@@ -3108,6 +3108,36 @@
       "tab": "production",
       "article": "medical-sources",
       "text_sha256": "802c4b2ee4206e08b806df9cf7705f93acfdeb8bc1358b8c055ade2d9706011f"
+    },
+    {
+      "file": "doctor-account.js",
+      "label": "الفرع",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "inventory-count",
+      "text_sha256": "14cfdaf767928f9bc93bd051469bc4360f9c6c34a1aa4ed381628bf5d6de0e0e"
+    },
+    {
+      "file": "doctor-account.js",
+      "label": "من تاريخ",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "doctor-account.js",
+      "label": "إلى تاريخ",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
     },
     {
       "file": "doctor-content.js",

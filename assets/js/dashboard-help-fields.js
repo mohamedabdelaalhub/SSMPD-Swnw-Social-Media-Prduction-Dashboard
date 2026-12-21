@@ -1256,7 +1256,8 @@
       "title": "اليوم",
       "labels": [
         "اليوم",
-        "من تاريخ"
+        "من تاريخ",
+        "إلى تاريخ"
       ],
       "text": "حدد بداية أو نهاية الفترة أو اليوم وفق عنوان الحقل ونوع الإدخال. في الفلاتر يغير العرض فقط، وفي العقد أو التواجد يحدد السريان. راجع ترتيب البداية والنهاية والمنطقة الزمنية المكتوبة.",
       "article": "personal",
@@ -3436,6 +3437,19 @@
         "design",
         "publish",
         "archive"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الفرع",
+      "labels": [
+        "الفرع"
+      ],
+      "text": "حدد الفرع الذي يخص السجل أو المخزن أو الطبيب. راجع أن المكان والتكليف تابعان لنفس الفرع عند تنفيذ حركة.",
+      "article": "inventory-count",
+      "tabs": [
+        "production"
       ],
       "forms": [],
       "reviewed": true
@@ -30804,9 +30818,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2749,
+    "definitions": 2752,
     "labels": 2020,
-    "files": 258,
-    "groups": 2128
+    "files": 259,
+    "groups": 2129
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
