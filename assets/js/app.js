@@ -27,6 +27,8 @@
     clinic_info: window.SSMPDRenderClinicInfo,
     org_legal: window.SSMPDRenderOrgLegal,
     reports: window.SSMPDRenderReports,
+    // «عيادتي اليوم» (owner 2026-12-21): its own tab; the cards file stays lazy (assets/js/management/doctor-day.js)
+    doctor_day: { render: function (c) { var go = function () { window.SSMPDDoctorDay.render(c, { onBack: function () { switchTab("reports"); } }); }; if (window.SSMPDDoctorDay) { go(); return; } c.innerHTML = '<div class="section">جارٍ التحميل…</div>'; Promise.resolve(window.SSMPDLazy ? window.SSMPDLazy.script(["assets/js/management/doctor-day.js?v=1"]) : null).then(function () { if (c.isConnected && window.SSMPDDoctorDay) go(); }).catch(function () { c.innerHTML = '<div class="section">تعذر تحميل الشاشة. أعد المحاولة.</div>'; }); } },
     performance: window.SSMPDRenderPerformance,
     indicator_reports: window.SSMPDIndicatorReports,
     staff_kpi: window.SSMPDRenderStaffKpi,
@@ -52,6 +54,7 @@
     system_guides: "دليل النظام",
     price_lists: "الخدمات ولوائح الأسعار",
     home: "الرئيسية الشخصية",
+    doctor_day: "عيادتي اليوم",
     summary: "الملخص العام",
     production: "إنتاج المحتوى",
     review: "إدارة المحتوى",
@@ -222,12 +225,13 @@
     // القائمة المنسدلة فقط — اتشالوا من شريط التابات العادي (وقائمة الموبايل
     // القديمة) عشان ميبقوش متكررين في مكانين، ويبانوا بس في المكان اللي
     // المستخدم طلبه (جوه القائمة المنسدلة).
-    var mainSuiteTabs = tabs.filter(function (t) { return ["human_resources", "training_evaluation", "system_guides", "price_lists", "home", "reception_services", "inpatient_services", "booking_cash", "patients", "leads", "contracting_entities", "clinic_info", "org_legal", "reports", "admin", "accounting", "tasks", "inventory", "staff_kpi", "my_kpi", "indicator_reports", "instinct"].indexOf(t) === -1; });
+    var mainSuiteTabs = tabs.filter(function (t) { return ["human_resources", "training_evaluation", "system_guides", "price_lists", "home", "doctor_day", "reception_services", "inpatient_services", "booking_cash", "patients", "leads", "contracting_entities", "clinic_info", "org_legal", "reports", "admin", "accounting", "tasks", "inventory", "staff_kpi", "my_kpi", "indicator_reports", "instinct"].indexOf(t) === -1; });
 
     function tabButtonsHtml() {
       return mainSuiteTabs.map(function (t) { return '<button class="tab-btn" data-tab="' + t + '">' + window.SSMPDI18n.textHtml(TAB_LABELS[t]) + '</button>'; }).join("");
     }
-    var ddItems = tabs.indexOf('home') !== -1 ? '<button class="ud-item" data-goto="home">الرئيسية الشخصية</button>' : '';
+    var ddItems = tabs.indexOf('doctor_day') !== -1 ? '<button class="ud-item" data-goto="doctor_day">عيادتي اليوم</button>' : '';  // first for a doctor (owner 2026-12-21)
+    if (tabs.indexOf('home') !== -1) ddItems += '<button class="ud-item" data-goto="home">الرئيسية الشخصية</button>';
     if(tabs.indexOf('human_resources')!==-1)ddItems+='<button class="ud-item" data-goto="human_resources">الموارد البشرية</button>';
     if(tabs.indexOf('training_evaluation')!==-1)ddItems+='<button class="ud-item" data-goto="training_evaluation">التدريب والتقييم</button>';
     if(tabs.indexOf('system_guides')!==-1)ddItems+='<button class="ud-item" data-goto="system_guides">دليل النظام</button>';
@@ -383,7 +387,7 @@
     // — كده الريفريش/رجوع للصفحة (F5) ما يرجعش المستخدم للرئيسية من غير داعي
     var savedTab = null;
     try { savedTab = sessionStorage.getItem(ACTIVE_TAB_KEY); } catch (e) {}
-    var preferred=R.defaultTab(admin);if(tabs.indexOf('home')!==-1)preferred='home';
+    var preferred=R.defaultTab(admin);if(tabs.indexOf('home')!==-1&&!(R.isDoctorDayOnly&&R.isDoctorDayOnly(admin)))preferred='home';/* a doctor alone opens «عيادتي اليوم» (owner 2026-12-21) */
     try{if(sessionStorage.getItem('ssmpd_active_tab_owner')!==admin.id)savedTab=null;}catch(e){}
     var startTab = (savedTab && tabs.indexOf(savedTab) !== -1) ? savedTab : (tabs.indexOf(preferred)!==-1?preferred:tabs[0]);
     if (/^#instinct\b/.test(String(window.location.hash || "")) && tabs.indexOf("instinct") !== -1) startTab = "instinct";
@@ -837,7 +841,7 @@
 
     // فصل بصري: تابات السويت الرئيسي (SSMPD) بتتخفي تماماً لما نكون جوه موديول
     // منفصل (أرشيف المرضى / الليدز / لوحة التحكم) عشان ميظهرش هيدر حاجتين مع بعض
-    var isSeparateModule = ["human_resources", "training_evaluation", "system_guides", "price_lists", "home", "reception_services", "inpatient_services", "booking_cash", "patients", "leads", "contracting_entities", "clinic_info", "org_legal", "reports", "admin", "accounting", "tasks", "inventory", "staff_kpi", "my_kpi", "indicator_reports", "instinct"].indexOf(tab) !== -1;
+    var isSeparateModule = ["human_resources", "training_evaluation", "system_guides", "price_lists", "home", "doctor_day", "reception_services", "inpatient_services", "booking_cash", "patients", "leads", "contracting_entities", "clinic_info", "org_legal", "reports", "admin", "accounting", "tasks", "inventory", "staff_kpi", "my_kpi", "indicator_reports", "instinct"].indexOf(tab) !== -1;
     var tabsBar = document.getElementById("tabs-bar");
     if (tabsBar) tabsBar.style.display = isSeparateModule ? "none" : "";
     var mmTabs = document.querySelector("#mobile-menu .mm-tabs");

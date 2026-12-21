@@ -11,6 +11,7 @@ window.SSMPD_TRANSLATIONS = {
   "تقارير المؤشرات والإجراءات": "Indicator reports and actions",
   "أداء الفريق": "Team performance",
   "أدائي": "My performance",
+  "عيادتي اليوم": "My clinic today",
   "الاستقبال والخدمات": "Reception and services",
   "خدمات العيادات الخارجية": "Outpatient services",
   "مستشفى زمزم التخصصي — شبرا الخيمة": "Zamzam Specialized Hospital — Shubra El Kheima",

@@ -56,7 +56,7 @@ const acts = (calls, a) => calls.filter(c => c[0] === 'doctor_day' && c[1].p_act
 (async () => {
   // landing: a doctor lands on «التقارير»
   { const dom = new JSDOM('<body></body>', { runScripts: 'outside-only' }); dom.window.eval(fs.readFileSync('assets/js/roles.js', 'utf8'));
-    assert.equal(dom.window.SSMPDRoles.defaultTab({ role: 'sono_doctor' }), 'reports', 'sono_doctor lands on reports → عيادتي اليوم'); }
+    assert.equal(dom.window.SSMPDRoles.defaultTab({ role: 'sono_doctor' }), 'doctor_day', 'sono_doctor lands on «عيادتي اليوم»'); }
 
   let { w, host, calls, lazy } = await mount();
   const doc = w.document;
