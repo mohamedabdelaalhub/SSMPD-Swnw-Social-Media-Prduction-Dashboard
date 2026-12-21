@@ -87,11 +87,12 @@ try{
  assert.equal(+by(o1,UNI).percent,30);assert.equal(+by(o1,AMIS).percent,50);assert.equal(by(o1,AMIS).default_mode,'entity_cash');assert.equal(by(o1,PEND).percent,null,'waiting approval → no percent');
  assert.equal(by(o1,SHUT),undefined,'closed entities never reach reception');assert.equal(by(o1,NEG).contract_id,null);assert.equal(by(o1,INS).contract_id,cI);
  o1=await opt(SESS);assert.equal(+by(o1,AMIS).percent,30);assert.equal(by(o1,CLUB).reason,'excluded');
- const D={payer_kind:'union',payer_mode:'direct',payer_entity_id:UNI,payer_card_no:'ع-11',payer_card_expiry:addD(30)};
+ const D={payer_kind:'union',payer_mode:'direct',payer_entity_id:UNI,payer_member_no:'ع-11',payer_member_until:addD(30)};
+ const L0={payer_kind:'contract',payer_mode:'letter',payer_entity_id:INS,payer_doc_no:'X-1',payer_total:'360',payer_claim:'180'};
  // ---------- refusals
  {const p=await pat();
-  await assert.rejects(()=>book(p,CONS,{...D,payer_card_no:''}),/رقم الكارنيه/);await assert.rejects(()=>book(p,CONS,{...D,payer_card_expiry:''}),/ساري لحد إمتى/);
-  await assert.rejects(()=>book(p,CONS,{...D,payer_card_expiry:addD(-1)}),/منتهي/);await assert.rejects(()=>book(p,CONS,{...D,payer_entity_id:PEND}),/مش متفعّل/);
+  await assert.rejects(()=>book(p,CONS,{...D,payer_member_no:''}),/رقم الكارنيه/);await assert.rejects(()=>book(p,CONS,{...L0,payer_valid_until:''}),/سارية لحد إمتى/);
+  await assert.rejects(()=>book(p,CONS,{...D,payer_member_until:addD(-1)}),/منتهي/);await assert.rejects(()=>book(p,CONS,{...D,payer_entity_id:PEND}),/مش متفعّل/);
   await assert.rejects(()=>book(p,CONS,{...D,payer_entity_id:SHUT}),/مش متاحة/);await assert.rejects(()=>book(p,SESS,{...D,payer_entity_id:CLUB}),/مستثناة/);
   await assert.rejects(()=>book(p,CONS,{...D,payer_kind:'contract'}),/مش راكبة/);await assert.rejects(()=>book(p,CONS,{...D,payer_mode:'card'}),/مش متاحة/);
   await assert.rejects(()=>book(p,OFF,D),/عرض/,'no entity discount on an offer price');
@@ -105,11 +106,11 @@ try{
   await cmd('execute',{id:o.id});const c=(await claims(o.id))[0];assert.equal(+c.total,350);assert.equal(c.amount,null,'no claim');
   assert.equal((await owner('select count(*)::int n from public.contract_patient_links where patient_id=(select patient_id from clinic_reception.patients where id=$1)',[p]))[0].n,0);}
  // ---------- card
- {const p=await pat(),b=await book(p,SESS,{payer_kind:'union',payer_mode:'card',payer_entity_id:CARD,payer_card_no:'SV-1',payer_card_expiry:addD(3)});await cmd('arrive',{id:b});assert.equal(+(await ords(b))[0].discount,20);}
+ {const p=await pat(),b=await book(p,SESS,{payer_kind:'union',payer_mode:'card',payer_entity_id:CARD,payer_member_no:'SV-1'});await cmd('arrive',{id:b});assert.equal(+(await ords(b))[0].discount,20);}
  // ---------- partner → linked for its cash-back
  {const p=await pat();await book(p,SESS,{...D,payer_entity_id:PART});assert.equal((await owner('select contract_id from public.contract_patient_links where patient_id=(select patient_id from clinic_reception.patients where id=$1)',[p]))[0].contract_id,cP);}
  // ---------- (أ) AMIS: 500 → 250, the added session 800 → 560; then another discount after arrival is refused
- {const p=await pat(),b=await book(p,CONS,{payer_kind:'union',payer_mode:'entity_cash',payer_entity_id:AMIS,payer_card_no:'T-9'});let a=await ap(b);assert.equal(+a.discount_percent,50);
+ {const p=await pat(),b=await book(p,CONS,{payer_kind:'union',payer_mode:'entity_cash',payer_entity_id:AMIS,payer_member_no:'T-9'});let a=await ap(b);assert.equal(+a.discount_percent,50);
   await cmd('arrive',{id:b});let os=await ords(b);assert.equal(+os[0].discount,50);
   await cmd('order_add',{visit_id:os[0].visit_id,provider_id:provider,service_id:SESS,quantity:1});os=await ords(b);
   const s=os.find(x=>x.service_id===SESS);assert.equal(+s.discount,30,'per-service percent, not a copy of 50 %');
@@ -147,7 +148,7 @@ try{
   await assert.rejects(()=>cmd('order_payer',{order_id:o.id,...L,payer_doc_no:'N-1'}),/عليها خصم/);await assert.rejects(()=>cmd('order_payer',{order_id:o.id,...D,payer_entity_id:CLUB}),/خصم/);
   const p2=await pat(),b2=await book(p2,SESS);await cmd('arrive',{id:b2});o=(await ords(b2))[0];const r2=await cmd('order_payer',{order_id:o.id,...L,payer_doc_no:'N-2'});assert.equal(+r2.patient_share,180);assert.equal(+(await ords(b2))[0].price,360);
   await assert.rejects(()=>cmd('order_payer',{order_id:o.id,...D}),/مطالبة/);
-  const p3=await pat(),b3=await book(p3,CONS);await cmd('arrive',{id:b3});o=(await ords(b3))[0];await cmd('order_payer',{order_id:o.id,payer_kind:'union',payer_mode:'entity_cash',payer_entity_id:AMIS,payer_card_no:'T-1'});assert.equal(+(await ords(b3))[0].discount,50);}
+  const p3=await pat(),b3=await book(p3,CONS);await cmd('arrive',{id:b3});o=(await ords(b3))[0];await cmd('order_payer',{order_id:o.id,payer_kind:'union',payer_mode:'entity_cash',payer_entity_id:AMIS,payer_member_no:'T-1'});assert.equal(+(await ords(b3))[0].discount,50);}
  // ---------- the older calls behave as before while entities have kinds
  {await db.exec('reset role');await db.query("insert into storage.objects values('booking-discount-cards',$1)",['u/'+w+'/c.jpg']);await as(cur);
   const p=await pat(),b=await book(p,CONS,{payer_kind:'union',payer_union:'',payer_union_other:'نادي قديم تجربة',payer_card_no:'C-1',payer_card_expiry:'2030-01-01',payer_card_path:'u/'+w+'/c.jpg'});const a=await ap(b);assert.deepEqual([a.discount_kind,a.payer_mode],['syndicate',null]);}

@@ -7,8 +7,8 @@
 --     service codes, a period. At most 50 %. Up to 30 % the accounts manager activates; above 30 % the general manager / super admin.
 --     The percent is ALWAYS read from here — the client never sends it.
 --   * payer_mode on a booking / visit line, sent with payer_kind (existing calls without payer_mode behave exactly as before):
---       union    + direct       — a direct discount: membership no + valid until; cash after the discount, no claim
---       union    + card         — a discount card: card no + valid until; cash after the discount, no claim
+--       union    + direct       — a direct discount: membership no (valid until when written); cash after the discount, no claim
+--       union    + card         — a discount card: card no (valid until when written); cash after the discount, no claim
 --       union    + entity_cash  — (أ) «كاش بخصم الجهة» of a contracted entity: card no; no approval, no claim
 --       contract + letter       — (ب) «بجواب موافقة»: approval no (one visit only), valid until, the letter's total, the entity's part.
 --                                 The line price = the total, the claim = the entity's part, the patient pays the rest
@@ -174,14 +174,14 @@ begin
      or m = 'direct' and coalesce(e.entity_kind, '') not in ('direct_discount', 'cashback_partner')
      or m = 'card' and e.entity_kind is distinct from 'discount_card' then
     raise exception 'الجهة دي مش متاحة بالطريقة دي — كلّم الحسابات'; end if;
-  card := btrim(coalesce(case when m in ('letter', 'coupon') then p->>'payer_doc_no' else p->>'payer_card_no' end, ''));
+  card := btrim(coalesce(case when m in ('letter', 'coupon') then p->>'payer_doc_no' else p->>'payer_member_no' end, ''));
   if length(clinic_reception.entity_doc_key(card)) < 2 then
     raise exception '%', case m when 'letter' then 'اكتب رقم الموافقة' when 'coupon' then 'اكتب رقم الكوبون' when 'direct' then 'اكتب رقم الكارنيه / العضوية' when 'card' then 'اكتب رقم الكارت' else 'اكتب رقم الكارنيه' end;
   end if;
-  begin until_d := nullif(btrim(coalesce(case when m in ('letter', 'coupon') then p->>'payer_valid_until' else p->>'payer_card_expiry' end, '')), '')::date;
+  begin until_d := nullif(btrim(coalesce(case when m in ('letter', 'coupon') then p->>'payer_valid_until' else p->>'payer_member_until' end, '')), '')::date;
   exception when others then raise exception 'راجع تاريخ «ساري لحد»'; end;
-  if m in ('letter', 'direct', 'card') and until_d is null then
-    raise exception '%', case when m = 'letter' then 'اكتب الموافقة سارية لحد إمتى' else 'اكتب الكارنيه ساري لحد إمتى' end; end if;
+  if m = 'letter' and until_d is null then
+    raise exception 'اكتب الموافقة سارية لحد إمتى'; end if;
   if until_d < p_day then
     raise exception '%', case when m = 'letter' then 'الموافقة دي تاريخها عدّى (' || to_char(until_d, 'YYYY/MM/DD') || ')' when m = 'coupon' then 'الكوبون ده تاريخه عدّى' else 'الكارنيه منتهي قبل يوم الزيارة — الخصم مش متاح' end; end if;
   out := jsonb_build_object('mode', m, 'entity_id', e.id, 'entity_name', e.name, 'entity_type', e.entity_type, 'card', left(card, 60), 'until', until_d,
