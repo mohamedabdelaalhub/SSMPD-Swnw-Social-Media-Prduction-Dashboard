@@ -260,4 +260,6 @@ create policy "doctor day read" on public.patient_radiology_requests for select 
   using (public.doctor_day_case_patient(patient_id));
 
 notify pgrst, 'reload schema';
+-- system-supervisor write wall (#1605): the new tables get the `_ro_wall` trigger when the wall is present (no-op otherwise)
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 commit;

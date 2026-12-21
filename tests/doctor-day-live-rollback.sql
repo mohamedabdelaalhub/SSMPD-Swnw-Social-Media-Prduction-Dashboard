@@ -256,6 +256,10 @@ create policy "doctor day insert" on public.patient_radiology_requests for inser
   with check (public.doctor_day_case_patient(patient_id));
 create policy "doctor day read" on public.patient_radiology_requests for select to authenticated
   using (public.doctor_day_case_patient(patient_id));
+
+
+-- system-supervisor write wall (#1605): the new tables get the `_ro_wall` trigger when the wall is present (no-op otherwise)
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- >>> END migration body <<<
 do $t$
 declare doc_admin uuid; doc_uid uuid; nur_admin uuid; nur_uid uuid; rec_admin uuid; rec_uid uuid; err text; st text; v jsonb; n int;

@@ -20,7 +20,7 @@ export const MODULES = [
   ['hr', 'الموارد البشرية', /^(hr-|employee-|staff-profile\.js$|staff-assistant\.js$|job-duties|training-|workforce-prices\.js$|render-staffkpi\.js$|render-mykpi\.js$|render-performance\.js$|my-contract\.js$|learning-brief\.js$|schedule-history\.js$|weekly-plan\.js$)/],
   ['patients', 'المرضى والدكاترة والتمريض', /^(patient|render-patients\.js$|render-patient-verification\.js$|portal-visibility-controls\.js$|nursing-|nurse-performer\.js$|clinical-drafts\.js$|child-assessment-forms\.js$|psychology-workspace\.js$|nutrition-view\.js$|lab-link-review\.js$|doctor-grades\.js$|doctor-schedule\.js$|render-clinic-info\.js$)/],
   ['content', 'إنتاج المحتوى والتصميم والنشر', /^(render-(production|review|design|publish|archive|comments|metaads|mediabuyer|adsroi|tasks)\.js$|comment|design-|content-|carousel-content\.js$|before-after-content\.js$|dina-content\.js$|doctor-content\.js$|doctor-template-map\.js$|publication-|reel-cover\.js$|video-|studio-storyboard\.js$|ai-clips\.js$|tiktok-|media-thumbs\.js$|website-|digital-team|sono-ai-assist\.js$|file-name-check-badges\.js$|task-)/],
-  ['management', 'الإدارة والتقارير', /^(business-intelligence|indicator-reports\.js$|render-reports\.js$|administrative-assistant|admin-workspace\.js$|management-navigation\.js$|staff-targets\.js$)/],
+  ['management', 'الإدارة والتقارير', /^(business-intelligence|indicator-reports\.js$|render-reports\.js$|administrative-assistant|admin-workspace\.js$|management-navigation\.js$|staff-targets\.js$|doctor-day\.js$)/],
 ];
 export const SHARED = ['shared', 'مشترك (يفضل مكانه)'];
 
