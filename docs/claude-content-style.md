@@ -228,6 +228,9 @@ Every reel ends: content → contact card → outro. The outro is ALWAYS the ver
   prints «ElevenLabs fallback». If both fail the build stops with `VO_FAILED` (exit 76). In the run report say which voice each speaker got
   («Instinct رجالي/حريمي» or «ElevenLabs احتياطي») so Mohamed can judge whether Instinct responds.
 - `RK_NARRATOR` no longer switches Instinct off.
+- **Voice brief — ALWAYS (owner 2026-12-22):** every Instinct request carries a precise voice description in `notes` — character, age, voice type and tone
+  (حماسي = `energetic` / عادي = `moderate` / هادي = `calm`), built by `voice_brief()` in voices.py (≤ 300 chars, the DB limit); the reel's own `meta.vo.notes` is appended.
+  When you call `vo_submit` yourself, write the same four parts. Trial: Instinct for one month (to ~2027-01-22), then Mohamed decides to cancel ElevenLabs.
 - **Standing rule (owner 2026-12-19):** ALWAYS send the script to Instinct FIRST — never use ElevenLabs (op=tts or any tool) for a script that was not asked from Instinct before. reelkit uses ElevenLabs only as the fallback described above.
 
 ### Instinct VO wait — across hourly runs (owner 2026-12-08: «نطوّل المدة ... نخليها 45 دقيقة او ساعة»)

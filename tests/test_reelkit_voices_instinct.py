@@ -85,6 +85,17 @@ class InstinctTests(unittest.TestCase):
             self.assertEqual(r["source"], "instinct"); self.assertEqual(self.el, [])
             self.assertEqual(calls[0][0], "vo_submit"); self.assertEqual(calls[0][2]["voice"], g); self.assertIn("الشخصية", calls[0][2]["notes"])
 
+    def test_every_request_has_a_detailed_voice_brief(self):
+        """owner 2026-12-22: character + age + voice type + tone (حماسي/هادي/عادي) in every Instinct request, within the 300-char DB limit."""
+        for ch in V.CHAR_PROFILE:
+            for en, tone in (("energetic", "حماسي"), ("calm", "هادي"), ("moderate", "عادي")):
+                b = V.voice_brief(ch, en, "ملاحظة الريل")
+                for k in ("الشخصية:", "العمر:", "الصوت:", "النبرة:"): self.assertIn(k, b)
+                self.assertIn(tone, b); self.assertLessEqual(len(b), 300)
+        V.JOBS.clear(); V.VO.update(energy="energetic")
+        r, calls, _ = self.run_speak([(200, "audio/mpeg", None)], voice="doctor_male")
+        self.assertIn("العمر:", calls[0][2]["notes"]); self.assertIn("حماسي", calls[0][2]["notes"])
+
     def test_same_line_other_character_is_another_job(self):
         self.assertNotEqual(V._key("x", "doctor_male"), V._key("x", "woman_1"))
         self.assertEqual(V._key("x", "narrator"), V._key("x"))
