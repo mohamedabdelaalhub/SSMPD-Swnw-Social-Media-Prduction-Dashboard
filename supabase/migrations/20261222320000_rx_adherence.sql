@@ -42,7 +42,7 @@ begin
       'visible', not exists (select 1 from public.patient_portal_visibility v where v.entity_type = case k.src when 'rx' then 'prescription' else 'visit' end
                                and v.entity_id = k.grp and v.portal_status in ('hidden', 'internal')),
       'can_edit', k.src = 'rx' and coalesce(public.has_archive_access() or public.can_manage_all_content() or public.is_assigned_doctor_for_patient(p_patient)
-                               or (is_case and (select p.created_by = me from public.patient_prescriptions p where p.id = k.grp)), false),
+                               or (select p.created_by = me from public.patient_prescriptions p where p.id = k.grp), false),
       'total', (select count(*) from z where kind = 'drug'),
       'drugs', (select jsonb_build_object('due', count(*), 'taken', count(*) filter (where status = 'taken'), 'missed', count(*) filter (where status = 'missed'),
                   'unrecorded', count(*) filter (where status is null)) from z where kind = 'drug' and due),

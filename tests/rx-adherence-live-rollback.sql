@@ -1,5 +1,5 @@
 -- Live dry-run of 20261222320000_rx_adherence.sql (what the patient did with his prescription). ONE transaction ending in ROLLBACK, run as postgres; nothing is kept.
--- Needs 20261222300000_rx_portal_doses and 20261222310000_rx_form_context on the server. Only invented rows made here are written; no real patient or doctor is
+-- Needs 20261222300000_rx_portal_doses and 20261222310000_rx_form_context on the server (before that: tests/rx-adherence-with-parts-live-rollback.sql). Only invented rows made here are written; no real patient or doctor is
 -- read out. «Today's case» is answered for the invented patient only, inside this transaction.
 -- Output: ONE table, FAILURES FIRST. tests/rx-adherence-live-sql.cjs fails if the two bodies differ from the files, and runs this file on PGlite.
 begin;
@@ -40,7 +40,7 @@ begin
       'visible', not exists (select 1 from public.patient_portal_visibility v where v.entity_type = case k.src when 'rx' then 'prescription' else 'visit' end
                                and v.entity_id = k.grp and v.portal_status in ('hidden', 'internal')),
       'can_edit', k.src = 'rx' and coalesce(public.has_archive_access() or public.can_manage_all_content() or public.is_assigned_doctor_for_patient(p_patient)
-                               or (is_case and (select p.created_by = me from public.patient_prescriptions p where p.id = k.grp)), false),
+                               or (select p.created_by = me from public.patient_prescriptions p where p.id = k.grp), false),
       'total', (select count(*) from z where kind = 'drug'),
       'drugs', (select jsonb_build_object('due', count(*), 'taken', count(*) filter (where status = 'taken'), 'missed', count(*) filter (where status = 'missed'),
                   'unrecorded', count(*) filter (where status is null)) from z where kind = 'drug' and due),
