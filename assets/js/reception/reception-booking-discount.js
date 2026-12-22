@@ -174,7 +174,7 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbd]')||!form.ele
  path.addEventListener('invalid',function(){up.textContent='ارفع صورة الكارنيه';});
  /* owner 2026-11-23 (20261123060000): editing a booking shows its discount; unticking it sends discount_kind '' (clears it) */
  var ap=ctx&&ctx.appointment,clear=box.querySelector('[data-rbd-clear]');
- if(ap&&ap.discount_kind&&ap.discount_kind!=='offer'&&!(payer&&ap.discount_kind==='syndicate')){on.checked=true;var setR=function(n,v){var x=box.querySelector('input[name="'+n+'"][value="'+v+'"]');if(x)x.checked=true;};setR('discount_kind',ap.discount_kind);if(ap.discount_org_type)setR('discount_org_type',ap.discount_org_type);
+ if(ap&&ap.discount_kind&&ap.discount_kind!=='offer'&&ap.discount_kind!=='entity'&&!(payer&&ap.discount_kind==='syndicate')){on.checked=true;var setR=function(n,v){var x=box.querySelector('input[name="'+n+'"][value="'+v+'"]');if(x)x.checked=true;};setR('discount_kind',ap.discount_kind);if(ap.discount_org_type)setR('discount_org_type',ap.discount_org_type);
   [['discount_org_name',ap.discount_org_name],['discount_card_no',ap.discount_card_no],['discount_card_expiry',ap.discount_card_expiry],['discount_card_path',ap.discount_card_path],['discount_reason',ap.discount_reason],['discount_percent',ap.discount_percent!=null?String(+ap.discount_percent):'']].forEach(function(x){var el=form.elements[x[0]];if(el&&x[1]!=null&&el.type!=='radio')el.value=x[1];});
   if(ap.discount_card_path)up.textContent='صورة الكارت متسجّلة ✓ (ارفع تاني لو اتغيّرت)';
   if(ap.discount_kind==='vezeeta'){if(ap.discount_proof_text)proofEl.value=ap.discount_proof_text;else legacyVz=true;}}
@@ -262,7 +262,7 @@ function openForVisit(apId,c){var d=c.data||{},ap=(d.appointments||[]).find(func
 function canBooking(ap,d){return !!ap&&ap.status==='booked'&&!ap.package_id&&(!(d&&isOfferService(ap.service_id,d))||!!campFor(d,ap.service_id,dayOf(ap.starts_at)));}
 function canVisit(ap,d){if(!ap||ap.discount_kind||(ap.status!=='arrived'))return false;var v=((d&&d.visits)||[]).find(function(x){return x.appointment_id===ap.id;});var today=dayOf(new Date().toISOString());return !!v&&((d.orders||[]).some(function(o){return o.visit_id===v.id&&o.status==='ordered'&&!o.entitlement_id&&!(+o.discount>0)&&(!isOfferOrder(o,d)||!!campFor(d,o.service_id,today));}));}
 /* owner case 2026-11-23 (20261123130000): «نفس خصم الزيارة» — the visit's approved discount on every other ordered service */
-function sameInfo(ap,d){if(!ap||ap.status!=='arrived'||ap.discount_kind==='new_year'||ap.discount_kind==='offer')return null;var v=((d&&d.visits)||[]).find(function(x){return x.appointment_id===ap.id;});if(!v)return null;
+function sameInfo(ap,d){if(!ap||ap.status!=='arrived'||ap.discount_kind==='new_year'||ap.discount_kind==='offer'||ap.discount_kind==='entity')return null;var v=((d&&d.visits)||[]).find(function(x){return x.appointment_id===ap.id;});if(!v)return null;
  var ords=(d.orders||[]).filter(function(o){return o.visit_id===v.id&&o.status!=='cancelled';}),ids=ords.map(function(o){return o.id;}),reqs=(d.discounts||[]);
  var appr=reqs.filter(function(r){return ids.indexOf(r.order_id)>=0&&r.status==='approved'&&+r.percent>0;}).sort(function(a,b){return b.percent-a.percent;})[0];if(!appr)return null;
  var todo=ords.filter(function(o){return o.status==='ordered'&&!o.entitlement_id&&!(+o.discount>0)&&!isOfferOrder(o,d)&&!reqs.some(function(r){return r.order_id===o.id&&(r.status==='pending'||r.status==='approved');});});
