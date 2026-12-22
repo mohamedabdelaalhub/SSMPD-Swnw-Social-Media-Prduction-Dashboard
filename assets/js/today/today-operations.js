@@ -93,8 +93,12 @@ function more(items,label,text){return items?'<details class="journey-more'+(tex
    arrival for who can collect in a live workspace (arrival-collect.js canOffer); the old «وصل» and the rest stay under «خيارات أخرى». */
 function oneCollect(c){var AC=window.SSMPDArrivalCollect;return !!(c&&!c.sandbox&&AC&&typeof AC.canOffer==='function'&&AC.canOffer(c));}
 /* card state chip: محجوز / مؤكد (booking) · خلص · رُدّت الفلوس (only when the data says so — phase 3); «حضر ودفع» is painted by arrival-collect.js */
+/* «رُدّت الفلوس» (three-press phase 3, server 20261218473000): the snapshot has no own flag yet → a.visit_refunded when the server sends it,
+   else the server's «done» answer in this session (reception-arrival-void.js doneFor), else the visit's own close note, which clinic_reception.arrival_void_apply writes as «مشي من غير كشف — <السبب> — رُدّ <المبلغ> ج.م» */
+function refunded(a,c){if(a.visit_refunded===true)return {note:''};var AV=window.SSMPDArrivalVoid;if(a.visit_id&&AV&&typeof AV.doneFor==='function'&&AV.doneFor(a.visit_id))return {note:''};var v=a.visit_id&&((c&&c.data&&c.data.visits)||[]).find(function(x){return x.id===a.visit_id;}),n=v&&String(v.close_note||'');
+ return v&&v.status==='completed'&&/^مشي من غير كشف — /.test(n)&&/ — رُدّ [0-9.]+ ج\.م/.test(n)?{note:n.split(' — ملاحظة سابقة')[0]}:null;}
 function stateChip(a,c){var s=a.queue_status||'expected';if(c&&c.sandbox)return '';
- if(a.visit_refunded===true)return '<span class="journey-state journey-state-refunded" data-journey-state="refunded">رُدّت الفلوس</span>';
+ var rf=refunded(a,c);if(rf)return '<span class="journey-state journey-state-refunded" data-journey-state="refunded"'+(rf.note?' title="'+esc(rf.note)+'"':'')+'>رُدّت الفلوس</span>';
  if(s==='completed')return '<span class="journey-state journey-state-done" data-journey-state="done">خلص</span>';
  if(s==='expected'||s==='on_the_way'){var ra=((c&&c.data&&c.data.appointments)||[]).find(function(x){return x.id===a.id;});if(!ra||ra.status!=='booked')return '';
   return ra.confirmed_at?'<span class="journey-state journey-state-confirmed" data-journey-state="confirmed">مؤكد</span>':'<span class="journey-state" data-journey-state="booked">محجوز</span>';}

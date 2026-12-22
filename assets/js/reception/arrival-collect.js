@@ -174,6 +174,8 @@ function onCommand(action,payload,c){payload=payload||{};
   var p=state.printFor,ws=p.ws||wsOf(c);return rpc(ws,'due',{visit_id:p.visit_id}).then(function(info){if(info&&+info.to_collect<=0){state.printFor=null;return printOffer(c,ws,p.visit_id);}return null;}).catch(function(){return null;});}
  return null;}
 
+function offerVoid(card,r,c){if(!r.visit_id)return;var V=w.SSMPDArrivalVoid;if(V&&V.offer){V.offer(card,r,c);return;}if(!w.SSMPDLazy)return;
+ w.SSMPDLazy.script(['assets/js/reception/reception-arrival-void.js?v=1']).then(function(){if(w.SSMPDArrivalVoid)w.SSMPDArrivalVoid.offer(card,r,c);},function(){});}
 /* today board: «⚠ مستني تحصيل» / «مدفعش عند الوصول — السبب» on arrived cards */
 function decorateBoard(root,c){if(!root||!c||!canCollect()||!live(c))return;var ws=wsOf(c);if(!ws)return;css();
  var cards=[].slice.call(root.querySelectorAll('.journey-card[data-appointment]')).filter(function(card){return card.querySelector('.journey-badge-waiting,.journey-badge-called,.journey-badge-in_service,.journey-badge-on_hold');});
@@ -185,6 +187,8 @@ function decorateBoard(root,c){if(!root||!c||!canCollect()||!live(c))return;var 
   if(chip&&(!paid||chip.getAttribute('data-wait')!==String(waitDoc))){chip.remove();chip=null;}
   if(paid&&!chip){var hd=card.querySelector('.journey-card-detail header')||card.querySelector('header');if(hd){chip=d.createElement('span');chip.className='journey-state journey-state-paid';chip.setAttribute('data-ac-state','paid');chip.setAttribute('data-wait',String(waitDoc));
    chip.textContent='حضر ودفع'+(waitDoc?' · ينتظر الطبيب':'');var bd=hd.querySelector('.journey-badge');if(bd)bd.parentNode.insertBefore(chip,bd.nextSibling);else hd.appendChild(chip);}}
+  /* «مشي من غير كشف — رجّع فلوسه» (three-press phase 3, reception-arrival-void.js, lazy): shown only when the server's check says ok */
+  if(paid)offerVoid(card,r,c);
   if(!r||r.state==='paid')return;var box=d.createElement('div');box.className='ac-card';box.setAttribute('data-ac-card','');box.setAttribute('data-sig',sig);
   box.innerHTML=r.state==='employee'?'<span class="ac-chip" data-ac-employee>على حساب الموظف — '+esc((r.employee_debt&&r.employee_debt.person_name)||'')+' — '+(r.employee_debt&&r.employee_debt.status==='approved'?'اتعتمد':'مستني الموافقة')+'</span>'
    :r.state==='waiting'?'<span class="ac-chip warn">⚠ مستني تحصيل — لسه محدش كتب سبب</span><button type="button" class="btn btn-orange" data-ac-board="collect" data-id="'+esc(r.visit_id)+'">حصّل</button><button type="button" class="btn" data-ac-board="reason" data-id="'+esc(r.visit_id)+'">اكتب السبب</button>'
