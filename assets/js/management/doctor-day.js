@@ -206,6 +206,7 @@
       triageHtml(p.triage) +
       (p.allergies ? '<div class="dd-flag" data-dd-allergy>⚠ حساسية: ' + esc(p.allergies) + '</div>' : '') +
       ((p.chronic || []).length ? '<div class="dd-flag c" data-dd-chronic>أمراض مزمنة: ' + esc(p.chronic.join(' · ')) + '</div>' : '') +
+      '<div class="dd-box" data-dd-adherence hidden></div>' +
       '<div class="dd-box"><h3>آخر الزيارات</h3>' + ((p.visits || []).length ? '<ul>' + p.visits.map(function (v) {
         return '<li>' + esc(v.day) + ' — ' + esc(v.service || '') + (v.doctor ? ' · ' + esc(v.doctor) : '') + (v.diagnosis ? ' · التشخيص: ' + esc(v.diagnosis) + (v.diagnosis_icd_code ? ' <bdi class="dd-icd">' + esc(v.diagnosis_icd_code) + '</bdi>' : '') : '') + '</li>';
       }).join('') + '</ul>' : '<div class="dd-note">أول زيارة.</div>') + '</div>' +
@@ -217,6 +218,12 @@
       '<button type="button" class="dd-b full" data-dd-save>💾 حفظ الملاحظات</button>' +
       (canDone ? '<button type="button" class="dd-b ok full" data-dd-finish>✓ إنهاء الكشف وإبلاغ الاستقبال</button>' : '') + '</div>' +
       (canDone ? '<div class="dd-note">«إنهاء الكشف» يُبلغ الاستقبال بأن الزيارة جاهزة للتحصيل والإغلاق. لا تظهر الأسعار هنا.</div>' : '') + '</div>';
+  }
+  // «الالتزام بآخر روشتة» (owner 2026-12-22): hidden when there is no followed prescription, or the server has no rx_adherence yet
+  function adherence(box, patient) {
+    if (!box || !patient.id || !w.SSMPDLazy || !w.SSMPDDb.rxAdherence) return;
+    w.SSMPDLazy.css('assets/css/rx-form.css?v=1').catch(function () {});
+    w.SSMPDLazy.script(['assets/js/patients/patient-rx-adherence.js?v=1']).then(function () { w.SSMPDRxAdherence.box(box, patient); }).catch(function () {});
   }
   function openSheet(id) {
     css();
@@ -235,6 +242,7 @@
       sh.innerHTML = sheetHtml(p || {}, r);
       bindClose();
       var patient = { id: p.archive_patient_id, full_name: p.full_name || p.patient };
+      adherence(sh.querySelector('[data-dd-adherence]'), patient);
       var icd = w.SSMPDIcd11 ? w.SSMPDIcd11.attach(sh.querySelector('[data-dd-diag]'), { code: (p.note && p.note.diagnosis_icd_code) || null, texts: ICD_TX }) : null;
       function notePayload() {
         return Object.assign({ appointment_id: id, note: sh.querySelector('[data-dd-note]').value, diagnosis: sh.querySelector('[data-dd-diag]').value }, icd ? icd.patch() : {});

@@ -23,3 +23,9 @@
 .rxf-pv{display:grid;gap:12px}.rxf-pg{position:relative;aspect-ratio:210/297;border:1px solid var(--line);overflow:hidden;direction:ltr}.rxf-pg .rxp{position:absolute;top:0;left:0}
 .rxf :focus-visible{outline:3px solid #F15A22;outline-offset:2px}
 @media(max-width:560px){.rxf-back{padding:0!important;align-items:flex-end!important}.rxf{border-radius:20px 20px 0 0;max-height:96vh}}
+/* «التزام المريض بالروشتة» (patient-rx-adherence.js): the box in «عيادتي اليوم» and the full screen */
+.rxa{--ink:#16212E;--i2:#4A5261;--line:#DCE1EA;--sunk:#F6F7F9;--blue:#0F369D;--ot:#FEF1EB;--oi:#B8410F;--rt:#FBEDEA}.rxa p{margin:0;font-size:14px}.rxa p.rxa-mut{color:var(--i2);font-size:13.5px}.dd-box.rxa:not([hidden]){display:grid;gap:10px;border-color:var(--blue)}.dd-box.rxa h3{margin:0}
+.rxa-three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rxa-three>div{border-radius:12px;padding:10px 6px;text-align:center;font-size:12.5px;line-height:1.35}.rxa-three b{display:block;font-size:24px;line-height:1.2}
+.rxa .g{background:#DFF5F7;color:#0b5960}.rxa .r{background:var(--rt);color:#8f2414}.rxa .u{background:var(--ot);color:var(--oi)}
+.rxa-day{border:1px solid var(--line);border-radius:12px;padding:0 12px}.rxa-day summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;cursor:pointer;list-style:none}.rxa-day summary small{color:var(--oi);font-size:12.5px}
+.rxa-day>div{display:grid;grid-template-columns:86px 1fr auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding:9px 0;font-size:14px}.rxa-day bdi{overflow-wrap:anywhere}.rxa-pill{border-radius:99px;padding:2px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}

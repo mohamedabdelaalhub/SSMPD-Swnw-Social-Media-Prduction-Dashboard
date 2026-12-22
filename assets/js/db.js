@@ -1026,6 +1026,9 @@
     rxFormContext: function (patientId, rxId) {
       return handle(client.rpc("rx_form_context", { p_patient: patientId, p_rx: rxId || null }));
     },
+    rxAdherence: function (patientId, rxId, visitId) {
+      return handle(client.rpc("rx_adherence", { p_patient: patientId, p_rx: rxId || null, p_visit: visitId || null }));
+    },
     deletePrescription: function (id) {
       return handle(client.from("patient_prescriptions").delete().eq("id", id));
     },
