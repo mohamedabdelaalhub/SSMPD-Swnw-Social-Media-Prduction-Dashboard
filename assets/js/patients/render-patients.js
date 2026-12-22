@@ -951,6 +951,7 @@
   ];
 
   function openLabRequestFormModal(patient, existingLr, onSaved) {
+    me = me || window.SSMPDAuth.currentAdmin;   // opened from «عيادتي اليوم» without this screen: keep the author
     var r = existingLr || {};
     var isEdit = !!existingLr;
     var selected = {};
@@ -1049,6 +1050,7 @@
   ];
 
   function openRadiologyRequestFormModal(patient, existingRr, onSaved) {
+    me = me || window.SSMPDAuth.currentAdmin;   // opened from «عيادتي اليوم» without this screen: keep the author
     var r = existingRr || {};
     var isEdit = !!existingRr;
     var selected = {};
