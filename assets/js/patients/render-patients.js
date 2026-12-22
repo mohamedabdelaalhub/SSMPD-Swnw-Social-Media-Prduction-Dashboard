@@ -684,7 +684,7 @@
     }
     backdrop.querySelector("#vs-add-medication").onclick = function () { addMedicationRow(); };
     if (isEdit) {
-      window.SSMPDDb.listVisitMedications(v.id).then(function (rows) { (rows || []).forEach(addMedicationRow); });
+      window.SSMPDDb.listVisitMedications(v.id).then(function (rows) { (rows || []).filter(function (m) { return !m.dose_until; }).forEach(addMedicationRow); });   // a stopped one stays on the server with its records
       window.SSMPDDb.listVisitMedicationDoseCompletions(v.id).then(function (rows) { var taken=(rows||[]).filter(function(x){return x.status==="taken";}).length, missed=(rows||[]).filter(function(x){return x.status==="missed";}).length, report=document.createElement("p"); report.style.cssText="font-size:12px;color:var(--c-muted);margin:0 0 10px;"; report.textContent="التزام المريض المسجل: "+taken+" جرعة تم أخذها، "+missed+" جرعة لم تُؤخذ."; medicationList.parentNode.insertBefore(report,medicationList); }).catch(function(){});
     }
 
@@ -842,7 +842,26 @@
   }
 
   // ---------- فورم روشتة (Prescription) — إنشاء/تعديل، نفس نمط تقرير طبي ----------
+  // «الروشتة» (owner 2026-12-22): the new form, saved screen and print live in patient-rx-form.js, loaded when opened. The old form below stays as the fallback
+  // while the server has no rx_form_context yet (patient-rx-form.js calls it by itself then).
+  function withRxForm() {
+    window.SSMPDLazy.css("assets/css/rx-form.css?v=1").catch(function () { /* the form works without its styles */ });
+    return window.SSMPDLazy.script(["assets/js/patients/patient-rx-form.js?v=1"]).then(function () { return window.SSMPDRxForm; });
+  }
+  function rxKit(fallback) { return { bg: PRINT_RX_FULL_URL, css: PRINT_FONT_FACE_CSS, wait: waitForImagesThenPrint, icd: attachIcd11, me: me, fallback: fallback }; }
   function openPrescriptionFormModal(patient, existingRx, onSaved) {
+    me = me || window.SSMPDAuth.currentAdmin;   // from «عيادتي اليوم» this screen was never rendered: the prescription was saved without its author
+    function old() { legacyPrescriptionFormModal(patient, existingRx, onSaved); }
+    if (!window.SSMPDLazy || typeof window.SSMPDDb.rxFormContext !== "function") return old();
+    return withRxForm().then(function (F) { F.open(patient, existingRx, onSaved, rxKit(old)); }).catch(function (e) { T.show(e && e.message || "تعذّر فتح الروشتة", "error"); });
+  }
+  // «التزام المريض بالروشتة» (owner 2026-12-22): the doses the patient recorded in the portal
+  function openRxAdherence(patient, rxId, onSaved) {
+    window.SSMPDLazy.css("assets/css/rx-form.css?v=1").catch(function () { /* works without its styles */ });
+    return window.SSMPDLazy.script(["assets/js/patients/patient-rx-adherence.js?v=1"]).then(function () { window.SSMPDRxAdherence.open(patient, { rx: rxId, onSaved: onSaved }); })
+      .catch(function (e) { T.show(e && e.message || "تعذّر فتح الالتزام", "error"); });
+  }
+  function legacyPrescriptionFormModal(patient, existingRx, onSaved) {
     var r = existingRx || {};
     var isEdit = !!existingRx;
     var backdrop = document.createElement("div");
@@ -891,6 +910,10 @@
   function printPrescription(patient, rx) {
     var win = window.open("", "_blank");
     if (!win) { T.show("المتصفح منع فتح نافذة الطباعة — سمح بالنوافذ المنبثقة وحاول تاني", "error"); return; }
+    if (!window.SSMPDLazy) return legacyPrintPrescription(patient, rx, win);
+    return withRxForm().then(function (F) { return F.print(patient, rx, rxKit(), win); }).catch(function () { legacyPrintPrescription(patient, rx, win); });
+  }
+  function legacyPrintPrescription(patient, rx, win) {
     var rxParagraphs = (rx.rx_text || "").split(/\n{2,}/).map(function (p) {
       return '<p style="margin:0 0 16px;">' + escapeHtml(p).replace(/\n/g, "<br>") + '</p>';
     }).join("");
@@ -2810,14 +2833,20 @@
     var tile = function (label, value) { return '<div style="background:var(--c-bg-soft,#F6F8FB);border:1px solid var(--c-border,#E4E8F0);border-radius:10px;padding:8px 6px;text-align:center;"><b style="display:block;font-size:16px;">' + value + '</b><span style="display:block;margin-top:2px;color:var(--c-muted);font-size:11px;">' + label + '</span></div>'; };
     Promise.all([
       window.SSMPDDb.listVisitMedications(visit.id),
-      window.SSMPDDb.listVisitMedicationDoseCompletions(visit.id)
+      window.SSMPDDb.listVisitMedicationDoseCompletions(visit.id),
+      // taken ÷ doses whose time has come, counted on the server (owner 2026-12-22); null while the server has no rx_adherence yet
+      window.SSMPDDb.rxAdherence ? window.SSMPDDb.rxAdherence(visit.patient_id, null, visit.id).catch(function () { return null; }) : null
     ]).then(function (res) {
       if (!el.isConnected) return;
       var meds = res[0] || [], rows = res[1] || [];
-      var total = meds.reduce(function (sum, m) { return sum + medicationPlanDoseCount(m); }, 0);
-      var takenRows = rows.filter(function (r) { return r.status === 'taken'; });
-      var percent = total ? Math.round((takenRows.length / total) * 100) : 0;
-      period.innerHTML = tile('نسبة الالتزام', percent + '%') + tile('تم أخذها', takenRows.length) + tile('إجمالي جرعات العلاج', total);
+      var due = res[2] && res[2].drugs, takenRows = rows.filter(function (r) { return r.status === 'taken'; });
+      if (due) {
+        period.innerHTML = tile('نسبة الالتزام', due.due ? Math.round(due.taken / due.due * 100) + '%' : '—') + tile('أُخذت', due.taken) + tile('لم تُسجَّل', due.unrecorded);
+        el.querySelector('p').insertAdjacentHTML('beforebegin', '<p data-med-due style="font-size:12px;color:var(--c-muted);margin:0 0 6px;">من ' + due.due + ' جرعة حان وقتها، وإجمالي جرعات العلاج ' + res[2].total + '. «لم تُسجَّل» لا تثبت أنها لم تؤخذ.</p>');
+      } else {
+        var total = meds.reduce(function (sum, m) { return sum + medicationPlanDoseCount(m); }, 0);
+        period.innerHTML = tile('نسبة الالتزام', '—') + tile('تم أخذها', takenRows.length) + tile('إجمالي جرعات العلاج', total);
+      }
       if (!rows.length) { target.innerHTML = '<p style="font-size:12px;color:var(--c-muted);">لسه مفيش أي جرعة مسجّلة من المريض.</p>'; return; }
       target.innerHTML = "<table class=\"simple\"><thead><tr><th>الدواء</th><th> <!--ssmpd-i18n:%D8%A7%D9%84%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE-->التاريخ</th><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%88%D9%82%D8%AA-->الوقت</th><th> <!--ssmpd-i18n:%D8%A7%D9%84%D8%AD%D8%A7%D9%84%D8%A9-->الحالة</th></tr></thead><tbody>" +
         rows.map(function (r) {
@@ -3791,7 +3820,8 @@
         return '<div><b>' + escapeHtml("روشتة" + (r.specialty ? (" - " + r.specialty) : "")) + '</b> — ' + fmtDate(r.report_date) +
           (r.doctor_name ? '<br><span style="color:var(--c-muted);">د. ' + escapeHtml(r.doctor_name) + '</span>' : '') + '</div>' +
           '<div style="display:flex;gap:6px;flex-shrink:0;">' +
-          '<button class="btn ghost sm" data-edit-prescription="' + r.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button>" +
+          (canRxWrite || (me && me.id && r.created_by === me.id) ? '<button class="btn ghost sm" data-edit-prescription="' + r.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button>" : '') +
+          ((r.lines || []).length && window.SSMPDLazy ? '<button class="btn ghost sm" data-rx-adherence="' + r.id + '">الالتزام</button>' : '') +
           '<button class="btn ghost sm" data-print-prescription="' + r.id + '">🖨 طباعة</button>' +
           (canUp ? '<button class="btn danger sm" data-del-prescription="' + r.id + "\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button>" : '') + '</div>';
       }, canRxWrite);
@@ -4142,6 +4172,9 @@
         var r = prescriptions.filter(function (x) { return String(x.id) === btn.getAttribute("data-edit-prescription"); })[0];
         if (r) openPrescriptionFormModal(patient, r, reloadModal);
       };
+    });
+    backdrop.querySelectorAll("[data-rx-adherence]").forEach(function (btn) {
+      btn.onclick = function () { openRxAdherence(patient, btn.getAttribute("data-rx-adherence"), reloadModal); };
     });
     backdrop.querySelectorAll("[data-print-prescription]").forEach(function (btn) {
       btn.onclick = function () {
