@@ -64,10 +64,12 @@ revoke all on function modreq.followup_json(modreq.requests) from public, anon, 
 -- p_all: the managers' list (same 500 newest as modification_request_list); otherwise the caller's own 50 newest
 create function public.modification_request_followups(p_all boolean default false) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare me uuid := public.my_admin_id(); everyone boolean := coalesce(p_all, false); items jsonb;
+declare me uuid := public.my_admin_id(); everyone boolean := coalesce(p_all, false); items jsonb; allowed boolean := modreq.mgr();
 begin
   if me is null then raise exception 'سجل الدخول الأول' using errcode = '42501'; end if;
-  if everyone and not modreq.mgr() then raise exception 'كل الطلبات للمالك والإدارة بس' using errcode = '42501'; end if;
+  -- the read-only system supervisor reads all requests like modification_request_list (20261218610000)
+  if to_regprocedure('modreq.can_read_all()') is not null then execute 'select modreq.can_read_all()' into allowed; end if;
+  if everyone and not allowed then raise exception 'كل الطلبات للمالك والإدارة بس' using errcode = '42501'; end if;
   select coalesce(jsonb_agg(modreq.followup_json(r)), '[]'::jsonb) into items
     from (select * from modreq.requests where everyone or created_by = me order by created_at desc limit case when everyone then 500 else 50 end) r;
   return jsonb_build_object('items', items, 'counts', (select jsonb_build_object(
@@ -99,8 +101,7 @@ begin
     values (p_id, 'done', case when p_answer = 'still' then 'in_progress' else 'done' end,
       case when p_answer = 'still' then 'الموظف: لسه فيه مشكلة — ' || txt else 'الموظف: اتحلت' end, me);
   if p_answer = 'still' then
-    update modreq.requests set status = 'in_progress', status_by = me, status_at = now(), updated_at = now(),
-           mail_status = 'pending', mail_token = null
+    update modreq.requests set status = 'in_progress', status_by = me, status_at = now(), updated_at = now()
      where id = p_id returning * into r;
   end if;
   return modreq.followup_json(r);
@@ -137,7 +138,7 @@ begin
   insert into mr_res(chk, ok, detail) values ('reopen', x::jsonb ->> 'state' = 'still', left(x, 200));
   x := pg_temp.mr_call(u, 'authenticated', format('select public.modification_request_followup_answer(%L,%L,%L,%L)::text', rid, 'still', 'dry run', rnd));
   insert into mr_res(chk, ok, detail) values ('double tap', x::jsonb ->> 'already' = 'true', left(x, 200));
-  insert into mr_res(chk, ok, detail) select 'reopened, reply kept, one answer', status = 'in_progress' and status_note = 'dry' and mail_status = 'pending'
+  insert into mr_res(chk, ok, detail) select 'reopened, reply kept, one answer', status = 'in_progress' and status_note = 'dry'
       and (select count(*) from modreq.followups where request_id = rid) = 1, status from modreq.requests where id = rid;
   update modreq.requests set status = 'done', status_note = 'dry 2', status_at = now() - interval '10 minutes' where id = rid returning status_at into rnd;
   x := pg_temp.mr_call(u, 'authenticated', format('select public.modification_request_followup_answer(%L,%L,%L,%L)::text', rid, 'solved', '', rnd));

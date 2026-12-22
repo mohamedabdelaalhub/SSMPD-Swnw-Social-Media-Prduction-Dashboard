@@ -1,7 +1,7 @@
 // ci:fast
 // «مشكلتك اتحلت؟» — the real assets/js/modification-request.js with a mocked server. Every new button is clicked: the badge on the
-// top-bar button, «أيوه، اتحلت», «لسه فيه مشكلة», «رجوع», «ابعت على نفس الطلب» (short text refused; server refusal shown; reopen calls the
-// existing notify function), «إزاي؟», the managers' three counters as filters, ✕. A server without the new RPC shows nothing new.
+// top-bar button, «أيوه، اتحلت», «لسه فيه مشكلة», «رجوع», «ابعت على نفس الطلب» (short text refused; server refusal shown; a reopen sends
+// no e-mail), «إزاي؟», the managers' three counters as filters, ✕. A server without the new RPC shows nothing new.
 const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const SRC=fs.readFileSync('assets/js/modification-request.js','utf8');
@@ -37,14 +37,14 @@ function mk(o){
  refuse=null;const send=t.P().querySelector('[data-mr-act="send-still"]');send.click();send.click();await sleep(30);
  const sent=t.n('modification_request_followup_answer');assert.equal(sent.length,2,'double tap sends once');
  assert.deepEqual({...sent[1][1]},{p_id:'r1',p_answer:'still',p_text:'لسه بيلف',p_round:'2030-01-01T09:00:00.000001+00:00'});
- assert.equal(t.n('fn:modification-request-notify').length,1,'the usual alert');
+ assert.equal(t.n('fn:modification-request-notify').length,0,'no e-mail on a reopen');
  assert.match(t.P().textContent,/رجّعت الطلب #1/);assert.match(t.P().textContent,/رد الإدارة وقتها: اتظبط/);assert.equal(btn.querySelector('.mr-dot'),null,'badge cleared');
  assert.doesNotMatch(t.P().textContent,/[٠-٩]/);
  t.click('[data-mr-close]');assert.ok(t.D.querySelector('[data-mr-pop]').hidden);
  // solve
  state='ask';btn.click();await sleep(20);if(!t.P().querySelector('[data-mr-act="solved"]')){t.click('[data-mr-go="mine"]');await sleep(20);}
  t.click('[data-mr-act="solved"]');await sleep(30);assert.equal(t.n('modification_request_followup_answer').at(-1)[1].p_answer,'solved');
- assert.match(t.P().textContent,/قلت إنها اتحلت/);assert.equal(t.n('fn:modification-request-notify').length,1,'solved alerts nobody');
+ assert.match(t.P().textContent,/قلت إنها اتحلت/);assert.equal(t.n('fn:modification-request-notify').length,0);
 
  // manager: counters filter
  const m=mk({rpc:{modification_request_mine:{is_manager:true,items:[]},

@@ -4,7 +4,9 @@
 --     (in_progress). status_note (the admin's reply) is never touched, and each answer keeps a copy of it. A later «done» asks again.
 --   * One answer per round (request_id + status_at): double taps cannot create two.
 --   * Silence is never «solved».
--- No existing table or function changes: ops SQL that updates modreq.requests / inserts modreq.status_log works as before.
+-- Reopen alert: the server's watcher polls (read-only), separately from this file:
+--   select f.id, r.number from modreq.followups f join modreq.requests r on r.id = f.request_id where f.answer = 'still' order by f.id desc limit 1;
+-- No e-mail on a reopen. No existing table or function changes: ops SQL that updates modreq.requests / inserts modreq.status_log works as before.
 -- Rollback: supabase/rollbacks/20261222200000_modification_followups.rollback.sql
 begin;
 
@@ -48,10 +50,12 @@ revoke all on function modreq.followup_json(modreq.requests) from public, anon, 
 -- p_all: the managers' list (same 500 newest as modification_request_list); otherwise the caller's own 50 newest
 create function public.modification_request_followups(p_all boolean default false) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare me uuid := public.my_admin_id(); everyone boolean := coalesce(p_all, false); items jsonb;
+declare me uuid := public.my_admin_id(); everyone boolean := coalesce(p_all, false); items jsonb; allowed boolean := modreq.mgr();
 begin
   if me is null then raise exception 'سجل الدخول الأول' using errcode = '42501'; end if;
-  if everyone and not modreq.mgr() then raise exception 'كل الطلبات للمالك والإدارة بس' using errcode = '42501'; end if;
+  -- the read-only system supervisor reads all requests like modification_request_list (20261218610000)
+  if to_regprocedure('modreq.can_read_all()') is not null then execute 'select modreq.can_read_all()' into allowed; end if;
+  if everyone and not allowed then raise exception 'كل الطلبات للمالك والإدارة بس' using errcode = '42501'; end if;
   select coalesce(jsonb_agg(modreq.followup_json(r)), '[]'::jsonb) into items
     from (select * from modreq.requests where everyone or created_by = me order by created_at desc limit case when everyone then 500 else 50 end) r;
   return jsonb_build_object('items', items, 'counts', (select jsonb_build_object(
@@ -83,8 +87,7 @@ begin
     values (p_id, 'done', case when p_answer = 'still' then 'in_progress' else 'done' end,
       case when p_answer = 'still' then 'الموظف: لسه فيه مشكلة — ' || txt else 'الموظف: اتحلت' end, me);
   if p_answer = 'still' then
-    update modreq.requests set status = 'in_progress', status_by = me, status_at = now(), updated_at = now(),
-           mail_status = 'pending', mail_token = null
+    update modreq.requests set status = 'in_progress', status_by = me, status_at = now(), updated_at = now()
      where id = p_id returning * into r;
   end if;
   return modreq.followup_json(r);

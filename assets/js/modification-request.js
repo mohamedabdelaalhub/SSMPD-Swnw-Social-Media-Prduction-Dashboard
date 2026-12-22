@@ -131,7 +131,6 @@
     return rpc('modification_request_followup_answer', { p_id: id, p_answer: v, p_text: txt, p_round: f.round }).then(function (r) {
       S.busy = false; S.ask = null; S.askText = '';
       S.note = v === 'still' ? 'رجّعنا الطلب #' + r.number + ' للإدارة.' : 'شكرًا — اتسجّل إن الطلب #' + r.number + ' اتحل.';
-      if (v === 'still' && !r.already) notify(id);
       return load();
     }, function (e) { S.busy = false; S.err = e.message; paint(); });
   }

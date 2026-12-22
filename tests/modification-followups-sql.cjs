@@ -48,7 +48,14 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('
  let r=await answer(b,'still','لسه بيلف وما بيحفظش',rb);assert.equal(r.state,'still');assert.equal(r.number,b.number);
  assert.equal((await answer(b,'still','تاني',rb)).already,true);
  let row=(await sql('select status,status_note,mail_status from modreq.requests where id=$1',[b.id]))[0];
- assert.deepEqual(row,{status:'in_progress',status_note:'اتظبط، جرّب',mail_status:'pending'},'reopened, reply kept, alert pending');
+ assert.deepEqual(row,{status:'in_progress',status_note:'اتظبط، جرّب',mail_status:'pending'},'reopened, reply kept');
+ // the watcher's query gives the latest reopen; a solved answer does not move it
+ const poll=async()=>(await sql("select f.id,r.number from modreq.followups f join modreq.requests r on r.id=f.request_id where f.answer='still' order by f.id desc limit 1"))[0];
+ assert.equal(Number((await poll()).number),Number(b.number));
+ // the read-only supervisor may read all, as for the list
+ await db.exec('reset role');await db.exec('create function modreq.can_read_all() returns boolean language sql stable as $$select true$$');
+ await as(4);assert.equal((await list(true)).items.length,4);await assert.rejects(()=>answer(b,'solved','',rb),/لصاحب الطلب بس/);
+ await db.exec('reset role');await db.exec('drop function modreq.can_read_all()');
  assert.equal((await sql('select count(*)::int n from modreq.followups where request_id=$1',[b.id]))[0].n,1);
  await as(1);assert.deepEqual((await list(true)).counts,{solved:1,still:1,unconfirmed:0,due:0});
  // second round
