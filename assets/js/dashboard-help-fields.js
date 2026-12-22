@@ -18012,6 +18012,32 @@
       "reviewed": true
     },
     {
+      "title": "اكتب سبب الإلغاء *",
+      "labels": [
+        "اكتب سبب الإلغاء *"
+      ],
+      "text": "اكتب في كلمتين ليه الخدمة اتلغت (3 حروف على الأقل). السبب بيظهر للمدير المالي وعلى سجل الزيارة. ما تكتبش بيانات طبية.",
+      "article": "cancel-refund",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب إنها تفضل رصيد *",
+      "labels": [
+        "سبب إنها تفضل رصيد *"
+      ],
+      "text": "ليه المبلغ مش هيرجع للمريض وهيفضل رصيد له (مثلاً: الماكينة رفضت، أو المريض طلب). الخدمة بتفضل ملغية.",
+      "article": "cancel-refund",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "بحث في المزيد من الإجراءات",
       "labels": [
         "بحث في المزيد من الإجراءات",
@@ -30886,9 +30912,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2762,
-    "labels": 2028,
-    "files": 261,
-    "groups": 2134
+    "definitions": 2764,
+    "labels": 2030,
+    "files": 262,
+    "groups": 2136
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
