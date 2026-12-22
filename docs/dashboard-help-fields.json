@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2752,
-    "labels": 2020,
-    "files": 259,
-    "groups": 2129
+    "definitions": 2762,
+    "labels": 2028,
+    "files": 261,
+    "groups": 2134
   },
   "fields": [
     {
@@ -1111,6 +1111,106 @@
       "text_sha256": "91898dcb6dba0dedf9068ecf50f6ffddeaa97ac7b1c0c2ccefbe28676c3f604e"
     },
     {
+      "file": "contract-entity-kinds.js",
+      "label": "ابحث باسم الجهة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "entity-kinds-discounts",
+      "text_sha256": "be1d1e599282e4bedf1d8817cf0afaf0fe5494cf82990b86a03807f114fdf177"
+    },
+    {
+      "file": "contract-entity-kinds.js",
+      "label": "ابحث باسم الجهة…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "entity-kinds-discounts",
+      "text_sha256": "be1d1e599282e4bedf1d8817cf0afaf0fe5494cf82990b86a03807f114fdf177"
+    },
+    {
+      "file": "contract-entity-kinds.js",
+      "label": "اسم الجهة *",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "entities",
+      "text_sha256": "0c8e704082c2882c4b56cdf9d09ac275fd9c54607c48aa2c20b77bf3d05490d4"
+    },
+    {
+      "file": "contract-entity-kinds.js",
+      "label": "نسبة الخصم من قايمة سونو ٪ *",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "entity-kinds-discounts",
+      "text_sha256": "b636331d237f50096a5eba64f77ef160b11df30b19dc78fdf495a463aa760e9a"
+    },
+    {
+      "file": "contract-entity-kinds.js",
+      "label": "خدمة مستثناة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "entity-kinds-discounts",
+      "text_sha256": "0638ba48178cd12b394c018239685a43d6f059c3a7054f252d305f02b40277ca"
+    },
+    {
+      "file": "contract-entity-kinds.js",
+      "label": "اكتب اسم الخدمة أو كودها…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "entity-kinds-discounts",
+      "text_sha256": "0638ba48178cd12b394c018239685a43d6f059c3a7054f252d305f02b40277ca"
+    },
+    {
+      "file": "contract-entity-kinds.js",
+      "label": "الخصم من *",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "entity-kinds-discounts",
+      "text_sha256": "d201c369d83a2b4da706995bd4cae5bb6f796afe5f5b0c8d4c1fd94ea07e41ad"
+    },
+    {
+      "file": "contract-entity-kinds.js",
+      "label": "الخصم لحد",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "entity-kinds-discounts",
+      "text_sha256": "caf4f4b8f5ad2742213c326567c999ad67f55767c8cacaf3eb26104535a1dc39"
+    },
+    {
+      "file": "contract-entity-kinds.js",
+      "label": "ملاحظات",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "contract-entity-kinds.js",
+      "label": "السبب *",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
       "file": "contract-marketing.js",
       "label": "اللقب",
       "name": "",
@@ -1289,16 +1389,6 @@
       "tab": "contracting_entities",
       "article": "entities",
       "text_sha256": "e5d37f75c93110c41275569ed950815c722547ed15d46194ee395e3b554b76ed"
-    },
-    {
-      "file": "contract-navigation.js",
-      "label": "التصنيف",
-      "name": "",
-      "kind": "html",
-      "forms": [],
-      "tab": "contracting_entities",
-      "article": "entities",
-      "text_sha256": "9a8a9c55a8819c5ee0247c84796bea163df4aa602a922765780ef5cc06bed808"
     },
     {
       "file": "contract-navigation.js",
@@ -16665,6 +16755,16 @@
       "tab": "reception_services",
       "article": "finish-execute-collect",
       "text_sha256": "90b03f951d7baf9574ee463b77251c6de1e41232ce9e6c4e4fb8cb7733efee35"
+    },
+    {
+      "file": "reception-entity-payer.js",
+      "label": "الجهة *",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "entities",
+      "text_sha256": "0c8e704082c2882c4b56cdf9d09ac275fd9c54607c48aa2c20b77bf3d05490d4"
     },
     {
       "file": "reception-error-report.js",
