@@ -544,6 +544,15 @@
   subject = (function (base) { return function (it) { return it.source === 'nurse_share_fix' ? (it.nurses || []).map(function (n) { return (n.nurse || n.nurse_key || '') + ': ' + n.lines + (n.lines >= 3 && n.lines <= 10 ? ' خدمات' : ' خدمة') + ' — ' + money(n.amount); }).join(' · ') : base(it); }; })(subject);
   decide = (function (base) { return function (it, approve, note) { return it.source === 'nurse_share_fix' ? rpc('clinic_finance_nurse_share_fix', { p_action: approve ? 'approve' : 'reject', p: { note: note } }) : base(it, approve, note); }; })(decide);
 
+  /* ---------- a direct discount / card percent waiting for approval (mig 20261222100000 «أنواع الجهات»): up to 30 % the financial manager, above it the
+     general manager / super admin; same RPC as the contracts screen (contracting_entity_kinds_command approve / reject) ---------- */
+  STUCK.entity_discount = 1; NO_AMOUNT.entity_discount = 1;
+  EFFECT.entity_discount = 'عند الاعتماد يظهر الخصم للاستقبال في الفترة المكتوبة، والمريض يدفع كاش بعد الخصم من غير مطالبة على الجهة. الرفض (بسبب) يقفل الطلب.';
+  title = (function (base) { return function (it) { return it.source === 'entity_discount' ? 'خصم جهة ' + (+it.percent) + '٪ — ' + (it.entity || '') : base(it); }; })(title);
+  tone = (function (base) { return function (it) { return it.source === 'entity_discount' ? 'd' : base(it); }; })(tone);
+  subject = (function (base) { return function (it) { return it.source === 'entity_discount' ? [it.entity_type, ({ all: 'كل الخدمات', consultation: 'الكشف', other: 'باقي الخدمات' })[it.kind] + (it.excluded ? ' ماعدا ' + it.excluded : ''), 'من ' + (it.from || '') + (it.to ? ' لحد ' + it.to : '')].filter(Boolean).join(' · ') : base(it); }; })(subject);
+  decide = (function (base) { return function (it, approve, note) { return it.source === 'entity_discount' ? rpc('contracting_entity_kinds_command', { p_action: approve ? 'approve' : 'reject', p_payload: { term_id: it.id, note: note } }) : base(it, approve, note); }; })(decide);
+
   /* ---------- leave: the direct manager first, then HR (owner 2026-12-20 «الاتنين», mig 20261220080000) ---------- */
   STUCK.hr_leave_manager = 1; NO_AMOUNT.hr_leave_manager = 1;
   EFFECT.hr_leave_manager = 'أنت المدير المباشر للموظف. «اعتماد» = موافقتك، وبعدها يروح الطلب للموارد البشرية للاعتماد النهائي (والإجازة لا تُخصم من الرصيد إلا بعده). «رفض» = الطلب يتقفل مرفوضًا بسببك، والموارد البشرية تشوفه في ملف الموظف. سبب القرار إجباري في الحالتين.';

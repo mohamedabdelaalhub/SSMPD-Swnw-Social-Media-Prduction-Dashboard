@@ -25,7 +25,7 @@ var MSG_ST={draft:'متجهزة (لسه ما اتبعتتش)',approved:'اتوا
 var REQ={refund:'استرداد فلوس',credit_note:'إشعار دائن (تخفيض)',service_void:'إلغاء خدمة اتدخلت غلط'};
 var REQ_ST={pending:'مستني المراجعة',approved:'اتعتمد',rejected:'اترفض'};
 var FU_ST={open:'مفتوحة',booked:'اتحجزت',closed:'اتقفلت'};
-var KIND={staff:'خصم العاملين بالمركز',vezeeta:'فيزيتا',family:'كارت العيلة',syndicate:'نقابة / جهة',special:'خاص'};
+var KIND={staff:'خصم العاملين بالمركز',vezeeta:'فيزيتا',family:'كارت العيلة',syndicate:'نقابة / جهة',special:'خاص',entity:'خصم جهة'};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function n(v){return Number(v||0);}
 function money(v){return window.SSMPDMoney.format(n(v),{unit:'ج.م'});}
