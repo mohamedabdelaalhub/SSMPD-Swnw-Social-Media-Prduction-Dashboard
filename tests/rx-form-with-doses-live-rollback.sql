@@ -528,10 +528,15 @@ insert into dry select 'A2 the restrictive policies are still on prescriptions',
 create function pg_temp.act(p_uid uuid) returns void language plpgsql as $$ begin
   perform set_config('request.jwt.claims', coalesce(json_build_object('sub', p_uid, 'role', 'authenticated')::text, ''), true); perform set_config('request.jwt.claim.sub', coalesce(p_uid::text, ''), true); end $$;
 create function pg_temp.no(p_sql text) returns text language plpgsql as $$ begin execute p_sql; return 'ALLOWED'; exception when others then return sqlstate || ' ' || sqlerrm; end $$;
+-- An invented patient the way the live guards want it: a name of letters only, an age, and a phone nobody has («019» is no operator's prefix). The branch is given
+-- here because it can never change afterwards.
+create function pg_temp.patient(p_name text, p_branch uuid) returns uuid language plpgsql as $$ declare ph text; r uuid; begin
+  loop ph := '019' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'); exit when not exists (select 1 from public.patients p where psychcare.phone(p.phone) = psychcare.phone(ph)); end loop;
+  insert into public.patients(full_name, phone, age, branch_id, created_by) values (p_name, ph, 30, p_branch, public.my_admin_id()) returning id into r; return r; end $$;
 create or replace function public.doctor_day_case_patient(p_patient uuid) returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
   select p_patient is not null and p_patient = nullif(current_setting('t.case', true), '')::uuid and auth.uid() = nullif(current_setting('t.doc', true), '')::uuid $$;
 do $$
-declare boss uuid; boss_admin uuid; doc uuid; doc_admin uuid; sup uuid; p1 uuid; p2 uuid; mine uuid; other uuid; ln uuid := gen_random_uuid(); js jsonb; x text; n int; br uuid[]; today text := to_char(public.rx_now(), 'YYYY-MM-DD');
+declare boss uuid; boss_admin uuid; doc uuid; doc_admin uuid; sup uuid; p1 uuid; p2 uuid; mine uuid; other uuid; ln uuid := gen_random_uuid(); js jsonb; x text; n int; br uuid[]; home uuid; today text := to_char(public.rx_now(), 'YYYY-MM-DD');
 begin
   select xr_a.id, xr_a.user_id into boss_admin, boss from public.admins xr_a where xr_a.active and xr_a.role = 'super_admin' and xr_a.user_id is not null order by xr_a.created_at, xr_a.id limit 1;
   if boss is null then raise exception 'no super_admin account to test with'; end if;
@@ -541,9 +546,10 @@ begin
      and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = xr_a.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
    order by xr_a.created_at, xr_a.id limit 1;
   if doc is null then insert into dry values ('D0 a plain doctor account', 'one', 'none: the doctor steps were not run', false); end if;
-  perform pg_temp.act(boss);
-  insert into public.patients(full_name) values ('مريض اختبار تراجع نموذج 1') returning id into p1;
-  insert into public.patients(full_name) values ('مريض اختبار تراجع نموذج 2') returning id into p2;
+  -- the patients belong to the doctor's branch; a manager who is looking at another branch sees all of them for this transaction only
+  perform pg_temp.act(doc); br := case when doc is not null then public.patient_branch_ids() end; home := coalesce(br[1], public.default_branch_id());
+  perform pg_temp.act(boss); if public.patient_branch_ids() is not null and not (home = any(public.patient_branch_ids())) then delete from public.admin_active_branch where admin_id = boss_admin; end if;
+  p1 := pg_temp.patient('مريض اختبار تراجع نموذج أول', home); p2 := pg_temp.patient('مريض اختبار تراجع نموذج ثان', home);
   js := jsonb_build_array(jsonb_build_object('id', ln, 'kind', 'drug', 'name', 'Demo Drug A', 'freq', 'd1', 'days', 5, 'start', public.rx_now()::date + 1, 'times', '["09:00"]'::jsonb));
   insert into public.patient_medical_profile(patient_id, chronic_conditions) values (p1, '[{"name":"drug_allergies","has":true,"medication":"دواء تجريبي د"}]');
 
@@ -555,9 +561,8 @@ begin
   insert into dry values ('C3 doses left, visible', '5 approved', (js#>>'{rx,items,0,left}') || ' ' || (js#>>'{rx,portal_status}'), js#>>'{rx,items,0,left}' = '5' and js#>>'{rx,portal_status}' = 'approved');
   insert into dry values ('C4 the center''s doctors are offered', '1 or more', jsonb_array_length(js->'doctors')::text, jsonb_array_length(js->'doctors') > 0);
   if doc is not null then
-    perform pg_temp.act(doc); set local role authenticated; br := public.patient_branch_ids();
+    perform pg_temp.act(doc); set local role authenticated;
     x := pg_temp.no(format('select public.rx_form_context(%L)', p2)); reset role; insert into dry values ('D1 a doctor, a patient who is not his', '42501', x, x like '42501%');
-    if br is not null then update public.patients set branch_id = br[1] where id = p1; end if;
     perform set_config('t.case', p1::text, true); perform set_config('t.doc', doc::text, true); set local role authenticated;
     js := public.rx_form_context(p1); reset role; insert into dry values ('D2 the doctor of today''s case opens the form', 'opens', coalesce(js->>'now', 'null'), js ? 'now');
     set local role authenticated;

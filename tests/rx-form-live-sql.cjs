@@ -7,8 +7,9 @@ const { makeForm, read, MIG, RB } = require('./helpers/rx-form-db.cjs');
   const A = 'supabase/migrations/20261222300000_rx_portal_doses.sql'; for (const [file, withA] of [['tests/rx-form-live-rollback.sql', false], ['tests/rx-form-with-doses-live-rollback.sql', true]]) {
   const s = read(file); assert.equal(s.includes(body(A)), withA, file);
   assert.ok(s.includes(body(MIG)), 'migration body differs'); assert.ok(s.includes(body(RB)), 'rollback body differs'); assert.match(s, /\nrollback;\s*$/); assert.doesNotMatch(s, /^commit;/m);
-  const h = await makeForm({ bare: true }); await h.db.exec(`alter table public.patients alter column id set default gen_random_uuid(); alter table public.patients add column branch_id uuid; alter table public.admins add column created_at timestamptz default now(), add column has_archive_access boolean;
+  const h = await makeForm({ bare: true }); await h.db.exec(`alter table public.admins add column created_at timestamptz default now(), add column has_archive_access boolean;
     create table if not exists public.admin_extra_roles(admin_id uuid, role text); update public.admins set role='super_admin' where role='general_manager'`);
+  await require('./helpers/live-patient-guards.cjs').livePatientGuards(h.db);   // the live rules for a patient row
   if (withA) await h.db.exec(read(A.replace('migrations', 'rollbacks').replace('.sql', '.rollback.sql')));   // the server before part A
   const res = await h.db.exec(s), t = res.filter(r => r.fields.some(f => f.name === 'result')).at(-1).rows;
   assert.deepEqual(t.filter(r => r.result !== 'PASS'), []); assert.ok(t.length >= 17, String(t.length));
