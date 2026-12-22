@@ -54,7 +54,7 @@ async function base(db) {
   insert into public.patient_account_access values ('${ACC.self}','${P.one}','approved',null,null),('${ACC.family}','${P.one}','approved',null,null),('${ACC.family}','${P.two}','approved',null,null),
     ('${ACC.other}','${P.three}','approved',null,null),('${ACC.other}','${P.one}','pending',null,null),('${ACC.off}','${P.one}','approved',null,null),
     ('${ACC.expired}','${P.one}','approved',now()-interval '1 day',null),('${ACC.expired}','${P.two}','approved',null,now());`);
-  await db.exec(read('supabase/migrations/20260916_visit_medications_and_vitals.sql').replace(/^alter table public\.patient_visits[^\n]*\n/, ''));
+  await db.exec(read('supabase/migrations/20260916_visit_medications_and_vitals.sql').replace(/^alter table public\.patient_visits[^\n]*\n/, '').replace(/\\\\d/g, '\\d'))   // the live check has single backslashes (read 2026-12-22);
   await db.exec(`grant select,insert,update,delete on all tables in schema public to authenticated, service_role; revoke all on public.admins, public.patient_accounts, public.patient_account_access from authenticated; grant select on public.patients to authenticated;`);
   await db.exec(wall());
 }

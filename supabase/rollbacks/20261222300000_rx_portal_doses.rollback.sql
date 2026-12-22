@@ -1,7 +1,7 @@
 -- Rollback of 20261222300000_rx_portal_doses.sql
 -- Restores set_patient_visit_medications to the body saved before the change, drops the triggers and functions.
 -- KEPT on purpose (data is never dropped): lines / rx_free_text, dose_from / dose_until, patient_rx_items, patient_rx_dose_records, the portal visibility rows,
--- the corrected scheduled_key check, and the guard that refuses deleting a prescription / visit medicine that has dose records — WITHOUT it the restored
+-- and the guard that refuses deleting a prescription / visit medicine that has dose records — WITHOUT it the restored
 -- set_patient_visit_medications would delete them again; with it that function refuses such an edit instead.
 -- Redeploy the previous patient-portal-medications function together with this rollback (the new one calls the dropped functions).
 begin;

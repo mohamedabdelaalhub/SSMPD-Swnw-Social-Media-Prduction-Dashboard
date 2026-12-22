@@ -2,7 +2,7 @@
 -- kept. Only invented rows made here are written (2 patients, 2 portal accounts); no real patient is read or printed. The clock of the new code is moved
 -- inside this transaction only. The rollback file is run in the same transaction and checked. Output: ONE table, FAILURES FIRST.
 -- Regenerate the two bodies when the migration / rollback changes: tests/rx-portal-doses-sql.cjs fails if they differ, and runs this file on PGlite.
---   Before: B1 the scheduled_key check in use today        A1 columns, tables, triggers, wall      A2 grants: nothing for anon / PUBLIC, portal functions service_role only
+--   B1 existing visit medicines, dose records and visibility rows are unchanged        A1 columns, tables, triggers, wall      A2 grants: nothing for anon / PUBLIC, portal functions service_role only
 --   Staff (real accounts, set local role authenticated): S1 manager writes lines, S2 schedule + visible at once, S3 doctor refused for a patient who is not his,
 --   S4 staff cannot call the portal functions, S5 supervisor refused (when such an account exists)
 --   Portal (service_role): P1 plan, P2 future dose, P3 taken, P4 another account, P5 last minute of the next day, P6 closed after it, P7 edit keeps records, P8 delete refused
@@ -10,8 +10,9 @@
 begin;
 savepoint rx_live_guard;   -- fails outside an explicit transaction: then nothing below runs and nothing is kept
 create temp table dry(step text, expected text, actual text, ok boolean); grant all on dry to public;
-insert into dry select 'B1 today: does the scheduled_key check accept a real key (information only)', 'information', coalesce((select string_agg(pg_get_constraintdef(oid), ' | ') from pg_constraint
-  where conrelid = 'public.patient_medication_dose_completions'::regclass and contype = 'c' and pg_get_constraintdef(oid) like '%scheduled_key%'), 'no check'), true;
+create temp table dry_old as select 'visit medicines' k, count(*) n, md5(coalesce(string_agg(m::text, '|' order by m.id), '')) h from public.patient_visit_medications m
+  union all select 'dose records', count(*), md5(coalesce(string_agg(c::text, '|' order by c.id), '')) from public.patient_medication_dose_completions c
+  union all select 'visibility rows', count(*), md5(coalesce(string_agg(v::text, '|' order by v.id), '')) from public.patient_portal_visibility v;
 -- >>> BEGIN migration body (verbatim, without begin/commit) <<<
 set local lock_timeout = '5s';
 
@@ -250,9 +251,6 @@ create trigger rx_keep_records before delete on public.patient_visit_medications
 -- ===================================================================== 2. today's visit medicines keep their dose records
 alter table public.patient_visit_medications add column if not exists dose_from timestamp;    -- null = from the start
 alter table public.patient_visit_medications add column if not exists dose_until timestamp;   -- exclusive; null = the whole course
-alter table public.patient_medication_dose_completions drop constraint if exists patient_medication_dose_completions_scheduled_key_check;
-alter table public.patient_medication_dose_completions add constraint patient_medication_dose_completions_scheduled_key_check
-  check (scheduled_key ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$');
 
 create or replace function public.visit_medication_has_records(p_id uuid) returns boolean
 language sql stable security definer set search_path = pg_catalog, public as $$
@@ -440,6 +438,10 @@ grant execute on function public.patient_portal_rx_patients(uuid), public.patien
 
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- >>> END migration body <<<
+insert into dry select 'B1 existing rows untouched by the migration: ' || o.k, o.n::text, z.n::text, o.n = z.n and o.h = z.h from dry_old o join (
+  select 'visit medicines' k, count(*) n, md5(coalesce(string_agg(replace(m::text, ',,)', ')'), '|' order by m.id), '')) h from public.patient_visit_medications m
+  union all select 'dose records', count(*), md5(coalesce(string_agg(c::text, '|' order by c.id), '')) from public.patient_medication_dose_completions c
+  union all select 'visibility rows', count(*), md5(coalesce(string_agg(v::text, '|' order by v.id), '')) from public.patient_portal_visibility v) z using (k);
 create or replace function public.rx_now() returns timestamp language sql stable set search_path = pg_catalog as $$ select coalesce(nullif(current_setting('t.rx_now', true), '')::timestamp, now() at time zone 'Africa/Cairo') $$;
 insert into dry select 'A1 columns, tables, triggers', '4 2 3', x, x = '4 2 3' from (select
   (select count(*) from information_schema.columns where table_schema = 'public' and (table_name, column_name) in (('patient_prescriptions','lines'),('patient_prescriptions','rx_free_text'),('patient_visit_medications','dose_from'),('patient_visit_medications','dose_until')))

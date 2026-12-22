@@ -12,7 +12,6 @@
 --      NEXT DAY in Africa/Cairo — owner decision 2. Works for prescription lines and for today's visit medicines (patient_visit_medications).
 --   4. set_patient_visit_medications no longer deletes and re-inserts: an unchanged medicine keeps its row and its dose records, a changed / removed one that
 --      has records is stopped and kept. A delete that would take dose records with it is refused (prescription and visit medicine).
---   5. patient_medication_dose_completions.scheduled_key check: the repo file doubled the backslashes, so it matched no key at all; replaced by a right one.
 -- All schedule times are Cairo wall-clock (timestamp without time zone), the same as the portal shows.
 -- Nothing removed. Rollback: supabase/rollbacks/20261222300000_rx_portal_doses.rollback.sql (keeps the tables, columns and records)
 -- PGlite: tests/rx-portal-doses-sql.cjs   Live dry-run (rolled back): tests/rx-portal-doses-live-rollback.sql
@@ -254,9 +253,6 @@ create trigger rx_keep_records before delete on public.patient_visit_medications
 -- ===================================================================== 2. today's visit medicines keep their dose records
 alter table public.patient_visit_medications add column if not exists dose_from timestamp;    -- null = from the start
 alter table public.patient_visit_medications add column if not exists dose_until timestamp;   -- exclusive; null = the whole course
-alter table public.patient_medication_dose_completions drop constraint if exists patient_medication_dose_completions_scheduled_key_check;
-alter table public.patient_medication_dose_completions add constraint patient_medication_dose_completions_scheduled_key_check
-  check (scheduled_key ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$');
 
 create or replace function public.visit_medication_has_records(p_id uuid) returns boolean
 language sql stable security definer set search_path = pg_catalog, public as $$
