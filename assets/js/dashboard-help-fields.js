@@ -15897,6 +15897,19 @@
       "reviewed": true
     },
     {
+      "title": "إيه اللي لسه بيحصل؟",
+      "labels": [
+        "إيه اللي لسه بيحصل؟"
+      ],
+      "text": "لو المشكلة ما اتحلتش، اكتب اللي لسه بيحصل (من 3 لـ 500 حرف) وهيرجع على نفس رقم الطلب. ممنوع أي بيانات مرضى.",
+      "article": "modification-request",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "إيه المشكلة أو التعديل المطلوب؟",
       "labels": [
         "إيه المشكلة أو التعديل المطلوب؟"
@@ -30954,9 +30967,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2767,
-    "labels": 2033,
+    "definitions": 2768,
+    "labels": 2034,
     "files": 263,
-    "groups": 2139
+    "groups": 2140
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
