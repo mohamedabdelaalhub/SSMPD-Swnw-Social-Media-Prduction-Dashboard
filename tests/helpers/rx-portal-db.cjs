@@ -30,7 +30,7 @@ async function base(db) {
   create function public.can_access_leads() returns boolean language sql security definer stable as $$ select coalesce((select leads from public.admins where user_id=auth.uid() and active),false) $$;
   create function public.can_manage_all_content() returns boolean language sql stable as $$ select false $$;
   create function public.is_assigned_doctor_for_patient(p uuid) returns boolean language sql security definer stable as $$ select exists(select 1 from public.assigned where patient_id=p and admin_id=public.my_admin_id()) $$;
-  create function public.doctor_day_case_patient(p uuid) returns boolean language sql security definer stable as $$ select exists(select 1 from public.today_case where patient_id=p and admin_id=public.my_admin_id()) $$;
+  create function public.doctor_day_case_patient(p_patient uuid) returns boolean language sql security definer stable as $$ select exists(select 1 from public.today_case where patient_id=p_patient and admin_id=public.my_admin_id()) $$;
   create table public.patient_accounts(id uuid primary key, status text not null default 'active', activation_completed_at timestamptz);
   create table public.patient_account_access(account_id uuid references public.patient_accounts(id), patient_id uuid references public.patients(id) on delete cascade, verification_status text, expires_at timestamptz, revoked_at timestamptz);
   create table public.patient_portal_visibility(id uuid primary key default gen_random_uuid(), patient_id uuid not null references public.patients(id) on delete cascade, entity_type text, entity_id uuid, portal_status text, updated_by uuid, updated_at timestamptz default now(), unique(entity_type,entity_id));

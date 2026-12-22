@@ -249,7 +249,7 @@
       if (lab) lab.onclick = function () { F.labRequest(patient, null, function () { toast('تم حفظ طلب التحاليل'); }); };
       if (rad) rad.onclick = function () { F.radiologyRequest(patient, null, function () { toast('تم حفظ طلب الأشعة'); }); };
       var rx = sh.querySelector('[data-dd-rx]');
-      if (rx) rx.onclick = function () { F.prescription(patient, null, function () { toast('تم حفظ الروشتة'); }); };
+      if (rx) rx.onclick = function () { F.prescription(patient, null, function (r) { if (!(r && r.shown)) toast('تم حفظ الروشتة'); }); };
       var fin = sh.querySelector('[data-dd-finish]');
       if (fin) fin.onclick = function () {
         confirmBox('إنهاء الكشف', 'سيتم إبلاغ الاستقبال بأن الزيارة جاهزة للتحصيل والإغلاق.', '✓ إنهاء الكشف').then(function (ok) {

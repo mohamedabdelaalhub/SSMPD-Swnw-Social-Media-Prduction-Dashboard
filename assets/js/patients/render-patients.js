@@ -684,7 +684,7 @@
     }
     backdrop.querySelector("#vs-add-medication").onclick = function () { addMedicationRow(); };
     if (isEdit) {
-      window.SSMPDDb.listVisitMedications(v.id).then(function (rows) { (rows || []).forEach(addMedicationRow); });
+      window.SSMPDDb.listVisitMedications(v.id).then(function (rows) { (rows || []).filter(function (m) { return !m.dose_until; }).forEach(addMedicationRow); });   // a stopped one stays on the server with its records
       window.SSMPDDb.listVisitMedicationDoseCompletions(v.id).then(function (rows) { var taken=(rows||[]).filter(function(x){return x.status==="taken";}).length, missed=(rows||[]).filter(function(x){return x.status==="missed";}).length, report=document.createElement("p"); report.style.cssText="font-size:12px;color:var(--c-muted);margin:0 0 10px;"; report.textContent="التزام المريض المسجل: "+taken+" جرعة تم أخذها، "+missed+" جرعة لم تُؤخذ."; medicationList.parentNode.insertBefore(report,medicationList); }).catch(function(){});
     }
 
@@ -842,7 +842,20 @@
   }
 
   // ---------- فورم روشتة (Prescription) — إنشاء/تعديل، نفس نمط تقرير طبي ----------
+  // «الروشتة» (owner 2026-12-22): the new form, saved screen and print live in patient-rx-form.js, loaded when opened. The old form below stays as the fallback
+  // while the server has no rx_form_context yet (patient-rx-form.js calls it by itself then).
+  function withRxForm() {
+    window.SSMPDLazy.css("assets/css/rx-form.css?v=1").catch(function () { /* the form works without its styles */ });
+    return window.SSMPDLazy.script(["assets/js/patients/patient-rx-form.js?v=1"]).then(function () { return window.SSMPDRxForm; });
+  }
+  function rxKit(fallback) { return { bg: PRINT_RX_FULL_URL, css: PRINT_FONT_FACE_CSS, wait: waitForImagesThenPrint, icd: attachIcd11, me: me, fallback: fallback }; }
   function openPrescriptionFormModal(patient, existingRx, onSaved) {
+    me = me || window.SSMPDAuth.currentAdmin;   // from «عيادتي اليوم» this screen was never rendered: the prescription was saved without its author
+    function old() { legacyPrescriptionFormModal(patient, existingRx, onSaved); }
+    if (!window.SSMPDLazy || typeof window.SSMPDDb.rxFormContext !== "function") return old();
+    return withRxForm().then(function (F) { F.open(patient, existingRx, onSaved, rxKit(old)); }).catch(function (e) { T.show(e && e.message || "تعذّر فتح الروشتة", "error"); });
+  }
+  function legacyPrescriptionFormModal(patient, existingRx, onSaved) {
     var r = existingRx || {};
     var isEdit = !!existingRx;
     var backdrop = document.createElement("div");
@@ -891,6 +904,10 @@
   function printPrescription(patient, rx) {
     var win = window.open("", "_blank");
     if (!win) { T.show("المتصفح منع فتح نافذة الطباعة — سمح بالنوافذ المنبثقة وحاول تاني", "error"); return; }
+    if (!window.SSMPDLazy) return legacyPrintPrescription(patient, rx, win);
+    return withRxForm().then(function (F) { return F.print(patient, rx, rxKit(), win); }).catch(function () { legacyPrintPrescription(patient, rx, win); });
+  }
+  function legacyPrintPrescription(patient, rx, win) {
     var rxParagraphs = (rx.rx_text || "").split(/\n{2,}/).map(function (p) {
       return '<p style="margin:0 0 16px;">' + escapeHtml(p).replace(/\n/g, "<br>") + '</p>';
     }).join("");
@@ -3791,7 +3808,7 @@
         return '<div><b>' + escapeHtml("روشتة" + (r.specialty ? (" - " + r.specialty) : "")) + '</b> — ' + fmtDate(r.report_date) +
           (r.doctor_name ? '<br><span style="color:var(--c-muted);">د. ' + escapeHtml(r.doctor_name) + '</span>' : '') + '</div>' +
           '<div style="display:flex;gap:6px;flex-shrink:0;">' +
-          '<button class="btn ghost sm" data-edit-prescription="' + r.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button>" +
+          (canRxWrite ? '<button class="btn ghost sm" data-edit-prescription="' + r.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button>" : '') +
           '<button class="btn ghost sm" data-print-prescription="' + r.id + '">🖨 طباعة</button>' +
           (canUp ? '<button class="btn danger sm" data-del-prescription="' + r.id + "\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button>" : '') + '</div>';
       }, canRxWrite);
