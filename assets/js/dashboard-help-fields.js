@@ -16563,6 +16563,87 @@
       "reviewed": true
     },
     {
+      "title": "اكتب التشخيص",
+      "labels": [
+        "اكتب التشخيص"
+      ],
+      "text": "يكتبه الطبيب بنفسه، ولا يملؤه النظام. يُطبع في خانة التشخيص أعلى الروشتة.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "التشخيص",
+      "labels": [
+        "التشخيص",
+        "التشخيص (اختياري)",
+        "التشخيص المبدئي (اختياري)",
+        "Diagnosis (تشخيص الحالة بشكل عام)",
+        "التشخيص (الحالة اللي الجدول ده مناسب لها)"
+      ],
+      "text": "سجل التشخيص الذي وثقه المختص، وميّز المبدئي من المعتمد حسب عنوان الحقل. لا تستنتج تشخيصًا لإكمال النموذج.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "نص حر (يُطبع في آخر الروشتة)",
+      "labels": [
+        "نص حر (يُطبع في آخر الروشتة)"
+      ],
+      "text": "تعليمات إضافية تُطبع بعد الأدوية والتمارين، مثل موعد المتابعة. لا تُنشئ جرعات في بوابة المريض، فاكتب الأدوية في أسطرها.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ابحث عن دواء",
+      "labels": [
+        "ابحث عن دواء",
+        "ابحث بالاسم التجاري (عربي أو إنجليزي)"
+      ],
+      "text": "يظهر عندما تُضاف قائمة أدوية. يملأ الاسم فقط، ويكتب الطبيب الجرعة والمواعيد بنفسه.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "يراه الفريق فقط",
+      "labels": [
+        "يراه الفريق فقط",
+        "سبب الإيقاف (اختياري)"
+      ],
+      "text": "اختياري، ويراه الفريق فقط ولا يظهر للمريض. يتوقف الدواء من الجرعة القادمة، وما سُجِّل من قبل يبقى.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "اكتب المعلومة، ولا تفترض سببًا غير مؤكد.",
       "labels": [
         "اكتب المعلومة، ولا تفترض سببًا غير مؤكد."
@@ -25304,25 +25385,6 @@
       "reviewed": true
     },
     {
-      "title": "التشخيص",
-      "labels": [
-        "التشخيص",
-        "التشخيص (اختياري)",
-        "التشخيص المبدئي (اختياري)",
-        "Diagnosis (تشخيص الحالة بشكل عام)",
-        "التشخيص (الحالة اللي الجدول ده مناسب لها)"
-      ],
-      "text": "سجل التشخيص الذي وثقه المختص، وميّز المبدئي من المعتمد حسب عنوان الحقل. لا تستنتج تشخيصًا لإكمال النموذج.",
-      "article": "patient-records",
-      "tabs": [
-        "patients",
-        "leads",
-        "reception_services"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
       "title": "تحاليل تانية غير موجودة في القائمة",
       "labels": [
         "تحاليل تانية غير موجودة في القائمة",
@@ -30967,9 +31029,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2768,
-    "labels": 2034,
-    "files": 263,
-    "groups": 2140
+    "definitions": 2779,
+    "labels": 2040,
+    "files": 264,
+    "groups": 2144
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

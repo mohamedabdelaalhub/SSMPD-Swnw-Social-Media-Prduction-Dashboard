@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2768,
-    "labels": 2034,
-    "files": 263,
-    "groups": 2140
+    "definitions": 2779,
+    "labels": 2040,
+    "files": 264,
+    "groups": 2144
   },
   "fields": [
     {
@@ -14617,6 +14617,116 @@
       "tab": "patients",
       "article": "patient-records",
       "text_sha256": "2de899129758bc8330595d10ddb753060eabee7b4c1cafda0efb1586f4a8f017"
+    },
+    {
+      "file": "patient-rx-form.js",
+      "label": "اكتب التشخيص",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "85432bf5507e04b8ca37f00cd8ce97231bfe61eaa740876e80c907df510dfa5e"
+    },
+    {
+      "file": "patient-rx-form.js",
+      "label": "التشخيص",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "65560ed6844fb4bb21ea6782e00ce2502f895313976a2fd7d3474e6233b90a32"
+    },
+    {
+      "file": "patient-rx-form.js",
+      "label": "نص حر (يُطبع في آخر الروشتة)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "705727bb06f7ed553f0456635b223dc0eb3594d42b8b9d338d0bbf02d0e48d32"
+    },
+    {
+      "file": "patient-rx-form.js",
+      "label": "الطبيب",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "64e347f73f878509a653299ddc92452e08558753e25b26c2031002afbc7d558a"
+    },
+    {
+      "file": "patient-rx-form.js",
+      "label": "اسم الطبيب",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "6058e625caaf9b71bc79ddbf53a676a46eb42adedf98ce7194aad832bf956faa"
+    },
+    {
+      "file": "patient-rx-form.js",
+      "label": "التخصص",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "8781afaef1012c14a5b9f99b05513e1852e02bb6c191b2fc0b339518d671a4a9"
+    },
+    {
+      "file": "patient-rx-form.js",
+      "label": "التاريخ",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "patient-rx-form.js",
+      "label": "ابحث عن دواء",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "faf0c306c515c725f03c989af984b7defb99211c01c123d3a04fe3219a074f98"
+    },
+    {
+      "file": "patient-rx-form.js",
+      "label": "ابحث بالاسم التجاري (عربي أو إنجليزي)",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "faf0c306c515c725f03c989af984b7defb99211c01c123d3a04fe3219a074f98"
+    },
+    {
+      "file": "patient-rx-form.js",
+      "label": "يراه الفريق فقط",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "0f8f05e27642b7aec6745795509a9170b988423641a906ab2a6eb9f3976269f3"
+    },
+    {
+      "file": "patient-rx-form.js",
+      "label": "سبب الإيقاف (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "0f8f05e27642b7aec6745795509a9170b988423641a906ab2a6eb9f3976269f3"
     },
     {
       "file": "patient360.js",

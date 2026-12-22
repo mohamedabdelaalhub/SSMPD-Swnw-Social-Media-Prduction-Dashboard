@@ -222,8 +222,8 @@
   // «الالتزام بآخر روشتة» (owner 2026-12-22): hidden when there is no followed prescription, or the server has no rx_adherence yet
   function adherence(box, patient) {
     if (!box || !patient.id || !w.SSMPDLazy || !w.SSMPDDb.rxAdherence) return;
-    w.SSMPDLazy.css('assets/css/rx-form.css?v=1').catch(function () {});
-    w.SSMPDLazy.script(['assets/js/patients/patient-rx-adherence.js?v=1']).then(function () { w.SSMPDRxAdherence.box(box, patient); }).catch(function () {});
+    w.SSMPDLazy.css('assets/css/rx-form.css?v=h-2c85b4a3a996').catch(function () {});
+    w.SSMPDLazy.script(['assets/js/patients/patient-rx-adherence.js?v=h-b9ddcb0b2639']).then(function () { w.SSMPDRxAdherence.box(box, patient); }).catch(function () {});
   }
   function openSheet(id) {
     css();
