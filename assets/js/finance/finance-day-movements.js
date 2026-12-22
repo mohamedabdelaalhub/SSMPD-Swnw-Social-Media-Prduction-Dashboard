@@ -127,6 +127,7 @@ function voidHtml(s){var q=s.void||{};
  return '<div class="dm-kv" data-dm-void><h4><s>'+esc(s.name)+'</s> '+tag('red','اتلغت')+(s.provider?' — '+esc(s.provider):'')+'</h4>'+r('السعر','<s>'+money(s.gross)+'</s>')+
   r('اتحصّل',money(s.collected_total))+((s.payments||[]).length?r('طريقة الدفع',esc(s.payments.map(payLine).join(' + '))):'')+
   r('سبب الإلغاء',esc(q.reason||'—'))+r('طلب الإلغاء',esc((q.by||'—')+(q.at?' · '+time(q.at):'')))+r('اعتمده',esc(q.approved_by||'—'))+
+  (n(q.to_package)>0?r('الجلسة رجعت للباكج بقيمتها','<span class="warn">'+money(q.to_package)+'</span>','tot'):'')+
   (n(q.to_credit)>0?r('اتحوّل رصيد للمريض','<span class="warn">'+money(q.to_credit)+'</span>','tot'):'')+'</div>';}
 function receiptsHtml(v){var seen={},L=[];(v.services||[]).forEach(function(s){(s.payments||[]).forEach(function(p){var k=(p.receipt_no||'')+'|'+p.method+'|'+p.at;if(seen[k]){seen[k].amount+=n(p.amount);return;}seen[k]={receipt_no:p.receipt_no,method:p.method,amount:n(p.amount),at:p.at};L.push(seen[k]);});});
  return L.length?'<div class="dm-kv" data-dm-receipts><h4>الإيصالات</h4>'+L.map(function(p){return r((p.receipt_no?'إيصال '+p.receipt_no:'بدون رقم')+' · '+methodLabel(p.method)+(p.at?' · '+time(p.at):''),money(p.amount));}).join('')+'</div>':'';}

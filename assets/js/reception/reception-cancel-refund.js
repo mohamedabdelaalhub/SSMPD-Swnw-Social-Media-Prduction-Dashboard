@@ -101,6 +101,7 @@
     }
     function usable() { return (data.services || []).filter(function (s) { return s.state === 'free' || s.state === 'performed'; }); }
     function q() { return data && data.quote || null; }
+    function ofPack() { return (data.services || []).some(function (s) { return s.package && sel.indexOf(s.order_id) >= 0; }); }
     function label() {
       var x = q(); if (!x) return 'الغي الخدمة'; if (x.performed) return 'ابعت الطلب';
       if (+x.amount > 0 && settle === 'credit') return 'الغي وخلّيها رصيد';
@@ -110,9 +111,9 @@
       var x = q(); if (!x || busy) return ''; if (!x.ok) return '<div class="cxr-line r" data-cr-line><b>' + esc(x.why) + '</b></div>';
       var a = +x.amount, t;
       if (a > 0 && !settle) return '';
-      if (x.performed) t = 'هيتبعت طلب واحد للمدير المالي: إلغاء الخدمة' + (a > 0 ? (settle === 'credit' ? ' و' + money(a) + ' رصيد للمريض' : ' ورجوع ' + money(a) + ' ' + esc(back({ settle: settle }))) : '') + '. ما تدفعش حاجة قبل الاعتماد.';
+      if (x.performed) t = 'هيتبعت طلب واحد للمدير المالي: إلغاء الخدمة' + (a > 0 ? (settle === 'credit' ? ' و' + money(a) + ' رصيد للمريض' : ' ورجوع ' + money(a) + ' ' + esc(back({ settle: settle }))) : '') + (ofPack() ? '، والجلسة ترجع للباكج.' : '. ما تدفعش حاجة قبل الاعتماد.');
       else if (+x.hold_return > 0) t = 'هتتلغي دلوقتي، ورجّع ' + money(+x.hold_return + (settle === 'cash' ? a : 0)) + ' كاش للمريض على طول.';
-      else if (a <= 0) t = (data.services || []).some(function (s) { return s.package && sel.indexOf(s.order_id) >= 0; }) ? 'هتتلغي دلوقتي، والجلسة تفضل في الباكج.' : 'هتتلغي دلوقتي.';
+      else if (a <= 0) t = ofPack() ? 'هتتلغي دلوقتي، والجلسة تفضل في الباكج.' : 'هتتلغي دلوقتي.';
       else if (settle === 'credit') t = 'هتتلغي دلوقتي، و' + money(a) + ' تبقى رصيد للمريض.';
       else if (settle === 'cash') t = 'هتتلغي دلوقتي، ورجّع ' + money(a) + ' كاش من درجك.';
       else t = 'هتتلغي دلوقتي، وبعدها رجّع ' + money(a) + ' ' + esc(back({ settle: settle })) + ' واكتب رقم العملية الجديد.';
@@ -129,7 +130,7 @@
         (free.length > 1 ? '<button type="button" class="cxr-link" data-k="all" data-cr-all>' + (all ? 'شيل الاختيار' : 'اختار كل اللي ما اتعملش') + '</button>' : '') + '</section>';
       if (x && x.ok && +x.amount > 0) h += '<section class="cxr-q"><p class="cxr-l" id="cxr-l2">الـ' + money(x.amount) + ' تروح فين؟ <i>*</i></p><div class="cxr-list" role="radiogroup" aria-labelledby="cxr-l2">' + x.options.map(function (o) {
         return pick(settle === o.settle, 'radio', 'data-k="w-' + o.settle + '" data-cr-way="' + o.settle + '"', o.settle === 'credit' ? 'تفضل رصيد للمريض' : o.settle === 'cash' ? 'ترجع كاش' : 'ترجع بنفس طريقة الدفع (' + esc(WAY[o.settle] || '') + ')', o.ok ? '' : esc(o.why), '', !o.ok);
-      }).join('') + '</div>' + (x.other_money ? '<p class="cxr-note">المبلغ مدفوع بأكتر من طريقة أو من قبل الزيارة — خليه رصيد، أو كلّم الحسابات.</p>' : '') + (settle === 'pos' ? how('cancel-refund-card-machine', 'طريقة الإلغاء من ماكينة الفيزا') : '') + '</section>';
+      }).join('') + '</div>' + (x.other_money && x.performed && ofPack() ? '<p class="cxr-note">دي فلوس المستلزمات الزيادة — بتفضل رصيد للمريض. قيمة الجلسة نفسها بترجع للباكج.</p>' : x.other_money ? '<p class="cxr-note">المبلغ مدفوع بأكتر من طريقة أو من قبل الزيارة — خليه رصيد، أو كلّم الحسابات.</p>' : '') + (settle === 'pos' ? how('cancel-refund-card-machine', 'طريقة الإلغاء من ماكينة الفيزا') : '') + '</section>';
       if (sel.length) h += '<section class="cxr-q"><p class="cxr-l" id="cxr-l3">السبب <i>*</i></p><div class="cxr-chips" role="radiogroup" aria-labelledby="cxr-l3">' + REASONS.map(function (r) { return '<button type="button" class="cxr-chip' + (reason === r[0] ? ' on' : '') + '" role="radio" aria-checked="' + (reason === r[0]) + '" data-k="r-' + r[0] + '" data-cr-reason="' + r[0] + '">' + r[1] + '</button>'; }).join('') + '</div>' +
         (reason === 'other' ? '<label class="cxr-f"><span>اكتب سبب الإلغاء <i>*</i></span><input class="calm-input" name="cr_reason" data-k="text" data-cr-text maxlength="300" value="' + esc(text) + '" autocomplete="off"></label>' : '') + '</section>';
       h += '<div data-cr-result aria-live="polite">' + line() + '</div><p class="cxr-err" role="alert" data-cr-err>' + esc(err) + '</p><footer class="cxr-foot">' + how('cancel-refund', 'إزاي؟') + '<span class="cxr-sp"></span><button type="button" class="calm-btn outline" data-cr-close>رجوع</button>' +
