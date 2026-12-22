@@ -282,6 +282,14 @@
     return it.source === 'cancel_refund' ? 'الخدمة ما اتعملتش، والمبلغ رجع للمريض خلاص. «راجعت» يسجّل إنك راجعت العملية، ومش بيغيّر أي مبلغ.' : base(it);
   }; })(effect);
   noAmount = (function (base) { return function (it) { return crVoid(it) || base(it); }; })(noAmount);
+  /* «إهلاك الشهر» (mig 20261222180000, owner 2026-12-22 «موافق ابدأ البناء»): the whole month is ONE row; «افتح وراجع» opens the lazy
+     sheet (finance/finance-month-depreciation.js) with the summary, «اعتماد» and «رفض» — there is no quick approve on the row */
+  var MDP_MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  function mdpMonth(it) { var p = String(it.month || '').split('-'); return (MDP_MON[Number(p[1]) - 1] || '') + ' ' + p[0]; }
+  title = (function (base) { return function (it) { return it.source === 'month_depreciation' ? 'إهلاك' : base(it); }; })(title);
+  tone = (function (base) { return function (it) { return it.source === 'month_depreciation' ? '' : base(it); }; })(tone);
+  subject = (function (base) { return function (it) { return it.source === 'month_depreciation' ? 'إهلاك ' + mdpMonth(it) : base(it); }; })(subject);
+  effect = (function (base) { return function (it) { return it.source === 'month_depreciation' ? 'عند الاعتماد إهلاك كل الأصول دي ينزل في الدفاتر مرة واحدة (مدين 5221 / دائن 1291). الرفض لا ينزّل أي حاجة، والمحاسب يبعته من جديد.' : base(it); }; })(effect);
   verbOf = (function (base) { return function (it, approve) { return it.source === 'cancel_refund' ? (approve ? 'راجعت' : 'رجوع') : base(it, approve); }; })(verbOf);
   chipOf = (function (base) { return function (it) { return it.source === 'cancel_refund' ? 'ret' : base(it); }; })(chipOf);
   decide = (function (base) { return function (it, approve, note) { return it.source === 'cancel_refund' ? rpc('clinic_finance_cancel_refund_review', { p_id: it.id, p_note: note || null }) : base(it, approve, note); }; })(decide);
@@ -628,7 +636,15 @@
       }, function (e) { toast((e && e.message) || 'تعذّر التحميل', true); });
     }; });
   }
-  wire = (function (base) { return function (h) { base(h); abandonWire(h); }; })(wire);
+  wire = (function (base) { return function (h) { base(h); abandonWire(h); mdpWire(h); }; })(wire);
+  function mdpWire(h) {
+    h.querySelectorAll('[data-tri-mdp]').forEach(function (b) { b.onclick = function () {
+      var id = b.getAttribute('data-tri-mdp'), L = w.SSMPDLazy; if (!L) return toast('حدّث الصفحة', true);
+      L.script(['assets/js/finance/finance-month-depreciation.js?v=1']).then(function () {
+        w.SSMPDMonthDepreciation.review(id, function () { xferDone({ source: 'month_depreciation', id: id }); });
+      }, function (e) { toast((e && e.message) || 'تعذّر التحميل', true); });
+    }; });
+  }
 
   /* ---------- render ---------- */
   function items(list, group) { return (list || []).map(function (x) { var o = Object.assign({}, x); o.group = group; return o; }).filter(function (x) { return !state.hidden[key(x)]; }); }
@@ -656,6 +672,7 @@
       '<button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">رفض</button>';
     else if (it.source === 'cancel_refund') acts = it.mine ? '<span class="tri-mine">عمليتك — يراجعها غيرك</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '" data-tri-cr-reviewed>راجعت</button>';
     else if (it.source === 'arrival_void' && it.status === 'done') acts = it.mine ? '<span class="tri-mine">عمليتك — يراجعها غيرك</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '" data-tri-av-reviewed>راجعت</button>';
+    else if (it.source === 'month_depreciation') acts = it.mine ? '<span class="tri-mine">طلبك — لازم حد تاني يعتمده</span>' : '<button type="button" class="btn tri-ok" data-tri-mdp="' + esc(it.id) + '">افتح وراجع</button>';
     else if (it.source === 'late_handover') acts = '<span class="tri-mine" data-tri-late>للمتابعة — يستلمه المستلِم بالعدّ من شاشته</span>';
     else if (it.source === 'cash_case') acts = it.mine ? '<span class="tri-mine">فرق ورديتك — لازم حد تاني يقرّر</span>' : '<button type="button" class="btn tri-ok" data-tri-case="' + esc(k) + '">قرّر</button>';
     else acts = (it.mine ? '<span class="tri-mine">' + (it.source === 'rx_cross_payment' ? 'تحصيلك — لازم حد تاني يراجعه' : 'طلبك — لازم حد تاني يعتمده') + '</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">' + verbOf(it, true) + '</button><button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">' + verbOf(it, false) + '</button>');
@@ -671,7 +688,7 @@
     } else {
       if (it.source === 'cash_case') head = '<span class="tri-kind s">' + esc(it.register || 'خزنة') + '</span><b>' + esc(title(it)) + '</b><span class="tri-amt"><bdi dir="ltr" class="' + (Number(it.difference) < 0 ? 'tri-neg' : 'tri-pos') + '">' + (Number(it.difference) < 0 ? '-' : '+') + money(Math.abs(Number(it.difference || it.amount || 0))) + '</bdi></span>';
       else head = '<span class="tri-kind ' + tone(it) + '">' + esc(title(it)) + '</span><b>' + esc(subject(it)) + '</b>' + (noAmount(it) ? '' : '<span class="tri-amt">' + money(it.amount) + '</span>');
-      sub = '';
+      sub = it.source === 'month_depreciation' ? (Number(it.count) === 1 ? 'أصل واحد' : Number(it.count) === 2 ? 'أصلين' : esc(it.count) + (it.count % 100 >= 3 && it.count % 100 <= 10 ? ' أصول' : ' أصل')) + (it.approve_blocked ? ' · <span class="tri-neg">فيه أصل اتغيّر بعد الإرسال</span>' : '') : '';
       why = '<div class="tri-why">' + (it.reason ? '«' + esc(it.reason) + '» — ' : '') + esc(it.by || '') + (it.at ? ' · ' + esc(when(it.at)) : '') + '</div>';
     }
     /* owner 2026-12-11 «لما ادوس تفاصيل يظهر لي تفاصيل الحالات اللي هيتعمل لها صرف»: a desk payout also lists its cases + the doctor's % (today-review-details.js) */
