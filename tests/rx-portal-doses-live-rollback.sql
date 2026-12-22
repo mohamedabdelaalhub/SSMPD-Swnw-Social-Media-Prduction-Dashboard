@@ -455,21 +455,26 @@ insert into dry select 'A2 anon runs none of the new functions; authenticated no
 create function pg_temp.act(p_uid uuid) returns void language plpgsql as $$ begin
   perform set_config('request.jwt.claims', coalesce(json_build_object('sub', p_uid, 'role', 'authenticated')::text, ''), true); perform set_config('request.jwt.claim.sub', coalesce(p_uid::text, ''), true); end $$;
 create function pg_temp.no(p_sql text) returns text language plpgsql as $$ begin execute p_sql; return 'ALLOWED'; exception when others then return sqlstate || ' ' || sqlerrm; end $$;
+-- An invented patient the way the live guards want it: a name of letters only, an age, and a phone nobody has («019» is no operator's prefix). The branch is given
+-- here because it can never change afterwards.
+create function pg_temp.patient(p_name text, p_branch uuid) returns uuid language plpgsql as $$ declare ph text; r uuid; begin
+  loop ph := '019' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'); exit when not exists (select 1 from public.patients p where psychcare.phone(p.phone) = psychcare.phone(ph)); end loop;
+  insert into public.patients(full_name, phone, age, branch_id, created_by) values (p_name, ph, 30, p_branch, public.my_admin_id()) returning id into r; return r; end $$;
 do $$
 declare boss uuid; doc uuid; doc_admin uuid; sup uuid; p1 uuid; p2 uuid; a1 uuid := gen_random_uuid(); a2 uuid := gen_random_uuid(); u1 uuid := gen_random_uuid(); u2 uuid := gen_random_uuid();
-  rx uuid; it uuid; ln uuid := gen_random_uuid(); d date := current_date; js jsonb; x text; v uuid; m uuid; n int; k text; k2 text;
+  rx uuid; it uuid; ln uuid := gen_random_uuid(); d date := current_date; js jsonb; x text; v uuid; m uuid; n int; k text; k2 text; br uuid;
 begin
   select xr_a.user_id into boss from public.admins xr_a where xr_a.active and xr_a.role = 'super_admin' and xr_a.user_id is not null order by xr_a.created_at, xr_a.id limit 1;
   if boss is null then raise exception 'no super_admin account to test with'; end if;
   -- plain-admin pick (docs/LIVE-TESTS.md): active, role = 'sono_doctor', signed in, no privileged extra role
   select xr_a.id, xr_a.user_id into doc_admin, doc from public.admins xr_a
-   where xr_a.active and xr_a.role = 'sono_doctor' and xr_a.user_id is not null
+   where xr_a.active and xr_a.role = 'sono_doctor' and xr_a.user_id is not null and not coalesce(xr_a.has_archive_access, false)
      and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = xr_a.id
                         and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
    order by xr_a.created_at, xr_a.id limit 1;
   perform pg_temp.act(boss);
-  insert into public.patients(full_name) values ('مريض اختبار تراجع روشتة 1') returning id into p1;
-  insert into public.patients(full_name) values ('مريض اختبار تراجع روشتة 2') returning id into p2;
+  br := coalesce((public.patient_branch_ids())[1], public.default_branch_id());   -- the branch this manager is looking at
+  p1 := pg_temp.patient('مريض اختبار تراجع روشتة أول', br); p2 := pg_temp.patient('مريض اختبار تراجع روشتة ثان', br);
   insert into auth.users(id, aud, role, email, created_at, updated_at) values (u1, 'authenticated', 'authenticated', u1 || '@example.invalid', now(), now()), (u2, 'authenticated', 'authenticated', u2 || '@example.invalid', now(), now());
   insert into public.patient_accounts(id, auth_user_id, status, activation_completed_at) values (a1, u1, 'active', now()), (a2, u2, 'active', now());
   insert into public.patient_account_access(account_id, patient_id, access_type, relationship, verification_status) values (a1, p1, 'self', 'self', 'approved'), (a2, p2, 'self', 'self', 'approved');

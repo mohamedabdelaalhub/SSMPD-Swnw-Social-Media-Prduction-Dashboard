@@ -183,9 +183,11 @@ const INS = `insert into public.patient_prescriptions(patient_id,doctor_name,lin
   const live = read('tests/rx-portal-doses-live-rollback.sql'), body = f => { const s = read(f); return s.slice(s.indexOf('\nbegin;\n') + 8, s.lastIndexOf('\ncommit;')); };
   assert.ok(live.includes(body(MIG)) && live.includes(body(RB)), 'regenerate the bodies in the live dry-run'); assert.match(live, /\nrollback;\n$/);
   const { PGlite } = require('@electric-sql/pglite'), d2 = new PGlite(); await base(d2);
-  await d2.exec(`create table auth.users(id uuid primary key, aud text, role text, email text, created_at timestamptz, updated_at timestamptz); alter table public.patients alter column id set default gen_random_uuid();
-    alter table public.admins add column created_at timestamptz default now(); alter table public.patient_accounts add column auth_user_id uuid; alter table public.patient_account_access add column access_type text, add column relationship text; alter table public.patient_visits add column visit_date date;
+  await d2.exec(`create table auth.users(id uuid primary key, aud text, role text, email text, created_at timestamptz, updated_at timestamptz);
+    alter table public.admins add column created_at timestamptz default now(), add column has_archive_access boolean; alter table public.patient_accounts add column auth_user_id uuid; alter table public.patient_account_access add column access_type text, add column relationship text; alter table public.patient_visits add column visit_date date;
     create table public.admin_extra_roles(admin_id uuid, role text); update public.admins set role='super_admin' where arch; grant select, insert on public.patients, public.patient_visits to authenticated; create policy w on public.patient_visits for insert with check (public.has_archive_access());`);
+  await require('./helpers/live-patient-guards.cjs').livePatientGuards(d2);   // the live rules for a patient row
+  await assert.rejects(d2.query(`insert into public.patients(full_name, phone, age) values ('مريض تجربة 1', '01900000001', 30)`), /كلمتين/); await assert.rejects(d2.query(`insert into public.patients(full_name) values ('مريض تجربة')`), /تليفون/);
   const dry = (await d2.exec(live)).filter(x => x.fields.some(f => f.name === 'result')).at(-1).rows;
   assert.deepEqual(dry.filter(x => x.result !== 'PASS'), []); assert.ok(dry.length >= 20, 'steps: ' + dry.length);
   assert.equal((await d2.query(`select to_regclass('public.patient_rx_items') t`)).rows[0].t, null, 'nothing kept');
