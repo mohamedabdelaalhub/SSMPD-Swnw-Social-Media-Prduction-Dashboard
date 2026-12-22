@@ -12,20 +12,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), shots = {};
   const admin = async u => { await root(); return (await q(`select id, role from public.admins where user_id=$1`, [u]))[0]; };
 
   // ---- a supabase client that runs on PGlite as the signed-in user
-  let user = U.today, broken = null, chain = Promise.resolve(); const calls = [];
-  const run = (label, fn) => (chain = chain.then(async () => {
-    calls.push(label); if (broken) return { data: null, error: { message: broken } };
-    try { await as(user); return { data: JSON.parse(JSON.stringify((await fn()).rows)), error: null }; } catch (e) { return { data: null, error: { message: e.message, code: e.code } }; } }));
-  const val = v => v !== null && typeof v === 'object' ? JSON.stringify(v) : v;
-  const client = {
-    rpc: (n, a) => run('rpc ' + n, () => db.query(`select public.${n}(${Object.keys(a).map((k, i) => k + ' => $' + (i + 1)).join(',')}) v`, Object.values(a))).then(r => { if (r.error && /does not exist/.test(r.error.message)) r.error = { code: 'PGRST202', message: 'Could not find the function public.' + n }; return r.error ? r : { data: r.data[0].v, error: null }; }),
-    from: t => { const s = { w: [], one: false }; const o = new Proxy({}, { get: (_, k) => {
-      if (k === 'then') return (f, g) => run((s.op || 'select') + ' ' + t, () => {
-        const args = [], p = v => { args.push(val(v)); return '$' + args.length; }; const ks = s.row && Object.keys(s.row);
-        const set = s.op === 'insert' ? `insert into public.${t}(${ks}) values (${ks.map(x => p(s.row[x]))})` : s.op === 'update' ? `update public.${t} set ${ks.map(x => x + '=' + p(s.row[x]))}` : `select * from public.${t}`;
-        const wh = s.w.length ? ' where ' + s.w.map(([a, b]) => `${a}=${p(b)}`).join(' and ') : ''; return db.query(set + wh + (s.op ? ' returning *, report_date::text' : ''), args); }).then(r => !r.error && s.one ? { data: r.data[0], error: r.data[0] ? null : { message: 'no rows' } } : r).then(f, g);
-      return (...a) => { if (k === 'insert' || k === 'update') { s.op = k; s.row = JSON.parse(JSON.stringify(a[0])); } else if (k === 'eq') s.w.push(a); else if (k === 'single') s.one = true; return o; }; } }); return o; },
-    auth: { onAuthStateChange: () => ({ data: { subscription: {} } }), getSession: async () => ({ data: { session: null } }) } };
+  const ctl = { user: U.today, broken: null, calls: [] }, calls = ctl.calls, client = require('./helpers/rx-client.cjs')(h, ctl);
 
   const dom = new JSDOM('<!doctype html><html dir="rtl"><body><div id="root"></div></body></html>', { runScripts: 'outside-only', url: 'https://example.test' }), w = dom.window, d = w.document, toasts = [], errs = [], opened = [];
   w.addEventListener('error', e => errs.push(e.message)); w.addEventListener('unhandledrejection', e => errs.push(String(e.reason)));
@@ -75,7 +62,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), shots = {};
   // ---- closing asks first; ✕, Esc and outside do the same
   x().click(); assert.match(text(), /لم تُحفظ الروشتة بعد/); btn('متابعة الكتابة').click(); assert.ok($('#rx-save')); d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); assert.match(text(), /لم تُحفظ/); btn('متابعة الكتابة').click();
   // a failed save keeps everything
-  broken = 'انقطع الاتصال'; btn('حفظ').click(); await until(() => /انقطع الاتصال/.test(toasts.at(-1)[0]), 'error'); assert.ok(!btn('حفظ').disabled); assert.equal($('#rx-body').value, 'المتابعة بعد أسبوع.'); broken = null;
+  ctl.broken = 'انقطع الاتصال'; btn('حفظ').click(); await until(() => /انقطع الاتصال/.test(toasts.at(-1)[0]), 'error'); assert.ok(!btn('حفظ').disabled); assert.equal($('#rx-body').value, 'المتابعة بعد أسبوع.'); ctl.broken = null;
   const ins = () => calls.filter(c => c === 'insert patient_prescriptions').length, n0 = ins(); btn('حفظ').click(); btn('حفظ').click(); await until(() => title() === 'حُفظت الروشتة', 'saved'); assert.equal(ins(), n0 + 1, 'two presses, one save');
   assert.match(text(), /تظهر للمريض في البوابة الآن/); assert.match(text(), /Demo Drug A 500 mg10 جرعات، أولها اليوم 8:00 مساءً/); assert.match(text(), /Demo Drug C 20 mg42 جرعة، أولها غدًا 7:00 صباحًا/); assert.match(text(), /تمرين تجريبي أمرتان يوميًا، من غدًا/);
   assert.match($('.rxf-wn').textContent, /تُطبع فقط، بلا متابعةDemo Drug E 5 mg/); assert.match(text(), /الوجباتمن خطة التغذية الحالية/); snap('saved');
@@ -105,12 +92,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), shots = {};
   // ---- a prescription of another doctor: read, print, no «تعديل»; hidden / no account say so
   await root(); await db.exec(`update public.patient_accounts set activation_completed_at=null`); await open(); btn('إضافة دواء').click(); type(k(0, 'name'), 'Demo Drug B'); btn('حفظ').click(); await until(() => title() === 'حُفظت الروشتة', 'saved'); assert.match(text(), /ليس له حساب مفعَّل/); assert.doesNotMatch(text(), /تظهر للمريض في البوابة الآن|الوجبات/); snap('noaccount');
   const r2 = (await rows()).at(-1); await root(); await db.query(`update public.patient_prescriptions set created_by=null where id=$1`, [r2.id]); await db.exec(`update public.patient_accounts set activation_completed_at=now(); update public.patient_portal_visibility set portal_status='hidden' where entity_id='${r2.id}'`); x().click();
-  user = U.arch; w.SSMPDAuth.currentAdmin = await admin(U.arch); await open(JSON.parse(JSON.stringify((await rows()).at(-1)))); type($('#rx-body'), 'ن'); btn('حفظ التعديل').click(); await until(() => title() === 'حُفظت الروشتة', 'saved'); assert.match(text(), /لا تظهر للمريض في البوابة/); assert.ok(btn('تعديل')); x().click(); user = U.today;
+  ctl.user = U.arch; w.SSMPDAuth.currentAdmin = await admin(U.arch); await open(JSON.parse(JSON.stringify((await rows()).at(-1)))); type($('#rx-body'), 'ن'); btn('حفظ التعديل').click(); await until(() => title() === 'حُفظت الروشتة', 'saved'); assert.match(text(), /لا تظهر للمريض في البوابة/); assert.ok(btn('تعديل')); x().click(); ctl.user = U.today;
   { const F2 = w.SSMPDRxForm; void F2; await as(U.today); const c = (await q(`select public.rx_form_context($1,$2) v`, [P.one, r2.id]))[0].v; assert.equal(c.rx.can_edit, false); }
 
   // ---- nobody to fill in: the doctor is chosen; changing the header by hand still works
-  user = U.arch; patient.id = P.two; await open(); assert.ok($('#rx-doctor-pick')); assert.equal($('#rx-doctor-pick').value, ''); assert.match($('[data-rxf-allergy]').textContent, /لا يعني عدم وجودها/); btn('إضافة دواء').click(); type(k(0, 'name'), 'Demo'); btn('حفظ').click(); assert.match(toasts.at(-1)[0], /اختر الطبيب/);
-  type($('#rx-doctor-pick'), '1'); assert.equal($('#rx-specialty').value, 'تخصص تجريبي ب'); type($('#rx-doctor-pick'), 'other'); type($('#rx-doctor'), 'طبيب زائر'); type($('#rx-date'), '2026-12-20'); btn('حفظ').click(); await until(() => title() === 'حُفظت الروشتة', 'saved'); { const l = (await rows()).at(-1); assert.deepEqual([l.doctor_name, l.report_date], ['طبيب زائر', '2026-12-20']); } x().click(); patient.id = P.one; user = U.today;
+  ctl.user = U.arch; patient.id = P.two; await open(); assert.ok($('#rx-doctor-pick')); assert.equal($('#rx-doctor-pick').value, ''); assert.match($('[data-rxf-allergy]').textContent, /لا يعني عدم وجودها/); btn('إضافة دواء').click(); type(k(0, 'name'), 'Demo'); btn('حفظ').click(); assert.match(toasts.at(-1)[0], /اختر الطبيب/);
+  type($('#rx-doctor-pick'), '1'); assert.equal($('#rx-specialty').value, 'تخصص تجريبي ب'); type($('#rx-doctor-pick'), 'other'); type($('#rx-doctor'), 'طبيب زائر'); type($('#rx-date'), '2026-12-20'); btn('حفظ').click(); await until(() => title() === 'حُفظت الروشتة', 'saved'); { const l = (await rows()).at(-1); assert.deepEqual([l.doctor_name, l.report_date], ['طبيب زائر', '2026-12-20']); } x().click(); patient.id = P.one; ctl.user = U.today;
 
   // ---- a medicine list loaded later: the search appears by itself
   w.SSMPDRxDrugs = { items: [{ name: 'Demo Drug A 500 mg', name_ar: 'دواء تجريبي أ', form: 'أقراص' }, { name: 'Demo Drug B', name_ar: 'دواء تجريبي ب', form: 'شراب' }] };
@@ -118,7 +105,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), shots = {};
 
   // ---- an old free-text prescription opens with its text; a network error offers a retry; no server function → the old form
   await root(); await db.exec(`insert into public.patient_prescriptions(patient_id, doctor_name, rx_text, created_by) select '${P.one}', 'طبيب تجربة أ', 'نص قديم\nسطر ثانٍ', id from public.admins where user_id='${U.today}'`); await open(JSON.parse(JSON.stringify((await rows()).at(-1)))); assert.equal($('#rx-body').value, 'نص قديم\nسطر ثانٍ'); x().click(); assert.equal(d.querySelector('.rxf'), null, 'nothing typed → closes at once');
-  broken = 'لا يوجد اتصال'; F.prescription(patient, null, () => {}); await until(() => $('[data-rxf-again]'), 'retry'); broken = null; btn('إعادة المحاولة').click(); await until(() => $('#rx-save'), 'form after retry'); x().click();
+  ctl.broken = 'لا يوجد اتصال'; F.prescription(patient, null, () => {}); await until(() => $('[data-rxf-again]'), 'retry'); ctl.broken = null; btn('إعادة المحاولة').click(); await until(() => $('#rx-save'), 'form after retry'); x().click();
   await root(); await db.exec('drop function public.rx_form_context(uuid, uuid)'); F.prescription(patient, null, () => closed.push('old')); await until(() => d.querySelector('.modal #rx-body'), 'the old form'); assert.equal(d.querySelector('.rxf'), null); d.querySelector('.modal .modal-close').click();
   lazyFail = true; opened.length = 0; F.printPrescription(patient, { rx_text: 'نص', report_date: '2026-12-22' }); await until(() => opened[0] && /نص/.test(opened[0].html), 'old print when the file cannot load');
   assert.deepEqual(errs, []);
