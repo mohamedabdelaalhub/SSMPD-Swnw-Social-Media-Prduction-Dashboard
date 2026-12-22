@@ -4,7 +4,7 @@
 -- Change: ONE line in clinic_reception.desk_offer_service_out, after excluded_service_codes and is_home (both still win) and before the patterns.
 --   A service that is in only by its department or its doctor is still filtered by the patterns. No data change; grants kept (create or replace).
 -- Guards: md5 of the current body, the anchor exactly once, md5 of the new body. The old definition is saved for the rollback.
--- Rollback: supabase/rollbacks/20261222130000_desk_offer_listed_codes.rollback.sql — Live dry-run: tests/desk-offer-listed-codes-live-rollback.sql
+-- Rollback: supabase/rollbacks/20261222160000_desk_offer_listed_codes.rollback.sql — Live dry-run: tests/desk-offer-listed-codes-live-rollback.sql
 begin;
 -- >>> body >>>
 set local lock_timeout = '3s';

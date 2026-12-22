@@ -1,9 +1,9 @@
 // ci:fast
-// 20261222130000: a service listed BY CODE in an offer is not dropped by the offer's name patterns (owner 2026-12-19 «والخلع الجراحي يدخل في العرض»).
+// 20261222160000: a service listed BY CODE in an offer is not dropped by the offer's name patterns (owner 2026-12-19 «والخلع الجراحي يدخل في العرض»).
 // PGlite on the REAL functions of 20261220130000 (desk_offer_service_out / desk_offer_percent) + 20261219500000 (desk_campaign_branch_ok) over a small
 // schema: the live dry-run file itself, the migration, its guards, the exact rollback. The booking path is covered in tests/desk-offers-sql.cjs.
 const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
-const rd=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),N='20261222130000_desk_offer_listed_codes';
+const rd=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),N='20261222160000_desk_offer_listed_codes';
 const MIG=rd('supabase/migrations/'+N+'.sql'),RB=rd('supabase/rollbacks/'+N+'.rollback.sql'),LIVE=rd('tests/desk-offer-listed-codes-live-rollback.sql');
 const body=s=>s.split('-- >>> body >>>\n')[1].split('\n-- <<< body <<<')[0];
 assert.equal(body(LIVE),body(MIG),'live dry-run body == migration body');assert.match(LIVE.trim(),/rollback;$/);assert.doesNotMatch(LIVE,/^\s*commit;/mi);

@@ -1,4 +1,4 @@
--- Live dry-run of 20261222130000_desk_offer_listed_codes — ONE transaction ending in ROLLBACK: nothing is kept.
+-- Live dry-run of 20261222160000_desk_offer_listed_codes — ONE transaction ending in ROLLBACK: nothing is kept.
 -- Reads every active service of the live workspaces against every campaign, before and after the body, with no doctor and with each doctor
 -- that an offer lists. Prints only service codes / names / departments and counts: no patient, no staff name.
 begin;

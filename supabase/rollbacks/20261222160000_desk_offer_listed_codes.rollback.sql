@@ -1,4 +1,4 @@
--- Rollback of 20261222130000_desk_offer_listed_codes: the saved definition of desk_offer_service_out comes back exactly.
+-- Rollback of 20261222160000_desk_offer_listed_codes: the saved definition of desk_offer_service_out comes back exactly.
 -- Run it BEFORE the rollback of 20261220130000_desk_offers.
 begin;
 set local lock_timeout = '3s';
