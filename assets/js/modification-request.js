@@ -4,6 +4,7 @@
    - الطلب بيتحفظ الأول (رقم + حالة «جديد»)، وبعدين edge function modification-request-notify بتبعت إيميل لـ Muse فيه الرقم والملخص بس
      (من غير الصورة). لو الإيميل فشل الطلب بيفضل محفوظ، والإدارة تدوس «أعد الإرسال».
    - الموظف بيشوف طلباته هو بس («طلباتي»)؛ المالك والإدارة (سوبر أدمن / مدير عام) بيشوفوا «كل الطلبات» ويغيّروا الحالة ويعيدوا الإرسال.
+   «مشكلتك اتحلت؟» (owner 2026-12-22): 10 minutes after «اتعمل» the sender is asked on the same request; a small number on the button.
    Server: modification_request_* RPCs (supabase/migrations/20261215400000_modification_requests.sql), bucket 'modification-requests'.
    Rule 9: the managers' tab shows only when the server says is_manager; every refusal shows the server's words. */
 (function (w) {
@@ -13,7 +14,7 @@
   var TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg' };
   var ST = { new: 'جديد', in_progress: 'قيد التنفيذ', done: 'اتعمل', rejected: 'مرفوض' };
   var MAIL = { pending: 'الإيميل لسه ما اتبعتش', sending: 'الإيميل بيتبعت…', sent: 'الإيميل اتبعت ✓', failed: 'الإيميل ما اتبعتش' };
-  var S = { pop: null, view: 'form', hist: [], me: null, all: null, filter: '', q: '', busy: false, err: '', note: '', ctx: null, file: null, text: '', last: null };
+  var S = { pop: null, view: 'form', hist: [], me: null, all: null, filter: '', q: '', busy: false, err: '', note: '', ctx: null, file: null, text: '', last: null, fu: {}, fc: null, ff: '', ask: null, askText: '' };
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function admin() { return w.SSMPDAuth && w.SSMPDAuth.currentAdmin; }
@@ -65,7 +66,7 @@
 
   function open(view) {
     if (!admin()) return Promise.resolve(false);
-    S.ctx = context(); S.view = view || 'form'; S.hist = []; S.err = ''; S.note = ''; S.last = null; S.q = '';
+    S.ctx = context(); S.view = view || 'form'; S.ff = ''; S.ask = null; S.askText = ''; S.hist = []; S.err = ''; S.note = ''; S.last = null; S.q = '';
     ensurePop().hidden = false;
     return load().then(function () { try { panel().focus(); } catch (e) {} return true; });
   }
@@ -76,7 +77,62 @@
       if (!S.me || !S.me.is_manager) { S.view = 'form'; return; }
       return rpc('modification_request_list', { p_status: S.filter || null }).then(function (r) { S.all = r; }, function (e) { S.all = null; S.err = e.message; });
     });
-    return p.then(paint);
+    return p.then(followups).then(paint);
+  }
+
+  /* ---------- «مشكلتك اتحلت؟» (due is computed by the server; a server without the RPC just shows nothing) ---------- */
+  function followups() {
+    var all = S.view === 'all';
+    return rpc('modification_request_followups', { p_all: all }).then(function (r) {
+      var m = {}; (r && r.items || []).forEach(function (i) { m[i.id] = i; });
+      S.fu = m; S.fc = r && r.counts || null;
+      if (!all) dot_(S.fc && S.fc.due);
+    }, function () { S.fu = {}; S.fc = null; });
+  }
+  function dot_(n) {
+    var b = d.getElementById('modreq-btn'); S.due = Number(n || 0); if (!b) return;
+    var dot = b.querySelector('.mr-dot');
+    if (!S.due) { if (dot) dot.remove(); b.title = 'طلب تعديل'; return; }
+    if (!dot) { dot = d.createElement('span'); dot.className = 'mr-dot'; b.appendChild(dot); }
+    dot.textContent = num(S.due); b.title = 'طلب تعديل — فيه رد مستني تأكيدك';
+  }
+  var seen = 0, seenFor = '';
+  function peek() {
+    var a = admin(); if (!a || !client()) return;
+    if (seenFor === a.id && Date.now() - seen < 300000) return dot_(S.due);
+    seenFor = a.id; seen = Date.now();
+    rpc('modification_request_followups', { p_all: false }).then(function (r) { dot_(r && r.counts && r.counts.due); }, function () {});
+  }
+  function thread(f, mine) {
+    var rounds = f && f.rounds || [];
+    if (!rounds.length) return '';
+    return '<div class="mr-thread">' + rounds.map(function (x) {
+      return (x.answer === 'still' && x.reply ? '<p><b>رد الإدارة وقتها:</b> ' + esc(x.reply) + '</p>' : '') +
+        '<p class="mr-me"><b>' + (mine ? 'أنت' : 'الموظف') + ':</b> ' + esc(x.answer === 'still' ? x.text : 'اتحلت') + ' <span>(' + esc(when(x.at)) + ')</span></p>';
+    }).join('') + '</div>';
+  }
+  function askHtml(r) {
+    var f = S.fu[r.id]; if (!f) return '';
+    var h = thread(f, true);
+    if (f.state === 'still') h = '<span class="mr-tag mr-tag-still">رجّعت الطلب #' + esc(r.number) + ' — لسه فيه مشكلة</span>' + h;
+    if (f.state === 'solved') h += '<span class="mr-tag mr-tag-solved">✓ قلت إنها اتحلت</span>';
+    if (f.state !== 'ask') return h;
+    var id = esc(r.id);
+    return h + '<div class="mr-ask"><b>مشكلتك اتحلت؟</b><div class="mr-two"><button type="button" class="btn btn-primary" data-mr-act="solved" data-id="' + id + '"' + (S.busy ? ' disabled' : '') + '>أيوه، اتحلت</button>' +
+      '<button type="button" class="btn ghost" data-mr-act="still" data-id="' + id + '">لسه فيه مشكلة</button></div>' +
+      (S.ask === r.id ? '<label class="mr-lbl" for="mr-still">إيه اللي لسه بيحصل؟</label><textarea id="mr-still" data-mr-still rows="3" maxlength="500"></textarea><p class="mr-hint">ممنوع بيانات مرضى.</p>' +
+        '<div class="mr-two"><button type="button" class="btn btn-primary" data-mr-act="send-still" data-id="' + id + '"' + (S.busy ? ' disabled' : '') + '>ابعت على نفس الطلب</button><button type="button" class="btn ghost" data-mr-act="cancel-still">رجوع</button></div>' : '') + '</div>';
+  }
+  function answer(id, v) {
+    var f = S.fu[id], txt = v === 'still' ? S.askText.trim() : '';
+    if (!f || S.busy) return Promise.resolve();
+    if (v === 'still' && txt.length < 3) { S.err = 'اكتب إيه اللي لسه بيحصل (3 حروف على الأقل)'; paint(); return Promise.resolve(); }
+    S.busy = true; S.err = ''; S.note = ''; paint();
+    return rpc('modification_request_followup_answer', { p_id: id, p_answer: v, p_text: txt, p_round: f.round }).then(function (r) {
+      S.busy = false; S.ask = null; S.askText = '';
+      S.note = v === 'still' ? 'رجّعنا الطلب #' + r.number + ' للإدارة.' : 'شكرًا — اتسجّل إن الطلب #' + r.number + ' اتحل.';
+      return load();
+    }, function (e) { S.busy = false; S.err = e.message; paint(); });
   }
 
   function head(title) {
@@ -94,6 +150,7 @@
     else h = head('طلب تعديل') + formHtml();
     P.innerHTML = h;
     var t = P.querySelector('[data-mr-body]'); if (t) t.value = S.text;
+    var s = P.querySelector('[data-mr-still]'); if (s) s.value = S.askText;
     applyFilter();
   }
 
@@ -159,8 +216,8 @@
     return '<ul class="mr-list">' + items.map(function (r) {
       return '<li class="mr-item"><div class="mr-row"><b>#' + esc(r.number) + '</b>' + badge(r.status) + '<span class="mr-when">' + esc(when(r.created_at)) + '</span></div>' +
         '<div class="mr-meta">' + esc(r.screen_label || r.screen || '—') + '</div><p class="mr-text">' + esc(r.body) + '</p>' +
-        (r.status_note ? '<p class="mr-reply"><b>رد الإدارة:</b> ' + esc(r.status_note) + '</p>' : '') + '</li>';
-    }).join('') + '</ul>';
+        (r.status_note ? '<p class="mr-reply"><b>رد الإدارة:</b> ' + esc(r.status_note) + '</p>' : '') + askHtml(r) + '</li>';
+    }).join('') + '</ul><details class="mr-how"><summary>إزاي؟</summary>بعد رد الإدارة بـ10 دقايق هيظهر لك سؤال على نفس الطلب. «أيوه، اتحلت» بيقفل المتابعة. «لسه فيه مشكلة» بيرجّع نفس الطلب (نفس الرقم) للإدارة ومعاه كلامك. ولو ما رديتش، الطلب بيفضل «من غير تأكيد» ومش بيتحسب محلول.</details>';
   }
 
   /* ---------- the managers' screen ---------- */
@@ -170,15 +227,19 @@
     var f = '<div class="mr-filters">' + [['', 'الكل', c.all], ['new', 'جديد', c.new], ['in_progress', 'قيد التنفيذ', c.in_progress], ['done', 'اتعمل', c.done], ['rejected', 'مرفوض', c.rejected]].map(function (x) {
       return '<button type="button" class="mr-f' + (S.filter === x[0] ? ' on' : '') + '" data-mr-filter="' + x[0] + '">' + x[1] + ' <em>' + num(x[2]) + '</em></button>';
     }).join('') + '</div>' + (c.mail_failed ? '<p class="mr-err">' + num(c.mail_failed) + ' طلب الإيميل بتاعه ما اتبعتش — دوس «أعد الإرسال» جنبه.</p>' : '');
+    if (S.fc) f += '<p class="mr-lbl">بعد الرد: رأي الموظف</p><div class="mr-counts">' + Object.keys(FU).map(function (k) {
+      return '<button type="button" class="mr-fc mr-fc-' + k + (S.ff === k ? ' on' : '') + '" data-mr-ff="' + k + '" aria-pressed="' + (S.ff === k) + '"><strong>' + num(S.fc[k]) + '</strong><span>' + FU[k] + '</span></button>';
+    }).join('') + '</div>';
+    if (S.ff) items = items.filter(function (r) { return fkey(S.fu[r.id]) === S.ff; });
     var q = items.length > 9 ? '<input type="search" class="mr-q" data-mr-q placeholder="دوّر بالرقم أو الاسم أو الشاشة أو الكلام…" aria-label="بحث في طلبات التعديل" value="' + esc(S.q) + '">' : '';
     if (!items.length) return f + '<p class="mr-empty">مفيش طلبات هنا.</p>';
     return f + q + '<p class="mr-empty" data-mr-none hidden>مفيش طلب بالكلام ده.</p><ul class="mr-list">' + items.map(function (r) {
       var hay = ['#' + r.number, r.number, r.created_by_name, r.created_by_title, r.screen_label, r.screen, r.branch_name, r.body].join(' ');
       return '<li class="mr-item" data-mr-item data-hay="' + esc(norm(hay)) + '"><div class="mr-row"><b>#' + esc(r.number) + '</b>' + badge(r.status) +
-        '<span class="mr-when">' + esc(when(r.created_at)) + '</span></div>' +
+        '<span class="mr-when">' + esc(when(r.created_at)) + '</span>' + (fkey(S.fu[r.id]) ? '<span class="mr-tag mr-tag-' + fkey(S.fu[r.id]) + '">' + FU[fkey(S.fu[r.id])] + '</span>' : '') + '</div>' +
         '<div class="mr-who">طلب من: <b>' + esc(r.created_by_name || '—') + '</b>' + (r.created_by_title ? ' <span>— ' + esc(r.created_by_title) + '</span>' : '') + '</div>' +
         '<div class="mr-meta">' + esc(r.screen_label || r.screen || '—') + (r.branch_name ? ' · ' + esc(r.branch_name) : '') + '</div>' +
-        '<p class="mr-text">' + esc(r.body) + '</p>' +
+        '<p class="mr-text">' + esc(r.body) + '</p>' + thread(S.fu[r.id], false) +
         (r.image_path ? '<button type="button" class="mr-link" data-mr-act="img" data-id="' + esc(r.id) + '">شوف السكرين شوت</button>' : '') +
         '<div class="mr-edit"><select data-mr-status="' + esc(r.id) + '" aria-label="حالة الطلب">' + Object.keys(ST).map(function (k) { return '<option value="' + k + '"' + (k === r.status ? ' selected' : '') + '>' + ST[k] + '</option>'; }).join('') + '</select>' +
         '<input type="text" maxlength="500" data-mr-note="' + esc(r.id) + '" placeholder="ملاحظة للموظف (إجباري مع الرفض)" aria-label="ملاحظة" value="' + esc(r.status_note) + '">' +
@@ -187,6 +248,8 @@
         (r.mail_status !== 'sent' && r.mail_status !== 'sending' ? ' <button type="button" class="btn sm ghost" data-mr-act="resend" data-id="' + esc(r.id) + '">أعد الإرسال</button>' : '') + '</div></li>';
     }).join('') + '</ul>';
   }
+  var FU = { solved: 'اتحلت', still: 'لسه فيها مشكلة', unconfirmed: 'من غير تأكيد' };
+  function fkey(f) { var s = f && f.state; return s === 'ask' || s === 'wait' ? 'unconfirmed' : s === 'solved' || s === 'still' ? s : ''; }
   function norm(s) { return String(s || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ً-ْ]/g, '').replace(/[٠-٩]/g, function (x) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(x)); }); }
   function applyFilter() {
     var P = S.pop && S.pop.querySelector('[data-mr-panel]'); if (!P) return;
@@ -212,7 +275,7 @@
     }, function (e) { S.busy = false; S.err = e.message; paint(); });
   }
   function reloadAll() {
-    return rpc('modification_request_list', { p_status: S.filter || null }).then(function (r) { S.all = r; paint(); }, function (e) { S.err = e.message; paint(); });
+    return rpc('modification_request_list', { p_status: S.filter || null }).then(function (r) { S.all = r; return followups().then(paint); }, function (e) { S.err = e.message; paint(); });
   }
   function image(id) {
     var r = find(id), c = client();
@@ -231,7 +294,12 @@
     if (t.hasAttribute('data-mr-back')) return back();
     var v = t.getAttribute('data-mr-go'); if (v) return go(v);
     if (t.hasAttribute('data-mr-filter')) { S.filter = t.getAttribute('data-mr-filter'); S.q = ''; return reloadAll(); }
+    if (t.hasAttribute('data-mr-ff')) { var k = t.getAttribute('data-mr-ff'); S.ff = S.ff === k ? '' : k; S.filter = ''; S.q = ''; return reloadAll(); }
     var act = t.getAttribute('data-mr-act'), id = t.getAttribute('data-id');
+    if (act === 'solved') return answer(id, 'solved');
+    if (act === 'still') { S.ask = id; S.err = ''; paint(); var x = panel().querySelector('[data-mr-still]'); if (x) x.focus(); return; }
+    if (act === 'cancel-still') { S.ask = null; S.askText = ''; S.err = ''; return paint(); }
+    if (act === 'send-still') return answer(id, 'still');
     if (act === 'submit') return submit();
     if (act === 'clear-img') { S.file = null; return paint(); }
     if (act === 'new') { S.last = null; S.hist = []; S.view = 'form'; S.ctx = context(); return paint(); }
@@ -242,6 +310,7 @@
   function onInput(e) {
     var t = e.target;
     if (t.hasAttribute('data-mr-body')) { S.text = t.value.slice(0, MAX_CHARS); var c = panel().querySelector('[data-mr-count]'); if (c) c.textContent = num(S.text.length) + ' / ' + num(MAX_CHARS); }
+    if (t.hasAttribute('data-mr-still')) S.askText = t.value.slice(0, 500);
     if (t.hasAttribute('data-mr-q')) { S.q = t.value; applyFilter(); }
   }
   function onChange(e) { var t = e.target; if (t.hasAttribute('data-mr-file')) pickFile(t.files && t.files[0]); }
@@ -250,11 +319,12 @@
   var ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg>';
   function place() {
     var tools = d.querySelector('.topbar .topbar-tools'); if (!tools || !admin()) return;
-    if (tools.querySelector('#modreq-btn')) return;
+    if (tools.querySelector('#modreq-btn')) return peek();
     var b = d.createElement('button'); b.type = 'button'; b.id = 'modreq-btn'; b.className = 'btn ghost sm header-icon';
     b.title = 'طلب تعديل'; b.setAttribute('aria-label', 'طلب تعديل'); b.innerHTML = ICON;
-    b.addEventListener('click', function () { open('form'); });
+    b.addEventListener('click', function () { open(S.due ? 'mine' : 'form'); });
     tools.insertBefore(b, tools.firstChild);
+    peek();
   }
   function mount() {
     place();
@@ -263,5 +333,6 @@
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mount); else mount();
 
+  d.addEventListener('visibilitychange', function () { if (!d.hidden) peek(); });
   w.SSMPDModRequest = { open: open, close: close, mount: mount, place: place, _state: S };
 })(window);
