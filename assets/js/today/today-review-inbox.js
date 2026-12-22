@@ -640,7 +640,7 @@
   function mdpWire(h) {
     h.querySelectorAll('[data-tri-mdp]').forEach(function (b) { b.onclick = function () {
       var id = b.getAttribute('data-tri-mdp'), L = w.SSMPDLazy; if (!L) return toast('حدّث الصفحة', true);
-      L.script(['assets/js/finance/finance-month-depreciation.js?v=1']).then(function () {
+      L.script(['assets/js/finance/finance-month-depreciation.js?v=h-962f5f852178']).then(function () {
         w.SSMPDMonthDepreciation.review(id, function () { xferDone({ source: 'month_depreciation', id: id }); });
       }, function (e) { toast((e && e.message) || 'تعذّر التحميل', true); });
     }; });

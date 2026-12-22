@@ -9109,6 +9109,48 @@
       "reviewed": true
     },
     {
+      "title": "ابحث باسم الأصل",
+      "labels": [
+        "ابحث باسم الأصل"
+      ],
+      "text": "اكتب جزءًا من اسم الأصل لعرض قسطه في الشهر المختار. البحث يتجاهل الهمزات والتشكيل، ولا يغيّر الإجمالي.",
+      "article": "month-depreciation",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اكتب السبب عشان المحاسب يعدّل",
+      "labels": [
+        "اكتب السبب عشان المحاسب يعدّل"
+      ],
+      "text": "اكتب ما يجب تصحيحه قبل إعادة الإرسال، مثل: تكلفة أحد الأصول غير صحيحة. السبب إجباري (3 أحرف على الأقل) ويظهر للمحاسب عند فتح الشهر.",
+      "article": "month-depreciation",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب الرفض *",
+      "labels": [
+        "سبب الرفض *"
+      ],
+      "text": "اشرح ما الذي منع اعتماد السجل أو الطلب بعد المراجعة، مع الخطوة المطلوبة لتصحيحه. لا ترفض سجلًا من غير مراجعة المستند وصلاحية القرار.",
+      "article": "ledger-guide",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "كاش لمندوب المنصة",
       "labels": [
         "كاش لمندوب المنصة"
@@ -30912,9 +30954,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2764,
-    "labels": 2030,
-    "files": 262,
-    "groups": 2136
+    "definitions": 2767,
+    "labels": 2033,
+    "files": 263,
+    "groups": 2139
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
