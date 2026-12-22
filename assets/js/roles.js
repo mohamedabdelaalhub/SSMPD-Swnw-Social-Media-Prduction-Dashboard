@@ -49,6 +49,8 @@
     performance: ["page_manager", "approver", "general_manager", "super_admin"],
     indicator_reports: ["general_manager", "super_admin"],
     staff_kpi: ["general_manager", "super_admin"],
+    doctor_day: ["sono_doctor"],  // «عيادتي اليوم» — tab of its own, first in the menu (owner 2026-12-21)
+    doctor_account: ["sono_doctor"],  // «حسابي» — the doctor's own account, read-only (owner 2026-12-21)
     my_kpi: ["page_manager", "designer", "approver", "reception", "customer_service", "general_manager", "nursing", "head_nursing", "sono_doctor", "doctor_assistant"],
     archive: ["page_manager", "designer", "approver", "general_manager", "super_admin"],
     leads: ["reception", "customer_service", "general_manager", "super_admin"],
@@ -131,6 +133,13 @@
       return Roles.hasAnyRole(a, ["nursing", "head_nursing", "doctor_assistant"]) && !Roles.hasAnyRole(a, ["super_admin", "general_manager", "reception", "customer_service", "accountant", "financial_manager", "sono_doctor"]);
     },
 
+    // «طبيب سونو» لوحده (من غير استقبال/حسابات/إدارة/تمريض): يفتح على «عيادتي اليوم» ومش بيشوف «خدمات العيادات الخارجية»
+    // (الخزينة والمصروفات وأرصدة المرضى وتليفوناتهم). المالك 2026-12-21 «ليه طبيب سونو ظاهرله دا؟». إخفاء بس — لو معاه دور تاني بيشوف شاشاته عادي.
+    isDoctorDayOnly: function (a) {
+      a = normalizeAdmin(a);
+      return Roles.hasRole(a, "sono_doctor") && !Roles.hasAnyRole(a, ["super_admin", "general_manager", "reception", "customer_service", "accountant", "financial_manager", "nursing", "head_nursing", "doctor_assistant", "contract_manager"]);
+    },
+
     // حساب إنستنكت (برنامج ذكاء اصطناعي): تاب «مساعد إنستنكت» بس — ومفيش أي موديول تاني (السيرفر بيقفله كمان)
     isInstinctOnly: function (a) { return Roles.hasRole(a, "ai_assistant"); },
     // «الرد على التعليقات والرسائل فقط»: صاحب الدور ده لوحده (من غير أي دور تاني) شاشته الوحيدة «التعليقات والرسائل» — مفيش رئيسية ولا أي تاب تاني.
@@ -148,6 +157,7 @@
       /* «كل شاشة تتبع الفرع المختار» (owner 2026-12-10): a branch-limited tab (Zamzam «خدمات الإقامة الداخلية») only with that branch picked — branch-scope.js */
       if(window.SSMPDBranchScope&&!window.SSMPDBranchScope.tabAllowed(tab))return false;
       if(tab==='reception_services'&&Roles.isNursingDayOnly(admin))return true;
+      if(tab==='reception_services'&&Roles.isDoctorDayOnly(admin))return false;
       if(tab==='human_resources')return admin.active!==false&&!!(admin.id||admin.role);
       if(tab==='training_evaluation')return admin.active!==false&&!!(admin.id||admin.role);
       if(tab==='system_guides')return admin.active!==false&&!!(admin.id||admin.role);
@@ -185,7 +195,7 @@
       if (Roles.hasRole(admin, "reception") || Roles.hasRole(admin, "customer_service")) return "leads";
       if (Roles.hasAnyRole(admin, ["nursing","head_nursing"])) return Roles.isNursingDayOnly(admin) ? "reception_services" : "patients";
       if (Roles.hasRole(admin, "doctor_assistant")) return "reception_services";
-      if (Roles.hasRole(admin, "sono_doctor")) return "patients";
+      if (Roles.hasRole(admin, "sono_doctor")) return "doctor_day";  // «عيادتي اليوم» (owner 2026-12-21; was "patients", then "reports")
       if (Roles.hasRole(admin, "approver")) return "review";
       if (Roles.hasRole(admin, "designer")) return "design";
       if (Roles.hasRole(admin, "page_manager")) return "production";

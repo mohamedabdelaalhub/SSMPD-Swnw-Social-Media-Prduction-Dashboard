@@ -871,7 +871,23 @@
   // Every report opens on «كل الفروع» (owner 2026-12-06, reports audit fix 5): on the first branch the ledger reports dropped
   // every entry not made at the reception (G&A, payroll, suppliers, treasury) and the stock reports dropped the central store.
   // preset / back (owner 2026-12-17 «بيان الحالات»): a report opened from a section starts on the section's filters and «رجوع» goes back to it.
-  function openReport(root, code, preset, back) {
+  // «عيادتي النهارده» (owner 2026-12-21 «ابني الشكل الأول الكروت»): a doctor gets «حالاتي اليوم» as cards with actions
+  // (assets/js/management/doctor-day.js, lazy); the owner / GM preview keeps the table. If the cards fail to load, the table opens.
+  function isDoctorOnly() {
+    var R = window.SSMPDRoles, a = window.SSMPDAuth && window.SSMPDAuth.currentAdmin;
+    return !!(R && a && R.hasRole && R.hasRole(a, "sono_doctor") && !(R.hasAnyRole && R.hasAnyRole(a, ["super_admin", "general_manager"])));
+  }
+  function openDoctorDay(root, preset, back) {
+    var go = function () {
+      if (!window.SSMPDDoctorDay) throw new Error("doctor-day missing");
+      window.SSMPDDoctorDay.render(root, { onBack: function () { showHome(root); } });
+    };
+    root.innerHTML = '<div class="rc-empty">جارٍ التحميل…</div>';
+    var p = window.SSMPDDoctorDay ? Promise.resolve() : (window.SSMPDLazy ? window.SSMPDLazy.script(["assets/js/management/doctor-day.js?v=h-10892bc477fd"]) : Promise.reject(new Error("no lazy")));
+    p.then(go).catch(function () { openReport(root, "doctor_day", preset, back, true); });
+  }
+  function openReport(root, code, preset, back, asTable) {
+    if (code === "doctor_day" && !asTable && isDoctorOnly()) { openDoctorDay(root, preset, back); return; }
     state.code = code; state.data = null; state.error = ""; state.optsPainted = false; state.provName = ""; state.back = back || null;
     state.f = { from: monthStart(), to: iso(today()), day: DEFS[code].dayDefault === "today" ? iso(today()) : yesterday(), branch: "", specialty: "", provider: "", payer: "", dockey: "" };
     if (preset) Object.keys(preset).forEach(function (k) { if (preset[k] != null) state.f[k] = preset[k]; });
@@ -917,9 +933,9 @@
     Promise.all([rpc("report_catalog"), plugin]).then(function (x) { return x[0]; }).then(function (cat) {
       state.catalog = cat && cat.reports ? cat : { reports: [], branches: [] };
       return rpc("report_target_can_propose").catch(function () { return false; }).then(function (ok) { state.canTargets = ok === true; wire(root);
-        // A doctor whose only report is «حالاتي اليوم» lands on it straight away.
+        // A doctor whose only report is «حالاتي اليوم» lands on it straight away (a doctor always lands on «عيادتي النهارده», owner 2026-12-21).
         var open = state.catalog.reports.filter(function (r) { return r.allowed; });
-        if (open.length === 1 && open[0].code === "doctor_day" && !state.canTargets) openReport(root, "doctor_day"); else showHome(root); });
+        if ((open.length === 1 && open[0].code === "doctor_day" && !state.canTargets) || (isDoctorOnly() && open.some(function (r) { return r.code === "doctor_day"; }))) openReport(root, "doctor_day"); else showHome(root); });
     }).catch(function (e) { root.innerHTML = '<div class="rc-error" role="alert">' + esc(errMsg(e)) + "</div>"; });
   }
 

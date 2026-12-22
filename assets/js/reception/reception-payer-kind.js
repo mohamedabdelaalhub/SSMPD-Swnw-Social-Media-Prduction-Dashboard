@@ -78,7 +78,7 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
  if(anchor&&anchor.parentNode)anchor.before(box);else form.prepend(box);
  var cBox=box.querySelector('[data-rpk-contract]'),uBox=box.querySelector('[data-rpk-union]'),cSel=box.querySelector('[data-rpk-c]'),cEmpty=box.querySelector('[data-rpk-cempty]'),
      uSel=box.querySelector('[data-rpk-u]'),uOther=box.querySelector('[data-rpk-uother]'),cSum=box.querySelector('[data-rpk-csum]'),uSum=box.querySelector('[data-rpk-usum]'),cashSum=box.querySelector('[data-rpk-cash]'),
-     E=form.elements,opts=null,optKey='',seq=0,entNote=box.querySelector('[data-rpk-entnote]'),entKey='',entSeq=0;
+     E=form.elements,xp=null,opts=null,optKey='',seq=0,entNote=box.querySelector('[data-rpk-entnote]'),entKey='',entSeq=0;
  /* card memory (owner 2026-11-29): the patient's last card no. + coverage % for this contract, pre-filled, never over typed values */
  var memEl=box.querySelector('[data-rpk-mem]'),memFor=null,mem={},memSeq=0,memDone={};
  function patient(){return (E.patient_id&&E.patient_id.value)||(ap&&ap.patient_id)||'';}
@@ -110,12 +110,14 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
  function load(){var k=(E.service_id.value||'')+'|'+day();if(k===optKey)return;optKey=k;var my=++seq;
   options(ws,E.service_id.value,day()).then(function(o){if(my!==seq)return;opts=o;fillContracts();fillUnions();paint();}).catch(function(e){if(my!==seq)return;optKey='';opts={contracts:[],unions:[]};fillContracts();fillUnions();cEmpty.hidden=false;cEmpty.textContent=(e&&e.message)||'تعذر تحميل الجهات';});}
  /* entity first → its list drives the service search */
- function entSync(){var c=kind()==='contract'&&!pkg()?cSel.value:'',key=c?c+'|'+day():'';if(key===entKey)return;entKey=key;var my=++entSeq;
+ function entSync(){var c=kind()==='contract'&&!pkg()&&!xOn()?cSel.value:'',key=c?c+'|'+day():'';if(key===entKey)return;entKey=key;var my=++entSeq;
   form._rpkEnt=null;if(!c){entNote.hidden=true;decorate(form);return;}
   var nm=(contract()||{}).entity_name||'الجهة';entNote.hidden=false;entNote.textContent='جاري تحميل قايمة أسعار '+nm+'…';decorate(form);
   entityServices(ws,c,day()).then(function(rows){if(my!==entSeq)return;var map={};rows.forEach(function(r){map[r.service_id]=r;});form._rpkEnt={name:nm,map:map};
    entNote.textContent='دوّر على الخدمة تحت باسم سونو أو اسم '+nm+' أو كودها — اللي مش في قايمة أسعار '+nm+' بتظهر رمادي ومش بتتختار';decorate(form);})
   .catch(function(e){if(my!==entSeq)return;entKey='';entNote.textContent=(e&&e.message)||'تعذر تحميل قايمة أسعار الجهة';});}
+ /* the entity kinds panel (owner 2026-12-21, reception-entity-payer.js): once ready it answers for جهة تعاقد / خصم مباشر / كارت خصم */
+ function xOn(){return !!(xp&&xp.handles());}
  function syncUnion(){var other=uSel.value===OTHER;uOther.hidden=!other;E.payer_union_other.required=other;E.payer_union_other.disabled=uBox.disabled||!other;E.payer_union.value=other?'':uSel.value;}
  function wireFile(sel,hidden,msg){var f=box.querySelector(sel),h=E[hidden],up=(f.closest('.rbd-row')||f.parentNode).querySelector('.rbd-up');
   f.addEventListener('change',function(ev){ev.stopPropagation();var x=f.files&&f.files[0];h.value='';if(!x)return;if(x.size>8*1024*1024){up.textContent='الصورة أكبر من ٨ ميجا — صوّرها تاني';clr(f);return;}
@@ -125,25 +127,26 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
  uSel.addEventListener('change',syncUnion);
  function paint(){var p=pkg(),k=kind();box.hidden=p;
   form.setAttribute('data-payer',p?'cash':(k||'none'));
-  cBox.hidden=p||k!=='contract';cBox.disabled=cBox.hidden;uBox.hidden=p||k!=='union';uBox.disabled=uBox.hidden;syncUnion();
+  cBox.hidden=p||k!=='contract'||xOn();cBox.disabled=cBox.hidden;uBox.hidden=p||k!=='union'||xOn();uBox.disabled=uBox.hidden;syncUnion();
   box.querySelectorAll('input[name="payer_kind"]').forEach(function(r){if(!ctx.only)r.disabled=p;});
   /* owner 2026-11-24: an offer-priced service takes no union discount (server 20261123200000) */
-  var off=offerPriced(),un=box.querySelector('input[name="payer_kind"][value="union"]');if(un){if(off){un.disabled=true;if(un.checked){un.checked=false;}}un.closest('label').classList.toggle('is-off',off);}
+  var off=offerPriced();box.querySelectorAll('input[name="payer_kind"][value="union"]').forEach(function(un){if(off){un.disabled=true;if(un.checked){un.checked=false;}}un.closest('label').classList.toggle('is-off',off);});
   var oN=box.querySelector('[data-rpk-offer]');if(oN)oN.hidden=!off;
-  if(!p&&(k==='contract'||k==='union'))load();
+  if(!p&&(k==='contract'||k==='union')&&!xOn())load();
   var s=svc(),base=s?+s.price*qty():0;
   var pendEl=box.querySelector('[data-rpk-pend]'),sv0=svc(),consult=!!(sv0&&/^\s*(كشف|الاستشارة|استشارة)/.test(sv0.name||''));
   box.querySelector('[data-rpk-pendrow]').hidden=consult;if(consult&&pendEl)pendEl.checked=false;
   var pend=k==='contract'&&!!(pendEl&&pendEl.checked);
   box.querySelector('[data-rpk-approws]').hidden=pend;box.querySelector('[data-rpk-authrow]').hidden=pend;E.payer_coverage_percent.required=!pend;
   if(pend){E.payer_coverage_percent.value='';E.payer_auth_ref.value='';}
-  if(k==='contract'&&pend){cSum.hidden=!(base>0);if(base>0)cSum.innerHTML='<span>دفع مؤقت لحد وصول الموافقة (سعر الكاش)</span><b>'+money(base)+'</b><span>بعد الموافقة</span><span>الفرق بيتحاسب ويتردّ بطلب</span>';}
+  if(k!=='cash'&&xOn()){cSum.hidden=true;uSum.hidden=true;}
+  else if(k==='contract'&&pend){cSum.hidden=!(base>0);if(base>0)cSum.innerHTML='<span>دفع مؤقت لحد وصول الموافقة (سعر الكاش)</span><b>'+money(base)+'</b><span>بعد الموافقة</span><span>الفرق بيتحاسب ويتردّ بطلب</span>';}
   else if(k==='contract'){var c=contract(),cov=+E.payer_coverage_percent.value,price=c&&c.price!=null?+c.price*qty():0,ok=c&&E.payer_coverage_percent.value!==''&&cov>=0&&cov<=100;
    cSum.hidden=!c;if(c)cSum.innerHTML='<span>سعر العقد</span><span>'+money(price)+'</span>'+(ok?'<span>الجهة بتدفع ('+esc(cov)+'٪)</span><span>'+money(r2(price*cov/100))+'</span><span>المريض يدفع</span><b>'+money(r2(price*(100-cov)/100))+'</b>':'<span>المريض يدفع</span><span>اكتب نسبة تحمّل الجهة</span>');}
-  if(k==='union'){var nm=E.payer_union.value||E.payer_union_other.value.trim();uSum.hidden=!(base>0);
+  if(k==='union'&&!xOn()){var nm=E.payer_union.value||E.payer_union_other.value.trim();uSum.hidden=!(base>0);
    if(base>0)uSum.innerHTML='<span>السعر</span><s>'+money(base)+'</s><span>خصم 30٪'+(nm?' — '+esc(nm):'')+'</span><span>− '+money(r2(base*UNION/100))+'</span><span>المريض يدفع</span><b>'+money(r2(base*(100-UNION)/100))+'</b>';}
   cashSum.hidden=k!=='cash'||!(base>0)||!!form.querySelector('[data-rbd-on]:checked');if(!cashSum.hidden)cashSum.innerHTML='<span>المريض يدفع</span><b>'+money(base)+'</b>';
-  var d=day();if(d)E.payer_card_expiry.min=d;entSync();memLoad();memFill();}
+  var d=day();if(d)E.payer_card_expiry.min=d;entSync();memLoad();memFill();if(xp)xp.paint();}
  /* prefill when editing */
  if(ap){if(ap.payer_kind==='contract'){E.payer_coupon_no.value=ap.payer_coupon_no||'';E.payer_auth_ref.value=ap.payer_auth_ref||'';E.payer_coverage_percent.value=ap.payer_coverage_percent!=null?String(+ap.payer_coverage_percent):'';
    if(ap.payer_proof_path){E.payer_proof_path.value=ap.payer_proof_path;cUp.textContent='صورة الموافقة متسجّلة ✓ (ارفع تاني لو اتغيّرت)';}
@@ -155,12 +158,16 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
  if(q){hint=document.createElement('small');hint.className='rbd-srchint';hint.setAttribute('data-rpk-svchint','');hint.hidden=true;hint.textContent='الخصم والتأمين مش خدمة — اختارهم من «طريقة الدفع» فوق';(q.closest('.rx-combo')||q).after(hint);
   q.addEventListener('input',function(){hint.hidden=!/خصم|تأمين|تامين|نقاب|كارت|فيزيتا/.test(q.value||'');});}
  form.addEventListener('input',paint);form.addEventListener('change',function(e){if(e.target===E.service_id||e.target===E.day)load();paint();});paint();
+ if(w.SSMPDLazy&&client()){form._rpkWait=true;var fin=function(){form._rpkWait=false;};
+  w.SSMPDLazy.css('assets/css/reception-entity-payer.css?v=h-05a56dcadfc1').catch(function(){});
+  w.SSMPDLazy.script(['assets/js/reception/reception-entity-payer.js?v=h-b96e4c7b232c']).then(function(){if(!w.SSMPDReceptionEntityPayer)return;
+   xp=w.SSMPDReceptionEntityPayer.attach(form,{box:box,workspace:ws,appointment:ap,current:cur,svc:svc,qty:qty,day:day,pkg:pkg,offerPriced:offerPriced,paint:paint});return xp.load();}).then(fin,fin);}
  return box;}
 /* the payload part a ⋯ modal sends: payer_* and (cash) discount_* */
 function pick(v){var p={};Object.keys(v).forEach(function(k){if(/^(payer|discount)_/.test(k))p[k]=v[k];});if(p.payer_kind!=='cash')Object.keys(p).forEach(function(k){if(/^discount_/.test(k))delete p[k];});return p;}
 function dayOf(iso){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(iso));}catch(_){return '';}}
 function patientName(d,id){return ((d.patients||[]).find(function(p){return p.id===id;})||{}).name||'';}
-function done(r,p){var t=p.payer_kind==='contract'&&p.payer_pending?'اتسجّل: تأمين — الموافقة مستنية (دفع مؤقت كاش) ✓':p.payer_kind==='contract'?'اتسجّلت طريقة الدفع: تأمين / تعاقد ✓'+(r&&r.patient_share!=null?' — المريض يدفع '+money(r.patient_share):''):p.payer_kind==='union'?'اتسجّل خصم النقابة / النادي 30٪ ✓':'اتسجّلت طريقة الدفع: كاش ✓';if(w.SSMPDToast)w.SSMPDToast.show(t);return r;}
+function done(r,p){var t=p.payer_mode&&w.SSMPDReceptionEntityPayer?w.SSMPDReceptionEntityPayer.doneText(p,r):p.payer_kind==='contract'&&p.payer_pending?'اتسجّل: تأمين — الموافقة مستنية (دفع مؤقت كاش) ✓':p.payer_kind==='contract'?'اتسجّلت طريقة الدفع: تأمين / تعاقد ✓'+(r&&r.patient_share!=null?' — المريض يدفع '+money(r.patient_share):''):p.payer_kind==='union'?'اتسجّل خصم النقابة / النادي 30٪ ✓':'اتسجّلت طريقة الدفع: كاش ✓';if(w.SSMPDToast)w.SSMPDToast.show(t);return r;}
 function withDiscount(form,c,ap,order){var BD=w.SSMPDReceptionBookingDiscount;if(BD)BD.enhance(form,{data:c.data,workspace:c.workspace,appointment:order?null:ap,order:order});}
 /* booked card ⋯ → set_payer */
 function openForBooking(apId,c){var d=c.data||{},ap=(d.appointments||[]).find(function(x){return x.id===apId;});if(!ap)return false;

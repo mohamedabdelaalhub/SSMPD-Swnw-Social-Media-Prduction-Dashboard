@@ -27,6 +27,10 @@
     clinic_info: window.SSMPDRenderClinicInfo,
     org_legal: window.SSMPDRenderOrgLegal,
     reports: window.SSMPDRenderReports,
+    // «عيادتي اليوم» (owner 2026-12-21): its own tab; the cards file stays lazy (assets/js/management/doctor-day.js)
+    doctor_day: { render: function (c) { var go = function () { window.SSMPDDoctorDay.render(c, { onBack: function () { switchTab("reports"); } }); }; if (window.SSMPDDoctorDay) { go(); return; } c.innerHTML = '<div class="section">جارٍ التحميل…</div>'; Promise.resolve(window.SSMPDLazy ? window.SSMPDLazy.script(["assets/js/management/doctor-day.js?v=h-10892bc477fd"]) : null).then(function () { if (c.isConnected && window.SSMPDDoctorDay) go(); }).catch(function () { c.innerHTML = '<div class="section">تعذر تحميل الشاشة. أعد المحاولة.</div>'; }); } },
+    // «حسابي» (owner 2026-12-21 «وحسابي كمان علشان يعرف حسابه»): the doctor's own account, lazy (assets/js/management/doctor-account.js)
+    doctor_account: { render: function (c) { var go = function () { window.SSMPDDoctorAccount.render(c, { onBack: function () { switchTab("doctor_day"); } }); }; if (window.SSMPDDoctorAccount) { go(); return; } c.innerHTML = '<div class="section">جارٍ التحميل…</div>'; Promise.resolve(window.SSMPDLazy ? window.SSMPDLazy.script(["assets/js/management/doctor-account.js?v=h-dfa202407a4b"]) : null).then(function () { if (c.isConnected && window.SSMPDDoctorAccount) go(); }).catch(function () { c.innerHTML = '<div class="section">تعذر تحميل الشاشة. أعد المحاولة.</div>'; }); } },
     performance: window.SSMPDRenderPerformance,
     indicator_reports: window.SSMPDIndicatorReports,
     staff_kpi: window.SSMPDRenderStaffKpi,
@@ -52,6 +56,8 @@
     system_guides: "دليل النظام",
     price_lists: "الخدمات ولوائح الأسعار",
     home: "الرئيسية الشخصية",
+    doctor_day: "عيادتي اليوم",
+    doctor_account: "حسابي",
     summary: "الملخص العام",
     production: "إنتاج المحتوى",
     review: "إدارة المحتوى",
@@ -222,12 +228,14 @@
     // القائمة المنسدلة فقط — اتشالوا من شريط التابات العادي (وقائمة الموبايل
     // القديمة) عشان ميبقوش متكررين في مكانين، ويبانوا بس في المكان اللي
     // المستخدم طلبه (جوه القائمة المنسدلة).
-    var mainSuiteTabs = tabs.filter(function (t) { return ["human_resources", "training_evaluation", "system_guides", "price_lists", "home", "reception_services", "inpatient_services", "booking_cash", "patients", "leads", "contracting_entities", "clinic_info", "org_legal", "reports", "admin", "accounting", "tasks", "inventory", "staff_kpi", "my_kpi", "indicator_reports", "instinct"].indexOf(t) === -1; });
+    var mainSuiteTabs = tabs.filter(function (t) { return ["human_resources", "training_evaluation", "system_guides", "price_lists", "home", "doctor_day", "doctor_account", "reception_services", "inpatient_services", "booking_cash", "patients", "leads", "contracting_entities", "clinic_info", "org_legal", "reports", "admin", "accounting", "tasks", "inventory", "staff_kpi", "my_kpi", "indicator_reports", "instinct"].indexOf(t) === -1; });
 
     function tabButtonsHtml() {
       return mainSuiteTabs.map(function (t) { return '<button class="tab-btn" data-tab="' + t + '">' + window.SSMPDI18n.textHtml(TAB_LABELS[t]) + '</button>'; }).join("");
     }
-    var ddItems = tabs.indexOf('home') !== -1 ? '<button class="ud-item" data-goto="home">الرئيسية الشخصية</button>' : '';
+    var ddItems = tabs.indexOf('doctor_day') !== -1 ? '<button class="ud-item" data-goto="doctor_day">عيادتي اليوم</button>' : '';
+    if (tabs.indexOf('doctor_account') !== -1) ddItems += '<button class="ud-item" data-goto="doctor_account">حسابي</button>';  // «حسابي» right after it (owner 2026-12-21)  // first for a doctor (owner 2026-12-21)
+    if (tabs.indexOf('home') !== -1) ddItems += '<button class="ud-item" data-goto="home">الرئيسية الشخصية</button>';
     if(tabs.indexOf('human_resources')!==-1)ddItems+='<button class="ud-item" data-goto="human_resources">الموارد البشرية</button>';
     if(tabs.indexOf('training_evaluation')!==-1)ddItems+='<button class="ud-item" data-goto="training_evaluation">التدريب والتقييم</button>';
     if(tabs.indexOf('system_guides')!==-1)ddItems+='<button class="ud-item" data-goto="system_guides">دليل النظام</button>';
@@ -294,6 +302,7 @@
       '<div class="mm-tabs">' + tabButtonsHtml() + '</div>' +
       "<button class=\"btn ghost sm mm-logout\" id=\"logout-btn-mobile\"> <!--ssmpd-i18n:%D8%AE%D8%B1%D9%88%D8%AC-->خروج</button>" +
       '</div>' +
+      '<nav class="dd-quickbar" id="dd-quickbar" hidden aria-label="اختصارات الطبيب"></nav>' +   // «زرار واضح جدا» للطبيب (owner 2026-12-21)
       '<main class="view" id="view-container"></main>' +
       "<footer style=\"text-align:center;font-size:11px;color:var(--c-muted);padding:14px 0;\"> <!--ssmpd-i18n:%C2%A9%20%D8%AC%D9%85%D9%8A%D8%B9%20%D8%A7%D9%84%D8%AD%D9%82%D9%88%D9%82%20%D9%85%D8%AD%D9%81%D9%88%D8%B8%D8%A9%20%D9%84%D8%B4%D8%B1%D9%83%D8%A9%20%D8%AF%D8%A7%D8%B1%20%D8%A7%D9%84%D9%86%D9%82%D8%A7%D9%87%D8%A9%20%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%D8%A9-->© جميع الحقوق محفوظة لشركة دار النقاهة الطبية</footer></div>";
     root().innerHTML = html;
@@ -383,7 +392,7 @@
     // — كده الريفريش/رجوع للصفحة (F5) ما يرجعش المستخدم للرئيسية من غير داعي
     var savedTab = null;
     try { savedTab = sessionStorage.getItem(ACTIVE_TAB_KEY); } catch (e) {}
-    var preferred=R.defaultTab(admin);if(tabs.indexOf('home')!==-1)preferred='home';
+    var preferred=R.defaultTab(admin);if(tabs.indexOf('home')!==-1&&!(R.isDoctorDayOnly&&R.isDoctorDayOnly(admin)))preferred='home';/* a doctor alone opens «عيادتي اليوم» (owner 2026-12-21) */
     try{if(sessionStorage.getItem('ssmpd_active_tab_owner')!==admin.id)savedTab=null;}catch(e){}
     var startTab = (savedTab && tabs.indexOf(savedTab) !== -1) ? savedTab : (tabs.indexOf(preferred)!==-1?preferred:tabs[0]);
     if (/^#instinct\b/.test(String(window.location.hash || "")) && tabs.indexOf("instinct") !== -1) startTab = "instinct";
@@ -837,7 +846,7 @@
 
     // فصل بصري: تابات السويت الرئيسي (SSMPD) بتتخفي تماماً لما نكون جوه موديول
     // منفصل (أرشيف المرضى / الليدز / لوحة التحكم) عشان ميظهرش هيدر حاجتين مع بعض
-    var isSeparateModule = ["human_resources", "training_evaluation", "system_guides", "price_lists", "home", "reception_services", "inpatient_services", "booking_cash", "patients", "leads", "contracting_entities", "clinic_info", "org_legal", "reports", "admin", "accounting", "tasks", "inventory", "staff_kpi", "my_kpi", "indicator_reports", "instinct"].indexOf(tab) !== -1;
+    var isSeparateModule = ["human_resources", "training_evaluation", "system_guides", "price_lists", "home", "doctor_day", "doctor_account", "reception_services", "inpatient_services", "booking_cash", "patients", "leads", "contracting_entities", "clinic_info", "org_legal", "reports", "admin", "accounting", "tasks", "inventory", "staff_kpi", "my_kpi", "indicator_reports", "instinct"].indexOf(tab) !== -1;
     var tabsBar = document.getElementById("tabs-bar");
     if (tabsBar) tabsBar.style.display = isSeparateModule ? "none" : "";
     var mmTabs = document.querySelector("#mobile-menu .mm-tabs");
@@ -846,9 +855,31 @@
     var inventoryNavigation = document.getElementById("inventory-navigation");
     if (inventoryNavigation) { inventoryNavigation.innerHTML = ""; inventoryNavigation.hidden = true; }
 
+    drawDoctorBar(tab, activeAdmin);
     var renderer = RENDERERS[tab];
     var previousView=document.getElementById('view-container');
     if(renderer && previousView){var freshView=previousView.cloneNode(false);previousView.replaceWith(freshView);renderer.render(freshView);}
+  }
+
+  // «عيادتي اليوم» as a big, obvious button at the top of EVERY screen a doctor opens (owner 2026-12-21: «زرار واضح جدا في شاشات الطبيب»)
+  function drawDoctorBar(tab, admin) {
+    var bar = document.getElementById('dd-quickbar');
+    if (!bar) return;
+    var show = !!admin && R.hasRole(admin, 'sono_doctor') && R.canSeeTab(admin, 'doctor_day');
+    bar.hidden = !show;
+    if (!show) { bar.innerHTML = ''; return; }
+    // + «💼 حسابي» beside it (owner 2026-12-21: «وحسابي كمان علشان يعرف حسابه»)
+    var items = [['doctor_day', '🩺', 'عيادتي اليوم']];
+    if (R.canSeeTab(admin, 'doctor_account')) items.push(['doctor_account', '💼', 'حسابي']);
+    bar.innerHTML = items.map(function (it) {
+      var on = tab === it[0];
+      return '<button type="button" class="dd-qb' + (on ? ' on' : '') + '" data-dd-quick="' + it[0] + '"' + (on ? ' aria-current="page"' : '') + '>' +
+        '<span class="dd-qb-ic" aria-hidden="true">' + it[1] + '</span><span class="dd-qb-t">' + it[2] + '</span>' + (on ? '' : '<span class="dd-qb-go" aria-hidden="true">←</span>') + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(bar.querySelectorAll('[data-dd-quick]'), function (b) {
+      var t = b.getAttribute('data-dd-quick');
+      b.onclick = function () { if (tab !== t) switchTab(t); };
+    });
   }
 
   window.addEventListener('popstate', function () {

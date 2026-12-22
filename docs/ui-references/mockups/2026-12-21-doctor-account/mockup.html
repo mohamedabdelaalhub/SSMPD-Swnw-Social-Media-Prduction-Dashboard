@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حسابي — ماكيت</title>
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url("../../../../assets/fonts/BigVesta-Regular.woff2") format("woff2")}@font-face{font-family:"BigVesta Arabic";font-weight:700;src:url("../../../../assets/fonts/BigVesta-Bold.woff2") format("woff2")}@font-face{font-family:"Hiragino Kaku";src:url("../../../../assets/fonts/Hiragino-W3.woff2") format("woff2")}@font-face{font-family:"Hiragino Kaku";font-weight:700;src:url("../../../../assets/fonts/Hiragino-W6.woff2") format("woff2")}
+body{margin:0;background:#F4F7FD;color:#16212E;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif}
+.top{display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid #E4E9F2;padding:12px 16px}
+.top b{flex:1;font-size:18px}.ib{min-width:44px;min-height:44px;border:1px solid #D5DEEE;border-radius:12px;background:#fff;font-size:18px}
+.qbar{display:flex;gap:10px;flex-wrap:wrap;max-width:1100px;margin:12px auto 0;padding:0 16px}
+.qb{flex:1 1 240px;display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 18px;border:0;border-radius:16px;background:#0F369D;color:#fff;font:inherit;font-size:19px;font-weight:700;box-shadow:0 6px 18px rgba(15,54,157,.22)}
+.qb.on{background:#EEF3FC;color:#0F369D;border:2px solid #0F369D;box-shadow:none}.qb span.t{flex:1;text-align:start}
+.wrap{max-width:1100px;margin:0 auto;padding:14px 16px 30px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-size:22px}.sub{color:#5b6577;font-size:13px;margin-top:3px}
+.btn{min-height:44px;border:1px solid #D5DEEE;background:#fff;border-radius:12px;padding:8px 14px;font:inherit;color:#0F369D}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.chip{min-height:40px;border:1px solid #D5DEEE;background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px}
+.chip.on{background:#0F369D;color:#fff;border-color:#0F369D}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile{background:#fff;border:1px solid #E4E9F2;border-radius:16px;padding:14px}
+.tile small{color:#5b6577;font-size:13px}.tile b{display:block;font-size:26px;margin-top:4px;font-variant-numeric:tabular-nums}
+.tile i{font-style:normal;font-size:12px;color:#5b6577}
+.tile.owe{background:#0F369D;color:#fff;border-color:#0F369D}.tile.owe small,.tile.owe i{color:#DCE6FB}
+.strip{display:flex;gap:16px;flex-wrap:wrap;background:#fff;border:1px solid #E4E9F2;border-radius:14px;padding:10px 14px;margin-top:10px;font-size:14px}
+.strip span b{font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:1.6fr 1fr;gap:12px;margin-top:14px}
+.box{background:#fff;border:1px solid #E4E9F2;border-radius:16px;padding:14px}
+.box h2{font-size:16px;margin:0 0 10px}
+.day{border:1px solid #E4E9F2;border-radius:12px;margin-bottom:8px;overflow:hidden}
+.dayh{display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:44px;background:#FAFCFF}
+.dayh b{flex:1}.dayh .n{color:#5b6577;font-size:13px}.dayh .m{font-weight:700;font-variant-numeric:tabular-nums}
+.case{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 12px;border-top:1px solid #EEF2F8;font-size:14px}
+.case .s{color:#5b6577;font-size:12.5px}.case .amt{text-align:end;font-variant-numeric:tabular-nums}
+.case .amt b{display:block;font-size:15px}
+.st{display:inline-block;font-size:12px;border-radius:8px;padding:2px 8px;margin-top:3px}
+.ok{background:#E3F6F7;color:#007E87}.w{background:#FFF2E8;color:#8A441E}.mu{background:#EEF2F8;color:#536177}.rq{background:#EAF1FF;color:#0F369D}
+.pay{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #EEF2F8;font-size:14px}
+.pay b{font-variant-numeric:tabular-nums}
+.note{color:#5b6577;font-size:12.5px;margin-top:10px;line-height:1.7}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.tile b{font-size:22px}}
+</style></head><body>
+<div class="top"><button class="ib" aria-label="القائمة">☰</button><b>حسابي</b><button class="ib" aria-label="رجوع">→</button></div>
+<nav class="qbar"><button class="qb"><span>🩺</span><span class="t">عيادتي اليوم</span><span>←</span></button><button class="qb on"><span>💼</span><span class="t">حسابي</span></button></nav>
+<div class="wrap">
+ <div class="head"><div><h1>حسابي</h1><div class="sub">د. تجربة · من 2026/12/01 إلى 2026/12/21 · فرع حدائق الأهرام</div></div>
+  <div style="display:flex;gap:8px"><button class="btn">⟳ تحديث</button><button class="btn">→ رجوع</button></div></div>
+ <div class="chips"><button class="chip">اليوم</button><button class="chip">أمس</button><button class="chip on">هذا الشهر</button><button class="chip">الشهر الماضي</button><button class="chip">فترة محددة…</button></div>
+ <div class="tiles">
+  <div class="tile"><small>عدد الحالات</small><b>42</b><i>كشف 30 · متابعة 9 · إجراء 3</i></div>
+  <div class="tile"><small>نصيبي (بعد الخصم)</small><b>8,450 ج.م</b><i>حسب عقدي</i></div>
+  <div class="tile"><small>ما صُرف لي</small><b>6,000 ج.م</b><i>3 مرات صرف</i></div>
+  <div class="tile owe"><small>المتبقي لي</small><b>2,450 ج.م</b><i>رصيد أول الفترة 0 ج.م</i></div>
+ </div>
+ <div class="strip"><span>جاهز للصرف الآن: <b>1,900 ج.م</b></span><span>بانتظار تحصيل المريض: <b>300 ج.م</b></span><span>بانتظار التأمين: <b>250 ج.م</b></span></div>
+ <div class="grid">
+  <div class="box"><h2>حالاتي يومًا بيوم</h2>
+   <div class="day"><div class="dayh"><span>▾</span><b>الأحد 2026/12/21</b><span class="n">4 حالات</span><span class="m">850 ج.م</span></div>
+    <div class="case"><div>كشف باطنة · تجربة · P-1021<div class="s">السعر 500 · خصم 10% · نصيبي 50%</div></div><div class="amt"><b>225 ج.م</b><span class="st ok">جاهز للصرف</span></div></div>
+    <div class="case"><div>متابعة · تجربة · P-1022<div class="s">السعر 300 · بلا خصم · نصيبي 50%</div></div><div class="amt"><b>150 ج.م</b><span class="st w">بانتظار تحصيل المريض</span></div></div>
+    <div class="case"><div>كشف باطنة · تجربة · P-1023<div class="s">السعر 500 · تأمين · نصيبي 50%</div></div><div class="amt"><b>250 ج.م</b><span class="st rq">بانتظار التأمين</span></div></div>
+    <div class="case"><div>كشف باطنة · تجربة · P-1024<div class="s">السعر 500 · خصم 10% · نصيبي 50%</div></div><div class="amt"><b>225 ج.م</b><span class="st ok">جاهز للصرف</span></div></div>
+   </div>
+   <div class="day"><div class="dayh"><span>▸</span><b>السبت 2026/12/20</b><span class="n">6 حالات</span><span class="m">1,350 ج.م</span></div></div>
+   <div class="day"><div class="dayh"><span>▸</span><b>الخميس 2026/12/18</b><span class="n">5 حالات</span><span class="m">1,100 ج.م</span></div></div>
+  </div>
+  <div class="box"><h2>ما صُرف لي</h2>
+   <div class="pay"><span>2026/12/18 · نقدًا من الخزينة</span><b>2,500 ج.م</b></div>
+   <div class="pay"><span>2026/12/11 · تحويل بنكي</span><b>2,000 ج.م</b></div>
+   <div class="pay"><span>2026/12/04 · نقدًا من الاستقبال</span><b>1,500 ج.م</b></div>
+   <div class="note">الصرف يتم من الحسابات أو الاستقبال كالمعتاد؛ هذه الشاشة للعرض فقط.<br>لا تظهر هنا أرقام هواتف المرضى ولا حالات أطباء آخرين، ويظهر الاسم الأول ورقم الملف فقط.</div>
+  </div>
+ </div>
+</div></body></html>
