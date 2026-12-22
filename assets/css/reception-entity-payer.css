@@ -1,0 +1,15 @@
+/* «جهة تعاقد / خصم مباشر / كارت خصم» in the payment field (owner 2026-12-21, reception-entity-payer.js) */
+.rpk .rpk-seg4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bw-pane .rpk-seg4.bw-pkg-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+.rpk .rpk-seg4>.rpk-opt,.rpk .rpk-seg3>.rpk-opt{display:grid;align-self:stretch}.rpk .rpk-seg4>.rpk-opt>span,.rpk .rpk-seg3>.rpk-opt>span{height:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}
+.rpk-x{display:grid;gap:10px;min-width:0}.rpk-x[hidden],.rpk-x [hidden]{display:none!important}
+.rpk-x-chips{display:flex;flex-wrap:wrap;gap:6px}
+.rpk-x-chip{font:inherit;font-size:13px;font-weight:700;min-height:40px;padding:6px 14px;border:1.5px solid #CBD5E1;border-radius:999px;background:#fff;color:#16212E;cursor:pointer}
+.rpk-x-chip.on{border-color:#0F369D;background:#EAF0FF;color:#0F369D}
+.rpk-x-chip:focus-visible,.rpk-x-link:focus-visible{outline:2px solid #F15A22;outline-offset:2px}
+.rpk-x-sr>select,.rpk-x-sr .ss-box{position:absolute!important;opacity:0;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;pointer-events:none}
+.rpk-x-err{margin:0;font-size:13px;line-height:1.7;color:#D0402A;font-weight:700}
+.rpk-x-links{display:flex;flex-wrap:wrap;gap:4px 18px}
+.rpk-x-link{font:inherit;font-size:13px;min-height:36px;padding:4px 0;border:0;background:none;color:#0F369D;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.rpk .rpk-seg .rpk-off span{opacity:.5}
+@media (max-width:620px){.rpk .rpk-seg4,.bw-pane .rpk-seg4.bw-pkg-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
