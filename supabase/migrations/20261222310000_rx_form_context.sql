@@ -5,8 +5,12 @@
 --      written, whether the patient has an active portal account (yes / no only), the current nutrition plan, and for a saved prescription: may the caller edit it,
 --      is it visible, and how many doses are left. Read only. Only for whoever may write a prescription for this patient today (the same three conditions as the
 --      insert policies), inside his branches, never for the assistant account.
---   2. ACCESS CHANGE (needs the owner's word): policy "doctor day update" — the doctor of today's case may edit / stop a prescription HE wrote for that patient.
---      Today he can write and read it but not correct it. Everyone else is as before; the branch, assistant and read-only walls still apply to him.
+--   2. ACCESS CHANGE (owner 2026-12-22: «آه، الطبيب يعدّل ويوقف في روشتاته بس»): policy "author update" — whoever wrote a prescription may edit it / stop a
+--      medicine in it, as long as he can still read it under today's read policies (repeated in the policy; reading is not widened). In practice a doctor reads a
+--      file when the patient is his case today or is assigned to him. Everyone who could update before still can; nobody gets a delete right; the branch,
+--      assistant and read-only walls still apply.
+--   3. Trigger rx_author: the author is the signed-in account, whatever the screen sends, and never changes afterwards. Rows written before stay as they are
+--      (a prescription without an author is nobody's own).
 -- Rollback: supabase/rollbacks/20261222310000_rx_form_context.rollback.sql   PGlite: tests/rx-form-sql.cjs   Live dry-run: tests/rx-form-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
@@ -20,13 +24,15 @@ end $$;
 
 create or replace function public.rx_form_context(p_patient uuid, p_rx uuid default null) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare me uuid := public.my_admin_id(); v_now timestamp := public.rx_now(); is_full boolean; is_case boolean; d jsonb; src text; docs jsonb; r public.patient_prescriptions; rx jsonb;
+declare me uuid := public.my_admin_id(); v_now timestamp := public.rx_now(); is_full boolean; is_case boolean; is_author boolean; d jsonb; src text; docs jsonb; r public.patient_prescriptions; rx jsonb;
   lo timestamptz := public.staff_bd_lo(clinic_reception.business_day(now())); hi timestamptz := public.staff_bd_lo(clinic_reception.business_day(now()) + 1);
 begin
   if me is null then raise exception 'سجّل الدخول أولًا' using errcode = '42501'; end if;
   is_full := public.has_archive_access() or public.can_manage_all_content() or public.is_assigned_doctor_for_patient(p_patient);
   is_case := public.doctor_day_case_patient(p_patient);
-  if not coalesce(is_full or is_case, false) or not public.instinct_not_ai()
+  is_author := exists (select 1 from public.patient_prescriptions x where x.id = p_rx and x.patient_id = p_patient and x.created_by = me)
+    and (is_case or public.has_archive_review_access() or public.can_access_leads());   -- wrote it and can still read it
+  if not coalesce(is_full or is_case or is_author, false) or not public.instinct_not_ai()
      or (public.patient_branch_ids() is not null and not public.patient_in_scope(p_patient)) then
     raise exception 'لا يمكنك كتابة روشتة لهذا المريض' using errcode = '42501'; end if;
 
@@ -53,7 +59,7 @@ begin
   if p_rx is not null then
     select * into r from public.patient_prescriptions where id = p_rx and patient_id = p_patient;
     if r.id is null then raise exception 'الروشتة غير موجودة' using errcode = 'P0002'; end if;
-    rx := jsonb_build_object('can_edit', coalesce(is_full or (is_case and r.created_by = me), false),
+    rx := jsonb_build_object('can_edit', coalesce(is_full or is_author, false),
       'portal_status', (select v.portal_status from public.patient_portal_visibility v where v.entity_type = 'prescription' and v.entity_id = r.id),
       'items', (select coalesce(jsonb_agg(jsonb_build_object('line_id', i.line_id, 'kind', i.kind, 'per_day', i.per_day, 'left', z.n, 'next', to_char(z.a, 'YYYY-MM-DD"T"HH24:MI'))), '[]'::jsonb)
                   from public.patient_rx_items i cross join lateral (select count(*) n, min(q.at) a from public.rx_item_doses(i.id) q where q.at > v_now) z
@@ -78,9 +84,22 @@ end $$;
 revoke all on function public.rx_form_context(uuid, uuid) from public, anon;
 grant execute on function public.rx_form_context(uuid, uuid) to authenticated;
 
-drop policy if exists "doctor day update" on public.patient_prescriptions;
-create policy "doctor day update" on public.patient_prescriptions for update to authenticated
-  using (created_by = public.my_admin_id() and public.doctor_day_case_patient(patient_id))
-  with check (created_by = public.my_admin_id() and public.doctor_day_case_patient(patient_id));
+create or replace function public.rx_author() returns trigger language plpgsql set search_path = pg_catalog, public as $$
+begin
+  if auth.uid() is not null then
+    if tg_op = 'INSERT' then new.created_by := public.my_admin_id(); else new.created_by := old.created_by; end if;
+  end if;
+  return new;
+end $$;
+revoke all on function public.rx_author() from public, anon, authenticated;
+drop trigger if exists rx_author on public.patient_prescriptions;
+create trigger rx_author before insert or update on public.patient_prescriptions for each row execute function public.rx_author();
+
+drop policy if exists "author update" on public.patient_prescriptions;
+create policy "author update" on public.patient_prescriptions for update to authenticated
+  using (created_by = public.my_admin_id() and (public.doctor_day_case_patient(patient_id) or public.has_archive_access() or public.has_archive_review_access()
+         or public.can_access_leads() or public.is_assigned_doctor_for_patient(patient_id)))
+  with check (created_by = public.my_admin_id() and (public.doctor_day_case_patient(patient_id) or public.has_archive_access() or public.has_archive_review_access()
+         or public.can_access_leads() or public.is_assigned_doctor_for_patient(patient_id)));
 
 commit;

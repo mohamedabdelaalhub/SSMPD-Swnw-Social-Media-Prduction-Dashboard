@@ -44,11 +44,25 @@ const { makeForm, U, P, id, read, MIG, RB, WS } = require('./helpers/rx-form-db.
   const upd = async (u, rx, sql = `lines=jsonb_set(lines,'{0,stopped}','true')`) => { await as(u); return (await q(`update public.patient_prescriptions set ${sql} where id=$1 returning id`, [rx])).length; };
   assert.equal(await upd(U.today, other), 0, 'not a prescription of another doctor');
   await as(U.today); await refused(`update public.patient_prescriptions set patient_id='${P.two}' where id='${mine}'`, [], /row-level security/);
-  await as(U.today); await refused(`update public.patient_prescriptions set created_by=null where id='${mine}'`, [], /row-level security/);
+  // the author is the signed-in account, never what the screen sends
+  const author = async rx => { await root(); return (await q(`select created_by from public.patient_prescriptions where id=$1`, [rx]))[0].created_by; }, T = await me(U.today), D2 = await me(U.doc);
+  for (const v of ['null', `'${D2}'`]) { await upd(U.today, mine, 'created_by=' + v); assert.equal(await author(mine), T, 'the author never changes'); }
+  await upd(U.doc, mine, `created_by='${D2}'`); assert.equal(await author(mine), T, 'nor by the assigned doctor, who may update it'); await upd(U.arch, other, `created_by='${T}'`); assert.equal(await author(other), D2);
+  await as(U.today); const fake = (await q(`insert into public.patient_prescriptions(patient_id,created_by,rx_text) values ('${P.one}','${D2}','x') returning id`))[0].id; assert.equal(await author(fake), T, 'claimed for another doctor on insert');
+  await as(U.arch); const staff = (await q(`insert into public.patient_prescriptions(patient_id,created_by,doctor_name,rx_text) values ('${P.one}','${T}','طبيب تجربة أ','x') returning id`))[0].id;
+  assert.equal(await author(staff), await me(U.arch)); assert.equal(await upd(U.today, staff, `diagnosis='x'`), 0, 'written by staff in his name is not his own'); assert.equal((await ctx(U.today, P.one, staff)).rx.can_edit, false);
+  await root(); const none = (await q(`insert into public.patient_prescriptions(patient_id,rx_text) values ('${P.one}','x') returning id`))[0].id; assert.equal(await author(none), null); assert.equal(await upd(U.today, none, `diagnosis='x'`), 0, 'without an author it is nobody\'s');
+  await root(); await db.exec(`update public.admins set active=false where user_id='${U.today}'`); assert.equal(await upd(U.today, mine, `diagnosis='x'`), 0, 'inactive account'); await as(U.today); assert.equal((await q(`select public.my_admin_id() v`))[0].v, null); await root(); await db.exec(`update public.admins set active=true where user_id='${U.today}'`);
+  await root(); await db.exec(`insert into public.today_case select '${P.one}', id from public.admins where user_id='${U.sup}'`);   // even as author + case doctor, the read-only supervisor is stopped by the wall
+  const supRx = (await q(`insert into public.patient_prescriptions(patient_id,created_by,rx_text) values ('${P.one}','${await me(U.sup)}','x') returning id`))[0].id;
+  let wall = ''; try { wall = String(await upd(U.sup, supRx, `diagnosis='x'`)); } catch (e) { wall = e.message; } assert.notEqual(wall, '1'); await root(); assert.notEqual((await q(`select diagnosis d from public.patient_prescriptions where id=$1`, [supRx]))[0].d, 'x'); await db.exec(`delete from public.today_case where admin_id=(select id from public.admins where user_id='${U.sup}')`);
+  await as(U.today); assert.equal((await q(`delete from public.patient_prescriptions where id=$1 returning id`, [mine])).length, 0, 'no delete right');
   await flag(U.today, 'ai=true'); assert.equal(await upd(U.today, mine), 0); await flag(U.today, 'ai=false');
   assert.equal(await upd(U.today, mine), 1, 'his own, for his case of today');
   c = await ctx(U.today, P.one, mine); assert.deepEqual(c.rx.items, [], 'stopped: nothing left');
-  await root(); await db.exec(`delete from public.today_case`); assert.equal(await upd(U.today, mine, `diagnosis='x'`), 0, 'not after the case is over'); await no(U.today, P.one, mine);
+  await root(); await db.exec(`delete from public.today_case`); assert.equal(await upd(U.today, mine, `diagnosis='x'`), 0, 'he can no longer read this patient, so neither edit'); await no(U.today, P.one, mine);
+  await root(); await db.exec(`update public.admins set leads=true where user_id='${U.today}'`); assert.equal((await ctx(U.today, P.one, mine)).rx.can_edit, true, 'no case today, but he can still read the file: the author edits'); assert.equal(await upd(U.today, mine, `diagnosis='x'`), 1); await no(U.today, P.one, other); assert.equal(await upd(U.today, other, `diagnosis='x'`), 0);
+  await root(); await db.exec(`update public.admins set leads=false where user_id='${U.today}'`);
   await root(); await db.exec(`insert into public.today_case select '${P.one}', id from public.admins where user_id='${U.today}'`);
 
   // ---- rollback: exactly as before, and again

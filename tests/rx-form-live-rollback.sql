@@ -1,5 +1,5 @@
 -- Live dry-run of 20261222310000_rx_form_context.sql (the doctor's prescription form). ONE transaction ending in ROLLBACK, run as postgres; nothing is kept.
--- Needs 20261222300000_rx_portal_doses on the server (or its body pasted right after «begin;»). Only invented rows made here are written; no real patient or
+-- Needs 20261222300000_rx_portal_doses on the server (before that: tests/rx-form-with-doses-live-rollback.sql). Only invented rows made here are written; no real patient or
 -- doctor is read out (the doctors' list is counted, never printed). «Today's case» is answered for the invented patient only, inside this transaction.
 -- Output: ONE table, FAILURES FIRST. tests/rx-form-live-sql.cjs fails if the two bodies differ from the files, and runs this file on PGlite.
 begin;
@@ -17,13 +17,15 @@ end $$;
 
 create or replace function public.rx_form_context(p_patient uuid, p_rx uuid default null) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare me uuid := public.my_admin_id(); v_now timestamp := public.rx_now(); is_full boolean; is_case boolean; d jsonb; src text; docs jsonb; r public.patient_prescriptions; rx jsonb;
+declare me uuid := public.my_admin_id(); v_now timestamp := public.rx_now(); is_full boolean; is_case boolean; is_author boolean; d jsonb; src text; docs jsonb; r public.patient_prescriptions; rx jsonb;
   lo timestamptz := public.staff_bd_lo(clinic_reception.business_day(now())); hi timestamptz := public.staff_bd_lo(clinic_reception.business_day(now()) + 1);
 begin
   if me is null then raise exception 'سجّل الدخول أولًا' using errcode = '42501'; end if;
   is_full := public.has_archive_access() or public.can_manage_all_content() or public.is_assigned_doctor_for_patient(p_patient);
   is_case := public.doctor_day_case_patient(p_patient);
-  if not coalesce(is_full or is_case, false) or not public.instinct_not_ai()
+  is_author := exists (select 1 from public.patient_prescriptions x where x.id = p_rx and x.patient_id = p_patient and x.created_by = me)
+    and (is_case or public.has_archive_review_access() or public.can_access_leads());   -- wrote it and can still read it
+  if not coalesce(is_full or is_case or is_author, false) or not public.instinct_not_ai()
      or (public.patient_branch_ids() is not null and not public.patient_in_scope(p_patient)) then
     raise exception 'لا يمكنك كتابة روشتة لهذا المريض' using errcode = '42501'; end if;
 
@@ -50,7 +52,7 @@ begin
   if p_rx is not null then
     select * into r from public.patient_prescriptions where id = p_rx and patient_id = p_patient;
     if r.id is null then raise exception 'الروشتة غير موجودة' using errcode = 'P0002'; end if;
-    rx := jsonb_build_object('can_edit', coalesce(is_full or (is_case and r.created_by = me), false),
+    rx := jsonb_build_object('can_edit', coalesce(is_full or is_author, false),
       'portal_status', (select v.portal_status from public.patient_portal_visibility v where v.entity_type = 'prescription' and v.entity_id = r.id),
       'items', (select coalesce(jsonb_agg(jsonb_build_object('line_id', i.line_id, 'kind', i.kind, 'per_day', i.per_day, 'left', z.n, 'next', to_char(z.a, 'YYYY-MM-DD"T"HH24:MI'))), '[]'::jsonb)
                   from public.patient_rx_items i cross join lateral (select count(*) n, min(q.at) a from public.rx_item_doses(i.id) q where q.at > v_now) z
@@ -75,10 +77,23 @@ end $$;
 revoke all on function public.rx_form_context(uuid, uuid) from public, anon;
 grant execute on function public.rx_form_context(uuid, uuid) to authenticated;
 
-drop policy if exists "doctor day update" on public.patient_prescriptions;
-create policy "doctor day update" on public.patient_prescriptions for update to authenticated
-  using (created_by = public.my_admin_id() and public.doctor_day_case_patient(patient_id))
-  with check (created_by = public.my_admin_id() and public.doctor_day_case_patient(patient_id));
+create or replace function public.rx_author() returns trigger language plpgsql set search_path = pg_catalog, public as $$
+begin
+  if auth.uid() is not null then
+    if tg_op = 'INSERT' then new.created_by := public.my_admin_id(); else new.created_by := old.created_by; end if;
+  end if;
+  return new;
+end $$;
+revoke all on function public.rx_author() from public, anon, authenticated;
+drop trigger if exists rx_author on public.patient_prescriptions;
+create trigger rx_author before insert or update on public.patient_prescriptions for each row execute function public.rx_author();
+
+drop policy if exists "author update" on public.patient_prescriptions;
+create policy "author update" on public.patient_prescriptions for update to authenticated
+  using (created_by = public.my_admin_id() and (public.doctor_day_case_patient(patient_id) or public.has_archive_access() or public.has_archive_review_access()
+         or public.can_access_leads() or public.is_assigned_doctor_for_patient(patient_id)))
+  with check (created_by = public.my_admin_id() and (public.doctor_day_case_patient(patient_id) or public.has_archive_access() or public.has_archive_review_access()
+         or public.can_access_leads() or public.is_assigned_doctor_for_patient(patient_id)));
 
 -- >>> END migration body <<<
 insert into dry select 'A1 anon cannot run it, staff can', 'false true', x, x = 'false true' from (select has_function_privilege('anon', 'public.rx_form_context(uuid,uuid)', 'execute')::text || ' ' || has_function_privilege('authenticated', 'public.rx_form_context(uuid,uuid)', 'execute')::text x) z;
@@ -125,8 +140,14 @@ begin
     update public.patient_prescriptions set diagnosis = 'x' where id = other; get diagnostics n = row_count;
     insert into dry values ('D4 not in a prescription somebody else wrote', '0', n::text, n = 0);
     x := pg_temp.no(format('update public.patient_prescriptions set patient_id = %L where id = %L', p2, mine)); insert into dry values ('D5 he cannot move it to another patient', 'refused', x, x <> 'ALLOWED');
+    update public.patient_prescriptions set created_by = boss_admin where id = mine; reset role;
+    insert into dry select 'D6 the author never changes', 'same', case when created_by = doc_admin then 'same' else 'changed' end, created_by = doc_admin from public.patient_prescriptions where id = mine;
+    set local role authenticated; insert into public.patient_prescriptions(patient_id, created_by, rx_text) values (p1, boss_admin, 'نص تجريبي') returning id into other; reset role;
+    insert into dry select 'D7 nor claimed for somebody else on insert', 'the signed-in doctor', case when created_by = doc_admin then 'the signed-in doctor' else 'another' end, created_by = doc_admin from public.patient_prescriptions where id = other;
+    set local role authenticated; delete from public.patient_prescriptions where id = mine; get diagnostics n = row_count;
+    insert into dry values ('D8 no delete right', '0', n::text, n = 0);
     perform set_config('t.case', '', true); update public.patient_prescriptions set diagnosis = 'x' where id = mine; get diagnostics n = row_count; reset role;
-    insert into dry values ('D6 not after the case is over', '0', n::text, n = 0);
+    insert into dry values ('D9 he can no longer read this patient, so he cannot edit', '0', n::text, n = 0);
   end if;
   select xr_a.user_id into sup from public.admins xr_a where xr_a.active and xr_a.role = 'system_supervisor' and xr_a.user_id is not null
     and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = xr_a.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner')) order by xr_a.created_at, xr_a.id limit 1;
@@ -138,9 +159,11 @@ begin
 end $$;
 -- >>> BEGIN rollback body (verbatim, without begin/commit) <<<
 set local lock_timeout = '5s';
-drop policy if exists "doctor day update" on public.patient_prescriptions;
+drop policy if exists "author update" on public.patient_prescriptions;
+drop trigger if exists rx_author on public.patient_prescriptions;
+drop function if exists public.rx_author();
 drop function if exists public.rx_form_context(uuid, uuid);
 -- >>> END rollback body <<<
-insert into dry select 'R1 rollback: function and policy are gone', '0 0', x, x = '0 0' from (select (select count(*) from pg_proc where proname = 'rx_form_context') || ' ' || (select count(*) from pg_policies where tablename = 'patient_prescriptions' and policyname = 'doctor day update') x) z;
+insert into dry select 'R1 rollback: function and policy are gone', '0 0', x, x = '0 0' from (select (select count(*) from pg_proc where proname = 'rx_form_context') || ' ' || (select count(*) from pg_policies where tablename = 'patient_prescriptions' and policyname = 'author update') x) z;
 select step, expected, actual, case when ok then 'PASS' else 'FAIL' end result from dry order by coalesce(ok, false), step;
 rollback;
