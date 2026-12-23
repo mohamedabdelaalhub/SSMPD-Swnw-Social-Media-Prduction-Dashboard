@@ -35,8 +35,15 @@ const ROOT = path.resolve(__dirname, '..');
       if (u.hostname === 'boot.test' && f.startsWith(ROOT) && fs.existsSync(f) && fs.statSync(f).isFile()) return r.fulfill({ path: f });
       return r.fulfill({ contentType: 'application/json', body: '{}' });
     });
+    // app: the real dashboard can start and remove the skeleton before a wait for it even looks (then it waited 60 s for something
+    // already gone). So the page itself notes that the skeleton was there, and the test waits for that note.
+    if (mode === 'app') await page.addInitScript(() => {
+      try { localStorage.setItem('ssmpd_usage_notice_v1_admin-1', 'test'); } catch (_) {}
+      new MutationObserver((_, o) => { if (document.querySelector('[data-boot]')) { window.__bootSeen = true; o.disconnect(); } }).observe(document, { childList: true, subtree: true });
+    });
     page.goto('https://boot.test/', { timeout: 120000 }).catch(() => {});
-    await page.waitForSelector('[data-boot]', { timeout: 60000 });
+    if (mode === 'app') await page.waitForFunction(() => window.__bootSeen === true, null, { timeout: 60000 });
+    else await page.waitForSelector('[data-boot]', { timeout: 60000 });
     return { page, errors, reloads: () => reloads };
   }
   try {
@@ -70,7 +77,6 @@ const ROOT = path.resolve(__dirname, '..');
     }
     // 4. the real app replaces it
     const a = await open(390, 'app');
-    await a.page.evaluate(() => { try { localStorage.setItem('ssmpd_usage_notice_v1_admin-1', 'test'); } catch (_) {} });
     await a.page.waitForFunction(() => !document.querySelector('[data-boot]') && document.getElementById('app-root').children.length > 0, null, { timeout: 120000 });
     assert(!(await a.page.$('[data-boot-msg]')), 'no loading message left once the dashboard is up');
     await a.page.close();
