@@ -20,7 +20,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), shots = {}, AP = id('7',
   w.SSMPDLazy = { css: async () => {}, script: async l => { for (const f of l) { const k = f.split('?')[0]; if (!loaded[k]) { loaded[k] = 1; w.eval(read(k)); } } } };
   for (const f of ['roles.js', 'db.js', 'patients/render-patients.js', 'management/doctor-day.js']) w.eval(read('assets/js/' + f));
   const until = async (f, why) => { for (let i = 0; i < 300; i++) { const r = f(); if (r) return r; await wait(10); } throw Error('waited for: ' + why + ' ' + errs + JSON.stringify(toasts.slice(-1)) + d.body.textContent.slice(-300)); };
-  const $ = s => d.querySelector(s), box = () => $('[data-dd-adherence]'), nums = el => [...el.querySelectorAll('.rxa-three b')].map(x => +x.textContent), full = () => $('.rxf.rxa');
+  const $ = s => d.querySelector(s), box = () => $('[data-dd-adherence]'), nums = el => [...el.querySelectorAll('.rxa-chips span')].map(x => +x.textContent.match(/\d+/)[0]), full = () => $('.rxf.rxa');
   const DD = w.SSMPDDoctorDay; assert.ok(DD, 'module'); DD.render($('#v')); (await until(() => $('[data-dd-card]'), 'card'));
   const sheet = async () => { const x = $('[data-dd-close]'); if (x) x.click(); $('[data-dd-card]').click(); await until(() => $('[data-dd-note]'), 'sheet'); await wait(80); };
 
@@ -37,7 +37,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), shots = {}, AP = id('7',
   await at('2026-12-25 14:00');
 
   // the box: right after the allergy, before the visits; three separate counts
-  await sheet(); await until(() => box().querySelector('.rxa-three'), 'counts'); assert.deepEqual(nums(box()), [5, 1, 3]); assert.match(box().textContent, /الالتزام بآخر روشتة 22\/12\/2026.*التمارين: تم 3 من 4/);
+  await sheet(); await until(() => box().querySelector('.rxa-chips'), 'counts'); assert.deepEqual(nums(box()), [5, 1, 3]); assert.match(box().textContent, /آخر روشتة كتبتَها22\/12\/2026.*56%.*أُخذت 5 من 9 جرعة.*التمارين: تم 3 من 4/);
   assert.ok($('[data-dd-allergy]').compareDocumentPosition(box()) & 4); assert.equal(box().nextElementSibling.querySelector('h3').textContent, 'آخر الزيارات'); assert.match(box().querySelector('.rxf-how').textContent, /ولا تثبت أنه لم يأخذ الجرعة/);
   shots.box = $('.dd-sheet').outerHTML;
 
@@ -58,10 +58,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), shots = {}, AP = id('7',
   assert.ok(ctl.calls.filter(x => x === 'rpc rx_adherence').length > before, 'counts read again after the edit');
 
   // cannot record → said, instead of zeros; a lost connection → retry; an old server → nothing
-  await root(); await db.exec(`update public.patient_portal_visibility set portal_status='hidden'`); await sheet(); assert.match(box().textContent, /مخفية عن المريض/); assert.ok(box().querySelector('.rxa-three'), 'what was recorded stays');
-  await root(); await db.exec(`update public.patient_accounts set activation_completed_at=null; delete from public.patient_rx_dose_records`); await sheet(); assert.match(box().textContent, /ليس له حساب مفعَّل/); assert.equal(box().querySelector('.rxa-three'), null); shots.noaccount = $('.dd-sheet').outerHTML;
+  await root(); await db.exec(`update public.patient_portal_visibility set portal_status='hidden'`); await sheet(); assert.match(box().textContent, /مخفية عن المريض/); assert.ok(box().querySelector('.rxa-chips'), 'what was recorded stays'); assert.equal(box().querySelector('.rxa-pct'), null, 'no percentage when he cannot record');
+  await root(); await db.exec(`update public.patient_accounts set activation_completed_at=null; delete from public.patient_rx_dose_records`); await sheet(); assert.match(box().textContent, /ليس له حساب مفعَّل/); assert.equal(box().querySelector('.rxa-chips'), null); assert.ok(!/%/.test(box().textContent)); shots.noaccount = $('.dd-sheet').outerHTML;
   broken = 1; await sheet(); assert.match(box().textContent, /تعذّر تحميل الالتزام/); box().querySelector('[data-rxa-again]').click(); await until(() => /ليس له حساب/.test(box().textContent), 'retry');
-  broken = 1; box().querySelector('[data-rxa-days]').click(); await until(() => full() && full().querySelector('[data-rxa-again]'), 'full retry'); full().querySelector('[data-rxa-again]').click(); await until(() => full().querySelector('.rxa-day'), 'loaded'); $('[data-rxa-x]').click();
+  broken = 1; box().querySelector('[data-rxa-days]').click(); await until(() => full() && full().querySelector('[data-rxa-again]'), 'full retry'); full().querySelector('[data-rxa-again]').click(); await until(() => full().querySelector('.rxa-day'), 'loaded'); assert.ok(!/%/.test(full().textContent), 'no 0% above the no-account warning'); $('[data-rxa-x]').click();
   await root(); await db.exec(read(RB)); await sheet(); assert.equal(box().hidden, true, 'the server has no rx_adherence yet'); await root(); await db.exec(read(MIG));
 
   // not his patient any more: refused by the server, no edit button

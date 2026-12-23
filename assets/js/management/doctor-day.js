@@ -219,7 +219,7 @@
       (canDone ? '<button type="button" class="dd-b ok full" data-dd-finish>✓ إنهاء الكشف وإبلاغ الاستقبال</button>' : '') + '</div>' +
       (canDone ? '<div class="dd-note">«إنهاء الكشف» يُبلغ الاستقبال بأن الزيارة جاهزة للتحصيل والإغلاق. لا تظهر الأسعار هنا.</div>' : '') + '</div>';
   }
-  // «الالتزام بآخر روشتة» (owner 2026-12-22): hidden when there is no followed prescription, or the server has no rx_adherence yet
+  // the doctor's own latest prescription and the patient's adherence to it (owner 2026-12-22, 2026-12-23): hidden when there is nothing to show, or the server has no rx_adherence yet
   function adherence(box, patient) {
     if (!box || !patient.id || !w.SSMPDLazy || !w.SSMPDDb.rxAdherence) return;
     w.SSMPDLazy.css('assets/css/rx-form.css?v=h-2c85b4a3a996').catch(function () {});

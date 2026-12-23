@@ -418,5 +418,5 @@
     return '<section class="rxf-box"><h4>التغذية</h4><p>' + (n.name ? esc(n.name) : 'خطة تغذية') + '، من زيارة ' + dmy(n.date) + '.' + (c.portal_active ? ' تظهر للمريض مع الروشتة.' : '') + '</p><details class="rxf-food"><summary class="rxf-b">فتح خطة التغذية</summary>' +
       n.meals.map(function (m) { var g = Array.isArray(m.ingredients) ? m.ingredients.map(function (x) { return typeof x === 'object' && x ? x.name || '' : x; }).filter(Boolean).join('، ') : m.ingredients || ''; return '<div class="rxf-meal"><b>' + esc(m.name) + '</b><span>' + esc(g) + '</span></div>'; }).join('') + '</details></section>';
   }
-  w.SSMPDRxForm = { open: open, print: print, paginate: paginate };
+  w.SSMPDRxForm = { open: open, print: print, paginate: paginate, use: use };
 })(window, document);
