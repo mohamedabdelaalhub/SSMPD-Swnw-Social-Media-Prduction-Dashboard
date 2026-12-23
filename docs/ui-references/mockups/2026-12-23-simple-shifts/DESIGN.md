@@ -47,7 +47,7 @@ Custodian and main steps do not happen every day.
 | Zero balance closes without a count | Accept | `counted` NULL, not 0. Link «لقيت فلوس في الدرج؟» stays |
 | One register per branch per day | **Reject** | A shortage would have no owner. Instead: one branch VIEW grouping people; each keeps their own drawer |
 
-- One fixed receiver per branch plus a deputy, so the cashier picks nothing.
+- One default receiver per branch plus a deputy, so the cashier normally picks nobody. «حد تاني؟» on the count screen still allows a colleague, who no longer needs an open shift. «سلّم كاش لزميل» without closing also stays.
 - Cash only is counted. Card, wallet, InstaPay and bank are matched by accounts against the settlement and never block a shift.
 - Branch and main safes stop being "shifts" for users: a standing safe, split automatically at 04:00 on the BOOK balance (labelled as book, not a count), with a real count weekly.
 - A pending request no longer blocks closing. It is paid from the requester's drawer that is open at approval, or the branch safe. This is the riskiest part: approval functions re-check the shift.
@@ -81,7 +81,7 @@ A read-only list goes to the owner first. Nothing runs without their word.
 ## 4. Accounting
 
 - Revenue, card and wallet entries: unchanged. They post at the payment, not at the close.
-- Handover today posts both legs at receipt. After: giver leg at the button (Dr 1119 / Cr drawer), receiver leg at receipt (Dr receiver / Cr 1119). So 1119 = money on the way, by name.
+- Handover today posts both legs at receipt. After: giver leg at the button (Dr 1119 / Cr drawer), receiver leg at receipt (Dr receiver / Cr 1119). So 1119 = money on the way, by name. Platform shares already pass through 1119 while they wait for receipt (`M/20261207100000_platform_custody.sql:234`, `:376`), so the «في الطريق» line must show the two separately.
 - Short receipt: the difference returns to the giver's case, with both counts visible to the financial manager. Never charged automatically.
 - The 04:00 close posts nothing.
 - Cash reports need a new line «في الطريق» or totals will look short.
