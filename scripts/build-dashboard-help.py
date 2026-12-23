@@ -1426,6 +1426,11 @@ frule('patient-rx-form.js','سبب الإيقاف (اختياري)|يراه ال
 frule('reception-simple-shifts.js','الكاش كله بالجنيه|المبلغ الصح بالجنيه','مجموع الكاش اللي عدّيته بإيدك، من غير الفيزا والمحافظ. لو مفيش كاش اكتب 0. المبلغ المتوقع مش بيظهر هنا.','simple-shift-hand-in')
 frule('reception-simple-shifts.js','عدّيت كام؟','المبلغ اللي وصلك وعدّيته بنفسك. ده اللي بيدخل خزنتك. لو فيه فرق، الإدارة بتراجعه بعدين.','simple-shift-hand-in')
 frule('reception-simple-shifts.js','دوّر على زميل|اكتب الاسم','اكتب جزء من اسم الزميل اللي هتسلّمه الفلوس، واختاره من القايمة. البحث ما بيغيّرش المستلم لوحده.','simple-shift-hand-in')
+frule('finance-money-holders.js','مين بيستلم الفلوس؟','الشخص اللي بيعدّ فلوس الاستقبال ويأكد استلامها في الفرع ده.','money-holders')
+frule('finance-money-holders.js','بتدخل أنهي خزنة؟','الخزنة اللي الفلوس بتدخلها بعد الاستلام: الخزينة الرئيسية أو خزنة باسم المستلم.','money-holders')
+frule('finance-money-holders.js','مين النايب لو مش موجود؟','شخص تاني يقدر يستلم لو المستلم مش موجود. ممكن تسيبها من غير نايب.','money-holders')
+frule('finance-money-holders.js','خزنة النايب','الخزنة اللي الفلوس بتدخلها لما النايب هو اللي يستلم.','money-holders')
+frule('finance-money-holders.js','آخر ميعاد للاستلام تاني يوم','الساعة اللي بعدها الفلوس اللي ما اتأكدتش بتبقى «متأخر» ويوصل تنبيه للمالك.','money-holders')
 def explain(row):
  label=row['label'];tab=domain(row['file'])
  if row['file']=='contract-marketing.js' and label in contract_help:return contract_help[label],'entities'

@@ -193,5 +193,6 @@
     incoming = list || []; paintPill();
     if (!inboxEl && incoming.some(function (h) { return !seen[h.id]; }) && !d.querySelector('[role="dialog"],[aria-modal="true"]')) openInbox();
   }
-  w.SSMPDSimpleShifts = { card: card, openSend: openSend, openFix: openFix, feed: feed, openInbox: openInbox, _t: { amount: amount } };
+  w.SSMPDSimpleShifts = { card: card, openSend: openSend, openFix: openFix, feed: feed, openInbox: openInbox, openLate: openLate, _t: { amount: amount },
+    ui: { esc: esc, money: money, uuid: uuid, toast: toast, when: when, sheet: sheet, err: err, how: how } };
 })(window, document);
