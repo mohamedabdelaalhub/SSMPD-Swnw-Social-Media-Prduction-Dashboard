@@ -134,6 +134,7 @@ begin
 end $f$;
 do $$ declare b0 uuid; a1 record; a2 record; w uuid; s uuid; s2 uuid; e uuid; h uuid; v jsonb; x clinic_finance.shifts%rowtype; n0 bigint; msg text; person uuid; pat uuid; pr uuid; svc uuid; ap uuid; vis uuid; ok_ boolean; due numeric;
   hin constant text := 'select public.clinic_finance_hand_in($1, $2, $3)'; hol text;
+  t0 constant timestamptz := (((now() at time zone 'Africa/Cairo')::date + time '05:00') at time zone 'Africa/Cairo');   -- 05:00 today: no real booking to overlap or crowd
 begin
   select k.id into w from clinic_reception.workspaces k where k.mode = 'live' order by k.created_at limit 1;
   hol := format('select public.clinic_reception_holds(%L::uuid, $1, $2, $3)', w);
@@ -145,11 +146,10 @@ begin
     on conflict (branch_id) do update set receiver_admin = excluded.receiver_admin, receiver_register = excluded.receiver_register, deputy_admin = null, deputy_register = null;
   update clinic_finance.simple_shift_settings set enabled = true where id;
   -- a patient, an open visit, and the cashier's shift of yesterday with 10 in the drawer
-  insert into public.patients(full_name, phone, age, created_by) values ('مريض تجربة (rollback)', '010' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'), 30, a1.who) returning id into person;
+  insert into public.patients(full_name, phone, age, created_by) values ('مريض تجربة تراجع', '010' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'), 30, a1.who) returning id into person;
   insert into clinic_reception.patients(workspace_id, patient_id, file_no, name, phone, created_by) select w, id, coalesce(patient_code, 'ADV-' || left(id::text, 8)), full_name, phone, a1.who from public.patients where id = person returning id into pat;
-  select p.id into pr from clinic_reception.providers p where p.workspace_id = w and p.active order by p.id limit 1;
-  select q.id into svc from clinic_reception.services q where q.workspace_id = w and q.active order by q.id limit 1;
-  insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, created_by) values (w, pat, pr, svc, now(), now() + interval '15 minutes', 'arrived', a1.who) returning id into ap;
+  select p.id, q.id into pr, svc from clinic_reception.services q join clinic_reception.providers p on p.workspace_id = q.workspace_id and p.active and p.department = q.department where q.workspace_id = w and q.active order by q.id, p.id limit 1;
+  insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, created_by) values (w, pat, pr, svc, t0, t0 + interval '15 minutes', 'arrived', a1.who) returning id into ap;
   insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by, opened_at) values (w, ap, pat, 'open', a1.who, now()) returning id into vis;
   insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book, opened_at) values (a1.reg, a1.who, gen_random_uuid(), 0, now() - interval '26 hours') returning id into s;
   insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('dry_run', gen_random_uuid(), 'dry-run collect', s, a1.who) returning id into e;
