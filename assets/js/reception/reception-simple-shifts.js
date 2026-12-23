@@ -77,7 +77,7 @@
     if (!st || !st.shift) { toast('مفيش وردية مفتوحة باسمك', 'info'); return null; }
     var s = sheet('عدّ الكاش اللي معاك', 'data-ss-send'), token = uuid(), to = null, sent = false, people = st.colleagues || [];
     s.onclose = function () { if (sent && onDone) onDone(); };
-    s.body.innerHTML = '<form novalidate>' + notes(st) + '<div data-ss-counter></div>' +
+    s.body.innerHTML = '<form novalidate>' + notes(st) + '<div data-ss-pcu></div><div data-ss-counter></div>' +
       '<div class="ss-row"><span>هتسلّم لـ <b data-ss-to></b></span>' + (people.length ? '<button type="button" class="ss-link" data-ss-other aria-expanded="false">حد تاني؟</button>' : '') + '</div>' +
       '<div class="ss-people" data-ss-people hidden>' + (people.length >= 9 ? '<input type="search" class="ss-q" placeholder="اكتب الاسم" aria-label="دوّر على زميل" data-ss-q>' : '') + '<div data-ss-list></div></div>' +
       '<p class="ss-err" role="alert" data-ss-err hidden></p><button type="submit" class="ss-btn" data-ss-confirm>أكّد التسليم</button></form>';
@@ -88,6 +88,7 @@
       list.querySelectorAll('[data-ss-p]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-ss-p'); to = v ? people.filter(function (p) { return p.id === v; })[0] : null; pp.hidden = true; if (other) { other.setAttribute('aria-expanded', 'false'); other.focus(); } paint(); }; });
     }
     paint();
+    var share = null, shareReady = w.SSMPDPlatformShare ? Promise.resolve(w.SSMPDPlatformShare.banner(f.querySelector('[data-ss-pcu]'), st.shift.id)).then(function (x) { share = x; }, function () {}) : Promise.resolve();
     if (other) other.onclick = function () { pp.hidden = !pp.hidden; other.setAttribute('aria-expanded', String(!pp.hidden)); };
     var q = f.querySelector('[data-ss-q]'); if (q) q.oninput = function () { var v = q.value.trim(); list.querySelectorAll('[data-ss-p]').forEach(function (b) { b.hidden = !!v && b.textContent.indexOf(v) < 0; }); };
     f.onsubmit = function (e) {
@@ -95,7 +96,9 @@
       var v = c.value(); if (!v) { err(f, 'اكتب المبلغ اللي عدّيته. لو مفيش كاش اكتب 0.'); c.input.focus(); return; }
       btn.disabled = true; btn.textContent = 'بنسجّل…';
       var p = { shift_id: st.shift.id, amount: v.amount }; if (v.counts) p.counts = v.counts; if (to) p.to_admin = to.id;
-      rpc('send', p, token).then(function (r) {   // the same token on a retry after a lost connection: the server returns the first hand-in
+      /* «عهدة المنصات» (20261207100000), as in today's close: the platform share leaves the drawer first, so the count without it agrees */
+      shareReady.then(function () { return share && Number(share.total) > 0 ? w.SSMPDPlatformShare.hand(st.shift.id).then(function (x) { var h = x && x.handover; share = null; if (h) toast('نسبة المنصات اتسلّمت: ' + w.SSMPDMoney.format(h.total) + ' ج.م'); }) : null; })
+      .then(function () { return rpc('send', p, token); }).then(function (r) {   // the same token on a retry after a lost connection: the server returns the first hand-in
         btn.disabled = false; btn.textContent = 'أكّد التسليم';
         if (r && r.status === 'recount') { token = uuid(); c.clear(); err(f, 'الرقم مش مظبوط. عدّ الكاش تاني واكتب المجموع.'); return; }
         sent = true; done(s, r.hand_in);
