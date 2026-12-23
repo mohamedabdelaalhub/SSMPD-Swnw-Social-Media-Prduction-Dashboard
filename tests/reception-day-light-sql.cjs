@@ -52,8 +52,7 @@ try{await db.exec('reset role');
    assert.equal(d.templates.length,0);const pid=new Set(d.patients.map(x=>x.id)),sid=new Set(d.services.map(x=>x.id));
    for(const x of [...f.appointments,...f.visits,...f.payments])assert(pid.has(x.patient_id));for(const x of [...f.appointments,...f.orders])assert(sid.has(x.service_id));assert(sid.has(U(129)),'«تتحدد عند الحضور»');assert(pid.has(oldInv.patient_id),'the waiting request');
    for(const k of ['invoices','packages'])assert.deepEqual(d[k].map(x=>x.id).sort(),f[k].filter(x=>pid.has(x.patient_id)).map(x=>x.id).sort(),k+' complete per patient');
-   // the message panel of the day counts the same
-   const pend=o=>(o.outbox||[]).filter(x=>(x.target_role||'patient')==='patient'&&x.status!=='cancelled'&&!x.delivered_at).length;assert.equal(pend(d),pend(f));}
+   assert.deepEqual(d.outbox,[],'no messages in the light day');assert.equal(d.outbox_older,f.outbox_older);assert(f.outbox.length>0||r[0]!==D);}
   const f=await full();for(const set of ['balances','packages']){const t=await one('select public.clinic_reception_patients_money($1,$2)',[WS,JSON.stringify({set})]);for(const k of ['patients','invoices','packages']){const by=new Map(f[k].map(x=>[x.id,x]));for(const x of t[k])assert.deepEqual(x,by.get(x.id),set+' '+k);}
    if(set==='packages')assert.equal(t.packages.length,f.packages.length);else{const has=new Set(t.patients.map(x=>x.id)),inv=new Set(t.invoices.map(x=>x.id));for(const p of f.patients)if(+p.due||+p.credit||p.has_due||p.has_credit)assert(has.has(p.id),'balance');for(const i of f.invoices)if(+i.due>0||i.unpaid)assert(inv.has(i.id),'unpaid');
     if(w!==4){const sum=(o,k)=>o.patients.reduce((a,p)=>a+Math.max(0,+p[k]),0);assert.equal(sum(t,'due'),sum(f,'due'));assert.equal(sum(t,'credit'),sum(f,'credit'));assert(sum(t,'due')>0&&t.patients.length<f.patients.length);}}}

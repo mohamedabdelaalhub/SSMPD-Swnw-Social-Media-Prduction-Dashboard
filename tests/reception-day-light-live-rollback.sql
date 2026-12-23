@@ -27,12 +27,8 @@ create function clinic_reception.light_ids(p_key text) returns uuid[] language s
   select case when nullif(current_setting('rx.light', true), '') is not null then
     array(select x::uuid from jsonb_array_elements_text(coalesce(current_setting('rx.light', true)::jsonb->p_key, '[]'::jsonb)) x) end
 $$;
--- the messages the day screen shows: about an appointment of the day, or ready for a patient and not sent yet
-create function clinic_reception.outbox_in_day(p_row jsonb, p_from date, p_to date) returns boolean language sql stable set search_path = pg_catalog, public as $$
-  select (coalesce(p_row->>'target_role', 'patient') = 'patient' and p_row->>'status' <> 'cancelled' and p_row->>'delivered_at' is null)
-      or exists (select 1 from clinic_reception.appointments a where a.id = (p_row->>'appointment_id')::uuid and (a.starts_at at time zone 'Africa/Cairo')::date between p_from and p_to)
-$$;
-revoke all on function clinic_reception.light_ids(text), clinic_reception.outbox_in_day(jsonb, date, date) from public, anon, authenticated;
+-- no message goes with the light day: only the tab «المتابعة» lists them, and it loads the full data; «تشغيل اليوم» has its own call for its counts
+revoke all on function clinic_reception.light_ids(text) from public, anon, authenticated;
 
 do $do$
 declare r record; d text; n int; i int;
@@ -46,7 +42,7 @@ $a$from clinic_reception.package_templates x where workspace_id=p_workspace and 
 $a$from clinic_reception.packages x where workspace_id=p_workspace)$a$, $b$from clinic_reception.packages x where workspace_id=p_workspace and ((select clinic_reception.light_ids('patients')) is null or x.patient_id=any((select clinic_reception.light_ids('patients'))::uuid[])))$b$,
 $a$from clinic_reception.invoices x where workspace_id=p_workspace)$a$, $b$from clinic_reception.invoices x where workspace_id=p_workspace and ((select clinic_reception.light_ids('patients')) is null or x.patient_id=any((select clinic_reception.light_ids('patients'))::uuid[])))$b$]),
     ('clinic_reception.controls_snapshot(uuid,date,date)', array[
-$a$and clinic_reception.outbox_in_snapshot(p_workspace,x.status,x.created_at,x.appointment_id,p_from,p_to)),'outbox_older'$a$, $b$and clinic_reception.outbox_in_snapshot(p_workspace,x.status,x.created_at,x.appointment_id,p_from,p_to) and ((select clinic_reception.light_ids('patients')) is null or clinic_reception.outbox_in_day(to_jsonb(x),p_from,p_to))),'outbox_older'$b$]),
+$a$and clinic_reception.outbox_in_snapshot(p_workspace,x.status,x.created_at,x.appointment_id,p_from,p_to)),'outbox_older'$a$, $b$and clinic_reception.outbox_in_snapshot(p_workspace,x.status,x.created_at,x.appointment_id,p_from,p_to) and (select clinic_reception.light_ids('patients')) is null),'outbox_older'$b$]),
     ('clinic_reception.snapshot_before_closures(uuid,date,date)', array[
 $a$ if result#>>'{workspace,mode}'<>'live' then return result; end if;$a$, $b$ if result#>>'{workspace,mode}'<>'live' or clinic_reception.light_ids('patients') is not null then return result; end if;$b$]),
     ('clinic_reception.snapshot_before_money_scope(uuid,date,date)', array[

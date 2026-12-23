@@ -11,6 +11,5 @@ do $do$ declare r record; begin
   end loop;
 end $do$;
 drop function clinic_reception.light_ids(text);
-drop function clinic_reception.outbox_in_day(jsonb, date, date);
 drop table clinic_reception.day_light_saved_defs;
 commit;
