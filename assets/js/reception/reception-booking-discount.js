@@ -10,7 +10,7 @@ function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){retur
 function money(n){return window.SSMPDMoney.format(n,{unit:'ج.م',hideZero:true});}
 function chips(name,opts,val){return '<div class="rbd-chips" role="radiogroup">'+opts.map(function(o){return '<label class="rbd-chip"><input type="radio" name="'+name+'" value="'+o[0]+'"'+(o[0]===val?' checked':'')+'><span>'+esc(o[1])+'</span></label>';}).join('')+'</div>';}
 var ORG_LABEL={syndicate:'اسم النقابة',club:'اسم النادي',other:'اسم الجهة'};
-function preview(price,pct){price=+price||0;pct=+pct||0;if(!(price>0)||!(pct>0)||pct>100)return null;var off=Math.round(price*pct)/100;return {price:price,off:off,net:Math.round((price-off)*100)/100};}
+function preview(price,pct){price=+price||0;pct=+pct||0;if(!(price>0)||!(pct>0)||pct>100)return null;var off=Math.round(price*pct)/100;return {price:price,off:off,net:Math.ceil(Math.round((price-off)*100)/100)};}
 /* upload-box.js (owner 2026-11-28): clearing the real input also resets the photo box */
 var AR_D='٠١٢٣٤٥٦٧٨٩';function latin(s){return String(s==null?'':s).replace(/[٠-٩]/g,function(c){return String(AR_D.indexOf(c));});}
 function phone10(s){var d=latin(s).replace(/\D/g,'');return d.length>=10?d.slice(-10):'';}
@@ -199,8 +199,8 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbd]')||!form.ele
  box.querySelectorAll('[data-rbd-ny-p]').forEach(function(b){b.addEventListener('click',function(){pct.value=b.getAttribute('data-rbd-ny-p');pct.dispatchEvent(new Event('input',{bubbles:true}));if(!choice.hidden)drawChoice();});});
  /* a Candela line on an offer price: ONE of the offer price or «خصم رأس السنة» on the base price — never both (p4) */
  var choice=document.createElement('div');choice.className='rbd-ny-choice';choice.setAttribute('data-rbd-ny-choice','');choice.hidden=true;box.insertBefore(choice,box.firstChild);var pick='offer';
- function drawChoice(){var s=svc(),c=nyNow();if(!s||!c){choice.hidden=true;return;}var q=Math.max(1,+(form.elements.quantity&&form.elements.quantity.value)||1),offerP=(nyOrderPrice()!=null?nyOrderPrice():+s.price)*q,base=nyBase(s),p=+pct.value||0;
-  var nyNet=base!=null&&p>0?Math.round(base*q*(100-p))/100:null,ev=s.pricing_evidence||{};
+ function drawChoice(){var s=svc(),c=nyNow();if(!s||!c){choice.hidden=true;return;}var q=Math.max(1,+(form.elements.quantity&&form.elements.quantity.value)||1),offerP=Math.ceil(Math.round((nyOrderPrice()!=null?nyOrderPrice():+s.price)*q*100)/100),base=nyBase(s),p=+pct.value||0;
+  var nyNet=base!=null&&p>0?Math.ceil(Math.round(base*q*(100-p))/100):null,ev=s.pricing_evidence||{};
   choice.innerHTML='<div class="rbd-l">اختار عرض واحد</div>'+
    '<button type="button" class="rbd-ny-card'+(pick==='offer'?' is-on':'')+'" role="radio" aria-checked="'+(pick==='offer')+'" data-rbd-ny-pick="offer"><span class="rbd-ny-dot"></span><span class="rbd-ny-t">سعر عرض النبضات<small>'+esc(ev.reason||'سعر العرض')+' — سعر ثابت</small></span><b>'+money(offerP)+'</b></button>'+
    '<button type="button" class="rbd-ny-card'+(pick==='new_year'?' is-on':'')+'" role="radio" aria-checked="'+(pick==='new_year')+'" data-rbd-ny-pick="new_year"'+(base==null?' disabled':'')+'><span class="rbd-ny-dot"></span><span class="rbd-ny-t">خصم رأس السنة<small>'+(base==null?'مفيش سعر أساسي للخدمة دي':(p?p+'٪ من '+money(base*q)+' ← '+money(nyNet):'اختار النسبة')+' · النسبة لحد '+(+c.max)+'٪')+'</small></span><b>'+(nyNet!=null?money(nyNet):'—')+'</b></button>'+

@@ -59,7 +59,7 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbp]'))return;var
  function cap(){var s=svc(),C=w.SSMPDQtyCap;return Math.max(C&&C.max?C.max(ctx.workspace,s&&s.code):99,ap&&+ap.quantity>99&&s&&s.id===ap.service_id?+ap.quantity:0);}
  function qty(){var n=Math.floor(+input.value||1);return Math.min(cap(),Math.max(1,n));}
  function paint(){var p=pkg(),s=svc(),on=cb.checked;input.max=String(cap());q.hidden=p||on;box.hidden=p||!live;if(p||on){input.value=1;}
-  var n=qty();total.hidden=!(s&&n>1&&!on&&!p);if(!total.hidden)total.innerHTML='<span>'+n+' × '+esc(money(s.price))+'</span><b>الإجمالي '+esc(money(n*(+s.price||0)))+'</b>';}
+  var n=qty();total.hidden=!(s&&n>1&&!on&&!p);if(!total.hidden)total.innerHTML='<span>'+n+' × '+esc(money(s.price))+'</span><b>الإجمالي '+esc(money(Math.ceil(Math.round(n*(+s.price||0)*100)/100)))+'</b>';}
  function choose(id){hid.value=id||'';pick.querySelectorAll('[data-rbp-id]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-rbp-id')===hid.value));});}
  function load(){var v=++ver,pid=form.elements.patient_id&&form.elements.patient_id.value,sid=form.elements.service_id.value;hid.value='';
   if(!cb.checked){pick.hidden=true;pick.innerHTML='';return;}
