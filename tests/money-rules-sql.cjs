@@ -14,13 +14,16 @@ const TABLES = ['ad_campaigns', 'media_buyer_plans', 'media_buyer_actions', 'met
     create table public.admins(user_id uuid, role text, active boolean);
     insert into public.admins values ('00000000-0000-4000-8000-000000000001', 'super_admin', true), ('00000000-0000-4000-8000-000000000002', 'reception', true), ('00000000-0000-4000-8000-000000000003', 'approver', true);
     grant select on public.admins to authenticated;
+    create function public.has_leads_archive_grant() returns boolean language sql as $$ select true $$;
+    create function public.is_supervisor() returns boolean language sql as $$ select coalesce(current_setting('t.sup', true), '') <> '' $$;
+    create function public.sup_patients() returns boolean language sql as $$ select coalesce(current_setting('t.sup', true), '') = 'patients' $$;
     create function public.money_scope() returns text language sql stable security definer as
       $$ select case when exists (select 1 from public.admins where user_id = auth.uid() and role = 'super_admin') then 'all' else 'none' end $$;`);
   for (const t of TABLES) {
     const name = /^(contracting)/.test(t) ? 'contracting_security_select' : t === 'lead_invoices' ? 'leads archive grant select' : 'money roles read ' + t;
     await db.exec(`create table public.${t}(id int); insert into public.${t} values (1); alter table public.${t} enable row level security; grant select, update on public.${t} to authenticated;
       create policy "writers ${t}" on public.${t} for update to authenticated using (auth.uid() is not null and exists (select 1 from public.admins a where a.user_id = auth.uid() and a.role in ('super_admin', 'approver')));
-      create policy "${name}" on public.${t} for select to authenticated using (public.money_scope() = 'all');`);
+      create policy "${name}" on public.${t} for select to authenticated using (${t === 'lead_invoices' ? "public.has_leads_archive_grant() and public.money_scope() <> 'none'" : "public.money_scope() = 'all'"});`);
   }
   // the fault, as 20261218610000 made it
   await db.exec(`alter function public.money_scope() rename to money_scope_before_supervisor;
@@ -41,6 +44,11 @@ const TABLES = ['ad_campaigns', 'media_buyer_plans', 'media_buyer_actions', 'met
   assert.strictEqual(await rows(), 7, 'the dry run rolled back');
   await db.exec(mig);
   assert.strictEqual(await rows(), 0);
+  // a supervisor with money on: lead invoice rows only when patients is on too
+  const seen = async (sup, t) => { await db.exec(`set t.sup = '${sup}'; set request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000000001"}'; set role authenticated`);
+    const n = (await db.query(`select count(*)::int n from public.${t}`)).rows[0].n; await db.exec('reset role; reset t.sup'); return n; };
+  assert.deepStrictEqual([await seen('money', 'lead_invoices'), await seen('patients', 'lead_invoices'), await seen('', 'lead_invoices')], [0, 1, 1]);
+  assert.strictEqual(await seen('money', 'ad_campaigns'), 1);
   await db.exec(read('supabase/rollbacks/20261224020000_money_rules_function.rollback.sql'));
   assert.strictEqual(await rows(), 7);
   console.log('money-rules-sql: OK');
