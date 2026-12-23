@@ -32,6 +32,23 @@ create or replace function public.is_server_caller() returns boolean language sq
   select coalesce(auth.role(), '') not in ('authenticated', 'anon') $$;
 
 create or replace function public.require_staff_caller() returns void language plpgsql stable security definer set search_path = pg_catalog, public as $$
+-- The functions below are replaced in place (create or replace keeps their grants):
+-- grant-decision: public.leads_activity_manager
+-- grant-decision: public.leads_activity_report
+-- grant-decision: public.leads_activity_feed
+-- grant-decision: public.staff_kpis
+-- grant-decision: public.meta_job_retry
+-- grant-decision: public.ai_clip_cancel
+-- grant-decision: public.ai_clip_request
+-- grant-decision: public.claude_alerts_data
+-- grant-decision: public.claude_daily_brief_data
+-- grant-decision: public.weekly_marketing_report_data
+-- grant-decision: public.content_performance
+-- grant-decision: public.automation_recent_media
+-- grant-decision: public.ads_limits_status
+-- grant-decision: public.ads_actual_limits_status
+-- grant-decision: public.operations_agent_brief
+-- grant-decision: public.refresh_overdue_followups
 begin
   if public.is_server_caller() then return; end if;
   if exists (select 1 from public.admins a where a.user_id = auth.uid() and a.active) then return; end if;
