@@ -41,7 +41,6 @@ try{
   create function clinic_finance.t_stamp() returns trigger language plpgsql security definer set search_path=pg_catalog,public as $$begin select branch_id into new.branch_id from clinic_finance.registers where id=new.register_id;return new;end$$;
   create trigger aa_stamp_branch before insert on clinic_finance.shifts for each row execute function clinic_finance.t_stamp();
   create or replace function clinic_finance.branch_visible(p uuid) returns boolean language sql stable as $$select true$$;create or replace function clinic_finance.in_branches(p uuid,bv uuid[]) returns boolean language sql stable as $$select true$$;
-  create function clinic_finance.review_inbox_before_switch() returns jsonb language sql stable as $$select '{}'::jsonb$$;drop function clinic_finance.review_inbox_before_switch();
   create function public.clinic_review_inbox() returns jsonb language plpgsql stable security definer set search_path=pg_catalog,public as $$begin return jsonb_build_object('visible',true,'requests','[]'::jsonb,'handovers','[]'::jsonb,'counts',jsonb_build_object('requests',0,'total',0));end$$;
   create function ro_inner.clinic_finance_overview() returns jsonb language plpgsql stable security definer as $$declare n int;amt numeric;bv uuid[];v_needs jsonb:='[]'::jsonb;begin
     select count(*), coalesce(sum(abs(difference)), 0) into n, amt from clinic_finance.cash_cases cc where cc.status <> 'decided' and clinic_finance.in_branches((select x.branch_id from clinic_finance.shifts x where x.id = cc.shift_id), bv);
@@ -68,7 +67,10 @@ try{
   set session_replication_role=replica;insert into clinic_reception.orders(workspace_id,visit_id,service_id,provider_id,price,snapshot,status,created_by) values('${ws}','${key()}','${key()}','${key()}',1,'{}','completed','${id(1)}');set session_replication_role=origin;`);
  await db.exec('alter table clinic_reception.settings drop constraint settings_check;update clinic_reception.settings set live_enabled=true');
  const sig=(await db.query("select md5(string_agg(t,'' order by t)) m from (select 'e'||id::text t from clinic_finance.entries union all select 's'||id::text from clinic_finance.shifts union all select 'r'||id::text from clinic_finance.registers union all select 'a'||id::text from admins) z"));
- const run=async(extra='')=>{const out=(await db.exec(L.replace(/\nrollback;\s*$/,'\n').replace('\nbegin;\n','\nbegin;\n'+extra+'\n'))).pop().rows;await db.exec('rollback');return out;};
+ // the live runner is NOT a superuser: it owns the objects and may act as the staff role, nothing more
+ await db.exec("create role live_runner nosuperuser bypassrls createrole;grant postgres, authenticated to live_runner;grant create, temp on database postgres to live_runner;");
+ assert.ok(!/session_replication_role|disable trigger|'role', *'postgres'/i.test(L),'no superuser-only step');
+ const run=async(extra='')=>{await db.exec('set session authorization live_runner');assert.equal((await db.query("select current_setting('is_superuser') s")).rows[0].s,'off');try{const out=(await db.exec(L.replace(/\nrollback;\s*$/,'\n').replace('\nbegin;\n','\nbegin;\n'+extra+'\n'))).pop().rows;return out;}finally{await db.exec('rollback');await db.exec('reset session authorization');}};
  const out=await run();if(process.env.DAY_SHOW)for(const o of out)console.log(o.ok?'ok  ':'FAIL',o.step,'—',o.detail);
  for(const o of out)assert.equal(o.ok,true,o.step+' — '+o.detail);assert.equal(out.length,19);
  assert.equal((await db.query("select md5(string_agg(t,'' order by t)) m from (select 'e'||id::text t from clinic_finance.entries union all select 's'||id::text from clinic_finance.shifts union all select 'r'||id::text from clinic_finance.registers union all select 'a'||id::text from admins) z")).rows[0].m,sig.rows[0].m,'nothing stays');

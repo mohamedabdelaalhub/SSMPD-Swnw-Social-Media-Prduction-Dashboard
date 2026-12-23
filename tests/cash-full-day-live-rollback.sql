@@ -13,13 +13,13 @@ create temp table _r(n int generated always as identity, step text, ok boolean, 
 
 -- one call exactly as the browser makes it, signed in as that person; a refusal comes back as {error, hint}
 create function pg_temp.rpc(p_who uuid, p_sql text, p_action text, p jsonb, p_token uuid, p_ws uuid default null) returns jsonb language plpgsql as $f$
-declare u text; v jsonb; m text; h text; begin
+declare u text; v jsonb; m text; h text; home text := current_user; begin
   select user_id::text into u from public.admins where id = p_who;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', u, true);
   perform set_config('role', 'authenticated', true);
   begin execute p_sql into v using p_action, p, p_token, p_ws;
   exception when others then get stacked diagnostics m = message_text, h = pg_exception_hint; v := jsonb_build_object('error', left(m, 200), 'hint', h); end;
-  perform set_config('role', 'postgres', true);
+  perform set_config('role', home, true);
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
   return coalesce(v, '{}'::jsonb);
 end $f$;
@@ -62,7 +62,7 @@ create function pg_temp.outside(p_regs uuid[], p_who uuid[]) returns int languag
 do $$
 declare res jsonb := '[]'; at text := 'staff'; who uuid[] := '{}'; u uuid; g uuid; i int; br uuid := gen_random_uuid(); ws uuid; regs uuid[] := array[gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid()];
   roles text[] := array['reception', 'reception', 'reception', 'financial_manager', 'super_admin', 'general_manager'];   -- 1..3 cashiers, 4 holds the safe, 5 decides, 6 the second signature
-  src clinic_finance.registers%rowtype; acct text; pre text; s1 uuid; s1b uuid; s2 uuid; s3 uuid; m1 uuid; m2 uuid; rs uuid; rs3 uuid; p1 record; p2 record; p3 record; p4 record; v jsonb; w jsonb; k uuid; k2 uuid; k3 uuid; h uuid; q uuid; n int; n2 int; bad text; j jsonb; c text;
+  home text := current_user; acct text; pre text; s1 uuid; s1b uuid; s2 uuid; s3 uuid; m1 uuid; m2 uuid; rs uuid; rs3 uuid; p1 record; p2 record; p3 record; p4 record; v jsonb; w jsonb; k uuid; k2 uuid; k3 uuid; h uuid; q uuid; n int; n2 int; bad text; j jsonb; c text;
   t uuid := gen_random_uuid(); t2 uuid := gen_random_uuid(); simple boolean := false; settle_on boolean := to_regprocedure('clinic_finance.cross_shift_collect_settle(uuid)') is not null;
   shift_ constant text := 'select to_jsonb(public.clinic_booking_shift($1, $2, $3)) where $4 is null';
   peer constant text := 'select to_jsonb(public.clinic_finance_peer_handover($1, $2, $3)) where $4 is null';
@@ -93,17 +93,15 @@ begin
     if i > 3 then insert into public.admin_module_permissions(admin_id, module_key, can_view, can_create, can_update, can_delete) values (g, 'accounting', true, true, true, false) on conflict do nothing; end if;
   end loop;
   at := 'drawers and safe';
-  perform set_config('session_replication_role', 'replica', true);
+  -- plain inserts with every guard on, as the screens' own functions write them: the main safe first, then the drawers under it
   for i in reverse 4..1 loop
-    select * into src from clinic_finance.registers r where r.treasury_kind = case when i = 4 then 'main' else 'collection' end and r.account_code is not null order by r.created_at limit 1;
-    acct := src.account_code || '9' || i; while exists (select 1 from clinic_finance.accounts a where a.code = acct) loop acct := acct || '9'; end loop;
-    insert into clinic_finance.accounts select (jsonb_populate_record(null::clinic_finance.accounts, to_jsonb(a) || jsonb_build_object('code', acct, 'name', 'DAY dry-run ' || i))).* from clinic_finance.accounts a where a.code = src.account_code;
-    insert into clinic_finance.account_config select (jsonb_populate_record(null::clinic_finance.account_config, to_jsonb(a) || jsonb_build_object('code', acct, 'is_system', false))).* from clinic_finance.account_config a where a.code = src.account_code;
-    insert into clinic_finance.cash_accounts(code) values (acct) on conflict do nothing;
-    insert into clinic_finance.registers select (jsonb_populate_record(null::clinic_finance.registers, to_jsonb(src) || jsonb_build_object('id', regs[i], 'name', 'DAY dry-run ' || regs[i], 'account_code', acct, 'branch_id', br, 'operation_mode', 'both',
-      'assigned_to', case when i < 4 then who[i] end, 'parent_register_id', case when i < 4 then regs[4] end))).*;
+    loop acct := '9' || lpad((floor(random() * 1000000000))::bigint::text, 9, '0'); exit when not exists (select 1 from clinic_finance.accounts a where a.code = acct); end loop;
+    insert into clinic_finance.accounts(code, name, kind) values (acct, 'DAY dry-run (rollback) ' || i, 'asset');
+    insert into clinic_finance.account_config(code, is_system, is_postable) values (acct, false, true);
+    insert into clinic_finance.registers(id, name, petty_limit, created_by, treasury_kind, account_code, assigned_to, parent_register_id, branch_id)
+      values (regs[i], 'DAY dry-run (rollback) ' || regs[i], 0, who[4], case when i = 4 then 'main' else 'collection' end, acct, who[i], case when i < 4 then regs[4] end, br);
   end loop;
-  perform set_config('session_replication_role', 'origin', true);
+  if (select count(*) from clinic_finance.registers r where r.id = any(regs) and r.branch_id = br and (r.treasury_kind = 'main') = (r.id = regs[4])) <> 4 then raise exception 'the throwaway safe and drawers were not created in the throwaway branch'; end if;
 
   at := '01 open';
   v := pg_temp.rpc(who[1], shift_, 'open', jsonb_build_object('register_id', regs[1]), t); w := pg_temp.rpc(who[1], shift_, 'open', jsonb_build_object('register_id', regs[1]), t);
@@ -239,7 +237,7 @@ begin
   res := res || jsonb_build_array(jsonb_build_array('19 every entry balances, none twice; surplus 50, shortage 10, nothing left on its way; nothing written outside the throwaway drawers', n = 0 and n2 = 0
     and (string_to_array(c, '/')::numeric[]) = array[50, 10, 0]::numeric[] and pg_temp.outside(regs, who) = 0, c || ' / outside ' || pg_temp.outside(regs, who) || ' / took ' || round(extract(epoch from clock_timestamp() - now())::numeric, 1) || ' s'));
 exception when others then
-  perform set_config('role', 'postgres', true);
+  perform set_config('role', home, true);
   res := res || jsonb_build_array(jsonb_build_array('XX stopped at: ' || at, false, sqlstate || ' ' || sqlerrm));
 end;
   insert into _r(step, ok, detail) select a->>0, coalesce((a->>1)::boolean, false), a->>2 from jsonb_array_elements(res) with ordinality b(a, o) order by o;
