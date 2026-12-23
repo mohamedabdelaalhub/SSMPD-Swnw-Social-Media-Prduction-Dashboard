@@ -1,7 +1,7 @@
 -- Rollback of 20261224010000_caller_checks_2: puts the previous bodies and grants back.
 begin;
 do $$
-declare f text; d text; i int; n int;
+declare f text; d text; i int; n int; sig text;
   p text[][] := array[
     ['public.ai_clip_overview_before_money_scope(uuid)',
      $a$if public.my_role() not in ('super_admin','general_manager','designer','page_manager') then$a$,
@@ -28,7 +28,10 @@ begin
     execute format('grant execute on function %s to authenticated', f);
   end loop;
   for i in 1 .. array_length(p, 1) loop
-    d := pg_get_functiondef(p[i][1]::regprocedure);
+    -- 20261218610000 may have moved the body to ro_inner (public keeps a supervisor wrapper): patch the body
+    sig := p[i][1];
+    if to_regprocedure(replace(sig, 'public.', 'ro_inner.')) is not null then sig := replace(sig, 'public.', 'ro_inner.'); end if;
+    d := pg_get_functiondef(sig::regprocedure);
     n := (length(d) - length(replace(d, p[i][3], ''))) / length(p[i][3]);
     if n <> 1 then raise exception 'patched text in % found % times: review before applying', p[i][1], n; end if;
     execute replace(d, p[i][3], p[i][2]);

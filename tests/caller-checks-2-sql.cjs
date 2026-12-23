@@ -44,6 +44,16 @@ const fn = (file, head) => { const s = read(file), i = s.indexOf(head), m = /\ba
   await db.exec(fn('supabase/migrations/20261206700000_accounting_corrections.sql', 'create function public.clinic_reception_source_fix('));
   await db.exec(fn('supabase/migrations/20261208150000_employee_debt_at_arrival.sql', 'create function public.clinic_finance_employee_debt('));
   await db.exec(fn('supabase/migrations/20261027214801_restrict_staff_directory_rpc.sql', 'CREATE OR REPLACE FUNCTION public.list_active_sono_doctors('));
+  await db.exec(`create schema ro_inner; alter function public.clinic_finance_employee_debt(text, jsonb) set schema ro_inner;
+    create function public.clinic_finance_employee_debt(p_action text, p jsonb default '{}') returns jsonb language plpgsql security definer as $$ begin return ro_inner.clinic_finance_employee_debt(p_action, p); end $$;`);
+  const dry = read('tests/caller-checks-2-live-rollback.sql'), mig = read('supabase/migrations/' + NAME);
+  assert(dry.includes(mig.slice(mig.indexOf('begin;\n') + 7, mig.indexOf('notify pgrst'))), 'the dry run carries the migration');
+  // the one-file dry run works on the state before the migration and leaves nothing behind
+  await db.exec(`create function public.ai_clip_overview(p uuid) returns jsonb language sql security definer as $$ select public.ai_clip_overview_before_money_scope(p) $$;`);
+  const grid = (await db.exec(dry)).filter(r => r.fields.some(f => f.name === 'check_name')).pop().rows;
+  assert.strictEqual(grid.length, 11);
+  assert(grid.every(r => r.ok), JSON.stringify(grid.filter(r => !r.ok)));
+  assert.strictEqual((await db.query(`select has_function_privilege('authenticated', 'public.inventory_allocate(uuid,numeric)', 'execute') a`)).rows[0].a, true, 'rolled back');
   await db.exec(read('supabase/migrations/' + NAME));
   const doctors = async () => (await db.query('select count(*)::int n from public.list_active_sono_doctors()')).rows[0].n;
   assert.strictEqual(await doctors(), 0, 'no staff row, no names');
