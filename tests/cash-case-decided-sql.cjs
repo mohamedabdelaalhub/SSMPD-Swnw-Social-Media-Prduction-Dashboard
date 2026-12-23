@@ -15,6 +15,10 @@ assert.equal(n(MH,"where k.status <> 'decided' and clinic_finance.branch_visible
 const STEP=mg('20261017004849').split('\n'),s0=STEP.findIndex(l=>l.startsWith('create or replace function public.clinic_finance_case_step('));
 const stepFn=STEP.slice(s0,STEP.findIndex((l,i)=>i>s0&&/end \$\$;\s*$/.test(l))+1).join('\n');
 const SET=mg('20261124190000'),settleFn=SET.slice(SET.indexOf('create function public.clinic_finance_case_settle('),SET.indexOf('revoke all on function public.clinic_finance_case_settle'));
+// the real access rule: a financial manager / accountant needs the accounting permission row
+const PERM=R('supabase/migrations/202610130002_financial_roles_permissions.sql'),CASH=R('supabase/migrations/20261017003349_clinic_cash_control.sql');
+const fnOf=(s,a,z)=>{const i=s.indexOf('create or replace function '+a),j=s.indexOf(z,i);assert.ok(i>=0&&j>i,a);return s.slice(i,j);};
+const ACCESS=fnOf(PERM,'public.is_controlled_finance()','revoke all')+fnOf(CASH,'clinic_finance.allowed(','create or replace function clinic_finance.lock_day');
 const U=k=>'00000000-0000-0000-0000-'+String(k).padStart(12,'0'),BR='00000000-0000-4000-8000-000000000002';
 (async()=>{const db=new PGlite(),q=(s,p)=>db.query(s,p),one=async(s,p)=>(await q(s,p)).rows[0];
  try{
@@ -24,8 +28,9 @@ const U=k=>'00000000-0000-0000-0000-'+String(k).padStart(12,'0'),BR='00000000-00
    insert into public.admins(id,user_id,name,role) values('${U(1)}','${U(901)}','المدير المالي','financial_manager'),('${U(2)}','${U(902)}','المحاسب','accountant'),('${U(3)}','${U(903)}','كاشير أ','reception'),('${U(4)}','${U(904)}','مدير مالي ٢','financial_manager');
    create function public.my_admin_id() returns uuid language sql stable security definer as $$select id from public.admins where user_id=nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
    create function public.has_role(p text) returns boolean language sql stable security definer as $$select exists(select 1 from public.admins where id=public.my_admin_id() and role=p)$$;
-   create function clinic_finance.allowed(p text) returns boolean language sql stable as $$select exists(select 1 from public.admins where id=public.my_admin_id() and role in ('financial_manager','accountant'))$$;
-   create function clinic_finance.require_access(p text) returns uuid language plpgsql as $$begin if not clinic_finance.allowed(p) then raise exception 'ليس لديك صلاحية' using errcode='42501';end if;return public.my_admin_id();end$$;
+   create table public.admin_module_permissions(admin_id uuid,module_key text,can_view boolean,can_create boolean,can_update boolean,can_delete boolean,primary key(admin_id,module_key));
+   insert into public.admin_module_permissions select id,'accounting',true,true,true,false from public.admins where role in ('financial_manager','accountant');
+   ${ACCESS}
    create function clinic_finance.lock_day() returns void language sql as $$select$$;
    create function clinic_finance.branch_visible(p uuid) returns boolean language sql stable as $$select true$$;create function clinic_finance.in_branches(p uuid,bv uuid[]) returns boolean language sql stable as $$select true$$;
    create table clinic_finance.audit(id bigint generated always as identity primary key,actor uuid not null,action text not null,entity_id uuid,detail jsonb not null default '{}',created_at timestamptz not null default clock_timestamp());
@@ -92,7 +97,7 @@ const U=k=>'00000000-0000-0000-0000-'+String(k).padStart(12,'0'),BR='00000000-00
   await assert.rejects(()=>settle(2,'request',{id:c1,kind:'surplus_income',note:'تسوية'},U(7003)),/اتسجّل التسليم قبل التحصيل/);
   // reopening: a separate act — not reception, not the cashier himself, reason needed, not an undecided case
   await assert.rejects(()=>reopen(3,c1,'لازم يتفتح'),/صلاحية/);await assert.rejects(()=>reopen(1,c1,'x'),/3 حروف/);await assert.rejects(()=>reopen(1,aN,'لازم يتفتح'),/لسه ما اتقررش/);
-  await q("update public.admins set role='financial_manager' where id=$1",[U(3)]);await assert.rejects(()=>reopen(3,c1,'لازم يتفتح'),/فرق ورديتك/);await q("update public.admins set role='reception' where id=$1",[U(3)]);
+  await q("update public.admins set role='super_admin' where id=$1",[U(3)]);await assert.rejects(()=>reopen(3,c1,'لازم يتفتح'),/فرق ورديتك/);await q("update public.admins set role='reception' where id=$1",[U(3)]);
   assert.equal((await reopen(1,c1,'ظهر مستند جديد')).status,'reviewed');
   const au=await one("select detail from clinic_finance.audit where action='cash_case_reopen'");assert.deepEqual([au.detail.note,au.detail.before.decision,au.detail.before.decision_note],['ظهر مستند جديد','correct_records','اتسجّل التسليم قبل التحصيل']);
   by=Object.fromEntries(cs(await inbox(1)).map(r=>[r.id,r]));assert.deepEqual([by[c1].todo,by[c1].last_note],['decide','ظهر مستند جديد']);
@@ -111,7 +116,9 @@ const U=k=>'00000000-0000-0000-0000-'+String(k).padStart(12,'0'),BR='00000000-00
   for(const f of ['clinic_finance.case_todo(uuid)','clinic_finance.case_settle_left(uuid)','clinic_finance.case_settle_amount(uuid)','clinic_finance.case_settle_amount_before_left(uuid)'])assert.equal((await one("select has_function_privilege('authenticated',$1,'execute') g",[f])).g,false,f);
   // the live dry-run file, as sent
   await q("select set_config('request.jwt.claim.sub','',false)");await db.exec(RB);assert.equal(await snap(),s1,'exact rollback after use');
-  const res=await db.exec(L.replace(/\nrollback;\s*$/,'\n')),out=res[res.length-1].rows;await db.exec('rollback');for(const o of out)assert.equal(o.ok,true,o.step+' — '+o.detail);assert.equal(out.length,12);
+  const res=await db.exec(L.replace(/\nrollback;\s*$/,'\n')),out=res[res.length-1].rows;await db.exec('rollback');for(const o of out)assert.equal(o.ok,true,o.step+' — '+o.detail);assert.equal(out.length,13);
+  // the first live run stopped on an actor without the permission row: now it prints the rows before it and says where it stopped
+  {const cut=L.replace(/\n  insert into public\.admin_module_permissions[^\n]*/,'').replace(/\nrollback;\s*$/,'\n');assert.notEqual(cut.length,L.length);const r=(await db.exec(cut)).pop().rows;await db.exec('rollback');assert.ok(r.some(o=>o.ok===false)&&r.some(o=>o.ok&&/^06 /.test(o.step)),'rows before a failure still print');}
   console.log('PASS decided cash cases stay decided: one rule for the list and both counters; correct_records finished (decide / settle refused with the earlier note); decided-but-off shown as settle; an old levelled case no longer revived by a new one; reopen is separate, audited; live file runs; exact rollback');
  }catch(e){console.error(e);process.exitCode=1;}finally{await db.close();}
 })();
