@@ -33,3 +33,6 @@
 .ss-s{display:grid;gap:8px;font-weight:700}.ss-s select,.ss-s input{min-height:48px;width:100%;border:1px solid var(--c-border);border-radius:12px;background:#fff;color:var(--c-dark);padding:0 12px;font:inherit}
 .ss-card>.ss-row[data-mh-work],[data-mh-diff]>.ss-row:last-child,[data-mh-total]>.ss-row:last-child,[data-sf-diff]>.ss-row:last-child,[data-sw-state]>.ss-row:last-child{margin-block:0}
 [data-sf-days]{display:grid;gap:16px}[data-sf-days]:empty{display:none}
+/* «المفروض في الدرج» for the cashier's own drawer, and the live difference under the field (20261223240000) */
+.ss-exp{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-radius:12px;background:#EEF2FB;padding:12px 16px;color:var(--c-dark)}.ss-exp b{font-size:20px;white-space:nowrap}
+.ss-gap{min-height:24px;text-align:center;font-weight:700}.ss-gap.ok{color:#00646C}.ss-gap.no{color:#A33A0D}
