@@ -26,7 +26,11 @@
     return Promise.resolve(c.rpc(name, args || {})).then(function (r) { if (r && r.error) { var e = new Error(r.error.message || 'حصل خطأ'); e.hint = r.error.hint; throw e; } return r ? r.data : null; });
   }
   /* the choices for this case: a surplus → income or review; a shortage → center, employee (unless the server's kinds[] leave it out), review */
+  var DECISION = { correct_records: 'طلب تصحيح السجلات', further_investigation: 'استكمال التحقيق', refer_management: 'إحالة للإدارة', no_employee_charge: 'عدم تحميل الموظف' };
+  /* todo 'settle' (owner 2026-12-23): the decision was taken; only its settlement is missing — no new decision, only the kinds the server accepts */
+  function settleOnly(it) { return it.todo === 'settle'; }
   function choices(it) {
+    if (settleOnly(it)) return Number(it.difference) > 0 ? ['center_surplus'] : ['center_short'].concat((it.kinds || []).indexOf('shortage_employee') >= 0 ? ['employee'] : []);
     if (Number(it.difference) > 0) return ['center_surplus', 'needs_review'];
     var emp = !Array.isArray(it.kinds) || it.kinds.indexOf('shortage_employee') >= 0;
     return ['center_short'].concat(emp ? ['employee'] : [], ['needs_review']);
@@ -39,15 +43,18 @@
     if (it.counted != null) facts += '<div class="tcc-row"><span>المستلَم فعلًا' + (it.receiver ? ' (' + esc(it.receiver) + ')' : '') + '</span><bdi dir="ltr">' + money(it.counted) + '</bdi></div>';
     facts += '<div class="tcc-row tcc-diff"><span>' + (it.sent != null ? 'فرق هذا التسليم' : 'الفرق') + '</span>' + signed(diff) + '</div>';
     var picks = ks.map(function (k) { return '<button type="button" class="btn tcc-pick' + (k === 'needs_review' ? ' tcc-hold' : '') + '" data-tcc-kind="' + k + '" aria-pressed="false">' + esc(CHOICE[k].label) + '</button>'; }).join('');
-    var prev = (it.settle_status === 'rejected' ? '<p class="tri-note tcc-prev">التسوية السابقة اترفضت — قرّر من جديد.</p>' : '') + (it.last_note ? '<p class="tri-muted tcc-prev">آخر ملاحظة: «' + esc(it.last_note) + '»</p>' : '');
+    var st = settleOnly(it);
+    var prev = (st ? '<div class="tri-note tcc-prev" data-tcc-decided><b>اتقرر قبل كده: ' + esc(DECISION[it.decision] || 'صدر قرار') + '</b>' + (it.decision_note ? '<br>«' + esc(it.decision_note) + '»' : '') + (it.decided_by ? '<br>صاحب القرار: ' + esc(it.decided_by) : '') +
+      '<br>فاضل قيد التسوية بس. لو القرار نفسه لازم يتغيّر، أو الفرق غلطة تسجيل، أعد فتح الملف من «الحسابات» ← «فروق الخزينة».</div>' : '') +
+      (it.settle_status === 'rejected' ? '<p class="tri-note tcc-prev">التسوية السابقة اترفضت' + (it.settle_review_note ? ': «' + esc(it.settle_review_note) + '»' : '') + (st ? '.' : ' — قرّر من جديد.') + '</p>' : '') + (it.last_note ? '<p class="tri-muted tcc-prev">آخر ملاحظة: «' + esc(it.last_note) + '»</p>' : '');
     var m = d.createElement('div'); m.className = 'tri-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('dir', 'rtl'); m.setAttribute('data-tcc', '');
-    m.innerHTML = '<div class="tri-box tcc-box"><div class="tri-ch tri-dh"><h3>فرق خزينة — ' + esc(it.by || '') + '</h3><button type="button" class="tri-x" data-tcc-x aria-label="قفل">✕</button></div>' +
+    m.innerHTML = '<div class="tri-box tcc-box"><div class="tri-ch tri-dh"><h3>' + (st ? 'تسوية فرق خزينة' : 'فرق خزينة') + ' — ' + esc(it.by || '') + '</h3><button type="button" class="tri-x" data-tcc-x aria-label="قفل">✕</button></div>' +
       '<p class="tri-muted">' + esc(it.register || '') + (it.shift_label ? ' · ' + esc(it.shift_label) : '') + '</p>' +
       '<div class="tcc-facts">' + facts + '</div>' +
-      prev + '<div class="tcc-picks" role="group" aria-label="القرار">' + picks + '</div>' +
+      prev + '<div class="tcc-picks" role="group" aria-label="' + (st ? 'طريقة التسوية' : 'القرار') + '">' + picks + '</div>' +
       '<p class="tri-note" data-tcc-hint hidden></p>' +
       '<p class="tri-muted tcc-more">المسار الكامل للحالة في «الحسابات» ← «فروق الخزن».</p>' +
-      '<form data-tcc-form hidden><label>سبب القرار (إجباري)<input name="note" maxlength="300" placeholder="مثلًا: راجعت الوردية"></label>' +
+      '<form data-tcc-form hidden><label>' + (st ? 'سبب التسوية' : 'سبب القرار') + ' (إجباري)<input name="note" maxlength="300" placeholder="مثلًا: راجعت الوردية"></label>' +
       '<p class="tri-err" data-tcc-err hidden></p><div class="tri-acts"><button type="submit" class="btn tri-ok" data-tcc-go>تأكيد</button><button type="button" class="btn" data-tcc-back>رجوع</button></div></form>' +
       '<div class="tri-acts" data-tcc-foot><button type="button" class="btn" data-tcc-back>رجوع</button></div></div>';
     var close = function () { m.remove(); if (o.onClose) o.onClose(); };
@@ -67,7 +74,7 @@
     f.onsubmit = function (e) {
       e.preventDefault(); if (!pick) return;
       var note = String(f.elements.note.value || '').trim();
-      if (note.length < 3) { err.hidden = false; err.textContent = 'اكتب سبب القرار (3 حروف على الأقل)'; return; }
+      if (note.length < 3) { err.hidden = false; err.textContent = 'اكتب ' + (st ? 'سبب التسوية' : 'سبب القرار') + ' (3 حروف على الأقل)'; return; }
       var go = f.querySelector('[data-tcc-go]'); go.disabled = true; err.hidden = true;
       var call = rpc('clinic_finance_case_decide', { p_id: it.id, p_choice: CHOICE[pick].choice, p_note: note, p_token: uuid() });
       call.then(function (r) { m.remove(); if (o.onDone) o.onDone(CHOICE[pick].choice, r); }, function (er) {
