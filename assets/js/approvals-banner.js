@@ -42,12 +42,12 @@
     if (!modal) return; var list = pending(), body = modal.querySelector('[data-apb-list]'), h = cards(list);
     modal.querySelector('[data-apb-title]').textContent = 'طلبات مستنية موافقتك (' + waiting(list).length + ')';
     if (body.__h === h) return; body.__h = h; body.innerHTML = h;
+    /* every button of a row works here too (owner 2026-12-23 «قرّر مش شغال»): the inbox wires them all («قرّر», receipts, «افتح وراجع», transfers…),
+       then this window takes over «تفاصيل» / «اعتماد» / «رفض» so they redraw it */
+    if (R().wireExtra) R().wireExtra(body);
     body.querySelectorAll('[data-tri-details]').forEach(function (b) { var k = b.getAttribute('data-tri-details'); b.onclick = function () { var st = R()._state; st.open[k] = !st.open[k]; body.__h = null; paintWindow(); }; });
     body.querySelectorAll('[data-tri-do]').forEach(function (b) { b.onclick = function () { var it = R().find(b.getAttribute('data-tri-key')); if (it) R().dialog(it, b.getAttribute('data-tri-do') === 'approve'); }; });
-    if (R().wireExtra) {   // the inbox's own row buttons (store transfers «استلم» / «تمام»); «استلم» opens its card, so this window closes first
-      R().wireExtra(body);
-      body.querySelectorAll('[data-tri-xfer="recv"]').forEach(function (b) { var f = b.onclick; b.onclick = function () { closeWindow(); if (f) f.call(b); }; });
-    }
+    body.querySelectorAll('[data-tri-xfer="recv"]').forEach(function (b) { var f = b.onclick; b.onclick = function () { closeWindow(); if (f) f.call(b); }; });   // «استلم» opens its card, so this window closes first
   }
   function onKey(e) { if (e.key === 'Escape' && modal && !d.querySelector('.tri-modal')) closeWindow(); }
   function closeWindow() { if (!modal) return; modal.remove(); modal = null; d.removeEventListener('keydown', onKey); }
