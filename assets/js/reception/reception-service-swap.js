@@ -30,7 +30,7 @@ var CSS='.ssw-b{position:fixed;inset:0;background:rgba(22,33,46,.45);display:gri
  '.ssw-c{border:1px solid #DCE4F5;border-radius:14px;padding:12px;display:grid;gap:6px;min-width:0}.ssw-c b{overflow-wrap:anywhere}.ssw-tag{font-size:12px;padding:2px 10px;border-radius:999px;background:#EEF2FC;color:#0F369D;justify-self:start}';
 function close(){var b=d.querySelector('[data-ssw]');if(b)b.remove();d.removeEventListener('keydown',onKey);}
 function onKey(e){if(e.key==='Escape')close();}
-function open(tab){close();if(!d.getElementById('ssw-css')){var s=d.createElement('style');s.id='ssw-css';s.textContent=CSS;d.head.appendChild(s);}
+function open(tab){close();if(window.SSMPDReceptionNeed&&window.SSMPDReceptionNeed.gate(rctx(),function(){open(tab);}))return;if(!d.getElementById('ssw-css')){var s=d.createElement('style');s.id='ssw-css';s.textContent=CSS;d.head.appendChild(s);}
  var v={tab:tab||'new',visit:'',orders:null,order:'',service:'',provider:'',reason:'',list:null,busy:false,tok:uuid()};
  var box=d.createElement('div');box.className='ssw-b';box.setAttribute('data-ssw','');
  box.innerHTML='<section class="ssw" role="dialog" aria-modal="true" aria-labelledby="ssw-t"><header class="ssw-h"><h3 id="ssw-t">تبديل خدمة بعد التنفيذ</h3><button type="button" class="ssw-x" data-ssw-close aria-label="إغلاق">✕</button></header><div data-ssw-body></div></section>';

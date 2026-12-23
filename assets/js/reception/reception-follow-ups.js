@@ -49,7 +49,7 @@ function bookNow(r){var c=state.ctx;if(!c||typeof c.book!=='function'){toast('ا
  function setSel(n,v){var el=f.elements[n];if(!el||!v)return;el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));}
  setSel('provider_id',r.provider_id);setSel('service_id',r.service_id);
  var st=f.querySelector('[data-rx-status]');if(st)st.textContent='حجز متابعة: '+(r.note||'')+' — اختار اليوم والساعة. المتابعة هتتقفل «اتحجزت» لوحدها.';}
-function newModal(){var c=state.ctx,data=c&&c.data;if(!data||typeof c.modal!=='function')return;
+function newModal(){var c=state.ctx,data=c&&c.data;if(!data||typeof c.modal!=='function')return;if(window.SSMPDReceptionNeed&&window.SSMPDReceptionNeed.gate(c,function(){newModal();}))return;
  var today=(data.appointments||[]).filter(function(a){return a.status!=='cancelled';}).slice(0,200);
  var body='<label>من مواعيد النهارده (اختياري)<select name="from_appt"><option value="">—</option>'+today.map(function(a){var p=(data.patients||[]).find(function(x){return x.id===a.patient_id;}),pr=(data.providers||[]).find(function(x){return x.id===a.provider_id;});return '<option value="'+esc(a.id)+'">'+esc((p&&p.name)||'مريض')+' — '+esc((pr&&pr.name)||'')+'</option>';}).join('')+'</select></label>'+
   c.select('patient_id','المريض',(data.patients||[]).map(function(p){return [p.id,(p.name||'')+(p.file_no?' — '+p.file_no:'')];}))+

@@ -18,5 +18,10 @@ function full(o){next=o;box(o.host,'<span>جاري التحميل…</span>');if
  running=Promise.resolve().then(o.fetch).then(function(ok){running=null;var n=next;next=null;if(n&&n.host)box(n.host,'');if(ok!==false&&n)n.done();},function(){running=null;var n=next;next=null;if(!n||!n.host||!n.host.isConnected)return;
   var b=box(n.host,'<span>البيانات ما اتحمّلتش. مفيش حاجة اتسجّلت أو ضاعت.</span><button type="button" class="btn btn-primary" data-rx-need-retry>إعادة المحاولة</button>','alert');b.querySelector('button').onclick=function(){full(n);};});
  return running;}
-w.SSMPDReceptionNeed={on:on,heavySection:heavySection,heavyAction:heavyAction,full:full};
+/* for a window opened by its own button, not through the screen's act(): if (gate(c, again)) return; — c = the context it holds. False while the data is full */
+function gate(c,again){var R=w.SSMPDReception,dt=c&&c.data;if(!dt||!dt.light||!R||!R.withFull)return false;
+ R.withFull(function(){var now=R.ctx&&R.ctx();if(dt.light&&now&&now.data&&!now.data.light)refill(dt,now.data);if(!dt.light)again();});return true;}
+/* the full rows go into the SAME object, so a window or a module that already holds it sees them too */
+function refill(target,full){Object.keys(target).forEach(function(k){delete target[k];});Object.keys(full).forEach(function(k){target[k]=full[k];});return target;}
+w.SSMPDReceptionNeed={gate:gate,refill:refill,on:on,heavySection:heavySection,heavyAction:heavyAction,full:full};
 })(window);
