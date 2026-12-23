@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ورديات أبسط — تصوّر</title>
+<!-- Mockup only: invented names and amounts. Screens: #home #count #done #late #receive #owner #steps -->
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url("../../../../assets/fonts/BigVesta-Regular.woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url("../../../../assets/fonts/BigVesta-Bold.woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../../assets/fonts/Hiragino-W3.woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url("../../../../assets/fonts/Hiragino-W6.woff2");font-weight:700}
+:root{--blue:#0F369D;--tint:#EEF2FB;--ink:#16212E;--ink2:#4A5261;--ink3:#69717E;--line:#E9ECF1;--sunk:#F6F7F9;--or:#F15A22;--ort:#FEF1EB;--ori:#B8410F;--c-positive:#00B0BD;--gt:#E3F7F9;--gi:#00646C;--red:#D0402A}
+*{box-sizing:border-box;margin:0}body{font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;background:#EEF0F3;color:var(--ink);font-size:14px;line-height:1.7;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+.s{display:none;max-width:390px;margin:0 auto;min-height:760px;position:relative;padding:16px;gap:16px;flex-direction:column}.s.on{display:flex}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}header h1{font-size:20px;line-height:1.4}header small{display:block;color:var(--ink3);font-size:13px;font-weight:400}
+.x{width:44px;height:44px;border-radius:12px;border:0;background:#fff;font-size:16px;color:var(--ink2);flex:none}
+.card{background:#fff;border-radius:20px;padding:20px;box-shadow:0 1px 2px rgba(22,33,46,.04),0 12px 32px rgba(22,33,46,.06);display:grid;gap:12px}
+.card h2{font-size:16px}.mut{color:var(--ink3);font-size:13px}
+.btn{display:block;width:100%;min-height:52px;border-radius:12px;border:0;background:var(--blue);color:#fff;font-weight:700;font-size:16px}
+.btn.lt{background:var(--tint);color:var(--blue);min-height:44px;font-size:14px}
+.how{background:none;border:0;color:var(--blue);font-size:13px;text-decoration:underline;text-underline-offset:4px;min-height:44px;justify-self:start;padding:0}
+.tag{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}.tag.g{background:var(--gt);color:var(--gi)}.tag.o{background:var(--ort);color:var(--ori)}.tag.b{background:var(--tint);color:var(--blue)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+label{font-weight:700;font-size:14px;display:grid;gap:8px}
+input{height:64px;border-radius:12px;border:2px solid var(--blue);text-align:center;font-size:28px;font-weight:700;width:100%;background:#fff;direction:ltr}
+.dim{position:absolute;inset:0;background:rgba(22,33,46,.45)}.sheet{position:absolute;inset:auto 0 0 0;background:#fff;border-radius:20px 20px 0 0;padding:20px 20px 28px;display:grid;gap:16px}
+.sheet .x{background:var(--sunk)}
+.item{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:4px}.item:first-of-type{border:0;padding-top:0}.item b{font-size:15px}.amt{font-weight:700;font-size:18px;white-space:nowrap}.amt i{font-style:normal;font-size:12px;color:var(--ink3);font-weight:400}
+.big{font-size:32px;font-weight:700;line-height:1.3}.big i{font-style:normal;font-size:14px;font-weight:400;color:var(--ink3)}
+.ok{width:72px;height:72px;border-radius:50%;background:var(--gt);color:var(--gi);display:grid;place-items:center;font-size:34px;margin:0 auto}
+.fake{background:none;color:var(--ink3);font-size:12px;text-align:center;margin-top:auto}
+.sheet .fake{margin:0}
+table{width:100%;border-collapse:collapse}th,td{padding:10px 4px;border-top:1px solid var(--line);text-align:center;font-size:14px}th{font-size:13px;color:var(--ink3);border:0;font-weight:400}td:first-child,th:first-child{text-align:right}td.n{font-size:20px;font-weight:700}td.a{color:var(--blue)}td.w{color:var(--ori)}
+tr.tot td{background:var(--sunk)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cols>div{border-radius:14px;padding:12px;background:var(--sunk)}.cols>div.n{background:var(--tint)}.cols ol{padding-inline-start:18px;font-size:13px}.cols li{padding:2px 0}.cols h3{font-size:14px;margin-bottom:4px}
+</style></head><body>
+
+<section class="s" id="home"><header><h1>أهلًا يا سلمى<small>الاستقبال · الأربعاء 23/12</small></h1><button class="x" aria-label="قفل">✕</button></header>
+<div class="card" data-k="cash"><div class="row"><h2>ورديتك</h2><span class="tag g">شغّالة</span></div>
+<p>اتفتحت لوحدها 10:12 ص مع أول إيصال.</p>
+<button class="btn" data-go="count">سلّمت الفلوس</button><button class="how">إزاي؟</button></div>
+<div class="card"><h2>شغل النهارده</h2><div class="row"><span>زيارات مفتوحة</span><b>3</b></div><div class="row"><span>إيصالات عملتها</span><b>14</b></div></div>
+<p class="fake">بيانات تجريبية</p></section>
+
+<section class="s" id="count"><header><h1>أهلًا يا سلمى<small>الاستقبال · الأربعاء 23/12</small></h1></header><div class="dim"></div>
+<div class="sheet" role="dialog" aria-label="سلّمت الفلوس"><div class="row"><h1 style="font-size:20px">عدّ الكاش اللي معاك</h1><button class="x" data-go="home" aria-label="قفل">✕</button></div>
+<label>الكاش كله بالجنيه<input inputmode="decimal" value="4750" aria-label="الكاش كله بالجنيه"></label>
+<div class="row"><span class="mut">الفيزا والمحافظ مش بتتعدّ</span><button class="how">عدّ بالفئات</button></div>
+<div class="row"><span>هتسلّم لـ</span><b>رامي · خزنة الفرع</b></div>
+<button class="btn" data-go="done">أكّد التسليم</button><p class="fake">بيانات تجريبية</p></div></section>
+
+<section class="s" id="done"><header><h1>تم التسليم</h1><button class="x" data-go="home" aria-label="قفل">✕</button></header>
+<div class="card" style="text-align:center"><div class="ok">✓</div><h2 style="font-size:20px">خلصت، ورديتك اتقفلت</h2><p>سجّلنا إنك سلّمت <b dir="ltr">4,750</b> ج.م لرامي <span style="white-space:nowrap">الساعة 8:05 م.</span></p><p class="mut">مش محتاج تستنى. رامي هيأكد الاستلام من عنده.</p></div>
+<div class="card"><p>لو حصّلت فلوس تاني النهارده، هتتفتح لك وردية جديدة لوحدها.</p><button class="how">عدّيت غلط؟ صلّح العدّ</button></div><p class="fake">بيانات تجريبية</p></section>
+
+<section class="s" id="late"><header><h1>صباح الخير يا هند<small>الاستقبال · الخميس 24/12</small></h1><button class="x" aria-label="قفل">✕</button></header>
+<div class="card"><div class="row"><h2>وردية امبارح</h2><span class="tag o">اتقفلت من غير عدّ</span></div><p>اتقفلت لوحدها 4:00 الفجر. عدّ فلوسها قبل ما تحصّل النهارده.</p>
+<button class="btn">سلّمت الفلوس</button><button class="btn lt">بعدين</button><button class="how">إزاي؟</button></div>
+<div class="card"><div class="row"><h2>وردية النهارده</h2><span class="tag b">جاهزة</span></div><p>هتتفتح لوحدها مع أول إيصال، حتى لو وردية امبارح لسه ما اتعدّتش.</p></div><p class="fake">بيانات تجريبية</p></section>
+
+<section class="s" id="receive"><header><h1>فلوس مستنية استلامك<small>رامي · خزنة الفرع</small></h1><button class="x" aria-label="قفل">✕</button></header>
+<div class="card"><div class="row"><h2>من سلمى</h2><span class="tag b">النهارده 8:05 م</span></div>
+<label>عدّيت كام؟<input inputmode="decimal" value="4750" aria-label="عدّيت كام؟"></label>
+<button class="btn">استلمت</button><div class="row"><span class="mut">آخر ميعاد: بكرة 12:00 الضهر</span><button class="how">ما وصلنيش حاجة</button></div></div>
+<div class="card"><div class="row"><h2>من يارا</h2><span class="tag o">متأخر · من امبارح</span></div><button class="btn lt">عدّ واستلم</button></div><p class="fake">بيانات تجريبية</p></section>
+
+<section class="s" id="owner"><header><h1>مين لسه عنده فلوس<small>كل الفروع · دلوقتي 1:20 م</small></h1><button class="x" aria-label="قفل">✕</button></header>
+<div class="card"><div class="row"><div><p class="mut">كاش لسه ما وصلش خزنة الفرع</p><p class="big"><bdi>9,800</bdi> <i>ج.م مع 3</i></p></div><span class="tag o">2 متأخرين</span></div></div>
+<div class="card"><h2>محتاج متابعة</h2>
+<div class="item"><div class="row"><b>هند</b><span class="amt"><bdi>3,200</bdi> <i>ج.م</i></span></div><p class="mut">وردية امبارح اتقفلت من غير عدّ. المبلغ من الإيصالات.</p></div>
+<div class="item"><div class="row"><b>يارا ← رامي</b><span class="amt"><bdi>4,750</bdi> <i>ج.م</i></span></div><p class="mut">يارا سلّمت امبارح 9:40 م، ورامي لسه ما أكّدش.</p></div>
+<button class="btn lt">فكّرهم الاتنين</button></div>
+<div class="card"><h2>شغّالين دلوقتي</h2><div class="item"><div class="row"><b>سلمى</b><span class="amt"><bdi>1,850</bdi> <i>ج.م</i></span></div></div></div>
+<div class="card"><div class="row"><div><h2>خزنة الفرع · رامي</h2><p class="mut">آخر عدّ: السبت 19/12</p></div><span class="amt"><bdi>22,400</bdi> <i>ج.م</i></span></div><div class="item"></div><div class="row"><span>فروق مستنية قرارك</span><b>1</b></div></div>
+<p class="fake">بيانات تجريبية</p></section>
+
+<section class="s" id="steps"><header><h1>قبل وبعد<small>عدد الدوسات لو اليوم ماشي من غير فروق</small></h1><button class="x" aria-label="قفل">✕</button></header>
+<div class="card"><table><tr><th></th><th>دلوقتي</th><th>بعد</th></tr>
+<tr><td>الكاشير طول اليوم</td><td class="n w">7</td><td class="n a">2</td></tr>
+<tr><td>خانات العدّ للكاشير</td><td class="n w">9</td><td class="n a">1</td></tr>
+<tr><td>من الدرج للرئيسية، كل الناس</td><td class="n w">19</td><td class="n a">8</td></tr>
+</table></div>
+<div class="card"><h2>يوم الكاشير</h2><div class="cols"><div><h3>دلوقتي</h3><ol><li>فتح الوردية</li><li>اختار الخزينة واحفظ</li><li>درجي</li><li>اقفل ورديتي وسلّم</li><li>اختار تسلّم لمين</li><li>عدّ 9 فئات وسلّم</li><li>متأكد — سلّم</li></ol></div><div class="n"><h3>بعد</h3><ol><li>سلّمت الفلوس</li><li>اكتب المبلغ وأكّد</li></ol></div></div>
+<p class="mut">بعد التعديل، الوردية تتفتح لوحدها مع أول إيصال وما تعدّيش 4:00 الفجر.</p></div>
+<div class="card"><h2>اللي لسه بيستنى حد</h2><p>استلام الفلوس، ووردية من غير عدّ، وقرار الفرق. كل واحدة باسم شخص ومش بتوقف وردية بكرة.</p></div></section>
+
+<script>
+function show(){var id=(location.hash||'#home').slice(1);document.querySelectorAll('.s').forEach(function(s){s.classList.toggle('on',s.id===id);});}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-go]');if(b)location.hash=b.dataset.go;});addEventListener('hashchange',show);show();
+</script></body></html>
