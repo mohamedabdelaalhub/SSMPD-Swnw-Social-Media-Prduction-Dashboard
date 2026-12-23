@@ -32,3 +32,5 @@
 - كاش بس: مفيش فيزا ولا إنستاباي ولا رد فلوس ولا عهدة منصات.
 
 النسخة السريعة `tests/cash-full-day-sql.cjs` بتشغّل نفس الملف في الـCI، وبتكسر خمس قواعد بالقصد وتتأكد إن الملف بيمسك كل واحدة.
+
+**Run it on live only after closing.** Until its rollback it holds the finance day lock and the live reception workspace row, and every opening of the bookings screen waits for that row (8-second limit).

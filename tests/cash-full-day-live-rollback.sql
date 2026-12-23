@@ -6,6 +6,8 @@
 -- while it runs (row 19 prints the seconds), so run it at a quiet minute. Every row must be ok = true.
 -- After every step: what each drawer would count = the book of its shift, the drawer's own balance is the expected figure, and an open shift
 -- with cash in it never has a zero limit («the books»).
+-- ONLY AFTER CLOSING: until its rollback it holds the finance day lock and the live reception workspace row, and every opening of the bookings
+-- screen waits for that row (8 s limit). While the desk works, staff would see «statement timeout».
 begin;
 set local lock_timeout = '5s';
 set local statement_timeout = '60s';   -- it holds the finance day lock while it runs: never for long
