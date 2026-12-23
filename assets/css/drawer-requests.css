@@ -28,3 +28,5 @@
 .rse-list.rdr-list li{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .6rem}
 .rse-list.rdr-list li>span:first-child{flex:1 1 14em;min-width:0;overflow-wrap:anywhere}
 .rse-list.rdr-list li>b,.rse-list.rdr-list li>em,.rse-list.rdr-list li>button{flex:none;white-space:nowrap}
+/* owner 2026-12-23: two cards only while each has ≥320px (side menu open) */
+.rdr-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,max(320px,calc(50% - 8px))),1fr))}

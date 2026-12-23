@@ -87,3 +87,5 @@
 .rx-ms-names{list-style:none;margin:0 0 6px;padding:6px 12px;display:grid;gap:4px;background:#F7F9FC;border-radius:10px}
 .rx-ms-names li{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px}.rx-ms-names small{color:#5B6676}
 .rx-ms-empty,.rx-ms-note{color:#5B6676;font-size:12px;margin:0}
+/* owner 2026-12-23: the actions column took the whole row and the patient's line wrapped letter by letter — wrap instead */
+.rx-ab-modal .rx-ab-time{display:flex;flex-wrap:wrap}.rx-ab-modal .rx-ab-time>.rx-ab-head{flex:1 1 220px;min-width:0}.rx-ab-modal .rx-ab-time>*{max-width:100%}
