@@ -144,7 +144,8 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
   else if(k==='contract'){var c=contract(),cov=+E.payer_coverage_percent.value,price=c&&c.price!=null?+c.price*qty():0,ok=c&&E.payer_coverage_percent.value!==''&&cov>=0&&cov<=100;
    cSum.hidden=!c;if(c)cSum.innerHTML='<span>سعر العقد</span><span>'+money(price)+'</span>'+(ok?'<span>الجهة بتدفع ('+esc(cov)+'٪)</span><span>'+money(r2(price*cov/100))+'</span><span>المريض يدفع</span><b>'+money(r2(price*(100-cov)/100))+'</b>':'<span>المريض يدفع</span><span>اكتب نسبة تحمّل الجهة</span>');}
   if(k==='union'&&!xOn()){var nm=E.payer_union.value||E.payer_union_other.value.trim();uSum.hidden=!(base>0);
-   if(base>0)uSum.innerHTML='<span>السعر</span><s>'+money(base)+'</s><span>خصم 30٪'+(nm?' — '+esc(nm):'')+'</span><span>− '+money(r2(base*UNION/100))+'</span><span>المريض يدفع</span><b>'+money(r2(base*(100-UNION)/100))+'</b>';}
+   var QC=w.SSMPDQtyCap,un=base>0&&QC&&QC.afterDiscount?QC.afterDiscount(ws,s.code,s.price,UNION):null,uNet=un!=null?r2(un*qty()):r2(base*(100-UNION)/100);
+   if(base>0)uSum.innerHTML='<span>السعر</span><s>'+money(base)+'</s><span>خصم 30٪'+(nm?' — '+esc(nm):'')+'</span><span>− '+money(r2(base-uNet))+'</span><span>المريض يدفع</span><b>'+money(uNet)+'</b>';}
   cashSum.hidden=k!=='cash'||!(base>0)||!!form.querySelector('[data-rbd-on]:checked');if(!cashSum.hidden)cashSum.innerHTML='<span>المريض يدفع</span><b>'+money(r2(base))+'</b>';
   var d=day();if(d)E.payer_card_expiry.min=d;entSync();memLoad();memFill();if(xp)xp.paint();}
  /* prefill when editing */
@@ -158,6 +159,7 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
  if(q){hint=document.createElement('small');hint.className='rbd-srchint';hint.setAttribute('data-rpk-svchint','');hint.hidden=true;hint.textContent='الخصم والتأمين مش خدمة — اختارهم من «طريقة الدفع» فوق';(q.closest('.rx-combo')||q).after(hint);
   q.addEventListener('input',function(){hint.hidden=!/خصم|تأمين|تامين|نقاب|كارت|فيزيتا/.test(q.value||'');});}
  form.addEventListener('input',paint);form.addEventListener('change',function(e){if(e.target===E.service_id||e.target===E.day)load();paint();});paint();
+ if(w.SSMPDQtyCap&&w.SSMPDQtyCap.load&&ws)w.SSMPDQtyCap.load(ws).then(function(){if(form.isConnected)paint();});/* the pulse codes: a pulse stays exact after a discount */
  if(w.SSMPDLazy&&client()){form._rpkWait=true;var fin=function(){form._rpkWait=false;};
   w.SSMPDLazy.css('assets/css/reception-entity-payer.css?v=h-05a56dcadfc1').catch(function(){});
   w.SSMPDLazy.script(['assets/js/reception/reception-entity-payer.js?v=h-b96e4c7b232c']).then(function(){if(!w.SSMPDReceptionEntityPayer)return;
