@@ -845,8 +845,8 @@
   // «الروشتة» (owner 2026-12-22): the new form, saved screen and print live in patient-rx-form.js, loaded when opened. The old form below stays as the fallback
   // while the server has no rx_form_context yet (patient-rx-form.js calls it by itself then).
   function withRxForm() {
-    window.SSMPDLazy.css("assets/css/rx-form.css?v=h-2c85b4a3a996").catch(function () { /* the form works without its styles */ });
-    return window.SSMPDLazy.script(["assets/js/patients/patient-rx-form.js?v=h-ac7ca665349b"]).then(function () { return window.SSMPDRxForm; });
+    window.SSMPDLazy.css("assets/css/rx-form.css?v=h-1de49e17c23d").catch(function () { /* the form works without its styles */ });
+    return window.SSMPDLazy.script(["assets/js/patients/patient-rx-form.js?v=h-1a54b01a4438"]).then(function () { return window.SSMPDRxForm; });
   }
   function rxKit(fallback) { return { bg: PRINT_RX_FULL_URL, css: PRINT_FONT_FACE_CSS, wait: waitForImagesThenPrint, icd: attachIcd11, me: me, fallback: fallback }; }
   function openPrescriptionFormModal(patient, existingRx, onSaved) {
@@ -857,8 +857,8 @@
   }
   // «التزام المريض بالروشتة» (owner 2026-12-22): the doses the patient recorded in the portal
   function openRxAdherence(patient, rxId, onSaved) {
-    window.SSMPDLazy.css("assets/css/rx-form.css?v=h-2c85b4a3a996").catch(function () { /* works without its styles */ });
-    return window.SSMPDLazy.script(["assets/js/patients/patient-rx-adherence.js?v=h-b9ddcb0b2639"]).then(function () { window.SSMPDRxAdherence.open(patient, { rx: rxId, onSaved: onSaved }); })
+    window.SSMPDLazy.css("assets/css/rx-form.css?v=h-1de49e17c23d").catch(function () { /* works without its styles */ });
+    return window.SSMPDLazy.script(["assets/js/patients/patient-rx-adherence.js?v=h-9b596799689d"]).then(function () { window.SSMPDRxAdherence.open(patient, { rx: rxId, onSaved: onSaved }); })
       .catch(function (e) { T.show(e && e.message || "تعذّر فتح الالتزام", "error"); });
   }
   function legacyPrescriptionFormModal(patient, existingRx, onSaved) {
