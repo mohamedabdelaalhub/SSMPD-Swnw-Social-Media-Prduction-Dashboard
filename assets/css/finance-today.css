@@ -14,8 +14,9 @@
 .ft-more>summary{cursor:pointer;font-weight:700;color:#0F369D;font-size:14px;padding:4px 0}
 .ft-more[open]>summary{margin-bottom:10px}
 /* help 277 — «اللي مستنيك النهارده»: equal cards, buttons on one line, everyday tasks in a calmer row */
-.ft-tasks{grid-template-columns:repeat(4,minmax(0,1fr))}
-.ft-tasks[data-cols="1"]{grid-template-columns:minmax(0,1fr)}.ft-tasks[data-cols="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}.ft-tasks[data-cols="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* owner 2026-12-23: columns follow the CONTENT width, not the screen (side menu open) — a card is never narrower than its minimum */
+.ft-tasks,.ft-tasks[data-cols]{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.ft-tasks.ft-calm[data-cols]{grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr))}
 .ft-task{grid-template-rows:auto 1fr auto;min-width:0}
 .ft-task b{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .ft-task .ft-badge{flex:none;margin:0;min-width:24px;height:24px;display:inline-grid;place-items:center;padding:0 7px;font-size:12px}
@@ -23,8 +24,7 @@
 .ft-group{margin:4px 0 -4px;font-size:13px;font-weight:600;color:#667085}
 .ft-calm .ft-task{background:#F3F6FB;border-color:#F3F6FB;box-shadow:none;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;column-gap:12px}
 .ft-calm .ft-task b{grid-column:1}.ft-calm .ft-task .ft-sub{grid-column:1}.ft-calm .ft-task .btn{grid-column:2;grid-row:1/3;justify-self:end}
-@media(max-width:900px){.ft-tasks,.ft-tasks[data-cols="3"],.ft-tasks[data-cols="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.ft-tasks,.ft-tasks[data-cols]{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:380px){.ft-calm .ft-task{grid-template-columns:minmax(0,1fr)}.ft-calm .ft-task .btn{grid-column:1;grid-row:auto;justify-self:stretch}}
 /* طلبات الصرف list */
 .fc-rq-lead{margin:0 0 8px;font-size:13px;color:#475467}
 .fc-rq-chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}

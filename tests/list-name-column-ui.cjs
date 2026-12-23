@@ -20,6 +20,11 @@ const LISTS = {
   advances: `<div class="bcv-list"><div class="bcv-it bcv-it3"><div><b class="nm">${NAME}</b><small>${NOTE}</small></div><span class="bcv-m">12,500 ج.م</span><span><span class="bcv-chip">متبقي</span></span><div class="bcv-row-acts"><button class="btn">خصم على خدمة</button><button class="btn">استرداد</button></div></div></div>`,
   log: `<div class="ral-log"><div class="ral-row"><span class="t">10:00</span><span class="who"><b>موظف الاستقبال</b></span><span class="a"><span class="ral-act">تحصيل</span></span><span class="det nm">${NAME} — ${NOTE.slice(0, 40)}</span><span class="doc">طبيب</span><span class="amt" dir="ltr">12,500</span></div></div>`
 };
+// «اللي مستنيك النهارده»: the card markup of finance-today.js, four hot + four calm cards, at the same list widths
+const card = (t, sub, btn, cls, n) => `<div class="ft-task${cls}"><b><span>${t}</span>${n ? `<span class="ft-badge">${n}</span>` : ''}</b><span class="ft-sub">${sub}</span><button type="button" class="btn">${btn}</button></div>`;
+const FOUR = [['سلّم كاش لزميل أو للرئيسية', 'تسليم الفلوس من الدرج وتأكيد الاستلام', 'راجع الفروق'], ['الورديات البسيطة', 'تشغيل الورديات من غير خزنة وسيطة', 'افتح'], ['طلبات الصرف', 'مفيش طلبات مستنية موافقتك', 'طلب جديد'], ['جرد الخزينة الرئيسية', 'آخر جرد من يومين', 'اعمل جرد']];
+const grid = (cls, hot) => `<div class="ft-tasks${cls}" data-cols="4">${FOUR.map(c => card(c[0], c[1], c[2], hot ? ' is-hot' : ' is-calm', hot ? '3' : '')).join('')}</div>`;
+const TASKS = `<section class="ft" dir="rtl">${grid('', true)}<p class="ft-group">كل يوم</p>${grid(' ft-calm', false)}</section>`;
 const WIDTHS = [360, 640, 641, 700, 768, 860, 861, 1024, 1280];
 (async () => {
   const browser = await chromium.launch(), fails = [];
@@ -27,7 +32,7 @@ const WIDTHS = [360, 640, 641, 700, 768, 860, 861, 1024, 1280];
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
     await page.route('**/*', r => {
       const u = new URL(r.request().url()), f = path.join(root, u.pathname);
-      if (u.pathname === '/') return r.fulfill({ contentType: 'text/html', body: `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">${CSS.map(c => `<link rel="stylesheet" href="/${c}">`).join('')}<style>body{margin:0}</style></head><body>${WIDTHS.map(w => `<div data-w="${w}" style="width:${w}px">${Object.entries(LISTS).map(([k, h]) => `<div data-k="${k}">${h}</div>`).join('')}</div>`).join('')}</body></html>` });
+      if (u.pathname === '/') return r.fulfill({ contentType: 'text/html', body: `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">${CSS.map(c => `<link rel="stylesheet" href="/${c}">`).join('')}<style>body{margin:0}</style></head><body>${WIDTHS.map(w => `<div data-w="${w}" style="width:${w}px">${Object.entries(LISTS).map(([k, h]) => `<div data-k="${k}">${h}</div>`).join('')}${TASKS}</div>`).join('')}</body></html>` });
       if (f.startsWith(root) && fs.existsSync(f)) return r.fulfill({ path: f });
       return r.fulfill({ status: 404, body: '' });
     });
@@ -40,9 +45,16 @@ const WIDTHS = [360, 640, 641, 700, 768, 860, 861, 1024, 1280];
       const row = n.closest('.fc-ho,.fc-rq,.bcv-it,.ral-row');
       return { w: +box.parentElement.dataset.w, k: box.dataset.k, width: Math.round(r.width), lines, over: row.scrollWidth - row.clientWidth > 1 || box.scrollWidth - box.clientWidth > 1 };
     }));
+    const cards = await page.evaluate(() => [...document.querySelectorAll('[data-w] .ft-task')].map(c => {
+      const t = c.querySelector('.ft-sub').getBoundingClientRect(), h = c.querySelector('b').getBoundingClientRect(), b = c.querySelector('.btn').getBoundingClientRect(), k = c.getBoundingClientRect();
+      const hit = r => Math.min(r.right, b.right) - Math.max(r.left, b.left) > 1 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1;
+      return { w: +c.closest('[data-w]').dataset.w, k: c.querySelector('b span').textContent, text: Math.round(t.width), overlap: hit(t) || hit(h), out: b.left < k.left - 1 || b.right > k.right + 1 };
+    }));
+    for (const x of cards) if (x.text < 160 || x.overlap || x.out) fails.push(`card «${x.k}» @${x.w}px: text ${x.text}px${x.overlap ? ', button over text' : ''}${x.out ? ', button outside' : ''}`);
+    assert.equal(cards.length, WIDTHS.length * 8);
     for (const x of rows) if (x.width < 140 || x.lines > 3 || x.over) fails.push(`${x.k} @${x.w}px: name ${x.width}px × ${x.lines} lines${x.over ? ', overflows' : ''}`);
     assert.equal(rows.length, WIDTHS.length * Object.keys(LISTS).length);
     assert.deepEqual(fails, [], 'collapsed lists:\n' + fails.join('\n'));
-    console.log('PASS list name column: 8 lists at 9 widths keep a readable name (≥140px, ≤3 lines) without sideways overflow');
+    console.log('PASS list name column: 8 lists at 9 widths keep a readable name (≥140px, ≤3 lines) without sideways overflow; «اللي مستنيك» cards keep text ≥160px with the button never over it');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e.message || e); process.exit(1); });
