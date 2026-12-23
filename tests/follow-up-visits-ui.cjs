@@ -2,13 +2,14 @@
 // RECEPTION user in a LIVE workspace (and a manager for approvals / settings), every button is clicked: «إجراءات سريعة ← مريض جاي متابعة»,
 // patient search, the follow-up choice (same doctor), «احجز المتابعة», «اطلب مدّ الصلاحية» → «ابعت طلب المدّ», «طلبات المدّ» → «وافق» / «ارفض»,
 // «تقرير المتابعات» (dates), «إعدادات المتابعة» (search + «حفظ»), the today-board chip, ✕ — at 1280 and 390. RPC payloads checked.
+process.env.FIXED_DAY_NOW=process.env.FIXED_DAY_NOW||'2026-12-20T10:00:00Z';const fixedDay=require('./helpers/fixed-day.cjs'); // the free follow-up below is valid to 2026-12-27
 const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
 const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const SRC={fee:100,follow_ups:[{id:'f1',origin_visit_id:'v206',visit_no:206,service:'حشو عصب',provider_id:'d1',provider:'د. تجريبي',department:'أسنان',done_on:'2026-11-27',included:3,left:2,valid_until:'2026-12-27',expired:false,used:1,pending_extension:false,has_service:true},
  {id:'f2',origin_visit_id:'v188',visit_no:188,service:'خلع',provider_id:'d1',provider:'د. تجريبي',department:'أسنان',done_on:'2026-11-02',included:1,left:1,valid_until:'2026-11-16',expired:true,used:0,pending_extension:false,has_service:true}],
  visits:[{visit_id:'v230',visit_no:230,service:'كشف أسنان',provider_id:'d1',provider:'د. تجريبي',done_on:'2026-11-20',has_service:true}],packages:[{id:'pk',expires_on:'2027-06-30',visits:12,left:8}]};
 (async()=>{const b=await chromium.launch({args:['--no-sandbox']});try{
-for(const width of [1280,390])for(const role of ['reception','general_manager']){const p=await b.newPage({viewport:{width,height:950}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+for(const width of [1280,390])for(const role of ['reception','general_manager']){const p=await b.newPage({viewport:{width,height:950}}),errors=[];await fixedDay.pinPage(p);p.on('pageerror',e=>errors.push(e.message));
  await p.route('https://reception.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"></head><body><main id="host"><div class="journey-board"><article class="journey-card" data-appointment="ap1"><div class="journey-card-main"><b>مريض تجريبي</b></div></article></div></main></body></html>'}));
  await p.goto('https://reception.test/');await p.addStyleTag({path:'assets/css/styles.css'});
  await p.evaluate(([SRC,role,day])=>{window.__calls=[];window.__toasts=[];window.SSMPDToast={show:(m,k)=>window.__toasts.push([m,k])};
