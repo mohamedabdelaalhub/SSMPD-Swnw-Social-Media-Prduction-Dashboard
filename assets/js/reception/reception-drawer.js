@@ -61,7 +61,7 @@ function ssLoad(){if(w.SSMPDSimpleShifts)return Promise.resolve(w.SSMPDSimpleShi
  w.SSMPDLazy.css('assets/css/simple-shifts.css?v=h-e38a7da63bed').catch(function(){});return w.SSMPDLazy.script(['assets/js/reception/reception-simple-shifts.js?v=h-cef40293ab69']).then(function(){return w.SSMPDSimpleShifts;});}
 function redraw(){cache=null;ss.at=0;if(w.SSMPDShiftReminder&&w.SSMPDShiftReminder.refresh)w.SSMPDShiftReminder.refresh();
  [['[data-rd-home-slot]',mountHome],['[data-rd-bar-slot]',mountBar]].forEach(function(x){var h=d.querySelector(x[0]);if(h)x[1](h);});}
-function ssCard(host){simple().then(function(v){if(!v||!(v.shift||(v.on_way||[]).length||(v.uncounted||[]).length||(v.mine||[]).some(function(h){return h.status==='waiting';})))return;return ssLoad().then(function(S){var box=host.isConnected&&host.querySelector('[data-rd-home]');if(!box)return;
+function ssCard(host){simple().then(function(v){if(!v||!(v.shift||(v.on_way||[]).length||(v.uncounted||[]).length||(v.advance&&Number(v.advance.carried)>0)||(v.mine||[]).some(function(h){return h.status==='waiting';})))return;return ssLoad().then(function(S){var box=host.isConnected&&host.querySelector('[data-rd-home]');if(!box)return;
   S.card(box,v,function(){run('end');},redraw);var st=box.querySelector('.rd-st:not([data-rd-transit])');if(v.shift&&st&&!st.querySelector('.rd-due'))st.hidden=true;});}).catch(function(){});}
 
 /* ---------- navigation helpers ---------- */

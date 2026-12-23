@@ -12,7 +12,7 @@ window.SSMPDAuth={currentAdmin:{id:'rx1',name:'سلمى',role:'reception'}};
 const T0=new Date(Date.now()-3*3600e3).toISOString();
 window.SRV={book:4750,shift:{id:'s1',opened_at:T0},asked:false,mine:[],incoming:[],colleagues:[{id:'c1',name:'هند'},{id:'c2',name:'يارا'}]};
 function handIn(a){const S=SRV,p=a.p||{};if(window.OLD)return {error:{message:'Could not find the function'}};if(a.p_action!=='state'&&a.p_action!=='inbox')sent.push({action:a.p_action,p,token:a.p_token});if(FAIL&&a.p_action!=='state'&&a.p_action!=='inbox'){const m=FAIL;FAIL='';return {error:{message:m}};}
- if(a.p_action==='state')return {data:{enabled:ON,shift:S.shift,receiver:{name:'رامي'},colleagues:S.colleagues,mine:S.mine,on_way:S.on_way,unconfirmed_out:S.unconfirmed_out,unconfirmed_in:S.unconfirmed_in,differs:S.differs,uncounted:S.uncounted}};
+ if(a.p_action==='state')return {data:{enabled:ON,shift:S.shift,receiver:{name:'رامي'},colleagues:S.colleagues,mine:S.mine,on_way:S.on_way,unconfirmed_out:S.unconfirmed_out,unconfirmed_in:S.unconfirmed_in,differs:S.differs,uncounted:S.uncounted,advance:S.advance}};
  if(a.p_action==='take_back'){S.on_way=S.on_way.filter(h=>h.id!==p.id);return {data:{status:'returned',id:p.id}};}
  if(a.p_action==='inbox')return {data:{incoming:S.incoming}};
  if(a.p_action==='send'&&(S.uncounted||[]).some(u=>u.id===p.shift_id)){if(p.amount!==900&&!S.lateAsked){S.lateAsked=true;return {data:{status:'recount'}};}S.uncounted=S.uncounted.filter(u=>u.id!==p.shift_id);const h={id:'h9',shift_id:p.shift_id,status:'waiting',amount:p.amount,sent_at:new Date().toISOString(),due_at:new Date(Date.now()+15*3600e3).toISOString(),to_name:'رامي',can_fix:true};S.mine=[h];return {data:{status:'sent',hand_in:h}};}
@@ -88,6 +88,11 @@ await page.click('[data-ss-send] [data-ss-ok]');await page.waitForFunction(()=>!
 // back to OFF with an uncounted shift left: it can still be counted, and the open shift ends the old way
 await reset({on:false,srv:{uncounted:U}});await page.waitForSelector('[data-ss-late-open]');assert.equal(await page.locator('[data-ss-send-open]').count(),0);await page.click('[data-rd-home] [data-rd="end"]');await page.waitForFunction(()=>hits.includes('treasury-end'));assert.equal(await page.locator('[data-ss-send]').count(),0);
 await reset({srv:{shift:null,uncounted:U}});await page.waitForSelector('[data-ss-late-open]');assert.equal(await page.locator('[data-ss-send-open]').count(),0);
+// pre-service cash left on the name at 04:00 (20261223220000): its card, also with no shift open, and the late count says not to count it. In hand on an open shift: no card
+await reset({srv:{shift:null,uncounted:U,advance:{amount:250,count:2,carried:250}}});await page.waitForSelector('[data-ss-advance]');assert.match(await text('[data-ss-advance]'),/250[\s\S]*باسمك[\s\S]*تحصيل قبل إجراء الخدمة معايا/);await page.locator('[data-ss-card]').scrollIntoViewIfNeeded();await noOverflow();await shot('29-cashier-advance');
+await page.click('[data-ss-late-open]');await page.waitForSelector('[data-ss-advance-note]');assert.match(await text('[data-ss-advance-note]'),/250[\s\S]*ما تعدّهاش/);await noOverflow();await shot('30-cashier-late-count-advance');
+await reset({srv:{shift:null,advance:{amount:250,count:2,carried:250}}});await page.waitForSelector('[data-ss-advance]');
+await reset({srv:{advance:{amount:250,count:2,carried:0}}});await page.waitForSelector('[data-ss-send-open]');assert.equal(await page.locator('[data-ss-advance]').count(),0);
 // 9 colleagues or more: a search box (rule 12)
 await reset({colleagues:Array.from({length:9},(_,i)=>({id:'k'+i,name:'زميل '+(i+1)}))});await page.waitForSelector('[data-ss-send-open]');await page.click('[data-ss-send-open]');await page.click('[data-ss-other]');await page.fill('[data-ss-q]','زميل 7');assert.equal(await page.locator('[data-ss-p]:visible').count(),1);
 // the tile and the shift reminder open the same sheet

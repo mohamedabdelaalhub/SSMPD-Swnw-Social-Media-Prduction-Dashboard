@@ -73,14 +73,17 @@
     return out.length ? '<div class="ss-sure" data-ss-notes>' + out.map(function (t) { return '<p>' + t + '</p>'; }).join('') + '</div>' : '';
   }
   /* a shift that ended by itself at 04:00 without a count (20261223170000): the same sheet for its money only. It comes before today's money */
-  function openLate(st, u, onDone) { return openSend({ shift: { id: u.id }, late: u, receiver: { name: u.to_name } }, onDone); }
+  function openLate(st, u, onDone) { return openSend({ shift: { id: u.id }, late: u, receiver: { name: u.to_name }, advance: st.advance }, onDone); }
+  /* pre-service cash the 04:00 close left on the cashier's name (20261223220000): their own cash, in no drawer, so it is never counted here */
+  function advanceNote(a) { return a && Number(a.amount) > 0 ? '<p data-ss-advance-note>معاك كمان ' + money(a.amount) + ' كاش قبل الخدمة: ما تعدّهاش. دي بتفضل باسمك.</p>' : ''; }
+  function carried(st) { return st.advance && Number(st.advance.carried) > 0 ? st.advance : null; }
   function openSend(st, onDone) {
     if (d.querySelector('[data-ss-send]')) return null;
     if (st && !st.late && (st.uncounted || []).length) { toast('فيه وردية قبلها من غير عدّ. ابدأ بفلوسها.', 'info'); return openLate(st, st.uncounted[0], onDone); }
     if (!st || !st.shift) { toast('مفيش وردية مفتوحة باسمك', 'info'); return null; }
     var s = sheet(st.late ? 'عدّ فلوس وردية ' + when(st.late.opened_at) : 'عدّ الكاش اللي معاك', 'data-ss-send'), token = uuid(), to = null, sent = false, people = st.colleagues || [];
     s.onclose = function () { if (sent && onDone) onDone(); };
-    s.body.innerHTML = '<form novalidate>' + (st.late ? '<div class="ss-sure" data-ss-late-note><p>عدّ كاش الوردية دي بس، ومعاه فلوس المنصات لو فيه. فلوس النهارده ما تتعدّش هنا.</p></div>' : notes(st)) + '<div data-ss-pcu></div><div data-ss-counter></div>' +
+    s.body.innerHTML = '<form novalidate>' + (st.late ? '<div class="ss-sure" data-ss-late-note><p>عدّ كاش الوردية دي بس، ومعاه فلوس المنصات لو فيه. فلوس النهارده ما تتعدّش هنا.</p>' + advanceNote(st.advance) + '</div>' : notes(st)) + '<div data-ss-pcu></div><div data-ss-counter></div>' +
       '<div class="ss-row"><span>هتسلّم لـ <b data-ss-to></b></span>' + (people.length ? '<button type="button" class="ss-link" data-ss-other aria-expanded="false">حد تاني؟</button>' : '') + '</div>' +
       '<div class="ss-people" data-ss-people hidden>' + (people.length >= 9 ? '<input type="search" class="ss-q" placeholder="اكتب الاسم" aria-label="دوّر على زميل" data-ss-q>' : '') + '<div data-ss-list></div></div>' +
       '<p class="ss-err" role="alert" data-ss-err hidden></p><button type="submit" class="ss-btn" data-ss-confirm>أكّد التسليم</button></form>';
@@ -133,9 +136,10 @@
   /* the card inside «درجي». onSend = the drawer's own «end» action (it lists open visits first, as today) */
   function card(host, st, onSend, onDone) {
     var old = host.querySelector('[data-ss-card]'); if (old) old.remove();
-    var wait = (st.mine || []).filter(function (h) { return h.status === 'waiting'; }), way = st.on_way || [], diff = st.differs || [], unc = st.uncounted || [], box = d.createElement('div'); if (!st.shift && !wait.length && !way.length && !unc.length) return;
+    var wait = (st.mine || []).filter(function (h) { return h.status === 'waiting'; }), way = st.on_way || [], diff = st.differs || [], unc = st.uncounted || [], adv = carried(st), box = d.createElement('div'); if (!st.shift && !wait.length && !way.length && !unc.length && !adv) return;
     box.className = 'ss-cards'; box.setAttribute('data-ss-card', '');
     box.innerHTML = unc.map(function (u) { return '<div class="ss-card" data-ss-late="' + esc(u.id) + '"><div class="ss-row"><h3>وردية ' + esc(when(u.opened_at)) + '</h3><span class="ss-tag o">من غير عدّ</span></div><p class="ss-mut">اتقفلت لوحدها. عدّ فلوسها وسلّمها' + (u.to_name ? ' لـ' + esc(u.to_name) : '') + '. آخر ميعاد: ' + esc(when(u.due_at)) + '.</p><button type="button" class="ss-btn" data-ss-late-open>عدّ وسلّم</button></div>'; }).join('') +
+      (adv ? '<div class="ss-card" data-ss-advance><div class="ss-row"><h3>' + money(adv.carried) + '</h3><span class="ss-tag b">كاش قبل الخدمة</span></div><p class="ss-mut">ورديتك اتقفلت والفلوس دي لسه باسمك. رجّعها للمريض، أو حوّلها لإيصال بعد الخدمة، أو سلّمها لزميل. هتلاقيها في الاستقبال: «تحصيل قبل إجراء الخدمة معايا».</p></div>' : '') +
       (st.shift ? '<div class="ss-card"><div class="ss-row"><h3>ورديتك</h3><span class="ss-tag g">شغّالة</span></div><p class="ss-mut">اتفتحت ' + esc(when(st.shift.opened_at)) + '</p>' + (diff.length ? '<p class="ss-mut" data-ss-differs>فيه فرق في فلوس استلمها ' + diff.map(esc).join(' و') + '. اتسجّل على درجك، والإدارة بتراجعه بعد العدّ.</p>' : '') + '<button type="button" class="ss-btn" data-ss-send-open>سلّمت الفلوس</button><button type="button" class="ss-link" data-ss-how-open>إزاي؟</button></div>' : '') +
       wait.map(function (h) { return '<div class="ss-card" data-ss-wait="' + esc(h.id) + '"><div class="ss-row"><h3>سلّمت ' + money(h.amount) + '</h3><span class="ss-tag b">مستني استلام</span></div><p class="ss-mut">لـ' + esc(h.to_name) + ' · ' + esc(when(h.sent_at)) + '. ورديتك اتقفلت، ومش محتاج تعمل حاجة.</p><button type="button" class="ss-link" data-ss-fix-open>عدّيت غلط؟ صلّح العدّ</button></div>'; }).join('') +
       way.map(function (h) { return '<div class="ss-card" data-ss-way="' + esc(h.id) + '"><div class="ss-row"><h3>' + money(h.amount) + '</h3><span class="ss-tag b">في الطريق</span></div><p class="ss-mut">سلّمتها لـ' + esc(h.to_name) + ' · ' + esc(when(h.sent_at)) + '. لسه ما أكّدش الاستلام.</p><button type="button" class="ss-link" data-ss-back>الفلوس رجعت لي</button>' +
