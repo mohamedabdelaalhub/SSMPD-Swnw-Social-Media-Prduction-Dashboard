@@ -14,7 +14,7 @@ New cash code must use these and must not add another formula. `opening_book` an
 
 1. The three functions and the nightly check. Nothing uses them. **(20261223240000)**
 2. Every «في الدرج كام» reads `drawer_now`.
-3. The spending limit, and money on its way cannot be spent or sent again.
+3. The spending limit, and money on its way cannot be spent until it is received or refused.
 4. Differences and cases, after the owner sees which old amounts would change.
 5. Screens, and one body for the hand-over.
 
