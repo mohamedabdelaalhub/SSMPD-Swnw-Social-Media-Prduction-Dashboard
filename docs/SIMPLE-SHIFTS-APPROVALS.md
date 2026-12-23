@@ -1,0 +1,32 @@
+# Approvals after a shift has closed (simple shifts, step 4)
+
+Read from the migrations in this repo on 2026-12-23. Live bodies may differ where a later patch was applied; the live dry-run checks the shared gate.
+
+**The shared gate.** `clinic_finance.post` calls `check_shift` for every entry on drawer cash (1111). If the shift is not open it raises, and the whole approval rolls back: no entry, no status change, and the request stays pending. No approval posts to a closed shift. Rejecting never needs an open shift.
+
+**The new rule (step 4a, switch ON).** When the cashier's next drawer shift opens, their pending requests move to it. The approval functions are unchanged and then work with their own limits.
+
+| Approval | How it checks the shift | After a close, before the next shift | After the next shift opens |
+|---|---|---|---|
+| General requests: expense, refund, deposit, fund (`review_request_base`) | `check_shift` + `post` | Refused, clear sentence | Moves, then approves |
+| Opening balance (`requests.kind = opening`) | same | Still blocks the hand-in, so this can't happen there | Never moves |
+| Spend approval over the limit (`clinic_finance_spend_approval`) | own `status <> 'open'` check | Refused: «الوردية اتقفلت — المصروف ده محتاج طلب جديد» | Moves, then approves |
+| Doctor payout from the desk or accounts (`doctor_payout_before_review`, `doctor_command_before_departments`) | `post`, plus the desk door (request's own shift, still pending) | Refused | Moves, then approves |
+| Supplier payment or refund in cash (`supplier_command_pre_opening`, `supplier_pay_before_wht`) | `post` | Refused | Moves, then approves |
+| Salary, advance, asset, tax in cash (`finance_business_v1`) | `check_shift` + `post` | Refused | Moves, then approves |
+| Booking advance refund in cash (`clinic_booking_command`) | `check_shift` + `post` | Refused | Moves, then approves |
+| Drawer payout request (`drawer_request_before_pay_less`) | Not tied to a shift until paid; paid from the requester's open shift | Approval works; paying waits for an open shift | Works |
+| InstaPay deposit confirmation (`clinic_finance_instapay`) | None: cash left the books when it was sent, confirmation uses no shift | Works | Works |
+| Drawer float refill (`clinic_finance_drawer_float`) | own open-shift check on the source shift | Refused | Not moved: the source is chosen in the request. Reject and ask again |
+| Receipt method or amount correction (`review_operation`: `method_fix`, `receipt_amount_fix`, cash or card) | receipt's own shift must be open | Refused: explain the difference in the shift review | Not moved: it belongs to the receipt's shift |
+| Price difference already handed back in cash (`credit_note` with `refund_now`) | the employee's shift must be open | Refused: reject it, then record the difference in the shift review | Not moved: that cash left the old drawer |
+| Cancel and refund in cash (`cancel_refund_apply`) | the employee's shift must be open | Refused: reject and ask again | Not moved |
+| Arrival void in cash (`arrival_void_apply`) | drawer door needs the shift open | Refused | Not moved |
+| Refund settlement from a shift (`refund_settlement_apply`) | the chosen shift must be open | Refused | Not moved: approver picks another channel |
+| Main register: vouchers, month end, partners, transfers | main shift | Not a reception drawer: unchanged | Unchanged |
+| Colleague handover (`peer_handover`) | both shifts must be open | Still blocks the close until step 4b | – |
+| Non-cash approvals (bank, wallet, credit, service void) | none | Work | Work |
+
+The five reception rows marked "Not moved" did not block a close before this work either, so nothing gets worse for them.
+
+**Cash already given out before approval.** If a cashier paid someone before the approval came, the count at hand-in is short by that amount and shows as a difference. It is never explained away automatically.
