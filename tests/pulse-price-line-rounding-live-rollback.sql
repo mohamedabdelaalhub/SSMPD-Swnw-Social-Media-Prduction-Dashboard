@@ -9,9 +9,10 @@ create temp table pl_c(k text primary key, v text);
 create temp table pl_b as select s.id, s.booking_code code, clinic_prices.resolve(s.id, s.base_price, clinic_reception.today()) r from public.pricing_services s where s.active;
 create temp table pl_t as select t.workspace_id, t.pricing_package_id, t.name, t.price from clinic_reception.package_templates t where t.active;
 create temp table pl_d as select p.oid::regprocedure::text sig, md5(pg_get_functiondef(p.oid)) m from pg_proc p
-  where p.oid in ('clinic_prices.resolve(uuid,numeric,date,uuid)'::regprocedure, 'clinic_reception.order_patient_estimate(uuid)'::regprocedure)
-     or position('select sum(o.price * o.quantity * (1 - o.discount / 100)) from clinic_reception.orders o where o.visit_id = v.id' in p.prosrc) > 0
-     or position('coalesce(i.amount, round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2))' in p.prosrc) > 0;
+  where p.oid in ('clinic_prices.resolve(uuid,numeric,date,uuid)'::regprocedure, 'clinic_reception.order_patient_estimate(uuid)'::regprocedure,
+    'clinic_finance.day_movements_before_money_scope(uuid,date,date,uuid)'::regprocedure, to_regprocedure('public.clinic_reception_cross_shift(uuid,text,jsonb,uuid)'),
+    coalesce(to_regprocedure('ro_inner.clinic_reception_collect_review(uuid,uuid)'), to_regprocedure('public.clinic_reception_collect_review(uuid,uuid)')),
+    coalesce(to_regprocedure('ro_inner.clinic_reception_booking_details(uuid,uuid)'), to_regprocedure('public.clinic_reception_booking_details(uuid,uuid)')));
 insert into pl_c select 'orders', md5(coalesce(string_agg(o.id::text || o.price || o.quantity || o.status, ',' order by o.id), '')) from clinic_reception.orders o;
 do $$ begin
   if to_regprocedure('clinic_prices.is_pulse(uuid)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
@@ -64,22 +65,24 @@ language sql stable security definer set search_path = pg_catalog, public as $$
 $$;
 revoke all on function clinic_reception.order_patient_estimate(uuid) from public, anon, authenticated;
 
--- 3. three bodies that add up a not-yet-invoiced line themselves (found by their text, each exactly once; package lines keep their value)
+-- 3. four bodies that add up a not-yet-invoiced line themselves (by signature: the body may sit in ro_inner behind its public wrapper; the
+--    line must be there exactly once; package lines keep their value). Day movements follows too: it compares «المستحق» with what was collected.
 do $$
-declare a text[]; fn oid; d text; n int; pairs text[][] := array[
+declare a text[]; fn regprocedure; d text; pairs text[][] := array[
   ['select sum(o.price * o.quantity * (1 - o.discount / 100)) from clinic_reception.orders o where o.visit_id = v.id and o.status = ''ordered''',
-   'select sum(case when o.entitlement_id is null then clinic_prices.round_patient(round(o.price * o.quantity * (1 - o.discount / 100), 2)) else o.price * o.quantity * (1 - o.discount / 100) end) from clinic_reception.orders o where o.visit_id = v.id and o.status = ''ordered''', 'clinic_reception_cross_shift'],
+   'select sum(case when o.entitlement_id is null then clinic_prices.round_patient(round(o.price * o.quantity * (1 - o.discount / 100), 2)) else o.price * o.quantity * (1 - o.discount / 100) end) from clinic_reception.orders o where o.visit_id = v.id and o.status = ''ordered''', 'clinic_reception_cross_shift(uuid,text,jsonb,uuid)'],
   ['''amount'', coalesce(i.amount, round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2))',
-   '''amount'', coalesce(i.amount, case when o.entitlement_id is null then clinic_prices.round_patient(round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2)) end, round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2))', 'clinic_reception_collect_review'],
+   '''amount'', coalesce(i.amount, case when o.entitlement_id is null then clinic_prices.round_patient(round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2)) end, round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2))', 'clinic_reception_collect_review(uuid,uuid)'],
   ['''due'', coalesce(i.amount, round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2))',
-   '''due'', coalesce(i.amount, case when o.entitlement_id is null then clinic_prices.round_patient(round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2)) end, round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2))', 'clinic_reception_booking_details']];
+   '''due'', coalesce(i.amount, case when o.entitlement_id is null then clinic_prices.round_patient(round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2)) end, round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2))', 'clinic_reception_booking_details(uuid,uuid)'],
+  ['''due'', coalesce(i.amount, round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2))',
+   '''due'', coalesce(i.amount, case when o.entitlement_id is null then clinic_prices.round_patient(round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2)) end, round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2))', 'clinic_finance.day_movements_before_money_scope(uuid,date,date,uuid)']];
 begin
   foreach a slice 1 in array pairs loop
-    select count(*) into n from pg_proc p where position(a[1] in p.prosrc) > 0;
-    if n <> 1 then raise exception 'سطر % موجود في % دالة (المتوقع 1)', a[3], n; end if;
-    select p.oid into fn from pg_proc p where position(a[1] in p.prosrc) > 0;
+    fn := case when a[3] like 'clinic_finance.%' then to_regprocedure(a[3]) else coalesce(to_regprocedure('ro_inner.' || a[3]), to_regprocedure('public.' || a[3])) end;
+    if fn is null then raise exception 'الدالة % مش موجودة', a[3]; end if;
     d := pg_get_functiondef(fn);
-    if (length(d) - length(replace(d, a[1], ''))) / length(a[1]) <> 1 then raise exception 'سطر % مكرر جوه الدالة', a[3]; end if;
+    if (length(d) - length(replace(d, a[1], ''))) / length(a[1]) <> 1 then raise exception 'السطر المتوقع مش موجود مرة واحدة بالظبط في %', fn; end if;
     insert into clinic_prices.pulse_saved_defs values (fn::regprocedure::text, d);
     execute replace(d, a[1], a[2]);
   end loop;
@@ -124,7 +127,8 @@ begin
   end loop;
   insert into pl_r values ('03 asked = invoiced = rounded line total (335→168, 150→75, 1766→883, normal 350-15%→298, 2x300→600)', good, out);
 end $t$;
-insert into pl_r select '04 the three screens'' functions patched once each', count(*) = 5, count(*) || ' saved bodies' from clinic_prices.pulse_saved_defs;
+insert into pl_r select '04 all six bodies patched, each on the live function itself', count(*) = 6 and count(*) = (select count(*) from pl_d), string_agg(s.sig, ' · ' order by s.sig)
+  from clinic_prices.pulse_saved_defs s join pl_d d on d.sig = s.sig and d.m <> md5(pg_get_functiondef(s.sig::regprocedure));
 do $s$ declare w uuid; t0 timestamptz; ms int := 0; begin
   for w in select id from clinic_reception.workspaces where mode = 'live' loop
     t0 := clock_timestamp(); perform clinic_reception.sync_catalog(w); ms := greatest(ms, (extract(epoch from clock_timestamp() - t0) * 1000)::int);
@@ -154,6 +158,6 @@ drop function clinic_prices.is_pulse(uuid);
 select nextval('clinic_reception.catalog_input_epoch');
 notify pgrst, 'reload schema';
 -- <<< rollback <<<
-insert into pl_r select '09 rollback restores every body', count(*) = 5 and bool_and(md5(pg_get_functiondef(d.sig::regprocedure)) = d.m), count(*) || ' functions' from pl_d d;
+insert into pl_r select '09 rollback restores every body', count(*) = 6 and bool_and(md5(pg_get_functiondef(d.sig::regprocedure)) = d.m), count(*) || ' functions' from pl_d d;
 select * from pl_r order by chk;
 rollback;

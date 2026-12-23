@@ -1,4 +1,4 @@
--- Exact rollback of 20261223040000: puts the five saved bodies back; the reception re-reads the prices on its next load.
+-- Exact rollback of 20261223040000: puts the six saved bodies back; the reception re-reads the prices on its next load.
 begin;
 set local lock_timeout = '5s';
 -- >>> rollback >>>

@@ -3,7 +3,8 @@
 --   1. clinic_prices.resolve does not round a service listed in clinic_reception.laser_pulse_services (the existing pulse list, by code).
 --      Every other service resolves exactly as before; contract prices are untouched (they were never rounded).
 --   2. The invoice already rounds its total up (invoice_round_patient). The amounts shown / asked for BEFORE the invoice now follow the same
---      rule: order_patient_estimate, the cross-shift limit, the collect review and the booking details. Package lines keep their value.
+--      rule: order_patient_estimate, the cross-shift limit, the collect review, the booking details and
+--      the day movements report. Package lines keep their value.
 --   3. The catalogue epoch is bumped: the reception makes a new service version on its next load. Orders already on a visit and bookings
 --      keep the version they were made with — nothing existing is rewritten here.
 -- Side effect to check: a package WITHOUT a fixed price is built from quantity x service price, so its template price follows the pulse price.
@@ -61,22 +62,24 @@ language sql stable security definer set search_path = pg_catalog, public as $$
 $$;
 revoke all on function clinic_reception.order_patient_estimate(uuid) from public, anon, authenticated;
 
--- 3. three bodies that add up a not-yet-invoiced line themselves (found by their text, each exactly once; package lines keep their value)
+-- 3. four bodies that add up a not-yet-invoiced line themselves (by signature: the body may sit in ro_inner behind its public wrapper; the
+--    line must be there exactly once; package lines keep their value). Day movements follows too: it compares «المستحق» with what was collected.
 do $$
-declare a text[]; fn oid; d text; n int; pairs text[][] := array[
+declare a text[]; fn regprocedure; d text; pairs text[][] := array[
   ['select sum(o.price * o.quantity * (1 - o.discount / 100)) from clinic_reception.orders o where o.visit_id = v.id and o.status = ''ordered''',
-   'select sum(case when o.entitlement_id is null then clinic_prices.round_patient(round(o.price * o.quantity * (1 - o.discount / 100), 2)) else o.price * o.quantity * (1 - o.discount / 100) end) from clinic_reception.orders o where o.visit_id = v.id and o.status = ''ordered''', 'clinic_reception_cross_shift'],
+   'select sum(case when o.entitlement_id is null then clinic_prices.round_patient(round(o.price * o.quantity * (1 - o.discount / 100), 2)) else o.price * o.quantity * (1 - o.discount / 100) end) from clinic_reception.orders o where o.visit_id = v.id and o.status = ''ordered''', 'clinic_reception_cross_shift(uuid,text,jsonb,uuid)'],
   ['''amount'', coalesce(i.amount, round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2))',
-   '''amount'', coalesce(i.amount, case when o.entitlement_id is null then clinic_prices.round_patient(round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2)) end, round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2))', 'clinic_reception_collect_review'],
+   '''amount'', coalesce(i.amount, case when o.entitlement_id is null then clinic_prices.round_patient(round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2)) end, round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2))', 'clinic_reception_collect_review(uuid,uuid)'],
   ['''due'', coalesce(i.amount, round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2))',
-   '''due'', coalesce(i.amount, case when o.entitlement_id is null then clinic_prices.round_patient(round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2)) end, round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2))', 'clinic_reception_booking_details']];
+   '''due'', coalesce(i.amount, case when o.entitlement_id is null then clinic_prices.round_patient(round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2)) end, round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2))', 'clinic_reception_booking_details(uuid,uuid)'],
+  ['''due'', coalesce(i.amount, round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2))',
+   '''due'', coalesce(i.amount, case when o.entitlement_id is null then clinic_prices.round_patient(round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2)) end, round(o.price * o.quantity, 2) - round(o.price * o.quantity * o.discount / 100, 2))', 'clinic_finance.day_movements_before_money_scope(uuid,date,date,uuid)']];
 begin
   foreach a slice 1 in array pairs loop
-    select count(*) into n from pg_proc p where position(a[1] in p.prosrc) > 0;
-    if n <> 1 then raise exception 'سطر % موجود في % دالة (المتوقع 1)', a[3], n; end if;
-    select p.oid into fn from pg_proc p where position(a[1] in p.prosrc) > 0;
+    fn := case when a[3] like 'clinic_finance.%' then to_regprocedure(a[3]) else coalesce(to_regprocedure('ro_inner.' || a[3]), to_regprocedure('public.' || a[3])) end;
+    if fn is null then raise exception 'الدالة % مش موجودة', a[3]; end if;
     d := pg_get_functiondef(fn);
-    if (length(d) - length(replace(d, a[1], ''))) / length(a[1]) <> 1 then raise exception 'سطر % مكرر جوه الدالة', a[3]; end if;
+    if (length(d) - length(replace(d, a[1], ''))) / length(a[1]) <> 1 then raise exception 'السطر المتوقع مش موجود مرة واحدة بالظبط في %', fn; end if;
     insert into clinic_prices.pulse_saved_defs values (fn::regprocedure::text, d);
     execute replace(d, a[1], a[2]);
   end loop;
