@@ -25,5 +25,6 @@ do $$ declare fn oid; d text; a constant text := 'update clinic_reception.servic
   insert into clinic_reception.catalog_speed_saved_defs values (fn::regprocedure::text, d);
   execute replace(d, a, b);
 end $$;
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
 commit;
