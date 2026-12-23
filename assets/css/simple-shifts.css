@@ -23,6 +23,7 @@
 .ss-how{margin:0;padding-inline-start:20px;display:grid;gap:8px}
 .ss-sure{border-radius:12px;background:#F6F7F9;padding:12px;display:grid;gap:8px}
 .ss-pill{position:absolute;bottom:-8px;left:-8px;min-width:24px;height:24px;border:2px solid #fff;border-radius:99px;background:var(--c-primary);color:#fff;font:700 12px/20px system-ui,Tahoma,sans-serif;padding:0 5px;cursor:pointer;z-index:2}
+.ss-body [data-ss-pcu]:empty{display:none}
 .ss-dim [hidden],.ss-cards [hidden]{display:none}
 @media (min-width:700px){.ss-dim{align-items:center;padding:16px}.ss-sheet{border-radius:20px}}
 .ss-card>.ss-link:last-child,.ss-card>.ss-row:last-child,.ss-body>.ss-link:last-child{margin-block:-6px -10px}
