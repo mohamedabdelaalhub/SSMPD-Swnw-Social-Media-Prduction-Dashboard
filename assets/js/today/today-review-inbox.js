@@ -142,8 +142,10 @@
   EFFECT.cash_case_settle = 'فرق الخزينة يتسوّى بقيد واحد على وردية الفرق: الزيادة إيراد «فروق زيادة الخزينة»، والعجز مصروف «عجز الخزينة» أو ذمة على الموظف لو القرار كده — من غير أي خصم من المرتب. اللي طلب التسوية وكاشير الوردية ما يراجعوهاش.';
   /* P5 «للمراجعة اليوم» (cashier-flow plan 2026-12-18 §P5, mockup screens 12–13): a cash case waiting for its decision (source 'cash_case',
      Finance 6 #1582) gets «قرّر» → the cash-case sheet (today-cash-case.js, lazy); the chips filter the requests by kind. */
+  EFFECT.cash_case_settle_todo = 'الفرق ده اتقرر خلاص، وفاضل قيد التسوية اللي يرجّع رصيد الخزنة: «اطلب التسوية»، وبعدها يعتمدها شخص تاني من نفس الصندوق. القرار نفسه ما بيتغيّرش من هنا.';
   EFFECT.cash_case = 'فرق خزينة لسه ما اتقررش: «قرّر» تختار فيه مصروف على المركز أو على الموظف (دَين يظهر في المرتب) أو إيراد للزيادة، وبعدها يعتمده شخص تاني من نفس الصندوق.';
   var CHIPS = [['all', 'الكل'], ['diff', 'فروق'], ['pay', 'صرف'], ['ret', 'مرتجعات'], ['vouch', 'سندات'], ['other', 'أخرى']];
+  var CASE_DECISION = { correct_records: 'طلب تصحيح السجلات', further_investigation: 'استكمال التحقيق', refer_management: 'إحالة للإدارة', no_employee_charge: 'عدم تحميل الموظف' };
   var RET_KINDS = ['refund', 'credit_note', 'service_void', 'package_cancel', 'supplier_refund', 'supplier_return', 'patient_return'];
   var PAY_SOURCES = ['doctor_payout', 'desk_payout', 'drawer', 'pharmacy', 'business', 'supplier', 'month_end_settlement', 'booking_advance'];
   function chipOf(it) {
@@ -192,7 +194,7 @@
       (asset ? ' · نوع الأصل: ' + esc(it.type || '') + ' · العمر ' + esc(it.life_years) + ' سنة' + (it.edited ? ' (معدّل — ' + esc(it.edit_reason || '') + ')' : '') + ' · الإهلاك الشهري ' + money(it.monthly) + ' × ' + esc(it.months) : ' · حساب المصروف: ' + esc(it.expense_account || '') + ' ' + esc(it.expense_name || '')) +
       (it.reason ? ' · ملاحظة: ' + esc(it.reason) : '') + '</span>';
   }
-  function effect(it) { if (it.source === 'pharmacy' && it.money_pending) return EFFECT.pharmacy_money; if (it.source === 'fin_request' && it.spend_approval) return it.spend_source === 'float_spend' ? EFFECT.spend_float : EFFECT.spend_approval; if (it.source === 'supplies_mode') return EFFECT.supplies_mode; if (it.source === 'source_fix') return EFFECT.source_fix + (it.void_pending ? ' ' + EFFECT.source_fix_void : ''); if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'visit_edit') return EFFECT.visit_edit; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
+  function effect(it) { if (it.source === 'cash_case' && it.todo === 'settle') return EFFECT.cash_case_settle_todo; if (it.source === 'pharmacy' && it.money_pending) return EFFECT.pharmacy_money; if (it.source === 'fin_request' && it.spend_approval) return it.spend_source === 'float_spend' ? EFFECT.spend_float : EFFECT.spend_approval; if (it.source === 'supplies_mode') return EFFECT.supplies_mode; if (it.source === 'source_fix') return EFFECT.source_fix + (it.void_pending ? ' ' + EFFECT.source_fix_void : ''); if (it.group === 'shift') return EFFECT.shift; if (it.group === 'handover') return EFFECT.handover; if (it.source === 'rx_request' && it.kind === 'service_void') return EFFECT.service_void; if (it.source === 'rx_request' && it.kind === 'visit_edit') return EFFECT.visit_edit; if (it.source === 'rx_request' && it.kind === 'receipt_amount_fix') return EFFECT.receipt_amount_fix; if (it.source === 'rx_request' && it.kind === 'credit_note' && it.refund_now) return EFFECT.credit_note_refund; return EFFECT[it.source] || ''; }
 
   /* the existing RPC for each kind of decision */
   function decide(it, approve, note) {
@@ -599,7 +601,6 @@
     return h.replace(/<button type="button" class="btn tri-no" data-tri-do="reject"[^>]*>[^<]*<\/button>/g, '').replace(/<button type="button" class="btn tri-ok" data-tri-do="approve"[^>]*>[^<]*<\/button>/, btn);
   }; })(itemHtml);
   function xferDone(it, msg) { state.hidden[key(it)] = Date.now(); paint(); if (w.SSMPDApprovalsBanner) w.SSMPDApprovalsBanner.tick(); decided('inbox', it.source); if (msg) toast(msg); load(true); }
-  /* also used by the orange bar's window (approvals-banner.js → wireExtra), which wires only «اعتماد» / «رفض» / «تفاصيل» itself */
   function xferWire(h) {
     h.querySelectorAll('[data-tri-xfer]').forEach(function (b) { b.onclick = function () {
       var it = find(b.getAttribute('data-tri-key')); if (!it) return;
@@ -676,7 +677,7 @@
     else if (it.source === 'arrival_void' && it.status === 'done') acts = it.mine ? '<span class="tri-mine">عمليتك — يراجعها غيرك</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '" data-tri-av-reviewed>راجعت</button>';
     else if (it.source === 'month_depreciation') acts = it.mine ? '<span class="tri-mine">طلبك — لازم حد تاني يعتمده</span>' : '<button type="button" class="btn tri-ok" data-tri-mdp="' + esc(it.id) + '">افتح وراجع</button>';
     else if (it.source === 'late_handover') acts = '<span class="tri-mine" data-tri-late>للمتابعة — يستلمه المستلِم بالعدّ من شاشته</span>';
-    else if (it.source === 'cash_case') acts = it.mine ? '<span class="tri-mine">فرق ورديتك — لازم حد تاني يقرّر</span>' : '<button type="button" class="btn tri-ok" data-tri-case="' + esc(k) + '">قرّر</button>';
+    else if (it.source === 'cash_case') acts = it.mine ? '<span class="tri-mine">فرق ورديتك — لازم حد تاني ' + (it.todo === 'settle' ? 'يطلب تسويته' : 'يقرّر') + '</span>' : '<button type="button" class="btn tri-ok" data-tri-case="' + esc(k) + '">' + (it.todo === 'settle' ? 'اطلب التسوية' : 'قرّر') + '</button>';
     else acts = (it.mine ? '<span class="tri-mine">' + (it.source === 'rx_cross_payment' ? 'تحصيلك — لازم حد تاني يراجعه' : 'طلبك — لازم حد تاني يعتمده') + '</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">' + verbOf(it, true) + '</button><button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">' + verbOf(it, false) + '</button>');
     acts += '<button type="button" class="btn" data-tri-details="' + esc(k) + '" aria-expanded="' + (state.open[k] ? 'true' : 'false') + '">تفاصيل</button>';
     var head, sub, why = '';
@@ -690,7 +691,9 @@
     } else {
       if (it.source === 'cash_case') head = '<span class="tri-kind s">' + esc(it.register || 'خزنة') + '</span><b>' + esc(title(it)) + '</b><span class="tri-amt"><bdi dir="ltr" class="' + (Number(it.difference) < 0 ? 'tri-neg' : 'tri-pos') + '">' + (Number(it.difference) < 0 ? '-' : '+') + money(Math.abs(Number(it.difference || it.amount || 0))) + '</bdi></span>';
       else head = '<span class="tri-kind ' + tone(it) + '">' + esc(title(it)) + '</span><b>' + esc(subject(it)) + '</b>' + (noAmount(it) ? '' : '<span class="tri-amt">' + money(it.amount) + '</span>');
-      sub = it.source === 'month_depreciation' ? (Number(it.count) === 1 ? 'أصل واحد' : Number(it.count) === 2 ? 'أصلين' : esc(it.count) + (it.count % 100 >= 3 && it.count % 100 <= 10 ? ' أصول' : ' أصل')) + (it.approve_blocked ? ' · <span class="tri-neg">فيه أصل اتغيّر بعد الإرسال</span>' : '') : '';
+      /* owner 2026-12-23: a decided case never asks for a decision again — it says «محتاجة تسوية» with the decision that was taken */
+      sub = it.source === 'cash_case' && it.todo === 'settle' ? '<span data-tri-decided><b>محتاجة تسوية</b> · اتقرر قبل كده: ' + esc(CASE_DECISION[it.decision] || 'صدر قرار') + (it.decision_note ? ' — «' + esc(it.decision_note) + '»' : '') + (it.decided_by ? ' · ' + esc(it.decided_by) : '') + (it.decided_at ? ' · ' + esc(when(it.decided_at)) : '') + '</span>'
+        : it.source === 'month_depreciation' ? (Number(it.count) === 1 ? 'أصل واحد' : Number(it.count) === 2 ? 'أصلين' : esc(it.count) + (it.count % 100 >= 3 && it.count % 100 <= 10 ? ' أصول' : ' أصل')) + (it.approve_blocked ? ' · <span class="tri-neg">فيه أصل اتغيّر بعد الإرسال</span>' : '') : '';
       why = '<div class="tri-why">' + (it.reason ? '«' + esc(it.reason) + '» — ' : '') + esc(it.by || '') + (it.at ? ' · ' + esc(when(it.at)) : '') + '</div>';
     }
     /* owner 2026-12-11 «لما ادوس تفاصيل يظهر لي تفاصيل الحالات اللي هيتعمل لها صرف»: a desk payout also lists its cases + the doctor's % (today-review-details.js) */
@@ -989,7 +992,7 @@
     return L.script(['assets/js/today/today-cash-case.js?v=h-e50678ba40e7']).then(function () {
       w.SSMPDCashCase.open(it, { onDone: function (kind) {
         state.hidden[key(it)] = Date.now(); paint(); decided('inbox', 'cash_case');
-        toast(kind === 'needs_review' ? 'اتسجّل السبب — الحالة فاضلة مفتوحة للمراجعة.' : 'اتسجّل القرار — مستني اعتماد شخص تاني.'); load(true);
+        toast(it.todo === 'settle' ? 'اتطلبت التسوية — مستنية اعتماد شخص تاني.' : kind === 'needs_review' ? 'اتسجّل السبب — الحالة فاضلة مفتوحة للمراجعة.' : 'اتسجّل القرار — مستني اعتماد شخص تاني.'); load(true);
       }, onStale: function () { load(true); } });
     }, function (e) { toast((e && e.message) || 'تعذّر التحميل', true); });
   }
@@ -1046,6 +1049,6 @@
     C.openReport(it.report || it, function () { state.hidden[key(it)] = Date.now(); paint(); load(true); });
   });
   w.SSMPDReviewInbox = { load: load, paint: paint, goInbox: function () { jump = Date.now(); goInbox(); }, _state: state, _decide: decide,
-    eligible: eligible, requests: pendingRequests, actionable: function (it) { return !it.mine && !(it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()) && !(it.source === 'pharmacy' && it.money_pending && !financeReviewer()); }, itemHtml: itemHtml, wireExtra: function (h) { xferWire(h); }, dialog: dialog, find: find, title: title, subject: subject, when: when, stop: function () { if (observer) observer.disconnect(); if (timer) clearInterval(timer); observer = null; } };
+    eligible: eligible, requests: pendingRequests, actionable: function (it) { return !it.mine && !(it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()) && !(it.source === 'pharmacy' && it.money_pending && !financeReviewer()); }, itemHtml: itemHtml, wireExtra: function (h) { wire(h); }, dialog: dialog, find: find, title: title, subject: subject, when: when, stop: function () { if (observer) observer.disconnect(); if (timer) clearInterval(timer); observer = null; } };
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
 })(window, document);

@@ -14,7 +14,7 @@ const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), asser
   const table = (head, rows) => '<table><thead><tr>' + head.map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
   const h = { esc, money, btn, table, stamp: x => x, field: () => '', select: () => '', modal: () => {} };
   const cases = [];
-  for (let i = 0; i < 16; i++) cases.push({ id: 'D' + i, register_name: 'خزنة ' + (i % 2 ? 'مريم' : 'الاستقبال'), cashier_name: 'مريم', cashier_id: 'C' + i, difference: i % 2 ? 50 : -50, status: 'decided', decision: 'correct_records' });
+  for (let i = 0; i < 16; i++) cases.push({ id: 'D' + i, register_name: 'خزنة ' + (i % 2 ? 'مريم' : 'الاستقبال'), cashier_name: 'مريم', cashier_id: 'C' + i, difference: i % 2 ? 50 : -50, status: 'decided', decision: 'no_employee_charge' });
   for (let i = 0; i < 16; i++) cases.push({ id: 'S' + i, register_name: 'خزنة مازن', cashier_name: 'مازن', cashier_id: 'M' + i, difference: 120, status: 'decided', settle_status: 'approved' });
   cases.push({ id: 'P', register_name: 'خزنة منار', cashier_name: 'منار', cashier_id: 'N', difference: -300, status: 'decided', settle_status: 'pending', settle_by: 'ACC' });
   const B = doc.getElementById('b');
