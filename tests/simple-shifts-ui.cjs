@@ -12,7 +12,8 @@ window.SSMPDAuth={currentAdmin:{id:'rx1',name:'سلمى',role:'reception'}};
 const T0=new Date(Date.now()-3*3600e3).toISOString();
 window.SRV={book:4750,shift:{id:'s1',opened_at:T0},asked:false,mine:[],incoming:[],colleagues:[{id:'c1',name:'هند'},{id:'c2',name:'يارا'}]};
 function handIn(a){const S=SRV,p=a.p||{};if(window.OLD)return {error:{message:'Could not find the function'}};if(a.p_action!=='state'&&a.p_action!=='inbox')sent.push({action:a.p_action,p,token:a.p_token});if(FAIL&&a.p_action!=='state'&&a.p_action!=='inbox'){const m=FAIL;FAIL='';return {error:{message:m}};}
- if(a.p_action==='state')return {data:{enabled:ON,shift:S.shift,receiver:{name:'رامي'},colleagues:S.colleagues,mine:S.mine}};
+ if(a.p_action==='state')return {data:{enabled:ON,shift:S.shift,receiver:{name:'رامي'},colleagues:S.colleagues,mine:S.mine,on_way:S.on_way,unconfirmed_out:S.unconfirmed_out,unconfirmed_in:S.unconfirmed_in,differs:S.differs}};
+ if(a.p_action==='take_back'){S.on_way=S.on_way.filter(h=>h.id!==p.id);return {data:{status:'returned',id:p.id}};}
  if(a.p_action==='inbox')return {data:{incoming:S.incoming}};
  if(a.p_action==='send'){if(p.amount!==S.book&&!S.asked){S.asked=true;return {data:{status:'recount'}};}const h={id:'h1',shift_id:'s1',status:p.amount?'waiting':'nothing',amount:p.amount,sent_at:new Date().toISOString(),due_at:new Date(Date.now()+15*3600e3).toISOString(),to_name:p.to_admin?S.colleagues.find(c=>c.id===p.to_admin).name:'رامي',received_at:null,can_fix:!!p.amount};S.mine=[h];S.shift=null;SHIFT={show:false,state:'hidden',why:'closed'};return {data:{status:'sent',hand_in:h}};}
  if(a.p_action==='fix'){S.mine[0]={...S.mine[0],amount:p.amount};return {data:{status:'fixed',hand_in:S.mine[0]}};}
@@ -34,7 +35,7 @@ window.SSMPDBookingCash={render:r=>{r.innerHTML='<div id="bc-page"><button type=
 const browser=await chromium.launch({executablePath:process.env.PW_CHROMIUM||undefined,args:['--no-sandbox']});
 const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:process.env.SHOTS?2:1}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
 const shot=async n=>{if(process.env.SHOTS){await page.waitForTimeout(350);await page.screenshot({path:path.join(process.env.SHOTS,n+'-390.png')});}};
-const reset=async(o={})=>{await page.goto('http://localhost:'+server.address().port);await page.evaluate(o=>{ON=!('on' in o)||o.on;if(o.old)window.OLD=true;if(o.incoming)SRV.incoming=o.incoming;if(o.colleagues)SRV.colleagues=o.colleagues;if(o.shift)SHIFT=o.shift;if(o.admin)SSMPDAuth.currentAdmin=o.admin;SSMPDRoleLanding.reset();SSMPDReceptionDrawer.reset();__homeApp.shell();__homeApp.go('home');},o);};
+const reset=async(o={})=>{await page.goto('http://localhost:'+server.address().port);await page.evaluate(o=>{ON=!('on' in o)||o.on;if(o.old)window.OLD=true;if(o.incoming)SRV.incoming=o.incoming;if(o.colleagues)SRV.colleagues=o.colleagues;if(o.srv)Object.assign(SRV,o.srv);if(o.shift)SHIFT=o.shift;if(o.admin)SSMPDAuth.currentAdmin=o.admin;SSMPDRoleLanding.reset();SSMPDReceptionDrawer.reset();__homeApp.shell();__homeApp.go('home');},o);};
 const text=s=>page.locator(s).first().innerText(),sent=()=>page.evaluate(()=>sent),noOverflow=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
 // OFF, and a server without the function: today's drawer, and «اقفل ورديتي وسلّم» still opens today's screen
 for(const o of [{on:false},{old:true}]){await reset(o);await page.waitForSelector('[data-rd-home] .rd-t');await page.waitForTimeout(300);assert.equal(await page.locator('[data-ss-card]').count(),0);assert.equal(await page.evaluate(()=>!!window.SSMPDSimpleShifts),false,'file not even loaded');
@@ -61,6 +62,15 @@ await page.evaluate(()=>{FAIL='النت قطع';});await page.fill('[data-ss-amo
 await reset();await page.waitForSelector('[data-ss-send-open]');await page.click('[data-ss-send-open]');await page.click('[data-ss-den]');await page.fill('[data-ss-n="200"]','23');await page.fill('[data-ss-n="50"]','3');assert.equal(await page.inputValue('[data-ss-amount]'),'4750');
 await page.click('[data-ss-other]');await page.click('[data-ss-p="c1"]');assert.equal(await text('[data-ss-to]'),'هند');await page.click('[data-ss-other]');await page.click('[data-ss-p="c2"]');await shot('6-cashier-by-notes');await page.click('[data-ss-confirm]');await page.waitForSelector('.ss-done');
 assert.deepEqual((await sent()).at(-1).p,{shift_id:'s1',amount:4750,counts:{'200':23,'50':3},to_admin:'c2'});
+// handovers nobody confirmed (20261223160000): the count screen says what not to count, by name only for what waits for me; closing still works
+await reset({srv:{unconfirmed_out:[{amount:500,to_name:'هند'}],unconfirmed_in:['يارا'],differs:['هند']}});await page.waitForSelector('[data-ss-send-open]');assert.match(await text('[data-ss-differs]'),/فرق[\s\S]*هند/);await page.click('[data-ss-send-open]');
+{const p=page.locator('[data-ss-notes] p');assert.equal(await p.count(),2);assert.match(await p.nth(0).innerText(),/500[\s\S]*هند[\s\S]*ما تعدّهاش/);assert.doesNotMatch(await p.nth(1).innerText(),/\d/);}await noOverflow();await shot('12-cashier-unconfirmed');
+await page.fill('[data-ss-amount]','4750');await page.click('[data-ss-confirm]');await page.waitForSelector('.ss-done');
+// money on its way after the close, even with no shift open: «الفلوس رجعت لي» asks first, shows a refusal, then returns it
+await reset({srv:{shift:null,on_way:[{id:'p1',amount:500,to_name:'هند',sent_at:new Date().toISOString()}]}});await page.waitForSelector('[data-ss-way]');assert.match(await text('[data-ss-way]'),/500[\s\S]*في الطريق[\s\S]*هند/);
+await page.click('[data-ss-back]');await page.click('[data-ss-back-no]');assert.equal((await sent()).length,0);assert.equal(await page.locator('[data-ss-back-sure]').isVisible(),false);await page.click('[data-ss-back]');await page.locator('[data-ss-way]').scrollIntoViewIfNeeded();await noOverflow();await shot('13-cashier-on-way');
+await page.evaluate(()=>{FAIL='الفلوس اتستلمت خلاص';});await page.click('[data-ss-back-go]');await page.waitForFunction(()=>/اتستلمت خلاص/.test(document.querySelector('[data-ss-way] [data-ss-err]').textContent));
+await page.click('[data-ss-back-go]');await page.waitForFunction(()=>!document.querySelector('[data-ss-way]'));assert.deepEqual((await sent()).at(-1),{action:'take_back',p:{id:'p1'},token:null});
 // 9 colleagues or more: a search box (rule 12)
 await reset({colleagues:Array.from({length:9},(_,i)=>({id:'k'+i,name:'زميل '+(i+1)}))});await page.waitForSelector('[data-ss-send-open]');await page.click('[data-ss-send-open]');await page.click('[data-ss-other]');await page.fill('[data-ss-q]','زميل 7');assert.equal(await page.locator('[data-ss-p]:visible').count(),1);
 // the tile and the shift reminder open the same sheet

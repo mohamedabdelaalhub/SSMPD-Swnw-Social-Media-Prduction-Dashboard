@@ -65,12 +65,19 @@
   }
 
   /* ---------- the cashier: count → close ---------- */
+  /* a handover nobody confirmed yet (20261223160000): it no longer blocks, but the cashier must know what not to count.
+     «sent» shows the cashier's own figure; what waits for them shows a name only, because they will count it blind */
+  function notes(st) {
+    var out = (st.unconfirmed_out || []).map(function (h) { return money(h.amount) + ' سلّمتها لـ' + esc(h.to_name) + ' ولسه ما أكّدش: ما تعدّهاش. هتفضل «في الطريق» لحد ما يستلمها.'; })
+      .concat((st.unconfirmed_in || []).map(function (n) { return 'فلوس ' + esc(n) + ' اللي مستنية تأكيدك: ما تعدّهاش مع درجك. هتستلمها لوحدها بعدين.'; }));
+    return out.length ? '<div class="ss-sure" data-ss-notes>' + out.map(function (t) { return '<p>' + t + '</p>'; }).join('') + '</div>' : '';
+  }
   function openSend(st, onDone) {
     if (d.querySelector('[data-ss-send]')) return null;
     if (!st || !st.shift) { toast('مفيش وردية مفتوحة باسمك', 'info'); return null; }
     var s = sheet('عدّ الكاش اللي معاك', 'data-ss-send'), token = uuid(), to = null, sent = false, people = st.colleagues || [];
     s.onclose = function () { if (sent && onDone) onDone(); };
-    s.body.innerHTML = '<form novalidate><div data-ss-counter></div>' +
+    s.body.innerHTML = '<form novalidate>' + notes(st) + '<div data-ss-counter></div>' +
       '<div class="ss-row"><span>هتسلّم لـ <b data-ss-to></b></span>' + (people.length ? '<button type="button" class="ss-link" data-ss-other aria-expanded="false">حد تاني؟</button>' : '') + '</div>' +
       '<div class="ss-people" data-ss-people hidden>' + (people.length >= 9 ? '<input type="search" class="ss-q" placeholder="اكتب الاسم" aria-label="دوّر على زميل" data-ss-q>' : '') + '<div data-ss-list></div></div>' +
       '<p class="ss-err" role="alert" data-ss-err hidden></p><button type="submit" class="ss-btn" data-ss-confirm>أكّد التسليم</button></form>';
@@ -120,13 +127,21 @@
   /* the card inside «درجي». onSend = the drawer's own «end» action (it lists open visits first, as today) */
   function card(host, st, onSend, onDone) {
     var old = host.querySelector('[data-ss-card]'); if (old) old.remove();
-    var wait = (st.mine || []).filter(function (h) { return h.status === 'waiting'; }), box = d.createElement('div'); if (!st.shift && !wait.length) return;
+    var wait = (st.mine || []).filter(function (h) { return h.status === 'waiting'; }), way = st.on_way || [], diff = st.differs || [], box = d.createElement('div'); if (!st.shift && !wait.length && !way.length) return;
     box.className = 'ss-cards'; box.setAttribute('data-ss-card', '');
-    box.innerHTML = (st.shift ? '<div class="ss-card"><div class="ss-row"><h3>ورديتك</h3><span class="ss-tag g">شغّالة</span></div><p class="ss-mut">اتفتحت ' + esc(when(st.shift.opened_at)) + '</p><button type="button" class="ss-btn" data-ss-send-open>سلّمت الفلوس</button><button type="button" class="ss-link" data-ss-how-open>إزاي؟</button></div>' : '') +
-      wait.map(function (h) { return '<div class="ss-card" data-ss-wait="' + esc(h.id) + '"><div class="ss-row"><h3>سلّمت ' + money(h.amount) + '</h3><span class="ss-tag b">مستني استلام</span></div><p class="ss-mut">لـ' + esc(h.to_name) + ' · ' + esc(when(h.sent_at)) + '. ورديتك اتقفلت، ومش محتاج تعمل حاجة.</p><button type="button" class="ss-link" data-ss-fix-open>عدّيت غلط؟ صلّح العدّ</button></div>'; }).join('');
+    box.innerHTML = (st.shift ? '<div class="ss-card"><div class="ss-row"><h3>ورديتك</h3><span class="ss-tag g">شغّالة</span></div><p class="ss-mut">اتفتحت ' + esc(when(st.shift.opened_at)) + '</p>' + (diff.length ? '<p class="ss-mut" data-ss-differs>فيه فرق في فلوس استلمها ' + diff.map(esc).join(' و') + '. اتسجّل على درجك، والإدارة بتراجعه بعد العدّ.</p>' : '') + '<button type="button" class="ss-btn" data-ss-send-open>سلّمت الفلوس</button><button type="button" class="ss-link" data-ss-how-open>إزاي؟</button></div>' : '') +
+      wait.map(function (h) { return '<div class="ss-card" data-ss-wait="' + esc(h.id) + '"><div class="ss-row"><h3>سلّمت ' + money(h.amount) + '</h3><span class="ss-tag b">مستني استلام</span></div><p class="ss-mut">لـ' + esc(h.to_name) + ' · ' + esc(when(h.sent_at)) + '. ورديتك اتقفلت، ومش محتاج تعمل حاجة.</p><button type="button" class="ss-link" data-ss-fix-open>عدّيت غلط؟ صلّح العدّ</button></div>'; }).join('') +
+      way.map(function (h) { return '<div class="ss-card" data-ss-way="' + esc(h.id) + '"><div class="ss-row"><h3>' + money(h.amount) + '</h3><span class="ss-tag b">في الطريق</span></div><p class="ss-mut">سلّمتها لـ' + esc(h.to_name) + ' · ' + esc(when(h.sent_at)) + '. لسه ما أكّدش الاستلام.</p><button type="button" class="ss-link" data-ss-back>الفلوس رجعت لي</button>' +
+        '<div class="ss-sure" data-ss-back-sure hidden><p>هنرجّع ' + money(h.amount) + ' على درجك. اعمل كده بس لو الفلوس في إيدك.</p><p class="ss-err" role="alert" data-ss-err hidden></p><button type="button" class="ss-btn lt" data-ss-back-go>أيوه، الفلوس معايا</button><button type="button" class="ss-link" data-ss-back-no>رجوع</button></div></div>'; }).join('');
     host.insertBefore(box, host.querySelector('.rd-st,.rd-tiles,.rd-closed') || null);
     var b = box.querySelector('[data-ss-send-open]'), hw = box.querySelector('[data-ss-how-open]'); if (b) b.onclick = onSend; if (hw) hw.onclick = function () { how('إزاي تسلّم الفلوس؟', HOW); };
     box.querySelectorAll('[data-ss-wait]').forEach(function (el, i) { el.querySelector('[data-ss-fix-open]').onclick = function () { openFix(wait[i], onDone); }; });
+    box.querySelectorAll('[data-ss-way]').forEach(function (el, i) {
+      var ask = el.querySelector('[data-ss-back]'), sure = el.querySelector('[data-ss-back-sure]'), go = el.querySelector('[data-ss-back-go]');
+      ask.onclick = function () { sure.hidden = false; ask.hidden = true; go.focus(); };
+      el.querySelector('[data-ss-back-no]').onclick = function () { sure.hidden = true; ask.hidden = false; ask.focus(); };
+      go.onclick = function () { go.disabled = true; err(el, ''); rpc('take_back', { id: way[i].id }).then(function () { toast('رجعت على درجك'); if (onDone) onDone(); }, function (x) { go.disabled = false; err(el, x.message); }); };
+    });
   }
 
   /* ---------- the receiver ---------- */

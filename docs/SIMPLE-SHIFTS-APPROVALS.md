@@ -24,7 +24,7 @@ Read from the migrations in this repo on 2026-12-23. Live bodies may differ wher
 | Arrival void in cash (`arrival_void_apply`) | drawer door needs the shift open | Refused | Not moved |
 | Refund settlement from a shift (`refund_settlement_apply`) | the chosen shift must be open | Refused | Not moved: approver picks another channel |
 | Main register: vouchers, month end, partners, transfers | main shift | Not a reception drawer: unchanged | Unchanged |
-| Colleague handover (`peer_handover`) | both shifts must be open | Still blocks the close until step 4b | – |
+| Colleague handover (`peer_handover`) | both shifts must be open | Does not block (step 4b, `20261223160000`): at the close it becomes money on its way (1119), received blind with or without an open shift. Only an old-style END of shift waiting for me still blocks | – |
 | Non-cash approvals (bank, wallet, credit, service void) | none | Work | Work |
 
 The five reception rows marked "Not moved" did not block a close before this work either, so nothing gets worse for them.
