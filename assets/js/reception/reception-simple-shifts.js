@@ -2,7 +2,7 @@
    الورديات»; mockup docs/ui-references/mockups/2026-12-23-simple-shifts/, screens home / count / done / receive).
    Server: public.clinic_finance_hand_in(action, payload, token) — 20261223120000. Lazy: reception-drawer.js loads it only when the switch
    is ON and the cashier has something to show; peer-handover.js loads it only when money waits for the signed-in person.
-   Who sees «المفروض في الدرج» (owner 2026-12-23 «خلّي المبلغ المتوقع يظهر للكاشير وقت التسليم», 20261223240000): the cashier, for their own drawer only.
+   Who sees «المفروض في الدرج» (owner 2026-12-23 «خلّي المبلغ المتوقع يظهر للكاشير وقت التسليم», 20261223235000): the cashier, for their own drawer only.
    The receiver counts blind: the inbox never carries an expected amount, a sent amount or a difference. */
 (function (w, d) {
   'use strict';
