@@ -69,7 +69,7 @@ revoke all on function clinic_reception.doctor_service_ids(uuid, date) from publ
 create function public.clinic_reception_need(p_workspace uuid, p_what text, p_payload jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare p jsonb := coalesce(p_payload, '{}'); live boolean; doc_dept text; prov uuid := nullif(p->>'provider_id', '')::uuid; dept text := nullif(p->>'department', ''); d date := coalesce(nullif(p->>'day', '')::date, clinic_reception.today());
-  words text[]; ids uuid[]; his uuid[]; lim int; res jsonb; n int; digits text; q text := btrim(coalesce(p->>'q', '')); arch boolean;
+  words text[]; ids uuid[]; his uuid[]; inside text := nullif(p->>'in_department', ''); lim int; res jsonb; n int; digits text; q text := btrim(coalesce(p->>'q', '')); arch boolean;
 begin
   perform clinic_reception.access(p_workspace, 'view');   -- the same right as the snapshot
   select mode = 'live' into live from clinic_reception.workspaces where id = p_workspace;
@@ -93,6 +93,7 @@ begin
   if p_what = 'services' then
     if prov is null and dept is null and words is null and ids is null then raise exception 'اختار الطبيب أو القسم أو اكتب اسم الخدمة'; end if;
     if words is not null and length(clinic_reception.name_key(q)) < 2 then raise exception 'اكتب حرفين على الأقل'; end if;
+    if inside is not null and words is null then raise exception 'اكتب اسم الخدمة'; end if;
     if prov is not null then
       select department into doc_dept from clinic_reception.providers where id = prov and workspace_id = p_workspace and active;
       if not found then return clinic_reception.need_out('services', '[]') || jsonb_build_object('total', 0, 'more', false); end if;
@@ -109,10 +110,15 @@ begin
        where x.workspace_id = p_workspace and x.active and (dept is null or x.department = dept) and (ids is null or x.id = any(ids))
          and (words is null or (select bool_and(strpos(clinic_reception.name_key(x.name) || ' ' || clinic_reception.name_key(x.code), w) > 0) from unnest(words) w))
          and (his is null or x.id = any(his))),
-    ok as (select c.id, c.rank, c.name, count(*) over () total from cand c where prov is null or his is not null or (case when live then clinic_reception.provider_serves_code(prov, c.department, c.code, d) else c.department = doc_dept end)),
+    ok as (select c.id, c.rank, c.name, count(*) over () total from cand c
+            where (prov is null or his is not null or (case when live then clinic_reception.provider_serves_code(prov, c.department, c.code, d) else c.department = doc_dept end))
+              -- «القسم» in the booking window: its own services, the basic ones, and what one of its doctors does
+              and (inside is null or c.department = inside or clinic_reception.is_basic_service(c.department, c.name)
+                   or live and exists (select 1 from clinic_reception.providers y where y.workspace_id = p_workspace and y.active and y.department = inside and clinic_reception.provider_serves_code(y.id, c.department, c.code, d)))),
     top as (select * from ok order by rank, length(name), name, id limit lim)
     select coalesce(jsonb_agg(clinic_reception.snapshot_light_service(to_jsonb(s)) order by t.rank, length(t.name), t.name, t.id), '[]'), coalesce(max(t.total), 0) into res, n from top t join clinic_reception.services s on s.id = t.id;
-    return clinic_reception.need_out('services', res) || jsonb_build_object('total', n, 'more', n > jsonb_array_length(res));
+    return clinic_reception.need_out('services', res) || jsonb_build_object('total', n, 'more', n > jsonb_array_length(res),
+      'basic', (select coalesce(jsonb_agg(s.id), '[]') from clinic_reception.services s where s.id in (select (e->>'id')::uuid from jsonb_array_elements(res) e) and clinic_reception.is_basic_service(s.department, s.name)));
   end if;
 
   -- the service was chosen first: which doctors do it (one question to the booking's rule per doctor)
@@ -185,6 +191,8 @@ begin
   -- the doctor with the most services, first 60 only (as the window will ask)
   select p.id into r from clinic_reception.providers p where p.workspace_id = ws and p.active order by cardinality(clinic_reception.doctor_service_ids(p.id, day)) desc, p.id limit 1; t0 := clock_timestamp(); j := public.clinic_reception_need(ws, 'services', jsonb_build_object('provider_id', r.id, 'limit', 60));
   insert into nc_out values (6, 'the doctor with the most services, first 60', jsonb_array_length(j->'services') = least(60, (j->>'total')::int), (j->>'total') || ' in all, ' || octet_length(j::text) || ' bytes, ' || round((extract(epoch from clock_timestamp() - t0) * 1000)::numeric) || ' ms');
+  t0 := clock_timestamp(); j := public.clinic_reception_need(ws, 'services', jsonb_build_object('q', 'جلسة', 'in_department', (select department from clinic_reception.providers where workspace_id = ws and active and department <> 'خدمات الكشف' group by department order by count(*) desc, department limit 1)));
+  insert into nc_out values (6, 'INFO search «جلسة» inside the biggest department', true, (j->>'total') || ' found, ' || round((extract(epoch from clock_timestamp() - t0) * 1000)::numeric) || ' ms');
   insert into nc_out values (3, 'the fast list knows the booking rule word for word', clinic_reception.gate_known(), null);
   -- 3. one doctor of each kind (most codes · limited in a department · extra departments · a unit without a doctor · nursing · department only): his list = the booking's rule
   --    asked for EVERY active service

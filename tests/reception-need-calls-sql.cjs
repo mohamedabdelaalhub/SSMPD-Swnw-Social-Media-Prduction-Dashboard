@@ -38,7 +38,7 @@ const PLINE=cut(PK,"'patients',(select coalesce(jsonb_agg(to_jsonb(x)-'patient_i
  const rows=(await db.exec(LIVE)).filter(r=>r.fields&&r.fields.some(f=>f.name==='chk')).pop().rows;if(process.env.SHOW||rows.some(r=>r.ok!==true))console.table(rows);assert(rows.length>=9&&rows.every(r=>r.ok===true));assert.deepEqual(await sigs(),d0,'nothing kept');
  await db.exec(`update clinic_reception.workspaces set mode='live'`);await db.exec(MIG);await assert.rejects(()=>db.exec(MIG),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
  const need=(w,what,p)=>one('select public.clinic_reception_need($1,$2,$3)',[w,what,JSON.stringify(p||{})]),by=l=>Object.fromEntries(l.map(x=>[x.id,x]));
- let lists=0,rowsN=0,refused=0;
+ let lists=0,rowsN=0,refused=0,insideN=0;
  const doctors=async(w,sv,all)=>{for(const p of await q('select id,active from clinic_reception.providers where workspace_id=$1',[w]))for(const day of ['2026-12-14','2026-12-25']){const r=await need(w,'services',{provider_id:p.id,day});
    const truth=(await q('select s.id from clinic_reception.services s where s.workspace_id=$1 and s.active and clinic_reception.provider_serves_code($2,s.department,s.code,$3::date) order by 1',[w,p.id,day])).map(x=>x.id);
    assert.deepEqual(r.services.map(x=>x.id).sort(),p.active?truth:[],'doctor list = the booking rule');if(sv)for(const x of r.services)assert.deepEqual(x,sv[x.id]);lists++;rowsN+=truth.length;if(all)refused+=all-truth.length;}};
@@ -65,6 +65,12 @@ const PLINE=cut(PK,"'patients',(select coalesce(jsonb_agg(to_jsonb(x)-'patient_i
  const dp=await need(w,'departments');assert.equal(dp.services,(await one(`select public.clinic_reception_snapshot($1,'2026-12-14','2026-12-14')`,[w])).services.length);assert(dp.departments.some(x=>x.name==='جلدية'&&x.services>=31));
  // a doctor with many services: the first ones only, the total said, and typing searches inside HIS services
  const big=await one(`select p.id from clinic_reception.providers p where p.workspace_id=$1 and p.active and p.department='جلدية' limit 1`,[w]);if(big){const l=await need(w,'services',{provider_id:big,limit:10}),all=await need(w,'services',{provider_id:big});assert.deepEqual([l.services.length,l.total,l.more,all.more],[10,all.total,true,false]);const h=await need(w,'services',{provider_id:big,q:'ازاله'});assert(h.total>0&&h.services.every(x=>all.services.some(y=>y.id===x.id)));}else assert.fail('no such doctor');
+ // searching inside a department = its services + the basic ones + what one of its doctors does; the basic ids are named
+ for(const x of W.slice(0,8)){const sn=await one(`select public.clinic_reception_snapshot($1,'2026-12-14','2026-12-14')`,[x]),deps=[...new Set((await q('select department d from clinic_reception.providers where workspace_id=$1 and active',[x])).map(r=>r.d).filter(Boolean))];
+  for(const dep of deps)for(const word of ['خدمة','كشف']){const r=await need(x,'services',{q:word,in_department:dep,limit:100}),all=await need(x,'services',{q:word,limit:100});
+   const want=[];for(const s of all.services)if(s.department===dep||sn.basic_service_ids.includes(s.id)||(await one('select count(*)::int from clinic_reception.providers where workspace_id=$1 and active and department=$2 and clinic_reception.provider_serves_code(id,$3,$4,clinic_reception.today())',[x,dep,s.department,s.code])))want.push(s.id);
+   assert.deepEqual(r.services.map(s=>s.id).sort(),want.sort(),dep+' '+word);assert.deepEqual(r.basic.slice().sort(),r.services.map(s=>s.id).filter(i=>sn.basic_service_ids.includes(i)).sort());insideN+=want.length;}}
+ assert(insideN>20,'inside '+insideN);await assert.rejects(()=>need(w,'services',{in_department:'جلدية',provider_id:big}),/اسم الخدمة/);
  // the service first, then its doctors
  for(const x of W.slice(0,8))for(const v of await q('select id,code,department from clinic_reception.services where workspace_id=$1 and active',[x]))assert.deepEqual((await need(x,'doctors',{service_id:v.id})).doctors,(await q('select id from clinic_reception.providers where workspace_id=$1 and active and clinic_reception.provider_serves_code(id,$2,$3,clinic_reception.today()) order by id',[x,v.department,v.code])).map(z=>z.id));
  assert.deepEqual((await need(W[2],'doctors',{service_id:(await need(w,'services',{q:'z7'})).services[0].id})).doctors,[],'another workspace');
