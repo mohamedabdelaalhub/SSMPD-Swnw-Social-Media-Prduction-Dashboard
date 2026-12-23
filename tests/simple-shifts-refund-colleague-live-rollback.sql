@@ -182,6 +182,7 @@ begin
 end $f$;
 do $$ declare b0 uuid; a1 record; a2 record; w uuid; gm uuid; gu uuid := gen_random_uuid(); s1 uuid; s2 uuid; r1 uuid; e uuid; v jsonb; i jsonb; c record; pat uuid; ap uuid; vis uuid; o uuid; rf uuid; rq uuid;
   posted boolean := false; k int := 0; due numeric; c1 numeric; c2 numeric; why text := 'no service to try'; mb text := ''; cr constant text := 'clinic_reception_cancel_refund'; cmd constant text := 'clinic_reception_command'; st text;
+  t0 constant timestamptz := (((now() at time zone 'Africa/Cairo')::date + time '05:00') at time zone 'Africa/Cairo');   -- 05:00 today: no real booking to overlap or crowd
 begin
   select x.id into w from clinic_reception.workspaces x where x.mode = 'live' order by x.created_at limit 1;
   select r.branch_id into b0 from clinic_finance.registers r where clinic_finance.hand_in_drawer(r.id) order by r.created_at, r.id limit 1;
@@ -202,8 +203,8 @@ begin
              join clinic_reception.services sv on sv.id = q.service_id and sv.active and sv.price between 1 and 50000 join clinic_reception.providers pv on pv.id = q.provider_id and pv.active order by q.at desc nulls last limit 25 loop
     k := k + 1;
     begin
-      insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by) values (w, 'RTK-' || left(gen_random_uuid()::text, 8), 'مريض تجربة (rollback)', '0109' || lpad((floor(random() * 10000000))::int::text, 7, '0'), a1.who) returning id into pat;
-      insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, source, status, created_by) values (w, pat, c.provider_id, c.service_id, now(), now() + interval '10 minutes', 'unknown', 'arrived', a1.who) returning id into ap;
+      insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by) values (w, 'RTK-' || left(gen_random_uuid()::text, 8), 'مريض تجربة تراجع', '0109' || lpad((floor(random() * 10000000))::int::text, 7, '0'), a1.who) returning id into pat;
+      insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, source, status, created_by) values (w, pat, c.provider_id, c.service_id, t0, t0 + interval '10 minutes', 'unknown', 'arrived', a1.who) returning id into ap;
       insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by) values (w, ap, pat, 'open', a1.who) returning id into vis;
       insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, created_by) values (w, vis, c.service_id, c.provider_id, c.price, c.snap, a1.who) returning id into o;
       due := clinic_reception.order_patient_estimate(o);
