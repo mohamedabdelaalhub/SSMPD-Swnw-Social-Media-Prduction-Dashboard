@@ -32,8 +32,8 @@ const MORE=`alter table clinic_reception.order_quotes add column snapshot jsonb;
  create function clinic_reception.payer_quote(p_order uuid,p_me uuid) returns jsonb language plpgsql as $$ declare l record; begin select 100.5::numeric total, 40.25::numeric claim into l;return jsonb_build_object('patient_share', ceil(l.total - l.claim));end $$;
  create function clinic_reception.entity_order_payer(p_workspace uuid,p jsonb,p_me uuid) returns jsonb language plpgsql as $$ declare c jsonb:=p;o record; begin select 350::numeric price,1::numeric quantity into o;
   return jsonb_build_object('net', ceil(o.price * o.quantity * (1 - (c->>'percent')::numeric / 100)), ${share('create function clinic_reception.entity_order_payer(',';\n')};end $$;
- insert into clinic_reception.laser_pulse_services values('T-P1');
- insert into public.pricing_services(booking_code,name,base_price) values('T-P1','pulse',0.5),('T-P2','pulse 2027',0.75),('T-S1','a',297.4),('T-S2','b',12.13),('T-S3','c',300);
+ insert into clinic_reception.laser_pulse_services values('T-P1'),('T-P2');
+ insert into public.pricing_services(booking_code,name,base_price) values('T-P1','pulse',0.5),('T-P2','pulse 2027',1.35),('T-S1','a',297.4),('T-S2','b',12.13),('T-S3','c',300);
  insert into clinic_reception.workspaces(mode) values('live');insert into clinic_reception.services(workspace_id) select id from clinic_reception.workspaces;insert into clinic_reception.providers(workspace_id) select id from clinic_reception.workspaces;`;
 (async()=>{
  const setup=async()=>{const db=new PGlite();await db.exec(STANDINS);await db.exec(MORE);await db.exec(read(M+'20261220100000_patient_price_rounding.sql'));await db.exec(read(M+'20261223040000_pulse_price_line_rounding.sql'));return db;};
@@ -45,7 +45,7 @@ const MORE=`alter table clinic_reception.order_quotes add column snapshot jsonb;
  const order=(p,n,d)=>one("insert into clinic_reception.orders(workspace_id,visit_id,quantity,price,discount,status) values($1,$2,$3,$4,$5,'ordered') returning id",[W,visit,n,p,d||0]);
  assert.equal(await price('T-S2'),13,'before: up to the pound');const before=await defs();
  await db.exec(MIG);
- for(const [c,w] of [['T-P1',0.5],['T-P2',0.75],['T-S1',297],['T-S2',12.25],['T-S3',300]])assert.equal(await price(c),w,c);
+ for(const [c,w] of [['T-P1',0.5],['T-P2',1.35],['T-S1',297],['T-S2',12.25],['T-S3',300]])assert.equal(await price(c),w,c);
  // asked = shown everywhere = exact
  let sum=0;for(const [n,p,d,w] of [[999,0.5,0,499.5],[1,350,15,297.5],[7,12.25,0,85.75]]){const o=await order(p,n,d);sum+=w;assert.equal(+(await one('select clinic_reception.order_patient_estimate($1)',[o])),w);
   assert.equal(+(await one('select ro_inner.clinic_reception_collect_review(null,$1)',[o])).amount,w);assert.equal(+(await one('select ro_inner.clinic_reception_booking_details(null,$1)',[o])).due,w);
@@ -61,6 +61,6 @@ const MORE=`alter table clinic_reception.order_quotes add column snapshot jsonb;
  await assert.rejects(db.exec(MIG),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
  await db.exec(RB);assert.equal(await defs(),before,'exact rollback');assert.equal(await price('T-S2'),13);
  const db2=await setup(),rows=(await db2.exec(LIVE)).filter(x=>x.fields&&x.fields.some(f=>f.name==='chk')).pop().rows;
- for(const x of rows){if(process.env.SHOW)console.log(x.chk,x.ok,x.detail);assert.equal(x.ok,true,x.chk+' → '+x.detail);}assert.equal(rows.length,12);
+ for(const x of rows){if(process.env.SHOW)console.log(x.chk,x.ok,x.detail);assert.equal(x.ok,true,x.chk+' → '+x.detail);}assert.equal(rows.length,13);
  console.log('PASS unit price rounding');process.exit(0);
 })().catch(e=>{console.error(e.message,e.where||'',e.stack.split('\n').filter(l=>/tests\//.test(l))[0]);process.exit(1);});

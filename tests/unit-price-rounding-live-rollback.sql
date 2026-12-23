@@ -50,7 +50,7 @@ language plpgsql stable security definer set search_path = pg_catalog, public as
 declare r jsonb; pr numeric; u numeric;
 begin
   r := clinic_prices.resolve_before_rounding(p_service, p_base, p_date, p_contract);   -- arguments passed through unchanged (its refusals too)
-  if p_contract is null and jsonb_typeof(r->'price') = 'number' then
+  if p_contract is null and jsonb_typeof(r->'price') = 'number' and not clinic_prices.is_pulse(p_service) then   -- a laser pulse keeps its exact price, whatever it is
     pr := (r->>'price')::numeric; u := clinic_prices.round_unit(pr);
     if u <> pr then r := r || jsonb_build_object('price', u, 'price_before_rounding', pr); end if;
   end if;
@@ -125,8 +125,8 @@ do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perfo
 
 insert into ur_r select '01 the unit rule (nearest)', bool_and(clinic_prices.round_unit(v) = w), string_agg(v || ' → ' || clinic_prices.round_unit(v), ' · ' order by v)
   from (values (0.37, 0.37), (0.50, 0.50), (0.99, 0.99), (1.10, 1.00), (1.50, 1.50), (12.13, 12.25), (49.90, 50.00), (50.49, 50.00), (50.50, 51.00), (297.50, 298.00)) z(v, w);
-insert into ur_r select '02 every service = the rule over its exact price', count(*) > 0 and bool_and(p = clinic_prices.round_unit(x)), count(*) || ' services, ' || count(*) filter (where p <> old) || ' change today'
-  from (select b.p old, (clinic_prices.resolve(s.id, s.base_price, clinic_reception.today())->>'price')::numeric p, (clinic_prices.resolve_before_rounding(s.id, s.base_price, clinic_reception.today(), null)->>'price')::numeric x
+insert into ur_r select '02 every service = the rule over its exact price, a pulse = its exact price', count(*) > 0 and bool_and(p = case when pulse then x else clinic_prices.round_unit(x) end), count(*) || ' services, ' || count(*) filter (where p <> old) || ' change today, ' || count(*) filter (where pulse) || ' pulses'
+  from (select clinic_prices.is_pulse(s.id) pulse, b.p old, (clinic_prices.resolve(s.id, s.base_price, clinic_reception.today())->>'price')::numeric p, (clinic_prices.resolve_before_rounding(s.id, s.base_price, clinic_reception.today(), null)->>'price')::numeric x
           from ur_b b join public.pricing_services s on s.id = b.id) z;
 insert into ur_r select '03 REVIEW services whose price changes', true, coalesce(string_agg(code || ': ' || old || ' → ' || p, ' · ' order by code), 'none') from (
   select coalesce(s.booking_code, s.canonical_code) code, b.p old, (clinic_prices.resolve(s.id, s.base_price, clinic_reception.today())->>'price')::numeric p from ur_b b join public.pricing_services s on s.id = b.id) z where p <> old;
@@ -179,6 +179,11 @@ insert into ur_r select '10 REVIEW how often cash meets piasters (last 60 days, 
     || ' · not payable with quarter-pound coins ' || count(*) filter (where t * 4 <> trunc(t * 4))
   from (select round(o.price * o.quantity, 2) - round(round(o.price * o.quantity, 2) * coalesce(o.discount, 0) / 100, 2) t from clinic_reception.orders o join clinic_reception.visits v on v.id = o.visit_id join clinic_reception.patients p on p.id = v.patient_id
          where o.entitlement_id is null and o.status = 'completed' and o.created_at > now() - interval '60 days' and p.file_no not like 'UR-%') z;
+do $t$ declare s uuid; p1 text; p2 text; begin   -- a pulse above 1 pound: exact as well
+  select id into s from public.pricing_services where clinic_prices.is_pulse(id) order by id limit 1;
+  p1 := clinic_prices.resolve(s, 1.35, date '2099-01-05')->>'price'; p2 := clinic_prices.resolve(s, 1.50, date '2099-01-05')->>'price';
+  insert into ur_r values ('02b a pulse at 1.35 and 1.50 (a date with no list, so the base price answers)', p1::numeric = 1.35 and p2::numeric = 1.5, p1 || ' · ' || p2);
+end $t$;
 select clinic_prices.set_unit_rounding('up');
 insert into ur_r select '11 the switch on «up»', bool_and(clinic_prices.round_unit(v) = w), string_agg(v || ' → ' || clinic_prices.round_unit(v), ' · ' order by v)
   from (values (0.37, 0.37), (1.10, 1.25), (12.25, 12.25), (49.90, 50.00), (50.10, 51.00), (298.00, 298.00)) z(v, w);

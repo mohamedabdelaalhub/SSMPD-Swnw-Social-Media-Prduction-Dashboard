@@ -1,9 +1,10 @@
 -- Rounding falls on the UNIT price only; a total is never rounded (owner 2026-12-23, replaces «بلاش القروش» 20261220100000):
 --   «أقل من جنيه ما تتقربش … أقل من 50 جنيه يتقرب لأقرب ربع جنيه … أكثر من 50 جنيه فما طالع تتقرب لأقرب جنيه»
 --   «ما ينفعش نعمل تقريب على اجمالي فاتورة … الاجمالي لازم يبقى دقيق جدا … لو خد 999 يبقى الاجمالي 499.5».
+--   Laser pulses are exempt at every price (0.50, 1.35, 1.50 stay). Nearest confirmed by the owner the same day («موافق على 1»).
 --   Unit prices: price lists when the reception reads them (list data untouched), reception items, inventory items. Contract prices: as before.
 --   Exact to the piaster: order lines, estimates, invoices, percent discounts, the payer's and the patient's share.
---   Direction = ONE switch: select clinic_prices.set_unit_rounding('up' | 'nearest'). It starts on 'nearest'.
+--   Direction = ONE switch: select clinic_prices.set_unit_rounding('up' | 'nearest'). It starts on 'nearest', the owner's choice.
 --   Not rewritten: issued invoices, receipts, the 4118 balance, orders / bookings already made, stored item prices (they follow at their next write).
 -- Rollback: supabase/rollbacks/20261223100000_unit_price_rounding.rollback.sql — live dry-run: tests/unit-price-rounding-live-rollback.sql
 begin;
@@ -53,7 +54,7 @@ language plpgsql stable security definer set search_path = pg_catalog, public as
 declare r jsonb; pr numeric; u numeric;
 begin
   r := clinic_prices.resolve_before_rounding(p_service, p_base, p_date, p_contract);   -- arguments passed through unchanged (its refusals too)
-  if p_contract is null and jsonb_typeof(r->'price') = 'number' then
+  if p_contract is null and jsonb_typeof(r->'price') = 'number' and not clinic_prices.is_pulse(p_service) then   -- a laser pulse keeps its exact price, whatever it is
     pr := (r->>'price')::numeric; u := clinic_prices.round_unit(pr);
     if u <> pr then r := r || jsonb_build_object('price', u, 'price_before_rounding', pr); end if;
   end if;
