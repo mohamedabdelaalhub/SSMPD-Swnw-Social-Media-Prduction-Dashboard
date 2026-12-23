@@ -77,7 +77,7 @@
         '<form class="ss-card" data-mh-time><label class="ss-s">آخر ميعاد للاستلام تاني يوم<input type="time" data-mh-deadline value="' + esc(v.deadline_time) + '" required></label><p class="ss-err" data-ss-err role="alert" hidden></p><button type="submit" class="ss-btn lt">احفظ الميعاد</button></form>' +
         '<div class="ss-card"><h3>التشغيل</h3><p class="ss-mut">' + (v.enabled ? 'شغّالة. من هنا ترجع للنظام القديم.' : 'قايمة سريعة باللي محتاج يخلص، وبعدها زرار التشغيل.') + '</p><button type="button" class="ss-btn lt" data-mh-switch>' + (v.enabled ? 'شوف الحالة' : 'افتح قايمة التشغيل') + '</button></div>';
       s.body.querySelector('[data-mh-switch]').onclick = function () {
-        w.SSMPDLazy.script(['assets/js/finance/finance-simple-switch.js?v=1']).then(function () { w.SSMPDSimpleSwitch.open(function () { s.close(); if (onSaved) onSaved(); openSetup(onSaved); }); }, function () { U.toast('الشاشة ما اتحمّلتش. جرّب تاني.', 'error'); });
+        w.SSMPDLazy.script(['assets/js/finance/finance-simple-switch.js?v=h-ef5f969c5848']).then(function () { w.SSMPDSimpleSwitch.open(function () { s.close(); if (onSaved) onSaved(); openSetup(onSaved); }); }, function () { U.toast('الشاشة ما اتحمّلتش. جرّب تاني.', 'error'); });
       };
       function save(f, p, msg) {
         var btn = f.querySelector('[type=submit]'); btn.disabled = true; U.err(f, '');

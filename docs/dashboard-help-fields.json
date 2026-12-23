@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2779,
-    "labels": 2040,
-    "files": 264,
-    "groups": 2144
+    "definitions": 2788,
+    "labels": 2049,
+    "files": 267,
+    "groups": 2152
   },
   "fields": [
     {
@@ -8016,6 +8016,56 @@
       "text_sha256": "955924e757c0d741792cebe65efc48be2beeb3789bb077d7426c431aa7286174"
     },
     {
+      "file": "finance-money-holders.js",
+      "label": "مين بيستلم الفلوس؟",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "money-holders",
+      "text_sha256": "7b34d31755624b90c7731c584b2f5aa039ca92498133d45e674978b6cf50777a"
+    },
+    {
+      "file": "finance-money-holders.js",
+      "label": "بتدخل أنهي خزنة؟",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "money-holders",
+      "text_sha256": "7fb48c09abb67cc6b44ce989c449bb84286f191f5b971a2751dc6c25fc2c6674"
+    },
+    {
+      "file": "finance-money-holders.js",
+      "label": "مين النايب لو مش موجود؟",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "money-holders",
+      "text_sha256": "fc277131791a5bc230a4bd79ad9e94ff55535ae0d6510d17c1929e9d65a2d617"
+    },
+    {
+      "file": "finance-money-holders.js",
+      "label": "خزنة النايب",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "money-holders",
+      "text_sha256": "263f71c5be45e9f87632885e544976e8662c00110f761e86708c57808a2ec9ce"
+    },
+    {
+      "file": "finance-money-holders.js",
+      "label": "آخر ميعاد للاستلام تاني يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "money-holders",
+      "text_sha256": "3c0919cc6c601b28ac407a6d81f496bc32cdbcdda71b2fbcce443a7dcd753869"
+    },
+    {
       "file": "finance-month-depreciation.js",
       "label": "ابحث باسم الأصل",
       "name": "",
@@ -8312,6 +8362,16 @@
       "tab": "accounting",
       "article": "ledger-guide",
       "text_sha256": "231a38b04b1d5be9ed4794e404aeb409532b132db66efc2beac6d5677c12207c"
+    },
+    {
+      "file": "finance-safes.js",
+      "label": "سبب القرار في العدّ",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "weekly-safe-count",
+      "text_sha256": "acb0768df183c202303007c17628ea1019aefb69057912086d50dc619ccd0fd3"
     },
     {
       "file": "finance-shift-movements.js",
@@ -20123,6 +20183,36 @@
       "tab": "reception_services",
       "article": "reception-shifts-view",
       "text_sha256": "f31727bc10db6d0b4972dac5a300ad81cd352b717f38fdbee4b1a0198fe497b7"
+    },
+    {
+      "file": "reception-simple-shifts.js",
+      "label": "دوّر على زميل",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "simple-shift-hand-in",
+      "text_sha256": "76b004f7593d41d8c951952a635c2b3e70aae2bd6b767408a7d4c69952b8e524"
+    },
+    {
+      "file": "reception-simple-shifts.js",
+      "label": "اكتب الاسم",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "simple-shift-hand-in",
+      "text_sha256": "76b004f7593d41d8c951952a635c2b3e70aae2bd6b767408a7d4c69952b8e524"
+    },
+    {
+      "file": "reception-simple-shifts.js",
+      "label": "عدّيت كام؟",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "simple-shift-hand-in",
+      "text_sha256": "a0919956d377a8572c08f022fafde2abf3a6915f38e69258842e60ac395c1f16"
     },
     {
       "file": "reception-supplies-mode.js",

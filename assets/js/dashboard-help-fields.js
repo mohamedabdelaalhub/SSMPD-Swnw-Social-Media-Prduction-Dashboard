@@ -9109,6 +9109,76 @@
       "reviewed": true
     },
     {
+      "title": "مين بيستلم الفلوس؟",
+      "labels": [
+        "مين بيستلم الفلوس؟"
+      ],
+      "text": "الشخص اللي بيعدّ فلوس الاستقبال ويأكد استلامها في الفرع ده.",
+      "article": "money-holders",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "بتدخل أنهي خزنة؟",
+      "labels": [
+        "بتدخل أنهي خزنة؟"
+      ],
+      "text": "الخزنة اللي الفلوس بتدخلها بعد الاستلام: الخزينة الرئيسية أو خزنة باسم المستلم.",
+      "article": "money-holders",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مين النايب لو مش موجود؟",
+      "labels": [
+        "مين النايب لو مش موجود؟"
+      ],
+      "text": "شخص تاني يقدر يستلم لو المستلم مش موجود. ممكن تسيبها من غير نايب.",
+      "article": "money-holders",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "خزنة النايب",
+      "labels": [
+        "خزنة النايب"
+      ],
+      "text": "الخزنة اللي الفلوس بتدخلها لما النايب هو اللي يستلم.",
+      "article": "money-holders",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "آخر ميعاد للاستلام تاني يوم",
+      "labels": [
+        "آخر ميعاد للاستلام تاني يوم"
+      ],
+      "text": "الساعة اللي بعدها الفلوس اللي ما اتأكدتش بتبقى «متأخر» ويوصل تنبيه للمالك.",
+      "article": "money-holders",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "ابحث باسم الأصل",
       "labels": [
         "ابحث باسم الأصل"
@@ -9459,6 +9529,20 @@
       "forms": [
         "طلب قيد متوازن"
       ],
+      "reviewed": true
+    },
+    {
+      "title": "سبب القرار في العدّ",
+      "labels": [
+        "سبب القرار في العدّ"
+      ],
+      "text": "ليه بتسجّل الفرق أو بتطلب عدّ تاني. بيتحفظ مع العدّ.",
+      "article": "weekly-safe-count",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
       "reviewed": true
     },
     {
@@ -21982,6 +22066,33 @@
       "reviewed": true
     },
     {
+      "title": "دوّر على زميل",
+      "labels": [
+        "دوّر على زميل",
+        "اكتب الاسم"
+      ],
+      "text": "اكتب جزء من اسم الزميل اللي هتسلّمه الفلوس، واختاره من القايمة. البحث ما بيغيّرش المستلم لوحده.",
+      "article": "simple-shift-hand-in",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "عدّيت كام؟",
+      "labels": [
+        "عدّيت كام؟"
+      ],
+      "text": "المبلغ اللي وصلك وعدّيته بنفسك. ده اللي بيدخل خزنتك. لو فيه فرق، الإدارة بتراجعه بعدين.",
+      "article": "simple-shift-hand-in",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "اللايحة أو السبب لطلب شاملة",
       "labels": [
         "اللايحة أو السبب لطلب شاملة"
@@ -31029,9 +31140,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2779,
-    "labels": 2040,
-    "files": 264,
-    "groups": 2144
+    "definitions": 2788,
+    "labels": 2049,
+    "files": 267,
+    "groups": 2152
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
