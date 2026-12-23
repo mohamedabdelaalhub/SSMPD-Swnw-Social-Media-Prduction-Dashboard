@@ -58,7 +58,7 @@ function simple(force){if(!force&&Date.now()<ss.at)return Promise.resolve(ss.v);
  return ss.flight=new Promise(function(ok){ok(c.rpc('clinic_finance_hand_in',{p_action:'state',p:{},p_token:null}));}).then(function(r){return r&&!r.error&&r.data?live(r.data):null;},function(){return null;})
   .then(function(v){ss={at:Date.now()+(v?CACHE_MS:300000),v:v,flight:null};return v;});}
 function ssLoad(){if(w.SSMPDSimpleShifts)return Promise.resolve(w.SSMPDSimpleShifts);if(!w.SSMPDLazy)return Promise.reject(new Error('الشاشة ما اتحمّلتش. جرّب تاني.'));
- w.SSMPDLazy.css('assets/css/simple-shifts.css?v=h-e38a7da63bed').catch(function(){});return w.SSMPDLazy.script(['assets/js/reception/reception-simple-shifts.js?v=h-bc4b5ab224f9']).then(function(){return w.SSMPDSimpleShifts;});}
+ w.SSMPDLazy.css('assets/css/simple-shifts.css?v=h-e38a7da63bed').catch(function(){});return w.SSMPDLazy.script(['assets/js/reception/reception-simple-shifts.js?v=h-bb81f7051824']).then(function(){return w.SSMPDSimpleShifts;});}
 function redraw(){cache=null;ss.at=0;if(w.SSMPDShiftReminder&&w.SSMPDShiftReminder.refresh)w.SSMPDShiftReminder.refresh();
  [['[data-rd-home-slot]',mountHome],['[data-rd-bar-slot]',mountBar]].forEach(function(x){var h=d.querySelector(x[0]);if(h)x[1](h);});}
 function ssCard(host){simple().then(function(v){if(!v||!(v.shift||(v.on_way||[]).length||(v.uncounted||[]).length||(v.advance&&Number(v.advance.carried)>0)||(v.mine||[]).some(function(h){return h.status==='waiting';})))return;return ssLoad().then(function(S){var box=host.isConnected&&host.querySelector('[data-rd-home]');if(!box)return;
