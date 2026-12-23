@@ -21,6 +21,8 @@ const fn = (file, head) => { const s = read(file), i = s.indexOf(head), m = /\ba
     create function public.my_admin_id() returns uuid language sql stable as $$ select nullif(current_setting('t.me', true), '')::uuid $$;
     create function public.my_role() returns text language sql stable as $$ select nullif(current_setting('t.role', true), '') $$;
     create function public.is_super() returns boolean language sql stable as $$ select false $$;
+    create table public.admins(id uuid, name text, has_archive_view_only boolean, active boolean);
+    insert into public.admins values (gen_random_uuid(), 'D', true, true);
     create table public.ai_clip_settings(enabled boolean, auto_enqueue boolean, monthly_budget_egp numeric, usd_to_egp numeric, default_model text, clip_seconds int);
     create table public.ai_clip_prices(model text, usd_per_second numeric);
     create table public.ai_clip_jobs(id uuid, content_id uuid, title text, source text, status text, model text, seconds int, error text, drive_url text, est_cost_usd numeric, usd_to_egp_at_submit numeric, created_at timestamptz, completed_at timestamptz);
@@ -41,7 +43,10 @@ const fn = (file, head) => { const s = read(file), i = s.indexOf(head), m = /\ba
   await db.exec(fn('supabase/migrations/20260908_video_cover_candidates.sql', 'create or replace function public.select_video_cover('));
   await db.exec(fn('supabase/migrations/20261206700000_accounting_corrections.sql', 'create function public.clinic_reception_source_fix('));
   await db.exec(fn('supabase/migrations/20261208150000_employee_debt_at_arrival.sql', 'create function public.clinic_finance_employee_debt('));
+  await db.exec(fn('supabase/migrations/20261027214801_restrict_staff_directory_rpc.sql', 'CREATE OR REPLACE FUNCTION public.list_active_sono_doctors('));
   await db.exec(read('supabase/migrations/' + NAME));
+  const doctors = async () => (await db.query('select count(*)::int n from public.list_active_sono_doctors()')).rows[0].n;
+  assert.strictEqual(await doctors(), 0, 'no staff row, no names');
 
   const can = async h => (await db.query(`select bool_or(has_function_privilege('authenticated', oid, 'execute')) a, bool_and(has_function_privilege('service_role', oid, 'execute')) s from pg_proc where proname = $1`, [h])).rows[0];
   for (const h of HELPERS) assert.deepStrictEqual(await can(h), { a: false, s: true }, h);
@@ -54,6 +59,7 @@ const fn = (file, head) => { const s = read(file), i = s.indexOf(head), m = /\ba
   assert.match(await call(calls.debt), /سجل الدخول/);
   // staff: same answers as before
   await db.exec(`set t.me = '00000000-0000-4000-8000-000000000009'; set t.role = 'designer';`);
+  assert.strictEqual(await doctors(), 1);
   const ov = await call(calls.overview); assert(ov.r && ov.r.jobs, String(ov));
   assert.match(await call(calls.cover), /غير مسموح/);
   await db.exec(`set t.role = 'page_manager';`);

@@ -23,5 +23,13 @@ begin
     insert into _r values ('refuses a no-staff account: ' || t[1], ok);
   end loop;
 end $$;
+do $$ declare n int;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', gen_random_uuid(), 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  select count(*) into n from public.list_active_sono_doctors();
+  reset role;
+  insert into _r values ('no rows for a no-staff account: doctors list', n = 0);
+end $$;
 select * from _r order by 1;
 rollback;

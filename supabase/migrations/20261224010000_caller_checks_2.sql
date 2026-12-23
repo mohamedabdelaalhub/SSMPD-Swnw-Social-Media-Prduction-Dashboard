@@ -2,7 +2,8 @@
 -- 1) Six stock helpers that 202610160003 had closed were opened again by the blanket grant list in 20261125180000. Close them again
 --    (every caller is a SECURITY DEFINER function; no screen or edge function calls them).
 -- 2) my_role() is NULL without a staff row, so "my_role() not in (...)" let it through: coalesce, two places.
--- 3) Two functions ran a step before their caller check: the check is now the first line.
+-- 3) The doctors list (patients screen) answers staff only.
+-- 4) Two functions ran a step before their caller check: the check is now the first line.
 begin;
 do $$
 declare f text; d text; i int; n int;
@@ -20,7 +21,10 @@ declare f text; d text; i int; n int;
     ['public.clinic_finance_employee_debt(text,jsonb)',
      $a$p := coalesce(p, '{}'::jsonb);$a$,
      $b$if me is null then raise exception 'سجل الدخول تاني' using errcode = '42501'; end if;
-  p := coalesce(p, '{}'::jsonb);$b$]];
+  p := coalesce(p, '{}'::jsonb);$b$],
+    ['public.list_active_sono_doctors()',
+     $a$where a.has_archive_view_only and a.active$a$,
+     $b$where public.my_admin_id() is not null and a.has_archive_view_only and a.active$b$]];
 begin
   foreach f in array array[
     'public.inventory_allocate(uuid,numeric)', 'public.inventory_allocate_at(uuid,uuid,numeric,boolean,uuid)',

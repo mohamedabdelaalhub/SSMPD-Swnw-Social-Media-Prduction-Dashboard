@@ -16,7 +16,10 @@ declare f text; d text; i int; n int;
     ['public.clinic_finance_employee_debt(text,jsonb)',
      $a$p := coalesce(p, '{}'::jsonb);$a$,
      $b$if me is null then raise exception 'سجل الدخول تاني' using errcode = '42501'; end if;
-  p := coalesce(p, '{}'::jsonb);$b$]];
+  p := coalesce(p, '{}'::jsonb);$b$],
+    ['public.list_active_sono_doctors()',
+     $a$where a.has_archive_view_only and a.active$a$,
+     $b$where public.my_admin_id() is not null and a.has_archive_view_only and a.active$b$]];
 begin
   foreach f in array array[
     'public.inventory_allocate(uuid,numeric)', 'public.inventory_allocate_at(uuid,uuid,numeric,boolean,uuid)',
