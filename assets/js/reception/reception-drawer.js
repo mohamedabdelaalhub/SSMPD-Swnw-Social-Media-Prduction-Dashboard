@@ -52,8 +52,10 @@ function isOpen(s){return !!(s&&(s.state==='open'||s.state==='close_due'));}
 /* ---------- «سلّمت الفلوس» (owner 2026-12-23, simple-shifts.js — lazy) ----------
    Only while the server switch is ON. OFF, an error or a server without the function → null, and everything below stays as it was. */
 var ss={at:0,v:null,flight:null};
+/* back to OFF with money still on its way: only what is left to finish shows, never «سلّمت الفلوس» for the open shift */
+function live(v){if(v.enabled===true)return v;return (v.uncounted||[]).length||(v.on_way||[]).length||(v.mine||[]).some(function(h){return h.status==='waiting';})?Object.assign({},v,{shift:null}):null;}
 function simple(force){if(!force&&Date.now()<ss.at)return Promise.resolve(ss.v);if(ss.flight)return ss.flight;var c=w.SSMPDDb&&w.SSMPDDb.client;if(!c)return Promise.resolve(null);
- return ss.flight=new Promise(function(ok){ok(c.rpc('clinic_finance_hand_in',{p_action:'state',p:{},p_token:null}));}).then(function(r){return r&&!r.error&&r.data&&r.data.enabled===true?r.data:null;},function(){return null;})
+ return ss.flight=new Promise(function(ok){ok(c.rpc('clinic_finance_hand_in',{p_action:'state',p:{},p_token:null}));}).then(function(r){return r&&!r.error&&r.data?live(r.data):null;},function(){return null;})
   .then(function(v){ss={at:Date.now()+(v?CACHE_MS:300000),v:v,flight:null};return v;});}
 function ssLoad(){if(w.SSMPDSimpleShifts)return Promise.resolve(w.SSMPDSimpleShifts);if(!w.SSMPDLazy)return Promise.reject(new Error('الشاشة ما اتحمّلتش. جرّب تاني.'));
  w.SSMPDLazy.css('assets/css/simple-shifts.css?v=1').catch(function(){});return w.SSMPDLazy.script(['assets/js/reception/reception-simple-shifts.js?v=1']).then(function(){return w.SSMPDSimpleShifts;});}

@@ -85,6 +85,8 @@ await page.click('[data-ss-late-open]');await page.fill('[data-ss-amount]','880'
 await page.click('[data-ss-confirm]');await page.waitForSelector('.ss-done');assert.match(await text('.ss-done'),/فلوس الوردية اتسجّلت[\s\S]*900/);assert.deepEqual((await sent()).at(-1).p,{shift_id:'u1',amount:900});assert.equal(await page.evaluate(()=>pcu),0);
 await page.click('[data-ss-send] [data-ss-ok]');await page.waitForFunction(()=>!document.querySelector('[data-ss-late]'));await page.waitForSelector('[data-ss-send-open]');await page.click('[data-ss-send-open]');await page.waitForSelector('[data-ss-send]');assert.equal(await page.locator('[data-ss-late-note]').count(),0,"today's own count");
 // the card shows with no shift open too
+// back to OFF with an uncounted shift left: it can still be counted, and the open shift ends the old way
+await reset({on:false,srv:{uncounted:U}});await page.waitForSelector('[data-ss-late-open]');assert.equal(await page.locator('[data-ss-send-open]').count(),0);await page.click('[data-rd-home] [data-rd="end"]');await page.waitForFunction(()=>hits.includes('treasury-end'));assert.equal(await page.locator('[data-ss-send]').count(),0);
 await reset({srv:{shift:null,uncounted:U}});await page.waitForSelector('[data-ss-late-open]');assert.equal(await page.locator('[data-ss-send-open]').count(),0);
 // 9 colleagues or more: a search box (rule 12)
 await reset({colleagues:Array.from({length:9},(_,i)=>({id:'k'+i,name:'زميل '+(i+1)}))});await page.waitForSelector('[data-ss-send-open]');await page.click('[data-ss-send-open]');await page.click('[data-ss-other]');await page.fill('[data-ss-q]','زميل 7');assert.equal(await page.locator('[data-ss-p]:visible').count(),1);

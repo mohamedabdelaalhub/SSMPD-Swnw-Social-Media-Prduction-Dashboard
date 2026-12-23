@@ -23,9 +23,9 @@ try{const ctx=await browser.newContext({viewport:{width:390,height:844},deviceSc
 const shot=async(n,full)=>{if(!process.env.SHOTS)return;if(full)await page.setViewportSize({width:390,height:full});await page.waitForTimeout(350);await page.screenshot({path:path.join(process.env.SHOTS,n+'-390.png')});await page.setViewportSize({width:390,height:844});};
 const go=async fn=>{await page.goto('http://localhost:'+server.address().port);if(fn)await page.evaluate(fn);await page.evaluate(()=>mount());},text=s=>page.locator(s).first().innerText(),has=s=>page.locator(s).count(),flat=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
 // OFF: nobody but the super admin sees anything new; a server without the function changes nothing
-await go(()=>{DATA.enabled=false;DATA.can_setup=false;});await page.waitForTimeout(200);assert.equal(await has('.ft-task'),5);assert.equal(await has('[data-ft-money]'),0);
+await go(()=>{DATA.enabled=false;DATA.can_setup=false;DATA.items=[];});await page.waitForTimeout(200);assert.equal(await has('.ft-task'),5);assert.equal(await has('[data-ft-money]'),0);
 await go(()=>{FAIL='no function';});await page.waitForTimeout(200);assert.equal(await has('.ft-task'),5);
-await go(()=>{DATA.enabled=false;});await page.waitForSelector('[data-ft-money="setup"]');assert.equal(await page.evaluate(()=>!!window.SSMPDMoneyHolders),false,'loaded only when opened');
+await go(()=>{DATA.enabled=false;DATA.items=[];});await page.waitForSelector('[data-ft-money="setup"]');assert.equal(await page.evaluate(()=>!!window.SSMPDMoneyHolders),false,'loaded only when opened');
 // settings: the safes follow the person, checks before sending, then the exact payload
 await page.click('[data-ft-money="setup"]');await page.waitForSelector('[data-mh-branch]');assert.match(await text('[data-mh-set]'),/لسه مقفولة/);assert.equal(await page.locator('[data-mh-dr]').isVisible(),false);
 await page.click('[data-mh-branch] [type=submit]');assert.match(await text('[data-mh-branch] [data-ss-err]'),/اختار مين بيستلم/);

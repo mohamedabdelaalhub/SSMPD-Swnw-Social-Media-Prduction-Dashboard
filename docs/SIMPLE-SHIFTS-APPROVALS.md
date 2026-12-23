@@ -57,3 +57,10 @@ Before simple shifts this couldn't happen: a waiting request kept the shift open
 - **Branch safe:** the count never closes the shift. A payout waiting on it stays pending on the same shift and is approved as usual, before or after the count. A booked difference changes the cash on that shift, so the normal cash limit then applies to the approval.
 - **Main safe:** its count still closes one shift and opens the next, so a pending request on the main shift must be approved or rejected before the count. Same as today.
 - **A waiting difference on the branch safe** can be booked only while the counted shift is open. If the shift ended first, its closing count already holds the difference, and booking is refused.
+
+## Turning the switch ON and OFF (step 8)
+
+- **ON** changes no request. Pending requests on open shifts stay where they are and follow the rules above at the next close.
+- **OFF:** a request left on a shift that simple shifts closed still moves to its cashier's next drawer shift, so it doesn't get stuck. A shift closed the old way is untouched. The approver's sentence for a closed shift is the old one again.
+- **Money in flight at OFF** is still received, corrected, taken back or counted late, from the same screens. A platform share keeps its own old screen.
+- **A branch-safe difference waiting at OFF** is hidden with the rest of the weekly count. It changed nothing in the book, and it comes back if the switch goes ON again.

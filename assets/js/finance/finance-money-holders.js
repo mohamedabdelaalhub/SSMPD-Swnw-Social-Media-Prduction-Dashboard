@@ -29,7 +29,7 @@
 
   function paint(s, v) {
     var ask = v.items.filter(function (i) { return i.kind !== 'remainder'; }), hid = v.items.concat(v.working).some(function (i) { return i.amount === null; });
-    s.body.innerHTML = (v.enabled ? '' : '<div class="ss-sure" data-mh-off><p>الورديات البسيطة لسه مقفولة. الشاشة دي هتتملي بعد ما تتشغّل.</p></div>') +
+    s.body.innerHTML = (v.enabled ? '' : '<div class="ss-sure" data-mh-off><p>' + (v.items.length ? 'الورديات البسيطة مقفولة. الفلوس دي من قبل ما تتقفل، ولسه مستنية.' : 'الورديات البسيطة لسه مقفولة. الشاشة دي هتتملي بعد ما تتشغّل.') + '</p></div>') +
       (stale(v) ? '<div class="ss-sure" data-mh-stale><p>قفل الساعة 4 الفجر ' + (v.auto_close_ran_at ? 'آخر مرة اشتغل ' + esc(U.when(v.auto_close_ran_at)) : 'لسه ما اشتغلش') + '. الورديات المنسية هتفضل مفتوحة لحد ما يشتغل.</p></div>' : '') +
       '<div class="ss-card" data-mh-total><span class="ss-mut">كاش لسه ما وصلش خزنة الفرع</span><div class="ss-row">' +
         (v.total === null ? '<span data-mh-hidden>المجموع مخفي</span>' : '<b class="ss-big">' + U.money(v.total) + '</b>') + (v.late ? '<span class="ss-tag o" data-mh-late>' + esc(v.late) + ' متأخر</span>' : '') + '</div>' +
@@ -59,7 +59,7 @@
     return s;
   }
 
-  /* ---------- settings (super admin): receiver + deputy per branch, the deadline. The ON switch is not here: it comes with the switch-over list ---------- */
+  /* ---------- settings (super admin): receiver + deputy per branch, the deadline. The ON switch is in its own sheet (finance-simple-switch.js) ---------- */
   function options(list, sel, none) { return '<option value="">' + none + '</option>' + list.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === sel ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join(''); }
   function regs(b, admin) { return admin ? (b.registers || []).filter(function (r) { return r.main || r.admin_id === admin; }) : []; }
   function openSetup(onSaved) {
@@ -74,7 +74,11 @@
             '<label class="ss-s">مين النايب لو مش موجود؟<select data-mh-a="deputy">' + options(v.people, c.deputy_admin, 'من غير نايب') + '</select></label><label class="ss-s" data-mh-dr>خزنة النايب<select data-mh-r="deputy">' + options(regs(b, c.deputy_admin), c.deputy_register, 'اختار') + '</select></label>' +
             '<p class="ss-err" data-ss-err role="alert" hidden></p><button type="submit" class="ss-btn">احفظ</button></form>';
         }).join('') + (v.branches.length ? '' : '<p class="ss-mut">مفيش فرع فيه درج استقبال.</p>') +
-        '<form class="ss-card" data-mh-time><label class="ss-s">آخر ميعاد للاستلام تاني يوم<input type="time" data-mh-deadline value="' + esc(v.deadline_time) + '" required></label><p class="ss-err" data-ss-err role="alert" hidden></p><button type="submit" class="ss-btn lt">احفظ الميعاد</button></form>';
+        '<form class="ss-card" data-mh-time><label class="ss-s">آخر ميعاد للاستلام تاني يوم<input type="time" data-mh-deadline value="' + esc(v.deadline_time) + '" required></label><p class="ss-err" data-ss-err role="alert" hidden></p><button type="submit" class="ss-btn lt">احفظ الميعاد</button></form>' +
+        '<div class="ss-card"><h3>التشغيل</h3><p class="ss-mut">' + (v.enabled ? 'شغّالة. من هنا ترجع للنظام القديم.' : 'قايمة سريعة باللي محتاج يخلص، وبعدها زرار التشغيل.') + '</p><button type="button" class="ss-btn lt" data-mh-switch>' + (v.enabled ? 'شوف الحالة' : 'افتح قايمة التشغيل') + '</button></div>';
+      s.body.querySelector('[data-mh-switch]').onclick = function () {
+        w.SSMPDLazy.script(['assets/js/finance/finance-simple-switch.js?v=1']).then(function () { w.SSMPDSimpleSwitch.open(function () { s.close(); if (onSaved) onSaved(); openSetup(onSaved); }); }, function () { U.toast('الشاشة ما اتحمّلتش. جرّب تاني.', 'error'); });
+      };
       function save(f, p, msg) {
         var btn = f.querySelector('[type=submit]'); btn.disabled = true; U.err(f, '');
         rpc('clinic_finance_hand_in', { p_action: 'settings_save', p: p, p_token: U.uuid() }).then(function () { btn.disabled = false; U.toast(msg); if (onSaved) onSaved(); }, function (x) { btn.disabled = false; U.err(f, x.message); });

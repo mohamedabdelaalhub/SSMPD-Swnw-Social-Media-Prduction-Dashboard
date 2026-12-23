@@ -31,5 +31,5 @@
 .ss-hold{display:grid;gap:6px}.ss-hold+.ss-hold,.ss-hold+.ss-btn{border-top:1px solid var(--c-border);padding-top:12px}.ss-hold+.ss-btn{border-top:0;padding-top:0}
 .ss-tags{display:flex;flex-wrap:wrap;gap:8px}.ss-amt{font-size:16px}.ss-big{font-size:28px;line-height:1.3}
 .ss-s{display:grid;gap:8px;font-weight:700}.ss-s select,.ss-s input{min-height:48px;width:100%;border:1px solid var(--c-border);border-radius:12px;background:#fff;color:var(--c-dark);padding:0 12px;font:inherit}
-.ss-card>.ss-row[data-mh-work],[data-mh-diff]>.ss-row:last-child,[data-mh-total]>.ss-row:last-child,[data-sf-diff]>.ss-row:last-child{margin-block:0}
+.ss-card>.ss-row[data-mh-work],[data-mh-diff]>.ss-row:last-child,[data-mh-total]>.ss-row:last-child,[data-sf-diff]>.ss-row:last-child,[data-sw-state]>.ss-row:last-child{margin-block:0}
 [data-sf-days]{display:grid;gap:16px}[data-sf-days]:empty{display:none}
