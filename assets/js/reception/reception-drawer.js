@@ -77,7 +77,7 @@ var ACT={
   return w.SSMPDLazy.script(['assets/js/reception/reception-new-year-report.js?v=h-7c1e16a6a425']).then(go,function(){toast('تعذر فتح التقرير — حدّث الصفحة.','error');return false;});},
  /* «العروض» (owner 2026-12-20, reception-offers.js — lazy): everyone reads; super admin / GM / FM add and end (server-checked) */
  offers:function(){var go=function(){var K=w.SSMPDReceptionOffers,R=w.SSMPDReception;return K&&K.openPage?Promise.resolve(K.openPage({workspace:R&&R.ctx&&R.ctx.workspace})):Promise.resolve(false);};if(w.SSMPDReceptionOffers||!w.SSMPDLazy)return go();
-  w.SSMPDLazy.css('assets/css/reception-offers.css?v=h-90a5090b7cf5');return w.SSMPDLazy.script(['assets/js/reception/reception-offers.js?v=h-3aaf6548062d']).then(go,function(){toast('تعذر فتح العروض — حدّث الصفحة.','error');return false;});},
+  w.SSMPDLazy.css('assets/css/reception-offers.css?v=h-90a5090b7cf5');return w.SSMPDLazy.script(['assets/js/reception/reception-offers.js?v=h-83373e9856b5']).then(go,function(){toast('تعذر فتح العروض — حدّث الصفحة.','error');return false;});},
  opsok:function(){var K=w.SSMPDOpsApproval;if(K&&K.open)return Promise.resolve(K.open());return Promise.resolve(false);},
  swap:function(){var K=w.SSMPDServiceSwap;if(K&&K.open)return Promise.resolve(K.open());return Promise.resolve(false);},
  lateadd:function(){var K=w.SSMPDLateAdd;if(K&&K.open)return Promise.resolve(K.open());return Promise.resolve(false);},
