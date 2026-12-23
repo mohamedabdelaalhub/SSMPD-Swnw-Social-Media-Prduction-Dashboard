@@ -92,7 +92,7 @@ grant execute on function public.clinic_reception_need(uuid, text, jsonb) to aut
 create or replace function clinic_reception.sync_catalog_for_read(p_workspace uuid) returns void language plpgsql security definer set search_path = pg_catalog, public as $x$ begin return; end $x$;
 create temp table nc_out(n int, chk text, ok boolean, detail text) on commit drop;
 do $do$
-declare ws uuid := (select id from clinic_reception.workspaces where mode = 'live'); w record; r record; s jsonb; j jsonb; a jsonb; b jsonb; t0 timestamptz; ms numeric[] := '{}'; bytes numeric[] := '{}'; cnt numeric[] := '{}'; more_ int := 0; less_ int := 0; x int; day date := clinic_reception.today(); started timestamptz := clock_timestamp(); bad int;
+declare pd jsonb; sc jsonb; pr jsonb; ws uuid := (select id from clinic_reception.workspaces where mode = 'live'); w record; r record; s jsonb; j jsonb; a jsonb; b jsonb; t0 timestamptz; ms numeric[] := '{}'; bytes numeric[] := '{}'; cnt numeric[] := '{}'; more_ int := 0; less_ int := 0; x int; day date := clinic_reception.today(); started timestamptz := clock_timestamp(); bad int;
 begin
   for w in (select 'reception' who, a.id, a.user_id from public.admins a join clinic_reception.members m on m.admin_id = a.id and m.workspace_id = ws where a.active and a.user_id is not null and a.role = 'reception' order by a.id limit 1)
     union all (select 'no money: ' || a.role, a.id, a.user_id from public.admins a join clinic_reception.members m on m.admin_id = a.id and m.workspace_id = ws where a.active and a.user_id is not null and a.role in ('customer_service', 'nursing', 'head_nursing', 'media_buyer') order by a.role, a.id limit 1) loop
@@ -108,14 +108,14 @@ begin
     select count(*) into bad from jsonb_array_elements(j->'patients') e where e is distinct from a->(e->>'id');
     insert into nc_out values (2, 'patients = the snapshot rows, balances included — ' || w.who, bad = 0 and jsonb_array_length(j->'patients') = least(1000, (select count(*) from jsonb_each(a))), jsonb_array_length(j->'patients') || ' rows, different ' || bad);
     if w.who = 'reception' then
+      create temp table nc_svc on commit drop as select v.id, v.code, v.department, coalesce(v.placeholder, false) placeholder, clinic_reception.is_basic_service(v.department, v.name) basic from clinic_reception.services v where v.workspace_id = ws and v.active;
       -- every doctor: the time, the size, and what the screen offers today against the booking's own rule
       for r in select id, department from clinic_reception.providers where workspace_id = ws and active order by id loop
         t0 := clock_timestamp(); j := public.clinic_reception_need(ws, 'services', jsonb_build_object('provider_id', r.id));
         ms := ms || (extract(epoch from clock_timestamp() - t0) * 1000)::numeric; bytes := bytes || octet_length(j::text)::numeric; cnt := cnt || (j->>'total')::numeric;
-        with scr as (select e->>'id' id from jsonb_array_elements(s->'services') e where (e->>'department' = r.department or coalesce(s->'provider_departments'->(r.id::text), '[]') ? (e->>'department')
-              or coalesce(s->'provider_service_scopes'->(r.id::text), '[]') ? (e->>'code') or coalesce(s->'basic_service_ids', '[]') ? (e->>'id'))
-              and not (coalesce(s->'provider_restricted'->(r.id::text), '{}') ? (e->>'department') and not (coalesce(s->'basic_service_ids', '[]') ? (e->>'id')) and not coalesce((e->>'placeholder')::boolean, false)
-                       and not (s->'provider_restricted'->(r.id::text)->(e->>'department') ? (e->>'code')))), srv as (select e->>'id' id from jsonb_array_elements(j->'services') e)
+        pd := coalesce(s->'provider_departments'->(r.id::text), '[]'); sc := coalesce(s->'provider_service_scopes'->(r.id::text), '[]'); pr := coalesce(s->'provider_restricted'->(r.id::text), '{}');
+        with scr as (select v.id::text id from nc_svc v where (v.department = r.department or pd ? v.department or v.code in (select jsonb_array_elements_text(sc)) or v.basic)
+              and not (pr ? v.department and not v.basic and not v.placeholder and not (pr->v.department ? v.code))), srv as (select e->>'id' id from jsonb_array_elements(j->'services') e)
         select less_ + (select count(*) from scr where id not in (select id from srv)), more_ + (select count(*) from srv where id not in (select id from scr)) into less_, more_;
       end loop;
       insert into nc_out select 4, 'INFO a doctor''s list, ' || array_length(ms, 1) || ' doctors', true, 'ms median ' || round(percentile_cont(0.5) within group (order by u)::numeric) || ', slowest ' || round(max(u)) from unnest(ms) u;
