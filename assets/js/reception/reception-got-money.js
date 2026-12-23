@@ -34,7 +34,7 @@
     if (!v) return null;
     var due = (D.invoices || []).filter(function (i) { return i.visit_id === visitId && (i.due != null ? n(i.due) > 0 : !!i.unpaid); });
     var pending = (D.orders || []).filter(function (o) { return o.visit_id === visitId && o.status === 'ordered'; });
-    var est = r2(pending.reduce(function (a, o) { return a + n(o.price) * (n(o.quantity) || 1) * (1 - n(o.discount) / 100); }, 0));
+    var est = r2(pending.reduce(function (a, o) { var x = r2(n(o.price) * (n(o.quantity) || 1) * (1 - n(o.discount) / 100)); return a + (o.entitlement_id ? x : Math.ceil(x)); }, 0));   /* whole pounds per line, like the invoice */
     var pt = (D.patients || []).filter(function (p) { return p.id === v.patient_id; })[0] || {};
     var credit = Math.max(0, n(pt.credit));
     var dueAmt = r2(due.reduce(function (a, i) { return a + (i.due != null ? n(i.due) : 0); }, 0));
