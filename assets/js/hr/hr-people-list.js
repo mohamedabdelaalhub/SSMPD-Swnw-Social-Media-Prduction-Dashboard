@@ -66,7 +66,7 @@
   function invites(shell, data) {
     var slot = el('div', 'hia-slot'); shell.insertBefore(slot, shell.firstChild);
     function go() { w.SSMPDHrInviteAll.mount(slot, data); }
-    if (w.SSMPDHrInviteAll) go(); else if (w.SSMPDLazy) w.SSMPDLazy.script(['assets/js/hr/hr-invite-all.js?v=1']).then(go).catch(function () { /* the person file still has its own button */ });
+    if (w.SSMPDHrInviteAll) go(); else if (w.SSMPDLazy) w.SSMPDLazy.script(['assets/js/hr/hr-invite-all.js?v=h-942e8caf7f42']).then(go).catch(function () { /* the person file still has its own button */ });
   }
   function decorate(shell, data, state, redraw) {
     if (!shell || !data || !data.can_manage || shell.querySelector('[data-hpl-tiles]')) return;

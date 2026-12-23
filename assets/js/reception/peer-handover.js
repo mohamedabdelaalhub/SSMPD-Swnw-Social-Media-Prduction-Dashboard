@@ -208,7 +208,7 @@
       if (w.SSMPDSimpleShifts) { w.SSMPDSimpleShifts.feed(list); return; }
       if (!list.length || !w.SSMPDLazy) return;
       w.SSMPDLazy.css("assets/css/simple-shifts.css?v=h-e38a7da63bed").catch(function () {});
-      return w.SSMPDLazy.script(["assets/js/reception/reception-simple-shifts.js?v=h-cef40293ab69"]).then(function () { w.SSMPDSimpleShifts.feed(list); });
+      return w.SSMPDLazy.script(["assets/js/reception/reception-simple-shifts.js?v=h-bc4b5ab224f9"]).then(function () { w.SSMPDSimpleShifts.feed(list); });
     }).catch(function () {});
   }
 
