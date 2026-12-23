@@ -35,7 +35,7 @@ do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perfo
 -- <<< body <<<
 do $do$ declare u record; o record; j jsonb; msg text; begin
   select a.id, a.user_id into u from public.admins a where a.active and a.user_id is not null and a.role = 'reception' and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id) order by a.id limit 1;
-  select a.id, a.user_id into o from public.admins a where a.active and a.user_id is not null and a.role = 'reception' and a.id <> u.id and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id) order by a.id limit 1;
+  select a.id, a.user_id into o from public.admins a where a.active and a.user_id is not null and a.id <> u.id order by a.id limit 1;   -- any other account
   perform set_config('request.jwt.claims', jsonb_build_object('sub', u.user_id, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', u.user_id::text, true), set_config('test.admin', u.id::text, true);
   insert into ls_out values (1, 'nobody is on the list: off', public.clinic_reception_light_screen() = '{"allowed": false, "on": false}', null);
   begin perform public.clinic_reception_light_screen(true); exception when others then msg := sqlerrm; end;
@@ -45,10 +45,8 @@ do $do$ declare u record; o record; j jsonb; msg text; begin
   j := public.clinic_reception_light_screen(false);
   insert into ls_out values (4, 'his own button: back to the old screen, and it stays', j = '{"allowed": true, "on": false}' and public.clinic_reception_light_screen() = j, null);
   insert into ls_out values (5, 'and again', public.clinic_reception_light_screen(true) = '{"allowed": true, "on": true}', null);
-  if o.id is not null then
-    perform set_config('request.jwt.claims', jsonb_build_object('sub', o.user_id, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', o.user_id::text, true), set_config('test.admin', o.id::text, true);
-    insert into ls_out values (6, 'another receptionist: off', public.clinic_reception_light_screen() = '{"allowed": false, "on": false}', null);
-  end if;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', o.user_id, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', o.user_id::text, true), set_config('test.admin', o.id::text, true);
+  insert into ls_out values (6, 'another account: off', o.id is not null and public.clinic_reception_light_screen() = '{"allowed": false, "on": false}', null);
   insert into ls_out values (7, 'the table is closed, the function is not for visitors', not has_table_privilege('authenticated', 'clinic_reception.light_screen_users', 'select,insert,update,delete') and not has_function_privilege('anon', 'public.clinic_reception_light_screen(boolean)', 'execute'), null);
 end $do$;
 select n, chk, ok, detail from ls_out order by n;
