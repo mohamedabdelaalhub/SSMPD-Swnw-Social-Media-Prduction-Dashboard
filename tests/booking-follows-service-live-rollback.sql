@@ -4,7 +4,7 @@ begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '30s';
 create temp table bf_out(n int, chk text, ok boolean, detail text) on commit drop;
-create temp table bf_cmd on commit drop as select md5(pg_get_functiondef(p.oid)) d, p.proacl::text a from pg_proc p where p.oid = 'public.clinic_reception_command(uuid,text,jsonb,uuid)'::regprocedure;
+create temp table bf_cmd on commit drop as select md5(pg_get_functiondef(p.oid)) d, (select string_agg(x::text, ' ' order by x::text) from unnest(p.proacl) x) a from pg_proc p where p.oid = 'public.clinic_reception_command(uuid,text,jsonb,uuid)'::regprocedure;
 create temp table bf_old on commit drop as
   select a.id, a.workspace_id ws, a.service_id old_id, o.code, o.price, v.id new_id, v.price price_now, a.package_id is not null pack, a.package_id, a.package_visit_no, a.patient_id, a.starts_at, a.provider_id, round(extract(epoch from a.ends_at - a.starts_at) / 60)::int mins
     from clinic_reception.appointments a join clinic_reception.workspaces w on w.id = a.workspace_id and w.mode = 'live' join clinic_reception.services o on o.id = a.service_id and not o.active and not coalesce(o.placeholder, false)
@@ -13,6 +13,7 @@ create temp table bf_old on commit drop as
 -- migration body, verbatim: supabase/migrations/20261223330000_booking_follows_service.sql
 -- >>> body >>>
 create index appointments_booked_service_idx on clinic_reception.appointments(service_id) where status = 'booked';
+create index appointment_extra_waiting_service_idx on clinic_reception.appointment_extra_lines(service_id) where added_order_id is null;
 
 -- move bookings (all coming ones of a workspace / of one code, or one booking) to the active version of the same code, only when the price is the same
 create function clinic_reception.booking_follow_service(p_workspace uuid, p_code text default null, p_appointment uuid default null) returns integer
@@ -43,11 +44,20 @@ begin
 end $$;
 revoke all on function clinic_reception.booking_follow_service(uuid, text, uuid) from public, anon, authenticated;
 
+-- is anything waiting on an older version of this code? Asked once per new version (a price-list change writes one for every service), so it is only two index looks
+create function clinic_reception.booking_follow_needed(p_workspace uuid, p_code text) returns boolean
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select exists (select 1 from clinic_reception.services o where o.workspace_id = p_workspace and o.code = p_code and not o.active
+                   and (exists (select 1 from clinic_reception.appointments a where a.service_id = o.id and a.status = 'booked')
+                        or exists (select 1 from clinic_reception.appointment_extra_lines x where x.service_id = o.id and x.added_order_id is null)))
+$$;
+revoke all on function clinic_reception.booking_follow_needed(uuid, text) from public, anon, authenticated;
+
 -- 1. the moment a new version is written
 create function clinic_reception.service_version_followed() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
-  perform clinic_reception.booking_follow_service(new.workspace_id, new.code);
+  if clinic_reception.booking_follow_needed(new.workspace_id, new.code) then perform clinic_reception.booking_follow_service(new.workspace_id, new.code); end if;
   return null;
 exception when others then return null;   -- a price update is never stopped by a booking
 end $$;
@@ -132,8 +142,8 @@ do $do$ declare n int; want int; t0 timestamptz := clock_timestamp(); w uuid := 
   insert into bf_out values (3, 'all at once: every same-price booking follows', n = want, n || ' of ' || want || ' in ' || round(ms) || ' ms');
   insert into bf_out select 3, 'no booking changed price or service code', not exists (select 1 from bf_old x join clinic_reception.appointments a on a.id = x.id join clinic_reception.services s on s.id = a.service_id where s.price <> x.price or s.code <> x.code), null;
   -- 4. the cost added to a full rebuild of the price list: the question is asked once per new version
-  t0 := clock_timestamp(); perform clinic_reception.booking_follow_service(w, s.code) from clinic_reception.services s where s.workspace_id = w and s.active and not coalesce(s.placeholder, false);
-  insert into bf_out values (4, 'the cost added to a full price-list rebuild is small', extract(epoch from clock_timestamp() - t0) < 1.5, round(extract(epoch from clock_timestamp() - t0) * 1000) || ' ms for all services');
+  t0 := clock_timestamp(); perform clinic_reception.booking_follow_needed(w, s.code) from clinic_reception.services s where s.workspace_id = w and s.active and not coalesce(s.placeholder, false);
+  insert into bf_out values (4, 'the cost added to a full price-list rebuild is small', extract(epoch from clock_timestamp() - t0) < 0.4, round(extract(epoch from clock_timestamp() - t0) * 1000) || ' ms for all services');
 end $do$;
 -- >>> rollback >>>
 create temp table bf_acl on commit drop as select a.grantee, a.privilege_type from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
@@ -149,8 +159,12 @@ do $$ declare r record; begin
   end loop;
 end $$;
 drop function clinic_reception.booking_follow_service(uuid, text, uuid);
+drop function clinic_reception.booking_follow_needed(uuid, text);
 drop index clinic_reception.appointments_booked_service_idx;
+drop index clinic_reception.appointment_extra_waiting_service_idx;
 -- <<< rollback <<<
-insert into bf_out select 5, 'the rollback puts the command back byte for byte, same rights', c.d = md5(pg_get_functiondef(p.oid)) and c.a is not distinct from p.proacl::text, null from bf_cmd c, pg_proc p where p.oid = 'public.clinic_reception_command(uuid,text,jsonb,uuid)'::regprocedure;
+-- the rights are compared as a set: the server stores the same grants in another order after they are given back
+insert into bf_out select 5, 'the rollback puts the command back: the same text', c.d = md5(pg_get_functiondef(p.oid)), 'before ' || c.d || ', after ' || md5(pg_get_functiondef(p.oid)) from bf_cmd c, pg_proc p where p.oid = 'public.clinic_reception_command(uuid,text,jsonb,uuid)'::regprocedure;
+insert into bf_out select 5, 'the rollback puts the command back: the same rights', c.a is not distinct from n.a, 'before ' || coalesce(c.a, 'null') || ' · after ' || coalesce(n.a, 'null') from bf_cmd c, (select string_agg(x::text, ' ' order by x::text) a from pg_proc p, unnest(p.proacl) x where p.oid = 'public.clinic_reception_command(uuid,text,jsonb,uuid)'::regprocedure) n;
 select * from bf_out order by n, chk;
 rollback;

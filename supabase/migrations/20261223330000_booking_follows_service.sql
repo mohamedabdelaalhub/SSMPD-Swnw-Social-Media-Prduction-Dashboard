@@ -20,6 +20,7 @@ do $$ begin
 end $$;
 -- >>> body >>>
 create index appointments_booked_service_idx on clinic_reception.appointments(service_id) where status = 'booked';
+create index appointment_extra_waiting_service_idx on clinic_reception.appointment_extra_lines(service_id) where added_order_id is null;
 
 -- move bookings (all coming ones of a workspace / of one code, or one booking) to the active version of the same code, only when the price is the same
 create function clinic_reception.booking_follow_service(p_workspace uuid, p_code text default null, p_appointment uuid default null) returns integer
@@ -50,11 +51,20 @@ begin
 end $$;
 revoke all on function clinic_reception.booking_follow_service(uuid, text, uuid) from public, anon, authenticated;
 
+-- is anything waiting on an older version of this code? Asked once per new version (a price-list change writes one for every service), so it is only two index looks
+create function clinic_reception.booking_follow_needed(p_workspace uuid, p_code text) returns boolean
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select exists (select 1 from clinic_reception.services o where o.workspace_id = p_workspace and o.code = p_code and not o.active
+                   and (exists (select 1 from clinic_reception.appointments a where a.service_id = o.id and a.status = 'booked')
+                        or exists (select 1 from clinic_reception.appointment_extra_lines x where x.service_id = o.id and x.added_order_id is null)))
+$$;
+revoke all on function clinic_reception.booking_follow_needed(uuid, text) from public, anon, authenticated;
+
 -- 1. the moment a new version is written
 create function clinic_reception.service_version_followed() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
-  perform clinic_reception.booking_follow_service(new.workspace_id, new.code);
+  if clinic_reception.booking_follow_needed(new.workspace_id, new.code) then perform clinic_reception.booking_follow_service(new.workspace_id, new.code); end if;
   return null;
 exception when others then return null;   -- a price update is never stopped by a booking
 end $$;

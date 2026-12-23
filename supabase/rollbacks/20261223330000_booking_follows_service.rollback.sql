@@ -1,4 +1,5 @@
--- Rollback of 20261223330000_booking_follows_service. The command goes back as it was, same rights. Bookings that already moved to the new version of
+-- Rollback of 20261223330000_booking_follows_service. The command goes back as it was at apply time (the wrapped function itself is renamed back; no text of it
+-- is kept here, so whatever was live then, #1735 included, is what returns), same rights. Bookings that already moved to the new version of
 -- their service (same code, same price) stay there: that version is the active one.
 begin;
 set local lock_timeout = '3s';
@@ -21,6 +22,8 @@ do $$ declare r record; begin
   end loop;
 end $$;
 drop function clinic_reception.booking_follow_service(uuid, text, uuid);
+drop function clinic_reception.booking_follow_needed(uuid, text);
 drop index clinic_reception.appointments_booked_service_idx;
+drop index clinic_reception.appointment_extra_waiting_service_idx;
 -- <<< rollback <<<
 commit;
