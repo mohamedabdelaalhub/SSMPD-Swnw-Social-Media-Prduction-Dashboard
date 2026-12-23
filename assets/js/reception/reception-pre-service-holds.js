@@ -233,7 +233,7 @@
   /* 4. every shift close / count window shows the cash held before the service */
   var CLOSE = /(إغلاق|قفل|اقفل|إنهاء|انهاء|تسليم|عدّ|عد |جرد).*(الوردية|الدرج|النقدية|الكاش)|(الوردية|الدرج).*(إغلاق|قفل|إنهاء|تسليم|عدّ)/;
   function closeLine(root) {
-    if (!root || root.querySelector('[data-ph-close-line]') || !state.ctx) return;
+    if (!root || root.querySelector('[data-ph-close-line]') || !state.ctx || root.closest('[data-ss-send]')) return;   // «سلّمت الفلوس» has its own line: that cash stays on the name (20261223233000)
     var t = root.querySelector('h2,h3,#rx-title'); if (!t || !CLOSE.test(t.textContent || '')) return;
     access(state.ctx).then(function (a) {
       if (!a || !(+a.mine > 0) || !root.isConnected || root.querySelector('[data-ph-close-line]')) return;
