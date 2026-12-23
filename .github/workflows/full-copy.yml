@@ -1,0 +1,47 @@
+name: Full test copy
+
+# The whole system's database on an empty Postgres 17 with INVENTED data: builds it, applies the change, walks one full cash
+# day through the real functions (docs/FULL-TEST-COPY.md). Never talks to the clinic's server. NOT a required check: making it
+# one is the owner's word.
+on:
+  pull_request:
+    paths: ['supabase/**', 'scripts/full-copy/**', 'tests/cash-full-day-live-rollback.sql', '.github/workflows/full-copy.yml']
+  push:
+    branches: [main]
+    paths: ['supabase/**', 'scripts/full-copy/**', 'tests/cash-full-day-live-rollback.sql', '.github/workflows/full-copy.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-copy-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  full-copy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: supabase_admin
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U supabase_admin" --health-interval 2s --health-timeout 5s --health-retries 30 --shm-size 512m
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      FULL_COPY_BASELINE: supabase/full-copy/baseline.sql.gz
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: A throwaway server (speed only)
+        run: |
+          psql -X -U supabase_admin -d template1 -c "alter system set fsync = off" -c "alter system set synchronous_commit = off" -c "alter system set full_page_writes = off" -c "alter system set max_locks_per_transaction = 1024"
+          docker restart "${{ job.services.postgres.id }}"
+          for i in $(seq 60); do pg_isready -q -U supabase_admin && exit 0; sleep 1; done; exit 1
+      - name: Build the copy and walk the day
+        run: node scripts/full-copy/run.mjs
