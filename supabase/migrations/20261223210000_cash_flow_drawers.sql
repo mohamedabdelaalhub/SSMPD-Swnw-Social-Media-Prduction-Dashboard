@@ -43,6 +43,7 @@ begin
 end $$;
 revoke all on function public.report_cash_flow(date, date, uuid) from public, anon;
 grant execute on function public.report_cash_flow(date, date, uuid) to authenticated;
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 notify pgrst, 'reload schema';
 
 commit;
