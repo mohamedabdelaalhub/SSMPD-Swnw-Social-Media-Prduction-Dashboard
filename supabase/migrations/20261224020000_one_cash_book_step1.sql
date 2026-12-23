@@ -10,7 +10,7 @@
 --        zero. Another shift's lines cannot change it.
 --   4. cash_check() / cash_check_run() + clinic_finance.cash_check_runs: read-only rules, once a night at 03:37 UTC; only shift / case / hand-over
 --        ids and counts are kept. A failed check is saved as failed, never silently skipped.
--- Rollback: supabase/rollbacks/20261223240000_one_cash_book_step1.rollback.sql — live dry-run: tests/one-cash-book-step1-live-rollback.sql
+-- Rollback: supabase/rollbacks/20261224020000_one_cash_book_step1.rollback.sql — live dry-run: tests/one-cash-book-step1-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 
