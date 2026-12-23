@@ -40,7 +40,7 @@
       /* pre-service cash after its shift closed (20261223220000): on a name, outside the total, never late */
       ((v.advances || []).length ? '<div class="ss-card" data-mh-advances><h3>كاش قبل الخدمة</h3><p class="ss-mut">الوردية اتقفلت والفلوس لسه باسم الموظف. مش داخلة في المجموع، لأنها بترجع للمريض أو بتتحوّل لإيصال.</p>' + v.advances.map(function (a) { return '<div class="ss-hold"><div class="ss-row"><b>' + esc(a.name) + '</b>' + amt(a.amount) + '</div><p class="ss-mut">من وردية اتقفلت ' + esc(U.when(a.at)) + '</p></div>'; }).join('') + '</div>' : '') +
       '<div data-mh-safes></div>' +
-      (v.differences ? '<div class="ss-card" data-mh-diff><div class="ss-row"><span>فروق مستنية قرار</span><b>' + esc(v.differences) + '</b></div></div>' : '') +
+      (v.differences ? '<div class="ss-card" data-mh-diff><div class="ss-row"><span>فروق محتاجة قرار أو تسوية</span><b>' + esc(v.differences) + '</b></div></div>' : '') +
       '<div class="ss-row"><button type="button" class="ss-link" data-mh-how>إزاي؟</button>' + (v.can_setup ? '<button type="button" class="ss-link" data-mh-setup>الإعدادات</button>' : '') + '</div>';
     w.SSMPDSafes.card(s.body.querySelector('[data-mh-safes]'), function () { load(s); });
     var b = s.body.querySelector('[data-mh-remind]'), st = s.body.querySelector('[data-mh-setup]');
