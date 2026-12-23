@@ -70,6 +70,7 @@ begin
   insert into clinic_reception.catalog_read_syncs(workspace_id, day, epoch, synced_at) values (p_workspace, d, cur, clock_timestamp())
     on conflict (workspace_id) do update set day = excluded.day, epoch = excluded.epoch, synced_at = excluded.synced_at;
 end $$;
+revoke all on function clinic_reception.sync_catalog_for_read_before_supervisor(uuid) from public, anon, authenticated;
 
 -- 3. the catalogue sync no longer rewrites rows that are already off: same rows at the end, and the «nothing changed» counter stays still
 do $do$
