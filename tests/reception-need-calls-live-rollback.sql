@@ -16,10 +16,60 @@ begin
 end $$;
 revoke all on function clinic_reception.need_out(text, jsonb) from public, anon, authenticated;
 
+-- the booking's own rule (provider_serves_code and everything under it), answered for ALL services of ONE doctor in one read: the doctor's departments,
+-- limits, codes and contracts are read once instead of once per service (live: about 2 s → well under 0.3 s). It is a second copy of the rule, so it is used
+-- only while the rule's functions are word for word the ones it was written from (gate_known); after any change to them the list asks the rule itself for
+-- every service — slower, never different.
+create function clinic_reception.gate_known() returns boolean
+language sql stable security definer set search_path = pg_catalog, public as $$
+  -- the rule as it is live · the same with 20261223310000 applied
+  select md5(string_agg(p.proname || md5(p.prosrc), ',' order by p.proname, p.oid)) in ('0afe4177667009f3709ad23a35707551', '4fd4db3b901d5c0a0aca05873dce147e')
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname in ('clinic_reception', 'clinic_finance') and p.proname in ('provider_serves_code', 'provider_serves_code_before_contract', 'provider_serves_code_before_er_nursing', 'er_nursing_serves', 'provider_restricted_departments',
+     'has_provider_service_scope_before_restricted', 'has_provider_service_scope_before_later', 'has_provider_service_scope_base', 'has_provider_service_scope_contract', 'provider_serves', 'is_basic_service', 'norm_ar', 'pair_refused', 'pair_contract_problem', 'doctor_contract_for_service')
+$$;
+create function clinic_reception.doctor_service_ids(p_provider uuid, p_day date) returns uuid[]
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare pr record; lim text[]; own text[]; extra text[]; codes text[]; signed text[]; later text[]; signed_only boolean; res uuid[];
+begin
+  select p.id, p.workspace_id, p.department, p.doctor_key, w.mode into pr from clinic_reception.providers p join clinic_reception.workspaces w on w.id = p.workspace_id where p.id = p_provider and p.active;
+  if not found then return '{}'; end if;
+  lim := clinic_reception.provider_restricted_departments(p_provider);
+  select coalesce(array_agg(pd.department), '{}') into extra from clinic_reception.provider_departments pd where pd.provider_id = p_provider;
+  own := extra || pr.department;
+  select coalesce(array_agg(sc.service_code), '{}') into codes from clinic_reception.provider_service_scopes sc where sc.provider_id = p_provider;
+  -- his codes that have exactly one matching contract that day
+  select coalesce(array_agg(x.service_scope), '{}') into signed from (select c.service_scope from clinic_finance.doctor_contracts c join clinic_reception.provider_service_scopes sc on sc.provider_id = p_provider and sc.service_code = c.service_scope
+     where c.doctor_key = pr.doctor_key and c.status = 'active' and p_day between c.valid_from and c.valid_to and c.basis = 'performed' and c.base_scope = 'service' and c.deduction in ('none', 'cost') group by c.service_scope having count(*) = 1) x;
+  -- «الخدمة تتحدد عند الحضور» of his departments
+  select coalesce(array_agg(s.code), '{}') into later from clinic_reception.services s where s.workspace_id = pr.workspace_id and s.placeholder and s.department = any(own);
+  -- the contract rule of 20261223310000, when that file is applied and switched on
+  select pr.mode = 'live' and nullif(btrim(coalesce(pr.doctor_key, '')), '') is not null and coalesce((select to_jsonb(t)->>'doctor_contract_rule' from clinic_reception.settings t where t.id), 'off') = 'refuse' into signed_only;
+  with cand as materialized (
+    select s.id, s.code, nullif(btrim(coalesce(s.department, '')), '') dep from clinic_reception.services s
+     where s.workspace_id = pr.workspace_id and s.active and (
+       (s.department = 'الطوارئ' and pr.department = 'التمريض' and not ('الطوارئ' = any(lim)))
+       or (nullif(btrim(coalesce(s.code, '')), '') is not null and (
+         coalesce(case when coalesce(nullif(btrim(coalesce(s.department, '')), ''), s.department) = any(lim) then coalesce(s.placeholder, false) or s.code = any(codes)
+           else coalesce(nullif(btrim(coalesce(s.department, '')), ''), s.department) = any(own) or s.department = any(extra) or s.code = any(signed) or (pr.doctor_key is null and s.code = any(codes)) or s.code = any(later) end, false)
+         or clinic_reception.is_basic_service(s.department, s.name))))),
+  days as (select distinct x.d from (values (p_day), (clinic_reception.today())) x(d) where signed_only),
+  terms as materialized (
+    select y.d, c.service_scope scope, count(*) n, bool_and(c.basis = 'performed' and c.base_scope = 'service' and c.deduction in ('none', 'cost')) good
+      from days y join clinic_finance.doctor_contracts c on c.doctor_key = btrim(pr.doctor_key) and c.status = 'active' and y.d between c.valid_from and c.valid_to group by 1, 2)
+  select coalesce(array_agg(k.id), '{}') into res from cand k
+   where not signed_only or nullif(btrim(coalesce(k.code, '')), '') is null
+      or exists (select 1 from days y left join terms e on e.d = y.d and e.scope = k.code left join terms g on g.d = y.d and g.scope = 'قسم:' || k.dep
+                  where case when e.n is not null then e.n = 1 and e.good else g.n = 1 and g.good end);
+  return res;
+end $$;
+revoke all on function clinic_reception.gate_known() from public, anon, authenticated;
+revoke all on function clinic_reception.doctor_service_ids(uuid, date) from public, anon, authenticated;
+
 create function public.clinic_reception_need(p_workspace uuid, p_what text, p_payload jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare p jsonb := coalesce(p_payload, '{}'); live boolean; doc_dept text; prov uuid := nullif(p->>'provider_id', '')::uuid; dept text := nullif(p->>'department', ''); d date := coalesce(nullif(p->>'day', '')::date, clinic_reception.today());
-  words text[]; ids uuid[]; lim int; res jsonb; n int; digits text; q text := btrim(coalesce(p->>'q', '')); arch boolean;
+  words text[]; ids uuid[]; his uuid[]; lim int; res jsonb; n int; digits text; q text := btrim(coalesce(p->>'q', '')); arch boolean;
 begin
   perform clinic_reception.access(p_workspace, 'view');   -- the same right as the snapshot
   select mode = 'live' into live from clinic_reception.workspaces where id = p_workspace;
@@ -48,6 +98,7 @@ begin
       if not found then return clinic_reception.need_out('services', '[]') || jsonb_build_object('total', 0, 'more', false); end if;
     end if;
     perform clinic_reception.sync_catalog_for_read(p_workspace);   -- the prices of today, exactly as the opening does it
+    if prov is not null and live and clinic_reception.gate_known() then his := clinic_reception.doctor_service_ids(prov, d); end if;   -- else: the rule itself, service by service
     -- a name search shows the best 20; a doctor's or a department's list comes whole
     lim := case when words is null then 5000 else least(greatest(coalesce((p->>'limit')::int, 20), 1), 100) end;
     with cand as (
@@ -56,14 +107,17 @@ begin
         from clinic_reception.services x
        where x.workspace_id = p_workspace and x.active and (dept is null or x.department = dept) and (ids is null or x.id = any(ids))
          and (words is null or (select bool_and(strpos(clinic_reception.name_key(x.name) || ' ' || clinic_reception.name_key(x.code), w) > 0) from unnest(words) w))
-         -- only rows that can pass; whether one does pass is decided by the booking's own rule below
-         and (prov is null or x.department = doc_dept or x.code in (select ph.code from clinic_reception.services ph where ph.workspace_id = p_workspace and ph.placeholder) or (x.department = 'الطوارئ' and doc_dept = 'التمريض') or clinic_reception.is_basic_service(x.department, x.name)
-              or exists (select 1 from clinic_reception.provider_departments pd where pd.provider_id = prov and pd.department = x.department)
-              or exists (select 1 from clinic_reception.provider_service_scopes sc where sc.provider_id = prov and sc.service_code = x.code))),
-    ok as (select c.id, c.rank, c.name, count(*) over () total from cand c where prov is null or (case when live then clinic_reception.provider_serves_code(prov, c.department, c.code, d) else c.department = doc_dept end)),
+         and (his is null or x.id = any(his))),
+    ok as (select c.id, c.rank, c.name, count(*) over () total from cand c where prov is null or his is not null or (case when live then clinic_reception.provider_serves_code(prov, c.department, c.code, d) else c.department = doc_dept end)),
     top as (select * from ok order by rank, length(name), name, id limit lim)
     select coalesce(jsonb_agg(clinic_reception.snapshot_light_service(to_jsonb(s)) order by t.rank, length(t.name), t.name, t.id), '[]'), coalesce(max(t.total), 0) into res, n from top t join clinic_reception.services s on s.id = t.id;
     return clinic_reception.need_out('services', res) || jsonb_build_object('total', n, 'more', n > jsonb_array_length(res));
+  end if;
+
+  -- the service was chosen first: which doctors do it (one question to the booking's rule per doctor)
+  if p_what = 'doctors' then
+    return jsonb_build_object('doctors', (select coalesce(jsonb_agg(x.id order by x.id), '[]') from clinic_reception.providers x join clinic_reception.services s on s.workspace_id = x.workspace_id and s.active and s.id = nullif(p->>'service_id', '')::uuid
+      where x.workspace_id = p_workspace and x.active and case when live then clinic_reception.provider_serves_code(x.id, s.department, s.code, d) else x.department = s.department end));
   end if;
 
   if p_what = 'patients' then
@@ -125,10 +179,22 @@ begin
       t0 := clock_timestamp(); j := public.clinic_reception_need(ws, 'services', '{"q":"كشف"}'); insert into nc_out values (6, 'INFO search «كشف»', true, (j->>'total') || ' found, ' || jsonb_array_length(j->'services') || ' sent, ' || round((extract(epoch from clock_timestamp() - t0) * 1000)::numeric) || ' ms');
     end if;
   end loop;
-  -- 3. the doctor with the most scope rows: the list = the booking's rule asked for EVERY active service (nothing lost by the first filter)
-  select p.id into r from clinic_reception.providers p left join clinic_reception.provider_service_scopes c on c.provider_id = p.id where p.workspace_id = ws and p.active group by p.id order by count(c.*) desc, p.id limit 1;
-  select count(*) into x from clinic_reception.services v where v.workspace_id = ws and v.active and clinic_reception.provider_serves_code(r.id, v.department, v.code, day);
-  insert into nc_out values (3, 'one doctor''s list = the booking rule on every service', x = (public.clinic_reception_need(ws, 'services', jsonb_build_object('provider_id', r.id))->>'total')::int, x::text);
+  select id into r from clinic_reception.services where workspace_id = ws and active and department = 'خدمات الكشف' order by price desc, id limit 1; t0 := clock_timestamp(); j := public.clinic_reception_need(ws, 'doctors', jsonb_build_object('service_id', r.id));
+  insert into nc_out values (6, 'INFO the doctors of one service', true, jsonb_array_length(j->'doctors') || ' doctors, ' || round((extract(epoch from clock_timestamp() - t0) * 1000)::numeric) || ' ms');
+  insert into nc_out values (3, 'the fast list knows the booking rule word for word', clinic_reception.gate_known(), null);
+  -- 3. one doctor of each kind (most codes · limited in a department · extra departments · a unit without a doctor · nursing · department only): his list = the booking's rule
+  --    asked for EVERY active service
+  for r in select distinct on (k.kind) k.kind, k.id from (
+      select 'most codes' kind, p.id, (select count(*) from clinic_reception.provider_service_scopes c where c.provider_id = p.id) n from clinic_reception.providers p where p.workspace_id = ws and p.active
+      union all select 'limited', x.provider_id, 1 from clinic_reception.provider_restricted_departments_set x join clinic_reception.providers p on p.id = x.provider_id and p.active and p.workspace_id = ws
+      union all select 'extra departments', x.provider_id, count(*) from clinic_reception.provider_departments x join clinic_reception.providers p on p.id = x.provider_id and p.active and p.workspace_id = ws group by x.provider_id
+      union all select 'unit', p.id, (select count(*) from clinic_reception.provider_service_scopes c where c.provider_id = p.id) from clinic_reception.providers p where p.workspace_id = ws and p.active and p.doctor_key is null
+      union all select 'nursing', p.id, 1 from clinic_reception.providers p where p.workspace_id = ws and p.active and p.department = 'التمريض') k order by k.kind, k.n desc, k.id loop
+    select count(*), count(*) filter (where q.v is distinct from q.f) into x, bad from (
+      select clinic_reception.provider_serves_code(r.id, v.department, v.code, day) v, v.id = any(l.ids) f from clinic_reception.services v, (select array_agg((e->>'id')::uuid) ids from jsonb_array_elements(public.clinic_reception_need(ws, 'services', jsonb_build_object('provider_id', r.id))->'services') e) l
+       where v.workspace_id = ws and v.active) q;
+    insert into nc_out values (3, 'a doctor''s list = the booking rule on every service — ' || r.kind, bad = 0, x || ' services, different ' || bad);
+  end loop;
   insert into nc_out values (7, 'INFO whole run', true, round(extract(epoch from clock_timestamp() - started)::numeric, 1) || ' s');
 end $do$;
 select n, chk, ok, detail from nc_out order by n, chk;
