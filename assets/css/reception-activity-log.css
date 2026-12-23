@@ -29,7 +29,7 @@
 .ral-act.visit{background:var(--c-positive-tint);color:var(--c-positive)}.ral-act.pay{background:#FFF6E5;color:#8A5A00}.ral-act.void{background:#FBE9E6;color:#D0402A}.ral-act.auto{background:#F1F4F8;color:#5b6577}
 .ral-log{display:grid}
 .ral-day{font-size:12px;font-weight:700;color:#5b6577;padding:8px 6px 4px}
-.ral-row{display:grid;grid-template-columns:64px 130px 120px minmax(0,1fr) 140px 90px;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid #EEF1F6;font-size:13px}
+.ral-row{display:grid;grid-template-columns:64px 130px 120px minmax(140px,1fr) 140px 90px;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid #EEF1F6;font-size:13px}
 .ral-row .t{font-weight:700;font-variant-numeric:tabular-nums}
 .ral-row .amt{font-weight:700;text-align:end;font-variant-numeric:tabular-nums}
 .ral-row .det{color:#3B4658;overflow-wrap:anywhere}
@@ -48,4 +48,10 @@
  .ral-sum tr.tot,.ral-sum tr.auto{background:#F4F7FC}
  .ral-sum tr.tot td,.ral-sum tr.auto td{background:none}
  .ral-sum td.n::before{content:attr(data-l);display:block;font-size:11px;font-weight:400;color:#5b6577}
+}
+/* owner 2026-12-23: stack the rows when the LIST is narrow (side rail / zoom), as on a phone */
+.ral-log{container-type:inline-size}
+@container (max-width:860px){
+ .ral-row{grid-template-columns:52px minmax(0,1fr) auto;grid-template-areas:"t who amt" "t act act" "t det det";gap:2px 8px}
+ .ral-row .t{grid-area:t;align-self:start}.ral-row .who{grid-area:who}.ral-row .a{grid-area:act}.ral-row .det{grid-area:det;font-size:12px}.ral-row .amt{grid-area:amt}.ral-row .doc{display:none}
 }

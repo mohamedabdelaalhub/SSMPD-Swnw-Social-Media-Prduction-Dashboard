@@ -31,7 +31,7 @@
 .fc-rq-chip{min-height:34px;border-radius:999px;border:1px solid #E6EBF3;background:#fff;padding:0 12px;font:inherit;font-size:12.5px;cursor:pointer}
 .fc-rq-chip.is-on{background:#EAF0FF;border-color:#C9D6F2;color:#0F369D;font-weight:700}
 .fc-rq-list{display:grid;background:#fff;border:1px solid #E6EBF3;border-radius:14px;padding:0 12px}
-.fc-rq{display:grid;grid-template-columns:150px minmax(0,1.4fr) minmax(0,.8fr) 120px 180px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #E6EBF3}
+.fc-rq{display:grid;grid-template-columns:150px minmax(140px,1.4fr) minmax(0,.8fr) 120px 180px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #E6EBF3}
 .fc-rq:last-child{border-bottom:0}.fc-rq[hidden]{display:none}
 .fc-rq-d{font-size:13px;color:#344054}.fc-rq-w b{display:block;font-size:14px;overflow-wrap:anywhere}.fc-rq-w small{display:block;color:#667085;font-size:12px}
 .fc-rq-ref{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:#344054}.fc-rq-m{font-weight:700;white-space:nowrap}
@@ -46,7 +46,7 @@
 /* help 278 — handovers and shifts in plain words */
 .fc-hint{margin:4px 0 10px;font-size:12.5px;color:#667085}
 .fc-ho-list{display:grid;background:#fff;border:1px solid #E6EBF3;border-radius:14px;padding:0 12px;margin:0 0 14px}
-.fc-ho{display:grid;grid-template-columns:170px minmax(0,1.3fr) 120px 120px 200px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #E6EBF3}
+.fc-ho{display:grid;grid-template-columns:170px minmax(140px,1.3fr) 120px 120px 200px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #E6EBF3}
 .fc-ho:last-child{border-bottom:0}
 .fc-ho-d{font-size:13px;color:#344054}.fc-ho-d small,.fc-ho-w small{display:block;color:#667085;font-size:12px}
 .fc-ho-w b{display:block;font-size:14px}.fc-ho-w small.is-why{color:#D0402A}
@@ -73,7 +73,7 @@
 .fc-st-over{background:#FDF0EE;border-radius:12px;padding:8px 12px;color:#D0402A}.fc-st-over .rx-case-link{color:#D0402A}
 .fc-st-warn{background:#FFF6EC;border:1px solid #FBD9B4;color:#9A4E00;border-radius:12px;padding:10px 14px;font-size:13.5px;font-weight:600;margin:10px 0}
 /* help 284 — payroll & advances */
-.fc-pr{grid-template-columns:minmax(0,1.4fr) 140px 140px 0 220px}.fc-pr[hidden]{display:none}
+.fc-pr{grid-template-columns:minmax(140px,1.4fr) 140px 140px 0 220px}.fc-pr[hidden]{display:none}
 .fc-pr .fc-ho-m small{font-weight:400}
 .fc-pr-need{border:1px solid #F6C9B6;background:#FFF8F4;border-radius:14px;padding:10px 12px;margin:0 0 14px}.fc-pr-need h4{margin:0 0 6px;color:#B23B12}
 .fc-pr-need .fc-ho{border-bottom-color:#F6DCCF}
@@ -83,7 +83,7 @@
    query, so a narrow content area on a wide screen no longer squeezes the desktop columns (description 0px, amount over the text) */
 .fc-pr-list,.fc-pr-reqs,.fc-pr-need{container-type:inline-size}
 .fc-pr-reqs .fc-ho-w small,.fc-pr-need .fc-ho-w small,.fc-pr-list .fc-ho-w small{overflow-wrap:anywhere}
-@container (max-width:640px){
+@container (max-width:860px){
  .fc-pr-reqs .fc-ho,.fc-pr-need .fc-ho{grid-template-columns:minmax(0,1fr) auto auto;row-gap:6px;column-gap:10px}
  .fc-pr-reqs .fc-ho>span:empty,.fc-pr-need .fc-ho>span:empty{display:none}
  .fc-pr-reqs .fc-ho-w,.fc-pr-need .fc-ho-w{grid-column:1/-1;order:-1;min-width:0}
@@ -115,3 +115,8 @@
 .ta-badge{background:#F1F4F8;border-radius:999px;padding:2px 10px;font-size:12px}.ta-badge[hidden]{display:none}.ta-badge.is-need{background:#F15A22;color:#fff}
 .ta-chev{color:#5b6b82;transition:transform .15s}.ta-item.open>.ta-h{border-color:#0F369D;background:#F4F7FF}.ta-item.open>.ta-h .ta-chev{transform:rotate(180deg)}
 .ta-b{border:1px solid #D5DEEE;border-top:0;border-radius:0 0 12px 12px;padding:10px;display:grid;gap:8px;margin-top:-6px;min-width:0}.ta-b[hidden]{display:none}
+/* owner 2026-12-23: the same collapse in the other fixed-column lists — stack by the LIST width, not the screen width */
+.fc-rq-list{container-type:inline-size}
+@container (max-width:860px){
+ .fc-rq{grid-template-columns:minmax(0,1fr) auto;row-gap:4px;column-gap:10px}.fc-rq-w{grid-column:1/-1;order:-1;min-width:0;overflow-wrap:anywhere}.fc-rq-d,.fc-rq-ref{font-size:12px;overflow-wrap:anywhere}.fc-rq-s{grid-column:1/-1}
+}
