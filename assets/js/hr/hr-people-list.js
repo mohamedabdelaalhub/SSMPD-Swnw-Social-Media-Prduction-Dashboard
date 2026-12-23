@@ -62,11 +62,18 @@
     closePopEsc(); popEsc = function (e) { if (e.key === 'Escape' && !d.querySelector('.rx-modal,.wp-overlay,.modal-backdrop:not(.hpl-pop)')) { e.preventDefault(); shut(); } }; d.addEventListener('keydown', popEsc, true);
     var x = head.querySelector('[data-hpl-x]'); if (x && x.focus) x.focus();
   }
+  /* «ابعتهم كلهم» (owner 2026-12-23): its file loads with this screen (rule: new feature JS is lazy) */
+  function invites(shell, data) {
+    var slot = el('div', 'hia-slot'); shell.insertBefore(slot, shell.firstChild);
+    function go() { w.SSMPDHrInviteAll.mount(slot, data); }
+    if (w.SSMPDHrInviteAll) go(); else if (w.SSMPDLazy) w.SSMPDLazy.script(['assets/js/hr/hr-invite-all.js?v=1']).then(go).catch(function () { /* the person file still has its own button */ });
+  }
   function decorate(shell, data, state, redraw) {
     if (!shell || !data || !data.can_manage || shell.querySelector('[data-hpl-tiles]')) return;
     var anchor = shell.firstChild, t = tiles(shell, data, state, redraw), bar = toolbar(shell, data, state, redraw);
     shell.insertBefore(t, anchor); shell.insertBefore(bar, anchor); rows(shell); popup(shell);
     if (!shell.querySelector('.hpl-pop')) closePopEsc();
+    invites(shell, data);
   }
   w.SSMPDHRPeopleList = { decorate: decorate };
 })(window, document);
