@@ -29,4 +29,14 @@ Read from the migrations in this repo on 2026-12-23. Live bodies may differ wher
 
 The five reception rows marked "Not moved" did not block a close before this work either, so nothing gets worse for them.
 
+## The automatic close at 04:00 (step 5, `20261223170000`)
+
+For every row above, an automatic close behaves exactly like the button: same columns, no difference. It has three extra points:
+
+- **What still holds a shift open:** pre-service cash in hand, an opening balance waiting for approval, an old-style END of shift from a colleague. The shift stays open, the reason is kept in `auto_close_blocked`, and the next night tries again. Payments on it still work.
+- **After it closes,** the count is empty (null), never 0. If the drawer's book is not zero, the shift waits in `uncounted_closes` under the cashier's name and can't be marked reviewed, so the month can't be closed over it. No difference or case exists until somebody counts.
+- **Pending requests** move to the cashier's next shift as usual. The late count is of the old shift's money only.
+
+**If the job does not run:** the cashier's own next cash or card payment closes the old shift the same way, then opens a new one. If they press «سلّمت الفلوس» first, the old shift closes with a count as usual. A cashier who doesn't come back keeps an open shift, exactly as today, until the job runs.
+
 **Cash already given out before approval.** If a cashier paid someone before the approval came, the count at hand-in is short by that amount and shows as a difference. It is never explained away automatically.
