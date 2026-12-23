@@ -2,7 +2,7 @@
   "coverage": {
     "version": "20261117-1",
     "definitions": 2788,
-    "labels": 2049,
+    "labels": 2050,
     "files": 267,
     "groups": 2152
   },
@@ -6072,6 +6072,18 @@
       "tab": "accounting",
       "article": "requests",
       "text_sha256": "e94fbc6b4acbcb93cd4550a5c0f411b3026a6856a94bfdc920222df26211079d"
+    },
+    {
+      "file": "finance-controls.js",
+      "label": "سبب إعادة الفتح",
+      "name": "note",
+      "kind": "helper",
+      "forms": [
+        "إعادة فتح ملف الفرق — "
+      ],
+      "tab": "accounting",
+      "article": "cash-case-settlement",
+      "text_sha256": "c748c6b928aa70233bbd1d20e6fbff15c257fe777217786e86b4e8ff4e39120c"
     },
     {
       "file": "finance-controls.js",
@@ -27500,16 +27512,6 @@
       "tab": "production",
       "article": "fm-inbox-cash-case-decide",
       "text_sha256": "2ce868df605022cb6b50f7ade171bfefe6c113958132596fa617c50153b0cc5f"
-    },
-    {
-      "file": "today-cash-case.js",
-      "label": "سبب القرار (إجباري)",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "production",
-      "article": "refund-settlement",
-      "text_sha256": "9a0f943bf451bd1545ffeef167f070f38c822496fc8122a2342dc00c48e20d89"
     },
     {
       "file": "today-operations-queue.js",

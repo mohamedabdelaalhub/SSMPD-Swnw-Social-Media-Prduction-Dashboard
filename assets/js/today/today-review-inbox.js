@@ -601,7 +601,6 @@
     return h.replace(/<button type="button" class="btn tri-no" data-tri-do="reject"[^>]*>[^<]*<\/button>/g, '').replace(/<button type="button" class="btn tri-ok" data-tri-do="approve"[^>]*>[^<]*<\/button>/, btn);
   }; })(itemHtml);
   function xferDone(it, msg) { state.hidden[key(it)] = Date.now(); paint(); if (w.SSMPDApprovalsBanner) w.SSMPDApprovalsBanner.tick(); decided('inbox', it.source); if (msg) toast(msg); load(true); }
-  /* also used by the orange bar's window (approvals-banner.js → wireExtra), which wires only «اعتماد» / «رفض» / «تفاصيل» itself */
   function xferWire(h) {
     h.querySelectorAll('[data-tri-xfer]').forEach(function (b) { b.onclick = function () {
       var it = find(b.getAttribute('data-tri-key')); if (!it) return;
@@ -990,7 +989,7 @@
   /* P5: «قرّر» on a cash case → the lazy sheet (clinic_finance_case_decide, Finance 6 #1582); the request leaves this list and comes back as «تسوية فرق خزينة» for the second person */
   function caseSheet(it) {
     var L = w.SSMPDLazy; if (!L) return toast('حدّث الصفحة', true);
-    return L.script(['assets/js/today/today-cash-case.js?v=h-e50678ba40e7']).then(function () {
+    return L.script(['assets/js/today/today-cash-case.js?v=h-a391a102cc84']).then(function () {
       w.SSMPDCashCase.open(it, { onDone: function (kind) {
         state.hidden[key(it)] = Date.now(); paint(); decided('inbox', 'cash_case');
         toast(it.todo === 'settle' ? 'اتطلبت التسوية — مستنية اعتماد شخص تاني.' : kind === 'needs_review' ? 'اتسجّل السبب — الحالة فاضلة مفتوحة للمراجعة.' : 'اتسجّل القرار — مستني اعتماد شخص تاني.'); load(true);
@@ -1050,6 +1049,6 @@
     C.openReport(it.report || it, function () { state.hidden[key(it)] = Date.now(); paint(); load(true); });
   });
   w.SSMPDReviewInbox = { load: load, paint: paint, goInbox: function () { jump = Date.now(); goInbox(); }, _state: state, _decide: decide,
-    eligible: eligible, requests: pendingRequests, actionable: function (it) { return !it.mine && !(it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()) && !(it.source === 'pharmacy' && it.money_pending && !financeReviewer()); }, itemHtml: itemHtml, wireExtra: function (h) { xferWire(h); }, dialog: dialog, find: find, title: title, subject: subject, when: when, stop: function () { if (observer) observer.disconnect(); if (timer) clearInterval(timer); observer = null; } };
+    eligible: eligible, requests: pendingRequests, actionable: function (it) { return !it.mine && !(it.source === 'rx_request' && MONEY_KINDS.indexOf(it.kind) >= 0 && !financeReviewer()) && !(it.source === 'pharmacy' && it.money_pending && !financeReviewer()); }, itemHtml: itemHtml, wireExtra: function (h) { wire(h); }, dialog: dialog, find: find, title: title, subject: subject, when: when, stop: function () { if (observer) observer.disconnect(); if (timer) clearInterval(timer); observer = null; } };
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
 })(window, document);
