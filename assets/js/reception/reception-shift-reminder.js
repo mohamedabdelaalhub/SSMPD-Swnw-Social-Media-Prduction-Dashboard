@@ -76,6 +76,8 @@
     box.addEventListener("keydown", function (e) { if (e.key === "Escape") later(); });
     open.onclick = function () {
       if (r.state === "handed") { later(); return; }
+      var D = w.SSMPDReceptionDrawer;   /* «سلّمت الفلوس» is ON (owner 2026-12-23): count and close right here */
+      if (r.state === "close_due" && D && D.simpleOn && D.simpleOn() && D.eligible(a)) { remove("[data-shift-reminder]"); fab(a, state.data); D.run("end"); return; }
       open.disabled = true;
       go(c.form).then(function () { if (r.state === "need_open") snooze(a); remove("[data-shift-reminder]"); fab(a, state.data); })
         .catch(function (err) { open.disabled = false; box.querySelector("p").textContent = (err && err.message) || "تعذر فتح شاشة الورديات"; });

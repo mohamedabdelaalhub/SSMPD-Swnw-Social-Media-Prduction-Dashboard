@@ -195,10 +195,27 @@
     };
   }
 
+  /* «سلّمت الفلوس» (owner 2026-12-23): money waiting for ME → simple-shifts.js (lazy). Asked every minute while something waits, else every
+     two; a server without the function is asked again after ten. */
+  var hiNext = 0;
+  function handIns(force) {
+    if (!force && Date.now() < hiNext) return;
+    hiNext = Date.now() + 2 * POLL_MS;
+    new Promise(function (ok) { ok(w.SSMPDDb.client.rpc("clinic_finance_hand_in", { p_action: "inbox", p: {}, p_token: null })); }).then(function (r) {
+      if (!r || r.error) { hiNext = Date.now() + 10 * POLL_MS; return; }
+      var list = r.data && r.data.incoming; if (!Array.isArray(list)) return;
+      if (list.length) hiNext = Date.now() + POLL_MS - 1000;
+      if (w.SSMPDSimpleShifts) { w.SSMPDSimpleShifts.feed(list); return; }
+      if (!list.length || !w.SSMPDLazy) return;
+      w.SSMPDLazy.css("assets/css/simple-shifts.css?v=1").catch(function () {});
+      return w.SSMPDLazy.script(["assets/js/reception/simple-shifts.js?v=1"]).then(function () { w.SSMPDSimpleShifts.feed(list); });
+    }).catch(function () {});
+  }
+
   function poll(force) {
     if (!(w.SSMPDAuth && w.SSMPDAuth.currentAdmin) || !(w.SSMPDDb && w.SSMPDDb.client)) return;
     if (!force && (Date.now() - state.last < POLL_MS || d.hidden)) return;
-    state.last = Date.now();
+    state.last = Date.now(); handIns(force);
     rpc("inbox", {}, null).then(function (r) {
       var list = (r && r.incoming) || [], next = list.find(function (h) { return !state.seen[h.id] || Date.now() - state.seen[h.id] > 5 * 60000; });
       /* handovers TO the intermediate treasury → «تسليمات بانتظارك» (finance-handover-inbox.js, lazy; build plan P2): bell count + its own popup */

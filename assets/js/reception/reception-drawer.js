@@ -49,6 +49,19 @@ function shiftState(force){if(!force&&cache&&cache.at>Date.now()-CACHE_MS)return
  return flight=Promise.resolve(c.rpc('clinic_reception_shift_reminder')).then(function(r){return !r||r.error?null:r.data||null;}).catch(function(){return null;}).then(function(v){cache={at:Date.now(),v:v};flight=null;return v;});}
 function isOpen(s){return !!(s&&(s.state==='open'||s.state==='close_due'));}
 
+/* ---------- «سلّمت الفلوس» (owner 2026-12-23, simple-shifts.js — lazy) ----------
+   Only while the server switch is ON. OFF, an error or a server without the function → null, and everything below stays as it was. */
+var ss={at:0,v:null,flight:null};
+function simple(force){if(!force&&Date.now()<ss.at)return Promise.resolve(ss.v);if(ss.flight)return ss.flight;var c=w.SSMPDDb&&w.SSMPDDb.client;if(!c)return Promise.resolve(null);
+ return ss.flight=new Promise(function(ok){ok(c.rpc('clinic_finance_hand_in',{p_action:'state',p:{},p_token:null}));}).then(function(r){return r&&!r.error&&r.data&&r.data.enabled===true?r.data:null;},function(){return null;})
+  .then(function(v){ss={at:Date.now()+(v?CACHE_MS:300000),v:v,flight:null};return v;});}
+function ssLoad(){if(w.SSMPDSimpleShifts)return Promise.resolve(w.SSMPDSimpleShifts);if(!w.SSMPDLazy)return Promise.reject(new Error('الشاشة ما اتحمّلتش. جرّب تاني.'));
+ w.SSMPDLazy.css('assets/css/simple-shifts.css?v=1').catch(function(){});return w.SSMPDLazy.script(['assets/js/reception/simple-shifts.js?v=1']).then(function(){return w.SSMPDSimpleShifts;});}
+function redraw(){cache=null;ss.at=0;if(w.SSMPDShiftReminder&&w.SSMPDShiftReminder.refresh)w.SSMPDShiftReminder.refresh();
+ [['[data-rd-home-slot]',mountHome],['[data-rd-bar-slot]',mountBar]].forEach(function(x){var h=d.querySelector(x[0]);if(h)x[1](h);});}
+function ssCard(host){simple().then(function(v){if(!v||!(v.shift||(v.mine||[]).some(function(h){return h.status==='waiting';})))return;return ssLoad().then(function(S){var box=host.isConnected&&host.querySelector('[data-rd-home]');if(!box)return;
+  S.card(box,v,function(){run('end');},redraw);var st=box.querySelector('.rd-st:not([data-rd-transit])');if(v.shift&&st&&!st.querySelector('.rd-due'))st.hidden=true;});}).catch(function(){});}
+
 /* ---------- navigation helpers ---------- */
 function gotoTab(t){if(w.SSMPDGotoTab)w.SSMPDGotoTab(t);else{var n=d.querySelector('[data-goto="'+t+'"]');if(n)n.click();}}
 function visible(el){return !!(el&&el.isConnected&&!el.disabled&&(el.offsetParent!==null||el.getClientRects().length));}
@@ -90,6 +103,10 @@ var ACT={
     the approved «حركات اليوم» for MY shift, in a sheet over the reception screen (no accounting tab needed) */
  mydetail:function(){return Promise.resolve(myDetailSheet());}
 };
+/* «اقفل ورديتي وسلّم»: «سلّمت الفلوس» while the switch is ON (open visits are still listed first), else ACT.end as it is */
+function endShift(){return simple(true).then(function(v){if(!v||!v.shift)return ACT.end();
+ var send=function(){return ssLoad().then(function(S){return S.openSend(v,redraw);}).catch(function(e){toast(e&&e.message||'الشاشة ما اتحمّلتش. جرّب تاني.','error');});};
+ return ovLoad().then(function(OV){return OV?OV.beforeEnd(send):send();});});}
 function nyReportAllowed(){var a=me(),r=R();return !!(a&&r&&(r.hasAnyRole?r.hasAnyRole(a,['super_admin','general_manager','financial_manager']):/^(super_admin|general_manager|financial_manager)$/.test(a.role)));}
 function myDetailApi(){var M=w.SSMPDShiftMovements;return M&&typeof M.mount==='function'&&w.SSMPDDb&&w.SSMPDDb.client?M:null;}
 function myDetailSheet(){var M=myDetailApi();if(!M){toast('الشاشة دي مش متاحة دلوقتي — حدّث الصفحة.','error');return false;}
@@ -104,7 +121,7 @@ function myDetailSheet(){var M=myDetailApi();if(!M){toast('الشاشة دي م�
 function payoutApi(){var P=w.SSMPDDrawerPayout;return P&&typeof P.open==='function'?P.open:null;}
 /* «في غلط في زيارة أو حساب مريض» (fix-visit.js, help 295): the entry shows only when that panel is loaded */
 function fixVisitApi(){var F=w.SSMPDFixVisit;return F&&typeof F.open==='function'?F.open:null;}
-function run(k){if(k==='ecmsg'){if(ecAllowed())w.SSMPDExpensesClaims.openCapture();return;}var f=ACT[k];if(!f)return;var a=me();if(!eligible(a)){if(managerOnly(a)&&managerCan(k,mgr.shift))return Promise.resolve(f()).then(function(){mgr.at=0;});toast('الزرار ده لموظف الاستقبال بس.');return;}
+function run(k){if(k==='ecmsg'){if(ecAllowed())w.SSMPDExpensesClaims.openCapture();return;}var f=k==='end'?endShift:ACT[k];if(!f)return;var a=me();if(!eligible(a)){if(managerOnly(a)&&managerCan(k,mgr.shift))return Promise.resolve(f()).then(function(){mgr.at=0;});toast('الزرار ده لموظف الاستقبال بس.');return;}
  if(w.SSMPDRoleLanding&&w.SSMPDRoleLanding.count)w.SSMPDRoleLanding.count('booking_cash');
  Promise.resolve(f()).then(function(){cache=null;});}
 
@@ -136,7 +153,7 @@ function ovLoad(){if(w.SSMPDOpenVisits)return Promise.resolve(w.SSMPDOpenVisits)
 /* home hero strip */
 function mountHome(host){var a=me();if(!host)return Promise.resolve();if(!eligible(a)){host.hidden=true;host.innerHTML='';return Promise.resolve();}
  var serial=(host.__rd=(host.__rd||0)+1);host.hidden=false;
- function draw(s){if(host.__rd!==serial||!host.isConnected)return;host.innerHTML='<section class="rd-card" data-rd-home aria-label="درجي"><div class="rd-h"><b>درجي</b><button type="button" class="rd-want" data-rd="want">إجراءات سريعة</button></div>'+strip(s)+'</section>';wire(host);handovers(host,s);}
+ function draw(s){if(host.__rd!==serial||!host.isConnected)return;host.innerHTML='<section class="rd-card" data-rd-home aria-label="درجي"><div class="rd-h"><b>درجي</b><button type="button" class="rd-want" data-rd="want">إجراءات سريعة</button></div>'+strip(s)+'</section>';wire(host);handovers(host,s);ssCard(host);}
  draw(cache&&cache.v);return shiftState().then(draw);}
 
 /* «تشغيل اليوم» bar */
@@ -168,5 +185,5 @@ function drawWant(only,mgrShift){var old=d.querySelector('[data-rd-want]');if(ol
  var q=m.querySelector('.rd-sheet-q');q.oninput=function(){var v=q.value.trim();m.querySelectorAll('[data-rd-go]').forEach(function(b){b.hidden=!!v&&b.textContent.indexOf(v)<0;});};
  d.addEventListener('keydown',function k(e){if(e.key==='Escape'){close();d.removeEventListener('keydown',k);}});}
 
-w.SSMPDReceptionDrawer={mountHome:mountHome,mountBar:mountBar,run:run,eligible:eligible,sheetEligible:sheetEligible,want:wantSheet,reset:function(){cache=null;flight=null;mgr={at:0,shift:null,reg:null,flight:null};},_t:{strip:strip,ACT:ACT}};
+w.SSMPDReceptionDrawer={mountHome:mountHome,mountBar:mountBar,run:run,eligible:eligible,sheetEligible:sheetEligible,want:wantSheet,simpleOn:function(){return !!(ss.v&&ss.v.shift);},reset:function(){cache=null;flight=null;ss={at:0,v:null,flight:null};mgr={at:0,shift:null,reg:null,flight:null};},_t:{strip:strip,ACT:ACT}};
 })(window,document);
