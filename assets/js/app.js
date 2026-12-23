@@ -900,7 +900,7 @@
     if(type==='rq_decision'){if(window.SSMPDRequestDecisions)window.SSMPDRequestDecisions.open(id);return;}  // «طلبك اتقبل / اترفض» (owner 2026-12-05)
     if(type==='sys_alert'){if(window.SSMPDSystemAlerts)window.SSMPDSystemAlerts.open(id);return;}  // «تنبيه النظام» — الربط مع ماسا (owner 2026-12-09)
     if(type==='ho_ask'){if(window.SSMPDShiftGuard&&window.SSMPDShiftGuard.openAsk)window.SSMPDShiftGuard.openAsk(id);return;}  // «اطلب تسليم الوردية» (owner 2026-12-12)
-    if(type==='money_late'||type==='money_ask'){if(window.SSMPDFinanceToday&&window.SSMPDFinanceToday.moneyScreen)window.SSMPDFinanceToday.moneyScreen().then(function(m){m.openNotice(type,id,function(t){if(R.canSeeTab(admin,t)||t==='home')switchTab(t);});}).catch(function(){});return;}  // «مين لسه عنده فلوس» (owner 2026-12-23)
+    if(/^money_(late|ask|count|diff)$/.test(type)){if(window.SSMPDFinanceToday&&window.SSMPDFinanceToday.moneyScreen)window.SSMPDFinanceToday.moneyScreen().then(function(m){m.openNotice(type,id,function(t){if(R.canSeeTab(admin,t)||t==='home')switchTab(t);});}).catch(function(){});return;}  // «مين لسه عنده فلوس» (owner 2026-12-23)
     if(type==='hr_licence'){if(window.SSMPDHrLicences)window.SSMPDHrLicences.openNotice(id,R.canSeeTab(admin,'human_resources')?function(){if(window.SSMPDNavState)window.SSMPDNavState.set('hr',{section:'licences'});switchTab('human_resources');}:null);return;}  // «تراخيص الأطباء» (owner 2026-12-10)
     if(type==='hr_early'){if(window.SSMPDEarlyLeave)window.SSMPDEarlyLeave.open(id);return;}
     if(type==='hr_early_me'){if(window.SSMPDEarlyLeave)window.SSMPDEarlyLeave.openMine(id);return;}

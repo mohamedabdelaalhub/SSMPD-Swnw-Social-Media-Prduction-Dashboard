@@ -37,8 +37,10 @@
       '<div class="ss-card"><h3>محتاج متابعة</h3>' + (v.items.length ? v.items.map(row).join('') : '<p class="ss-mut" data-mh-empty>مفيش فلوس مستنية حد.</p>') +
         (ask.length ? '<button type="button" class="ss-btn lt" data-mh-remind>فكّرهم</button><p class="ss-err" data-ss-err role="alert" hidden></p>' : '') + '</div>' +
       (v.working.length ? '<div class="ss-card"><h3>شغّالين دلوقتي</h3>' + v.working.map(function (i) { return '<div class="ss-row" data-mh-work><b>' + esc(i.name) + '</b>' + amt(i.amount) + '</div>'; }).join('') + '</div>' : '') +
+      '<div data-mh-safes></div>' +
       (v.differences ? '<div class="ss-card" data-mh-diff><div class="ss-row"><span>فروق مستنية قرار</span><b>' + esc(v.differences) + '</b></div></div>' : '') +
       '<div class="ss-row"><button type="button" class="ss-link" data-mh-how>إزاي؟</button>' + (v.can_setup ? '<button type="button" class="ss-link" data-mh-setup>الإعدادات</button>' : '') + '</div>';
+    w.SSMPDSafes.card(s.body.querySelector('[data-mh-safes]'), function () { load(s); });
     var b = s.body.querySelector('[data-mh-remind]'), st = s.body.querySelector('[data-mh-setup]');
     if (b) b.onclick = function () {
       b.disabled = true;
@@ -99,6 +101,7 @@
   /* the 🔔: a late line opens the list; a reminder opens the thing it asks for */
   function openNotice(type, kind, go) {
     if (type === 'money_late') return openList();
+    if (type === 'money_count' || type === 'money_diff') return w.SSMPDSafes.open(kind);
     if (kind === 'platform') return go('accounting');
     if (kind === 'blocked') return go('home');
     return rpc('clinic_finance_hand_in', { p_action: kind === 'uncounted' ? 'state' : 'inbox', p: {}, p_token: null }).then(function (r) {

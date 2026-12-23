@@ -3,7 +3,7 @@
 // SHOTS=<dir> also saves the 390px screenshots. All names and figures are invented.
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
 const lazy=fs.readdirSync(path.join(root,'assets/js')).find(f=>f.endsWith('.js')&&fs.readFileSync(path.join(root,'assets/js',f),'utf8').includes('w.SSMPDLazy = {'));
-const appSrc=fs.readFileSync(path.join(root,'assets/js/app.js'),'utf8'),i0=appSrc.indexOf('  function openHomeTarget('),route=appSrc.slice(i0,appSrc.indexOf('\n  }\n',i0)+5);assert.match(route,/money_late/);
+const appSrc=fs.readFileSync(path.join(root,'assets/js/app.js'),'utf8'),i0=appSrc.indexOf('  function openHomeTarget('),route=appSrc.slice(i0,appSrc.indexOf('\n  }\n',i0)+5);assert.match(route,/money_\(late\|ask\|count\|diff\)/);
 const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/finance-today.css"></head><body><main id="host" style="padding:16px"></main><script>
 window.hits=[];window.calls=[];window.SSMPDToast={show(m){hits.push('toast:'+m);}};window.SSMPDAuth={currentAdmin:{id:'o1',role:'super_admin'}};window.R={canSeeTab:()=>true,hasAnyRole:()=>true};window.switchTab=t=>hits.push('tab:'+t);
 const ago=h=>new Date(Date.now()-h*3600e3).toISOString();window.V=null;window.FAIL='';
@@ -50,6 +50,7 @@ await bell('money_late','u1');await page.waitForSelector('[data-mh-total]');
 await bell('money_ask','uncounted',()=>{HIN.state={enabled:true,uncounted:[{id:'u1',opened_at:ago(26),to_name:'رامي'}]};});await page.waitForSelector('[data-ss-send]');
 await bell('money_ask','hand_in',()=>{HIN.inbox={incoming:[{id:'h1',from_name:'يارا',sent_at:ago(3),due_at:ago(-9)}]};});await page.waitForSelector('[data-ss-inbox]');
 await bell('money_ask','part');await page.waitForFunction(()=>hits.some(h=>/خلصت خلاص/.test(h)));
+for(const k of ['money_count','money_diff']){await bell(k,'x1');await page.waitForSelector('[data-sf]');}
 await bell('money_ask','platform');await page.waitForFunction(()=>hits.includes('tab:accounting'));await bell('money_ask','blocked');await page.waitForFunction(()=>hits.includes('tab:home'));
 assert.deepEqual(errors,[]);console.log('PASS who holds money: OFF hidden, setup, list, remind, hidden amounts, late 04:00 close, bell routing');
 }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});

@@ -51,3 +51,9 @@ A request moves only to **its own cashier's** next drawer shift. If that shift d
 Before simple shifts this couldn't happen: a waiting request kept the shift open. **Open decision before the switch goes ON:** let a colleague of the same branch with an open drawer take a waiting request onto that drawer («هصرفها من درجي»). Approval would still be somebody else's. Not built.
 
 **Cash already given out before approval.** If a cashier paid someone before the approval came, the count at hand-in is short by that amount and shows as a difference. It is never explained away automatically.
+
+## The weekly count of the safes (step 7)
+
+- **Branch safe:** the count never closes the shift. A payout waiting on it stays pending on the same shift and is approved as usual, before or after the count. A booked difference changes the cash on that shift, so the normal cash limit then applies to the approval.
+- **Main safe:** its count still closes one shift and opens the next, so a pending request on the main shift must be approved or rejected before the count. Same as today.
+- **A waiting difference on the branch safe** can be booked only while the counted shift is open. If the shift ended first, its closing count already holds the difference, and booking is refused.

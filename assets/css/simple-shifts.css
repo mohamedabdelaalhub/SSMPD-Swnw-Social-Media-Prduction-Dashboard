@@ -23,7 +23,7 @@
 .ss-how{margin:0;padding-inline-start:20px;display:grid;gap:8px}
 .ss-sure{border-radius:12px;background:#F6F7F9;padding:12px;display:grid;gap:8px}
 .ss-pill{position:absolute;bottom:-8px;left:-8px;min-width:24px;height:24px;border:2px solid #fff;border-radius:99px;background:var(--c-primary);color:#fff;font:700 12px/20px system-ui,Tahoma,sans-serif;padding:0 5px;cursor:pointer;z-index:2}
-.ss-body [data-ss-pcu]:empty{display:none}
+.ss-body [data-ss-pcu]:empty,[data-mh-safes]:empty,.ss-tags:empty{display:none}
 .ss-dim [hidden],.ss-cards [hidden]{display:none}
 @media (min-width:700px){.ss-dim{align-items:center;padding:16px}.ss-sheet{border-radius:20px}}
 .ss-card>.ss-link:last-child,.ss-card>.ss-row:last-child,.ss-body>.ss-link:last-child{margin-block:-6px -10px}
@@ -31,4 +31,5 @@
 .ss-hold{display:grid;gap:6px}.ss-hold+.ss-hold,.ss-hold+.ss-btn{border-top:1px solid var(--c-border);padding-top:12px}.ss-hold+.ss-btn{border-top:0;padding-top:0}
 .ss-tags{display:flex;flex-wrap:wrap;gap:8px}.ss-amt{font-size:16px}.ss-big{font-size:28px;line-height:1.3}
 .ss-s{display:grid;gap:8px;font-weight:700}.ss-s select,.ss-s input{min-height:48px;width:100%;border:1px solid var(--c-border);border-radius:12px;background:#fff;color:var(--c-dark);padding:0 12px;font:inherit}
-.ss-card>.ss-row[data-mh-work],[data-mh-diff]>.ss-row:last-child{margin-block:0}
+.ss-card>.ss-row[data-mh-work],[data-mh-diff]>.ss-row:last-child,[data-mh-total]>.ss-row:last-child,[data-sf-diff]>.ss-row:last-child{margin-block:0}
+[data-sf-days]{display:grid;gap:16px}[data-sf-days]:empty{display:none}

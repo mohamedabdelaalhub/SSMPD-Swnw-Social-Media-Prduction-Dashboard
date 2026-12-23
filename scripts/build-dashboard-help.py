@@ -1431,6 +1431,8 @@ frule('finance-money-holders.js','بتدخل أنهي خزنة؟','الخزنة 
 frule('finance-money-holders.js','مين النايب لو مش موجود؟','شخص تاني يقدر يستلم لو المستلم مش موجود. ممكن تسيبها من غير نايب.','money-holders')
 frule('finance-money-holders.js','خزنة النايب','الخزنة اللي الفلوس بتدخلها لما النايب هو اللي يستلم.','money-holders')
 frule('finance-money-holders.js','آخر ميعاد للاستلام تاني يوم','الساعة اللي بعدها الفلوس اللي ما اتأكدتش بتبقى «متأخر» ويوصل تنبيه للمالك.','money-holders')
+frule('finance-safes.js','الكاش اللي في الخزنة','مجموع الكاش اللي عدّيته بإيدك في الخزنة. لو فاضية اكتب 0.','weekly-safe-count')
+frule('finance-safes.js','سبب القرار في العدّ','ليه بتسجّل الفرق أو بتطلب عدّ تاني. بيتحفظ مع العدّ.','weekly-safe-count')
 def explain(row):
  label=row['label'];tab=domain(row['file'])
  if row['file']=='contract-marketing.js' and label in contract_help:return contract_help[label],'entities'
