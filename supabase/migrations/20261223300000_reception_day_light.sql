@@ -2,7 +2,8 @@
 -- Five layers of the snapshot get one condition each: when the transaction carries a list of ids, send only those rows. With no list (every caller of
 -- today) the result is the same. So there is no second snapshot and no second formula for a balance, a due or a hidden amount.
 --   clinic_reception_day(workspace, from, to)          → the opening: the period, its patients with ALL their invoices and packages, its services
---   clinic_reception_patients_money(workspace, …)      → the same rows for asked patients, or for the tabs الأرصدة / الباكجز
+--   clinic_reception_patients_money(workspace, …)      → the same rows for asked patients, or for the tabs الأرصدة / الباكجز;
+--                                                         with service_id also the packages for sale that hold that service
 -- Rollback: supabase/rollbacks/20261223300000_reception_day_light.rollback.sql — live dry-run: tests/reception-day-light-live-rollback.sql
 begin;
 set local lock_timeout = '3s';
@@ -40,7 +41,7 @@ $a$and clinic_reception.outbox_in_snapshot(p_workspace,x.status,x.created_at,x.a
 $a$ if result#>>'{workspace,mode}'<>'live' then return result; end if;$a$, $b$ if result#>>'{workspace,mode}'<>'live' or clinic_reception.light_ids('patients') is not null then return result; end if;$b$]),
     ('clinic_reception.snapshot_before_money_scope(uuid,date,date)', array[
 $a$  result := clinic_reception.snapshot_before_er_nursing(p_workspace, p_from, p_to);$a$, $b$  if current_setting('rx.light_money', true) = 'on' then   -- only the patients' money: the layers above still apply their own rules to it
-    return (select jsonb_object_agg(e.key, e.value) from jsonb_each(clinic_reception.clinic_reception_snapshot_before_catalog(p_workspace, p_from, p_to)) e where e.key in ('workspace', 'patients', 'invoices', 'packages'));
+    return (select jsonb_object_agg(e.key, e.value) from jsonb_each(clinic_reception.clinic_reception_snapshot_before_catalog(p_workspace, p_from, p_to)) e where e.key in ('workspace', 'patients', 'invoices', 'packages', 'templates'));
   end if;
   result := clinic_reception.snapshot_before_er_nursing(p_workspace, p_from, p_to);$b$])) x(fn, pairs)
   loop
@@ -85,7 +86,7 @@ end $$;
 -- the money of asked patients, or of a tab: 'balances' = everyone who owes, has credit or has an unpaid invoice · 'packages' = everyone with a package
 create function public.clinic_reception_patients_money(p_workspace uuid, p_payload jsonb) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
-declare pats uuid[]; r jsonb; s text := p_payload->>'set';
+declare pats uuid[]; r jsonb; s text := p_payload->>'set'; svc uuid := nullif(p_payload->>'service_id', '')::uuid; tpl uuid[] := '{}';
 begin
   perform clinic_reception.access(p_workspace, 'view');
   if s = 'balances' then
@@ -93,11 +94,17 @@ begin
       or clinic_reception.balance(p_workspace, '2150', 'patient_id', x.id::text) <> 0 or exists (select 1 from clinic_reception.invoices i where i.patient_id = x.id and clinic_reception.due(i.id) > 0));
   elsif s = 'packages' then select coalesce(array_agg(distinct k.patient_id), '{}') into pats from clinic_reception.packages k where k.workspace_id = p_workspace;
   elsif s is null and jsonb_typeof(p_payload->'ids') = 'array' and jsonb_array_length(p_payload->'ids') between 1 and 200 then select array_agg(x::uuid) into pats from jsonb_array_elements_text(p_payload->'ids') x;
+  elsif s is null and svc is not null and not (p_payload ? 'ids') then pats := '{}';
   else raise exception 'اختار المريض'; end if;
-  perform set_config('rx.light', jsonb_build_object('patients', to_jsonb(pats))::text, true), set_config('rx.light_money', 'on', true);
+  -- the packages for sale that hold this service (same code), for the hint in the booking window
+  if svc is not null then
+    select coalesce(array_agg(distinct t.id), '{}') into tpl from clinic_reception.services c join clinic_reception.package_templates t on t.workspace_id = c.workspace_id and t.active
+      join clinic_reception.template_lines l on l.template_id = t.id where c.id = svc and c.workspace_id = p_workspace and l.service_snapshot->>'code' = c.code;
+  end if;
+  perform set_config('rx.light', jsonb_build_object('patients', to_jsonb(pats), 'templates', to_jsonb(tpl))::text, true), set_config('rx.light_money', 'on', true);
   r := clinic_reception.snapshot_before_new_year(p_workspace, date '2000-01-01', date '2000-01-01');
   perform set_config('rx.light', '', true), set_config('rx.light_money', '', true);
-  return jsonb_build_object('patients', r->'patients', 'invoices', r->'invoices', 'packages', r->'packages');
+  return jsonb_build_object('patients', r->'patients', 'invoices', r->'invoices', 'packages', r->'packages') || case when svc is not null then jsonb_build_object('templates', r->'templates') else '{}' end;
 end $$;
 revoke all on function public.clinic_reception_day(uuid, date, date) from public, anon;
 grant execute on function public.clinic_reception_day(uuid, date, date) to authenticated;

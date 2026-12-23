@@ -47,7 +47,7 @@ $a$and clinic_reception.outbox_in_snapshot(p_workspace,x.status,x.created_at,x.a
 $a$ if result#>>'{workspace,mode}'<>'live' then return result; end if;$a$, $b$ if result#>>'{workspace,mode}'<>'live' or clinic_reception.light_ids('patients') is not null then return result; end if;$b$]),
     ('clinic_reception.snapshot_before_money_scope(uuid,date,date)', array[
 $a$  result := clinic_reception.snapshot_before_er_nursing(p_workspace, p_from, p_to);$a$, $b$  if current_setting('rx.light_money', true) = 'on' then   -- only the patients' money: the layers above still apply their own rules to it
-    return (select jsonb_object_agg(e.key, e.value) from jsonb_each(clinic_reception.clinic_reception_snapshot_before_catalog(p_workspace, p_from, p_to)) e where e.key in ('workspace', 'patients', 'invoices', 'packages'));
+    return (select jsonb_object_agg(e.key, e.value) from jsonb_each(clinic_reception.clinic_reception_snapshot_before_catalog(p_workspace, p_from, p_to)) e where e.key in ('workspace', 'patients', 'invoices', 'packages', 'templates'));
   end if;
   result := clinic_reception.snapshot_before_er_nursing(p_workspace, p_from, p_to);$b$])) x(fn, pairs)
   loop
@@ -92,7 +92,7 @@ end $$;
 -- the money of asked patients, or of a tab: 'balances' = everyone who owes, has credit or has an unpaid invoice · 'packages' = everyone with a package
 create function public.clinic_reception_patients_money(p_workspace uuid, p_payload jsonb) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
-declare pats uuid[]; r jsonb; s text := p_payload->>'set';
+declare pats uuid[]; r jsonb; s text := p_payload->>'set'; svc uuid := nullif(p_payload->>'service_id', '')::uuid; tpl uuid[] := '{}';
 begin
   perform clinic_reception.access(p_workspace, 'view');
   if s = 'balances' then
@@ -100,11 +100,17 @@ begin
       or clinic_reception.balance(p_workspace, '2150', 'patient_id', x.id::text) <> 0 or exists (select 1 from clinic_reception.invoices i where i.patient_id = x.id and clinic_reception.due(i.id) > 0));
   elsif s = 'packages' then select coalesce(array_agg(distinct k.patient_id), '{}') into pats from clinic_reception.packages k where k.workspace_id = p_workspace;
   elsif s is null and jsonb_typeof(p_payload->'ids') = 'array' and jsonb_array_length(p_payload->'ids') between 1 and 200 then select array_agg(x::uuid) into pats from jsonb_array_elements_text(p_payload->'ids') x;
+  elsif s is null and svc is not null and not (p_payload ? 'ids') then pats := '{}';
   else raise exception 'اختار المريض'; end if;
-  perform set_config('rx.light', jsonb_build_object('patients', to_jsonb(pats))::text, true), set_config('rx.light_money', 'on', true);
+  -- the packages for sale that hold this service (same code), for the hint in the booking window
+  if svc is not null then
+    select coalesce(array_agg(distinct t.id), '{}') into tpl from clinic_reception.services c join clinic_reception.package_templates t on t.workspace_id = c.workspace_id and t.active
+      join clinic_reception.template_lines l on l.template_id = t.id where c.id = svc and c.workspace_id = p_workspace and l.service_snapshot->>'code' = c.code;
+  end if;
+  perform set_config('rx.light', jsonb_build_object('patients', to_jsonb(pats), 'templates', to_jsonb(tpl))::text, true), set_config('rx.light_money', 'on', true);
   r := clinic_reception.snapshot_before_new_year(p_workspace, date '2000-01-01', date '2000-01-01');
   perform set_config('rx.light', '', true), set_config('rx.light_money', '', true);
-  return jsonb_build_object('patients', r->'patients', 'invoices', r->'invoices', 'packages', r->'packages');
+  return jsonb_build_object('patients', r->'patients', 'invoices', r->'invoices', 'packages', r->'packages') || case when svc is not null then jsonb_build_object('templates', r->'templates') else '{}' end;
 end $$;
 revoke all on function public.clinic_reception_day(uuid, date, date) from public, anon;
 grant execute on function public.clinic_reception_day(uuid, date, date) to authenticated;
@@ -115,6 +121,7 @@ select pg_temp.dl_run('after', 'select public.clinic_reception_snapshot($1,$2,$2
 select pg_temp.dl_run('day', 'select public.clinic_reception_day($1,$2,$2)');
 select pg_temp.dl_run('balances', $q$select case when $2 is not null then public.clinic_reception_patients_money($1, '{"set":"balances"}') end$q$);
 select pg_temp.dl_run('packages', $q$select case when $2 is not null then public.clinic_reception_patients_money($1, '{"set":"packages"}') end$q$);
+select pg_temp.dl_run('sale', $q$select case when $2 is not null then public.clinic_reception_patients_money($1, jsonb_build_object('service_id', (select s.id from clinic_reception.services s join clinic_reception.template_lines l on l.service_snapshot->>'code' = s.code join clinic_reception.package_templates t on t.id = l.template_id and t.active and t.workspace_id = $1 where s.workspace_id = $1 and s.active order by s.code limit 1))) end$q$);
 create temp table dl_keys on commit drop as select o.step, o.who, e.key, octet_length(e.value::text) bytes, md5(pg_temp.norm(e.value)::text) h from dl_out o, lateral jsonb_each(o.j) e;
 create temp table dl_rows on commit drop as select o.step, o.who, k.key, e->>'id' id, e->>'patient_id' pid, md5(e::text) h, coalesce((e->>'due')::numeric, 0) due, coalesce((e->>'credit')::numeric, 0) credit,
     coalesce((e->>'has_due')::boolean, false) or coalesce((e->>'has_credit')::boolean, false) or coalesce((e->>'unpaid')::boolean, false) flag
@@ -137,6 +144,8 @@ insert into dl_res select 5, 'tab ' || t.step || ': the full rows, and nobody fo
     and not exists (select 1 from dl_rows f where f.step = 'after' and f.who = w.who and case t.step when 'packages' then f.key = 'packages' else (f.key = 'patients' and (f.due <> 0 or f.credit <> 0 or f.flag)) or (f.key = 'invoices' and (f.due > 0 or f.flag)) end
           and not exists (select 1 from dl_rows l where l.step = t.step and l.who = f.who and l.key = f.key and l.id = f.id)),
     (select string_agg(key || ' ' || c, ', ' order by key) from (select key, count(*) c from dl_rows where step = t.step and who = w.who group by key) q) from dl_who w cross join (values ('balances'), ('packages')) t(step);
+insert into dl_res select 5, 'the packages for sale of one service = the full rows — ' || s.who, jsonb_array_length(s.j->'templates') > 0 and jsonb_array_length(s.j->'patients') = 0 and not exists (select 1 from jsonb_array_elements(s.j->'templates') e where not exists (select 1 from jsonb_array_elements(f.j->'templates') x where x = e)),
+    jsonb_array_length(s.j->'templates') || ' of ' || jsonb_array_length(f.j->'templates') from dl_out s join dl_out f on f.who = s.who and f.step = 'after' where s.step = 'sale';
 insert into dl_res select 6, 'INFO ' || step || ' — ' || who, true, round(ms) || ' ms, ' || octet_length(j::text) || ' bytes' from dl_out;
 insert into dl_res select 7, 'INFO the biggest keys of the light day — ' || who, true, (select string_agg(q.key || ' ' || q.b, ' · ' order by q.b desc) from (select e.key, octet_length(e.value::text) b from jsonb_each(j) e order by 2 desc limit 12) q) from dl_out where step = 'day';
 insert into dl_res values (8, 'INFO whole run', true, round(extract(epoch from clock_timestamp() - now())::numeric, 1) || ' s');

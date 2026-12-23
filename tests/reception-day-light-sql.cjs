@@ -28,7 +28,8 @@ try{await db.exec('reset role');
  const NP=60;for(let i=0;i<4;i++)await ins('providers',{id:U(i),workspace_id:WS,name:'ط'+i,department:i%2?'جلدية':'أسنان',branch:'حدائق'});
  for(let i=0;i<30;i++)await ins('services',{id:U(100+i),workspace_id:WS,code:'S'+i,name:'خدمة '+i,department:i%2?'جلدية':'أسنان',price:100+i,minutes:15,placeholder:i===29});
  for(let i=0;i<NP;i++)await ins('patients',{id:U(200+i),workspace_id:WS,patient_id:U(300+i),name:'م'+i,phone:'0100000'+(1000+(i%50)),file_no:'P'+i,created_by:id(1)});
- await ins('package_templates',{id:U(400),workspace_id:WS,code:'T',version:1,name:'باكج',price:500,visits:2,validity_days:30,terms:'شروط'});
+ await ins('package_templates',{id:U(400),workspace_id:WS,code:'T',version:1,name:'باكج',price:500,visits:2,validity_days:30,terms:'شروط'});await ins('package_templates',{id:U(401),workspace_id:WS,code:'T2',version:1,name:'باكج تاني',price:700,visits:1,validity_days:30,terms:'شروط'});
+ for(const [t,s] of [[400,1],[401,2]])await ins('template_lines',{id:U(410+t),template_id:U(t),visit_no:1,service_id:U(100+s),quantity:1,standalone_price:100,service_snapshot:JSON.stringify({code:'S'+s})});
  let n=5000;const nx=()=>id(++n);const money=async(p,acc,v)=>{const j=nx();await ins('journal',{id:j,workspace_id:WS,source:'t'+n,source_id:nx(),dimensions:JSON.stringify({patient_id:p}),description:'قيد',actor_id:id(1),created_at:'2026-11-01'});await ins('journal_lines',{entry_id:j,account:acc,debit:v>0?v:0,credit:v<0?-v:0});};
  for(let i=0;i<NP;i++){const p=U(200+i),days=i<12?[D]:i<20?['2026-12-22']:['2026-11-0'+(1+i%9)];if(i%3===0)days.push('2026-10-05');if(i%7===0)days.push('2026-12-30');
   for(const d of days){const a=nx(),v=nx(),o=nx(),iv=nx();await ins('appointments',{id:a,workspace_id:WS,patient_id:p,provider_id:U(rnd(4)),service_id:U(100+rnd(28)),starts_at:d+' 12:00+02',ends_at:d+' 12:15+02',created_by:id(1)});
@@ -57,6 +58,8 @@ try{await db.exec('reset role');
    if(set==='packages')assert.equal(t.packages.length,f.packages.length);else{const has=new Set(t.patients.map(x=>x.id)),inv=new Set(t.invoices.map(x=>x.id));for(const p of f.patients)if(+p.due||+p.credit||p.has_due||p.has_credit)assert(has.has(p.id),'balance');for(const i of f.invoices)if(+i.due>0||i.unpaid)assert(inv.has(i.id),'unpaid');
     if(w!==4){const sum=(o,k)=>o.patients.reduce((a,p)=>a+Math.max(0,+p[k]),0);assert.equal(sum(t,'due'),sum(f,'due'));assert.equal(sum(t,'credit'),sum(f,'credit'));assert(sum(t,'due')>0&&t.patients.length<f.patients.length);}}}
   const one1=await one('select public.clinic_reception_patients_money($1,$2)',[WS,JSON.stringify({ids:[U(200)]})]);assert.deepEqual(one1.patients,f.patients.filter(x=>x.id===U(200)));assert.deepEqual(one1.invoices.map(x=>x.id).sort(),f.invoices.filter(x=>x.patient_id===U(200)).map(x=>x.id).sort());
+  assert(!('templates' in one1));const sale=await one('select public.clinic_reception_patients_money($1,$2)',[WS,JSON.stringify({service_id:U(101)})]);assert.deepEqual([sale.patients,sale.invoices,sale.packages],[[],[],[]]);assert.deepEqual(sale.templates,f.templates.filter(x=>x.id===U(400)),'the same row');assert.equal(sale.templates.length,1);
+  const both=await one('select public.clinic_reception_patients_money($1,$2)',[WS,JSON.stringify({ids:[U(200)],service_id:U(105)})]);assert.equal(both.patients.length,1);assert.deepEqual(both.templates,[]);
   if(w===4)assert(!JSON.stringify(one1).includes('"due"')&&'has_due' in one1.patients[0],'amounts hidden');
   assert.deepEqual(norm(await full()),was[w+[D,D]],'the switch is off again after a light call');}
  assert(light<all*0.75,light+' '+all);
