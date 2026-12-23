@@ -267,3 +267,14 @@
 @media (max-width:760px){.calm-hk{grid-template-columns:minmax(0,1fr)}.calm-hk .hk-main{border-inline-end:0;border-bottom:1px solid #E9ECF1;padding:16px}.calm-hk .hk-n b{font-size:32px}.calm-hk .hk-s{padding:12px}.calm-hk .hk-s b{font-size:17px}}
 .calm-hk .hk-side .hk-s{grid-column:auto}
 .dbal-hk .hk-chip{border-radius:14px;line-height:1.5}
+/* owner 2026-12-23: side menu open — the LIST is narrow while the screen is wide; stack as cards by the list width */
+.dav2-list,.dcv2-list{container-type:inline-size}
+@container (max-width:860px){
+ .dav2-head{display:none}
+ .dav2-row{grid-template-columns:minmax(0,1fr)}
+ .dav2-nums{background:#f2f4f8;border-radius:12px;padding:10px 12px}.dav2-num span{display:block}
+ .dcv2-head{display:none}
+ .dcv2-row{grid-template-columns:36px minmax(0,1fr) auto;grid-template-areas:"av who pill" "act act act";gap:8px 10px}
+ .dcv2-av{grid-area:av}.dcv2-who{grid-area:who}.dcv2-row>.dcv2-c:nth-of-type(5){grid-area:pill}.dcv2-act{grid-area:act}
+ .dcv2-row>.dcv2-dept,.dcv2-row>.dcv2-c:nth-of-type(3),.dcv2-row>.dcv2-c:nth-of-type(4),.dcv2-chev{display:none}
+}
