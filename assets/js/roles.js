@@ -233,6 +233,11 @@
     canApproveContracts: function (adminOrRole) {
       return Roles.hasAnyRole(adminOrRole, ["super_admin", "financial_manager"]);
     },
+    // تفعيل العقد نفسه: اللي فوق، أو موظف متفعّل له «تفعيل العقود» بالاسم (المالك 2026-12-23) — زي public.can_activate_contracts().
+    // مابتفتحش اعتماد قوائم الأسعار ولا ربطها.
+    canActivateContracts: function (adminOrRole) {
+      return Roles.canApproveContracts(adminOrRole) || normalizeAdmin(adminOrRole).can_activate_contracts === true;
+    },
 
     canApproveMediaBuyer: function (adminOrRole) {
       return Roles.hasAnyRole(adminOrRole, ["general_manager", "super_admin"]);

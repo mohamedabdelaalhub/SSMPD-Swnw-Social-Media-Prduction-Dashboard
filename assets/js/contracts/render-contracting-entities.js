@@ -28,14 +28,14 @@
   function applyPermissions(root){var R=window.SSMPDRoles,a=window.SSMPDAuth.currentAdmin;[['create','#ce-new,#ced-add,#ced-link'],['update','[data-edit-contract],[data-upload-contract]']].forEach(function(pair){if(!entityWrite(pair[0]))root.querySelectorAll(pair[1]).forEach(function(el){el.hidden=true;el.disabled=true;el.onclick=null;});});if(!entityWrite('create'))root.querySelectorAll('#ced-note,#ced-type,#ced-follow').forEach(function(el){el.disabled=true;});}
   function canSuspend(){return window.SSMPDRoles.isControlledFinance(window.SSMPDAuth.currentAdmin)?!financeOnly()&&window.SSMPDRoles.canModuleAction(window.SSMPDAuth.currentAdmin,'contracting_entities','update'):canDelete();}
   function canDelete() { var R=window.SSMPDRoles,a=window.SSMPDAuth.currentAdmin; return R.canDeleteContractingEntity(a)&&!financeOnly(); }
-  // تفعيل العقد: السوبر أدمن أو المدير المالي بس، والبنود وصورة العقد اختيارية (المالك 2026-11-23)
-  function canActivate() { return !!(window.SSMPDRoles.canApproveContracts && window.SSMPDRoles.canApproveContracts(window.SSMPDAuth.currentAdmin)); }
+  // تفعيل العقد: السوبر أدمن أو المدير المالي أو صاحب صلاحية «تفعيل العقود»، والبنود وصورة العقد اختيارية (المالك 2026-11-23)
+  function canActivate() { return !!(window.SSMPDRoles.canActivateContracts && window.SSMPDRoles.canActivateContracts(window.SSMPDAuth.currentAdmin)); }
   function statusOptions(current) { return Object.keys(STATUSES).filter(function (k) { return k !== "active" || k === current || canActivate(); }).map(function (k) { return '<option value="' + k + '"' + (k === current ? " selected" : "") + '>' + STATUSES[k] + '</option>'; }).join(""); }
   function activateContract(contractId, button, done) {
     button.disabled = true; button.textContent = "جارٍ التفعيل…";
     window.SSMPDDb.activateContractingEntityContract(contractId).then(function (r) {
       var list = r && r.price_list;
-      T.show(list === "active" ? "تم تفعيل العقد واعتماد قائمة أسعاره" : list === "error" ? "تم تفعيل العقد. قائمة الأسعار لسه محتاجة مراجعة: " + (r.price_list_message || "") : "تم تفعيل العقد", list === "error" ? "error" : undefined);
+      T.show(list === "needs_approval" ? "تم تفعيل العقد. قائمة أسعاره لسه مستنية اعتماد المدير المالي أو السوبر أدمن" : list === "active" ? "تم تفعيل العقد واعتماد قائمة أسعاره" : list === "error" ? "تم تفعيل العقد. قائمة الأسعار لسه محتاجة مراجعة: " + (r.price_list_message || "") : "تم تفعيل العقد", list === "error" ? "error" : undefined);
       done();
     }).catch(function (e) { button.disabled = false; button.textContent = "تفعيل العقد"; T.show("تعذر تفعيل العقد: " + e.message, "error"); });
   }
