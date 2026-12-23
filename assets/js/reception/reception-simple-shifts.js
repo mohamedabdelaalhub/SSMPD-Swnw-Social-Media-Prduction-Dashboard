@@ -74,7 +74,7 @@
   }
   /* a shift that ended by itself at 04:00 without a count (20261223170000): the same sheet for its money only. It comes before today's money */
   function openLate(st, u, onDone) { return openSend({ shift: { id: u.id }, late: u, receiver: { name: u.to_name }, advance: st.advance }, onDone); }
-  /* pre-service cash on the cashier's name, today's or left by an earlier close (20261223220000, 20261223233000): in no drawer, so it is never counted here and the receiver never gets it */
+  /* pre-service cash the 04:00 close left on the cashier's name (20261223220000): their own cash, in no drawer, so it is never counted here */
   function advanceNote(a) { return a && Number(a.amount) > 0 ? '<p data-ss-advance-note>معاك كمان ' + money(a.amount) + ' كاش قبل الخدمة: ما تعدّهاش. دي بتفضل باسمك.</p>' : ''; }
   function carried(st) { return st.advance && Number(st.advance.carried) > 0 ? st.advance : null; }
   function openSend(st, onDone) {
@@ -83,11 +83,11 @@
     if (!st || !st.shift) { toast('مفيش وردية مفتوحة باسمك', 'info'); return null; }
     var s = sheet(st.late ? 'عدّ فلوس وردية ' + when(st.late.opened_at) : 'عدّ الكاش اللي معاك', 'data-ss-send'), token = uuid(), to = null, sent = false, people = st.colleagues || [];
     s.onclose = function () { if (sent && onDone) onDone(); };
-    s.body.innerHTML = '<form novalidate>' + (st.late ? '<div class="ss-sure" data-ss-late-note><p>عدّ كاش الوردية دي بس، ومعاه فلوس المنصات لو فيه. فلوس النهارده ما تتعدّش هنا.</p>' + advanceNote(st.advance) + '</div>' : notes(st) + (advanceNote(st.advance) ? '<div class="ss-sure">' + advanceNote(st.advance) + '</div>' : '')) + '<div data-ss-pcu></div><div data-ss-counter></div>' +
+    s.body.innerHTML = '<form novalidate>' + (st.late ? '<div class="ss-sure" data-ss-late-note><p>عدّ كاش الوردية دي بس، ومعاه فلوس المنصات لو فيه. فلوس النهارده ما تتعدّش هنا.</p>' + advanceNote(st.advance) + '</div>' : notes(st)) + '<div data-ss-pcu></div><div data-ss-counter></div>' +
       '<div class="ss-row"><span>هتسلّم لـ <b data-ss-to></b></span>' + (people.length ? '<button type="button" class="ss-link" data-ss-other aria-expanded="false">حد تاني؟</button>' : '') + '</div>' +
       '<div class="ss-people" data-ss-people hidden>' + (people.length >= 9 ? '<input type="search" class="ss-q" placeholder="اكتب الاسم" aria-label="دوّر على زميل" data-ss-q>' : '') + '<div data-ss-list></div></div>' +
       '<p class="ss-err" role="alert" data-ss-err hidden></p><button type="submit" class="ss-btn" data-ss-confirm>أكّد التسليم</button></form>';
-    var f = s.body.querySelector('form'), c = counter(f.querySelector('[data-ss-counter]'), advanceNote(st.advance) ? 'كاش الدرج بالجنيه' : 'الكاش كله بالجنيه'), btn = f.querySelector('[data-ss-confirm]'), pp = f.querySelector('[data-ss-people]'), other = f.querySelector('[data-ss-other]'), list = f.querySelector('[data-ss-list]');
+    var f = s.body.querySelector('form'), c = counter(f.querySelector('[data-ss-counter]'), 'الكاش كله بالجنيه'), btn = f.querySelector('[data-ss-confirm]'), pp = f.querySelector('[data-ss-people]'), other = f.querySelector('[data-ss-other]'), list = f.querySelector('[data-ss-list]');
     function paint() {
       f.querySelector('[data-ss-to]').textContent = to ? to.name : st.receiver && st.receiver.name || 'لسه محدش متحدد';
       list.innerHTML = (st.receiver && st.receiver.name ? [{ id: '', name: st.receiver.name }] : []).concat(people).map(function (p) { var on = (to ? to.id : '') === p.id; return '<button type="button" data-ss-p="' + esc(p.id) + '" aria-pressed="' + on + '">' + esc(p.name) + '</button>'; }).join('');

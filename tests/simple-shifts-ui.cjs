@@ -93,10 +93,6 @@ await reset({srv:{shift:null,uncounted:U,advance:{amount:250,count:2,carried:250
 await page.click('[data-ss-late-open]');await page.waitForSelector('[data-ss-advance-note]');assert.match(await text('[data-ss-advance-note]'),/250[\s\S]*ما تعدّهاش/);await noOverflow();await shot('30-cashier-late-count-advance');
 await reset({srv:{shift:null,advance:{amount:250,count:2,carried:250}}});await page.waitForSelector('[data-ss-advance]');
 await reset({srv:{advance:{amount:250,count:2,carried:0}}});await page.waitForSelector('[data-ss-send-open]');assert.equal(await page.locator('[data-ss-advance]').count(),0);
-// in hand on an open shift (20261223233000): the count screen says how much to leave out, the close goes through with the drawer only, then the same card shows
-await page.click('[data-ss-send-open]');await page.waitForSelector('[data-ss-send] [data-ss-advance-note]');assert.match(await text('[data-ss-advance-note]'),/250[\s\S]*ما تعدّهاش[\s\S]*باسمك/);assert.match(await text('[data-ss-counter] .ss-f'),/كاش الدرج/);await page.fill('[data-ss-amount]','4750');await noOverflow();await shot('36-cashier-count-advance');
-await page.evaluate(()=>{SRV.advance.carried=250;});await page.click('[data-ss-confirm]');await page.waitForSelector('.ss-done');assert.equal((await sent()).at(-1).p.amount,4750);await page.click('[data-ss-send] [data-ss-ok]');await page.waitForSelector('[data-ss-advance]');await page.locator('[data-ss-card]').scrollIntoViewIfNeeded();await noOverflow();await shot('37-cashier-after-advance');
-await reset();await page.waitForSelector('[data-ss-send-open]');await page.click('[data-ss-send-open]');await page.waitForSelector('[data-ss-send]');assert.equal(await page.locator('[data-ss-advance-note]').count(),0);
 // 9 colleagues or more: a search box (rule 12)
 await reset({colleagues:Array.from({length:9},(_,i)=>({id:'k'+i,name:'زميل '+(i+1)}))});await page.waitForSelector('[data-ss-send-open]');await page.click('[data-ss-send-open]');await page.click('[data-ss-other]');await page.fill('[data-ss-q]','زميل 7');assert.equal(await page.locator('[data-ss-p]:visible').count(),1);
 // the tile and the shift reminder open the same sheet

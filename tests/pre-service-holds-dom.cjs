@@ -59,7 +59,6 @@ const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=requir
  for(let i=0;i<50&&!box.querySelector('[data-ph-close-line]');i++)await tick();
  assert.match(box.querySelector('[data-ph-close-line]').textContent,/فلوس قبل الخدمة في إيدك: 150/);
  const other=d.createElement('div');other.className='rx-modal';other.innerHTML='<h3 id="rx-title">حجز موعد</h3><form></form>';d.body.appendChild(other);for(let i=0;i<10;i++)await tick();assert.equal(other.querySelector('[data-ph-close-line]'),null,'only shift close / count windows');
- const simple=d.createElement('div');simple.setAttribute('data-ss-send','');simple.innerHTML='<section role="dialog"><h2>عدّ الكاش اللي معاك</h2><form></form></section>';d.body.appendChild(simple);for(let i=0;i<10;i++)await tick();assert.equal(simple.querySelector('[data-ph-close-line]'),null,'«سلّمت الفلوس» has its own line (20261223233000)');
  assert.deepEqual(errors,[]);
  console.log('PASS «تنفيذ من غير تحصيل» wrapper (covered / exempt → no window; check error never blocks; ✕ / رجوع = nothing executed; short reason refused; executed once then reason stored; refused execution stores none) + «كاش قبل الخدمة» offer rule, close hook (convert then the old window), shift-close line');
 })().catch(e=>{console.error(e);process.exit(1);});
