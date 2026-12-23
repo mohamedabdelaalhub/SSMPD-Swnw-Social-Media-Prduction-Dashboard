@@ -138,8 +138,8 @@ function creditHtml(x){var c=x.cr;if(!c&&!(x.credited>0))return '';
   r('فاضل رصيد',money(c.left),'tot')+'</div>';}
 /* blind count switch (owner 2026-11-26 «نأجل تطبيق العد الأعمى مؤقتا»): state for managers, a button for SA / FM */
 function blindHtml(D){var b=D.blind;if(!b||!b.manager)return '';
- return '<div class="dm-kv"><h4>العدّ الأعمى للمستلم</h4>'+r('الحالة',b.on?'<span class="pos">شغّال — المستلم بيعدّ من غير ما يشوف المبلغ، والكاشير بيشوف المفروض في درجه</span>':'<span class="warn">متوقف (فترة تجريبية) — المستلم بيشوف المبلغ قبل ما يعدّ</span>')+
-  (b.can?'<button type="button" class="dm-r" data-dm-blind="'+(b.on?'off':'on')+'"><span>'+(b.on?'وقّف العدّ الأعمى':'شغّل العدّ الأعمى')+' ‹</span><b>'+(b.on?'المستلم هيشوف المبلغ':'المستلم مش هيشوفه')+'</b></button>':'')+'</div>';}
+ return '<div class="dm-kv"><h4>العدّ الأعمى للكاشير</h4>'+r('الحالة',b.on?'<span class="pos">شغّال — الكاشير مش بيشوف رصيد أول الوردية ولا المفروض في الدرج</span>':'<span class="warn">متوقف (فترة تجريبية) — الكاشير بيشوف المفروض في الدرج</span>')+
+  (b.can?'<button type="button" class="dm-r" data-dm-blind="'+(b.on?'off':'on')+'"><span>'+(b.on?'وقّف العدّ الأعمى':'شغّل العدّ الأعمى')+' ‹</span><b>'+(b.on?'الكاشير هيشوف المفروض في الدرج':'الكاشير مش هيشوفه')+'</b></button>':'')+'</div>';}
 /* ---------- export ---------- */
 function table(tab,D){if(tab==='patients'&&D.sharesHidden)return {head:['الوقت','المريض','رقم الملف','الطبيب','المصدر','المستحق','اتحصّل هنا','الخصم','ملاحظات'],rows:D.visits.map(function(x){return [time(x.v.at),x.v.patient,x.v.file_no||'',x.v.provider||'',x.src[1],x.due,x.here,x.disc,x.flags.concat(x.credited>0?['اتحوّل رصيد '+money(x.credited)]:[]).join(' · ')];})};
  if(tab==='patients')return {head:['الوقت','المريض','رقم الملف','الطبيب','المصدر','المستحق','اتحصّل هنا','الخصم','نصيب الطبيب','المنصة','الترشيح','ملاحظات'],rows:D.visits.map(function(x){return [time(x.v.at),x.v.patient,x.v.file_no||'',x.v.provider||'',x.src[1],x.due,x.here,x.disc,x.share,x.plat,x.ref,x.flags.concat(x.credited>0?['اتحوّل رصيد '+money(x.credited)]:[]).join(' · ')];})};

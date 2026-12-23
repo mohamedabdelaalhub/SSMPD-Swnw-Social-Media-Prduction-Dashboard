@@ -22,6 +22,11 @@ const base={configured:true,register_id:'R',register:'الخزينة الرئي�
  const c=calls.find(x=>x[0]==='clinic_finance_main_count');assert.equal(JSON.stringify(c[1].p_counts),JSON.stringify({'200':12,'100':0,'50':0,'20':0,'10':0,'5':0,'1':0,'0.5':2,'0.25':0}));
  assert.equal(c[1].p_note,'جرد آخر اليوم');assert.match(c[1].p_token,/^[0-9a-f-]{36}$/);assert.equal(done,1,'reload after save');
  assert.match(box.querySelector('[data-mc-status]').textContent,/فرق 1 \(اتسجّل في فروق الخزينة\)/);
+ assert.equal(f.querySelector('[data-mc-expected]'),null,'an older server sends no figure');
+ // 20261224000000: the book cash is there before counting, with the difference while typing
+ box.innerHTML='';answer.clinic_finance_main_count_status={...base,expected:2400};await M.mount(box,{});box.querySelector('[data-mc-count]').click();{const x=box.querySelector('[data-mc-count-form]');assert.equal(x.querySelector('[data-mc-expected]').textContent,'2,400');assert.match(x.querySelector('[data-mc-diff]').textContent,/−2,400/);
+  x.elements.c_200.value='12';x.dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(x.querySelector('[data-mc-diff]').textContent,'0');x.elements.c_10.value='1';x.dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(x.querySelector('[data-mc-diff]').textContent,'10');}
+ answer.clinic_finance_main_count_status=base;
  // server error shown in Arabic, button re-enabled
  box.innerHTML='';await M.mount(box,{});box.querySelector('[data-mc-count]').click();const f2=box.querySelector('[data-mc-count-form]');answer.clinic_finance_main_count=new Error('الخزينة الرئيسية مفتوحة باسم سامي — هو اللي يعمل الجرد');
  f2.dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();assert.match(box.querySelector('[data-mc-status]').textContent,/مفتوحة باسم سامي/);assert.equal(f2.querySelector('[type=submit]').disabled,false);

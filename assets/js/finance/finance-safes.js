@@ -1,6 +1,7 @@
 /* «الخزن»: the main and branch safes, counted once a week (owner 2026-12-23; the branch safe card of mockup 2026-12-23-simple-shifts/).
    Server: public.clinic_finance_safes(list | count | decide | book) — 20261223190000. Lazy: loaded with finance-money-holders.js, which shows the
-   card; the 🔔 lines money_count / money_diff open one safe directly. Whoever counts gets no figure from the server, so none can show here. */
+   card; the 🔔 lines money_count / money_diff open one safe directly. Whoever counts sees the book balance first, with the live difference
+   (owner 2026-12-23, 20261224000000); an older server sends no «expected», and then the count asks once more as before. */
 (function (w, d) {
   'use strict';
   if (w.SSMPDSafes) return;
@@ -39,14 +40,14 @@
     }
     function paint(z) {
       var W = z.waiting; s.title(z.name);
-      s.body.innerHTML = '<div class="ss-card">' + (z.balance === null ? '' : '<span class="ss-mut">الرصيد حسب الدفاتر</span><b class="ss-big" data-sf-balance>' + U.money(z.balance) + '</b>') +
+      s.body.innerHTML = '<div class="ss-card">' + (z.balance == null || z.can_count && Number(z.expected) === Number(z.balance) ? '' : '<span class="ss-mut">الرصيد حسب الدفاتر</span><b class="ss-big" data-sf-balance>' + U.money(z.balance) + '</b>') +
           '<p class="ss-mut">' + last(z) + (z.holder ? '<br>ماسكها: ' + esc(z.holder) : '') + '</p>' + tags(z) + '</div>' +
         (z.last_status === 'main_waiting' ? '<p class="ss-mut" data-sf-main>آخر عدّ فيه فرق أو لسه ما اتراجعش. المراجعة من «الخزائن والورديات».</p>' : '') +
         (W ? '<form class="ss-card" data-sf-diff><h3>' + signed(W.difference) + '</h3><div class="ss-row"><span class="ss-mut">اتعدّ</span><b class="ss-nw">' + U.money(W.counted) + '</b></div><div class="ss-row"><span class="ss-mut">المفروض وقت العدّ</span><b class="ss-nw">' + U.money(W.expected) + '</b></div>' +
           (W.can_decide ? '<label class="ss-s">سبب القرار في العدّ<input type="text" data-sf-note maxlength="500" autocomplete="off"></label><p class="ss-err" data-ss-err role="alert" hidden></p><button type="submit" class="ss-btn">سجّل الفرق</button><button type="button" class="ss-btn lt" data-sf-recount>يتعدّ تاني</button>' : '<p class="ss-mut">القرار لشخص تاني من الإدارة.</p>') + '</form>' : '') +
-        (z.can_count ? '<form class="ss-card" data-sf-count><div data-ss-counter></div><p class="ss-err" data-ss-err role="alert" hidden></p><button type="submit" class="ss-btn">احفظ العدّ</button></form>' : '') +
+        (z.can_count ? '<form class="ss-card" data-sf-count><div data-ss-counter></div><p class="ss-err" data-ss-err role="alert" hidden></p><div class="ss-sure" data-sf-sure hidden><p data-sf-sure-text></p><button type="button" class="ss-btn" data-sf-sure-go>أيوه، ده اللي في الخزنة</button><button type="button" class="ss-link" data-sf-sure-no>أعدّ تاني</button></div><button type="submit" class="ss-btn" data-sf-save>احفظ العدّ</button></form>' : '') +
         '<div data-sf-days></div><div class="ss-row"><button type="button" class="ss-link" data-sf-how>إزاي؟</button>' + (z.can_book ? '<button type="button" class="ss-link" data-sf-book>دفتر الأيام</button>' : '') + '</div>';
-      s.body.querySelector('[data-sf-how]').onclick = function () { U.how('عدّ الخزنة كل أسبوع', ['الخزنة بتتعدّ مرة في الأسبوع، ومش محتاجة وردية تتقفل كل يوم.', 'اللي بيعدّ ما بيشوفش الرصيد. لو أول عدّة مش مظبوطة هيتطلب منه يعدّ تاني مرة واحدة.', 'لو طلع مطابق خلاص، مش محتاج مراجعة. لو فيه فرق، شخص تاني بيقرر.', '«سجّل الفرق» بيخلي رصيد الدفاتر زي اللي اتعدّ، ومش بيخصم من حد. «يتعدّ تاني» مش بيغيّر أي رقم.', 'طلبات الصرف المستنية على الخزنة مش بتتأثر بالعدّ.']); };
+      s.body.querySelector('[data-sf-how]').onclick = function () { U.how('عدّ الخزنة كل أسبوع', ['الخزنة بتتعدّ مرة في الأسبوع، ومش محتاجة وردية تتقفل كل يوم.', 'فوق العدّ مكتوب «المفروض في الخزنة». اكتب اللي عدّيته إنت، والفرق بيظهر تحته. لو العدّ مختلف بيتسأل مرة واحدة.', 'لو طلع مطابق خلاص، مش محتاج مراجعة. لو فيه فرق، شخص تاني بيقرر.', '«سجّل الفرق» بيخلي رصيد الدفاتر زي اللي اتعدّ، ومش بيخصم من حد. «يتعدّ تاني» مش بيغيّر أي رقم.', 'طلبات الصرف المستنية على الخزنة مش بتتأثر بالعدّ.']); };
       if (W && W.can_decide) decide(z, W); if (z.can_count) count(z);
       var b = s.body.querySelector('[data-sf-book]'); if (b) b.onclick = function () { days(z, b); };
     }
@@ -61,22 +62,31 @@
       f.onsubmit = function (e) { e.preventDefault(); go(true); }; f.querySelector('[data-sf-recount]').onclick = function () { go(false); };
     }
     function count(z) {
-      var f = s.body.querySelector('[data-sf-count]'), c = U.counter(f.querySelector('[data-ss-counter]'), 'الكاش اللي في الخزنة'), key = U.uuid(), sent = '';
+      var f = s.body.querySelector('[data-sf-count]'), c = U.counter(f.querySelector('[data-ss-counter]'), 'الكاش اللي في الخزنة'), key = U.uuid(), sent = '', exp = U.target(f.querySelector('[data-ss-counter]'), c, z.expected, 'المفروض في الخزنة'), ask = f.querySelector('[data-sf-sure]'), go = f.querySelector('[data-sf-save]');
+      function unask() { ask.hidden = true; go.hidden = false; }
+      f.addEventListener('input', unask);
+      ask.querySelector('[data-sf-sure-no]').onclick = function () { unask(); c.clear(); exp.paint(); }; ask.querySelector('[data-sf-sure-go]').onclick = function () { unask(); save(true); };
       if (z.main) { f.querySelector('[data-ss-den]').click(); f.querySelector('[data-ss-den]').hidden = true; }
-      f.onsubmit = function (e) {
-        e.preventDefault(); var v = c.value();
+      f.onsubmit = function (e) { e.preventDefault(); save(false); };
+      function save(sure) {
+        var v = c.value();
         /* the main is counted by denominations; an empty main is a typed 0 in any of them */
         if (!v && z.main && Array.prototype.some.call(f.querySelectorAll('[data-ss-n]'), function (i) { return i.value.trim() === '0'; })) v = { amount: 0, counts: null };
         if (!v) return U.err(f, z.main ? 'اكتب عدد الورق في كل فئة. لو الخزنة فاضية اكتب 0' : 'اكتب المبلغ اللي عدّيته. لو الخزنة فاضية اكتب 0');
         var p = { register_id: z.id, amount: v.amount }; if (v.counts) p.counts = v.counts;
+        var x = exp.value(), g = exp.diff(v.amount);
+        if (g && !sure) { U.err(f, ''); ask.querySelector('[data-sf-sure-text]').innerHTML = 'العدّ ' + U.gap(g) + '. لو متأكد هيتسجّل كده، وشخص تاني يراجعه.'; ask.hidden = false; go.hidden = true; ask.querySelector('[data-sf-sure-go]').focus(); return; }
+        if (x !== null) { p.seen = x; if (g) p.sure = true; }
         if (sent && sent !== JSON.stringify(p)) key = U.uuid(); sent = JSON.stringify(p); busy(f, true); U.err(f, '');
         call('count', p, key).then(function (r) {
           key = U.uuid(); sent = '';
           if (r && r.status === 'recount') { busy(f, false); c.clear(); return U.err(f, 'العدّ مش مظبوط. عدّ تاني بالراحة واكتب اللي هيطلع معاك.'); }
+          /* money moved on the safe while it was being counted: the new figure, and nothing was recorded */
+          if (r && (r.status === 'changed' || r.status === 'differs')) { busy(f, false); exp.set(r.expected); return U.err(f, 'اتسجّلت حركة على الخزنة وإنت بتعدّ. المفروض دلوقتي ' + w.SSMPDMoney.format(r.expected) + ' ج.م. راجع العدّ واحفظ تاني.'); }
           changed = true; s.body.innerHTML = '<div class="ss-done" data-sf-done><i aria-hidden="true">✓</i><h3>العدّ اتحفظ</h3><p class="ss-mut">الميعاد الجاي بعد أسبوع.</p></div><button type="button" class="ss-btn" data-sf-ok>تمام</button>';
           var ok = s.body.querySelector('[data-sf-ok]'); ok.onclick = s.close; ok.focus();
         }, function (x) { busy(f, false); U.err(f, x.message); });
-      };
+      }
     }
     function days(z, b) {
       b.disabled = true;

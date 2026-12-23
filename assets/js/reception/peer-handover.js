@@ -77,7 +77,7 @@
       /* «توريد بانستاباي» (20261205470000): record the transfer first (the drawer cash drops), then come back and hand over the rest */
       Array.prototype.forEach.call(box.querySelectorAll("[data-peer-instapay]"), function (b) { b.onclick = function () { close(box); w.SSMPDInstapay.cashier({ onDone: function () { openSend(opts); }, onClose: function () { openSend(opts); } }); }; });
       var f = box.querySelector("[data-peer-form]"); if (!f) return;
-      /* owner 2026-12-23 «خلّي المبلغ المتوقع يظهر للكاشير وقت التسليم» (20261223235000): what should be left in the drawer, and the difference while counting.
+      /* owner 2026-12-23 «خلّي المبلغ المتوقع يظهر للكاشير وقت التسليم» (20261224000000): what should be left in the drawer, and the difference while counting.
          An older server sends no `expected`: nothing extra is shown */
       function paintGap() {
         var g = f.querySelector('[data-peer-gap]'), t = total(), x = o.shift.expected == null ? null : Number(o.shift.expected), k = x === null ? 0 : Math.round((t - x) * 100) / 100;

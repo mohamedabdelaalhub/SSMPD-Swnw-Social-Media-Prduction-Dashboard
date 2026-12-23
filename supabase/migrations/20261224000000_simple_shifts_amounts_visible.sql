@@ -1,45 +1,38 @@
--- Simple shifts, step 12 (owner 2026-12-23 «خلّي المبلغ المتوقع يظهر للكاشير وقت التسليم»): the cashier sees what should be in their OWN drawer before counting it.
--- It replaces the cashier half of «nobody sees the expected amount». The receiver half stays: whoever receives still counts blind, and no receiver answer changes here.
---   1. clinic_finance_hand_in('state')  adds shift.expected and uncounted[].expected: exactly what «سلّمت الفلوس» will compare the count with
+-- Simple shifts, step 12: nobody's amount is hidden (owner 2026-12-23 «خلّي المبلغ المتوقع يظهر للكاشير وقت التسليم», then «موضوع المبلغ اللي بيختفي دا قلتلك كذا مرة
+-- ما تعملوش»). It replaces every «counts blind» rule of steps 1–8. Who may OPEN a screen does not change here; only what an open screen shows.
+--   1. The switch leaves the manual «العدّ الأعمى» setting alone, ON or OFF: the trigger simple_shifts_blind goes. The setting itself, its button and the older
+--      screens that follow it are not touched (it is OFF on live since 2026-12-18).
+--   2. clinic_finance_hand_in('state')  adds shift.expected and uncounted[].expected: exactly what «سلّمت الفلوس» will compare the count with
 --        (drawer cash − handovers nobody confirmed yet − the platform share that leaves first). mine[] carries expected while the count can still be fixed.
---   2. clinic_finance_hand_in('send') from a screen that showed the figure sends it back as p.seen: a movement in between answers {status:'changed', expected} and a count
+--        ('inbox') adds amount: what the giver counted and handed over. unconfirmed_in_rows = the same for handovers waiting for the cashier.
+--   3. clinic_finance_hand_in('send') from a screen that showed the figure sends it back as p.seen: a movement in between answers {status:'changed', expected} and a count
 --        that differs without p.sure answers {status:'differs', expected}; both record nothing. Without p.seen (an older screen) the single recount works as before.
 --        A difference is still only recorded, never accepted by itself.
---   3. Blind count ON hides from the receiver only. clinic_finance.sees_expected(shift) = the caller's own shift on their own reception drawer (the main treasury and the
---        branch safe stay blind for their holder: their weekly count is another decision). Used by blind_mask (own handovers), the two snapshots (close-shift windows),
---        «تسليمات هذه الوردية» and «حركات اليوم». Blind count OFF: every one of these answers as today.
---   4. clinic_finance_peer_handover('options') adds shift.expected for the end-of-shift count of the old window, blind ON or OFF.
--- Reading only: no count, shift, hand-in, case or entry is changed by this file, and neither switch is touched.
+--   4. clinic_finance_money_holders, clinic_finance_cash_on_way: the amounts and the total, always.
+--   5. clinic_finance_safes: the balance, the waiting difference and «دفتر الأيام» for the person who counts too, and expected = what the count is compared with.
+--        ('count') takes p.seen / p.sure like 3. Who decides does not change: neither the counter nor the holder, and no decision button for whoever may count that safe.
+--   6. clinic_finance_main_count_status adds expected: the book cash of the open main shift, the figure «جرد الخزينة الرئيسية» compares with.
+--   7. clinic_finance_peer_handover('options') adds shift.expected for the end-of-shift count of the old window (it follows the manual setting like the rest of that window).
+-- Reading only, except that a count screen may ask once more: no count, shift, hand-in, case or entry is changed by this file, and neither setting is touched.
 -- Bodies are patched at anchors found exactly once, otherwise nothing is applied; the old ones are in clinic_finance.show_expected_saved_defs.
--- Rollback: supabase/rollbacks/20261223235000_simple_shifts_cashier_sees_expected.rollback.sql — live dry-run: tests/simple-shifts-show-expected-live-rollback.sql
+-- Rollback: supabase/rollbacks/20261224000000_simple_shifts_amounts_visible.rollback.sql — live dry-run: tests/simple-shifts-show-expected-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 
 do $$ begin
   if to_regclass('clinic_finance.show_expected_saved_defs') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
-  if to_regclass('clinic_finance.send_advance_saved_defs') is null or to_regprocedure('clinic_finance.blind_on()') is null or to_regprocedure('clinic_finance.blind_reveal(jsonb,uuid)') is null then
+  if to_regclass('clinic_finance.send_advance_saved_defs') is null or to_regprocedure('clinic_finance.blind_on()') is null or to_regprocedure('clinic_finance.simple_shifts_blind()') is null then
     raise exception 'طبّق ملف «سلّمت الفلوس» مع كاش قبل الخدمة (20261223233000) الأول'; end if;
+  if clinic_finance.simple_shifts_on() then raise exception 'الورديات البسيطة شغّالة. ارجع للنظام القديم الأول عشان إعداد «العدّ الأعمى» يرجع زي ما كان'; end if;
 end $$;
 
 create table clinic_finance.show_expected_saved_defs (sig text primary key, def text not null, saved_at timestamptz not null default now());
 alter table clinic_finance.show_expected_saved_defs enable row level security;
 revoke all on clinic_finance.show_expected_saved_defs from public, anon, authenticated;
 
--- may the caller see what should be in this shift's drawer before it is counted?
-create function clinic_finance.sees_expected(p_shift uuid) returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
-  select coalesce((select not clinic_finance.blind_on() or not s.is_main and clinic_finance.hand_in_drawer(s.register_id)
-                     from clinic_finance.shifts s where s.id = p_shift and s.cashier_id = public.my_admin_id()), false)
-$$;
-revoke all on function clinic_finance.sees_expected(uuid) from public, anon, authenticated;
-
--- one row of an answer about the caller's own drawer: a handover they sent, or the shift itself
-create function clinic_finance.blind_own(p jsonb) returns boolean language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare t text := coalesce(p->>'from_shift', p->>'id');
-begin
-  if t is null or t !~ '^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$' then return false; end if;
-  return clinic_finance.sees_expected(t::uuid);
-end $$;
-revoke all on function clinic_finance.blind_own(jsonb) from public, anon, authenticated;
+-- the switch no longer touches «العدّ الأعمى»; the column blind_before stays, empty
+drop trigger simple_shifts_blind on clinic_finance.simple_shift_settings;
+drop function clinic_finance.simple_shifts_blind();
 
 -- the platform share platform_share_out() would take from this drawer now; p_less = cash that leaves the drawer before it
 create function clinic_finance.platform_share_next(p_shift uuid, p_less numeric default 0) returns numeric language plpgsql stable security definer set search_path = pg_catalog, public as $$
@@ -110,35 +103,57 @@ $b$),
      $b$  if p ? 'seen' and clinic_finance.hand_in_doubt(p, amt, expected) is not null then
     return jsonb_build_object('status', clinic_finance.hand_in_doubt(p, amt, expected), 'expected', expected); end if;
   if not p ? 'seen' and amt <> expected and (select k.expected_amount$b$),
-    ('clinic_finance.blind_mask_before_switch(jsonb)',
-     $a$  if jsonb_typeof(p) = 'object' then
+    ('clinic_finance.clinic_finance_hand_in_before_parts(text,jsonb,uuid)',
+     $a$clinic_finance.hand_in_name(y.giver_id), 'sent_at', y.sent_at,$a$,
+     $b$clinic_finance.hand_in_name(y.giver_id), 'amount', y.sent_amount, 'sent_at', y.sent_at,$b$),
+    ('clinic_finance.clinic_finance_hand_in_before_late(text,jsonb,uuid)',
+     $a$clinic_finance.hand_in_name(y.giver_id), 'sent_at', y.sent_at,$a$,
+     $b$clinic_finance.hand_in_name(y.giver_id), 'amount', y.sent_amount, 'sent_at', y.sent_at,$b$),
+    ('clinic_finance.clinic_finance_hand_in_before_late(text,jsonb,uuid)',
+     $a$      'unconfirmed_in', coalesce(($a$,
+     $b$      'unconfirmed_in_rows', coalesce((select jsonb_agg(jsonb_build_object('name', clinic_finance.hand_in_name(f.cashier_id), 'amount', h.amount) order by h.created_at)
+          from clinic_finance.peer_handovers h join clinic_finance.shifts f on f.id = h.from_shift where h.to_shift = sid and h.status = 'pending'), '[]'::jsonb),
+      'unconfirmed_in', coalesce(($b$),
+    ('public.clinic_finance_money_holders(text,jsonb)',
+     $a$i.kind not in ('platform', 'remainder') and (me = i.giver or me is not distinct from i.receiver or i.branch_id = any(counter)) as hid$a$,
+     $b$false as hid$b$),
+    ('public.clinic_finance_money_holders(text,jsonb)',
+     $a$me = s.cashier_id or s.branch_id = any(counter),$a$,
+     $b$false,$b$),
+    ('public.clinic_finance_cash_on_way()',
+     $a$case when not hid then round(amt, 2) end$a$,
+     $b$round(amt, 2)$b$),
+    ('public.clinic_finance_safes(text,jsonb,uuid)',
+     $a$'can_book', boss and not q.cnt,$a$,
+     $b$'can_book', boss,$b$),
+    ('public.clinic_finance_safes(text,jsonb,uuid)',
+     $a$'balance', case when boss and not q.cnt then clinic_finance.treasury_balance(q.register_id) end,$a$,
+     $b$'balance', clinic_finance.treasury_balance(q.register_id),
+        'expected', case when q.cnt then round(case when q.shift_id is null then clinic_finance.treasury_balance(q.register_id) else clinic_finance.shift_available(q.shift_id) end, 2) end,$b$),
+    ('public.clinic_finance_safes(text,jsonb,uuid)',
+     $a$when q.last_status = 'waiting' and boss and not q.cnt then$a$,
+     $b$when q.last_status = 'waiting' then$b$),
+    ('public.clinic_finance_safes(text,jsonb,uuid)',
+     $a$'can_decide', reviewer and me <> w.counted_by$a$,
+     $b$'can_decide', reviewer and not q.cnt and me <> w.counted_by$b$),
+    ('public.clinic_finance_safes(text,jsonb,uuid)',
+     $a$    if clinic_finance.safe_counter(z.main, z.branch_id, z.holder) then raise exception 'إنت اللي بتعدّ الخزنة دي، فالأرقام مخفية عنك' using hint = 'blind'; end if;
 $a$,
-     $b$  if jsonb_typeof(p) = 'object' and clinic_finance.blind_own(p) then return p; end if;   -- 20261223235000: blind is for the receiver, not for one's own drawer
-  if jsonb_typeof(p) = 'object' then
-$b$),
-    ('clinic_finance.blind_reveal(jsonb,uuid)',
-     $a$fs.status = 'open' and fs.cashier_id = p_me$a$,
-     $b$fs.status = 'open' and fs.cashier_id = p_me and clinic_finance.sees_expected(fs.id)$b$),
-    ('public.clinic_finance_snapshot(date,date,integer)',
-     $a$  if blind or me is null then return v; end if;$a$,
-     $b$  if me is null then return v; end if;$b$),
-    ('public.clinic_booking_snapshot(date,date)',
-     $a$  if blind or me is null then return v; end if;$a$,
-     $b$  if me is null then return v; end if;$b$),
+     ''),
+    ('public.clinic_finance_safes(text,jsonb,uuid)',
+     $a$    if st = 'waiting' and not exists (select 1 from clinic_finance.safe_counts c$a$,
+     $b$    if p ? 'seen' and clinic_finance.hand_in_doubt(p, amt, expected) is not null then
+      return jsonb_build_object('status', clinic_finance.hand_in_doubt(p, amt, expected), 'expected', expected); end if;
+    if not p ? 'seen' and st = 'waiting' and not exists (select 1 from clinic_finance.safe_counts c$b$),
+    ('public.clinic_finance_main_count_status()',
+     $a$  return v;$a$,
+     $b$  if jsonb_typeof(v->'open_shift') = 'object' then v := v || jsonb_build_object('expected', round(clinic_finance.shift_cash((v->'open_shift'->>'id')::uuid), 2)); end if;
+  return v;$b$),
     ('public.clinic_finance_peer_handover(text,jsonb,uuid)',
      $a$  if clinic_finance.blind_on() or jsonb_typeof(v) is distinct from 'object' then return v; end if;$a$,
-     $b$  if p_action = 'options' and jsonb_typeof(v->'shift') = 'object' and clinic_finance.sees_expected((v->'shift'->>'id')::uuid) then
-    v := jsonb_set(v, '{shift,expected}', to_jsonb(greatest(0, clinic_finance.shift_available((v->'shift'->>'id')::uuid) - clinic_finance.platform_share_next((v->'shift'->>'id')::uuid)))); end if;
-  if clinic_finance.blind_on() or jsonb_typeof(v) is distinct from 'object' then return v; end if;$b$),
-    ('public.clinic_reception_shift_handovers(uuid[])',
-     $a$  if clinic_finance.blind_on() or jsonb_typeof(v) is distinct from 'array' then return v; end if;$a$,
-     $b$  if jsonb_typeof(v) is distinct from 'array' then return v; end if;$b$),
-    ('public.clinic_reception_shift_handovers(uuid[])',
-     $a$    if jsonb_typeof(s->'items') = 'array' then$a$,
-     $b$    if jsonb_typeof(s->'items') = 'array' and (not clinic_finance.blind_on() or clinic_finance.sees_expected(nullif(s->>'shift_id', '')::uuid)) then$b$),
-    ('clinic_finance.day_movements_before_money_scope(uuid,date,date,uuid)',
-     $a$case when manager or not blind then jsonb_build_object('opening_book'$a$,
-     $b$case when manager or not blind or clinic_finance.sees_expected(fs.id) then jsonb_build_object('opening_book'$b$)) t(sig, a, b)
+     $b$  if clinic_finance.blind_on() or jsonb_typeof(v) is distinct from 'object' then return v; end if;
+  if p_action = 'options' and jsonb_typeof(v->'shift') = 'object' then
+    v := jsonb_set(v, '{shift,expected}', to_jsonb(greatest(0, clinic_finance.shift_available((v->'shift'->>'id')::uuid) - clinic_finance.platform_share_next((v->'shift'->>'id')::uuid)))); end if;$b$)) t(sig, a, b)
   loop
     if to_regprocedure(x.sig) is null then raise exception 'مش موجودة: %', x.sig; end if;
     d := pg_get_functiondef(x.sig::regprocedure); n := (length(d) - length(replace(d, x.a, ''))) / length(x.a);

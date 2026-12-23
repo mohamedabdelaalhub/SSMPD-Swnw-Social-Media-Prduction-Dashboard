@@ -32,9 +32,10 @@ function html(v){
   return '<div class="mc-p'+(old?' is-late':'')+'"><span>'+esc(stamp(p.closed_at))+' — '+esc(p.by)+' — معدود '+money(p.counted)+' · الدفتري '+money(p.expected)+(df?' · فرق '+money(df):' · مطابق')+(old?' · مستني من أكتر من 24 ساعة':'')+'</span><button type="button" class="btn sm" data-mc-review="'+esc(p.id)+'">مراجعة</button></div>';}).join('')+'</div>';
  return h+'<div class="mc-form" data-mc-form hidden></div><p class="mc-status" data-mc-status role="status"></p>';
 }
-function countForm(){
+/* x = the book cash of the open main shift (owner 2026-12-23, 20261224000000), shown before counting with the live difference. An older server sends none */
+function countForm(x){
  return '<form data-mc-count-form><p>عدّ الفلوس اللي في الخزينة الرئيسية واكتب عدد الأوراق أو القطع لكل فئة.</p><div class="mc-den">'+DEN.map(function(c){return '<label>فئة '+c+' جنيه<input type="number" name="c_'+c.replace('.','_')+'" value="0" min="0" max="9999999" step="1" autocomplete="off" inputmode="numeric"></label>';}).join('')+'</div>'+
-  '<p class="mc-total">الإجمالي المعدود: <b data-mc-total>0.00</b> ج.م</p><label>ملاحظة (اختياري)<input name="note" maxlength="1000" placeholder="مثلاً: جرد آخر اليوم"></label>'+
+  '<p class="mc-total">الإجمالي المعدود: <b data-mc-total>0.00</b> ج.م'+(x!=null?' · المفروض في الخزينة: <b data-mc-expected>'+money(x)+'</b> · الفرق: <b data-mc-diff>'+signed(-x)+'</b>':'')+'</p><label>ملاحظة (اختياري)<input name="note" maxlength="1000" placeholder="مثلاً: جرد آخر اليوم"></label>'+
   '<div class="mc-actions"><button type="submit" class="btn btn-primary">حفظ الجرد</button><button type="button" class="btn" data-mc-cancel>إلغاء</button></div></form>';
 }
 function reviewForm(id){return '<form data-mc-review-form data-id="'+esc(id)+'"><label>نتيجة المراجعة<input name="note" required minlength="3" maxlength="1000" placeholder="مثلاً: مطابقة بدون فرق"></label><div class="mc-actions"><button type="submit" class="btn btn-primary">حفظ المراجعة</button><button type="button" class="btn" data-mc-cancel>إلغاء</button></div></form>';}
@@ -101,8 +102,8 @@ function wire(box,v,o){
  var panel=box.querySelector('[data-mc-form]'),status=box.querySelector('[data-mc-status]');
  function done(msg){status.textContent=msg;panel.hidden=true;panel.innerHTML='';if(o.onDone)o.onDone();else mount(box,o);}
  function cancel(){panel.hidden=true;panel.innerHTML='';}
- var c=box.querySelector('[data-mc-count]');if(c)c.onclick=function(){panel.innerHTML=countForm();panel.hidden=false;var f=panel.querySelector('form'),tot=panel.querySelector('[data-mc-total]'),key=uuid();
-  f.addEventListener('input',function(){tot.textContent=money(counts(f).total);});panel.querySelector('[data-mc-cancel]').onclick=cancel;
+ var c=box.querySelector('[data-mc-count]');if(c)c.onclick=function(){panel.innerHTML=countForm(v.expected);panel.hidden=false;var f=panel.querySelector('form'),tot=panel.querySelector('[data-mc-total]'),key=uuid();
+  var dif=panel.querySelector('[data-mc-diff]');f.addEventListener('input',function(){var t=counts(f).total;tot.textContent=money(t);if(dif)dif.innerHTML=signed(t-Number(v.expected));});panel.querySelector('[data-mc-cancel]').onclick=cancel;
   var first=f.querySelector('input');if(first&&first.focus)first.focus();
   f.onsubmit=function(e){e.preventDefault();var x=counts(f),btn=f.querySelector('[type=submit]');btn.disabled=true;status.textContent='جاري حفظ الجرد…';
    rpc('clinic_finance_main_count',{p_counts:x.counts,p_note:f.elements.note.value||'',p_token:key}).then(function(r){var df=Number(r.difference||0);
