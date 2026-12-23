@@ -8,7 +8,7 @@ const btn=(a,id,t)=>'<button type="button" class="btn ghost sm" data-fin-action=
 const table=(head,rows)=>'<table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
 let modalCall=null;const h={esc,money,btn,table,stamp:x=>x,field:(n,l)=>'<label>'+l+'<input name="'+n+'"></label>',select:(n,l,o)=>'<label>'+l+'<select name="'+n+'">'+o.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('')+'</select></label>',
  modal:(t,body,save)=>{modalCall={t,body,save};doc.body.insertAdjacentHTML('beforeend','<div class="fc-modal"><form>'+body+'</form></div>');}};
-const cases=[{id:'M',register_name:'خزينة مازن',cashier_name:'مازن',cashier_id:'MAZ',difference:550,status:'decided',review_note:'مبلغ غير مسجل',responsibility:'process_error',decision:'correct_records'},
+const cases=[{id:'M',register_name:'خزينة مازن',cashier_name:'مازن',cashier_id:'MAZ',difference:550,status:'decided',review_note:'مبلغ غير مسجل',responsibility:'process_error',decision:'no_employee_charge'},
  {id:'N',register_name:'خزينة منار',cashier_name:'منار',cashier_id:'MAN',difference:-1500,status:'decided',responsibility:'employee',responsible_id:'MAN',decision:'refer_management',settle_status:'pending',settle_kind:'shortage_expense',settle_by:'ACC',settle_note:'خدمتين'},
  {id:'R',register_name:'خزينة مريم',cashier_name:'مريم',cashier_id:'MAR',difference:1090,status:'decided',settle_status:'approved'},
  {id:'X',register_name:'خزينة مريم',cashier_name:'مريم',cashier_id:'MAR',difference:2280,status:'recorded'}];
@@ -42,7 +42,7 @@ async function await0(){await modalCall.save({kind:'surplus_income',note:'مبل
  html=C.panel('cases',{...base,me:'FM'},h);B.innerHTML=html;await w.SSMPDCaseSettleFill(B,'cases');assert.match(B.querySelector('[data-cs-bal="M"]').innerHTML,/cs-neg">-550.00/);assert.equal(B.querySelector('[data-cs-bal="X"]').textContent,'—');
  // cap (20261125050000): a case already included elsewhere → no button; a partial one → warning + capped preview
  w.SSMPDDb={client:{rpc:(n,a)=>Promise.resolve({data:a.p_action==='list'?[{id:'M',register_balance:-1190,settle_amount:0},{id:'P',register_balance:-1190,settle_amount:1190}]:{}})}};
- const P={id:'P',register_name:'خزينة مريم',cashier_name:'مريم',cashier_id:'MAR',difference:2280,status:'decided',responsibility:'process_error',decision:'correct_records'};
+ const P={id:'P',register_name:'خزينة مريم',cashier_name:'مريم',cashier_id:'MAR',difference:2280,status:'decided',responsibility:'process_error',decision:'no_employee_charge'};
  html=C.panel('cases',{...base,cash_cases:[cases[0],P],me:'ACC'},h);B.innerHTML=html;await w.SSMPDCaseSettleFill(B,'cases');
  assert.equal(rowOf('M').querySelector('[data-fin-action="case-settle"]'),null,'included case: no settle button');assert.match(rowOf('M').textContent,/مفيش رصيد يتسوّى/);
  assert.ok(rowOf('P').querySelector('[data-fin-action="case-settle"]'));
