@@ -68,12 +68,14 @@ create table clinic_finance.hand_in_counts (
   at timestamptz not null default clock_timestamp());
 create index hand_in_counts_shift on clinic_finance.hand_in_counts(shift_id, id);
 
-do $$ declare t text; begin
-  foreach t in array array['simple_shift_settings', 'hand_in_receivers', 'hand_ins', 'hand_in_counts'] loop
-    execute format('alter table clinic_finance.%I enable row level security', t);
-    execute format('revoke all on clinic_finance.%I from public, anon, authenticated', t);
-  end loop;
-end $$;
+alter table clinic_finance.simple_shift_settings enable row level security;
+revoke all on clinic_finance.simple_shift_settings from public, anon, authenticated;
+alter table clinic_finance.hand_in_receivers enable row level security;
+revoke all on clinic_finance.hand_in_receivers from public, anon, authenticated;
+alter table clinic_finance.hand_ins enable row level security;
+revoke all on clinic_finance.hand_ins from public, anon, authenticated;
+alter table clinic_finance.hand_in_counts enable row level security;
+revoke all on clinic_finance.hand_in_counts from public, anon, authenticated;
 revoke all on sequence clinic_finance.hand_in_counts_id_seq from public, anon, authenticated;
 
 create function clinic_finance.simple_shifts_on() returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
@@ -325,10 +327,15 @@ begin
   return jsonb_build_object('status', 'received', 'id', h.id);
 end $$;
 
-revoke all on function clinic_finance.simple_shifts_on(), clinic_finance.hand_in_name(uuid), clinic_finance.hand_in_due(timestamptz), clinic_finance.hand_in_drawer(uuid),
-  clinic_finance.hand_in_register(clinic_finance.hand_ins, uuid), clinic_finance.hand_in_receiver_shift(uuid),
-  clinic_finance.hand_in_post(text, uuid, text, uuid, text, text, numeric, timestamptz), clinic_finance.hand_in_amount(jsonb),
-  clinic_finance.hand_in_mine(clinic_finance.hand_ins) from public, anon, authenticated;
+revoke all on function clinic_finance.simple_shifts_on() from public, anon, authenticated;
+revoke all on function clinic_finance.hand_in_name(uuid) from public, anon, authenticated;
+revoke all on function clinic_finance.hand_in_due(timestamptz) from public, anon, authenticated;
+revoke all on function clinic_finance.hand_in_drawer(uuid) from public, anon, authenticated;
+revoke all on function clinic_finance.hand_in_register(clinic_finance.hand_ins, uuid) from public, anon, authenticated;
+revoke all on function clinic_finance.hand_in_receiver_shift(uuid) from public, anon, authenticated;
+revoke all on function clinic_finance.hand_in_post(text, uuid, text, uuid, text, text, numeric, timestamptz) from public, anon, authenticated;
+revoke all on function clinic_finance.hand_in_amount(jsonb) from public, anon, authenticated;
+revoke all on function clinic_finance.hand_in_mine(clinic_finance.hand_ins) from public, anon, authenticated;
 revoke all on function public.clinic_finance_hand_in(text, jsonb, uuid) from public, anon;
 grant execute on function public.clinic_finance_hand_in(text, jsonb, uuid) to authenticated;
 
