@@ -92,8 +92,8 @@ function attach(form,ctx,api){if(!form||form.querySelector('[data-rof]')||!form.
   list.querySelectorAll('.rof-opt').forEach(function(x){x.classList.toggle('is-on',!!x.querySelector('input:checked')&&!!x.querySelector('input').value);});
   if(o&&on&&on.checked){on.checked=false;on.dispatchEvent(new Event('change',{bubbles:true}));}
   var full=data?+(data.base_price!=null&&o&&o.replaces_offer_price?data.base_price:data.price)||0:0,q=qty();
-  note.textContent=data&&data.offers&&data.offers.length?'اختيار عرض واحد بس — من غير اختيار يبقى السعر '+(data.offer_price?'سعر العرض الحالي':'كامل')+' ('+num(Math.ceil(Math.round((+data.price||0)*q*100)/100))+' ج.م).':'';
-  if(!o){sum.hidden=true;return;}var price=(+o.price||full)*q,off=Math.round(price*o.percent)/100,net=Math.ceil(Math.round((price-off)*100)/100);sum.hidden=false;
+  note.textContent=data&&data.offers&&data.offers.length?'اختيار عرض واحد بس — من غير اختيار يبقى السعر '+(data.offer_price?'سعر العرض الحالي':'كامل')+' ('+num(Math.round((+data.price||0)*q*100)/100)+' ج.م).':'';
+  if(!o){sum.hidden=true;return;}var price=(+o.price||full)*q,un=o.unit_net!=null?+o.unit_net:null,off=un!=null?Math.round((price-un*q)*100)/100:Math.round(price*o.percent)/100,net=Math.round((price-off)*100)/100;sum.hidden=false;
   sum.innerHTML='<div class="rof-sum-1"><span>السعر بعد خصم '+esc(num(o.percent))+'٪</span><b>'+esc(money(net))+'</b></div><p>السعر الأصلي '+esc(money(price))+(o.replaces_offer_price?' (سعر الخدمة الأساسي بدل سعر العرض)':' من قايمة الأسعار')+' · الخصم '+esc(money(off))+' · نصيب الطبيب بيتحسب بعد الخصم</p>';}
  function draw(){var offs=(data&&data.offers)||[];if(!offs.length){list.innerHTML='';sec.hidden=!(ap&&ap.discount_kind==='offer');sync();return;}sec.hidden=false;
   var keep=picked()||want;if(keep&&!offer(keep))keep='';
