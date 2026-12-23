@@ -140,34 +140,39 @@ function handovers(host,s){if(!host||!(isOpen(s)||(s&&s.state==='handed')))retur
    box.innerHTML=(Number(e.pending)>0&&!want?'<p class="rd-st" data-rd-transit>بانتظار الاستلام: <b dir="ltr">'+esc(w.SSMPDMoney?w.SSMPDMoney.format(e.pending,{unit:'ج.م'}):e.pending+' ج.م')+'</b> ('+Number(e.pending_count)+' تسليم)</p>':'')+w.SSMPDShiftHandovers.block(e);
    (card.matches('[data-rd-bar]')?card.parentNode:card).appendChild(box);},function(){});}
  if(w.SSMPDShiftHandovers){go();return;}if(w.SSMPDLazy)w.SSMPDLazy.script(['assets/js/reception/reception-shift-handovers.js?v=h-efb90032ac95']).then(function(){if(w.SSMPDShiftHandovers)go();},function(){});}
+function tileHtml(t){return '<button type="button" class="rd-t'+(t[0]==='end'?' is-end':'')+'" data-rd="'+t[0]+'"><i aria-hidden="true">'+t[1]+'</i><span>'+esc(t[2])+'</span><small>'+esc(t[3])+'</small></button>';}
 function strip(s){
  if(s&&s.state==='handed')return handedHtml(s);
+ if(s&&s.state==='need_open'&&ss.v)return '<div class="rd-closed" data-rd-auto><span><b>ورديتك هتتفتح لوحدها</b><small>مع أول دفعة كاش أو فيزا. مش محتاج تفتحها بنفسك.</small></span><button type="button" class="btn" data-rd="open_shift">افتحها دلوقتي</button></div><div class="rd-tiles">'+tiles().filter(function(t){return t[0]==='collect';}).map(tileHtml).join('')+'</div>';
  if(s&&s.state==='need_open')return '<div class="rd-closed"><span><b>مفيش وردية مفتوحة ليك</b><small>لازم تفتح ورديتك قبل أي تحصيل أو مصروف.</small></span><button type="button" class="btn rd-open" data-rd="open_shift">افتح ورديتي</button></div>';
  if(s&&s.state==='hidden'&&s.why==='closed')return '<div class="rd-closed is-done"><span><b>ورديتك اتقفلت النهارده ✓</b><small>لو هتشتغل تاني افتح وردية جديدة.</small></span><button type="button" class="btn" data-rd="open_shift">افتح وردية</button></div>';
  var st=isOpen(s)?'ورديتك مفتوحة من '+hhmm(s.opened_at)+(s.state==='close_due'?' — <b class="rd-due">ميعاد القفل جه</b>':''):'';
- return (st?'<p class="rd-st">'+st+'</p>':'')+'<div class="rd-tiles">'+tiles().map(function(t){return '<button type="button" class="rd-t'+(t[0]==='end'?' is-end':'')+'" data-rd="'+t[0]+'"><i aria-hidden="true">'+t[1]+'</i><span>'+esc(t[2])+'</span><small>'+esc(t[3])+'</small></button>';}).join('')+'</div>';}
+ return (st?'<p class="rd-st">'+st+'</p>':'')+'<div class="rd-tiles">'+tiles().map(tileHtml).join('')+'</div>';}
 function wire(host){host.querySelectorAll('[data-rd]').forEach(function(b){b.onclick=function(e){e.preventDefault();run(b.getAttribute('data-rd'));};});ovLoad().then(function(OV){if(OV)OV.banner(host);});}
 /* «زيارات مفتوحة منذ أمس» (owner 2026-12-18, reception-open-visits.js — loaded with this screen; any failure → nothing shown) */
 function ovLoad(){if(w.SSMPDOpenVisits)return Promise.resolve(w.SSMPDOpenVisits);if(!w.SSMPDLazy)return Promise.resolve(null);return w.SSMPDLazy.script(['assets/js/reception/reception-open-visits.js?v=h-d465afe2a9cb']).then(function(){return w.SSMPDOpenVisits||null;},function(){return null;});}
+
+/* «هتتفتح لوحدها» needs the switch, which may answer after the first paint. OFF → nothing is repainted. */
+function autoText(s,draw){return s&&s.state==='need_open'&&!ss.v?simple().then(function(v){if(v)draw(s);}):undefined;}
 
 /* home hero strip */
 function mountHome(host){var a=me();if(!host)return Promise.resolve();if(!eligible(a)){host.hidden=true;host.innerHTML='';return Promise.resolve();}
  var serial=(host.__rd=(host.__rd||0)+1);host.hidden=false;
  function draw(s){if(host.__rd!==serial||!host.isConnected)return;host.innerHTML='<section class="rd-card" data-rd-home aria-label="درجي"><div class="rd-h"><b>درجي</b><button type="button" class="rd-want" data-rd="want">إجراءات سريعة</button></div>'+strip(s)+'</section>';wire(host);handovers(host,s);ssCard(host);}
- draw(cache&&cache.v);return shiftState().then(draw);}
+ draw(cache&&cache.v);return shiftState().then(function(s){draw(s);return autoText(s,draw);});}
 
 /* «تشغيل اليوم» bar */
 function mountBar(host){var a=me();if(!host)return Promise.resolve();if(!eligible(a)){host.innerHTML='';host.hidden=true;return Promise.resolve();}
  var serial=(host.__rd=(host.__rd||0)+1);host.hidden=false;
  function draw(s){if(host.__rd!==serial||!host.isConnected)return;
   if(s&&s.state==='handed'){host.innerHTML='<div class="rd-bar is-closed" data-rd-bar><b>درجي</b><span class="rd-chip" data-rd-handed>تم التسليم — بانتظار الاستلام</span><button type="button" class="btn rd-open" data-rd="open_shift">فتح وردية جديدة</button></div>';wire(host);handovers(host,s);return;}
-  if(s&&s.state==='need_open'){host.innerHTML='<div class="rd-bar is-closed" data-rd-bar><b>درجي</b><span class="rd-chip warn">مفيش وردية مفتوحة</span><button type="button" class="btn rd-open" data-rd="open_shift">افتح ورديتي</button></div>';wire(host);return;}
+  if(s&&s.state==='need_open'){host.innerHTML='<div class="rd-bar is-closed" data-rd-bar><b>درجي</b>'+(ss.v?'<span class="rd-chip" data-rd-auto>هتتفتح مع أول دفعة</span><button type="button" class="btn" data-rd="collect">＋ حصّل</button><button type="button" class="btn" data-rd="open_shift">افتحها دلوقتي</button>':'<span class="rd-chip warn">مفيش وردية مفتوحة</span><button type="button" class="btn rd-open" data-rd="open_shift">افتح ورديتي</button>')+'</div>';wire(host);return;}
   var chip=isOpen(s)?'<span class="rd-chip'+(s.state==='close_due'?' warn':' ok')+'">'+(s.state==='close_due'?'ميعاد القفل جه':'مفتوحة من '+esc(hhmm(s.opened_at)))+'</span>':'';
   var more=[payoutApi()?['payout','طلب صرف من الدرج']:null,['peer','سلّم كاش لزميل'],['refund','رجّع مقدم لمريض'],['want','إجراءات سريعة']].filter(Boolean);
   host.innerHTML='<div class="rd-bar" data-rd-bar><b>درجي</b>'+chip+'<button type="button" class="btn" data-rd="collect">＋ حصّل</button><button type="button" class="btn" data-rd="expense">− مصروف</button><button type="button" class="btn" data-rd="advance">◷ مقدم</button>'+(myDetailApi()?'<button type="button" class="btn rd-mineb" data-rd="mydetail">☰ تحصيلاتي</button>':'')+
    '<details class="rd-more"><summary class="btn" aria-label="حركات تانية">⋯</summary><div>'+more.map(function(m){return '<button type="button" class="btn" data-rd="'+m[0]+'">'+esc(m[1])+'</button>';}).join('')+'</div></details>'+
    '<button type="button" class="btn rd-endb" data-rd="end">اقفل وسلّم</button></div>';wire(host);handovers(host,s);}
- draw(cache&&cache.v);return shiftState().then(draw);}
+ draw(cache&&cache.v);return shiftState().then(function(s){draw(s);return autoText(s,draw);});}
 
 /* «إجراءات سريعة» — plain sentences that open the action directly */
 var WANT=[['collect','مريض عايز يدفع','كشف، خدمة، أو باقي فاتورة'],['expense','اشتريت حاجة للعيادة من الدرج','مياه، أدوات نظافة، صيانة، إكراميات…'],['advance','مريض بيحجز ودافع عربون','مقدم حجز'],
@@ -185,5 +190,5 @@ function drawWant(only,mgrShift){var old=d.querySelector('[data-rd-want]');if(ol
  var q=m.querySelector('.rd-sheet-q');q.oninput=function(){var v=q.value.trim();m.querySelectorAll('[data-rd-go]').forEach(function(b){b.hidden=!!v&&b.textContent.indexOf(v)<0;});};
  d.addEventListener('keydown',function k(e){if(e.key==='Escape'){close();d.removeEventListener('keydown',k);}});}
 
-w.SSMPDReceptionDrawer={mountHome:mountHome,mountBar:mountBar,run:run,eligible:eligible,sheetEligible:sheetEligible,want:wantSheet,simpleOn:function(){return !!(ss.v&&ss.v.shift);},reset:function(){cache=null;flight=null;ss={at:0,v:null,flight:null};mgr={at:0,shift:null,reg:null,flight:null};},_t:{strip:strip,ACT:ACT}};
+w.SSMPDReceptionDrawer={mountHome:mountHome,mountBar:mountBar,run:run,eligible:eligible,sheetEligible:sheetEligible,want:wantSheet,simpleOn:function(){return !!(ss.v&&ss.v.shift);},simpleEnabled:function(){return !!ss.v;},simpleState:function(){return simple();},shiftOpened:function(){toast('ورديتك اتفتحت لوحدها');redraw();},reset:function(){cache=null;flight=null;ss={at:0,v:null,flight:null};mgr={at:0,shift:null,reg:null,flight:null};},_t:{strip:strip,ACT:ACT}};
 })(window,document);

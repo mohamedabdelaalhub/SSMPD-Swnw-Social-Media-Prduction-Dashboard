@@ -97,12 +97,17 @@
     };
     placeFab(el);
   }
+  /* simple shifts (owner 2026-12-23): the first cash or card payment opens the shift, so the popup does not nag; the floating button stays */
+  function selfOpens() { var D = w.SSMPDReceptionDrawer; return !!(D && D.simpleEnabled && D.simpleEnabled()); }
   function apply(a, r) {
     state.data = r;
     if (!r || r.state === "hidden") { remove("[data-shift-reminder]"); fab(a, null); return; }
     var pop = d.querySelector("[data-shift-reminder] .shift-reminder");
     if (pop && !pop.classList.contains("is-" + r.state) && !pop.classList.contains("is-open_menu")) remove("[data-shift-reminder]");
-    if (r.state === "need_open" && !snoozed(a)) popup(a, r);
+    if (r.state === "need_open" && !snoozed(a) && !selfOpens()) {
+      var D = w.SSMPDReceptionDrawer;
+      if (D && D.simpleState) D.simpleState().then(function (v) { if (!v && state.data === r && !snoozed(a)) popup(a, r); }); else popup(a, r);
+    }
     fab(a, r);
   }
   function check(force) {
@@ -110,7 +115,7 @@
     if (!eligible(a)) { if (state.admin) { remove("[data-shift-reminder]"); fab(null, null); state.admin = ""; } return; }
     if (state.busy) return;
     if (!force && state.admin === a.id && Date.now() - state.last < POLL_MS) {
-      if (state.data && state.data.state === "need_open" && !snoozed(a)) popup(a, state.data);
+      if (state.data && state.data.state === "need_open" && !snoozed(a) && !selfOpens()) popup(a, state.data);
       return;
     }
     var c = w.SSMPDDb && w.SSMPDDb.client; if (!c) return;
