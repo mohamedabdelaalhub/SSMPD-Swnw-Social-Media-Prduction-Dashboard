@@ -112,7 +112,8 @@ begin
     perform clinic_reception.sync_catalog_for_read(p_workspace);   -- the prices of today, exactly as the opening does it
     if prov is not null and live and clinic_reception.gate_known() then his := clinic_reception.doctor_service_ids(prov, d); end if;   -- else: the rule itself, service by service
     -- a name search shows the best 20; a doctor's or a department's list comes whole
-    lim := case when words is null then 5000 else least(greatest(coalesce((p->>'limit')::int, 20), 1), 100) end;
+    -- (or its first rows when the screen asks for a limit: one doctor has 911 services; «total» and «more» say there is more, and typing searches inside his)
+    lim := case when words is null then least(greatest(coalesce((p->>'limit')::int, 5000), 1), 5000) else least(greatest(coalesce((p->>'limit')::int, 20), 1), 100) end;
     with cand as (
       select x.*, case when words is null then 0 when strpos(clinic_reception.name_key(x.name), clinic_reception.name_key(q)) = 1 or clinic_reception.name_key(x.code) = clinic_reception.name_key(q) then 0
                        when strpos(clinic_reception.name_key(x.name), clinic_reception.name_key(q)) > 0 then 1 else 2 end rank
