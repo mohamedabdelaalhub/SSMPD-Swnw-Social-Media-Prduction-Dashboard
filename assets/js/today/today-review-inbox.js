@@ -989,7 +989,7 @@
   /* P5: «قرّر» on a cash case → the lazy sheet (clinic_finance_case_decide, Finance 6 #1582); the request leaves this list and comes back as «تسوية فرق خزينة» for the second person */
   function caseSheet(it) {
     var L = w.SSMPDLazy; if (!L) return toast('حدّث الصفحة', true);
-    return L.script(['assets/js/today/today-cash-case.js?v=h-e50678ba40e7']).then(function () {
+    return L.script(['assets/js/today/today-cash-case.js?v=h-a391a102cc84']).then(function () {
       w.SSMPDCashCase.open(it, { onDone: function (kind) {
         state.hidden[key(it)] = Date.now(); paint(); decided('inbox', 'cash_case');
         toast(it.todo === 'settle' ? 'اتطلبت التسوية — مستنية اعتماد شخص تاني.' : kind === 'needs_review' ? 'اتسجّل السبب — الحالة فاضلة مفتوحة للمراجعة.' : 'اتسجّل القرار — مستني اعتماد شخص تاني.'); load(true);
