@@ -1,19 +1,19 @@
 // The full test copy (docs/FULL-TEST-COPY.md): the whole system's database on an empty Postgres 17, with INVENTED data only.
 //   platform.sql   what Supabase provides (roles, auth, storage, cron, net, vault), as stubs: nothing leaves the machine
-//   baseline       the schema of live, no rows (FULL_COPY_BASELINE, a .sql or .sql.gz) + the list of migrations already inside it
+//   baseline       the schema of live, no rows (FULL_COPY_BASELINE, a .sql, .sql.gz or .sql.xz; it is private and never in this repo) + the list of migrations already inside it
 //   migrations     every file under supabase/migrations that the baseline does not hold yet: this is the change being tested
 //   seed.sql       invented branch, staff, drawers, doctors, services, prices
 //   scenarios      the full cash day + scenarios/*.sql, each begin … rollback, each printing (step, ok, detail)
 //   breaks/*.sql   one rule broken on purpose; the full cash day must notice every one, or the job proves nothing
 // Red when: a file does not load, a row is not ok and is not listed in known-open.json, a listed row is ok now, or a planted fault passes.
 // Connection: PGHOST/PGPORT + the superuser FULL_COPY_ADMIN (default supabase_admin). Only ever a throwaway server.
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { basename, join } from 'node:path';
 
 const root = new URL('../..', import.meta.url).pathname, here = join(root, 'scripts/full-copy');
-const ADMIN = process.env.FULL_COPY_ADMIN || 'supabase_admin', DB = 'full_copy', BASELINE = process.env.FULL_COPY_BASELINE || '', COVERED = process.env.FULL_COPY_COVERED || BASELINE.replace(/\.sql(\.gz)?$/, '.covered.txt');
+const ADMIN = process.env.FULL_COPY_ADMIN || 'supabase_admin', DB = 'full_copy', BASELINE = process.env.FULL_COPY_BASELINE || '', COVERED = process.env.FULL_COPY_COVERED || BASELINE.replace(/\.sql(\.[gx]z)?$/, '.covered.txt');
 const host = process.env.PGHOST || '';
 if (!(host === 'localhost' || host === '127.0.0.1' || host.startsWith('/'))) { console.error('full copy: PGHOST must be this machine (localhost or a socket folder), never a real server'); process.exit(2); }
 
@@ -32,7 +32,7 @@ const must = (what, r) => { if (!r.ok) { say(`FAIL ${what}: ${r.err}`); red++; f
 if (!BASELINE || !existsSync(BASELINE)) { say('FAIL no baseline: set FULL_COPY_BASELINE to the schema of live (no rows)'); red++; finish(); }
 must('empty database', psql(ADMIN, 'template1', ['-c', `drop database if exists ${DB}`, '-c', `create database ${DB}`]));
 must('platform.sql', psql(ADMIN, DB, ['-f', join(here, 'platform.sql')])); say(`platform · ${took()}`);
-let sql = readFileSync(BASELINE); if (BASELINE.endsWith('.gz')) sql = gunzipSync(sql); sql = sql.toString('utf8');
+let sql = readFileSync(BASELINE); if (BASELINE.endsWith('.gz')) sql = gunzipSync(sql); if (BASELINE.endsWith('.xz')) sql = execFileSync('xz', ['-dc', BASELINE], { maxBuffer: 1 << 28 }); sql = sql.toString('utf8');
 if (/^COPY .* FROM stdin;$/m.test(sql) || /^INSERT INTO /m.test(sql)) { say('FAIL the baseline holds rows; it must be schema only'); red++; finish(); }
 // what platform.sql already made, and what only a real Supabase server has
 sql = sql.replace(/^(CREATE EXTENSION|COMMENT ON EXTENSION|CREATE PUBLICATION|ALTER PUBLICATION \S+ OWNER|CREATE SCHEMA public|CREATE EVENT TRIGGER|ALTER EVENT TRIGGER)\b[^;]*;$/gm, '').replace(/^\\(un)?restrict .*$/gm, '').replace(/^SET transaction_timeout.*$/gm, '');
