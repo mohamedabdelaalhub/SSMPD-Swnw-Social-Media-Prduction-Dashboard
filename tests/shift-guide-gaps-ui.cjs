@@ -126,6 +126,9 @@ const calls = (page, n) => page.evaluate(n => calls.filter(c => c[0] === n), n);
     page = await open(browser, RX, { blindOff: true }); await cash(page);
     await page.click('.bcv-acts [data-fin-action="treasury-end"]'); await page.waitForSelector('.fc-modal form');
     assert.match(await page.locator('.fc-modal [data-fc-expect]').innerText(), /المفروض في الدرج \(نقدي\): 8,500\.00/);
+    await page.click('.fc-modal .modal-close');
+    await page.click('.bcv-acts [data-fin-action="treasury-transfer"]'); await page.waitForSelector('.fc-modal form');   // owner 2026-12-23: the figure here too, once
+    assert.deepEqual((await page.locator('.fc-modal [data-fc-expect]').allTextContents()).map(t => /المفروض في الدرج.*8,500/.test(t)), [true]);
     await page.click('.fc-modal .modal-close'); await page.close();
     page = await open(browser, RX, {}); await cash(page);
     await page.click('.bcv-acts [data-fin-action="treasury-end"]'); await page.waitForSelector('.fc-modal form');
@@ -134,6 +137,7 @@ const calls = (page, n) => page.evaluate(n => calls.filter(c => c[0] === n), n);
     out.push('(b) reception close window: expected shown only with the blind count OFF');
     // ── (c) «طلب تسليم للرئيسية» with my open shift (clicked), hidden without one ──
     await page.click('.bcv-acts [data-fin-action="treasury-transfer"]'); await page.waitForSelector('.fc-modal form');
+    assert.equal(await page.locator('.fc-modal [data-fc-expect]').count(), 0, 'the server sent no figure: none shown');
     assert.deepEqual(await page.$$eval('.fc-modal select[name=from_shift] option', x => x.map(o => o.value).filter(Boolean)), ['sh-rx1']);
     await page.click('.fc-modal .modal-close'); await page.close();
     page = await open(browser, RX, { noShift: true }); await cash(page);
