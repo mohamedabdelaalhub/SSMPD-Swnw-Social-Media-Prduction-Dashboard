@@ -20,5 +20,14 @@
     if (!e || !e.codes || !code) return 99;
     return e.codes.indexOf(code) >= 0 ? (e.pulseMax || 9999) : (e.max || 99);
   }
-  w.SSMPDQtyCap = { load: load, max: max, _cache: cache };
+  /* the unit price after a percent discount, as the server saves it (owner 2026-12-23, mig 20261223110000): under 1 pound untouched, under 50
+     to the nearest quarter, from 50 to the nearest pound, never above the price; a laser pulse stays exact. null = the pulse codes have not
+     arrived yet, so the caller shows the exact amount. Totals are quantity × this and are never rounded. */
+  function afterDiscount(ws, code, price, pct) {
+    var e = cache[ws], p = +price || 0, d = +pct || 0, v = Math.round(p * (1 - d / 100) * 1e6) / 1e6;
+    if (!e || !e.codes || !code) return null;
+    if (!(d > 0) || d >= 100 || v < 1 || e.codes.indexOf(code) >= 0) return v;
+    return Math.min(p, v < 50 ? Math.round(v * 4) / 4 : Math.round(v));
+  }
+  w.SSMPDQtyCap = { load: load, max: max, afterDiscount: afterDiscount, _cache: cache };
 })(window);
