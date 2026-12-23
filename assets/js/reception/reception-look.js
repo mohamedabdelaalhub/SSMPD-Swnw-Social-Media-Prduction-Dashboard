@@ -20,8 +20,8 @@ function ordersOf(c,v){return (c.data.orders||[]).filter(function(o){return o.vi
 function r2(n){return Math.round(Number(n||0)*100)/100;}
 function gross(o){return r2(Number(o.price||0)*Number(o.quantity||1));}
 function pct(o){var d=Number(o.discount||0);return d>0&&d<=100?d:0;}
-/* a not-invoiced line is asked for in whole pounds, rounded up like its invoice (owner 2026-12-20); a package line keeps its value */
-function line(o){var g=gross(o),n=r2(g-r2(g*pct(o)/100));return o.entitlement_id?n:Math.ceil(n);}
+/* exact to the piaster, like its invoice: only the unit price is rounded (owner 2026-12-23) */
+function line(o){var g=gross(o),n=r2(g-r2(g*pct(o)/100));return n;}
 function live(c,v){return ordersOf(c,v).filter(function(o){return o.status!=='cancelled';});}
 function total(c,v){return r2(live(c,v).reduce(function(a,o){return a+line(o);},0));}
 function grossTotal(c,v){return r2(live(c,v).reduce(function(a,o){return a+gross(o);},0));}

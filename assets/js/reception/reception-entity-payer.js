@@ -70,9 +70,9 @@ function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elemen
   return '';}
  function rows(L){return L.map(function(x,i){return '<span>'+esc(x[0])+'</span>'+(i===L.length-1?'<b>'+x[1]+'</b>':x[2]?'<s>'+x[1]+'</s>':'<span>'+x[1]+'</span>');}).join('');}
  function total(e,m){var s=api.svc(),base=s?+s.price*api.qty():0,h='';
-  if(m==='letter'){var t=+E.payer_total.value,c=+E.payer_claim.value;if(t>0&&c>0&&c<=t)h=rows([['إجمالي الجواب',money(t)],['على '+e.name,money(c)],['المريض يدفع',money(Math.ceil(r2(t-c)))]]);}
-  else if(m==='coupon'){var p=+(e.coupon_total!=null?e.coupon_total:0),v=+E.payer_claim.value;if(p>0&&v>0&&v<=p)h=rows([['الكشف',money(p)],['على '+e.name,money(v)],['المريض يدفع',money(Math.ceil(r2(p-v)))]]);}
-  else if(m&&base>0&&e.percent!=null){var off=r2(base*e.percent/100);h=rows([['السعر',money(base),1],['خصم '+pctText(e.percent)+' — '+e.name,'− '+money(off)],['المريض يدفع',money(Math.ceil(r2(base-off)))]]);}
+  if(m==='letter'){var t=+E.payer_total.value,c=+E.payer_claim.value;if(t>0&&c>0&&c<=t)h=rows([['إجمالي الجواب',money(t)],['على '+e.name,money(c)],['المريض يدفع',money(r2(t-c))]]);}
+  else if(m==='coupon'){var p=+(e.coupon_total!=null?e.coupon_total:0),v=+E.payer_claim.value;if(p>0&&v>0&&v<=p)h=rows([['الكشف',money(p)],['على '+e.name,money(v)],['المريض يدفع',money(r2(p-v))]]);}
+  else if(m&&base>0&&e.percent!=null){var off=r2(base*e.percent/100);h=rows([['السعر',money(base),1],['خصم '+pctText(e.percent)+' — '+e.name,'− '+money(off)],['المريض يدفع',money(r2(base-off))]]);}
   return h;}
  function paint(){var g=active(),gg=group(),show=!!g;if(!ready)return;
   host.hidden=!gg;body.hidden=!show;body.disabled=!show;

@@ -12,7 +12,7 @@
 var info={};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 /* owner 2026-12-04: the price after the order's discount (same formula as execute; SSMPDReceptionLook.orderNet) */
-function netOf(o){var L=w.SSMPDReceptionLook;if(L&&typeof L.orderNet==='function')return L.orderNet(o);var g=Math.round((+o.price||0)*(+o.quantity||1)*100)/100;var t=Math.round((g-Math.round(g*(+o.discount||0))/100)*100)/100;return o.entitlement_id?t:Math.ceil(t);}
+function netOf(o){var L=w.SSMPDReceptionLook;if(L&&typeof L.orderNet==='function')return L.orderNet(o);var g=Math.round((+o.price||0)*(+o.quantity||1)*100)/100;var t=Math.round((g-Math.round(g*(+o.discount||0))/100)*100)/100;return t;}
 function num(v){if(window.SSMPDMoneyHidden&&!(Number(v)>0||Number(v)<0))return '—';return Number(v||0).toLocaleString('en-US',{maximumFractionDigits:3});}
 function client(){return w.SSMPDDb&&w.SSMPDDb.client;}
 function getInfo(ws){if(info[ws])return info[ws];var c=client();
