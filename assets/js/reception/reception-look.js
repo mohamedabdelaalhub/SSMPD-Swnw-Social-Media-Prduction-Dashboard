@@ -20,14 +20,16 @@ function ordersOf(c,v){return (c.data.orders||[]).filter(function(o){return o.vi
 function r2(n){return Math.round(Number(n||0)*100)/100;}
 function gross(o){return r2(Number(o.price||0)*Number(o.quantity||1));}
 function pct(o){var d=Number(o.discount||0);return d>0&&d<=100?d:0;}
-/* a not-invoiced line is asked for in whole pounds, rounded up like its invoice (owner 2026-12-20); a package line keeps its value */
-function line(o){var g=gross(o),n=r2(g-r2(g*pct(o)/100));return o.entitlement_id?n:Math.ceil(n);}
+/* the percent that was GRANTED: orders.discount carries the effective one once the unit price after it was rounded (mig 20261223110000) */
+function pctShown(o){return o.discount_granted!=null?Number(o.discount_granted):pct(o);}
+/* exact to the piaster, like its invoice: only the unit price is rounded (owner 2026-12-23) */
+function line(o){var g=gross(o),n=r2(g-r2(g*pct(o)/100));return n;}
 function live(c,v){return ordersOf(c,v).filter(function(o){return o.status!=='cancelled';});}
 function total(c,v){return r2(live(c,v).reduce(function(a,o){return a+line(o);},0));}
 function grossTotal(c,v){return r2(live(c,v).reduce(function(a,o){return a+gross(o);},0));}
 function pctText(n){return String(+Number(n).toFixed(2));}
 /* «360 ج.م» + struck «600» + «خصم 40%» when the order carries a discount */
-function lineHtml(c,o){var p=pct(o);if(!p)return amount(c,line(o));return '<s class="rv-was" data-rv-was>'+amount(c,gross(o))+'</s> <span data-rv-net>'+amount(c,line(o))+'</span> <small class="rv-off" data-rv-off>خصم '+pctText(p)+'%</small>';}
+function lineHtml(c,o){var p=pct(o);if(!p)return amount(c,line(o));return '<s class="rv-was" data-rv-was>'+amount(c,gross(o))+'</s> <span data-rv-net>'+amount(c,line(o))+'</span> <small class="rv-off" data-rv-off>خصم '+pctText(pctShown(o))+'%</small>';}
 function totalHtml(c,v){var t=total(c,v),g=grossTotal(c,v);return g>t?'<s class="rv-was" data-rv-was>'+amount(c,g)+'</s> <span data-rv-net>'+amount(c,t)+'</span>':amount(c,t);}
 function state(c,v){if(v.status!=='open')return 'closed';return ordersOf(c,v).some(function(o){return o.status==='ordered';})?'wait':'done';}
 function patient(c,id){return (c.data.patients||[]).find(function(p){return p.id===id;})||{};}
@@ -36,7 +38,7 @@ function pill(o,c){var k=o.status==='completed'?'done':o.status==='cancelled'?'c
 /* «💰 استلمت فلوس» (owner 2026-12-17): any visit state while something is owed; «مدفوعة ✓ — استلمها …» once covered. The feature file
    loads with this screen (SSMPDLazy, owner rule 2026-12-16); until it is there the button still works (the click loads it). */
 function gmBlock(c,v,open,due){var O=w.SSMPDOwed,can=O&&O._t&&O._t.canCollect&&O._t.canCollect();/* same gate as «حصّل» (main 10: never offer what the server refuses) */if(!can||w.SSMPDMoneyHidden)return '';
- if(!w.SSMPDGotMoney&&w.SSMPDLazy)w.SSMPDLazy.script(['assets/js/reception/reception-got-money.js?v=h-f678604581b7']).catch(function(){});
+ if(!w.SSMPDGotMoney&&w.SSMPDLazy)w.SSMPDLazy.script(['assets/js/reception/reception-got-money.js?v=h-43dbb30389b4']).catch(function(){});
  var G=w.SSMPDGotMoney,o=G?G.owes(c,v.id):null,lbl=G?G.paidLabel(c,v):'';
  var xl=G&&G.badgeFor?G.badgeFor(c,v):'';if(xl)return '<p class="rv-gm-paid" data-gm-paid>'+c.esc(xl)+'</p>';
  if(lbl)return '<p class="rv-gm-paid" data-gm-paid>'+c.esc(lbl)+'</p>';
@@ -156,5 +158,5 @@ function bind(c,section){var host=c.host;if(!host)return;var shell=host.querySel
  if(section==='patients'){var pq=host.querySelector('[data-rv-pq]'),pl=host.querySelector('[data-rv-plist]');if(pq)pq.oninput=function(){st.pq=pq.value;pl.innerHTML=patientList(c);bindActions(pl,c);};}}
 document.addEventListener('click',function(ev){document.querySelectorAll('details.rv-menu[open]').forEach(function(m){if(!m.contains(ev.target))m.open=false;});});
 document.addEventListener('keydown',function(ev){if(ev.key!=='Escape')return;var m=document.querySelector('details.rv-menu[open]');if(m){ev.stopPropagation();m.open=false;var s=m.querySelector('summary');if(s)s.focus();}},true);
-w.SSMPDReceptionLook={orderNet:line,orderGross:gross,orderPct:pct,visits:visits,patients:patients,visitDetail:visitDetail,patientDetail:patientDetail,packages:pkgPanel,balances:balPanel,packageDetail:packageDetail,bind:bind,_state:st};
+w.SSMPDReceptionLook={orderNet:line,orderGross:gross,orderPct:pctShown,visits:visits,patients:patients,visitDetail:visitDetail,patientDetail:patientDetail,packages:pkgPanel,balances:balPanel,packageDetail:packageDetail,bind:bind,_state:st};
 })(window);
