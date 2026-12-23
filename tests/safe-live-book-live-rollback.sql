@@ -167,6 +167,18 @@ begin
   res := res || jsonb_build_array(jsonb_build_array('08 also refused to the main safe: the automatic text is not a reason', coalesce(hnt = 'over_book', false), coalesce(msg, 'accepted')));
   h := null; insert into clinic_finance.peer_handovers(from_shift, to_shift, amount, end_of_shift, note, created_by, token) values (s1, s2, 10, false, 'تحصيل لسه ما اتسجلش', a, gen_random_uuid()) returning id, difference into h, d;
   res := res || jsonb_build_array(jsonb_build_array('09 a real surplus with its reason still goes through, difference +10', h is not null and d = 10, coalesce(d::text, '-')));
+  at := 'an earlier undecided surplus';
+  perform pg_temp.entry(s1, 'treasury_transfer_out', -20, a);
+  update clinic_finance.shifts set ended_at = now() where id = s1;
+  insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book, opened_at) values (drawer, a, gen_random_uuid(), -10, now() + interval '3 seconds') returning id into s3;
+  perform pg_temp.entry(s3, 'dry_run', 10, a);
+  c := clinic_finance.treasury_balance(drawer); msg := null; h := null; d := null;
+  begin insert into clinic_finance.peer_handovers(from_shift, to_shift, amount, end_of_shift, note, created_by, token) values (s3, s2, 15, false, '', a, gen_random_uuid());
+  exception when others then get stacked diagnostics msg = message_text; end;
+  begin insert into clinic_finance.peer_handovers(from_shift, to_shift, amount, end_of_shift, note, created_by, token) values (s3, s2, 10, false, '', a, gen_random_uuid()) returning id, difference into h, d;
+  exception when others then get stacked diagnostics hnt = message_text; end;
+  res := res || jsonb_build_array(jsonb_build_array('11 an earlier surplus of 10 is undecided (drawer book 0): today''s 10 needs no reason, 15 is refused as 5 over',
+    c = 0 and h is not null and d = 0 and coalesce(msg like '%الدرج فيه 10%زيادة 5%', false), 'drawer book ' || c || ' / ' || coalesce(msg, 'accepted') || case when h is null then ' / ' || coalesce(hnt, '') else '' end));
   perform set_config('swnw.handover_counts', '', true);
 exception when others then
   res := res || jsonb_build_array(jsonb_build_array('XX stopped at: ' || at, false, sqlstate || ' ' || sqlerrm));

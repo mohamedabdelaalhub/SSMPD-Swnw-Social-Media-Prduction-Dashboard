@@ -33,6 +33,7 @@ try{
  await db.exec(mig('20261218160000'));await db.exec(mig('20261219210000'));await db.exec(mig('20261124190000'));
  const A='supabase/migrations/20261223236000_safe_live_book.sql',rd=f=>fs.readFileSync(f,'utf8'),RB=rd('supabase/rollbacks/20261223236000_safe_live_book.rollback.sql'),L=rd('tests/safe-live-book-live-rollback.sql'),M=rd(A),bd=s=>s.split('\nbegin;\n')[1].split('\ncommit;')[0];
  assert.equal(L.split('-- >>> body >>>\n')[1].split('\n-- <<< body <<<')[0],bd(M),'live dry-run body == migration body');assert.equal(L.split('-- >>> rollback >>>\n')[1].split('\n-- <<< rollback <<<')[0],bd(RB),'live rollback block == rollback file');
+ const av=async s=>Number((await owner('select clinic_finance.shift_available($1) a',[s]))[0].a);
  const one=async(q,p)=>(await owner(q,p))[0],exp=async s=>Number((await one('select clinic_finance.shift_cash($1) v',[s])).v),live=async()=>Number((await one('select clinic_finance.treasury_balance($1) v',[main.id])).v);
  const kase=async s=>{const r=await one('select difference d from clinic_finance.cash_cases where shift_id=$1',[s]);return r?Number(r.d):null;};
  const settle=async(shift,v)=>{const e=(await one("insert into clinic_finance.entries(source,source_id,description,shift_id,created_by) values('cash_case_settlement',$1,'تسوية',$2,$3) returning id",[key(),shift,id(3)])).id;await owner("insert into clinic_finance.lines(entry_id,account,debit,credit) values($1,'5227',$2,0),($1,'1111',0,$2)",[e,v]);};
@@ -72,6 +73,15 @@ assert.equal(await exp(s4),0,'a drawer does not inherit');
  await as(6);await ph('accept',{id:h.id,counted:40});await collect(s1,40,4);
  await as(4);{const r=await treasury('end_shift',{shift_id:s1,counts:{'50':1},note:'تحصيل لسه ما اتسجلش'});assert.equal(r.status,'awaiting_receipt');}
  {const r=await one("select amount,expected_amount,difference from clinic_finance.treasury_transfers where from_shift=$1 and status='pending'",[s1]);assert.deepEqual([r.amount,r.expected_amount,r.difference].map(Number),[50,40,10]);}
+ // an earlier shift's undecided surplus leaves the DRAWER's book 10 low; the next cashier is compared with her own shift only
+ {const m6=await open(),tr=await one("select id from clinic_finance.treasury_transfers where from_shift=$1 and status='pending'",[s1]);await as(3);await treasury('transfer_review',{id:tr.id,approve:true,note:'عدّيت واستلمت'});
+  assert.equal(await kase(s1),10,'the surplus waits, undecided');assert.equal(Number((await one('select clinic_finance.treasury_balance($1) v',[r1.id])).v),-10);
+  await owner("update clinic_finance.shifts set status='reviewed' where id=$1",[s1]);
+  await as(4);const n=await call('clinic_booking_shift',['open',{register_id:r1.id},key()]);await collect(n,150,4);assert.equal(Number((await one('select clinic_finance.treasury_balance($1) v',[r1.id])).v),140,'the drawer book is short');assert.equal(await av(n),150,'her own shift is not');
+  /*MID*/
+  await as(4);await assert.rejects(()=>treasury('end_shift',{shift_id:n,counts:{'50':3,'20':1}}),/الدرج فيه 150.*زيادة 20/);
+  const e=await treasury('end_shift',{shift_id:n,counts:{'50':3}});assert.equal(e.status,'awaiting_receipt','no question for money with a receipt');
+  assert.equal(Number((await one("select difference d from clinic_finance.treasury_transfers where from_shift=$1 and status='pending'",[n])).d),0);}
  // a shortage needs no reason here (it has its own path)
  await collect(s4,30,5);await as(5);{const r=await treasury('end_shift',{shift_id:s4,counts:{'20':1}});assert.equal(r.status,'awaiting_receipt');}
  assert.equal(Number((await one('select coalesce(sum(debit)-sum(credit),0) t from clinic_finance.lines')).t),0,'balanced');
@@ -80,6 +90,6 @@ assert.equal(await exp(s4),0,'a drawer does not inherit');
  await db.exec('reset role');await db.exec(RB);assert.equal(await shot(),s0,'exact rollback');
  await db.exec("create schema if not exists auth;create table if not exists auth.users(id uuid primary key,aud text,role text,email text,created_at timestamptz,updated_at timestamptz)");
  await db.exec('alter table public.admins alter column id set default gen_random_uuid(), add column if not exists user_id uuid, add column if not exists email text, add column if not exists active boolean default true;create table clinic_finance.platform_custody(register_id uuid primary key,holder_id uuid not null,start_date date not null,active boolean not null default true,updated_by uuid,updated_at timestamptz default now())');
- {const out=(await db.exec(L.replace(/\nrollback;\s*$/,'\n'))).pop().rows;await db.exec('rollback');for(const o of out)assert.equal(o.ok,true,o.step+' — '+o.detail);assert.equal(out.length,10);}
+ {const out=(await db.exec(L.replace(/\nrollback;\s*$/,'\n'))).pop().rows;await db.exec('rollback');for(const o of out)assert.equal(o.ok,true,o.step+' — '+o.detail);assert.equal(out.length,11);}
  console.log('PASS safe live book: a settlement on an earlier safe shift moves the open one; every count that differs from the live book opens a case; stale openings put right at the close; drawers inherit nothing; a counted hand-over above the drawer needs a reason (end of shift too); exact rollback; live file runs');
 }finally{await db.close();}})().catch(e=>{console.error(e);process.exit(1);});
