@@ -7,6 +7,8 @@
 .cxr-st>span{display:grid;min-width:0;flex:1 1 200px}
 .cxr-st b{font-size:14px}
 .cxr-st small{font-size:12.5px;color:var(--calm-ink-2);overflow-wrap:anywhere}
+.cxr-st small strong{color:var(--calm-ink)}
+.cxr-take{display:flex;flex-wrap:wrap;gap:8px}
 .cxr-st.w,.cxr-line.w{background:var(--calm-orange-tint)}
 .cxr-st.g,.cxr-line.g{background:var(--calm-green-tint)}
 .cxr-st.r,.cxr-line.r{background:var(--calm-red-tint)}

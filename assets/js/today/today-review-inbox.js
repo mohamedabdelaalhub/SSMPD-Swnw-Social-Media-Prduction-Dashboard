@@ -273,12 +273,12 @@
   }; })(title);
   tone = (function (base) { return function (it) { return it.source === 'cancel_refund' ? 'd' : base(it); }; })(tone);
   subject = (function (base) { return function (it) {
-    if (crVoid(it)) return base(it) + (crBack(it) ? ' · يرجع ' + money(it.refund_amount) + ' ' + CR_WAY[it.refund_settle] : Number(it.refund_amount) > 0 ? ' · ' + money(it.refund_amount) + ' رصيد للمريض' : '');
+    if (crVoid(it)) return base(it) + (crBack(it) ? ' · يرجع ' + money(it.refund_amount) + ' ' + CR_WAY[it.refund_settle] + (it.refund_payer ? ' من درج ' + it.refund_payer : '') : Number(it.refund_amount) > 0 ? ' · ' + money(it.refund_amount) + ' رصيد للمريض' : '');
     return it.source === 'cancel_refund' ? 'الكاشير: ' + (it.by || '') + ' · ' + (CR_REASON[it.reason_code] || '') + ' · رجع ' + (CR_WAY[it.settle] || '') : base(it);
   }; })(subject);
   effect = (function (base) { return function (it) {
     if (crVoid(it) && it.refund_blocked) return 'الرفض يسيب الخدمة والفلوس زي ما هي، والاستقبال يبعت طلب جديد.';
-    if (crVoid(it) && crBack(it)) return 'اعتماد واحد للاتنين: الخدمة تتلغي وأتعاب الدكتور تتعكس، ' + (it.refund_settle === 'cash' ? 'والمبلغ يطلع كاش من درج الكاشير اللي طلب.' : 'والاستقبال يرجّع المبلغ ' + CR_WAY[it.refund_settle] + ' ويكتب رقم العملية.') + ' الرفض يسيب كل حاجة زي ما هي.';
+    if (crVoid(it) && crBack(it)) return 'اعتماد واحد للاتنين: الخدمة تتلغي وأتعاب الدكتور تتعكس، ' + (it.refund_settle === 'cash' ? 'والمبلغ يطلع كاش من درج ' + (it.refund_payer || 'الكاشير اللي طلب') + '.' : 'والاستقبال يرجّع المبلغ ' + CR_WAY[it.refund_settle] + ' ويكتب رقم العملية.') + ' الرفض يسيب كل حاجة زي ما هي.';
     return it.source === 'cancel_refund' ? 'الخدمة ما اتعملتش، والمبلغ رجع للمريض خلاص. «راجعت» يسجّل إنك راجعت العملية، ومش بيغيّر أي مبلغ.' : base(it);
   }; })(effect);
   noAmount = (function (base) { return function (it) { return crVoid(it) || base(it); }; })(noAmount);
@@ -667,6 +667,8 @@
     /* the cash shift of this request already ended (orphaned before 20261218270000): approval would be refused — only «رفض» (rule 9) */
     else if (STUCK[it.source] && it.approve_blocked && !it.mine) acts = '<span class="tri-mine" data-tri-blocked>' + esc(it.approve_blocked) + '</span>' +
       '<button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">رفض</button>';
+    /* a colleague who took this refund onto their own drawer never decides it (owner 2026-12-23, mig 20261223230000; the server refuses too) */
+    else if (crVoid(it) && it.refund_payer_me && !it.mine) acts = '<span class="tri-mine" data-tri-payer>هتدفعها من درجك — لازم حد تاني يعتمدها</span>';
     /* «إلغاء واسترداد» of a performed service whose cashier closed the shift: approving would be refused — only «رفض» (rule 9) */
     else if (crVoid(it) && it.refund_blocked && !it.mine) acts = '<span class="tri-mine" data-tri-blocked>' + esc(it.refund_blocked) + '</span>' +
       '<button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">رفض</button>';

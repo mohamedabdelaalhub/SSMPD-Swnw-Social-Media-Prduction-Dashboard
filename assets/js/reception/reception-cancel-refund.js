@@ -5,6 +5,8 @@
      • performed → one request, one approval; • Visa / InstaPay → reception does it on the machine, then types the NEW number here.
    Loads with the first card that has [data-cr-open] / [data-cr-status] (reception-workspace.js, today-operations.js); scan(root) shows
    the button only where the server says this person may use it, and the operation's status under the card.
+     • «هدفعها من درجي» (owner 2026-12-23, mig 20261223230000): simple shifts only — a colleague of the same branch with an open drawer
+       takes a waiting cash refund onto that drawer; two taps on the same line, no window; somebody else still approves it.
    Owner 2026-12-21: no long text on the screen — one line of what will happen + «إزاي؟» that opens the help article. */
 (function (w, d) {
   'use strict';
@@ -12,7 +14,7 @@
   var REASONS = [['changed_mind', 'المريض مش عايز يكمّل'], ['wrong_service', 'الخدمة اتسجلت غلط'], ['doctor_excused', 'الدكتور اعتذر'], ['other', 'سبب تاني']];
   var WAY = { cash: 'كاش', pos: 'فيزا', instapay: 'إنستا باي', bank: 'تحويل بنكي', wallet: 'محفظة' };
   var STATE = { free: 'لسه ما اتعملتش', performed: 'اتعملت', kept: 'اتعملت', started: 'المريض عند الدكتور', closed: 'الزيارة مقفولة', pending: 'فيه طلب مستني', blocked: 'مش من هنا' };
-  var cards = {}, timer = null;
+  var cards = {}, timer = null, take = null;   /* take: { id, token, busy } while the colleague is asked «متأكد؟» on the line */
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function money(v) { return '<bdi>' + esc(w.SSMPDMoney ? w.SSMPDMoney.format(v) : (Math.round((+v || 0) * 100) / 100).toFixed(2)) + ' ج.م</bdi>'; }
@@ -49,14 +51,20 @@
   function back(x) { return x.settle === 'cash' ? 'كاش' : 'بنفس طريقة الدفع (' + (WAY[x.settle] || '') + ')'; }
   function statusHtml(x) {
     var t = '', s = '', tone = 'w', act = '', paid = +x.amount > 0 && WAY[x.settle];
-    if (x.status === 'waiting_approval') { t = 'مستني اعتماد المدير المالي'; s = 'إلغاء ' + esc(x.services) + (paid ? ' ورجوع ' + money(x.amount) + ' ' + esc(back(x)) : +x.amount > 0 ? ' و' + money(x.amount) + ' رصيد للمريض' : '') + ' · اتبعت ' + esc(when(x.at)); }
+    if (x.status === 'waiting_approval') { t = 'مستني اعتماد المدير المالي'; s = 'إلغاء ' + esc(x.services) + (paid ? ' ورجوع ' + money(x.amount) + ' ' + esc(back(x)) : +x.amount > 0 ? ' و' + money(x.amount) + ' رصيد للمريض' : '') + ' · اتبعت ' + esc(when(x.at));
+      if (x.payer) s += '<br><strong data-cr-payer>' + (x.payer_me ? 'هتتدفع من درجك. ما تدفعش قبل الاعتماد.' : 'هيدفعها ' + esc(x.payer) + ' من درجه بعد الاعتماد.') + '</strong>';
+      else if (x.can_take && x.act) {
+        if (take && take.id === x.id) { s = money(x.amount) + ' هتطلع من درجك بعد الاعتماد. ما تدفعش دلوقتي.'; t = 'هتدفعها إنت؟';
+          act = '<span class="cxr-take"><button type="button" class="calm-btn outline" data-cr-take-no' + (take.busy ? ' disabled' : '') + '>رجوع</button><button type="button" class="calm-btn primary" data-cr-take-yes="' + esc(x.id) + '"' + (take.busy ? ' disabled' : '') + '>' + (take.busy ? 'لحظة…' : 'أيوه، من درجي') + '</button></span>'; }
+        else act = '<button type="button" class="calm-btn soft" data-cr-take="' + esc(x.id) + '">هدفعها من درجي</button>';
+      } }
     else if (x.status === 'awaiting_machine') {
       t = 'رجّع ' + money(x.amount) + ' ' + esc(back(x)); s = esc(x.services) + ' اتلغت، والمبلغ مستني رقم العملية';
       act = x.act ? '<button type="button" class="calm-btn soft" data-cr-finish="' + esc(x.id) + '">اكتب رقم العملية</button>' : '';
     }
     else if (x.status === 'rejected') { tone = 'r'; t = 'المدير المالي رفض'; s = esc(x.note || '') + ' · كل حاجة زي ما هي'; }
     else if (x.status === 'kept_credit') { tone = 'g'; t = 'اتلغت'; s = money(x.amount) + ' رصيد للمريض'; }
-    else if (x.status === 'done') { tone = 'g'; t = x.performed ? 'المدير المالي اعتمد' : 'اتلغت'; s = esc(x.services) + (paid ? ' · رجع للمريض ' + money(x.amount) + ' ' + esc(WAY[x.settle]) : +x.amount > 0 ? ' · ' + money(x.amount) + ' رصيد للمريض' : '') + (x.done_at ? ' · ' + esc(when(x.done_at)) : ''); }
+    else if (x.status === 'done') { tone = 'g'; t = x.performed ? 'المدير المالي اعتمد' : 'اتلغت'; s = esc(x.services) + (paid ? ' · رجع للمريض ' + money(x.amount) + ' ' + esc(WAY[x.settle]) + (x.payer ? ' من درج ' + esc(x.payer) : '') : +x.amount > 0 ? ' · ' + money(x.amount) + ' رصيد للمريض' : '') + (x.done_at ? ' · ' + esc(when(x.done_at)) : ''); }
     else return '';
     return '<div class="cxr-st ' + tone + ' calm" data-cr-item="' + esc(x.status) + '"><span><b>' + t + '</b><small>' + s + '</small></span>' + act + '</div>';
   }
@@ -66,6 +74,14 @@
     try { if (c && typeof c.load === 'function') Promise.resolve(c.load()).catch(function () {}); } catch (e) {}
     try { if (w.SWNTodayOperations && d.querySelector('[data-journey-root]')) w.SWNTodayOperations.refresh(); } catch (e) {}
     clearTimeout(timer); timer = setTimeout(function () { scan(d, true); }, 400);
+  }
+
+  function takeTap(b) {
+    if (take && take.busy) return;
+    if (b.hasAttribute('data-cr-take')) { take = { id: b.getAttribute('data-cr-take'), token: uuid() }; paint(d); var y = d.querySelector('[data-cr-take-yes]'); if (y) y.focus(); return; }
+    if (b.hasAttribute('data-cr-take-no')) { var id = take && take.id; take = null; paint(d); var o = id && d.querySelector('[data-cr-take="' + id + '"]'); if (o) o.focus(); return; }
+    if (!take) return; take.busy = true; paint(d);
+    rpc('take', { id: take.id }, take.token).then(function () { toast('بقت على درجك. ادفعها بعد الاعتماد.'); }, function (e) { toast(msg(e), true); }).then(function () { take = null; refresh(); });
   }
 
   /* ---------- the sheet ---------- */
@@ -194,7 +210,8 @@
   }
 
   d.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-cr-open],[data-cr-finish]'); if (!b) return; e.preventDefault();
+    var b = e.target.closest && e.target.closest('[data-cr-open],[data-cr-finish],[data-cr-take],[data-cr-take-no],[data-cr-take-yes]'); if (!b || b.disabled) return; e.preventDefault();
+    if (!b.hasAttribute('data-cr-open') && !b.hasAttribute('data-cr-finish')) { takeTap(b); return; }
     if (b.hasAttribute('data-cr-open')) open(b.getAttribute('data-cr-open')); else { var x = item(b.getAttribute('data-cr-finish')); if (x) finish(x); }
   });
   w.SSMPDCancelRefund = { scan: scan, open: open, finish: finish };
