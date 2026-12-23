@@ -2,10 +2,10 @@
 const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');
 (async()=>{
 const d=new JSDOM('<body></body>',{url:'https://x.test/',runScripts:'outside-only'}),w=d.window,errors=[];Object.defineProperty(w,'crypto',{value:webcrypto});w.addEventListener('error',e=>errors.push(e.message));
-const calls=[];let inbox={incoming:[],outgoing:[]};const toasts=[];w.SSMPDToast={show:m=>toasts.push(m)};w.SSMPDAuth={currentAdmin:{id:'me',role:'reception'}};
+const calls=[];let expected=null;let inbox={incoming:[],outgoing:[]};const toasts=[];w.SSMPDToast={show:m=>toasts.push(m)};w.SSMPDAuth={currentAdmin:{id:'me',role:'reception'}};
 w.SSMPDDb={client:{rpc:async(fn,a)=>{assert.equal(fn,'clinic_finance_peer_handover');calls.push([a.p_action,a.p_payload,a.p_token]);
  if(a.p_action==='inbox')return {data:inbox};
- if(a.p_action==='options')return {data:{shift:{id:'s1',register:'dina',cash:3000,available:2500},colleagues:[{shift_id:'s2',name:'محمود',register:'mahmoud'}]}};
+ if(a.p_action==='options')return {data:{shift:{id:'s1',register:'dina',cash:3000,available:2500,...(expected==null?{}:{expected})},colleagues:[{shift_id:'s2',name:'محمود',register:'mahmoud'}]}};
  if(a.p_action==='request')return {data:{id:'h1',to_name:'محمود',amount:a.p_payload.amount||1950}};
  return {data:{id:a.p_payload.id,status:a.p_action}};}}};
 w.eval(fs.readFileSync('assets/js/reception/peer-handover.js','utf8'));
@@ -25,6 +25,12 @@ assert.equal(g.querySelector('[data-peer-counts]').hidden,false);assert.equal(g.
 g.elements.c100.value='19';g.elements.c50.value='1';g.dispatchEvent(new w.Event('input'));assert.match(g.querySelector('[data-peer-total]').textContent,/1,950|1950/);
 g.dispatchEvent(new w.Event('submit',{cancelable:true}));await wait(()=>q('[data-peer-confirm]'));assert.match(q('[data-peer-confirm]').textContent,/دي مش الخزنة الوسيطة/);assert(!calls.some(c=>c[0]==='request'),'end of shift to a plain colleague asks first');q('[data-peer-confirm-yes]').click();await wait(()=>calls.some(c=>c[0]==='request'));r=calls.find(c=>c[0]==='request');
 assert.equal(r[1].end_shift,true);assert.equal(r[1].counts['100'],19);assert.equal(r[1].counts['50'],1);await wait(()=>!q('[data-peer-send]'));
+// «المفروض في الدرج» (owner 2026-12-23): shown for the end of the shift only, with the difference while counting; an older server (above) shows nothing
+assert(!q('[data-peer-expected]'));calls.length=0;expected=300;await w.SSMPDPeerHandover.openSend({mode:'end'});await wait(()=>q('[data-peer-form]'));
+{const e=q('[data-peer-form]'),gap=()=>q('[data-peer-gap]'),type=v=>{e.elements.c100.value=v;e.dispatchEvent(new w.Event('input'));};
+ assert.match(q('[data-peer-expected]').textContent,/المفروض في الدرج.*300/);assert.equal(gap().hidden,true,'nothing before counting');assert.equal(e.elements.c100.value,'0','not filled in');
+ type('2');assert.match(gap().textContent,/ناقص.*100/);type('4');assert.match(gap().textContent,/زيادة.*100/);type('3');assert.match(gap().textContent,/مظبوط/);
+ const part=e.querySelector('input[value=part]');part.checked=true;e.dispatchEvent(new w.Event('change'));assert.equal(q('[data-peer-counts]').hidden,true);q('[data-peer-send] [data-peer-x]').click();}
 // incoming: reject needs a reason, accept sends counted
 calls.length=0;inbox={incoming:[{id:'h9',from_name:'دينا',amount:700,note:''}],outgoing:[]};w.SSMPDPeerHandover.poll();await wait(()=>q('[data-peer-in]'));
 assert.match(q('[data-peer-in]').textContent,/دينا/);q('[data-peer-reject]').click();assert.match(q('[data-peer-in] .peer-status').textContent,/سبب الرفض/);

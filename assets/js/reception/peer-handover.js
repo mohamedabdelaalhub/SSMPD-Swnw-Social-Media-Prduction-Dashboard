@@ -64,7 +64,7 @@
           '<label class="peer-mode"><input type="radio" name="mode" value="part" checked> جزء من التحصيل (وأكمّل ورديتي)</label>' +
           '<label class="peer-mode"><input type="radio" name="mode" value="end"> إنهاء ورديتي وتسليم كل الكاش</label>' +
           '<label data-peer-amount>المبلغ<input name="amount" type="number" min="0.01" step="0.01"' + maxAttr(o.shift.available) + '></label>' +
-          '<div data-peer-counts hidden><div data-pcu-host hidden></div><p>عدّ الكاش اللي معاك فئة فئة:</p><div class="fc-counts">' + DEN.map(function (n) { return '<label>فئة ' + n + '<input name="c' + n + '" type="number" min="0" step="1" value="0"></label>'; }).join("") + '</div><p data-peer-total></p><p class="fc-note" data-peer-zero hidden>الدرج فاضي؟ ينفع تقفل بصفر للخزينة الرئيسية أو للخزينة الوسيطة بس — اكتب السبب في الملاحظة، والفرق بيروح للمراجعة من غير خصم.</p></div>' +
+          '<div data-peer-counts hidden><div data-pcu-host hidden></div>' + (o.shift.expected != null ? '<p class="fc-expect" data-peer-expected style="margin:0 0 8px;padding:8px 12px;border-radius:10px;background:#FFF3E0;color:#16212E">المفروض في الدرج: <b>' + money(o.shift.expected) + '</b></p>' : '') + '<p>عدّ الكاش اللي معاك فئة فئة:</p><div class="fc-counts">' + DEN.map(function (n) { return '<label>فئة ' + n + '<input name="c' + n + '" type="number" min="0" step="1" value="0"></label>'; }).join("") + '</div><p data-peer-total></p><p data-peer-gap role="status" hidden></p><p class="fc-note" data-peer-zero hidden>الدرج فاضي؟ ينفع تقفل بصفر للخزينة الرئيسية أو للخزينة الوسيطة بس — اكتب السبب في الملاحظة، والفرق بيروح للمراجعة من غير خصم.</p></div>' +
           (w.SSMPDInstapay ? '<p class="peer-instapay">حوّلت جزء من الكاش بانستاباي لحساب الشركة؟ <button type="button" class="btn" data-peer-instapay>+ توريد بانستاباي</button></p>' : '') +
           '<label><span data-peer-note-label>ملاحظة (اختياري)</span><input name="note" maxlength="500"></label>' +
           '<div class="shift-reminder-actions"><button type="submit" class="btn btn-primary">سلّم</button><button type="button" class="btn" data-peer-close>إلغاء</button></div></form>'
@@ -77,12 +77,18 @@
       /* «توريد بانستاباي» (20261205470000): record the transfer first (the drawer cash drops), then come back and hand over the rest */
       Array.prototype.forEach.call(box.querySelectorAll("[data-peer-instapay]"), function (b) { b.onclick = function () { close(box); w.SSMPDInstapay.cashier({ onDone: function () { openSend(opts); }, onClose: function () { openSend(opts); } }); }; });
       var f = box.querySelector("[data-peer-form]"); if (!f) return;
+      /* owner 2026-12-23 «خلّي المبلغ المتوقع يظهر للكاشير وقت التسليم» (20261223235000): what should be left in the drawer, and the difference while counting.
+         An older server sends no `expected`: nothing extra is shown */
+      function paintGap() {
+        var g = f.querySelector('[data-peer-gap]'), t = total(), x = o.shift.expected == null ? null : Number(o.shift.expected), k = x === null ? 0 : Math.round((t - x) * 100) / 100;
+        g.hidden = x === null || !(t > 0); g.innerHTML = k === 0 ? 'مظبوط ✓' : (k < 0 ? 'ناقص ' : 'زيادة ') + '<b>' + money(Math.abs(k)) + '</b>'; g.style.color = k === 0 ? '#1b7a43' : '#a33a00';
+      }
       /* 20261213920000 (owner 2026-12-13): an empty drawer may end with 0 to the main treasury OR to an intermediate register (Mariam) */
       function zeroOk() { var v = f.elements.to.value, op = f.elements.to.selectedOptions && f.elements.to.selectedOptions[0]; return v === "main" || !!(op && op.hasAttribute("data-peer-inter")); }
       function total() { return DEN.reduce(function (n, k) { return n + Number(k) * (Math.max(0, Math.floor(+f.elements["c" + k].value || 0))); }, 0); }
       function sync() {
         var end = f.elements.mode.value === "end"; f.querySelector("[data-peer-counts]").hidden = !end; f.querySelector("[data-peer-amount]").hidden = end;
-        f.elements.amount.required = !end; f.querySelector("[data-peer-total]").textContent = "الإجمالي: " + money(total());
+        f.elements.amount.required = !end; f.querySelector("[data-peer-total]").textContent = "الإجمالي: " + money(total()); paintGap();
         f.querySelector("[data-peer-main-hint]").hidden = f.elements.to.value !== "main";
         var zero = end && zeroOk() && !(total() > 0); f.querySelector("[data-peer-zero]").hidden = !zero;
         var toInter = !!(f.elements.to.selectedOptions && f.elements.to.selectedOptions[0] && f.elements.to.selectedOptions[0].hasAttribute("data-peer-inter")), nf = f.elements.note;
