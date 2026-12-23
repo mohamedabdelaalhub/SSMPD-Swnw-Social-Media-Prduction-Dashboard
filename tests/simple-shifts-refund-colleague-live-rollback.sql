@@ -163,12 +163,12 @@ begin
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
   return v;
 end $f$;
--- a throwaway reception account with its own drawer, made inside this transaction (rolled back), so the file runs at any hour and borrows nobody's drawer
-create function pg_temp.drawer(p_branch uuid) returns table(reg uuid, who uuid, br uuid) language plpgsql as $f$
+-- a throwaway account with its own drawer (its role is set once, at insert: live refuses a later change), made inside this transaction (rolled back), so the file runs at any hour and borrows nobody's drawer
+create function pg_temp.drawer(p_branch uuid, p_role text) returns table(reg uuid, who uuid, br uuid) language plpgsql as $f$
 declare u uuid := gen_random_uuid(); a uuid; g uuid; acct text; tag text := left(u::text, 8);
 begin
   insert into auth.users(id, aud, role, email, created_at, updated_at) values (u, 'authenticated', 'authenticated', 'ss-dryrun-' || tag || '@invalid.test', now(), now());
-  insert into public.admins(user_id, email, name, role, active) values (u, 'ss-dryrun-' || tag || '@invalid.test', 'تجربة ورديات (rollback) ' || tag, 'reception', true) returning id into a;
+  insert into public.admins(user_id, email, name, role, active) values (u, 'ss-dryrun-' || tag || '@invalid.test', 'تجربة ورديات (rollback) ' || tag, p_role, true) returning id into a;
   select r.id into g from clinic_finance.registers r where r.assigned_to = a and r.treasury_kind = 'collection';
   if g is null then
     acct := '9' || lpad((floor(random() * 1000000000))::bigint::text, 9, '0');
@@ -180,20 +180,22 @@ begin
   if not clinic_finance.hand_in_drawer(g) or (select r.branch_id from clinic_finance.registers r where r.id = g) is distinct from p_branch then raise exception 'درج التجربة ما اتعملش صح'; end if;
   return query select g, a, p_branch;
 end $f$;
-do $$ declare b0 uuid; a1 record; a2 record; w uuid; gm uuid; gu uuid := gen_random_uuid(); s1 uuid; s2 uuid; r1 uuid; e uuid; v jsonb; i jsonb; c record; pat uuid; ap uuid; vis uuid; o uuid; rf uuid; rq uuid;
+do $$ declare b0 uuid; a1 record; a2 record; a3 record; w uuid; gm uuid; gu uuid := gen_random_uuid(); s1 uuid; s2 uuid; s3 uuid; r1 uuid; e uuid; v jsonb; i jsonb; j jsonb; c record; pat uuid; ap uuid; vis uuid; o uuid; rf uuid; rq uuid;
   posted boolean := false; k int := 0; due numeric; c1 numeric; c2 numeric; why text := 'no service to try'; mb text := ''; cr constant text := 'clinic_reception_cancel_refund'; cmd constant text := 'clinic_reception_command'; st text;
   t0 constant timestamptz := (((now() at time zone 'Africa/Cairo')::date + time '05:00') at time zone 'Africa/Cairo');   -- 05:00 today: no real booking to overlap or crowd
 begin
   select x.id into w from clinic_reception.workspaces x where x.mode = 'live' order by x.created_at limit 1;
   select r.branch_id into b0 from clinic_finance.registers r where clinic_finance.hand_in_drawer(r.id) order by r.created_at, r.id limit 1;
-  select * into a1 from pg_temp.drawer(b0); select * into a2 from pg_temp.drawer(b0);
-  update clinic_finance.registers set operation_mode = 'both' where id in (a1.reg, a2.reg) and operation_mode <> 'both';
+  -- a1 asks; a2 pays and is a manager, the hardest case for «the payer never approves»; a3 is another reception colleague
+  select * into a1 from pg_temp.drawer(b0, 'reception'); select * into a2 from pg_temp.drawer(b0, 'general_manager'); select * into a3 from pg_temp.drawer(b0, 'reception');
+  update clinic_finance.registers set operation_mode = 'both' where id in (a1.reg, a2.reg, a3.reg) and operation_mode <> 'both';
   insert into auth.users(id, aud, role, email, created_at, updated_at) values (gu, 'authenticated', 'authenticated', 'ss-dryrun-gm-' || left(gu::text, 8) || '@invalid.test', now(), now());
   insert into public.admins(user_id, email, name, role, active) values (gu, 'ss-dryrun-gm-' || left(gu::text, 8) || '@invalid.test', 'تجربة مدير (rollback)', 'general_manager', true) returning id into gm;
-  insert into clinic_reception.members(workspace_id, admin_id, capabilities) select w, z.id, z.c from (values (a1.who, array['view', 'book', 'execute', 'collect']), (a2.who, array['view', 'book', 'execute', 'collect', 'review']), (gm, array['view', 'book', 'execute', 'collect', 'review'])) z(id, c) on conflict do nothing;
-  insert into public.admin_branches(admin_id, branch_id) values (a1.who, b0), (a2.who, b0), (gm, b0) on conflict do nothing;
+  insert into clinic_reception.members(workspace_id, admin_id, capabilities) select w, z.id, z.c from (values (a1.who, array['view', 'book', 'execute', 'collect']), (a3.who, array['view', 'book', 'execute', 'collect']), (a2.who, array['view', 'book', 'execute', 'collect', 'review']), (gm, array['view', 'book', 'execute', 'collect', 'review'])) z(id, c) on conflict do nothing;
+  insert into public.admin_branches(admin_id, branch_id) values (a1.who, b0), (a2.who, b0), (a3.who, b0), (gm, b0) on conflict do nothing;
   insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (a1.reg, a1.who, gen_random_uuid(), 0) returning id into s1;
   insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (a2.reg, a2.who, gen_random_uuid(), 0) returning id into s2;
+  insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (a3.reg, a3.who, gen_random_uuid(), 0) returning id into s3;
   insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('dry_run', gen_random_uuid(), 'dry-run collect', s2, a2.who) returning id into e;
   insert into clinic_finance.lines(entry_id, account, debit, credit) values (e, '1111', 100000, 0), (e, '4110', 0, 100000);
   perform clinic_reception.sync_native_links(w); select id into r1 from clinic_reception.shifts where finance_shift_id = s1;
@@ -230,8 +232,9 @@ begin
   insert into t_res values ('02 OFF: refused', v ? 'error', coalesce(v->>'error', v->>'status'));
   update clinic_finance.simple_shift_settings set enabled = true where id;
   i := pg_temp.as_(a2.who, cr, w, 'board', jsonb_build_object('appointment_ids', jsonb_build_array(ap)))#>'{rows,0,items,0}';
+  j := pg_temp.as_(a3.who, cr, w, 'board', jsonb_build_object('appointment_ids', jsonb_build_array(ap)))#>'{rows,0,items,0}';
   v := pg_temp.as_(a1.who, cr, w, 'board', jsonb_build_object('appointment_ids', jsonb_build_array(ap)))#>'{rows,0,items,0}';
-  insert into t_res values ('03 the button shows for the colleague, not for the asker', (i->>'can_take')::boolean and not v ? 'can_take', '');
+  insert into t_res values ('03 the button shows for both colleagues, not for the asker', (i->>'can_take')::boolean and (j->>'can_take')::boolean and not v ? 'can_take', '');
   v := pg_temp.as_(a1.who, cr, w, 'take', jsonb_build_object('id', rf));
   insert into t_res values ('04 the asker cannot take it', v ? 'error', coalesce(v->>'error', v->>'status'));
   update clinic_finance.shifts set ended_at = now() where id = s2;
@@ -241,12 +244,10 @@ begin
   c1 := clinic_finance.shift_cash(s1); c2 := clinic_finance.shift_cash(s2);
   v := pg_temp.as_(a2.who, cr, w, 'take', jsonb_build_object('id', rf));
   insert into t_res values ('06 the colleague takes it, no money moves', (v->>'payer_me')::boolean and clinic_finance.shift_cash(s1) = c1 and clinic_finance.shift_cash(s2) = c2, coalesce(v->>'error', v->>'status'));
-  v := pg_temp.as_(gm, cr, w, 'take', jsonb_build_object('id', rf));
-  insert into t_res values ('07 one payer only', v ? 'error', coalesce(v->>'error', v->>'status'));
-  update public.admins set role = 'general_manager' where id = a2.who;
+  v := pg_temp.as_(a3.who, cr, w, 'take', jsonb_build_object('id', rf));
+  insert into t_res values ('07 one payer only', coalesce(v->>'error', '') like '%هيدفعها من درجه خلاص%', coalesce(v->>'error', v->>'status'));
   v := pg_temp.as_(a2.who, cmd, w, 'request_review', jsonb_build_object('id', rq, 'approve', true, 'note', 'dry-run'));
   insert into t_res values ('08 the payer cannot approve, even as a manager', coalesce(v->>'error', '') like '%لازم حد تاني يرد%', coalesce(v->>'error', 'approved'));
-  update public.admins set role = 'reception' where id = a2.who;
   v := pg_temp.as_(gm, cmd, w, 'request_review', jsonb_build_object('id', rq, 'approve', true, 'note', 'dry-run'));
   select status into st from clinic_reception.cancel_refunds where id = rf;
   insert into t_res select '09 approved by another: out of the payer''s drawer only', st = 'done' and clinic_finance.shift_cash(s2) = c2 - x.amount and clinic_finance.shift_cash(s1) = c1, coalesce(v->>'error', st) from clinic_reception.cancel_refunds x where x.id = rf;
