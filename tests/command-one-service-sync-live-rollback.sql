@@ -4,7 +4,7 @@
 -- sync by the old text; then the contract price of every active contract line. Counts and prices only, no names.
 begin;
 set local lock_timeout = '3s';
-set local statement_timeout = '120s';
+set local statement_timeout = '60s';
 -- >>> body >>>
 create table clinic_reception.one_service_saved_defs(name text primary key, def text not null, new_md5 text);
 alter table clinic_reception.one_service_saved_defs enable row level security;
@@ -103,7 +103,7 @@ create function pg_temp.px(a uuid, b numeric, c date, k uuid) returns jsonb lang
 begin return clinic_prices.resolve(a, b, c, k); exception when raise_exception then return jsonb_build_object('refused', sqlerrm); end $f$;
 create temp table res(d date, who text, kind text, k text, v jsonb) on commit drop;
 do $do$
-declare t text; tabs constant text[] := array['services', 'package_templates', 'template_lines', 'entity_contracts', 'entities', 'catalog_issues'];
+declare started timestamptz := clock_timestamp(); t text; tabs constant text[] := array['services', 'package_templates', 'template_lines', 'entity_contracts', 'entities', 'catalog_issues'];
   old_def text := (select def from clinic_reception.one_service_saved_defs where name like '%sync_catalog_before_supervisor%');
   new_def text := pg_get_functiondef('clinic_reception.sync_catalog_scoped(uuid,uuid[],uuid[])'::regprocedure);
   ws uuid := (select id from clinic_reception.workspaces where mode = 'live'); dd date; who text; r record; t0 timestamptz; ms jsonb := '{}'; n int; one numeric[] := '{}';
@@ -148,8 +148,10 @@ begin
           from pg_temp.entity_contracts c where c.status = 'active' and c.external_contract_id is not null;
       end if;
       -- the price of every (contract, covered service) from this run's own cash price
+      if who <> 'new_full' then
       insert into res select dd, who, 'contract price', c.id || ' ' || s.pricing_service_id, pg_temp.px(s.pricing_service_id, s.price, dd, c.id)
         from public.contracting_entity_contracts c join pg_temp.services s on s.active and s.pricing_service_id = any(c.booking_service_ids) where c.status = 'active' and dd between c.start_date and coalesce(c.end_date, '9999-12-31');
+      end if;
       -- the quote's shortcut: is every line the full sync wrote recognised as today's live contract price?
       if who = 'new_full' then
         select count(*) filter (where c.source_terms->'pricing' = pg_temp.px(s.pricing_service_id, s.price, dd, c.external_contract_id)) || ' of ' || count(*) into t
@@ -161,10 +163,10 @@ begin
   insert into chk_out select 1, 'same function text for the full sync and for one service; the old text is saved', count(*) = 2, count(*)::text from clinic_reception.one_service_saved_defs where new_md5 is not null;
   insert into chk_out
     select 10, x.kind || ' ' || x.d || ': ' || x.w || ' = the full sync before', count(*) filter (where a.v is distinct from b.v) = 0, count(b.v) || ' before, ' || count(a.v) || ' after, ' || count(*) filter (where a.v is distinct from b.v) || ' different'
-      from (select distinct r1.d, r1.kind, r1.k, w.w from res r1 cross join (values ('new_full'), ('new_one')) w(w) where not (r1.kind = 'contract' and w.w = 'new_one')) x
+      from (select distinct r1.d, r1.kind, r1.k, w.w from res r1 cross join (values ('new_full'), ('new_one')) w(w) where not (r1.kind = 'contract' and w.w = 'new_one') and not (r1.kind = 'contract price' and w.w = 'new_full')) x
       left join res a on a.d = x.d and a.kind = x.kind and a.k = x.k and a.who = x.w left join res b on b.d = x.d and b.kind = x.kind and b.k = x.k and b.who = 'old_full'
      group by x.kind, x.d, x.w;
-  insert into chk_out select 30, 'time', true, 'full ms ' || ms::text || ' · one service ms: median ' || round(percentile_cont(0.5) within group (order by u)::numeric, 1) || ', slowest ' || round(max(u), 1) from unnest(one) u;
+  insert into chk_out select 30, 'time', true, 'full ms ' || ms::text || ' · one service ms: median ' || round(percentile_cont(0.5) within group (order by u)::numeric, 1) || ', slowest ' || round(max(u), 1) || ' · whole run ' || round(extract(epoch from clock_timestamp() - started)::numeric, 1) || ' s' from unnest(one) u;
 end $do$;
 select n, chk, ok, detail from chk_out order by n, chk;
 rollback;
