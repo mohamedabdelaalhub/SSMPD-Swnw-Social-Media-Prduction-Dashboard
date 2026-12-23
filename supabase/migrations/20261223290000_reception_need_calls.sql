@@ -81,7 +81,7 @@ revoke all on function clinic_reception.doctor_service_ids(uuid, date) from publ
 create function public.clinic_reception_need(p_workspace uuid, p_what text, p_payload jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare p jsonb := coalesce(p_payload, '{}'); live boolean; doc_dept text; prov uuid := nullif(p->>'provider_id', '')::uuid; dept text := nullif(p->>'department', ''); d date := coalesce(nullif(p->>'day', '')::date, clinic_reception.today());
-  words text[]; ids uuid[]; his uuid[]; inside text := nullif(p->>'in_department', ''); lim int; res jsonb; n int; digits text; q text := btrim(coalesce(p->>'q', '')); arch boolean;
+  words text[]; ids uuid[]; his uuid[]; inside text := nullif(p->>'in_department', ''); known boolean; lim int; res jsonb; n int; digits text; q text := btrim(coalesce(p->>'q', '')); arch boolean;
 begin
   perform clinic_reception.access(p_workspace, 'view');   -- the same right as the snapshot
   select mode = 'live' into live from clinic_reception.workspaces where id = p_workspace;
@@ -111,7 +111,8 @@ begin
       if not found then return clinic_reception.need_out('services', '[]') || jsonb_build_object('total', 0, 'more', false); end if;
     end if;
     perform clinic_reception.sync_catalog_for_read(p_workspace);   -- the prices of today, exactly as the opening does it
-    if prov is not null and live and clinic_reception.gate_known() then his := clinic_reception.doctor_service_ids(prov, d); end if;   -- else: the rule itself, service by service
+    known := clinic_reception.gate_known();
+    if prov is not null and live and known then his := clinic_reception.doctor_service_ids(prov, d); end if;   -- else: the rule itself, service by service
     -- a name search shows the best 20; a doctor's or a department's list comes whole
     -- (or its first rows when the screen asks for a limit: one doctor has 911 services; «total» and «more» say there is more, and typing searches inside his)
     lim := case when words is null then least(greatest(coalesce((p->>'limit')::int, 5000), 1), 5000) else least(greatest(coalesce((p->>'limit')::int, 20), 1), 100) end;
@@ -126,7 +127,11 @@ begin
             where (prov is null or his is not null or (case when live then clinic_reception.provider_serves_code(prov, c.department, c.code, d) else c.department = doc_dept end))
               -- «القسم» in the booking window: its own services, the basic ones, and what one of its doctors does
               and (inside is null or c.department = inside or clinic_reception.is_basic_service(c.department, c.name)
-                   or live and exists (select 1 from clinic_reception.providers y where y.workspace_id = p_workspace and y.active and y.department = inside and clinic_reception.provider_serves_code(y.id, c.department, c.code, d)))),
+                   or live and exists (select 1 from clinic_reception.providers y where y.workspace_id = p_workspace and y.active and y.department = inside
+                     -- the rule is asked only where it can say yes: a code or a department written for that doctor (while the rule is the known one; else for every pair)
+                     and (not known or c.placeholder or exists (select 1 from clinic_reception.provider_service_scopes sc where sc.provider_id = y.id and sc.service_code = c.code)
+                          or exists (select 1 from clinic_reception.provider_departments pd where pd.provider_id = y.id and pd.department = c.department) or (c.department = 'الطوارئ' and y.department = 'التمريض'))
+                     and clinic_reception.provider_serves_code(y.id, c.department, c.code, d)))),
     top as (select * from ok order by rank, length(name), name, id limit lim)
     select coalesce(jsonb_agg(clinic_reception.snapshot_light_service(to_jsonb(s)) order by t.rank, length(t.name), t.name, t.id), '[]'), coalesce(max(t.total), 0) into res, n from top t join clinic_reception.services s on s.id = t.id;
     return clinic_reception.need_out('services', res) || jsonb_build_object('total', n, 'more', n > jsonb_array_length(res),

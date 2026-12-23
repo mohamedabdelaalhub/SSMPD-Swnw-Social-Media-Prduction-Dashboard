@@ -69,7 +69,7 @@ revoke all on function clinic_reception.doctor_service_ids(uuid, date) from publ
 create function public.clinic_reception_need(p_workspace uuid, p_what text, p_payload jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare p jsonb := coalesce(p_payload, '{}'); live boolean; doc_dept text; prov uuid := nullif(p->>'provider_id', '')::uuid; dept text := nullif(p->>'department', ''); d date := coalesce(nullif(p->>'day', '')::date, clinic_reception.today());
-  words text[]; ids uuid[]; his uuid[]; inside text := nullif(p->>'in_department', ''); lim int; res jsonb; n int; digits text; q text := btrim(coalesce(p->>'q', '')); arch boolean;
+  words text[]; ids uuid[]; his uuid[]; inside text := nullif(p->>'in_department', ''); known boolean; lim int; res jsonb; n int; digits text; q text := btrim(coalesce(p->>'q', '')); arch boolean;
 begin
   perform clinic_reception.access(p_workspace, 'view');   -- the same right as the snapshot
   select mode = 'live' into live from clinic_reception.workspaces where id = p_workspace;
@@ -99,7 +99,8 @@ begin
       if not found then return clinic_reception.need_out('services', '[]') || jsonb_build_object('total', 0, 'more', false); end if;
     end if;
     perform clinic_reception.sync_catalog_for_read(p_workspace);   -- the prices of today, exactly as the opening does it
-    if prov is not null and live and clinic_reception.gate_known() then his := clinic_reception.doctor_service_ids(prov, d); end if;   -- else: the rule itself, service by service
+    known := clinic_reception.gate_known();
+    if prov is not null and live and known then his := clinic_reception.doctor_service_ids(prov, d); end if;   -- else: the rule itself, service by service
     -- a name search shows the best 20; a doctor's or a department's list comes whole
     -- (or its first rows when the screen asks for a limit: one doctor has 911 services; «total» and «more» say there is more, and typing searches inside his)
     lim := case when words is null then least(greatest(coalesce((p->>'limit')::int, 5000), 1), 5000) else least(greatest(coalesce((p->>'limit')::int, 20), 1), 100) end;
@@ -114,7 +115,11 @@ begin
             where (prov is null or his is not null or (case when live then clinic_reception.provider_serves_code(prov, c.department, c.code, d) else c.department = doc_dept end))
               -- «القسم» in the booking window: its own services, the basic ones, and what one of its doctors does
               and (inside is null or c.department = inside or clinic_reception.is_basic_service(c.department, c.name)
-                   or live and exists (select 1 from clinic_reception.providers y where y.workspace_id = p_workspace and y.active and y.department = inside and clinic_reception.provider_serves_code(y.id, c.department, c.code, d)))),
+                   or live and exists (select 1 from clinic_reception.providers y where y.workspace_id = p_workspace and y.active and y.department = inside
+                     -- the rule is asked only where it can say yes: a code or a department written for that doctor (while the rule is the known one; else for every pair)
+                     and (not known or c.placeholder or exists (select 1 from clinic_reception.provider_service_scopes sc where sc.provider_id = y.id and sc.service_code = c.code)
+                          or exists (select 1 from clinic_reception.provider_departments pd where pd.provider_id = y.id and pd.department = c.department) or (c.department = 'الطوارئ' and y.department = 'التمريض'))
+                     and clinic_reception.provider_serves_code(y.id, c.department, c.code, d)))),
     top as (select * from ok order by rank, length(name), name, id limit lim)
     select coalesce(jsonb_agg(clinic_reception.snapshot_light_service(to_jsonb(s)) order by t.rank, length(t.name), t.name, t.id), '[]'), coalesce(max(t.total), 0) into res, n from top t join clinic_reception.services s on s.id = t.id;
     return clinic_reception.need_out('services', res) || jsonb_build_object('total', n, 'more', n > jsonb_array_length(res),
@@ -191,8 +196,22 @@ begin
   -- the doctor with the most services, first 60 only (as the window will ask)
   select p.id into r from clinic_reception.providers p where p.workspace_id = ws and p.active order by cardinality(clinic_reception.doctor_service_ids(p.id, day)) desc, p.id limit 1; t0 := clock_timestamp(); j := public.clinic_reception_need(ws, 'services', jsonb_build_object('provider_id', r.id, 'limit', 60));
   insert into nc_out values (6, 'the doctor with the most services, first 60', jsonb_array_length(j->'services') = least(60, (j->>'total')::int), (j->>'total') || ' in all, ' || octet_length(j::text) || ' bytes, ' || round((extract(epoch from clock_timestamp() - t0) * 1000)::numeric) || ' ms');
-  t0 := clock_timestamp(); j := public.clinic_reception_need(ws, 'services', jsonb_build_object('q', 'جلسة', 'in_department', (select department from clinic_reception.providers where workspace_id = ws and active and department <> 'خدمات الكشف' group by department order by count(*) desc, department limit 1)));
-  insert into nc_out values (6, 'INFO search «جلسة» inside the biggest department', true, (j->>'total') || ' found, ' || round((extract(epoch from clock_timestamp() - t0) * 1000)::numeric) || ' ms');
+  -- typing inside a department: every department with doctors, the first word of a service it really offers (its own, or one written for its doctors): time and count
+  declare w2 record; worst numeric := 0; slow text; found int := 0; asked int := 0; one numeric; brute int; begin
+    for w2 in select q.dep, q.docs, (select split_part(btrim(v.name), ' ', 1) from clinic_reception.services v where v.workspace_id = ws and v.active and not coalesce(v.placeholder, false) and length(clinic_reception.name_key(split_part(btrim(v.name), ' ', 1))) >= 2
+          and (v.department = q.dep or exists (select 1 from clinic_reception.provider_service_scopes sc join clinic_reception.providers y on y.id = sc.provider_id and y.active and y.department = q.dep where sc.service_code = v.code)) group by 1 order by count(*) desc, 1 limit 1) word
+        from (select department dep, count(*) docs from clinic_reception.providers where workspace_id = ws and active and nullif(btrim(department), '') is not null group by 1) q order by q.docs desc, q.dep loop
+      continue when w2.word is null;
+      t0 := clock_timestamp(); j := public.clinic_reception_need(ws, 'services', jsonb_build_object('q', w2.word, 'in_department', w2.dep, 'limit', 40)); one := extract(epoch from clock_timestamp() - t0) * 1000;
+      asked := asked + 1; found := found + ((j->>'total')::int > 0)::int; if one > worst then worst := one; slow := w2.dep || ' «' || w2.word || '» ' || (j->>'total') || ' found'; end if;
+      if asked = 1 then   -- the biggest department: the same answer as the rule asked for every service and every doctor of it
+        select count(*) into brute from clinic_reception.services v where v.workspace_id = ws and v.active and strpos(clinic_reception.name_key(v.name) || ' ' || clinic_reception.name_key(v.code), clinic_reception.name_key(w2.word)) > 0
+          and (v.department = w2.dep or clinic_reception.is_basic_service(v.department, v.name) or exists (select 1 from clinic_reception.providers y where y.workspace_id = ws and y.active and y.department = w2.dep and clinic_reception.provider_serves_code(y.id, v.department, v.code, day)));
+        insert into nc_out values (3, 'typing inside a department = the booking rule', brute = (j->>'total')::int, w2.dep || ' «' || w2.word || '» ' || (j->>'total') || ' found, by the rule ' || brute);
+      end if;
+    end loop;
+    insert into nc_out values (6, 'typing inside a department is fast enough, all departments', worst < 200 and found = asked, asked || ' departments, slowest ' || round(worst) || ' ms: ' || slow);
+  end;
   insert into nc_out values (3, 'the fast list knows the booking rule word for word', clinic_reception.gate_known(), null);
   -- 3. one doctor of each kind (most codes · limited in a department · extra departments · a unit without a doctor · nursing · department only): his list = the booking's rule
   --    asked for EVERY active service
