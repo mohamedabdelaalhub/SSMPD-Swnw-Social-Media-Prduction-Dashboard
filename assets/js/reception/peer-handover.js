@@ -208,7 +208,7 @@
       if (w.SSMPDSimpleShifts) { w.SSMPDSimpleShifts.feed(list); return; }
       if (!list.length || !w.SSMPDLazy) return;
       w.SSMPDLazy.css("assets/css/simple-shifts.css?v=1").catch(function () {});
-      return w.SSMPDLazy.script(["assets/js/reception/simple-shifts.js?v=1"]).then(function () { w.SSMPDSimpleShifts.feed(list); });
+      return w.SSMPDLazy.script(["assets/js/reception/reception-simple-shifts.js?v=1"]).then(function () { w.SSMPDSimpleShifts.feed(list); });
     }).catch(function () {});
   }
 
