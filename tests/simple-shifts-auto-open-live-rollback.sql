@@ -401,11 +401,13 @@ notify pgrst, 'reload schema';
 do $$ declare a record; nod uuid; j jsonb; s1 uuid; n0 bigint; e0 bigint; ws uuid; msg text;
 begin
   select ad.id, ad.user_id into a from public.admins ad where ad.active and ad.role = 'reception'
+     and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = ad.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
      and (select count(*) from clinic_finance.registers r where r.assigned_to = ad.id and r.operation_mode <> 'pay' and clinic_finance.hand_in_drawer(r.id)) = 1
      and not exists (select 1 from clinic_finance.shifts q join clinic_finance.registers r on r.id = q.register_id where (q.cashier_id = ad.id or r.assigned_to = ad.id) and q.status = 'open' and q.ended_at is null)
    order by ad.id limit 1;
   if a.id is null then raise exception 'محتاج حساب استقبال ليه درج ومالوش وردية مفتوحة'; end if;
-  select ad.user_id into nod from public.admins ad where ad.active and ad.role = 'reception' and ad.user_id is not null
+  select ad.user_id into nod from public.admins ad where ad.active and ad.role = 'reception'
+     and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = ad.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner')) and ad.user_id is not null
      and not exists (select 1 from clinic_finance.registers r where r.assigned_to = ad.id)
      and not exists (select 1 from clinic_finance.shifts q where q.cashier_id = ad.id and q.status = 'open' and q.ended_at is null) limit 1;
   select count(*) into n0 from clinic_finance.shifts; select count(*) into e0 from clinic_finance.entries;
