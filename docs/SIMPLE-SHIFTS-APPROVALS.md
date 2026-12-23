@@ -42,14 +42,29 @@ For every row above, an automatic close behaves exactly like the button: same co
 
 ## When the cashier is off for days, or has left
 
-A request moves only to **its own cashier's** next drawer shift. If that shift doesn't open, the request waits, with no time limit, and nobody else can take it over today.
+A request moves only to **its own cashier's** next drawer shift. If that shift doesn't open, the request waits, with no time limit. Nobody else can take it over, except the one refund below (step 10).
 
 - **The approver** can reject it at any time, whatever the state of the shift. The amount is free again at once.
 - **A colleague at the desk can't redo a cash refund.** `clinic_finance_request` accepts a refund only from the person who took that payment, or from somebody with review access.
 - **The way out today:** a manager with review access rejects the waiting request, records the refund again from their own open drawer, and a second manager approves it. An expense that isn't tied to a payment can be asked for again by any cashier from their own drawer.
 - **A cashier who has left:** the same. Their account opens no further shift, so their waiting requests must be rejected.
 
-Before simple shifts this couldn't happen: a waiting request kept the shift open. **Open decision before the switch goes ON:** let a colleague of the same branch with an open drawer take a waiting request onto that drawer («هصرفها من درجي»). Approval would still be somebody else's. Not built.
+Before simple shifts this couldn't happen: a waiting request kept the shift open.
+
+### A colleague pays a waiting refund (step 10, `20261223230000`, the owner's «ماشي» of 2026-12-23)
+
+**Covered:** a cash «إلغاء واسترداد» of a performed service, from its line on the visit card («هدفعها من درجي», then a confirm).
+
+- The colleague needs an open drawer in the same branch with enough cash. Taking moves no money; it only changes which shift will pay.
+- One payer per request, for good. The payer can neither approve nor refuse it, whatever their role. The asker still can't either.
+- On approval the cash leaves the payer's drawer. The asker's drawer is never charged, even if that shift has closed.
+- If the payer's shift closes first, approval is refused as today, and the request is refused and asked for again.
+
+**Not covered:**
+
+- **Expenses and other pending requests** follow the rules above.
+- **«رجّعت فلوس لمريض»** records cash that was already handed out, so a second payer would pay twice.
+- **A booking advance returned in cash:** `cash_line_guard` has no rule that lets a reception drawer pay it (`advance_refund`), and colleagues can't see each other's advances. It needs its own decision and a new list.
 
 **Cash already given out before approval.** If a cashier paid someone before the approval came, the count at hand-in is short by that amount and shows as a difference. It is never explained away automatically.
 

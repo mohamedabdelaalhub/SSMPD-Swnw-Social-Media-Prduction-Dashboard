@@ -27,7 +27,7 @@ function fake(arg){
   if(a.p_action==='submit'){if(S.fail){const f=S.fail;S.fail=null;return no(f[0],f[1]);}const q=S.quote(p.order_ids),r={id:'cr-'+(S.items.length+1),visit_id:S.visit,appointment_id:S.ap,performed:q.performed,settle:p.settle,amount:q.amount,reason_code:p.reason_code,at:arg.at,done_at:null,note:null,over_cap:false,pay_day:arg.at,hold_returned:0,visit_closed:true,
     services:S.services.filter(s=>p.order_ids.includes(s.order_id)).map(s=>s.name).join('، ')};
    r.status=q.performed?'waiting_approval':q.amount>0&&!['credit','cash'].includes(p.settle)?'awaiting_machine':'done';if(r.status==='done')r.done_at=arg.at;S.items=[r].concat(S.items);return ok(r);}
-  const x=S.items.find(i=>i.id===p.id);x.status=a.p_action==='finish'?'done':'kept_credit';x.done_at=arg.at;return ok(x);};
+  const x=S.items.find(i=>i.id===p.id);if(a.p_action==='take'){if(S.fail){const f=S.fail;S.fail=null;return no(f[0],f[1]);}delete x.can_take;x.payer='زميل تجربة';x.payer_me=true;return ok(x);}x.status=a.p_action==='finish'?'done':'kept_credit';x.done_at=arg.at;return ok(x);};
 }
 (async()=>{const browser=await chromium.launch({args:['--no-sandbox']});try{for(const width of [1440,390]){
  let ap,visit,no;
@@ -108,6 +108,15 @@ function fake(arg){
  await set([['o1','كشف جلدية','performed',300,300],['o2','جلسة ليزر','free',250,0]],[{settle:'cash',ok:true,why:null}]);await fresh();await btn().click();await sheet.locator('[data-cr-svc="o2"]').click();await sheet.locator('[data-cr-svc="o1"]').click();assert.equal(await sheet.locator('[data-cr-svc="o2"]').getAttribute('aria-checked'),'false','a performed service goes alone');
  await sheet.locator('[data-cr-way="credit"]').click();assert.match(await line.innerText(),/رصيد للمريض/);await sheet.locator('[data-cr-way="cash"]').click();await sheet.locator('[data-cr-reason="changed_mind"]').click();assert.match(await line.innerText(),/طلب واحد للمدير المالي.*ما تدفعش/);assert.equal(await go.innerText(),'ابعت الطلب');await fits('performed');await shot('6-performed');await go.click();await sheet.waitFor({state:'detached'});
  await page.locator(`[data-tl-card="${ap}"] [data-cr-item="waiting_approval"]`).waitFor();await shot('7-waiting-card');
+ /* 5b. «هدفعها من درجي» (mig 20261223230000): only when the server says so; two taps on the same line; «رجوع»; a refusal is shown; then who pays */
+ {const row=page.locator(`[data-tl-card="${ap}"] [data-cr-item="waiting_approval"]`);assert.equal(await row.locator('[data-cr-take]').count(),0,'no can_take: no button');
+  await page.evaluate(()=>{window.__cr.items[0].can_take=true;});await fresh();const tk=row.locator('[data-cr-take]'),yes=row.locator('[data-cr-take-yes]');await tk.waitFor();assert.equal(await tk.innerText(),'هدفعها من درجي');await fits('take');await shot('11-take');
+  await tk.click();await yes.waitFor();assert.equal((await calls('take')).length,0,'one tap sends nothing');assert.match(await row.innerText(),/هتدفعها إنت؟[\s\S]*300.*هتطلع من درجك بعد الاعتماد\. ما تدفعش دلوقتي/);assert(!/[٠-٩]/.test(await row.innerText()));await fits('take confirm');
+  for(const b of await row.locator('button').all())assert((await b.boundingBox()).height>=39.5,'touch size');await shot('12-take-confirm');
+  await row.locator('[data-cr-take-no]').click();await tk.waitFor();assert.equal(await yes.count(),0,'«رجوع»');
+  await page.evaluate(()=>{window.__cr.fail=['الكاش اللي في درجك مش مكفّي','cash'];});await tk.click();await yes.click();await page.waitForFunction(()=>/مش مكفّي/.test((window.__toasts.at(-1)||[])[0]));await tk.waitFor();
+  await tk.click();await yes.click();await row.locator('[data-cr-payer]').waitFor();assert.match(await row.innerText(),/هتتدفع من درجك\. ما تدفعش قبل الاعتماد/);assert.equal(await row.locator('button').count(),0);assert.deepEqual((await calls('take')).at(-1).p_payload,{id:'cr-1'});assert.match(await toast(),/بقت على درجك/);await fits('taken');await shot('13-taken');
+  await page.evaluate(()=>{window.__cr.items[0].payer_me=false;});await fresh();await row.locator('[data-cr-payer]').filter({hasText:'هيدفعها زميل تجربة من درجه بعد الاعتماد.'}).waitFor();await shot('14-colleague');}
  await page.evaluate(()=>{const x=window.__cr.items[0];x.status='rejected';x.note='الخدمة اتعملت فعلاً';});await fresh();assert.match(await page.locator(`[data-tl-card="${ap}"] [data-cr-item="rejected"]`).innerText(),/المدير المالي رفض[\s\S]*الخدمة اتعملت فعلاً/);
 
  /* 6. the same button on the «تشغيل اليوم» card */
