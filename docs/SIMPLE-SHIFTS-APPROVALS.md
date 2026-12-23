@@ -39,4 +39,15 @@ For every row above, an automatic close behaves exactly like the button: same co
 
 **If the job does not run:** the cashier's own next cash or card payment closes the old shift the same way, then opens a new one. If they press «سلّمت الفلوس» first, the old shift closes with a count as usual. A cashier who doesn't come back keeps an open shift, exactly as today, until the job runs.
 
+## When the cashier is off for days, or has left
+
+A request moves only to **its own cashier's** next drawer shift. If that shift doesn't open, the request waits, with no time limit, and nobody else can take it over today.
+
+- **The approver** can reject it at any time, whatever the state of the shift. The amount is free again at once.
+- **A colleague at the desk can't redo a cash refund.** `clinic_finance_request` accepts a refund only from the person who took that payment, or from somebody with review access.
+- **The way out today:** a manager with review access rejects the waiting request, records the refund again from their own open drawer, and a second manager approves it. An expense that isn't tied to a payment can be asked for again by any cashier from their own drawer.
+- **A cashier who has left:** the same. Their account opens no further shift, so their waiting requests must be rejected.
+
+Before simple shifts this couldn't happen: a waiting request kept the shift open. **Open decision before the switch goes ON:** let a colleague of the same branch with an open drawer take a waiting request onto that drawer («هصرفها من درجي»). Approval would still be somebody else's. Not built.
+
 **Cash already given out before approval.** If a cashier paid someone before the approval came, the count at hand-in is short by that amount and shows as a difference. It is never explained away automatically.

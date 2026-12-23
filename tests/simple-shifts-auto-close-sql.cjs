@@ -45,10 +45,10 @@ try{
 
  // the next shift opens by itself; its money is counted only after yesterday's
  await as(4);const a2=(await ensure()).shift_id;assert.notEqual(a2,a1);await collect(a2,40,4);
- await as(4);{const s=await hi('state');assert.equal(s.shift.id,a2);assert.equal(s.uncounted.length,1);assert.deepEqual(Object.keys(s.uncounted[0]).sort(),['due_at','id','opened_at','to_name']);assert.doesNotMatch(JSON.stringify(s.uncounted),/300/);}
+ await as(4);{const s=await hi('state');assert.equal(s.shift.id,a2);assert.equal(s.uncounted.length,1);assert.deepEqual(Object.keys(s.uncounted[0]).sort(),['due_at','id','opened_at','to_name']);assert.doesNotMatch(JSON.stringify(s.uncounted,(k,z)=>/(^|_)(id|at)$/.test(k)?undefined:z),/300/);}
  await assert.rejects(()=>hi('send',{shift_id:a2,amount:40}),/عدّ فلوسها الأول/);
  await as(5);await assert.rejects(()=>hi('send',{shift_id:a1,amount:300}),/مش ورديتك/);
- await as(4);assert.deepEqual(await hi('send',{shift_id:a1,amount:290}),{status:'recount'});const k=key(),late=await hi('send',{shift_id:a1,amount:290},k);assert.equal(late.status,'sent');assert.doesNotMatch(JSON.stringify(late),/300|expected|difference/);
+ await as(4);assert.deepEqual(await hi('send',{shift_id:a1,amount:290}),{status:'recount'});const k=key(),late=await hi('send',{shift_id:a1,amount:290},k);assert.equal(late.status,'sent');assert.doesNotMatch(JSON.stringify(late,(k,z)=>/(^|_)(id|at)$/.test(k)?undefined:z),/300|expected|difference/);
  assert.equal((await hi('send',{shift_id:a1,amount:290},k)).hand_in.id,late.hand_in.id,'replay');await assert.rejects(()=>hi('send',{shift_id:a1,amount:5}),/اتعدّت خلاص/);
  assert.equal(await cash(a1),10);assert.equal(await allCash(),t0+40);
  await as(4);await assert.rejects(()=>hi('receive',{id:late.hand_in.id,amount:290}),/مش ليك/);

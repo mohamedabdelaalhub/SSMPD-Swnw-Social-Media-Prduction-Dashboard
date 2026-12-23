@@ -16,6 +16,8 @@ module.exports=async()=>{const x=await boot(['reception_canonical_catalog']),{db
   create function clinic_finance.intermediate_register_of(p_shift uuid) returns uuid language sql stable security definer set search_path = pg_catalog, public as $$
    select s.register_id from clinic_finance.shifts s join clinic_finance.intermediate_registers i on i.register_id = s.register_id and i.active where s.id = p_shift and not s.is_main $$;`);
  if(!await has('clinic_reception.business_day(timestamptz)'))await db.exec("create function clinic_reception.business_day(p_at timestamptz default now()) returns date language sql stable as $$ select ((p_at at time zone 'Africa/Cairo') - interval '4 hours')::date $$");
+ // the live dry-runs make a throwaway account: auth.users and the e-mail column with the live shape
+ await db.exec('create schema if not exists auth;create table if not exists auth.users(id uuid primary key);alter table auth.users add column if not exists aud text,add column if not exists role text,add column if not exists email text,add column if not exists created_at timestamptz,add column if not exists updated_at timestamptz;alter table public.admins add column if not exists email text,add column if not exists user_id uuid,alter column id set default gen_random_uuid()');
  await owner("insert into admins(id,name,role) values($1,'Rec Two','reception'),($2,'Holder','general_manager'),($3,'Rec Three','reception')",[id(5),id(6),id(7)]);
  const chart=(a,p)=>fin('ledger_command',[a,p,key()]),treasury=(a,p,k=key())=>fin('treasury_command',[a,p,k]);
  await as(1);let parent=null;for(let l=1;l<=5;l++){const a=await chart('account_create',{code:'01'+'01'.repeat(l-1),name:'مستوى '+l,kind:'asset',parent_code:parent,is_postable:l===5});parent=a.code;}

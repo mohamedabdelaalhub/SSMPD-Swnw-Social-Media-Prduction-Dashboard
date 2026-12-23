@@ -30,7 +30,7 @@ try{
  // ON: 60 in the drawer, 25 of them given to the colleague and not confirmed
  const t0=await allCash(),h1=await give(a0,4,b0,25);
  await as(4);{const s=await hi('state');assert.deepEqual(s.unconfirmed_out.map(o=>Number(o.amount)),[25]);assert.deepEqual(s.on_way,[]);}
- await as(5);{const s=await hi('state');assert.equal(s.unconfirmed_in.length,1);assert.doesNotMatch(JSON.stringify(s.unconfirmed_in),/25/,'the receiver never sees the amount');}
+ await as(5);{const s=await hi('state');assert.equal(s.unconfirmed_in.length,1);assert.doesNotMatch(JSON.stringify(s.unconfirmed_in,(k,z)=>/(^|_)(id|at)$/.test(k)?undefined:z),/25/,'the receiver never sees the amount');}
  // the wrong count first: recount, the shift stays open, and nothing is lost or doubled
  await as(4);assert.equal((await hi('send',{shift_id:a0,amount:60})).status,'recount');assert.equal(await cash(a0),35);assert.equal(await bal('1119'),25);assert.equal(await allCash(),t0);
  const sent=await hi('send',{shift_id:a0,amount:35});assert.equal(sent.status,'sent');assert.equal(await cash(a0),0);assert.equal(await bal('1119'),60);assert.equal(await allCash(),t0);

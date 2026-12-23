@@ -1,6 +1,6 @@
 -- LIVE DRY-RUN of 20261223170000_simple_shifts_auto_close.sql — everything ROLLS BACK. PASS/FAIL only: no names, no real figures.
 -- The earlier simple-shifts files are not on live yet, so their bodies run first in the same transaction (delete a block once it is applied).
--- Two idle reception drawers of one branch are used. The whole run is NOT called: on live it would touch real open shifts inside this transaction,
+-- Two throwaway reception accounts with their own drawers are used, so it runs at any hour. The whole run is NOT called: on live it would touch real open shifts inside this transaction,
 -- so the one-shift function is called on the throwaway shifts only. No job is created.
 begin;
 set local lock_timeout = '5s';
@@ -853,16 +853,28 @@ begin
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
   return v;
 end $f$;
-do $$ declare a1 record; a2 record; s uuid; s2 uuid; s3 uuid; e uuid; h uuid; v jsonb; x clinic_finance.shifts%rowtype; n0 bigint; ok_ boolean; msg text;
+-- a throwaway reception account with its own drawer, made inside this transaction (rolled back), so the file runs at any hour and borrows nobody's drawer
+create function pg_temp.drawer(p_branch uuid) returns table(reg uuid, who uuid, br uuid) language plpgsql as $f$
+declare u uuid := gen_random_uuid(); a uuid; g uuid; acct text; tag text := left(u::text, 8);
 begin
-  select rg.id reg, rg.assigned_to who, rg.branch_id br into a1 from clinic_finance.registers rg join public.admins ad on ad.id = rg.assigned_to and ad.active and ad.user_id is not null
-   where clinic_finance.hand_in_drawer(rg.id) and not exists (select 1 from clinic_finance.shifts q where (q.cashier_id = rg.assigned_to or q.register_id = rg.id) and q.status = 'open' and q.ended_at is null)
-   order by rg.created_at, rg.id limit 1;
-  select rg.id reg, rg.assigned_to who into a2 from clinic_finance.registers rg join public.admins ad on ad.id = rg.assigned_to and ad.active and ad.user_id is not null
-   where clinic_finance.hand_in_drawer(rg.id) and rg.id <> a1.reg and rg.assigned_to <> a1.who and rg.branch_id = a1.br
-     and not exists (select 1 from clinic_finance.shifts q where (q.cashier_id = rg.assigned_to or q.register_id = rg.id) and q.status = 'open' and q.ended_at is null)
-   order by rg.created_at, rg.id limit 1;
-  if a1.reg is null or a2.reg is null then raise exception 'محتاج درجين استقبال فاضيين في نفس الفرع للتجربة'; end if;
+  insert into auth.users(id, aud, role, email, created_at, updated_at) values (u, 'authenticated', 'authenticated', 'ss-dryrun-' || tag || '@invalid.test', now(), now());
+  insert into public.admins(user_id, email, name, role, active) values (u, 'ss-dryrun-' || tag || '@invalid.test', 'تجربة ورديات (rollback) ' || tag, 'reception', true) returning id into a;
+  select r.id into g from clinic_finance.registers r where r.assigned_to = a and r.treasury_kind = 'collection';
+  if g is null then
+    acct := '9' || lpad((floor(random() * 1000000000))::bigint::text, 9, '0');
+    insert into clinic_finance.accounts(code, name, kind) values (acct, 'درج تجربة ورديات (rollback) ' || tag, 'asset');
+    insert into clinic_finance.account_config(code, is_system, is_postable) values (acct, false, true);
+    insert into clinic_finance.registers(name, petty_limit, created_by, treasury_kind, account_code, assigned_to, parent_register_id, branch_id)
+    values ('درج تجربة ورديات (rollback) ' || tag, 0, a, 'collection', acct, a, (select m.id from clinic_finance.registers m where m.treasury_kind = 'main' order by m.branch_id is not distinct from p_branch desc, m.created_at limit 1), p_branch) returning id into g;
+  end if;
+  if not clinic_finance.hand_in_drawer(g) or (select r.branch_id from clinic_finance.registers r where r.id = g) is distinct from p_branch then raise exception 'درج التجربة ما اتعملش صح'; end if;
+  return query select g, a, p_branch;
+end $f$;
+do $$ declare b0 uuid; a1 record; a2 record; s uuid; s2 uuid; s3 uuid; e uuid; h uuid; v jsonb; x clinic_finance.shifts%rowtype; n0 bigint; ok_ boolean; msg text;
+begin
+  select r.branch_id into b0 from clinic_finance.registers r where clinic_finance.hand_in_drawer(r.id) order by r.created_at, r.id limit 1;
+  select * into a1 from pg_temp.drawer(b0);
+  select * into a2 from pg_temp.drawer(b0);
   insert into clinic_finance.hand_in_receivers(branch_id, receiver_admin, receiver_register) values (a1.br, a2.who, a2.reg);
   insert into t_res values ('01 OFF: the run does nothing', clinic_finance.simple_shift_auto_close_run() = '{"enabled":false}'::jsonb, '');
   insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book, opened_at) values (a1.reg, a1.who, gen_random_uuid(), 0, now() - interval '26 hours') returning id into s;

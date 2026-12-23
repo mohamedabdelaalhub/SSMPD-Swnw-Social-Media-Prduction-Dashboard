@@ -1,6 +1,6 @@
 -- LIVE DRY-RUN of 20261223180000_simple_shifts_who_holds.sql — everything ROLLS BACK. PASS/FAIL only: no names, no real figures.
 -- The earlier simple-shifts files are not on live yet, so their bodies run first in the same transaction (delete a block once it is applied).
--- It uses one idle reception drawer, one super admin and one financial or general manager.
+-- It signs in as one super admin and one financial manager; the cashier and their drawer are throwaway.
 begin;
 set local lock_timeout = '5s';
 create temp table t_res(step text, ok boolean, detail text) on commit drop;
@@ -1007,15 +1007,30 @@ begin
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
   return v;
 end $f$;
-do $$ declare a1 record; boss uuid; mgr uuid; s uuid; e uuid; v jsonb; r jsonb; old_n int;
+-- a throwaway reception account with its own drawer, made inside this transaction (rolled back), so the file runs at any hour and borrows nobody's drawer
+create function pg_temp.drawer(p_branch uuid) returns table(reg uuid, who uuid, br uuid) language plpgsql as $f$
+declare u uuid := gen_random_uuid(); a uuid; g uuid; acct text; tag text := left(u::text, 8);
 begin
-  select rg.id reg, rg.assigned_to who, rg.branch_id br into a1 from clinic_finance.registers rg join public.admins ad on ad.id = rg.assigned_to and ad.active and ad.user_id is not null and ad.role = 'reception'
-     and not exists (select 1 from public.admin_extra_roles xr where xr.admin_id = ad.id and xr.role in ('super_admin', 'general_manager', 'financial_manager'))
-   where clinic_finance.hand_in_drawer(rg.id) and not exists (select 1 from clinic_finance.shifts q where (q.cashier_id = rg.assigned_to or q.register_id = rg.id) and q.status = 'open' and q.ended_at is null)
-   order by rg.created_at, rg.id limit 1;
+  insert into auth.users(id, aud, role, email, created_at, updated_at) values (u, 'authenticated', 'authenticated', 'ss-dryrun-' || tag || '@invalid.test', now(), now());
+  insert into public.admins(user_id, email, name, role, active) values (u, 'ss-dryrun-' || tag || '@invalid.test', 'تجربة ورديات (rollback) ' || tag, 'reception', true) returning id into a;
+  select r.id into g from clinic_finance.registers r where r.assigned_to = a and r.treasury_kind = 'collection';
+  if g is null then
+    acct := '9' || lpad((floor(random() * 1000000000))::bigint::text, 9, '0');
+    insert into clinic_finance.accounts(code, name, kind) values (acct, 'درج تجربة ورديات (rollback) ' || tag, 'asset');
+    insert into clinic_finance.account_config(code, is_system, is_postable) values (acct, false, true);
+    insert into clinic_finance.registers(name, petty_limit, created_by, treasury_kind, account_code, assigned_to, parent_register_id, branch_id)
+    values ('درج تجربة ورديات (rollback) ' || tag, 0, a, 'collection', acct, a, (select m.id from clinic_finance.registers m where m.treasury_kind = 'main' order by m.branch_id is not distinct from p_branch desc, m.created_at limit 1), p_branch) returning id into g;
+  end if;
+  if not clinic_finance.hand_in_drawer(g) or (select r.branch_id from clinic_finance.registers r where r.id = g) is distinct from p_branch then raise exception 'درج التجربة ما اتعملش صح'; end if;
+  return query select g, a, p_branch;
+end $f$;
+do $$ declare b0 uuid; a1 record; boss uuid; mgr uuid; s uuid; e uuid; v jsonb; r jsonb; old_n int;
+begin
+  select r.branch_id into b0 from clinic_finance.registers r where clinic_finance.hand_in_drawer(r.id) order by r.created_at, r.id limit 1;
+  select * into a1 from pg_temp.drawer(b0);
   select ad.id into boss from public.admins ad where ad.active and ad.user_id is not null and ad.role = 'super_admin' order by ad.id limit 1;
   select ad.id into mgr from public.admins ad where ad.active and ad.user_id is not null and ad.role = 'financial_manager' order by ad.id limit 1;
-  if a1.reg is null or boss is null or mgr is null then raise exception 'محتاج درج استقبال فاضي وسوبر أدمن ومدير مالي للتجربة'; end if;
+  if boss is null or mgr is null then raise exception 'محتاج سوبر أدمن ومدير مالي للتجربة'; end if;
   v := pg_temp.mh(boss, 'list', '{}');
   insert into t_res values ('01 OFF: empty list, setup allowed', v->>'enabled' = 'false' and v->'items' = '[]'::jsonb and v->'working' = '[]'::jsonb and v->>'can_setup' = 'true', coalesce(v->>'error', ''));
   v := pg_temp.mh(a1.who, 'list', '{}');
