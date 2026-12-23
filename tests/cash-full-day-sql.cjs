@@ -17,7 +17,7 @@ try{
  await chart('account_create',{code:'0101010102',name:'درج',kind:'asset',parent_code:'01010101'});
  const main=await treasury('register_save',{name:'الخزينة الرئيسية',treasury_kind:'main',account_code:parent,assigned_to:id(3),limit:1000});
  await treasury('register_save',{name:'درج',treasury_kind:'collection',account_code:'0101010102',assigned_to:id(4),parent_register_id:main.id});
- await db.exec('reset role');for(const n of ['20261218010000','20261218020000','20261218150000','20261218160000','20261219210000','20261124190000','20261125050000','20261208920000'])await db.exec(mig(n));
+ await db.exec('reset role');for(const n of ['20261218010000','20261218020000','20261218150000','20261218160000','20261219210000','20261124190000','20261125050000','20261206300000','20261208920000'])await db.exec(mig(n));
  await db.exec(`alter table clinic_finance.cash_cases add column if not exists carried_duplicate boolean not null default false, add column if not exists original_difference numeric(14,2);
   insert into clinic_finance.accounts(code,name,kind) values('5227','عجز الخزينة','expense'),('4119','زيادة','income') on conflict do nothing;insert into clinic_finance.account_config(code,is_system) values('5227',true),('4119',true) on conflict do nothing;
   create table if not exists admin_extra_roles(admin_id uuid, role text);

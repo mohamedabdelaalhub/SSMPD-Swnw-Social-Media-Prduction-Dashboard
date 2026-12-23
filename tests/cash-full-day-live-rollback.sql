@@ -12,8 +12,18 @@ set local statement_timeout = '60s';   -- it holds the finance day lock while it
 create temp table _r(n int generated always as identity, step text, ok boolean, detail text) on commit drop;
 
 -- one call exactly as the browser makes it, signed in as that person; a refusal comes back as {error, hint}
+-- one press = one moment. The whole file is one transaction, so now() never moves; on live every press is later than the one before, and the
+-- difference of a shift counts only what was posted BEFORE it ended (shift_own_difference). So before each press, what the throwaway drawers
+-- already hold gets 2 seconds older. Only their rows (day.regs), nothing else.
+create function pg_temp.later() returns void language plpgsql as $f$
+declare g uuid[] := string_to_array(nullif(current_setting('day.regs', true), ''), ',')::uuid[]; d constant interval := '2 seconds'; begin
+  if g is null then return; end if;
+  update clinic_finance.entries e set created_at = e.created_at - d from clinic_finance.shifts s where s.id = e.shift_id and s.register_id = any(g);
+  update clinic_finance.shifts set opened_at = opened_at - d, ended_at = ended_at - d, closed_at = closed_at - d where register_id = any(g);
+end $f$;
 create function pg_temp.rpc(p_who uuid, p_sql text, p_action text, p jsonb, p_token uuid, p_ws uuid default null) returns jsonb language plpgsql as $f$
 declare u text; v jsonb; m text; h text; home text := current_user; begin
+  perform pg_temp.later();
   select user_id::text into u from public.admins where id = p_who;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', u, true);
   perform set_config('role', 'authenticated', true);
@@ -45,7 +55,7 @@ create function pg_temp.inbox(p_who uuid, p_case uuid) returns text language sql
     from pg_temp.rpc(p_who, 'select public.clinic_review_inbox() where $1 is null or $2 is null or $3 is null or $4 is null or true', '', '{}', null) v $f$;
 -- a patient with a service invoice, as the reception leaves it before «حصّل»
 create function pg_temp.visit(p_ws uuid, p_by uuid, p_amount numeric, p_n int, out pt uuid, out vi uuid, out inv uuid) language plpgsql as $f$
-declare prov uuid; svc uuid; ap uuid; t0 timestamptz := ((current_date - 30)::timestamp + make_interval(mins => 180 + p_n * 10)) at time zone 'Africa/Cairo'; begin
+declare prov uuid; svc uuid; ap uuid; t0 timestamptz := ((current_date - 30)::timestamp + make_interval(mins => 180 + p_n * 30)) at time zone 'Africa/Cairo'; begin
   select o.provider_id, o.service_id into prov, svc from clinic_reception.orders o where o.workspace_id = p_ws and o.status = 'completed' and o.provider_id is not null order by o.created_at desc limit 1;
   insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by) values (p_ws, 'ZZ-DAY-' || left(gen_random_uuid()::text, 8), 'مريض تجربة — يتلغي', '', p_by) returning id into pt;
   insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, created_by)
@@ -103,6 +113,7 @@ begin
   end loop;
   if (select count(*) from clinic_finance.registers r where r.id = any(regs) and r.branch_id = br and (r.treasury_kind = 'main') = (r.id = regs[4])) <> 4 then raise exception 'the throwaway safe and drawers were not created in the throwaway branch'; end if;
 
+  perform set_config('day.regs', array_to_string(regs, ','), true);
   at := '01 open';
   v := pg_temp.rpc(who[1], shift_, 'open', jsonb_build_object('register_id', regs[1]), t); w := pg_temp.rpc(who[1], shift_, 'open', jsonb_build_object('register_id', regs[1]), t);
   j := jsonb_build_array(v, w, pg_temp.rpc(who[2], shift_, 'open', jsonb_build_object('register_id', regs[2]), gen_random_uuid()), pg_temp.rpc(who[3], shift_, 'open', jsonb_build_object('register_id', regs[3]), gen_random_uuid()),
@@ -143,7 +154,7 @@ begin
   select max(id::text)::uuid, count(*) into k, n2 from clinic_finance.cash_cases where shift_id = s1;
   bad := pg_temp.books(regs, '{null,100,0,250}', '{-50,100,0,250}');
   res := res || jsonb_build_array(jsonb_build_array('05 with the reason it goes; the safe receives 250; the shift closes; one case of +50', n = 1 and n2 = 1 and bad = '' and (select difference = 50 from clinic_finance.cash_cases where id = k)
-    and (select closed_at is not null and status <> 'open' from clinic_finance.shifts where id = s1), concat_ws(' ', v->>'error', w->>'error', bad)));
+    and (select closed_at is not null and status <> 'open' from clinic_finance.shifts where id = s1), concat_ws(' ', v->>'error', w->>'error', bad, n || ' hand-over, ' || n2 || ' case, ' || (select 'difference ' || difference from clinic_finance.cash_cases where id = k), (select 'shift ' || status from clinic_finance.shifts where id = s1))));
   if k is null then raise exception 'no case after the surplus'; end if;
 
   at := '06 the next shift';
@@ -210,7 +221,7 @@ begin
   w := pg_temp.rpc(who[3], mate, 'confirm', jsonb_build_object('id', q), gen_random_uuid(), ws);
   bad := pg_temp.books(regs, '{null,130,null,550}', '{0,130,-200,550}');
   res := res || jsonb_build_array(jsonb_build_array('16 200 unrecorded cash went with her closed shift (case +200); her «أيوه» posts nothing, it goes to the accounts', bad = '' and w->>'status' = 'confirmed_closed' and (select difference = 200 from clinic_finance.cash_cases where id = k3),
-    concat_ws(' ', c, v->>'error', w->>'error', bad)));
+    concat_ws(' ', c, v->>'error', w->>'error', bad, 'case ' || coalesce((select difference::text from clinic_finance.cash_cases where id = k3), 'none'))));
   v := pg_temp.rpc(who[4], mate, 'decide', jsonb_build_object('id', q, 'approve', true), gen_random_uuid(), ws);
   if settle_on then
     w := pg_temp.rpc(who[4], mate, 'decide', jsonb_build_object('id', q, 'approve', true), gen_random_uuid(), ws); select count(*) into n from clinic_reception.payments where patient_id = p4.pt;
