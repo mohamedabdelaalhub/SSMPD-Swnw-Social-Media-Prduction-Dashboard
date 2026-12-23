@@ -5,7 +5,8 @@
 (function(w){'use strict';
 /* the day data has every patient of the period with ALL his invoices and packages, and every service named in it */
 var DAY_SECTIONS=['','appointments','visits','journey','nursing'];
-var DAY_ACTIONS=['rv-redraw','rv-section','back','guide','reload','tl-day','booking-details','confirm','unconfirm','no_answer','arrive','cancel','visit-detail','visit-invoice-print','execute','execute_all','order_cancel','visit_close','shift_open','shift_close','edit-patient','payment-proof','referrer','doctor-grades','fix-setup','catalog-setup'];
+var DAY_ACTIONS=['rv-redraw','rv-section','back','guide','reload','tl-day','booking-details','confirm','unconfirm','no_answer','arrive','cancel','visit-detail','visit-invoice-print','execute','execute_all','order_cancel','visit_close','shift_open','shift_close','edit-patient','payment-proof','referrer','doctor-grades','fix-setup','catalog-setup',
+ /* the booking window decides by itself: a new booking works on the day data (reception-need-booking.js), any other loads the full data */'book','tl-book'];
 var running=null,next=null;
 function on(){return w.SSMPDReceptionLight===true;}
 function heavySection(s){return DAY_SECTIONS.indexOf(s||'')<0;}
