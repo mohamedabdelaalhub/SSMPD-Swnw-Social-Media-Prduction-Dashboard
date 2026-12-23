@@ -1,11 +1,22 @@
 -- Dry run for 20261224020000 (it contains the migration). Counts and error codes only. Everything ROLLS BACK. Run as postgres.
 begin;
 create temp table _r(phase text, who text, tbl text, result text) on commit drop;
+-- one account per distinct money_scope (owner / general manager first, so the writes are tested by a writer)
+create temp table _who(role text, user_id uuid) on commit drop;
+do $$ declare a record; sc text; begin
+  create temp table _seen(scope text) on commit drop;
+  for a in select role, user_id from public.admins where active and user_id is not null
+            order by (role = 'super_admin') desc, (role = 'general_manager') desc, role, user_id loop
+    perform set_config('request.jwt.claims', json_build_object('sub', a.user_id, 'role', 'authenticated')::text, true);
+    sc := public.money_scope();
+    if not exists (select 1 from _seen where scope = sc) then insert into _seen values (sc); insert into _who values (a.role || ' (' || sc || ')', a.user_id); end if;
+  end loop;
+  insert into _who values ('no staff row', gen_random_uuid());
+end $$;
 do $$
 declare a record; t text; v text; n bigint; col text; row_tid tid;
 begin
-  for a in (select distinct on (role) role, user_id from public.admins where active and user_id is not null order by role, user_id)
-       union all select 'no staff row', gen_random_uuid() loop
+  for a in select role, user_id from _who loop
     perform set_config('request.jwt.claims', json_build_object('sub', a.user_id, 'role', 'authenticated')::text, true);
     foreach t in array array['ad_campaigns','media_buyer_plans','media_buyer_actions','meta_ad_performance_lifetime',
         'contracting_partner_transactions','contracting_settlements','lead_invoices'] loop
@@ -66,8 +77,7 @@ set local search_path = pg_catalog, public, pg_temp;
 do $$
 declare a record; t text; v text; n bigint; col text; row_tid tid;
 begin
-  for a in (select distinct on (role) role, user_id from public.admins where active and user_id is not null order by role, user_id)
-       union all select 'no staff row', gen_random_uuid() loop
+  for a in select role, user_id from _who loop
     perform set_config('request.jwt.claims', json_build_object('sub', a.user_id, 'role', 'authenticated')::text, true);
     foreach t in array array['ad_campaigns','media_buyer_plans','media_buyer_actions','meta_ad_performance_lifetime',
         'contracting_partner_transactions','contracting_settlements','lead_invoices'] loop

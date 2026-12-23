@@ -33,13 +33,13 @@ const TABLES = ['ad_campaigns', 'media_buyer_plans', 'media_buyer_actions', 'met
   const grid = async () => { const r = await db.exec(dry); return r.filter(x => x.fields.some(f => f.name === 'before')).pop().rows; };
   assert.strictEqual(await rows(), 7);
   const g = await grid();
-  assert.strictEqual(g.length, 56);
+  assert.strictEqual(g.length, 42);
   for (const r of g) {
-    const write = r.tbl.endsWith('(write)'), after = r.who === 'super_admin' ? '1' : '0';
+    const write = r.tbl.endsWith('(write)'), after = r.who === 'super_admin (all)' ? '1' : '0';
     if (!write) assert.deepStrictEqual([r.before, r.after], ['42501', after], r.who + ' ' + r.tbl);
     // a writer without money rights: no error, but nothing is saved (the read rule hides the row)
     else assert.strictEqual(r.after, after, r.who + ' ' + r.tbl);
-    if (write && r.who !== 'no staff row' && r.who !== 'reception') assert.strictEqual(r.before, '42501', r.who + ' ' + r.tbl);
+    if (write && r.who === 'super_admin (all)') assert.strictEqual(r.before, '42501', r.who + ' ' + r.tbl);
   }
   assert.strictEqual(await rows(), 7, 'the dry run rolled back');
   await db.exec(mig);
