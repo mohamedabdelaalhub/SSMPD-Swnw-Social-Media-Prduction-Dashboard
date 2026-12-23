@@ -99,6 +99,8 @@ begin
     who := who || g;
     insert into public.admin_branches(admin_id, branch_id) values (g, br) on conflict do nothing;
     insert into clinic_reception.members(workspace_id, admin_id, capabilities) values (ws, g, case when i <= 3 then array['view', 'book', 'execute', 'collect'] else array['view'] end) on conflict do nothing;
+    -- the safe's keeper sees every branch: they pick this one in the top bar, or «جرد الخزينة» means the default branch's safe (write_branch_id)
+    if i = 4 then insert into public.admin_active_branch(admin_id, branch_id) values (g, br) on conflict (admin_id) do update set branch_id = excluded.branch_id; end if;
     -- the manager, the owner and the general manager work through the accounting permission row, as the real ones do
     if i > 3 then insert into public.admin_module_permissions(admin_id, module_key, can_view, can_create, can_update, can_delete) values (g, 'accounting', true, true, true, false) on conflict do nothing; end if;
   end loop;
