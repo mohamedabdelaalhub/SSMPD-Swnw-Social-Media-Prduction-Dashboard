@@ -8,6 +8,7 @@ do $$ begin
   if exists (select 1 from clinic_finance.hand_ins) then raise exception 'فيه تسليمات متسجلة بـ«سلّمت الفلوس» — اقفل المفتاح بدل الرجوع'; end if;
 end $$;
 drop function public.clinic_finance_hand_in(text, jsonb, uuid);
+drop function clinic_finance.hand_in_clear(uuid);
 drop function clinic_finance.hand_in_mine(clinic_finance.hand_ins);
 drop function clinic_finance.hand_in_register(clinic_finance.hand_ins, uuid);
 drop function clinic_finance.hand_in_amount(jsonb);

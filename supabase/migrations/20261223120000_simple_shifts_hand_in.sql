@@ -170,6 +170,15 @@ begin
   return a;
 end $$;
 
+-- what still blocks the close, in one place (step 4 replaces only this function)
+create function clinic_finance.hand_in_clear(p_shift uuid) returns void language plpgsql stable security definer set search_path = pg_catalog, public as $$
+begin
+  if clinic_finance.has_pending_shift(p_shift) then raise exception 'فيه طلبات على الوردية مستنية رد — راجعها الأول' using hint = 'pending'; end if;
+  if exists (select 1 from clinic_finance.peer_handovers q where (q.from_shift = p_shift or q.to_shift = p_shift) and q.status = 'pending')
+     or exists (select 1 from clinic_finance.treasury_transfers q where q.from_shift = p_shift and q.status = 'pending') then
+    raise exception 'فيه تسليم لسه ما اتستلمش على الوردية — خلّصه الأول' using hint = 'in_transit'; end if;
+end $$;
+
 -- the giver's / receiver's view of a hand-in: never the expected amount or a difference
 create function clinic_finance.hand_in_mine(h clinic_finance.hand_ins) returns jsonb language sql stable security definer set search_path = pg_catalog, public as $$
   select jsonb_build_object('id', h.id, 'shift_id', h.shift_id, 'status', h.status, 'amount', h.sent_amount, 'sent_at', h.sent_at, 'due_at', h.due_at,
@@ -270,11 +279,7 @@ begin
       elsif c.deputy_admin is not null then v_admin := c.deputy_admin; v_reg := c.deputy_register;
       else raise exception 'إنت المستلم ومفيش نايب — كلّم الإدارة' using hint = 'no_receiver'; end if;
     end if;
-    -- what still blocks the close today (step 4 lifts these)
-    if clinic_finance.has_pending_shift(s.id) then raise exception 'فيه طلبات على الوردية مستنية رد — راجعها الأول' using hint = 'pending'; end if;
-    if exists (select 1 from clinic_finance.peer_handovers q where (q.from_shift = s.id or q.to_shift = s.id) and q.status = 'pending')
-       or exists (select 1 from clinic_finance.treasury_transfers q where q.from_shift = s.id and q.status = 'pending') then
-      raise exception 'فيه تسليم لسه ما اتستلمش على الوردية — خلّصه الأول' using hint = 'in_transit'; end if;
+    perform clinic_finance.hand_in_clear(s.id);
 
     -- the platform share leaves the drawer first, as in every close today; a recount undoes it with everything else in this block
     begin
@@ -358,6 +363,7 @@ revoke all on function clinic_finance.hand_in_register(clinic_finance.hand_ins, 
 revoke all on function clinic_finance.hand_in_receiver_shift(uuid) from public, anon, authenticated;
 revoke all on function clinic_finance.hand_in_post(text, uuid, text, uuid, text, text, numeric, timestamptz) from public, anon, authenticated;
 revoke all on function clinic_finance.hand_in_amount(jsonb) from public, anon, authenticated;
+revoke all on function clinic_finance.hand_in_clear(uuid) from public, anon, authenticated;
 revoke all on function clinic_finance.hand_in_mine(clinic_finance.hand_ins) from public, anon, authenticated;
 revoke all on function public.clinic_finance_hand_in(text, jsonb, uuid) from public, anon;
 grant execute on function public.clinic_finance_hand_in(text, jsonb, uuid) to authenticated;
