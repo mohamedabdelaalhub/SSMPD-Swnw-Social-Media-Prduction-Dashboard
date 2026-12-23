@@ -37,6 +37,7 @@ function financeTasks(dd,allowed){
  return t.filter(function(x){var m=/data-ft-go="([^"]+)"/.exec(x.attr);return !m||ok(m[1]);});
 }
 
+function moneyScreen(){w.SSMPDLazy.css('assets/css/simple-shifts.css?v=1').catch(function(){});return w.SSMPDLazy.script(['assets/js/reception/reception-simple-shifts.js?v=1','assets/js/finance/finance-safes.js?v=1','assets/js/finance/finance-money-holders.js?v=1']).then(function(){return w.SSMPDMoneyHolders;});}
 /* Accounting home: band on top, the existing overview under «تفاصيل أكتر» (rendered the first time it is opened). */
 function mountAccounting(host,o){
  o=o||{};var db=w.SSMPDDb;if(!db||!db.client)return Promise.resolve(null);
@@ -47,11 +48,15 @@ function mountAccounting(host,o){
  return Promise.resolve(db.client.rpc('clinic_finance_overview')).then(function(r){
   if(!r||r.error)throw (r&&r.error)||Error('no data');if(!host.isConnected)return r.data;var dd=r.data||{};
   var day=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long'}).format(new Date());
-  var paint=function(extra){host.querySelector('[data-ft-band]').innerHTML=band('اللي مستنيك النهارده',day,(extra||[]).concat(financeTasks(dd,o.allowed)));
+  var mainT=[],moneyT=[],paint=function(extra){if(extra)mainT=extra;host.querySelector('[data-ft-band]').innerHTML=band('اللي مستنيك النهارده',day,mainT.concat(moneyT,financeTasks(dd,o.allowed)));
    host.querySelectorAll('[data-ft-go]').forEach(function(b){b.onclick=function(){if(o.go)o.go(b.getAttribute('data-ft-go'));};});
    host.querySelectorAll('[data-ft-main-count]').forEach(function(b){b.onclick=function(){if(w.SSMPDMainCount)w.SSMPDMainCount.autoOpen=true;if(o.go)o.go('shifts');};});
+   host.querySelectorAll('[data-ft-money]').forEach(function(b){b.onclick=function(){moneyScreen().then(function(m){if(b.getAttribute('data-ft-money')==='setup')m.openSetup();else m.open();},function(){if(w.SSMPDToast)w.SSMPDToast.show('الشاشة ما اتحمّلتش. جرّب تاني.','error');});};});
    var mo=host.querySelector('[data-ft-more-open]');if(mo)mo.onclick=function(){more.open=true;draw();more.scrollIntoView({behavior:'smooth',block:'start'});};};
   paint([]);
+  /* «مين لسه عنده فلوس» (owner 2026-12-23, 20261223180000): a card once simple shifts are ON; while OFF only the super admin sees it, for the settings */
+  if(dd.can_review&&w.SSMPDLazy)Promise.resolve(db.client.rpc('clinic_finance_money_holders',{p_action:'list',p:{}})).then(function(m){var v=m&&!m.error&&m.data;if(!v||!host.isConnected||!(v.enabled||v.can_setup||(v.items||[]).length))return;
+   moneyT=[v.enabled||(v.items||[]).length?{title:'مين لسه عنده فلوس',count:n(v.late),sub:n(v.late)?'فلوس عدّى ميعاد استلامها ولسه ما وصلتش خزنة الفرع.':'الكاش اللي لسه ما وصلش خزنة الفرع، بالاسم.',btn:'شوف مين',attr:'data-ft-money="list"'}:{title:'الورديات البسيطة',count:0,sub:'لسه مقفولة. اختار مين بيستلم الفلوس في كل فرع قبل ما تتشغّل.',btn:'الإعداد',attr:'data-ft-money="setup"'}];paint();}).catch(function(){});
   /* «جرد الخزينة الرئيسية» (20261122200000): the custodian's count task first; reviewers get a hot task for counts waiting > 24h */
   if(w.SSMPDMainCount&&(!o.allowed||o.allowed('shifts')))w.SSMPDMainCount.status().then(function(v){var t=w.SSMPDMainCount.tasks(v);if(v&&v.can_count)t.push({title:'سند قبض / سند صرف',count:0,sub:'للفلوس اللي داخلة أو خارجة من الخزينة الرئيسية ومش تبع مريض (زي فاتورة كهربا كاش). بيتسجّل بعد موافقة شخص تاني.',btn:'السندات',attr:'data-ft-go="shifts"'});if(t.length&&host.isConnected)paint(t);}).catch(function(){});
   if(!dd.can_review)more.remove();else{var keep=null;try{keep=localStorage.getItem(key);}catch(_){}if(keep==='1'){more.open=true;draw();}}
@@ -79,5 +84,5 @@ function wireCashier(host){
 /* Finance branch separation PR A (owner 2026-12-10): the «النهارده» band re-asks the server when the top-bar branch changes. */
 var lastMount=null,mount0=mountAccounting;mountAccounting=function(host,o){lastMount={host:host,o:o};return mount0(host,o);};
 if(!w.__ftBranchHook){w.__ftBranchHook=true;w.addEventListener('ssmpd:branch-change',function(){var l=lastMount;if(l&&l.host&&l.host.isConnected)mountAccounting(l.host,l.o);});}
-w.SSMPDFinanceToday={mountAccounting:mountAccounting,financeTasks:financeTasks,cashierHtml:cashierHtml,wireCashier:wireCashier};
+w.SSMPDFinanceToday={mountAccounting:mountAccounting,financeTasks:financeTasks,moneyScreen:moneyScreen,cashierHtml:cashierHtml,wireCashier:wireCashier};
 })(window,document);

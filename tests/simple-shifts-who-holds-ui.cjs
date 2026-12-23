@@ -1,0 +1,56 @@
+// «مين لسه عنده فلوس» + settings (owner 2026-12-23): real Chromium at 390px, the real finance-today band and the real 🔔 routing from app.js.
+// The stub answers with the contract of clinic_finance_money_holders (20261223180000), proved on the real SQL in simple-shifts-who-holds-sql.cjs.
+// SHOTS=<dir> also saves the 390px screenshots. All names and figures are invented.
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
+const lazy=fs.readdirSync(path.join(root,'assets/js')).find(f=>f.endsWith('.js')&&fs.readFileSync(path.join(root,'assets/js',f),'utf8').includes('w.SSMPDLazy = {'));
+const appSrc=fs.readFileSync(path.join(root,'assets/js/app.js'),'utf8'),i0=appSrc.indexOf('  function openHomeTarget('),route=appSrc.slice(i0,appSrc.indexOf('\n  }\n',i0)+5);assert.match(route,/money_\(late\|ask\|count\|diff\)/);
+const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/finance-today.css"></head><body><main id="host" style="padding:16px"></main><script>
+window.hits=[];window.calls=[];window.SSMPDToast={show(m){hits.push('toast:'+m);}};window.SSMPDAuth={currentAdmin:{id:'o1',role:'super_admin'}};window.R={canSeeTab:()=>true,hasAnyRole:()=>true};window.switchTab=t=>hits.push('tab:'+t);
+const ago=h=>new Date(Date.now()-h*3600e3).toISOString();window.V=null;window.FAIL='';
+window.DATA={enabled:true,can_setup:true,items:[{kind:'uncounted',id:'u1',name:'هند',to_name:null,amount:3200,at:ago(26),due_at:ago(1),late:true,why:null,reminded_at:null},{kind:'hand_in',id:'h1',name:'يارا',to_name:'رامي',amount:4750,at:ago(15),due_at:ago(1),late:true,why:null,reminded_at:null},{kind:'platform',id:'p1',name:'يارا',to_name:'نادر',amount:150,at:ago(3),due_at:ago(-20),late:false,why:null,reminded_at:null}],working:[{id:'s1',name:'سلمى',amount:1850,at:ago(3)}],total:9950,people:3,late:2,differences:1,auto_close_ran_at:ago(8)};
+window.OPT={enabled:false,deadline_time:'12:00',branches:[{id:'b1',name:'الفرع الأول',current:null,registers:[{id:'m',name:'الخزينة الرئيسية',main:true,admin_id:null},{id:'r1',name:'الخزينة الوسيطة',main:false,admin_id:'g1',admin_name:'رامي'}]}],people:[{id:'g1',name:'رامي'},{id:'f1',name:'نادر'}]};
+window.HIN={state:{uncounted:[]},inbox:{incoming:[]}};
+window.SSMPDDb={client:{rpc:(n,a)=>{if(n!=='clinic_finance_overview')calls.push({n,...a});if(FAIL&&n!=='clinic_finance_overview'){const m=FAIL;FAIL='';return Promise.resolve({error:{message:m}});}
+ if(n==='clinic_finance_overview')return Promise.resolve({data:{can_review:true,needs:[]}});
+ if(n==='clinic_finance_money_holders'){if(a.p_action==='remind'){DATA.items.forEach(i=>i.reminded_at=ago(0));return Promise.resolve({data:{reminded:['هند','رامي']}});}return Promise.resolve({data:a.p_action==='options'?OPT:DATA});}
+ if(n==='clinic_finance_hand_in')return Promise.resolve({data:HIN[a.p_action]||{}});return Promise.resolve({data:null});}}};
+${route}
+</script>${[lazy,'swnw-money.js','finance/finance-today.js'].filter(f=>fs.existsSync(path.join(root,'assets/js',f))).map(f=>'<script src="/assets/js/'+f+'"></script>').join('')}<script>window.SSMPDMoney=window.SSMPDMoney||{format:v=>Number(v).toLocaleString('en-US')};window.mount=()=>SSMPDFinanceToday.mountAccounting(document.getElementById('host'),{go:()=>{},allowed:()=>true});</script></body></html>`;
+(async()=>{const server=http.createServer((req,res)=>{const u=req.url.split('?')[0];if(u==='/'){res.setHeader('content-type','text/html; charset=utf-8');return res.end(html);}const p=path.join(root,u);if(!p.startsWith(root)||!fs.existsSync(p)){res.statusCode=404;return res.end();}
+  res.setHeader('content-type',p.endsWith('.css')?'text/css; charset=utf-8':p.endsWith('.js')?'text/javascript; charset=utf-8':'application/octet-stream');res.end(fs.readFileSync(p));}).listen(0);
+const browser=await chromium.launch({executablePath:process.env.PW_CHROMIUM||undefined,args:['--no-sandbox']});
+try{const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:process.env.SHOTS?2:1}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+const shot=async(n,full)=>{if(!process.env.SHOTS)return;if(full)await page.setViewportSize({width:390,height:full});await page.waitForTimeout(350);await page.screenshot({path:path.join(process.env.SHOTS,n+'-390.png')});await page.setViewportSize({width:390,height:844});};
+const go=async fn=>{await page.goto('http://localhost:'+server.address().port);if(fn)await page.evaluate(fn);await page.evaluate(()=>mount());},text=s=>page.locator(s).first().innerText(),has=s=>page.locator(s).count(),flat=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+// OFF: nobody but the super admin sees anything new; a server without the function changes nothing
+await go(()=>{DATA.enabled=false;DATA.can_setup=false;DATA.items=[];});await page.waitForTimeout(200);assert.equal(await has('.ft-task'),5);assert.equal(await has('[data-ft-money]'),0);
+await go(()=>{FAIL='no function';});await page.waitForTimeout(200);assert.equal(await has('.ft-task'),5);
+await go(()=>{DATA.enabled=false;DATA.items=[];});await page.waitForSelector('[data-ft-money="setup"]');assert.equal(await page.evaluate(()=>!!window.SSMPDMoneyHolders),false,'loaded only when opened');
+// settings: the safes follow the person, checks before sending, then the exact payload
+await page.click('[data-ft-money="setup"]');await page.waitForSelector('[data-mh-branch]');assert.match(await text('[data-mh-set]'),/لسه مقفولة/);assert.equal(await page.locator('[data-mh-dr]').isVisible(),false);
+await page.click('[data-mh-branch] [type=submit]');assert.match(await text('[data-mh-branch] [data-ss-err]'),/اختار مين بيستلم/);
+await page.selectOption('[data-mh-a="receiver"]','g1');assert.deepEqual(await page.locator('[data-mh-r="receiver"] option').allInnerTexts(),['اختار','الخزينة الرئيسية','الخزينة الوسيطة']);await page.selectOption('[data-mh-r="receiver"]','r1');
+await page.selectOption('[data-mh-a="deputy"]','g1');await page.selectOption('[data-mh-r="deputy"]','m');await page.click('[data-mh-branch] [type=submit]');assert.match(await text('[data-mh-branch] [data-ss-err]'),/شخص تاني/);
+await page.selectOption('[data-mh-a="deputy"]','f1');assert.equal(await page.inputValue('[data-mh-r="deputy"]'),'m','the only safe is chosen');assert.ok(await flat());await shot('18-owner-setup',900);
+await page.evaluate(()=>{FAIL='الخزنة لازم تكون في نفس الفرع';});await page.click('[data-mh-branch] [type=submit]');await page.waitForFunction(()=>/نفس الفرع/.test(document.querySelector('[data-mh-branch] [data-ss-err]').textContent));
+await page.click('[data-mh-branch] [type=submit]');await page.waitForFunction(()=>hits.includes('toast:اتحفظ'));{const c=await page.evaluate(()=>calls.at(-1));assert.equal(c.p_action,'settings_save');assert.deepEqual(c.p,{branch_id:'b1',receiver_admin:'g1',receiver_register:'r1',deputy_admin:'f1',deputy_register:'m'});}
+await page.fill('[data-mh-deadline]','13:30');await page.click('[data-mh-time] [type=submit]');await page.waitForFunction(()=>hits.includes('toast:الميعاد اتحفظ'));assert.deepEqual(await page.evaluate(()=>calls.at(-1).p),{deadline_time:'13:30'});
+assert.equal(await page.evaluate(()=>calls.some(c=>c.p&&'enabled' in c.p)),false,'this screen can not switch it on');await page.click('[data-mh-set] [data-ss-x]');assert.equal(await has('[data-mh-set]'),0);
+// ON: the card, the list, a reminder
+await go();await page.waitForSelector('[data-ft-money="list"]');assert.match(await page.locator('.ft-task.is-hot, .ft-task').filter({hasText:'مين لسه عنده فلوس'}).innerText(),/2/);await page.locator('[data-ft-money]').scrollIntoViewIfNeeded();await shot('16-owner-card');
+await page.click('[data-ft-money]');await page.waitForSelector('[data-mh-total]');let t=await text('[data-mh]');assert.match(t,/9,950/);assert.match(t,/2 متأخر/);assert.match(t,/هند[\s\S]*3,200[\s\S]*من غير عدّ/);assert.match(t,/يارا ← رامي[\s\S]*4,750/);assert.match(t,/نسبة المنصات[\s\S]*نادر/);assert.match(t,/شغّالين دلوقتي[\s\S]*سلمى[\s\S]*1,850/);assert.match(t,/فروق مستنية قرار\s*1/);assert.equal(await has('[data-mh-stale]'),0);assert.doesNotMatch(t,/[٠-٩]|undefined|null/);assert.ok(await flat());await shot('17-owner-who-holds',1080);
+await page.evaluate(()=>{FAIL='النت قطع';});await page.click('[data-mh-remind]');await page.waitForFunction(()=>/النت قطع/.test(document.querySelector('[data-mh] [data-ss-err]').textContent));await page.click('[data-mh-remind]');await page.waitForFunction(()=>/اتبعت تذكير/.test(document.querySelector('[data-mh]').innerText));assert.ok((await page.evaluate(()=>hits)).some(h=>/هند ورامي|هند و رامي/.test(h)));
+await page.click('[data-mh-how]');await page.waitForSelector('[data-ss-how]');await page.click('[data-ss-how] [data-ss-x]');await page.click('[data-mh-setup]');await page.waitForSelector('[data-mh-branch]');await page.click('[data-mh-set] [data-ss-x]');await page.click('[data-mh] [data-ss-x]');assert.equal(await has('[data-mh]'),0);
+// the receiver: amounts and total hidden, no settings; the owner is told when the 04:00 close did not run
+await go(()=>{DATA.can_setup=false;DATA.total=null;DATA.items.forEach(i=>{if(i.kind!=='platform')i.amount=null;});DATA.working[0].amount=null;});await page.click('[data-ft-money]');await page.waitForSelector('[data-mh-total]');t=await text('[data-mh]');assert.match(t,/المجموع مخفي/);assert.doesNotMatch(t,/3,200|4,750|1,850|9,950|من الإيصالات/);assert.match(t,/150/);assert.equal(await has('[data-mh-setup]'),0);await shot('19-receiver-who-holds',1120);
+await go(()=>{DATA.auto_close_ran_at=ago(40);DATA.items=[];DATA.working=[];DATA.late=0;DATA.people=0;DATA.total=0;DATA.differences=0;});await page.click('[data-ft-money]');await page.waitForSelector('[data-mh-stale]');assert.equal(await has('[data-mh-empty]'),1);assert.equal(await has('[data-mh-remind]'),0);
+// the 🔔
+const bell=async(type,id,fn)=>{await go(fn);await page.evaluate(([a,b])=>openHomeTarget(a,b),[type,id]);};
+await bell('money_late','u1');await page.waitForSelector('[data-mh-total]');
+await bell('money_ask','uncounted',()=>{HIN.state={enabled:true,uncounted:[{id:'u1',opened_at:ago(26),to_name:'رامي'}]};});await page.waitForSelector('[data-ss-send]');
+await bell('money_ask','hand_in',()=>{HIN.inbox={incoming:[{id:'h1',from_name:'يارا',sent_at:ago(3),due_at:ago(-9)}]};});await page.waitForSelector('[data-ss-inbox]');
+await bell('money_ask','part');await page.waitForFunction(()=>hits.some(h=>/خلصت خلاص/.test(h)));
+for(const k of ['money_count','money_diff']){await bell(k,'x1');await page.waitForSelector('[data-sf]');}
+await bell('money_ask','platform');await page.waitForFunction(()=>hits.includes('tab:accounting'));await bell('money_ask','blocked');await page.waitForFunction(()=>hits.includes('tab:home'));
+assert.deepEqual(errors,[]);console.log('PASS who holds money: OFF hidden, setup, list, remind, hidden amounts, late 04:00 close, bell routing');
+}finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});

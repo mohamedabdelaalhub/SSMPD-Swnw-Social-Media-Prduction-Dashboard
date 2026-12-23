@@ -1,0 +1,35 @@
+/* «الورديات البسيطة» (simple-shifts.js) — mockup 2026-12-23-simple-shifts */
+.ss-dim{position:fixed;inset:0;z-index:9100;background:rgba(22,33,46,.45);display:flex;align-items:flex-end;justify-content:center}
+.ss-sheet{background:#fff;color:var(--c-dark);width:min(480px,100%);max-height:94vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom,0px));display:grid;gap:16px;font-size:14px;line-height:1.7}
+.ss-sheet>header{display:flex;justify-content:space-between;align-items:center;gap:12px}.ss-sheet>header h2{margin:0;font-size:20px;line-height:1.4;color:var(--c-dark)}
+.ss-x{width:44px;height:44px;border:0;border-radius:12px;background:#F6F7F9;color:#4A5261;font-size:16px;cursor:pointer;flex:none}
+.ss-body,.ss-body form,.ss-body [data-ss-counter],.ss-cards{display:grid;gap:16px;min-width:0}
+.ss-sheet p,.ss-cards p,.ss-sheet h3,.ss-cards h3{margin:0}.ss-sheet h3,.ss-cards h3{font-size:16px;color:var(--c-dark)}
+.ss-card,.ss-body form.ss-card{border:1px solid var(--c-border);border-radius:16px;background:#fff;padding:16px;display:grid;gap:12px}
+.ss-cards{margin-bottom:12px}
+.ss-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ss-mut{color:#5B6472;font-size:13px}.ss-nw{white-space:nowrap}
+.ss-btn{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--c-primary);color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.ss-btn.lt{background:#EEF2FB;color:var(--c-primary);min-height:44px;font-size:14px}.ss-btn:disabled{opacity:.6;cursor:default}
+.ss-link{border:0;background:none;color:var(--c-primary);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:0;justify-self:start;cursor:pointer}
+.ss-tag{border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}.ss-tag.g{background:var(--c-positive-tint);color:#00646C}.ss-tag.b{background:#EEF2FB;color:var(--c-primary)}.ss-tag.o{background:#FEF1EB;color:#A33A0D}
+.ss-f{display:grid;gap:8px;font-weight:700}
+.ss-f input{height:64px;width:100%;border:2px solid var(--c-primary);border-radius:12px;background:#fff;text-align:center;font:inherit;font-size:28px;font-weight:700;direction:ltr;color:var(--c-dark)}.ss-f input[readonly]{background:#F6F7F9}
+.ss-dens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ss-dens label{display:grid;gap:4px;text-align:center;font-size:13px}.ss-dens input{height:44px;width:100%;border:1px solid var(--c-border);border-radius:10px;text-align:center;font:inherit;font-size:16px;direction:ltr}
+.ss-people{display:grid;gap:8px}.ss-people>div{display:grid;gap:8px;max-height:240px;overflow:auto}.ss-people button{min-height:44px;border:1px solid var(--c-border);border-radius:12px;background:#fff;font:inherit;text-align:start;padding:0 14px;cursor:pointer}.ss-people button[aria-pressed="true"]{border-color:var(--c-primary);background:#EEF2FB;font-weight:700}
+.ss-q{min-height:44px;border:1px solid var(--c-border);border-radius:12px;padding:0 12px;font:inherit}
+.ss-err{color:var(--c-negative);font-weight:700}
+.ss-done{display:grid;gap:8px;text-align:center;justify-items:center}.ss-done i{width:72px;height:72px;border-radius:50%;background:var(--c-positive-tint);color:#00646C;display:grid;place-items:center;font-size:34px;font-style:normal}.ss-done h3{font-size:20px;outline:0}
+.ss-how{margin:0;padding-inline-start:20px;display:grid;gap:8px}
+.ss-sure{border-radius:12px;background:#F6F7F9;padding:12px;display:grid;gap:8px}
+.ss-pill{position:absolute;bottom:-8px;left:-8px;min-width:24px;height:24px;border:2px solid #fff;border-radius:99px;background:var(--c-primary);color:#fff;font:700 12px/20px system-ui,Tahoma,sans-serif;padding:0 5px;cursor:pointer;z-index:2}
+.ss-body [data-ss-pcu]:empty,[data-mh-safes]:empty,.ss-tags:empty{display:none}
+.ss-dim [hidden],.ss-cards [hidden]{display:none}
+@media (min-width:700px){.ss-dim{align-items:center;padding:16px}.ss-sheet{border-radius:20px}}
+.ss-card>.ss-link:last-child,.ss-card>.ss-row:last-child,.ss-body>.ss-link:last-child{margin-block:-6px -10px}
+/* «مين لسه عنده فلوس» + settings (finance-money-holders.js) */
+.ss-hold{display:grid;gap:6px}.ss-hold+.ss-hold,.ss-hold+.ss-btn{border-top:1px solid var(--c-border);padding-top:12px}.ss-hold+.ss-btn{border-top:0;padding-top:0}
+.ss-tags{display:flex;flex-wrap:wrap;gap:8px}.ss-amt{font-size:16px}.ss-big{font-size:28px;line-height:1.3}
+.ss-s{display:grid;gap:8px;font-weight:700}.ss-s select,.ss-s input{min-height:48px;width:100%;border:1px solid var(--c-border);border-radius:12px;background:#fff;color:var(--c-dark);padding:0 12px;font:inherit}
+.ss-card>.ss-row[data-mh-work],[data-mh-diff]>.ss-row:last-child,[data-mh-total]>.ss-row:last-child,[data-sf-diff]>.ss-row:last-child,[data-sw-state]>.ss-row:last-child{margin-block:0}
+[data-sf-days]{display:grid;gap:16px}[data-sf-days]:empty{display:none}
