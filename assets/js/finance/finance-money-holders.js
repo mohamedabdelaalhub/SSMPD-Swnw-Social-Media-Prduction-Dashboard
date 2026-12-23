@@ -37,6 +37,8 @@
       '<div class="ss-card"><h3>محتاج متابعة</h3>' + (v.items.length ? v.items.map(row).join('') : '<p class="ss-mut" data-mh-empty>مفيش فلوس مستنية حد.</p>') +
         (ask.length ? '<button type="button" class="ss-btn lt" data-mh-remind>فكّرهم</button><p class="ss-err" data-ss-err role="alert" hidden></p>' : '') + '</div>' +
       (v.working.length ? '<div class="ss-card"><h3>شغّالين دلوقتي</h3>' + v.working.map(function (i) { return '<div class="ss-row" data-mh-work><b>' + esc(i.name) + '</b>' + amt(i.amount) + '</div>'; }).join('') + '</div>' : '') +
+      /* pre-service cash after its shift closed (20261223220000): on a name, outside the total, never late */
+      ((v.advances || []).length ? '<div class="ss-card" data-mh-advances><h3>كاش قبل الخدمة</h3><p class="ss-mut">الوردية اتقفلت والفلوس لسه باسم الموظف. مش داخلة في المجموع، لأنها بترجع للمريض أو بتتحوّل لإيصال.</p>' + v.advances.map(function (a) { return '<div class="ss-hold"><div class="ss-row"><b>' + esc(a.name) + '</b>' + amt(a.amount) + '</div><p class="ss-mut">من وردية اتقفلت ' + esc(U.when(a.at)) + '</p></div>'; }).join('') + '</div>' : '') +
       '<div data-mh-safes></div>' +
       (v.differences ? '<div class="ss-card" data-mh-diff><div class="ss-row"><span>فروق مستنية قرار</span><b>' + esc(v.differences) + '</b></div></div>' : '') +
       '<div class="ss-row"><button type="button" class="ss-link" data-mh-how>إزاي؟</button>' + (v.can_setup ? '<button type="button" class="ss-link" data-mh-setup>الإعدادات</button>' : '') + '</div>';
