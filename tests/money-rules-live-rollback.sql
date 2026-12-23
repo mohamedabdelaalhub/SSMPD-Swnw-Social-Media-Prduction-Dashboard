@@ -2,7 +2,7 @@
 begin;
 create temp table _r(phase text, who text, tbl text, result text) on commit drop;
 do $$
-declare a record; t text; v text; n bigint;
+declare a record; t text; v text; n bigint; col text; row_tid tid;
 begin
   for a in (select distinct on (role) role, user_id from public.admins where active and user_id is not null order by role, user_id)
        union all select 'no staff row', gen_random_uuid() loop
@@ -17,6 +17,25 @@ begin
       end;
       reset role;
       insert into _r values ('before', a.role, t, v);
+      -- the write: one existing row updated to its own value with RETURNING, undone at once. 1 = saved, 0 = nothing changed, or an error code
+      select quote_ident(x.attname) into col from pg_attribute x
+       where x.attrelid = ('public.' || t)::regclass and x.attnum > 0 and not x.attisdropped and x.attgenerated = '' and x.attidentity <> 'a'
+         and has_column_privilege('authenticated', x.attrelid, x.attnum, 'update')
+       order by exists (select 1 from pg_index i where i.indrelid = x.attrelid and x.attnum = any(i.indkey)), x.attnum limit 1;
+      execute format('select ctid from public.%I limit 1', t) into row_tid;
+      if col is null then v := 'no update grant';
+      elsif row_tid is null then v := 'empty table';
+      else
+        begin
+          execute 'set local role authenticated';
+          execute format('update public.%I set %s = %s where ctid = $1 returning 1', t, col, col) using row_tid;
+          get diagnostics n = row_count;
+          raise exception using errcode = 'P0099', message = n::text;
+        exception when sqlstate 'P0099' then v := sqlerrm; when others then v := sqlstate;
+        end;
+        reset role;
+      end if;
+      insert into _r values ('before', a.role, t || ' (write)', v);
     end loop;
   end loop;
 end $$;
@@ -42,7 +61,7 @@ begin
 end $$;
 set local search_path = pg_catalog, public, pg_temp;
 do $$
-declare a record; t text; v text; n bigint;
+declare a record; t text; v text; n bigint; col text; row_tid tid;
 begin
   for a in (select distinct on (role) role, user_id from public.admins where active and user_id is not null order by role, user_id)
        union all select 'no staff row', gen_random_uuid() loop
@@ -57,6 +76,25 @@ begin
       end;
       reset role;
       insert into _r values ('after', a.role, t, v);
+      -- the write: one existing row updated to its own value with RETURNING, undone at once. 1 = saved, 0 = nothing changed, or an error code
+      select quote_ident(x.attname) into col from pg_attribute x
+       where x.attrelid = ('public.' || t)::regclass and x.attnum > 0 and not x.attisdropped and x.attgenerated = '' and x.attidentity <> 'a'
+         and has_column_privilege('authenticated', x.attrelid, x.attnum, 'update')
+       order by exists (select 1 from pg_index i where i.indrelid = x.attrelid and x.attnum = any(i.indkey)), x.attnum limit 1;
+      execute format('select ctid from public.%I limit 1', t) into row_tid;
+      if col is null then v := 'no update grant';
+      elsif row_tid is null then v := 'empty table';
+      else
+        begin
+          execute 'set local role authenticated';
+          execute format('update public.%I set %s = %s where ctid = $1 returning 1', t, col, col) using row_tid;
+          get diagnostics n = row_count;
+          raise exception using errcode = 'P0099', message = n::text;
+        exception when sqlstate 'P0099' then v := sqlerrm; when others then v := sqlstate;
+        end;
+        reset role;
+      end if;
+      insert into _r values ('after', a.role, t || ' (write)', v);
     end loop;
   end loop;
 end $$;
