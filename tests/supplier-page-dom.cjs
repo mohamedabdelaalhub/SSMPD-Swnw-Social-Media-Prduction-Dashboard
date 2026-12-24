@@ -10,7 +10,7 @@ const F = require('./fixtures/supplier-page.cjs'), B = require('./fixtures/suppl
       const db = await F.stand(new PGlite(), [F.read('supabase/migrations/20261224400000_supplier_page.sql')]), D = F.drawn(); await db.exec(D.sql + F.event(S.books, 60, 3, 'مصاريف نقل'));
       const { page, errors, calls, go } = await B.open(br, db, { width, me: FM, role: 'financial_manager' });
       const txt = s => page.locator(s).first().innerText(), box = id => page.locator('[data-box="' + id + '"]'), openPage = async id => { await page.click('[data-sup="' + id + '"]'); await page.waitForSelector('[data-sp-page="' + id + '"] .sp-st'); };
-      const unfold = async id => { const b = box(id); if (await b.evaluate(e => e.tagName === 'DETAILS' && !e.open)) await b.locator('summary h2').click({ position: { x: 5, y: 5 } }); };
+      const unfold = async id => { const b = box(id); if (await b.evaluate(e => e.tagName === 'DETAILS' && !e.open)) await b.locator('summary h3').click({ position: { x: 5, y: 5 } }); };
       await go('suppliers'); await page.waitForSelector('[data-sup]');
       // the list
       assert.match(await txt('[data-owed]'), /93,360/); assert.match(await txt('[data-ours]'), /2,200/);
