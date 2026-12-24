@@ -42,3 +42,11 @@ body:has(.fc-workspace.sp-open){background:var(--calm-canvas)}
  .sp .calm-cir{width:42px;height:42px}.sp-hero{padding:16px 16px 0}.sp-box>.sp-top{padding:16px 16px 12px}.sp :is(.sp-r,.sp-s,.sp-per){padding-inline:16px}.sp-form{padding-inline:16px}.sp-st{width:calc(100% - 32px);margin-inline:16px}.sp :is(.sp-box>.sp-mut,.sp-files){padding-inline:16px}.sp .sp-more{margin-inline:16px}.sp-e .sp-more{margin:0}
  .fc-workspace:not(.sp-open) .sp-host{padding:8px}}
 @media(prefers-reduced-motion:reduce){.sp *{transition:none!important}}
+/* «اللي علينا واللي لينا» */
+.sp-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.sp-ages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-top:1px solid var(--calm-line);padding:12px 20px}.sp-ages div{min-width:0}.sp-ages small{display:block;font-size:12px;color:var(--calm-mut)}.sp-ages b{font-size:16px}
+.sp-wait{border-top:1px solid var(--calm-line);padding:12px 20px;display:grid}.sp-wait>div{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.sp-wait>small{color:var(--calm-mut);font-size:13px}.sp-box>.sp-sub{margin:0;padding:0 20px 12px;font-size:13px;color:var(--calm-mut)}
+.sp-en{padding:12px 20px;border:0;border-top:1px solid var(--calm-line);background:none;font:inherit;color:inherit;text-align:start;width:100%;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}.sp-en>span{min-width:0;overflow-wrap:anywhere}.sp-en>span>b,.sp-en .sp-am{font-size:16px;font-weight:700}
+.sp-nx{display:block}.sp-nx.go{font-weight:700}.sp-old{font-size:12px;color:var(--calm-mut);display:block}
+@media(max-width:860px){.sp-two{grid-template-columns:minmax(0,1fr)}.sp-ages{gap:8px}}
+@media(max-width:600px){.sp :is(.sp-ages,.sp-wait,.sp-en,.sp-sub){padding-inline:16px}}
