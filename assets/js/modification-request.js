@@ -331,7 +331,7 @@
   /* ---------- «كلود بيسألك» (ask-staff.js, owner 2026-12-24): one small read; its files load only when there is something to show.
      The hidden button is the one the menu row clicks (header-layout.js). ---------- */
   var askAt = 0, askFor = '', askTimer = 0;
-  function askLoad() { return w.SSMPDAsk ? Promise.resolve(w.SSMPDAsk) : Promise.all([w.SSMPDLazy.css('assets/css/ask-staff.css?v=h-5ef4248b0909'), w.SSMPDLazy.script('assets/js/ask-staff.js?v=h-22ec70c0986b')]).then(function () { return w.SSMPDAsk; }); }
+  function askLoad() { return w.SSMPDAsk ? Promise.resolve(w.SSMPDAsk) : Promise.all([w.SSMPDLazy.css('assets/css/ask-staff.css?v=h-5ef4248b0909'), w.SSMPDLazy.script('assets/js/ask-staff.js?v=h-d5dce47fc053')]).then(function () { return w.SSMPDAsk; }); }
   function askOpen(view) { return askLoad().then(function (A) { if (askData) A.show(askData); return A.open(view); }, function (e) { toast(e.message); }); }
   function askButton(data) {
     var tools = d.querySelector('.topbar .topbar-tools'), b = d.getElementById('askq-btn'), n = data.open.length;
