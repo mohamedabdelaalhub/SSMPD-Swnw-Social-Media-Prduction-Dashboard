@@ -337,4 +337,13 @@
     db.__supplierPay = true;
   }
   w.SSMPDSupplierPay = { openPay: openPay, openCheques: openCheques, close: close, notices: notices, printNotice: printNotice };
+  // «اربطها» on the supplier's page: straight to the link window of one old payment
+  w.SSMPDSupplierPay.link = function (supplierId, kind, id) {
+    var body = win('ربط سداد قديم بالفواتير');
+    return rpc('context', { supplier_id: supplierId }).then(function (c) {
+      var u = (c.unlinked || []).filter(function (x) { return x.kind === kind && x.id === id; })[0];
+      if (!u) throw new Error('السداد ده اتربط بفواتير قبل كده');
+      openLink(supplierId, { kind: u.kind, id: u.id, amount: u.amount, label: u.label }, c);
+    }).catch(function (e) { fail(body, e); });
+  };
 })(window, document);
