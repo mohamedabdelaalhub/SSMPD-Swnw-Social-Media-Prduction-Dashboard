@@ -17,6 +17,7 @@ drop function clinic_finance.supplier_page(uuid);
 drop function clinic_finance.supplier_list_rows();
 drop function clinic_finance.supplier_free_rows();
 drop function clinic_finance.supplier_line_rows();
+drop function clinic_finance.supplier_offset_rows();
 drop function clinic_finance.supplier_page_writer();
 drop table clinic_finance.supplier_files;
 drop table clinic_finance.supplier_profiles;

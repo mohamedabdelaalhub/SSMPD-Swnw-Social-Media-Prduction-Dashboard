@@ -71,11 +71,23 @@ create function clinic_finance.supplier_page_writer() returns boolean language s
 revoke all on function clinic_finance.supplier_page_writer() from public, anon, authenticated;
 
 -- every line we may owe on: each invoice and each approved opening balance we owe. left_ = value − returns − paid (waiting requests are not taken off)
+-- an invoice settled by an entry that is not a supplier payment: source supplier_platform_offset, source_id = the receipt (2111 against 2112, once so far). It counts only with the
+-- supplier movement that names the entry, which is what the balance reads; once somebody links that movement by hand, the link says it and this row goes.
+create function clinic_finance.supplier_offset_rows() returns table(receipt_id uuid, event_id uuid, at timestamptz, amount numeric)
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select r.id, e.id, e.created_at, -e.amount
+    from clinic_finance.entries n join clinic_finance.supplier_receipts r on r.id = n.source_id
+    join clinic_finance.supplier_events e on e.supplier_id = r.supplier_id and e.movement_id is null and e.amount < 0 and position(n.id::text in e.description) > 0
+   where n.source = 'supplier_platform_offset' and -e.amount = (select sum(l.debit) from clinic_finance.lines l where l.entry_id = n.id and l.account = '2111')
+     and not exists (select 1 from clinic_finance.supplier_payment_invoices z where z.event_id = e.id)
+$$;
+revoke all on function clinic_finance.supplier_offset_rows() from public, anon, authenticated;
+
 create function clinic_finance.supplier_line_rows() returns table(supplier_id uuid, id uuid, kind text, reference text, day date, total numeric, returns numeric,
   paid numeric, reserved numeric, left_ numeric, no text, has_doc boolean, document_url text)
 language sql stable security definer set search_path = pg_catalog, public as $$
-  select i.supplier_id, i.id, 'invoice', i.reference, i.invoice_date, i.total, i.returns, i.paid, i.reserved, i.remaining, i.no, i.has_doc, i.document_url
-    from clinic_finance.supplier_invoice_rows() i
+  select i.supplier_id, i.id, 'invoice', i.reference, i.invoice_date, i.total, i.returns, i.paid + coalesce(f.amount, 0), i.reserved, i.remaining - coalesce(f.amount, 0), i.no, i.has_doc, i.document_url
+    from clinic_finance.supplier_invoice_rows() i left join clinic_finance.supplier_offset_rows() f on f.receipt_id = i.id
   union all
   select o.supplier_id, o.id, 'opening', 'رصيد افتتاحي', (o.payload->>'as_of')::date, o.amount, 0, o.amount - x.op - x.rs, x.rs, x.op + x.rs, null, false, ''
     from clinic_finance.supplier_actions o
@@ -97,6 +109,7 @@ language sql stable security definer set search_path = pg_catalog, public as $$
     from clinic_finance.supplier_events e
     cross join lateral (select coalesce(sum(z.amount), 0) s from clinic_finance.supplier_payment_invoices z where z.event_id = e.id) x
    where e.movement_id is null and e.amount < 0 and e.description not like 'مرتجع للمورد%' and e.description not like 'رصيد افتتاحي%' and -e.amount > x.s
+     and not exists (select 1 from clinic_finance.supplier_offset_rows() f where f.event_id = e.id)
 $$;
 revoke all on function clinic_finance.supplier_free_rows() from public, anon, authenticated;
 
@@ -170,8 +183,8 @@ begin
                 'late', coalesce(today - (l.day + pr.credit_days), 0), 'total', l.total, 'returns', l.returns, 'paid', l.paid, 'reserved', l.reserved, 'left', l.left_) order by l.day, l.no), '[]'::jsonb)
                from clinic_finance.supplier_line_rows() l where l.supplier_id = s.id and l.left_ <> 0),
     'settled', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'kind', l.kind, 'reference', l.reference, 'day', l.day, 'total', l.total, 'returns', l.returns, 'paid', l.paid,
-                   'at', p.at, 'method', p.method, 'no', p.no, 'ref', p.ref, 'payments', coalesce(p.n, 0)) order by coalesce(p.at, l.day::timestamptz) desc, l.no desc), '[]'::jsonb)
-                  from clinic_finance.supplier_line_rows() l
+                   'at', coalesce(f.at, p.at), 'method', p.method, 'no', p.no, 'ref', p.ref, 'payments', coalesce(p.n, 0), 'platforms', f.at is not null) order by coalesce(f.at, p.at, l.day::timestamptz) desc, l.no desc), '[]'::jsonb)
+                  from clinic_finance.supplier_line_rows() l left join clinic_finance.supplier_offset_rows() f on f.receipt_id = l.id
                   left join lateral (select coalesce(a.reviewed_at, a.created_at, e.created_at) at, a.method, ar.no, coalesce(a.reference, e.description) ref, count(*) over () n
                       from clinic_finance.supplier_payment_invoices z left join clinic_finance.supplier_actions a on a.id = z.action_id left join clinic_finance.supplier_events e on e.id = z.event_id
                       left join clinic_finance.supplier_cheques c on c.action_id = z.action_id left join clinic_finance.supplier_action_rows() ar on ar.id = z.action_id
@@ -340,7 +353,7 @@ begin
     if (select coalesce(sum((x->>'amount')::numeric), 0) from jsonb_array_elements(p->'other_rows') x) is distinct from (p->>'other')::numeric then bad_other := bad_other + 1; end if;
     if exists (select 1 from jsonb_array_elements(p->'other_rows') x where x->>'label' = 'فرق مالوش تفصيل') then unexplained := unexplained + 1; end if;
     -- what is free on the page's lines (left − held) = what «طلب سداد مورد» offers
-    if (select coalesce(sum(greatest((x->>'left')::numeric - (x->>'reserved')::numeric, 0)), 0) from jsonb_array_elements(p->'open') x) is distinct from (select coalesce(sum(o.open), 0) from clinic_finance.supplier_open_lines(s.id) o) then bad_held := bad_held + 1; end if;
+    if (select coalesce(sum(greatest((x->>'left')::numeric - (x->>'reserved')::numeric, 0)), 0) from jsonb_array_elements(p->'open') x) is distinct from (select coalesce(sum(o.open), 0) from clinic_finance.supplier_open_lines(s.id) o where not exists (select 1 from clinic_finance.supplier_offset_rows() f where f.receipt_id = o.id)) then bad_held := bad_held + 1; end if;
     if not exists (select 1 from jsonb_array_elements(l->'suppliers') x where x->>'id' = s.id::text and (x->>'balance')::numeric = s.b and (x->>'lines')::numeric - (x->>'free')::numeric + (x->>'other')::numeric = s.b
          and (x->>'a30')::numeric + (x->>'a45')::numeric + (x->>'a99')::numeric = (x->>'lines')::numeric) and s.b <> 0 then bad_row := bad_row + 1; end if;
   end loop;
@@ -373,6 +386,15 @@ do $$ declare a jsonb := pg_temp.as_('fin', 'rights'); b jsonb := pg_temp.as_('d
   insert into spg_res values ('20 who may add suppliers is told so, with the names; others only «no»', (a->>'can_add')::boolean and jsonb_array_length(a->'suppliers') = (select count(*) from public.inventory_suppliers)
     and b = '{"can_add": false}' and has_function_privilege('authenticated', 'public.inventory_save_supplier(uuid,text,text,text,boolean)', 'execute'), '');
 end $$;
+-- an invoice settled from the platforms' money (supplier_platform_offset) is settled on its supplier's page, not open, and its movement is not offered as an unlinked payment
+do $$ declare o record; p jsonb; n int := 0; bad int := 0; begin
+  for o in select f.receipt_id, f.event_id, r.supplier_id, i.remaining - f.amount left_ from clinic_finance.supplier_offset_rows() f join clinic_finance.supplier_receipts r on r.id = f.receipt_id join clinic_finance.supplier_invoice_rows() i on i.id = r.id loop
+    p := pg_temp.as_('fin', 'page', jsonb_build_object('supplier_id', o.supplier_id)); n := n + 1;
+    if o.left_ <> 0 or exists (select 1 from jsonb_array_elements(p->'open') x where x->>'id' = o.receipt_id::text) or exists (select 1 from jsonb_array_elements(p->'free') x where x->>'id' = o.event_id::text)
+       or not exists (select 1 from jsonb_array_elements(p->'settled') x where x->>'id' = o.receipt_id::text and (x->>'platforms')::boolean and x->>'at' is not null) then bad := bad + 1; end if;
+  end loop;
+  insert into spg_res values ('21 an invoice settled from the platforms'' account shows as settled', bad = 0, n || ' invoices, ' || bad || ' wrong; entries of that source: ' || (select count(*) from clinic_finance.entries where source = 'supplier_platform_offset'));
+end $$;
 do $$ begin perform set_config('swnw.supplier_page_drop', 'yes', true); end $$;
 -- >>> rollback >>>
 set local lock_timeout = '3s';
@@ -390,6 +412,7 @@ drop function clinic_finance.supplier_page(uuid);
 drop function clinic_finance.supplier_list_rows();
 drop function clinic_finance.supplier_free_rows();
 drop function clinic_finance.supplier_line_rows();
+drop function clinic_finance.supplier_offset_rows();
 drop function clinic_finance.supplier_page_writer();
 drop table clinic_finance.supplier_files;
 drop table clinic_finance.supplier_profiles;

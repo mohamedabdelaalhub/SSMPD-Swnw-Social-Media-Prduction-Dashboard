@@ -114,7 +114,7 @@
           'الاستحقاق: ' + (x.due ? n(day(x.due)) : 'مش متسجل')], '<small>الباقي</small><b>' + m(x.left) + '</b>');
     }
     function settledRow(x) {
-      return row(invoiceName(x), [x.at ? 'اتسددت ' + n(dayOf(x.at)) + ' · ' + esc(METHOD[x.method] || 'سداد قديم') + (x.no ? ' · ' + n(x.no) : '') + (x.payments > 1 ? ' · على ' + n(x.payments) + ' دفعات' : '') : 'اترجعت كلها'], '<b>' + m(Number(x.total) - Number(x.returns)) + '</b>' + tag('ok', x.at ? 'متسددة' : 'مرتجعة'));
+      return row(invoiceName(x), [x.platforms ? 'اتسددت من حساب المنصات · ' + n(dayOf(x.at)) : x.at ? 'اتسددت ' + n(dayOf(x.at)) + ' · ' + esc(METHOD[x.method] || 'سداد قديم') + (x.no ? ' · ' + n(x.no) : '') + (x.payments > 1 ? ' · على ' + n(x.payments) + ' دفعات' : '') : 'اترجعت كلها'], '<b>' + m(Number(x.total) - Number(x.returns)) + '</b>' + tag('ok', x.at ? 'متسددة' : 'مرتجعة'));
     }
     function freeRow(x) {
       return '<div class="sp-r sp-flag"><div><b>' + (x.can_link ? 'دفعة مش مربوطة بفاتورة' : 'باقي دفعة مش مربوط بفاتورة') + '</b><small>' + n(dayOf(x.at)) + ' · ' + esc(METHOD[x.method] || x.label) + (x.can_link ? '' : ' · أصلها ' + m(x.full)) + '</small></div><div class="sp-e"><b>' + m(x.amount) + '</b>' +

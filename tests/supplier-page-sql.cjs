@@ -14,7 +14,7 @@ assert.ok(L.includes('-- >>> rollback >>>\n' + cut(RB, 'rollback', 'rollback') +
   const defs = `select md5(string_agg(pg_get_functiondef(p.oid), '' order by p.oid::regprocedure::text)) v from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('clinic_finance','public') and p.prokind = 'f'`;
   const before = (await one(defs)).v, money0 = async () => (await one(`select md5(concat((select string_agg(e::text,'') from clinic_finance.supplier_events e),(select string_agg(a::text,'') from clinic_finance.supplier_actions a),(select string_agg(l::text,'') from clinic_finance.lines l))) v`)).v;
   // the live dry-run, as written, on the same data
-  { const rows = (await db.exec(L)).find(r => r.fields && r.fields.some(f => f.name === 'chk')).rows; for (const r of rows) assert.equal(r.ok, true, 'live row ' + r.chk + ' — ' + r.detail); assert.equal(rows.length, 20); assert.equal((await one(defs)).v, before); await db.exec(`set request.jwt.claim.sub=''`); }
+  { const rows = (await db.exec(L)).find(r => r.fields && r.fields.some(f => f.name === 'chk')).rows; for (const r of rows) assert.equal(r.ok, true, 'live row ' + r.chk + ' — ' + r.detail); assert.equal(rows.length, 21); assert.equal((await one(defs)).v, before); await db.exec(`set request.jwt.claim.sub=''`); }
   await db.exec(M);
   await assert.rejects(db.exec(M), /تم تطبيق هذا الملف من قبل/); await db.exec('rollback');
   const run = async (who, a, p = {}, set = '') => {
@@ -73,6 +73,15 @@ assert.ok(L.includes('-- >>> rollback >>>\n' + cut(RB, 'rollback', 'rollback') +
   assert.deepEqual(await drawer(), [[['drawer', 'pending', 450, '90']], 3450, 450, 450], 'held on its invoice, still owed'); await sums();
   await db.exec(`insert into clinic_finance.drawer_request_invoices(request_id,opening_id,ord,amount) values('${U(701)}','${op.id}',2,50)`); assert.equal(num((await run(ACC, 'page', { supplier_id: X })).open.find(x => x.kind === 'opening').left), 250, 'held on the opening balance, still owed');
   await db.exec('rollback');
+  // an invoice settled from the platforms' account (entry supplier_platform_offset on the receipt, and the supplier movement that names it)
+  await db.exec('begin'); { const z = F.invoice(S.care, 'PLT-1', 18, [[F.IT.box, 700, 1]]), en = U(990); await db.exec(z.sql + `insert into clinic_finance.accounts values('2112','مستحقات منصات الحجز','liability') on conflict do nothing;insert into clinic_finance.entries(id,source,source_id,description) values('${en}','supplier_platform_offset','${z.id}','تجربة');insert into clinic_finance.lines values('${en}','2111',700,0),('${en}','2112',0,700);`);
+    assert.deepEqual((await run(ACC, 'page', { supplier_id: S.care })).open.map(x => x.reference), ['PLT-1'], 'the entry alone moves no balance: still open');
+    await db.exec(F.event(S.care, -700, 15, 'سداد PLT-1 — قيد ' + en + ' مدين 2111 / دائن 2112')); let c = await run(ACC, 'page', { supplier_id: S.care }), x = c.settled.find(y => y.reference === 'PLT-1');
+    assert.deepEqual([c.open.length, c.free.length, num(c.balance), x.platforms, num(x.paid), x.method, x.payments], [0, 0, 0, true, 700, null, 0]); assert.equal(c.settled.find(y => y.reference === '8').platforms, false); await sums();
+    // somebody links the movement by hand afterwards: counted once
+    await db.exec(`insert into clinic_finance.supplier_payment_invoices(event_id,receipt_id,amount,created_by) select id,'${z.id}',700,'${ACC}' from clinic_finance.supplier_events where description like '%${en}%'`);
+    c = await run(ACC, 'page', { supplier_id: S.care }); x = c.settled.find(y => y.reference === 'PLT-1'); assert.deepEqual([c.open.length, num(x.paid), x.platforms, x.payments], [0, 700, false, 1]); await sums(); }
+  await db.exec('rollback');
   // who may add suppliers: the store's own right, with the names; a read-only account and everyone else only hear «no»
   for (const who of [ACC, FM]) { const r = await run(who, 'rights'); assert.equal(r.can_add, true); assert.deepEqual(Object.keys(r.suppliers[0]).sort(), ['active', 'id', 'name', 'notes', 'phone']); }
   for (const [who, set] of [[U(3)], [U(4)], [FM, `set t.sup='1';`]]) assert.deepEqual(await run(who, 'rights', {}, set), { can_add: false });
@@ -101,7 +110,7 @@ assert.ok(L.includes('-- >>> rollback >>>\n' + cut(RB, 'rollback', 'rollback') +
   assert.equal(await money0(), m2, 'no amount moved');
   // nobody reaches the tables or the helpers
   for (const t of ['supplier_profiles', 'supplier_files']) for (const r of ['anon', 'authenticated']) { const x = await one(`select has_table_privilege($1,'clinic_finance.'||$2,'select,insert,update,delete') g,(select relrowsecurity from pg_class where oid=('clinic_finance.'||$2)::regclass) rls`, [r, t]); assert.deepEqual(x, { g: false, rls: true }); }
-  assert.equal((await one(`select bool_or(has_function_privilege(r,f,'execute')) v from unnest(array['anon','authenticated']) r,unnest(array['clinic_finance.supplier_page(uuid)','clinic_finance.supplier_list_rows()','clinic_finance.supplier_line_rows()','clinic_finance.supplier_free_rows()','clinic_finance.supplier_page_writer()']) f`)).v, false);
+  assert.equal((await one(`select bool_or(has_function_privilege(r,f,'execute')) v from unnest(array['anon','authenticated']) r,unnest(array['clinic_finance.supplier_page(uuid)','clinic_finance.supplier_list_rows()','clinic_finance.supplier_line_rows()','clinic_finance.supplier_free_rows()','clinic_finance.supplier_offset_rows()','clinic_finance.supplier_page_writer()']) f`)).v, false);
   assert.equal((await one(`select has_function_privilege('anon','public.clinic_finance_supplier_page(text,jsonb)','execute') v`)).v, false);
   // rollback: refused while data is kept, then exact
   await assert.rejects(db.exec(RB), /هتضيع/); await db.exec('rollback'); await db.exec(`set swnw.supplier_page_drop='yes'`); await db.exec(RB);

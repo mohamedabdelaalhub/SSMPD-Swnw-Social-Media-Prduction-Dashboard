@@ -60,6 +60,11 @@ const F = require('./fixtures/supplier-page.cjs'), B = require('./fixtures/suppl
       await openPage(S.salam); assert.match(await txt('.sp-hero'), /لينا عنده دلوقتي[\s\S]*2,200/); await page.evaluate(() => window.SSMPDBackNav.back()); await page.waitForSelector('[data-sup]'); assert.ok(await page.locator('.fc-filters').isVisible());
       assert.ok(!calls.some(c => /supplier_pay:request|supplier_return:request|supplier_command/.test(c)), 'opening a flow sends nothing'); assert.deepEqual(errors, []); await page.close();
 
+      // an invoice settled from the platforms' account reads as settled, with its day, and is not among the open ones
+      { const z = F.invoice(S.care, 'PLT-1', 18, [[IT.box, 700, 1]]), en = U(990); await db.exec(z.sql + `insert into clinic_finance.accounts values('2112','مستحقات منصات الحجز','liability') on conflict do nothing;insert into clinic_finance.entries(id,source,source_id,description) values('${en}','supplier_platform_offset','${z.id}','تجربة');insert into clinic_finance.lines values('${en}','2111',700,0),('${en}','2112',0,700);` + F.event(S.care, -700, 15, 'سداد PLT-1 — قيد ' + en));
+        const y = await B.open(br, db, { width, me: FM, role: 'financial_manager' }); await y.go('suppliers'); await y.page.click('[data-sup="' + S.care + '"]'); await y.page.waitForSelector('.sp-st'); assert.match(await y.page.locator('[data-box="settled"]').textContent(), /PLT-1[\s\S]*اتسددت من حساب المنصات · \d\d\/\d\d\/\d{4}/);
+        assert.ok(!/PLT-1/.test(await y.page.locator('[data-box="open"]').textContent())); assert.deepEqual(y.errors, []); await y.page.close(); }
+
       // the accountant: no store, no review; pays and edits. Seen from his page
       let x = await B.open(br, db, { width, me: ACC, role: 'accountant' }); await x.go('suppliers'); await x.page.click('[data-sup="' + S.noor + '"]'); await x.page.waitForSelector('.sp-st');
       assert.deepEqual(await x.page.locator('.sp-acts .btn').allInnerTexts(), ['سداد']); assert.equal(await x.page.locator('[data-sp="review"]').count(), 0); assert.match(await x.page.locator('[data-box="data"]').textContent(), /00001234/); await x.page.close();
