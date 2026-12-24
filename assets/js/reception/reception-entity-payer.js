@@ -87,10 +87,10 @@ function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elemen
    MODES.forEach(function(x){var r=modeEl(x[0]),why=wayOff(x[0],e);r.disabled=!!why&&!r.checked;r.closest('label').classList.toggle('rpk-off',!!why);r.closest('label').querySelector('small').textContent=why||x[2];});}
   var m=mode(),memOn=m==='direct'||m==='card'||m==='entity_cash';
   mem.hidden=mem.disabled=!memOn;var letter=m==='letter',docOn=letter||m==='coupon';doc.hidden=doc.disabled=!docOn;
-  letterOnly.forEach(function(l){l.hidden=!letter;l.querySelector('input').disabled=!letter;});$('[data-x-nol]').textContent=letter?'رقم الموافقة':'رقم الكوبون';$('[data-x-claiml]').textContent=letter?'ما يتحمله المشروع':'قيمة الكوبون';
+  letterOnly.forEach(function(l){l.hidden=!letter;l.querySelector('input').disabled=!letter;});$('[data-x-nol]').textContent=letter?'رقم الموافقة':'رقم الكوبون';$('[data-x-claiml]').textContent=letter?'تحمل الجهة':'قيمة الكوبون';
   if(memOn)$('[data-x-cardl]').textContent=CARD[m];
   var d=api.day();if(d){E.payer_member_until.min=d;E.payer_valid_until.min=d;}
-  var cl=E.payer_claim,t=letter?+E.payer_total.value:m==='coupon'&&e?+e.coupon_total:0,big=docOn&&t>0&&+cl.value>t?(letter?'ما يتحمله المشروع أكبر من إجمالي الجواب':'قيمة الكوبون أكبر من سعر الكشف'):'';cl.setCustomValidity(big);
+  var cl=E.payer_claim,t=letter?+E.payer_total.value:m==='coupon'&&e?+e.coupon_total:0,big=docOn&&t>0&&+cl.value>t?(letter?'تحمل الجهة أكبر من إجمالي الجواب':'قيمة الكوبون أكبر من سعر الكشف'):'';cl.setCustomValidity(big);
   var p=problem(g,e,m)||big;
   sel.setCustomValidity(problem(g,e,m));err.hidden=!p;err.textContent=p;
   var h=!p&&e&&m?total(e,m):'';sum.hidden=!h;sum.innerHTML=h;}
