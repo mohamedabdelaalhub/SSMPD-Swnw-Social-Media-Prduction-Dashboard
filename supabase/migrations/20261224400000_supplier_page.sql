@@ -15,7 +15,7 @@ do $$ declare t text; begin
   if to_regclass('clinic_finance.supplier_profiles') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   foreach t in array array['clinic_finance.supplier_balance(uuid)', 'clinic_finance.supplier_invoice_rows()', 'clinic_finance.supplier_action_rows()', 'clinic_finance.supplier_statement_rows(uuid)',
       'clinic_finance.supplier_opening_open(uuid)', 'clinic_finance.supplier_opening_reserved(uuid)', 'clinic_finance.supplier_wht_amount(uuid)', 'clinic_finance.sees_default_branch()', 'clinic_finance.drawer_row_merge(jsonb)',
-      'clinic_finance.allowed(text)', 'clinic_finance.require_access(text)', 'public.inventory_location_can(uuid,text)', 'public.is_supervisor()'] loop
+      'clinic_finance.allowed(text)', 'clinic_finance.require_access(text)', 'public.inventory_location_can(uuid,text)', 'public.inventory_can_manage()', 'public.inventory_save_supplier(uuid,text,text,text,boolean)', 'public.is_supervisor()'] loop
     if to_regprocedure(t) is null then raise exception 'ناقص %', t; end if;
   end loop;
   if to_regclass('clinic_finance.drawer_requests') is null or to_regclass('clinic_finance.supplier_cheques') is null or to_regclass('clinic_finance.supplier_return_batches') is null then
@@ -234,6 +234,11 @@ language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid; sup uuid; pr clinic_finance.supplier_profiles%rowtype; f clinic_finance.supplier_files%rowtype; days int; v jsonb; acct text; rc uuid; k text; pth text;
 begin
   p := coalesce(p, '{}');
+  -- who may add suppliers, whatever store is selected (staff request 30): the check public.inventory_save_supplier makes, and the names it lets them read. No finance figure here
+  if p_action = 'rights' then
+    if public.my_admin_id() is null or not coalesce(public.inventory_can_manage(), false) or public.is_supervisor() then return jsonb_build_object('can_add', false); end if;
+    return jsonb_build_object('can_add', true, 'suppliers', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'phone', s.phone, 'notes', s.notes, 'active', s.active) order by s.name), '[]') from public.inventory_suppliers s));
+  end if;
   me := clinic_finance.require_access('view');
   if not clinic_finance.sees_default_branch() then raise exception 'الموردين تبع الفرع الرئيسي' using errcode = '42501'; end if;
 

@@ -14,7 +14,7 @@ assert.ok(L.includes('-- >>> rollback >>>\n' + cut(RB, 'rollback', 'rollback') +
   const defs = `select md5(string_agg(pg_get_functiondef(p.oid), '' order by p.oid::regprocedure::text)) v from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('clinic_finance','public') and p.prokind = 'f'`;
   const before = (await one(defs)).v, money0 = async () => (await one(`select md5(concat((select string_agg(e::text,'') from clinic_finance.supplier_events e),(select string_agg(a::text,'') from clinic_finance.supplier_actions a),(select string_agg(l::text,'') from clinic_finance.lines l))) v`)).v;
   // the live dry-run, as written, on the same data
-  { const rows = (await db.exec(L)).find(r => r.fields && r.fields.some(f => f.name === 'chk')).rows; for (const r of rows) assert.equal(r.ok, true, 'live row ' + r.chk + ' — ' + r.detail); assert.equal(rows.length, 19); assert.equal((await one(defs)).v, before); await db.exec(`set request.jwt.claim.sub=''`); }
+  { const rows = (await db.exec(L)).find(r => r.fields && r.fields.some(f => f.name === 'chk')).rows; for (const r of rows) assert.equal(r.ok, true, 'live row ' + r.chk + ' — ' + r.detail); assert.equal(rows.length, 20); assert.equal((await one(defs)).v, before); await db.exec(`set request.jwt.claim.sub=''`); }
   await db.exec(M);
   await assert.rejects(db.exec(M), /تم تطبيق هذا الملف من قبل/); await db.exec('rollback');
   const run = async (who, a, p = {}, set = '') => {
@@ -73,6 +73,9 @@ assert.ok(L.includes('-- >>> rollback >>>\n' + cut(RB, 'rollback', 'rollback') +
   assert.deepEqual(await drawer(), [[['drawer', 'pending', 450, '90']], 3450, 450, 450], 'held on its invoice, still owed'); await sums();
   await db.exec(`insert into clinic_finance.drawer_request_invoices(request_id,opening_id,ord,amount) values('${U(701)}','${op.id}',2,50)`); assert.equal(num((await run(ACC, 'page', { supplier_id: X })).open.find(x => x.kind === 'opening').left), 250, 'held on the opening balance, still owed');
   await db.exec('rollback');
+  // who may add suppliers: the store's own right, with the names; a read-only account and everyone else only hear «no»
+  for (const who of [ACC, FM]) { const r = await run(who, 'rights'); assert.equal(r.can_add, true); assert.deepEqual(Object.keys(r.suppliers[0]).sort(), ['active', 'id', 'name', 'notes', 'phone']); }
+  for (const [who, set] of [[U(3)], [U(4)], [FM, `set t.sup='1';`]]) assert.deepEqual(await run(who, 'rights', {}, set), { can_add: false });
   // who
   await assert.rejects(run(U(3), 'list'), /ليس لديك صلاحية/); await assert.rejects(run(U(4), 'page', { supplier_id: S.noor }), /ليس لديك صلاحية/); await assert.rejects(run(ACC, 'list', {}, `set t.other_branch='1';`), /الفرع الرئيسي/);
   const ro = await run(FM, 'page', { supplier_id: S.noor }, `set t.sup='1';`); assert.deepEqual([ro.can_create, ro.can_review, ro.can_invoice, ro.can_return, ro.supplier.bank], [false, false, false, false, null], 'a read-only account: no button, no bank account');
