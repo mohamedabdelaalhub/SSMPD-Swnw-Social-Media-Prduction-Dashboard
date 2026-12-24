@@ -6,6 +6,7 @@
      2) «الخدمة اتسجلت غلط / بسعر غلط» → same service, wrong price: 'credit_note' (+ refund_now when the cashier already handed
                                           the difference back from the drawer); another service: 'service_void' (paid → credit)
      3) «رجّعت فلوس لمريض»              → kind 'refund' (only up to the patient's credit — the server refuses more)
+   Owner 2026-12-24: my own receipt in my open shift — «طريقة الدفع غلط» and a HIGHER amount are corrected at once (self-fix.js, 20261224140000).
    The section is added by fix-visit.js (panel) into [data-fv-money]; it shows only when the visit has a receipt and the user may
    collect in the workspace (public.clinic_reception_receipt_fix_context refuses otherwise). Each window has ✕ and «→ رجوع». */
 (function (w, d) {
@@ -24,6 +25,18 @@
   }
   /* owner 2026-12-06 (1أ, mig 20261206700000): «تصحيح مبلغ إيصال» is filed by the accounts — a reception-only login reports it with «في غلطة» */
   function recOnly() { return !!(w.SSMPDErrorReport && w.SSMPDErrorReport.receptionOnly()); }
+  /* owner 2026-12-24 (mig 20261224140000): my own receipt, my shift still open → I correct it myself, no approval. ctx.self = {receipt id: true};
+     null when the server does not have it yet or this is not a live desk — then everything below works as before. */
+  function mine(ws) { return rpc('clinic_reception_self_fix', { p_workspace: ws, p_action: 'mine', p_payload: {}, p_token: null }).then(function (x) { return x && Array.isArray(x.receipts) ? x : null; }, function () { return null; }); }
+  function selfUi() { return w.SSMPDSelfFix ? Promise.resolve(w.SSMPDSelfFix) : w.SSMPDLazy.script(['assets/js/finance/finance-self-fix.js?v=1']).then(function () { return w.SSMPDSelfFix; }); }
+  function withSelf(appointmentId, ws) {
+    return rpc('clinic_reception_receipt_fix_context', { p_workspace: ws, p_appointment: appointmentId }).then(function (ctx) {
+      if (!ctx || !(ctx.receipts || []).length) return ctx;
+      return mine(ws).then(function (x) { if (x) { ctx.self = {}; x.receipts.forEach(function (r) { ctx.self[r.id] = true; }); } return ctx; });
+    });
+  }
+  function hasSelf(ctx) { return !!(ctx.self && (ctx.receipts || []).some(function (r) { return ctx.self[r.id]; })); }
+  function methodWrong(ctx, ws, done) { return selfUi().then(function (u) { return u.method(ctx, ws, done); }, function () { toast('تعذر فتح الشاشة، جرّب تاني', 'error'); }); }
   function request(ws, payload) { return rpc('clinic_reception_command', { p_workspace: ws, p_action: 'request', p_payload: payload, p_token: uuid() }); }
   function css() {
     if (d.getElementById('fvm-css')) return;
@@ -94,20 +107,29 @@
       '<div class="fvm-ask" data-fvm-rest hidden><b data-fvm-rest-t></b>' +
       '<label><input type="radio" name="fvm-rest" value="due" checked> المريض لسه هيدفعهم (يفضلوا مطلوبين عليه)</label>' +
       '<label><input type="radio" name="fvm-rest" value="price"> <span data-fvm-price-t>لأ، ده السعر الصح ← «الخدمة بسعر غلط»</span></label></div>' +
-      '<label class="fvm-l">ملاحظة (اختياري)<input class="fvm-in" data-fvm-note maxlength="200" placeholder="مثلاً: كتبت 600 بالغلط"></label>' +
+      '<label class="fvm-l"><span data-fvm-note-t>ملاحظة (اختياري)</span><input class="fvm-in" data-fvm-note maxlength="200" placeholder="مثلاً: كتبت 600 بالغلط"></label>' +
       '<p class="fvm-err" data-fvm-err hidden></p><button type="button" class="btn btn-primary" data-fvm-send disabled>ابعت للحسابات</button>' +
-      '<p class="fvm-note">طلب واحد بس للحسابات، ومفيش حاجة بتتغير قبل الموافقة.</p>';
+      '<p class="fvm-note" data-fvm-foot>طلب واحد بس للحسابات، ومفيش حاجة بتتغير قبل الموافقة.</p>';
     wireBack(W);
-    var amt = W.body.querySelector('[data-fvm-amt]'), calc = W.body.querySelector('[data-fvm-calc]'), rest = W.body.querySelector('[data-fvm-rest]'), send = W.body.querySelector('[data-fvm-send]'), err = W.body.querySelector('[data-fvm-err]');
+    var amt = W.body.querySelector('[data-fvm-amt]'), calc = W.body.querySelector('[data-fvm-calc]'), rest = W.body.querySelector('[data-fvm-rest]'), send = W.body.querySelector('[data-fvm-send]'), err = W.body.querySelector('[data-fvm-err]'), way = 'request', tok = {};
+    /* 'now' = my receipt and the patient paid MORE → corrected at once; 'report' = a reception-only login (it cannot file the request) */
+    function setWay(v) {
+      way = cur && ctx.self && ctx.self[cur.id] && num(v) > num(cur.amount) ? 'now' : recOnly() ? 'report' : 'request';
+      send.textContent = way === 'now' ? 'صلّح دلوقتي' : 'ابعت للحسابات';
+      W.body.querySelector('[data-fvm-note-t]').textContent = way === 'now' ? 'السبب' : 'ملاحظة (اختياري)';
+      W.body.querySelector('[data-fvm-foot]').textContent = way === 'now' ? 'بيتصلّح فورًا، والمدير المالي يراجعه بعدين.' : way === 'report' ? 'بيتبعت للحسابات، ومفيش حاجة بتتغير قبل ما يوافقوا.' : 'طلب واحد بس للحسابات، ومفيش حاجة بتتغير قبل الموافقة.';
+    }
     function paint() {
+      setWay(amt.value);
       var v = String(amt.value || '').trim(), ok = cur && /^[0-9]+(\.[0-9]{1,2})?$/.test(v) && num(v) > 0 && num(v) !== num(cur.amount);
       send.disabled = !ok; calc.hidden = !ok; rest.hidden = true; if (!ok) return;
       var diff = num(cur.amount) - num(v);
-      if (diff > 0) {
+      if (diff > 0 && way === 'report') calc.innerHTML = 'المريض دفع <b>' + esc(money(v)) + '</b> والإيصال مكتوب ' + esc(money(cur.amount)) + '. تقليل المبلغ محتاج موافقة.';
+      else if (diff > 0) {
         calc.innerHTML = 'الإيصال هيبقى <b>' + esc(money(v)) + '</b> بدل ' + esc(money(cur.amount)) + ' · الدرج هيقل <b>' + esc(money(diff)) + '</b>';
         rest.hidden = false; W.body.querySelector('[data-fvm-rest-t]').textContent = 'والـ ' + money(diff) + ' الباقيين على الزيارة؟';
         W.body.querySelector('[data-fvm-price-t]').textContent = 'لأ، السعر الصح ' + money(v) + ' ← نروح لـ «الخدمة بسعر غلط»';
-      } else calc.innerHTML = 'الإيصال هيبقى <b>' + esc(money(v)) + '</b> بدل ' + esc(money(cur.amount)) + ' · الدرج هيزيد <b>' + esc(money(-diff)) + '</b> ويبقوا رصيد للمريض';
+      } else calc.innerHTML = 'الإيصال هيبقى <b>' + esc(money(v)) + '</b> بدل ' + esc(money(cur.amount)) + (way === 'now' ? ' · الزيادة <b>' + esc(money(-diff)) + '</b> تتحسب من الباقي على الزيارة، ولو مفيش باقي تبقى رصيد للمريض' : ' · الدرج هيزيد <b>' + esc(money(-diff)) + '</b> ويبقوا رصيد للمريض');
     }
     pickReceipts(W, ctx.receipts, false, function (r) { cur = r; paint(); });
     amt.oninput = paint;
@@ -115,7 +137,23 @@
       var choice = (W.body.querySelector('[name=fvm-rest]:checked') || {}).value;
       if (!rest.hidden && choice === 'price') { W.close(); priceWrong(ctx, ws, done, { price: num(amt.value) }); return; }
       var note = String(W.body.querySelector('[data-fvm-note]').value || '').trim();
+      if (way === 'now' && note.length < 5) { err.hidden = false; err.textContent = 'اكتب السبب (5 حروف على الأقل)'; return; }
       send.disabled = true; err.hidden = true;
+      if (way === 'now') {
+        var pl = { id: cur.id, amount: String(amt.value).trim(), reason: note }, sig = JSON.stringify(pl);
+        if (tok.sig !== sig) tok = { sig: sig, id: uuid() };
+        rpc('clinic_reception_self_fix', { p_workspace: ws, p_action: 'amount', p_payload: pl, p_token: tok.id }).then(function (r) {
+          toast('اتصلّح ✓'); r = r || {};
+          sent(W, '<p class="fvm-ok" data-fvm-now>✓ الإيصال بقى ' + esc(money(pl.amount)) + '.' + (num(r.settled) > 0 ? ' ' + esc(money(r.settled)) + ' اتحسبوا من الباقي على الزيارة.' : '') + (num(r.credit) > 0 ? ' ' + esc(money(r.credit)) + ' رصيد للمريض.' : '') + '</p><p class="fvm-note">المدير المالي هيراجعها بعدين. مش محتاج تعمل حاجة تانية.</p>');
+          if (done) done();
+        }, function (e) { send.disabled = false; err.hidden = false; err.textContent = e.message || 'حصل خطأ'; });
+        return;
+      }
+      if (way === 'report') {
+        W.close();
+        w.SSMPDErrorReport.open(ctx.appointment_id, 'إيصال ' + (cur.receipt_no || ''), { kind: 'other', text: 'مبلغ الإيصال ' + (cur.receipt_no || '') + ' اتكتب غلط: المريض دفع ' + money(amt.value) + ' مش ' + money(cur.amount) + (note ? '. ' + note : '') });
+        return;
+      }
       request(ws, { kind: 'receipt_amount_fix', subject_id: cur.id, amount: '0', amount_to: String(amt.value).trim(), remaining: 'due',
         reason: 'تصحيح مبلغ إيصال: المريض دفع ' + money(amt.value) + ' مش ' + money(cur.amount) + (note ? ' — ' + note : ''), evidence: cur.receipt_no || 'إيصال' })
         .then(function () {
@@ -235,22 +273,25 @@
   function mount(host, appointmentId, ws) {
     if (!host || !appointmentId || !ws) return Promise.resolve(null);
     css(); host.hidden = true;
-    return rpc('clinic_reception_receipt_fix_context', { p_workspace: ws, p_appointment: appointmentId }).then(function (ctx) {
+    return withSelf(appointmentId, ws).then(function (ctx) {
       if (!host.isConnected || !ctx || !(ctx.receipts || []).length) return null;
       host.hidden = false;
       host.innerHTML = '<div class="fvm" data-fvm><p class="fvm-t">غلط في الفلوس؟ اختار اللي حصل:</p>' +
-        (recOnly() ? '' : '<button type="button" class="fvm-opt" data-fvm-opt="amount"><span><b>المبلغ اللي اتحصّل اتكتب غلط</b><small>كتبت في الإيصال رقم غير اللي المريض دفعه فعلاً</small></span><em>←</em></button>') +
+        (hasSelf(ctx) ? '<button type="button" class="fvm-opt" data-fvm-opt="method"><span><b>طريقة الدفع غلط</b><small>سجّلت كاش والمريض حوّل، أو العكس</small></span><em>←</em></button>' : '') +
+        (recOnly() && !hasSelf(ctx) ? '' : '<button type="button" class="fvm-opt" data-fvm-opt="amount"><span><b>المبلغ اللي اتحصّل اتكتب غلط</b><small>' + (hasSelf(ctx) ? 'المريض دفع أكتر من المكتوب: يتصلّح فورًا' : 'كتبت في الإيصال رقم غير اللي المريض دفعه فعلاً') + '</small></span><em>←</em></button>') +
         '<button type="button" class="fvm-opt" data-fvm-opt="price"><span><b>الخدمة اتسجلت غلط / بسعر غلط</b><small>الخدمة نفسها أو سعرها مش الصح، والمريض دفع خلاص</small></span><em>←</em></button>' +
-        '<button type="button" class="fvm-opt" data-fvm-opt="refund"><span><b>رجّعت فلوس لمريض</b><small>المريض أخد فلوس منك من الدرج</small></span><em>←</em></button></div>';
+        '<button type="button" class="fvm-opt" data-fvm-opt="refund"><span><b>رجّعت فلوس لمريض</b><small>المريض أخد فلوس منك من الدرج</small></span><em>←</em></button>' +
+        (hasSelf(ctx) ? '<p class="fvm-note" data-fvm-lower>لو المبلغ هيقل، بيتبعت للحسابات توافق عليه.</p>' : '') + '</div>';
       var again = function () { mount(host, appointmentId, ws); };
       var amountBtn = host.querySelector('[data-fvm-opt="amount"]'); if (amountBtn) amountBtn.onclick = function () { amountWrong(ctx, ws, again); };
+      var methodBtn = host.querySelector('[data-fvm-opt="method"]'); if (methodBtn) methodBtn.onclick = function () { methodWrong(ctx, ws, again); };
       host.querySelector('[data-fvm-opt="price"]').onclick = function () { priceWrong(ctx, ws, again); };
       host.querySelector('[data-fvm-opt="refund"]').onclick = function () { refund(ctx, ws, again); };
       return ctx;
     }, function () { host.hidden = true; return null; });
   }
   /* «زراير المريض» → «تصليح خدمة أو سعر» opens the same three windows from its own «إيه اللي غلط؟» list (one context fetch). */
-  function context(appointmentId, ws) { return rpc('clinic_reception_receipt_fix_context', { p_workspace: ws, p_appointment: appointmentId }); }
-  function choose(kind, ctx, ws, done) { return kind === 'amount' && !recOnly() ? amountWrong(ctx, ws, done) : kind === 'price' ? priceWrong(ctx, ws, done) : kind === 'refund' ? refund(ctx, ws, done) : null; }
-  w.SSMPDFixVisitMoney = { mount: mount, context: context, choose: choose, _t: { amountWrong: amountWrong, priceWrong: priceWrong, refund: refund } };
+  function context(appointmentId, ws) { return withSelf(appointmentId, ws); }
+  function choose(kind, ctx, ws, done) { return kind === 'method' ? methodWrong(ctx, ws, done) : kind === 'amount' && (!recOnly() || hasSelf(ctx)) ? amountWrong(ctx, ws, done) : kind === 'price' ? priceWrong(ctx, ws, done) : kind === 'refund' ? refund(ctx, ws, done) : null; }
+  w.SSMPDFixVisitMoney = { mount: mount, context: context, choose: choose, hasSelf: hasSelf, mine: mine, selfUi: selfUi, _t: { amountWrong: amountWrong, priceWrong: priceWrong, refund: refund } };
 })(window, document);
