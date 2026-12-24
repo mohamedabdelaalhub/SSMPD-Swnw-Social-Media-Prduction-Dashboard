@@ -9562,6 +9562,34 @@
       "reviewed": true
     },
     {
+      "title": "مثلاً: المريض حوّل، وأنا كتبتها كاش",
+      "labels": [
+        "مثلاً: المريض حوّل، وأنا كتبتها كاش"
+      ],
+      "text": "اكتب الغلطة حصلت إزاي (5 حروف على الأقل)، مثلاً «المريض حوّل، وأنا كتبتها كاش». السبب بيظهر للمدير المالي وهو بيراجع التصليح.",
+      "article": "fix-visit-money",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: اتسجل مرتين",
+      "labels": [
+        "مثلاً: اتسجل مرتين"
+      ],
+      "text": "اكتب المصروف اتسجل غلط ليه (5 حروف على الأقل)، مثلاً «اتسجل مرتين». السبب بيظهر جنب المصروف وللمدير المالي وهو بيراجع.",
+      "article": "shift-expenses",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "دوّر بالاسم",
       "labels": [
         "دوّر بالاسم"
@@ -31130,9 +31158,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2787,
-    "labels": 2049,
-    "files": 267,
-    "groups": 2151
+    "definitions": 2791,
+    "labels": 2051,
+    "files": 268,
+    "groups": 2153
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
