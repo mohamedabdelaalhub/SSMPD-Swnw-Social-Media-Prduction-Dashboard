@@ -49,13 +49,16 @@ function nameStep(el){var ns=el.querySelectorAll?el.querySelectorAll('[name]'):[
 /* the new order: 1 patient · 2 type, entity, source, documents · 3 service, extras, discount, the letter's money · 4 doctor, place, day, time */
 var PLAN5=[
  [1,guideNote],[1,q('.vzp')],[1,q('.rx-open-visit')],[1,btnBox('booking-patient-new')],[1,q('.rx-archive-search')],[1,lab('patient_id')],[1,q('[data-pvs]')],[1,q('[data-rxe-note]')],
- [2,q('[data-rpk]')],[2,lab('package_id')],[2,lab('package_visit_no')],[2,lab('package_sessions')],[2,q('[data-rx-src]')],[2,q('[data-rrf]')],[2,lab('source_evidence')],[2,lab('lead_id')],[2,q('details.rxd')],
+ [2,q('[data-rpk]')],[2,lab('package_id')],[2,lab('package_visit_no')],[2,lab('package_sessions')],[2,q('[data-rx-src]')],[2,q('[data-rrf]')],[2,lab('source_evidence')],[2,lab('lead_id')],[2,q('[data-bdx]')],[2,q('details.rxd')],
  [3,q('[data-rx-dept]')],[3,q('[data-sl-pick]')],[3,q('[data-sl]')],[3,q('[data-rbp]')],[3,lab('service_id')],[3,q('[data-rph]')],[3,q('.rbp-total')],[3,q('.rbp-cont')],[3,q('[data-rx-external]')],[3,q('[data-rx-extras]')],[3,q('[data-rof]')],[3,q('[data-rbd]')],[3,q('[data-rpk-money]')],
  [4,lab('provider_id')],[4,q('[data-dg-hint]')],[4,lab('x_home')],[4,q('[data-rxe-home]')],[4,q('[data-rbp-perf]')],
  [4,lab('walk_in')],[4,lab('day')],[4,q('[data-rx-cap]')],[4,lab('starts_at')],[4,q('[data-rx-slot-hint]')],[4,q('[data-rx-custom-time]')],[4,q('[data-mt]')],
  [4,q('[data-book-duration]')],[4,lab('duration_choice')],[4,q('[data-duration-custom]')],[4,lab('device_id')],[4,q('.rxe-tnote')]];
 function nameStep5(el){var ns=el.querySelectorAll?Array.prototype.slice.call(el.querySelectorAll('[name]')):[];if(el.name)ns.unshift(el);for(var i=0;i<ns.length;i++){var n=ns[i].name;
   if(/^(patient_id|x_note)$/.test(n))return 1;if(/^(payer_total|payer_claim|service_|quantity$|continuation_of$|external_|discount_|rbd_)/.test(n))return 3;if(/^(payer_|package_|source|lead_id$|referrer_|patient_owner_|ad_code$|make_lead$)/.test(n))return 2;}return 4;}
+/* the entity's papers (reception-booking-documents.js): live workspaces only, and only when the server has its functions */
+function docsReady(ws,mode){if(!orderOn(ws)||mode!=='live'||!W.SSMPDLazy)return Promise.resolve(null);W.SSMPDLazy.css('assets/css/reception-booking-documents.css?v=1').catch(function(){});
+ return W.SSMPDLazy.script(['assets/js/reception/reception-booking-documents.js?v=1']).then(function(){var D=W.SSMPDBookingDocs;return D?D.available(ws).then(function(ok){return ok?D:null;}):null;}).catch(function(){return null;});}
 var PLATFORMS=['vezeeta','akshef','clinidu','kafaret'],TYPE_NAME={cash:'كاش',contract:'جهة تعاقد',direct:'خصم مباشر',card:'كارت خصم','package':'باكج'},WAY_NAME={entity_cash:'كاش بخصم الجهة',letter:'بجواب موافقة',coupon:'كوبون',percent:'نسبة تحمّل',name:'اسم مكتوب'};
 
 function enhance(root,form,ctx){
@@ -93,7 +96,7 @@ function enhance(root,form,ctx){
  function isBoundary(p){return p===form||p===main||(p.classList&&(p.classList.contains('rx-card')||p.classList.contains('rx-advanced-body')||p.classList.contains('bw-pane')));}
  function unit(el){while(el&&el.parentNode&&!isBoundary(el.parentNode))el=el.parentNode;return el&&el.parentNode?el:null;}
  function stepOf(u){for(var i=0;i<PP.length;i++){var e=PP[i][1](form);if(e&&unit(e)===u)return PP[i][0];}return null;}
- var QUICK_UNITS=function(){return [q('.rx-archive-search')(form),lab('patient_id')(form),q('[data-rpk]')(form),q('[data-rx-dept]')(form),q('[data-rbp]')(form)||lab('service_id')(form),q('[data-rph]')(form),lab('provider_id')(form)].concat(N5?[q('[data-rpk-money]')(form),lab('package_id')(form),lab('package_visit_no')(form)]:[]).map(function(x){return x&&unit(x);}).filter(Boolean);};
+ var QUICK_UNITS=function(){return [q('.rx-archive-search')(form),lab('patient_id')(form),q('[data-rpk]')(form),q('[data-rx-dept]')(form),q('[data-rbp]')(form)||lab('service_id')(form),q('[data-rph]')(form),lab('provider_id')(form)].concat(N5?[q('[data-rpk-money]')(form),q('[data-bdx]')(form),lab('package_id')(form),lab('package_visit_no')(form)]:[]).map(function(x){return x&&unit(x);}).filter(Boolean);};
  /* a unit is moved only when it is not in its step yet (never re-appended: a focused field keeps its focus), in plan order */
  function put(u,n,idx){var dest=panes[n];u.setAttribute('data-bw-i',String(idx));if(u.parentNode===dest)return;var before=null;Array.prototype.some.call(dest.children,function(c){var i=c.getAttribute('data-bw-i');if(i!==null&&+i>idx){before=c;return true;}return false;});dest.insertBefore(u,before);}
  function place(){var seenU=[];PP.forEach(function(p,i){var e=p[1](form),u=e&&unit(e);if(!u||u===box||seenU.indexOf(u)>=0)return;seenU.push(u);put(u,p[0],i);});
@@ -294,6 +297,7 @@ function enhance(root,form,ctx){
   form._bwPaste=function(){if(pkgOn||pkgVal()){pkgOn=false;var pk=form.elements.package_id;setVal(pk,'');pkgTile();}var c=form.querySelector('[data-rpk] input[name="payer_kind"][value="cash"]');if(c&&!c.checked){c.checked=true;change(c);}evaluate(true);};
   last=info();if(flat)loading=true;(function wait(n){if(form._rpkWait&&n<150&&form.isConnected)return setTimeout(function(){wait(n+1);},60);if(flat)settle();else if(!loading&&!evT){last=info();paintSrc();}})(0);}
  polishReady=true;polish();if(N5)paintSrc();
+ if(N5)docsReady(ctx.workspace,ctx.mode).then(function(D){if(D&&form.isConnected){D.panel(form,ctx);place();}});
 
  /* validation of one step: the browser's own field rules + the required «مصدر الحجز» */
  function fieldsOf(n){return Array.prototype.filter.call(form.elements,function(el){return el.closest('[data-bw-pane]')===panes[n]&&!(quick&&!el.closest('[data-bw-keep]'));});}
@@ -329,7 +333,8 @@ function enhance(root,form,ctx){
  function review(){var html='';ALL.slice(0,-1).forEach(function(n){var items=[],dup={};fieldsOf(n).forEach(function(el){if(!el.name||dup[el.name])return;var v=shown(el);if(!v)return;dup[el.name]=1;items.push('<div><dt>'+esc(label(el))+'</dt><dd>'+esc(v)+'</dd></div>');});
    html+='<section class="bw-rv"><header><h5>'+esc(TT[n-1])+'</h5><button type="button" class="btn bw-edit" data-bw-edit="'+n+'">'+ICON.edit+'<span>تعديل</span></button></header><dl>'+(items.join('')||'<div><dd class="bw-muted">مفيش بيانات</dd></div>')+'</dl></section>';});
   var s=svc(),pl=priceLine(s),money2=form.querySelectorAll('[data-rpk-csum]:not([hidden]),[data-rpk-usum]:not([hidden]),[data-rpk-xsum]:not([hidden]),'+(N5&&form._rpkPrice&&form._rpkPrice()?'.bw-none':'.rbp-total:not([hidden])'));
-  html+='<section class="bw-rv bw-money"><header><h5>الحساب</h5></header><dl>'+(pl?'<div><dt>'+pl.t+'</dt><dd'+(pl.n?' class="bw-num"':'')+'>'+esc(pl.v)+'</dd></div>':'')+Array.prototype.map.call(money2,function(m){return '<div><dd>'+esc(m.textContent.replace(/\s+/g,' ').trim())+'</dd></div>';}).join('')+'</dl></section>';
+  html+='<section class="bw-rv bw-money"><header><h5>الحساب</h5></header><dl>'+(pl?'<div><dt>'+pl.t+'</dt><dd'+(pl.n?' class="bw-num"':'')+'>'+esc(pl.v)+'</dd></div>':'')+Array.prototype.map.call(money2,function(m){/* the new order: «label value · label value», not one run of words */var c=N5?Array.prototype.map.call(m.children,function(x){return x.textContent.replace(/\s+/g,' ').trim();}):[],t=c.length>1&&c.length%2===0?c.reduce(function(o,x,i){return o+(i%2?' ':i?' · ':'')+x;},''):m.textContent.replace(/\s+/g,' ').trim();return '<div><dd>'+esc(t)+'</dd></div>';}).join('')+'</dl></section>';
+  var D5=form._bwDocs,no5=D5?D5.missing():[],go5=D5?D5.chosen():[];if(no5.length||go5.length)html+='<section class="bw-rv" data-bw-rvdocs><header><h5>مستندات الجهة</h5><button type="button" class="btn bw-edit" data-bw-edit="2">'+ICON.edit+'<span>تعديل</span></button></header><dl>'+(go5.length?'<div><dt>هتترفع مع الحجز</dt><dd>'+esc(D5.names(go5))+'</dd></div>':'')+(no5.length?'<div><dt>لسه مش مختارة</dt><dd>'+esc(D5.names(no5))+'</dd></div>':'')+'</dl></section>';
   panes[LAST].querySelector('[data-bw-review]').innerHTML=html;}
 
  function paint(){ALL.forEach(function(n){panes[n].hidden=quick||flat?n===LAST:n!==step;});
@@ -391,7 +396,7 @@ function enhance(root,form,ctx){
 /* «حجوزات مش مكتملة» on the reception screen (timeline section) — every reception member of the workspace sees every draft */
 var cardCtx=null;
 function refreshCards(){if(cardCtx)decorate(cardCtx.ctx,cardCtx.section);}
-function decorate(ctx,section){cardCtx={ctx:ctx,section:section};var host=ctx&&ctx.host;if(!host||!host.isConnected)return;var old=host.querySelector('[data-bw-drafts]');
+function decorate(ctx,section){cardCtx={ctx:ctx,section:section};if(orderOn(ctx&&ctx.workspace))docsReady(ctx.workspace,((ctx.data||{}).workspace||{}).mode).then(function(D){if(D&&cardCtx.ctx===ctx)D.decorate(ctx,section);});var host=ctx&&ctx.host;if(!host||!host.isConnected)return;var old=host.querySelector('[data-bw-drafts]');
  if(section!=='appointments'||!ctx.workspace){if(old)old.remove();return;}
  var N5=orderOn(ctx.workspace),TT=N5?TITLES5:TITLES,at=function(d){return N5?draftStep(d):d.step;};
  canDraft(ctx.workspace).then(function(ok){if(!ok){var o=host.querySelector('[data-bw-drafts]');if(o)o.remove();return null;}return rpc({p_workspace:ctx.workspace,p_action:'list',p_payload:{}});}).then(function(list){
