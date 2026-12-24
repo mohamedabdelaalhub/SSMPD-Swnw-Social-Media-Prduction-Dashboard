@@ -271,16 +271,19 @@
   function crBack(it) { return Number(it.refund_amount) > 0 && !!CR_WAY[it.refund_settle]; }
   title = (function (base) { return function (it) {
     if (crVoid(it)) return crBack(it) ? 'إلغاء خدمة واسترداد' : 'إلغاء خدمة';
+    if (it.source === 'cancel_refund' && it.direct) return 'خدمة اتعملت واتلغت — للمراجعة' + (it.late ? ' (من يوم سابق)' : '');
     return it.source === 'cancel_refund' ? 'رجع للمريض — للمراجعة' + (it.over_cap ? ' · فوق الحد' : '') + (it.late ? ' (من يوم سابق)' : '') : base(it);
   }; })(title);
   tone = (function (base) { return function (it) { return it.source === 'cancel_refund' ? 'd' : base(it); }; })(tone);
   subject = (function (base) { return function (it) {
     if (crVoid(it)) return base(it) + (crBack(it) ? ' · يرجع ' + money(it.refund_amount) + ' ' + CR_WAY[it.refund_settle] + (it.refund_payer ? ' من درج ' + it.refund_payer : '') : Number(it.refund_amount) > 0 ? ' · ' + money(it.refund_amount) + ' رصيد للمريض' : '');
+    if (it.source === 'cancel_refund' && it.direct) return 'الموظف: ' + (it.by || '') + ' · ' + (it.reason || '') + (Number(it.payer_amount) > 0 ? ' · منها ' + money(it.payer_amount) + ' كانت على الجهة' : '');
     return it.source === 'cancel_refund' ? 'الكاشير: ' + (it.by || '') + ' · ' + (CR_REASON[it.reason_code] || '') + ' · رجع ' + (CR_WAY[it.settle] || '') : base(it);
   }; })(subject);
   effect = (function (base) { return function (it) {
     if (crVoid(it) && it.refund_blocked) return 'الرفض يسيب الخدمة والفلوس زي ما هي، والاستقبال يبعت طلب جديد.';
     if (crVoid(it) && crBack(it)) return 'اعتماد واحد للاتنين: الخدمة تتلغي وأتعاب الدكتور تتعكس، ' + (it.refund_settle === 'cash' ? 'والمبلغ يطلع كاش من درج ' + (it.refund_payer || 'الكاشير اللي طلب') + '.' : 'والاستقبال يرجّع المبلغ ' + CR_WAY[it.refund_settle] + ' ويكتب رقم العملية.') + ' الرفض يسيب كل حاجة زي ما هي.';
+    if (it.source === 'cancel_refund' && it.direct) return 'الخدمة كانت متسجلة إنها اتعملت وما اتحصّلش منها حاجة. الموظف لغاها، وأتعاب الدكتور ومطالبة الجهة اتلغوا معاها. «راجعت» يسجّل إنك راجعت العملية، ومش بيغيّر أي مبلغ.';
     return it.source === 'cancel_refund' ? 'الخدمة ما اتعملتش، والمبلغ رجع للمريض خلاص. «راجعت» يسجّل إنك راجعت العملية، ومش بيغيّر أي مبلغ.' : base(it);
   }; })(effect);
   noAmount = (function (base) { return function (it) { return crVoid(it) || base(it); }; })(noAmount);

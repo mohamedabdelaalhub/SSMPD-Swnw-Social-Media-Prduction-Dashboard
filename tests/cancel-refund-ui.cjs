@@ -15,7 +15,7 @@ function fake(arg){
  const svc=(id,name,state,amount,paid,why,pk)=>({order_id:id,invoice_id:null,name,state,why:why||null,amount,paid,package:!!pk});
  S.svc=svc;
  S.quote=ids=>{const L=S.services.filter(s=>ids.includes(s.order_id)),perf=L.some(s=>s.state==='performed'),amount=L.reduce((a,s)=>a+s.paid,0);
-  return {ok:true,why:null,performed:perf,amount,options:amount?[{settle:'credit',ok:true,why:null}].concat(S.ways):[],closes_visit:true,other_money:false,keeps_for_rest:0,hold_return:0,hold_stays:0};};
+  return {ok:true,why:null,performed:perf,direct:!!S.direct&&perf&&!amount,payer_amount:S.direct||0,amount,options:amount?[{settle:'credit',ok:true,why:null}].concat(S.ways):[],closes_visit:true,other_money:false,keeps_for_rest:0,hold_return:0,hold_stays:0};};
  const base=window.SSMPDDb.client.rpc;
  window.SSMPDDb.client.rpc=(n,a)=>{
   if(n==='clinic_reception_journey_hub_snapshot')return Promise.resolve({data:arg.snap,error:null});
@@ -26,7 +26,7 @@ function fake(arg){
   if(a.p_action==='context')return ok({visit_id:S.visit,appointment_id:S.ap,patient_id:'p',visit_status:'open',services:S.services,credit:0,shift_id:'s',hold:0,hold_mine:0,quote:p.order_ids&&p.order_ids.length?S.quote(p.order_ids):null});
   if(a.p_action==='submit'){if(S.fail){const f=S.fail;S.fail=null;return no(f[0],f[1]);}const q=S.quote(p.order_ids),r={id:'cr-'+(S.items.length+1),visit_id:S.visit,appointment_id:S.ap,performed:q.performed,settle:p.settle,amount:q.amount,reason_code:p.reason_code,at:arg.at,done_at:null,note:null,over_cap:false,pay_day:arg.at,hold_returned:0,visit_closed:true,
     services:S.services.filter(s=>p.order_ids.includes(s.order_id)).map(s=>s.name).join('، ')};
-   r.status=q.performed?'waiting_approval':q.amount>0&&!['credit','cash'].includes(p.settle)?'awaiting_machine':'done';if(r.status==='done')r.done_at=arg.at;S.items=[r].concat(S.items);return ok(r);}
+   r.direct=q.direct;r.status=q.performed&&!q.direct?'waiting_approval':q.amount>0&&!['credit','cash'].includes(p.settle)?'awaiting_machine':'done';if(r.status==='done')r.done_at=arg.at;S.items=[r].concat(S.items);return ok(r);}
   const x=S.items.find(i=>i.id===p.id);if(a.p_action==='take'){if(S.fail){const f=S.fail;S.fail=null;return no(f[0],f[1]);}delete x.can_take;x.payer='زميل تجربة';x.payer_me=true;return ok(x);}x.status=a.p_action==='finish'?'done':'kept_credit';x.done_at=arg.at;return ok(x);};
 }
 (async()=>{const browser=await chromium.launch({args:['--no-sandbox']});try{for(const width of [1440,390]){
@@ -118,6 +118,15 @@ function fake(arg){
   await tk.click();await yes.click();await row.locator('[data-cr-payer]').waitFor();assert.match(await row.innerText(),/هتتدفع من درجك\. ما تدفعش قبل الاعتماد/);assert.equal(await row.locator('button').count(),0);assert.deepEqual((await calls('take')).at(-1).p_payload,{id:'cr-1'});assert.match(await toast(),/بقت على درجك/);await fits('taken');await shot('13-taken');
   await page.evaluate(()=>{window.__cr.items[0].payer_me=false;});await fresh();await row.locator('[data-cr-payer]').filter({hasText:'هيدفعها زميل تجربة من درجه بعد الاعتماد.'}).waitFor();await shot('14-colleague');}
  await page.evaluate(()=>{const x=window.__cr.items[0];x.status='rejected';x.note='الخدمة اتعملت فعلاً';});await fresh();assert.match(await page.locator(`[data-tl-card="${ap}"] [data-cr-item="rejected"]`).innerText(),/المدير المالي رفض[\s\S]*الخدمة اتعملت فعلاً/);
+
+ /* 5c. performed, nothing collected (mig 20261224160000): cancelled now, the written reason is required, no request is sent */
+ await set([['o1','كشف جلدية','performed',60,0]]);await page.evaluate(()=>{window.__cr.direct=240;});await fresh();await btn().click();await line.waitFor();
+ assert.match(await line.innerText(),/من غير اعتماد، وأتعاب الدكتور و240.*اللي على الجهة يتلغوا معاها\. المدير المالي هيراجعها بعدين/);assert.equal(await go.innerText(),'الغي الخدمة');assert.equal(await sheet.locator('[data-cr-way]').count(),0,'no money question');
+ await sheet.locator('[data-cr-reason="wrong_service"]').click();assert.equal(await go.isDisabled(),true,'the written reason is required');await sheet.locator('[data-cr-text]').fill('غلط');assert.equal(await go.isDisabled(),true,'too short');
+ await sheet.locator('[data-cr-text]').fill('سجّلت خدمة غلط');assert.equal(await go.isDisabled(),false);await fits('direct');await digits();await shot('15-direct');
+ await sheet.locator('header [data-cr-close]').click();assert.equal((await calls('submit')).length,0,'✕ sends nothing');await btn().click();await sheet.locator('[data-cr-reason="wrong_service"]').click();await sheet.locator('[data-cr-text]').fill('سجّلت خدمة غلط');
+ await go.click();await sheet.waitFor({state:'detached'});{const k=(await calls('submit')).at(-1).p_payload;assert.deepEqual([k.settle,k.reason_code,k.reason_text],['none','wrong_service','سجّلت خدمة غلط']);}assert.equal(await toast(),'اتلغت');
+ assert.doesNotMatch(await page.locator(`[data-tl-card="${ap}"] [data-cr-item="done"]`).innerText(),/المدير المالي اعتمد/);await page.evaluate(()=>{window.__cr.direct=null;});
 
  /* 6. the same button on the «تشغيل اليوم» card */
  for(const n of BOARD)await page.addScriptTag({url:'/assets/js/today/'+n+'.js'});
