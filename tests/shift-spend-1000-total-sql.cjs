@@ -23,7 +23,11 @@ const RUN = async ({ db, q, one, as, call, sa, flt, entries, spendR, spendI, spe
 
   const MIG = mig('20261224130000'); await db.exec(MIG); await assert.rejects(() => db.exec(MIG), /تم تطبيق هذا الملف من قبل/); await db.exec('rollback');
   assert.equal(+(await one('select shift_expense_allowance a from clinic_finance.registers where id = $1', [RM])).a, 0, 'a drawer that was off stays off');
-  await as(U1); const left = async () => +(await call('status', {})).free_left, cash = async () => +(await one('select clinic_finance.shift_cash($1) c', [S1])).c;
+  assert.equal(await limits(), lim0, "no drawer's own limit is touched");
+  // a drawer with a smaller limit of its own: above it the spend waits, it is not refused
+  await as(U1); { const s = await call('status', {}); assert.equal(+s.free_left, 500); const w = await spendR({ amount: '301' }); assert.equal(w.pending, true); await sa('cancel', { id: w.id }); }
+  await q('update clinic_finance.registers set shift_expense_allowance = 2000, shift_expense_max = 2000 where id in ($1,$2)', [RR, R5]); await q('update clinic_finance.drawer_floats set per_spend_max = 1000');
+  const left = async () => +(await call('status', {})).free_left, cash = async () => +(await one('select clinic_finance.shift_cash($1) c', [S1])).c;
   assert.equal(await left(), 1000); const c0 = await cash();
   let r = await spendR({ amount: '600' }); assert(!r.pending); assert.equal(+r.left, 400); assert.equal((await entries(r.id)).length, 2);
   // the total, not one spend: 401 waits, nothing leaves the drawer; 400 goes
@@ -45,7 +49,7 @@ const RUN = async ({ db, q, one, as, call, sa, flt, entries, spendR, spendI, spe
   // the intermediate drawer: the same 1000 in total
   r = await spendI({ amount: '950' }); assert(!r.pending); r = await spendI({ amount: '10' }); assert.equal(r.pending, true); await sa('cancel', { id: r.id });
   // the float and the drawer share the 1000
-  await as(U5); let f = await flt('spend', { item: 'cleaning', amount: '700', reason: 'مستلزمات تجربة', receipt_path: rec(U5) }); assert(!f.pending, '700 above the old 300 of the float');
+  await as(U5); let f = await flt('spend', { item: 'cleaning', amount: '700', reason: 'مستلزمات تجربة', receipt_path: rec(U5) }); assert(!f.pending, '700 from the float');
   f = await flt('spend', { item: 'cleaning', amount: '301', reason: 'مستلزمات تجربة', receipt_path: rec(U5) }); assert.equal(f.pending, true);
   assert.equal(+(await flt('status')).shift.free_left, 300);
   await as(U2); f = await sa('approve', { id: f.id }); assert.equal(f.status, 'approved'); await as(U5); assert.equal(+(await flt('status')).shift.free_left, 300, 'an approved spend does not use the shift up');
@@ -53,8 +57,8 @@ const RUN = async ({ db, q, one, as, call, sa, flt, entries, spendR, spendI, spe
   await as(U2); r = await spendM({ amount: '5' }); assert.equal(r.pending, true);
 
   await db.exec(fs.readFileSync('supabase/rollbacks/20261224130000_shift_spend_1000_total.rollback.sql', 'utf8'));
-  for (const s of SIGS) assert.equal(await def(s), before[s], 'rollback ' + s); assert.equal(await limits(), lim0);
-  await as(U1); await assert.rejects(() => spendR({ amount: '350' }), /حد المصروف الواحد/);
+  for (const s of SIGS) assert.equal(await def(s), before[s], 'rollback ' + s); 
+  await as(U1); await assert.rejects(() => spendR({ amount: '2001' }), /حد المصروف الواحد/);
   console.log('PASS shift spend: 1000 for the whole shift (drawer + float) without approval, beyond it a request, approved ones do not count, cash still checked, «فلوس لله» without a receipt, exact rollback');
 };
 const code = setup + '\n await RUN({db,q,one,as,call,sa,flt,entries,spendR,spendI,spendM,rec,mig,def,randomUUID,ids:{U1,U2,U3,U5,S1,S5,SI,RR,RI,R5,RM,FL}});process.exit(0);}catch(e){console.error(e);process.exit(1);}})()';

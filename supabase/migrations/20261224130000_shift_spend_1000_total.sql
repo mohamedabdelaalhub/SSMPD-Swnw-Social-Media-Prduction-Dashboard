@@ -7,7 +7,7 @@
 --      drawer's own «هامش الوردية», whichever is smaller, minus (1). A main treasury / financial manager / accountant: 0, as today.
 --   3. Shift expense and float: a spend above that (or above the drawer's / float's per-spend limit) is saved PENDING, never refused for its
 --      size. Cash in the drawer / float is still checked. Approving it is no longer refused because of the drawer's smaller limits.
---   4. The collection drawers and the float that had smaller limits get 1000 (old values saved; the accounts screen can still change them).
+--   4. A drawer's own limits are not touched (the accounts screen sets them); only a NEW drawer starts with 1000 / 1000 instead of 500 / 300.
 --   5. A new item «فلوس لله» (account 5216 like tips): no receipt, a written reason.
 -- The pharmacy purchase from the drawer keeps its own rule. Nothing removed: same buttons, same settings, same review after the spend.
 -- Anchored patches (each anchor exactly once; old bodies in clinic_finance.spend_total_saved_defs).
@@ -26,9 +26,6 @@ end $$;
 create table clinic_finance.spend_total_saved_defs(sig text primary key, def text not null);
 alter table clinic_finance.spend_total_saved_defs enable row level security;
 revoke all on clinic_finance.spend_total_saved_defs from public, anon, authenticated;
-create table clinic_finance.spend_total_saved_limits(kind text not null, id uuid not null, allowance numeric, max_one numeric, primary key (kind, id));
-alter table clinic_finance.spend_total_saved_limits enable row level security;
-revoke all on clinic_finance.spend_total_saved_limits from public, anon, authenticated;
 
 -- ------------------------------------------------------------------------------------------------ the shift's free money
 create function clinic_finance.shift_spent_free(p_shift uuid) returns numeric language sql stable security definer set search_path = pg_catalog, public as $$
@@ -92,13 +89,7 @@ begin
   if not exists (select 1 from jsonb_array_elements(clinic_finance.shift_expense_items()) e where e->>'key' = 'charity' and (e->>'no_receipt')::boolean) then raise exception 'item patch failed'; end if;
 end $$;
 
--- ------------------------------------------------------------------------------------------------ the limits themselves: 1000
-insert into clinic_finance.spend_total_saved_limits select 'register', id, shift_expense_allowance, shift_expense_max from clinic_finance.registers
- where treasury_kind = 'collection' and shift_expense_allowance > 0 and shift_expense_max > 0 and (shift_expense_allowance < 1000 or shift_expense_max < 1000);
-update clinic_finance.registers r set shift_expense_allowance = greatest(r.shift_expense_allowance, 1000), shift_expense_max = greatest(r.shift_expense_max, 1000)
-  from clinic_finance.spend_total_saved_limits s where s.kind = 'register' and s.id = r.id;
-insert into clinic_finance.spend_total_saved_limits select 'float', id, null, per_spend_max from clinic_finance.drawer_floats where per_spend_max < 1000;
-update clinic_finance.drawer_floats f set per_spend_max = 1000 from clinic_finance.spend_total_saved_limits s where s.kind = 'float' and s.id = f.id;
+-- ------------------------------------------------------------------------------------------------ a new drawer starts with 1000
 alter table clinic_finance.registers alter column shift_expense_allowance set default 1000, alter column shift_expense_max set default 1000;
 
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;

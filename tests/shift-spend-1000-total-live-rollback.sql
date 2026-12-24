@@ -8,7 +8,7 @@ create temp table _r(n int generated always as identity, step text, ok boolean, 
 create function pg_temp.fh(o oid) returns text language sql as $f$   -- the body and who may run it
   select md5(pg_get_functiondef(p.oid)) || coalesce((select string_agg(a.grantee::text || a.privilege_type, ',' order by a.grantee::text, a.privilege_type) from aclexplode(p.proacl) a), '') from pg_proc p where p.oid = o $f$;
 create temp table _before on commit drop as select p.oid, pg_temp.fh(p.oid) h, p.oid::regprocedure::text sig
-  from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname in ('clinic_finance', 'public') and p.prokind = 'f' and p.proname !~ '^ro_';
+  from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname in ('clinic_finance', 'public', 'ro_inner') and p.prokind = 'f' and p.proname !~ '^ro_';
 create temp table _lim on commit drop as select id, shift_expense_allowance a, shift_expense_max m from clinic_finance.registers union all select id, null, per_spend_max from clinic_finance.drawer_floats;
 create function pg_temp.rpc(p_who uuid, p_sql text, p_action text, p jsonb, p_token uuid, p_ws uuid default null) returns jsonb language plpgsql as $f$
 declare u text; v jsonb; m text; h text; home text := current_user; begin
@@ -35,9 +35,6 @@ end $$;
 create table clinic_finance.spend_total_saved_defs(sig text primary key, def text not null);
 alter table clinic_finance.spend_total_saved_defs enable row level security;
 revoke all on clinic_finance.spend_total_saved_defs from public, anon, authenticated;
-create table clinic_finance.spend_total_saved_limits(kind text not null, id uuid not null, allowance numeric, max_one numeric, primary key (kind, id));
-alter table clinic_finance.spend_total_saved_limits enable row level security;
-revoke all on clinic_finance.spend_total_saved_limits from public, anon, authenticated;
 
 -- ------------------------------------------------------------------------------------------------ the shift's free money
 create function clinic_finance.shift_spent_free(p_shift uuid) returns numeric language sql stable security definer set search_path = pg_catalog, public as $$
@@ -101,24 +98,17 @@ begin
   if not exists (select 1 from jsonb_array_elements(clinic_finance.shift_expense_items()) e where e->>'key' = 'charity' and (e->>'no_receipt')::boolean) then raise exception 'item patch failed'; end if;
 end $$;
 
--- ------------------------------------------------------------------------------------------------ the limits themselves: 1000
-insert into clinic_finance.spend_total_saved_limits select 'register', id, shift_expense_allowance, shift_expense_max from clinic_finance.registers
- where treasury_kind = 'collection' and shift_expense_allowance > 0 and shift_expense_max > 0 and (shift_expense_allowance < 1000 or shift_expense_max < 1000);
-update clinic_finance.registers r set shift_expense_allowance = greatest(r.shift_expense_allowance, 1000), shift_expense_max = greatest(r.shift_expense_max, 1000)
-  from clinic_finance.spend_total_saved_limits s where s.kind = 'register' and s.id = r.id;
-insert into clinic_finance.spend_total_saved_limits select 'float', id, null, per_spend_max from clinic_finance.drawer_floats where per_spend_max < 1000;
-update clinic_finance.drawer_floats f set per_spend_max = 1000 from clinic_finance.spend_total_saved_limits s where s.kind = 'float' and s.id = f.id;
+-- ------------------------------------------------------------------------------------------------ a new drawer starts with 1000
 alter table clinic_finance.registers alter column shift_expense_allowance set default 1000, alter column shift_expense_max set default 1000;
 
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 notify pgrst, 'reload schema';
 -- <<< body <<<
 
-insert into _r(step, ok, detail) select '1 four bodies patched, two added; no drawer or float below 1000 any more, a drawer that was off stays off',
+insert into _r(step, ok, detail) select '1 four bodies patched; no drawer''s own limit changed; the four bodies are where the screens read them',
     (select count(*) from _before b left join pg_proc p on p.oid = b.oid where p.oid is null or pg_temp.fh(p.oid) <> b.h) = 4
-    and not exists (select 1 from clinic_finance.registers where treasury_kind = 'collection' and shift_expense_allowance > 0 and shift_expense_max > 0 and least(shift_expense_allowance, shift_expense_max) < 1000)
-    and not exists (select 1 from clinic_finance.registers r join _lim l on l.id = r.id where (l.a = 0) <> (r.shift_expense_allowance = 0)),
-    (select count(*) from clinic_finance.spend_total_saved_limits) || ' limits raised (old kept): ' || (select string_agg(coalesce(allowance::text, '-') || '/' || max_one, ', ') from clinic_finance.spend_total_saved_limits);
+    and not exists (select 1 from _lim l join clinic_finance.registers r on r.id = l.id where r.shift_expense_allowance <> l.a or r.shift_expense_max <> l.m),
+    (select string_agg(b.sig, ', ') from _before b left join pg_proc p on p.oid = b.oid where p.oid is null or pg_temp.fh(p.oid) <> b.h);
 
 do $$
 declare res jsonb := '[]'; at text := 'staff'; home text := current_user; ws uuid; br uuid; main uuid; who uuid[] := '{}'; reg uuid := gen_random_uuid(); u uuid; us uuid[] := '{}'; g uuid; i int; acct text; s1 uuid; r1 uuid;
@@ -200,13 +190,9 @@ do $$ declare r record; begin
   if to_regclass('clinic_finance.spend_total_saved_defs') is null then raise exception 'الملف مش مطبق'; end if;
   for r in select def from clinic_finance.spend_total_saved_defs order by sig loop execute r.def; end loop;
 end $$;
-update clinic_finance.registers r set shift_expense_allowance = s.allowance, shift_expense_max = s.max_one from clinic_finance.spend_total_saved_limits s
- where s.kind = 'register' and s.id = r.id and r.shift_expense_allowance = greatest(s.allowance, 1000) and r.shift_expense_max = greatest(s.max_one, 1000);
-update clinic_finance.drawer_floats f set per_spend_max = s.max_one from clinic_finance.spend_total_saved_limits s where s.kind = 'float' and s.id = f.id and f.per_spend_max = 1000;
 alter table clinic_finance.registers alter column shift_expense_allowance set default 500, alter column shift_expense_max set default 300;
 drop function clinic_finance.spend_free_left(uuid);
 drop function clinic_finance.shift_spent_free(uuid);
-drop table clinic_finance.spend_total_saved_limits;
 drop table clinic_finance.spend_total_saved_defs;
 notify pgrst, 'reload schema';
 -- <<< rollback <<<
