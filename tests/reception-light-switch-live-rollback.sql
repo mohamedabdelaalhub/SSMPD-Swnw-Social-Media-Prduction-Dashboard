@@ -15,12 +15,21 @@ create table clinic_reception.light_screen_users (
 );
 alter table clinic_reception.light_screen_users enable row level security;
 revoke all on clinic_reception.light_screen_users from public, anon, authenticated;
+create table clinic_reception.light_screen_all (
+  id boolean primary key default true check (id),
+  is_on boolean not null default false,
+  changed_at timestamptz not null default now()
+);
+alter table clinic_reception.light_screen_all enable row level security;
+revoke all on clinic_reception.light_screen_all from public, anon, authenticated;
+insert into clinic_reception.light_screen_all default values;
 
 create function public.clinic_reception_light_screen(p_on boolean default null) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid := public.my_admin_id(); v boolean;
 begin
   if me is null or not exists (select 1 from public.admins a where a.id = me and a.active) then raise exception 'سجل الدخول' using errcode = '42501'; end if;
+  if (select t.is_on from clinic_reception.light_screen_all t where t.id) then return jsonb_build_object('allowed', false, 'on', true); end if;   -- open for everyone
   if p_on is not null then
     update clinic_reception.light_screen_users set is_on = p_on, changed_at = now() where admin_id = me returning is_on into v;
     if not found then raise exception 'الشاشة الخفيفة مش مفتوحة لحسابك' using errcode = '42501'; end if;
@@ -47,7 +56,9 @@ do $do$ declare u record; o record; j jsonb; msg text; begin
   insert into ls_out values (5, 'and again', public.clinic_reception_light_screen(true) = '{"allowed": true, "on": true}', null);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', o.user_id, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', o.user_id::text, true), set_config('test.admin', o.id::text, true);
   insert into ls_out values (6, 'another account: off', o.id is not null and public.clinic_reception_light_screen() = '{"allowed": false, "on": false}', null);
-  insert into ls_out values (7, 'the table is closed, the function is not for visitors', not has_table_privilege('authenticated', 'clinic_reception.light_screen_users', 'select,insert,update,delete') and not has_function_privilege('anon', 'public.clinic_reception_light_screen(boolean)', 'execute'), null);
+  insert into ls_out values (7, 'the table is closed, the function is not for visitors', not has_table_privilege('authenticated', 'clinic_reception.light_screen_users', 'select,insert,update,delete') and not has_table_privilege('authenticated', 'clinic_reception.light_screen_all', 'select,insert,update,delete') and not has_function_privilege('anon', 'public.clinic_reception_light_screen(boolean)', 'execute'), null);
+  update clinic_reception.light_screen_all set is_on = true;
+  insert into ls_out values (8, 'the day it opens for everyone: on, without the trial line', public.clinic_reception_light_screen() = '{"allowed": false, "on": true}', null);
 end $do$;
 select n, chk, ok, detail from ls_out order by n;
 rollback;

@@ -8,3 +8,5 @@ insert into clinic_reception.light_screen_users(admin_id, note)
 do $$ begin if (select count(*) from clinic_reception.light_screen_users where is_on) <> 1 then raise exception 'لازم موظف واحد بس — راجع رقم الحساب'; end if; end $$;
 commit;
 -- off for everyone at once: update clinic_reception.light_screen_users set is_on = false;
+-- the day it opens for everyone (separate words from the owner; the trial line goes, nothing else moves): update clinic_reception.light_screen_all set is_on = true, changed_at = now() where id;
+-- and back: the same line with false.

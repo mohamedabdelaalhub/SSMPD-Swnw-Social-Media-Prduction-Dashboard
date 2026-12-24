@@ -15,7 +15,7 @@ async function page(db,o={}){const dom=new JSDOM('<main id="root"></main>',{url:
   insert into public.admins values('${U(1)}','${U(11)}','reception',true),('${U(2)}','${U(12)}','reception',true),('${U(3)}','${U(13)}','reception',false)`);
  const sigs=()=>one("select count(*)::int from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','clinic_reception')");const n0=await sigs();
  await assert.rejects(()=>db.exec(MIG),/طبّق 20261223290000/);await db.exec('rollback');
- const lr=(await db.exec(LIVE)).filter(r=>r.fields&&r.fields.length===4).pop().rows;assert.equal(lr.length,7);for(const r of lr)assert.equal(r.ok,true,r.chk);assert.equal(await one("select to_regclass('clinic_reception.light_screen_users') is null"),true,'nothing kept');
+ const lr=(await db.exec(LIVE)).filter(r=>r.fields&&r.fields.length===4).pop().rows;assert.equal(lr.length,8);for(const r of lr)assert.equal(r.ok,true,r.chk);assert.equal(await one("select to_regclass('clinic_reception.light_screen_users') is null"),true,'nothing kept');
  await db.exec(`create function public.clinic_reception_need(uuid,text,jsonb) returns jsonb language sql as 'select null::jsonb';create function public.clinic_reception_day(uuid,date,date) returns jsonb language sql as 'select null::jsonb'`);await db.exec(MIG);await assert.rejects(()=>db.exec(MIG),/من قبل/);await db.exec('rollback');
  const as=n=>db.exec(`select set_config('request.jwt.claim.sub','${n?U(10+n):''}',false)`),call=on=>one('select public.clinic_reception_light_screen($1)',[on]);
  await as(1);assert.deepEqual(await call(null),{allowed:false,on:false});await as(3);await assert.rejects(()=>call(null),/سجل الدخول/);await as(0);await assert.rejects(()=>call(null),/سجل الدخول/);
@@ -26,6 +26,8 @@ async function page(db,o={}){const dom=new JSDOM('<main id="root"></main>',{url:
  await p.tap();assert.equal(p.st.day,1);assert.deepEqual(await call(null),{allowed:true,on:true});p.root.querySelector('[data-rx-section="appointments"]').click();await sleep(30);assert(p.bar(),'in every section');assert.equal(p.root.querySelectorAll('[data-rx-light]').length,1);assert.deepEqual(p.errs,[]);
  // everyone else: nothing to see, the full snapshot as today; asked once
  await as(2);p=await page(call);assert(!p.bar());assert.deepEqual([p.st.day,p.st.full],[0,1]);p.root.querySelector('[data-rx-action="reload"]').click();await sleep(40);assert.equal(p.st.sw.length,1);assert.equal(p.st.day,0);
+ // open for everyone: the light screen and no trial line, for the named user too
+ await db.exec('update clinic_reception.light_screen_all set is_on=true');for(const n of [1,2]){await as(n);p=await page(call);assert(!p.bar());assert.deepEqual([p.st.day,p.st.full],[1,0]);}await db.exec('update clinic_reception.light_screen_all set is_on=false');await as(2);
  // no function on the server, an error, no answer: the old screen
  for(const f of [null,async()=>{throw new Error('PGRST202');},()=>new Promise(()=>{})]){p=await page(f,{wait:f&&!/PGRST/.test(String(f))?2700:40});assert(!p.bar());assert.deepEqual([p.st.day,p.st.full],[0,1]);assert.deepEqual(p.errs,[]);}
  // the light day fails: the old data, not an error screen; the choice cannot be saved: the screen still changes and says so

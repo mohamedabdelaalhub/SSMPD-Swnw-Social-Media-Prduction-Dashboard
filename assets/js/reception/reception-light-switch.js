@@ -7,7 +7,7 @@ function db(){return w.SSMPDDb&&w.SSMPDDb.receptionLightScreen;}
 function off(){allowed=false;w.SSMPDReceptionLight=false;}
 function ready(){var id=me();if(!db()||!id){return Promise.resolve();}if(asked&&who===id)return asked;who=id;off();var done=false;
  asked=new Promise(function(ok){var t=setTimeout(function(){done=true;asked=null;ok();},2500);
-  Promise.resolve().then(function(){return db()(null);}).then(function(r){clearTimeout(t);if(!done&&me()===id&&r&&r.allowed===true){allowed=true;w.SSMPDReceptionLight=r.on===true;}ok();},function(){clearTimeout(t);ok();});});return asked;}
+  Promise.resolve().then(function(){return db()(null);}).then(function(r){clearTimeout(t);if(!done&&me()===id&&r){allowed=r.allowed===true;/* on without «allowed» = open for everyone: no trial line */w.SSMPDReceptionLight=r.on===true;}ok();},function(){clearTimeout(t);ok();});});return asked;}
 function set(on,reload){var n=++saving;w.SSMPDReceptionLight=on;/* the screen changes at once; remembering the choice comes after */
  Promise.resolve(db()(on)).catch(function(){if(n===saving&&w.SSMPDToast&&w.SSMPDToast.show)w.SSMPDToast.show('الشاشة اتغيّرت دلوقتي بس، والاختيار ما اتحفظش. لو فتحت البرنامج تاني، دوس الزرار تاني.','error');});return reload();}
 function bar(host,reload){var old=host&&host.querySelector('[data-rx-light]');if(old)old.remove();if(!host||!allowed||who!==me())return;var on=w.SSMPDReceptionLight===true,b=document.createElement('div');b.setAttribute('data-rx-light','');

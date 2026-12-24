@@ -18,12 +18,13 @@ function has(list,id){return (list||[]).some(function(x){return x.id===id;});}
 /* the chosen doctor's own services, once they are here (a doctor the window picked by itself does not count); null = no limit */
 function doctor(form){var p=form&&form.elements.provider_id;return p&&p.value&&p.value!==form.getAttribute('data-rx-auto-doc')?p.value:'';}
 function only(form,data){var s=data&&data.light&&data.need;return s&&s.byDoctor[doctor(form)]||null;}
+function total(form,data){var s=data&&data.light&&data.need;return s&&s.totals[doctor(form)]||0;}
 function inDept(data,dept,id){var s=data&&data.light&&data.need;return !!(s&&s.byDept[dept]&&s.byDept[dept][id]);}
 function doctors(data,service){var s=data&&data.light&&data.need;return s&&service&&s.doctors[service.id]||null;}
 function waiting(form){return form.getAttribute('data-rx-need-wait')||'';}
 var current=null;
 function wire(root,form,api){var E=form.elements,D=function(){return api.data();},ws=api.workspace,known={},held=[],busy=0,open=true,full=false,seq=0,box=null,again=null;
- var need=D().need={byDoctor:{},byDept:{},doctors:{}};(D().patients||[]).forEach(function(p){known[p.id]=1;});D().templates=D().templates||[];D().packages=D().packages||[];D().invoices=D().invoices||[];D().basic_service_ids=D().basic_service_ids||[];D().provider_service_scopes=D().provider_service_scopes||{};
+ var need=D().need={byDoctor:{},totals:{},byDept:{},doctors:{}};(D().patients||[]).forEach(function(p){known[p.id]=1;});D().templates=D().templates||[];D().packages=D().packages||[];D().invoices=D().invoices||[];D().basic_service_ids=D().basic_service_ids||[];D().provider_service_scopes=D().provider_service_scopes||{};
  function alive(){return open&&root.isConnected;}
  function light(){return !!(D()&&D().light);}
  function say(html,role){if(box)box.remove();box=null;if(!html||!alive())return;box=document.createElement('div');box.setAttribute('data-rx-need-line','');box.setAttribute('role',role||'status');
@@ -52,9 +53,9 @@ function wire(root,form,api){var E=form.elements,D=function(){return api.data();
    /* a doctor of another department who does it: the window reads that from the doctors' lists */
    var s=D().services.find(function(x){return x.id===id;});if(s)r[0].doctors.forEach(function(d){var l=D().provider_service_scopes[d]=D().provider_service_scopes[d]||[],p=D().providers.find(function(x){return x.id===d;});if(p&&p.department!==s.department&&l.indexOf(s.code)<0)l.push(s.code);});});}
  function needDoctor(id){if(!id||need.byDoctor[id]||!light())return;var me=id;form.setAttribute('data-rx-need-wait','جاري تحميل خدمات الطبيب…');redraw();
-  ask('services',{provider_id:id,limit:60}).then(function(r){if(!alive()||!light())return;services(r);var m=need.byDoctor[me]={};r.services.forEach(function(s){m[s.id]=1;});form.removeAttribute('data-rx-need-wait');redraw();},function(){if(!alive())return;form.setAttribute('data-rx-need-wait','خدمات الطبيب ما اتحمّلتش. امسح الطبيب واختاره تاني.');redraw();});}
+  ask('services',{provider_id:id,limit:60}).then(function(r){if(!alive()||!light())return;services(r);var m=need.byDoctor[me]={};need.totals[me]=+r.total||0;r.services.forEach(function(s){m[s.id]=1;});form.removeAttribute('data-rx-need-wait');redraw();},function(){if(!alive())return;form.setAttribute('data-rx-need-wait','خدمات الطبيب ما اتحمّلتش. امسح الطبيب واختاره تاني.');redraw();});}
  function needFull(){return new Promise(function(ok,no){api.full(function(){afterFull();ok();},no);});}
- function afterFull(){if(full||light())return;full=true;form.removeAttribute('data-rx-need-wait');form.removeAttribute('data-rx-need-more');patientOptions(D().patients);packageOptions();departmentOptions((D().services||[]).concat(D().providers||[]).map(function(x){return x.department;}).filter(function(v,i,a){return v&&a.indexOf(v)===i;}),(D().services||[]).some(function(s){return !s.department;}));redraw();}
+ function afterFull(){if(full||light())return;full=true;form.removeAttribute('data-rx-need-wait');patientOptions(D().patients);packageOptions();departmentOptions((D().services||[]).concat(D().providers||[]).map(function(x){return x.department;}).filter(function(v,i,a){return v&&a.indexOf(v)===i;}),(D().services||[]).some(function(s){return !s.department;}));redraw();}
  /* ---- the gate: before every listener of the window ---- */
  function gate(e){if(!alive()||!light()){if(alive())afterFull();return;}var t=e.target;if(!t||t._rxNeedPass)return;
   if(e.type==='submit'){if(busy||held.length){e.preventDefault();e.stopImmediatePropagation();if(!again)say('<span>ثانية واحدة، البيانات لسه بتتحمّل. دوس حفظ تاني بعدها.</span>');}return;}
@@ -71,10 +72,10 @@ function wire(root,form,api){var E=form.elements,D=function(){return api.data();
  /* ---- typing ---- */
  var timer=null,patTimer=null;
  root.addEventListener('input',function(e){if(!alive()||!light())return;var t=e.target;
-  if(t.id==='rx-svc-q'){var q=t.value.trim(),me=++seq;clearTimeout(timer);form.removeAttribute('data-rx-need-more');if(q.length<2){form.removeAttribute('data-rx-need-wait');return;}form.setAttribute('data-rx-need-wait','جاري البحث عن الخدمة…');
+  if(t.id==='rx-svc-q'){var q=t.value.trim(),me=++seq;clearTimeout(timer);if(q.length<2){form.removeAttribute('data-rx-need-wait');return;}form.setAttribute('data-rx-need-wait','جاري البحث عن الخدمة…');
    timer=setTimeout(function(){var dept=(form.querySelector('[data-rx-dept]')||{}).value||'',doc=doctor(form),p={q:q,limit:40};if(doc)p.provider_id=doc;else if(dept&&dept!=='__none__')p.in_department=dept;
     ask('services',p).then(function(r){if(!alive()||!light()||me!==seq)return;services(r);if(doc){var m=need.byDoctor[doc]=need.byDoctor[doc]||{};r.services.forEach(function(s){m[s.id]=1;});}if(dept){var n=need.byDept[dept]=need.byDept[dept]||{};if(dept!=='__none__')r.services.forEach(function(s){n[s.id]=1;});}
-     form.removeAttribute('data-rx-need-wait');if(r.more)form.setAttribute('data-rx-need-more',String(r.total-r.services.length));redraw();},function(){if(!alive()||me!==seq)return;form.setAttribute('data-rx-need-wait','البحث ما كملش. اكتب الاسم تاني.');redraw();});},250);return;}
+     form.removeAttribute('data-rx-need-wait');redraw();},function(){if(!alive()||me!==seq)return;form.setAttribute('data-rx-need-wait','البحث ما كملش. اكتب الاسم تاني.');redraw();});},250);return;}
   var lab=E.patient_id.closest('label');if(lab&&lab.contains(t)&&t.closest('.rx-combo')){var pq=t.value.trim(),pm=++seq;clearTimeout(patTimer);if(pq.length<2){form.removeAttribute('data-rx-need-patient');return;}form.setAttribute('data-rx-need-patient','جاري البحث عن المريض…');
    patTimer=setTimeout(function(){ask('patients',{q:pq}).then(function(r){if(!alive()||!light()||pm!==seq)return;form.removeAttribute('data-rx-need-patient');(r.patients||[]).forEach(function(p){if(!has(D().patients,p.id))D().patients.push(p);});patientOptions(r.patients);t.dispatchEvent(new Event('rx-need-refresh'));},function(){if(alive()&&pm===seq){form.setAttribute('data-rx-need-patient','البحث ما كملش. اكتب الاسم تاني.');t.dispatchEvent(new Event('rx-need-refresh'));}});},250);}
  },true);
@@ -83,5 +84,5 @@ function wire(root,form,api){var E=form.elements,D=function(){return api.data();
  return current;}
 /* a refresh behind the window brought the full data: its lists are the same objects, only the fixed choices need topping up */
 function refreshed(){if(current&&current.root.isConnected)current.sync();}
-w.SSMPDReceptionNeedBooking={can:can,wire:wire,only:only,inDept:inDept,doctors:doctors,waiting:waiting,refreshed:refreshed};
+w.SSMPDReceptionNeedBooking={can:can,wire:wire,only:only,total:total,inDept:inDept,doctors:doctors,waiting:waiting,refreshed:refreshed};
 })(window);

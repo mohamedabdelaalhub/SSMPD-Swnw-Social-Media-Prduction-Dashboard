@@ -53,8 +53,10 @@ async function page(light,opt={}){const dom=new JSDOM('<main id="root"></main>',
  await p.set(p.E.provider_id,'');assert.deepEqual(await p.type('ساق'),['ليزر ساق'],'the doctor cleared → everything again');assert.equal(p.st.full,0);
  // his service of another department is in his list too, and the saved doctor is he
  p=await page(true);await p.set(p.dept,'جلدية');await p.set(p.E.provider_id,'d1');for(let n=0;n<100&&p.form.hasAttribute('data-rx-need-wait');n++)await sleep(10);await sleep(20);i=p.q('#rx-svc-q');i.focus();i.dispatchEvent(new p.w.Event('focus'));assert.deepEqual([...p.m.querySelectorAll('#rx-svc-list .rx-combo-nm')].map(x=>x.textContent).sort(),['رسم قلب','كشف جلدية','ليزر ابط','ليزر ساق']);await p.pick('رسم قلب');assert.equal(p.E.provider_id.value,'d1');assert.equal(p.E.service_id.value,'s4');
+ // a doctor with more than the 40 shown: said
+ p=await page(true);await p.set(p.dept,'جلدية');await p.set(p.E.provider_id,'d1');await sleep(60);p.w.SSMPDReception.ctx().data.need.totals.d1=911;i=p.q('#rx-svc-q');i.focus();i.dispatchEvent(new p.w.Event('focus'));assert.match(p.hint(),/فيه 871 نتيجة كمان/);
  // words while searching, never «لا توجد» before the answer; more results are said; a late answer never replaces a newer one
- p=await page(true);p.st.wait.services=80;await p.type('ليزر',20);assert.match(p.hint(),/جاري البحث/);assert(!/لا توجد/.test(p.hint()));await sleep(400);p.st.wait={};p.st.cap=1;await p.type('ليزر');assert.match(p.hint(),/فيه 1 نتيجة كمان/);p.st.cap=0;
+ p=await page(true);p.st.wait.services=80;await p.type('ليزر',20);assert.match(p.hint(),/جاري البحث/);assert(!/لا توجد/.test(p.hint()));await sleep(400);p.st.wait={};await p.type('ليزر');assert.equal(p.hint(),'','a typed search looks as it always did');
  p.st.wait.services=200;p.type('خلع',0);await sleep(280);p.st.wait={};assert.deepEqual(await p.type('رسم'),['رسم قلب']);await sleep(200);assert.deepEqual([...p.m.querySelectorAll('#rx-svc-list .rx-combo-nm')].map(x=>x.textContent),['رسم قلب']);assert.equal(p.q('#rx-svc-q').value,'رسم');
  p.st.fail='services';await p.type('خلع');assert.match(p.hint(),/البحث ما كملش/);assert.deepEqual(await p.type('خلع ض'),['خلع ضرس']);
  // a held choice: the doctors wait, saving waits, a failure keeps everything and retries
