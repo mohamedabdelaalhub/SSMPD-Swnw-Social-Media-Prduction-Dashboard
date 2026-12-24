@@ -5,7 +5,9 @@
    Not ready (no kinds yet) → the older panels stay exactly as they are.
    The percent is shown from the server and never sent. The older panels stay one tap away: «مش في القايمة؟» (union with a card photo,
    30%) and «الموافقة لسه ما وصلتش / نسبة تحمّل» (temporary cash, coverage %).
-   Owner 2026-12-21: no explanation text on the screen — one result line + «إزاي؟» which opens the help article. */
+   Owner 2026-12-21: no explanation text on the screen — one result line + «إزاي؟» which opens the help article.
+   A letter whose total differs from the contract's own price shows one line (contract price, letter total, difference), only then.
+   Warn or block is the server's switch: clinic_reception.letter_total_check() → letter_check (20261224180000). */
 (function(w){'use strict';
 var MODES=[['entity_cash','كاش بخصم الجهة','من غير موافقة'],['letter','بجواب موافقة','جزء على الجهة'],['coupon','كوبون','للكشف بس']],
     KINDS={contract:['contracted'],direct:['direct_discount','cashback_partner'],card:['discount_card']},
@@ -22,7 +24,7 @@ function offerText(e,service){if(service)return e.percent!=null?pctText(e.percen
  return pctText(by.all);}
 function req(t){return t+' <b class="rpk-req">*</b>';}
 function field(label,input){return '<label class="rbd-row"><span class="rbd-l">'+label+'</span>'+input+'</label>';}
-function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elements,data=null,key='',seq=0,legacy={contract:false,union:false},ready=false,drawn='',lastE='',forced=false;
+function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elements,data=null,key='',dataKey='',seq=0,legacy={contract:false,union:false},ready=false,drawn='',lastE='',forced=false;
  if(ap&&!ap.payer_mode){if(ap.payer_kind==='contract')legacy.contract=true;if(api.current==='union')legacy.union=true;}
  var seg=box.querySelector('.rpk-seg'),cOpt=box.querySelector('input[name="payer_kind"][value="contract"]'),uOpt=box.querySelector('input[name="payer_kind"][value="union"]'),dOpt=null;
  var host=document.createElement('div');host.className='rpk-x';host.setAttribute('data-rpk-x','');host.hidden=true;
@@ -41,11 +43,12 @@ function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elemen
      field('<span data-x-claiml></span> <b class="rpk-req">*</b>','<input name="payer_claim" type="number" min="0.01" step="0.01" inputmode="decimal" required dir="ltr">')+'</div></fieldset>'+
    field('ملاحظة (اختياري)','<input name="payer_note" maxlength="300" autocomplete="off">')+
    '<p class="rpk-x-err" data-x-err role="alert" hidden></p>'+
+   '<p class="rpk-x-diff" data-x-diff aria-live="polite" hidden></p>'+
    '<div class="rbd-sum" data-rpk-xsum aria-live="polite" hidden></div>'+
   '</fieldset><div class="rpk-x-links"><button type="button" class="rpk-x-link" data-x-how>إزاي؟</button><button type="button" class="rpk-x-link" data-x-old></button></div>';
  box.appendChild(host);
  function $(s){return host.querySelector(s);}
- var body=$('[data-x-body]'),sel=$('[data-x-e]'),chips=$('[data-x-chips]'),ways=$('[data-x-ways]'),mem=$('[data-x-member]'),doc=$('[data-x-doc]'),letterOnly=host.querySelectorAll('[data-x-letter]'),err=$('[data-x-err]'),sum=$('[data-rpk-xsum]'),old=$('[data-x-old]');
+ var body=$('[data-x-body]'),sel=$('[data-x-e]'),chips=$('[data-x-chips]'),ways=$('[data-x-ways]'),mem=$('[data-x-member]'),doc=$('[data-x-doc]'),letterOnly=host.querySelectorAll('[data-x-letter]'),err=$('[data-x-err]'),diff=$('[data-x-diff]'),sum=$('[data-rpk-xsum]'),old=$('[data-x-old]');
  function modeEl(v){return host.querySelector('input[name="payer_mode"][value="'+v+'"]');}
  function mode(){var r=host.querySelector('input[name="payer_mode"]:checked');return r?r.value:'';}
  function kindEl(){return box.querySelector('input[name="payer_kind"]:checked');}
@@ -69,6 +72,11 @@ function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elemen
   if((m==='letter'||m==='coupon')&&api.qty()!==1)return 'الجواب / الكوبون لخدمة واحدة — خلي العدد 1';
   return '';}
  function rows(L){return L.map(function(x,i){return '<span>'+esc(x[0])+'</span>'+(i===L.length-1?'<b>'+x[1]+'</b>':x[2]?'<s>'+x[1]+'</s>':'<span>'+x[1]+'</span>');}).join('');}
+ function want(){return (E.service_id.value||'')+'|'+api.day();}
+ /* the letter's total against the contract's own price of this service and day; '' = the same, no contract price, or not asked */
+ function differs(e,m){var c=e&&e.contract_price!=null?+e.contract_price:0,t=+E.payer_total.value;
+  if(!data||m!=='letter'||!E.service_id.value||dataKey!==want()||!(data.letter_check==='warn'||data.letter_check==='block')||!(c>0)||!(t>0)||r2(c)===r2(t))return '';
+  return 'سعر العقد '+money(c)+' · إجمالي الجواب '+money(t)+' · الفرق '+money(r2(Math.abs(t-c)));}
  function total(e,m){var s=api.svc(),base=s?+s.price*api.qty():0,h='';
   if(m==='letter'){var t=+E.payer_total.value,c=+E.payer_claim.value;if(t>0&&c>0&&c<=t)h=rows([['إجمالي الجواب',money(t)],['على '+e.name,money(c)],['المريض يدفع',money(r2(t-c))]]);}
   else if(m==='coupon'){var p=+(e.coupon_total!=null?e.coupon_total:0),v=+E.payer_claim.value;if(p>0&&v>0&&v<=p)h=rows([['الكشف',money(p)],['على '+e.name,money(v)],['المريض يدفع',money(r2(p-v))]]);}
@@ -78,7 +86,7 @@ function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elemen
   host.hidden=!gg;body.hidden=!show;body.disabled=!show;
   old.hidden=gg==='card'||!gg;old.textContent=show?(g==='contract'?'الموافقة لسه ما وصلتش / نسبة تحمّل':'مش في القايمة؟'):(gg==='contract'?'رجوع: خصم / جواب / كوبون':'رجوع لقايمة الجهات');
   $('[data-x-how]').hidden=!show||!w.SSMPDDashboardHelp;
-  if(!show){sel.setCustomValidity('');return;}
+  if(!show){sel.setCustomValidity('');E.payer_total.setCustomValidity('');return;}
   fill(g);var e=entity();lastE=sel.value;
   chips.querySelectorAll('[data-x-pick]').forEach(function(b){var on=b.getAttribute('data-x-pick')===sel.value;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
   ways.hidden=g!=='contract'||!e;
@@ -93,6 +101,7 @@ function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elemen
   var cl=E.payer_claim,t=letter?+E.payer_total.value:m==='coupon'&&e?+e.coupon_total:0,big=docOn&&t>0&&+cl.value>t?(letter?'تحمل الجهة أكبر من إجمالي الجواب':'قيمة الكوبون أكبر من سعر الكشف'):'';cl.setCustomValidity(big);
   var p=problem(g,e,m)||big;
   sel.setCustomValidity(problem(g,e,m));err.hidden=!p;err.textContent=p;
+  var df=differs(e,m);diff.hidden=!df;diff.textContent=df;E.payer_total.setCustomValidity(df&&data.letter_check==='block'?'إجمالي الجواب مختلف عن سعر العقد — راجع الجواب':'');
   var h=!p&&e&&m?total(e,m):'';sum.hidden=!h;sum.innerHTML=h;}
  function relabel(o,t,s){var sp=o.closest('label').querySelector('span');sp.innerHTML=esc(t)+'<small>'+esc(s)+'</small>';}
  function setup(){if(ready)return;ready=true;box.classList.add('rpk-kinds');
@@ -105,9 +114,9 @@ function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elemen
   if(m==='letter'||m==='coupon'){E.payer_doc_no.value=ap.payer_coupon_no||'';E.payer_claim.value=ap.payer_claim!=null?String(+ap.payer_claim):'';
    if(m==='letter'){E.payer_total.value=ap.payer_price!=null?String(+ap.payer_price):'';E.payer_valid_until.value=ap.payer_doc_until||'';}}
   else{E.payer_member_no.value=ap.discount_card_no||'';E.payer_member_until.value=ap.discount_card_expiry||'';}}
- function load(){var k=(E.service_id.value||'')+'|'+api.day();if(k===key)return Promise.resolve();key=k;var my=++seq;
+ function load(){var k=want();if(k===key)return Promise.resolve();key=k;var my=++seq;
   return Promise.resolve(w.SSMPDDb.client.rpc('clinic_reception_entity_options',{p_workspace:api.workspace,p_service:E.service_id.value||null,p_day:api.day()||null})).then(function(r){
-   if(my!==seq)return;if(r&&r.error)throw r.error;data=r&&r.data;if(!data||!data.ready)return;drawn='';if(!ready)setup();else api.paint();})
+   if(my!==seq)return;if(r&&r.error)throw r.error;data=r&&r.data;if(!data||!data.ready)return;dataKey=k;drawn='';if(!ready)setup();else api.paint();})
   .catch(function(){if(my===seq)key='';});}   /* the function is not on the server yet, or no connection: the older panels stay */
  host.addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-x-pick')){sel.value=b.getAttribute('data-x-pick');sel.dispatchEvent(new Event('change',{bubbles:true}));}
