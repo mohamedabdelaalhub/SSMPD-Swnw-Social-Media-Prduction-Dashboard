@@ -9,7 +9,7 @@ create temp table _r(n int generated always as identity, step text, ok boolean, 
 create function pg_temp.fh(o oid) returns text language sql as $f$   -- the body and who may run it, whatever the order the grants were given in
   select md5(pg_get_functiondef(p.oid)) || coalesce((select string_agg(a.grantee::text || a.privilege_type, ',' order by a.grantee::text, a.privilege_type) from aclexplode(p.proacl) a), '') from pg_proc p where p.oid = o $f$;
 create temp table _before on commit drop as select p.oid, pg_temp.fh(p.oid) h, p.oid::regprocedure::text sig
-  from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname in ('clinic_finance', 'public') and p.prokind = 'f' and p.proname !~ '^ro_';
+  from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname in ('clinic_finance', 'public', 'ro_inner') and p.prokind = 'f' and p.proname !~ '^ro_';
 create temp table _acc(phase text, j jsonb, ms numeric) on commit drop;
 
 create function pg_temp.rpc(p_who uuid, p_sql text, p_action text, p jsonb, p_token uuid, p_ws uuid default null) returns jsonb language plpgsql as $f$
@@ -87,10 +87,12 @@ begin
   return replace(d, a, b);
 end $$;
 
+-- entry_people: since 20261218610000 the public name is a thin read-only shell and the body sits in ro_inner → the body is the one patched
 insert into clinic_finance.desk_auto_saved_defs(sig, def)
 select s, pg_get_functiondef(s::regprocedure) from unnest(array[
   'clinic_finance.desk_payout_from_collection(uuid,uuid)', 'clinic_finance.desk_payout_json(clinic_finance.doctor_payouts)',
-  'public.clinic_finance_doctor_payout_receipt(uuid)', 'public.clinic_finance_entry_people(uuid[])', 'clinic_finance.doctor_accounts()']) s;
+  'public.clinic_finance_doctor_payout_receipt(uuid)', case when to_regprocedure('ro_inner.clinic_finance_entry_people(uuid[])') is not null then 'ro_inner.clinic_finance_entry_people(uuid[])'
+    else 'public.clinic_finance_entry_people(uuid[])' end, 'clinic_finance.doctor_accounts()']) s;
 
 do $$
 declare d text; w text;
@@ -112,7 +114,7 @@ begin
     '''reviewed_by_name'', case when exists (select 1 from clinic_finance.desk_payouts da where da.payout_id = q.id and da.auto) then ''السيستم — المبلغ مطابق'' else (select a.name from public.admins a where a.id = q.reviewed_by) end,', w);
   execute d;
 
-  w := 'public.clinic_finance_entry_people(uuid[])'; select def into d from clinic_finance.desk_auto_saved_defs where sig = w;
+  select sig, def into w, d from clinic_finance.desk_auto_saved_defs where sig like '%.clinic_finance_entry_people(uuid[])';
   d := pg_temp.dpa_sub(d, '''approved_by'', case when o.ap is not null',
     '''approved_by'', case when exists (select 1 from clinic_finance.desk_payouts da where da.payout_id = e.source_id and da.auto) then ''السيستم — المبلغ مطابق''
                                  when o.ap is not null', w);
@@ -228,7 +230,7 @@ notify pgrst, 'reload schema';
 
 insert into _r(step, ok, detail) select '1 five bodies patched, one wrapped, two added; nothing else changed',
     (select count(*) from _before b left join pg_proc p on p.oid = b.oid where p.oid is null or pg_temp.fh(p.oid) <> b.h) = 6
-    and (select count(*) from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname in ('clinic_finance', 'public') and p.prokind = 'f' and p.proname !~ '^ro_' and not exists (select 1 from _before b where b.oid = p.oid)) = 2
+    and (select count(*) from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname in ('clinic_finance', 'public', 'ro_inner') and p.prokind = 'f' and p.proname !~ '^ro_' and not exists (select 1 from _before b where b.oid = p.oid)) = 2
     and not has_function_privilege('anon', 'public.clinic_reception_doctor_payout(text,jsonb,uuid)', 'execute') and has_function_privilege('authenticated', 'public.clinic_reception_doctor_payout(text,jsonb,uuid)', 'execute')
     and not has_function_privilege('authenticated', 'clinic_finance.doctor_payout_before_auto(text,jsonb,uuid)', 'execute'),
     (select string_agg(b.sig, ', ') from _before b left join pg_proc p on p.oid = b.oid where p.oid is null or pg_temp.fh(p.oid) <> b.h);

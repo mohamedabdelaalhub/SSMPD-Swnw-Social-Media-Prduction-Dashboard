@@ -64,6 +64,11 @@ const MARK = 'صُرف تلقائي — مطابق للسيستم';
   const JSONM = M('20261119010000'), REV = M('20261127140000'), PPL = M('20261206710000'), PART = M('20261205200000');
   await db.exec(pick(JSONM, 'clinic_finance.desk_payout_json').replace('create function', 'create or replace function') + ';');
   await db.exec(`drop function public.clinic_finance_entry_people(uuid[]);` + pick(PPL, 'public.clinic_finance_entry_people') + ';' + pick(PART, 'public.clinic_finance_doctor_payout_receipt') + ';');
+  // as live since 20261218610000: the public name is a thin read-only shell, the body sits in ro_inner
+  await db.exec(`create schema ro_inner; revoke all on schema ro_inner from public;
+    alter function public.clinic_finance_entry_people(uuid[]) set schema ro_inner; revoke all on function ro_inner.clinic_finance_entry_people(uuid[]) from public;
+    create function public.ro_shape(p text, j jsonb) returns jsonb language sql stable as $$ select j $$;
+    create function public.clinic_finance_entry_people(p_entries uuid[]) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public as $$begin return public.ro_shape('finance', ro_inner.clinic_finance_entry_people($1)); end$$;`);
   await db.exec(between(REV, 'create table clinic_finance.desk_payout_review', 'alter table clinic_finance.desk_payout_review enable') + pick(REV, 'clinic_finance.desk_review_merge') + ';');
   // the live chain around the real body: held-cases layer → review layer → before_review
   await db.exec(`drop function clinic_finance.doctor_payout_before_held_cases(text,jsonb,uuid);` + pick(REV, 'public.clinic_reception_doctor_payout').replace('public.clinic_reception_doctor_payout(', 'clinic_finance.doctor_payout_before_held_cases(') + ';');
@@ -78,7 +83,7 @@ const MARK = 'صُرف تلقائي — مطابق للسيستم';
     insert into clinic_reception.journal_lines(entry_id, account, credit, debit) select id, '2120', greatest($3::numeric, 0), greatest(-$3::numeric, 0) from j`, [pr, inv, amt]);
   const count = async () => Number((await q1("select count(*) v from clinic_finance.entries where source = 'doctor_payment'")).v);
   const SIGS = ['public.clinic_reception_doctor_payout(text,jsonb,uuid)', 'clinic_finance.desk_payout_from_collection(uuid,uuid)', 'clinic_finance.desk_payout_json(clinic_finance.doctor_payouts)',
-    'public.clinic_finance_doctor_payout_receipt(uuid)', 'public.clinic_finance_entry_people(uuid[])', 'clinic_finance.doctor_accounts()'];
+    'public.clinic_finance_doctor_payout_receipt(uuid)', 'public.clinic_finance_entry_people(uuid[])', 'ro_inner.clinic_finance_entry_people(uuid[])', 'clinic_finance.doctor_accounts()'];
   const defs = async () => { const o = {}; for (const s of SIGS) o[s] = (await q1('select pg_get_functiondef($1::regprocedure) v', [s])).v; return o; };
   const before = await defs();
   const accounts = async () => (await one(FM, 'select clinic_finance.doctor_accounts() v')).doctors.find(x => x.doctor_key === D1);

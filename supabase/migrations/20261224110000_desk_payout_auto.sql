@@ -50,10 +50,12 @@ begin
   return replace(d, a, b);
 end $$;
 
+-- entry_people: since 20261218610000 the public name is a thin read-only shell and the body sits in ro_inner → the body is the one patched
 insert into clinic_finance.desk_auto_saved_defs(sig, def)
 select s, pg_get_functiondef(s::regprocedure) from unnest(array[
   'clinic_finance.desk_payout_from_collection(uuid,uuid)', 'clinic_finance.desk_payout_json(clinic_finance.doctor_payouts)',
-  'public.clinic_finance_doctor_payout_receipt(uuid)', 'public.clinic_finance_entry_people(uuid[])', 'clinic_finance.doctor_accounts()']) s;
+  'public.clinic_finance_doctor_payout_receipt(uuid)', case when to_regprocedure('ro_inner.clinic_finance_entry_people(uuid[])') is not null then 'ro_inner.clinic_finance_entry_people(uuid[])'
+    else 'public.clinic_finance_entry_people(uuid[])' end, 'clinic_finance.doctor_accounts()']) s;
 
 do $$
 declare d text; w text;
@@ -75,7 +77,7 @@ begin
     '''reviewed_by_name'', case when exists (select 1 from clinic_finance.desk_payouts da where da.payout_id = q.id and da.auto) then ''السيستم — المبلغ مطابق'' else (select a.name from public.admins a where a.id = q.reviewed_by) end,', w);
   execute d;
 
-  w := 'public.clinic_finance_entry_people(uuid[])'; select def into d from clinic_finance.desk_auto_saved_defs where sig = w;
+  select sig, def into w, d from clinic_finance.desk_auto_saved_defs where sig like '%.clinic_finance_entry_people(uuid[])';
   d := pg_temp.dpa_sub(d, '''approved_by'', case when o.ap is not null',
     '''approved_by'', case when exists (select 1 from clinic_finance.desk_payouts da where da.payout_id = e.source_id and da.auto) then ''السيستم — المبلغ مطابق''
                                  when o.ap is not null', w);
