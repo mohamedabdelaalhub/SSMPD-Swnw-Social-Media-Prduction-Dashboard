@@ -1,4 +1,4 @@
--- LIVE dry-run of 20261224300000_one_cash_figure.sql - everything ROLLS BACK. As postgres. No names, invented amounts; about the real drawers it prints counts only.
+-- LIVE dry-run of 20261224310000_one_cash_figure.sql - everything ROLLS BACK. As postgres. No names, invented amounts; about the real drawers it prints counts only.
 -- Two throwaway cashiers with throwaway drawers and a throwaway finance manager (@invalid.test); every step through the RPC the screen calls. Needs 20261224120000 applied.
 -- ONLY AFTER CLOSING: it holds the finance day lock until its rollback (the last row prints the seconds).
 begin;

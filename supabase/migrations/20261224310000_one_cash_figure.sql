@@ -8,7 +8,7 @@
 --   * a hand-over is not counted twice: the callers that subtracted it themselves no longer do, and receiving one is refused only if it is no longer covered.
 --   * shift_cash stays: it is the book of the shift, used for counting and closing.
 -- No entry, count, case, limit setting or right is touched. Nothing is posted.
--- Rollback: supabase/rollbacks/20261224300000_one_cash_figure.rollback.sql - live dry-run: tests/one-cash-figure-live-rollback.sql
+-- Rollback: supabase/rollbacks/20261224310000_one_cash_figure.rollback.sql - live dry-run: tests/one-cash-figure-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 
