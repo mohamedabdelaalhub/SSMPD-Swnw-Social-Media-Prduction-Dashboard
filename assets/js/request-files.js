@@ -2,7 +2,8 @@
    - Loaded only when one of the two windows opens (modification-request.js → files()). A server without 20261224430000 → no button at all.
    - A file is read here before it is taken: its extension AND its first bytes / inside names must agree. Macro files and archives are refused.
      The bucket and the server function check type, size, count and folder again.
-   - A list = { items: [{ file, name, ext, path }], wait, err }. A file that went up keeps its path, so pressing «ابعت» again does not send it twice.
+   - Look (owner 2026-12-25): one card, thin lines, a line icon in a white circle, the state as a coloured word; an error in plain words with the button that solves it.
+   - A list = { items: [{ file, name, ext, path, fail }], bad: [{ name, why }] refused, wait, err }. A file that went up keeps its path, so pressing «ابعت» again does not send it twice.
    - Opening: a one-minute signed link that DOWNLOADS the file; nothing is ever shown inside the page. The original name is only a text (escaped). */
 (function (w, d) {
   'use strict';
@@ -53,27 +54,34 @@
   }
 
   /* ---------- the chosen list ---------- */
-  function list() { return { items: [], wait: 0, err: '' }; }
+  function list() { return { items: [], bad: [], wait: 0, err: '' }; }
   /* the window is drawn again after each step: bring this part back in sight once the page settled */
-  function look(L) { w.setTimeout(function () { var h = d.querySelector('.mr-pop:not([hidden]) [data-rf="' + L.key + '"]'), e = h && (h.querySelector('.rf-err,.rf-up') || h); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' }); }, 150); }
+  function look(L) { w.setTimeout(function () { var h = d.querySelector('.mr-pop:not([hidden]) [data-rf="' + L.key + '"]'), e = h && (h.querySelector('.rf-err,.rf-fail,.rf-up') || h); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' }); }, 150); }
   function pick(L, files, room, paint) {
-    var errs = [], all = [].slice.call(files || []); if (!all.length) return Promise.resolve(); L.err = ''; L.wait++; paint();
+    var all = [].slice.call(files || []); if (!all.length) return Promise.resolve(); L.err = ''; L.bad = []; L.wait++; paint();
     return all.reduce(function (p, f) {
       return p.then(function () {
         if (L.items.some(function (x) { return x.name === clean(f.name) && x.file.size === f.size; })) return;
-        if (L.items.length >= room) { if (errs.indexOf('3 ملفات بالكتير.') < 0) errs.push('3 ملفات بالكتير.'); return; }
-        return check(f).then(function (ext) { L.items.push({ file: f, name: clean(f.name), ext: ext, path: '' }); }, function (e) { errs.push('«' + clean(f.name) + '»: ' + e.message); });
+        if (L.items.length >= room) { L.err = '3 ملفات بالكتير. شيل ملف علشان تضيف غيره.'; return; }
+        return check(f).then(function (ext) { L.items.push({ file: f, name: clean(f.name), ext: ext, path: '', fail: false }); }, function (e) { L.bad.push({ name: clean(f.name), why: e.message }); });
       });
-    }, Promise.resolve()).then(function () { L.wait--; L.err = errs.join('\n'); paint(); look(L); });
+    }, Promise.resolve()).then(function () { L.wait--; paint(); look(L); });
   }
-  /* key: tells the window which list it is; room: how many may still be added; o: { busy, off, label } */
+  function icon(p) { return '<span class="rf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg></span>'; }
+  var FILE = '<path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v4h4"></path>', PLUS = '<path d="M12 6v12M6 12h12"></path>';
+  function names(n, under) { return '<span class="rf-tx"><bdi>' + esc(n) + '</bdi><small>' + under + '</small></span>'; }
+  function state(x, busy) { return x.fail && !busy ? '<span class="rf-st bad">ما اترفعش</span>' : x.path ? '<span class="rf-st ok">اترفع</span>' : '<span class="rf-st">' + (busy ? 'بيترفع' : 'مستني الإرسال') + '</span>'; }
+  /* key: tells the window which list it is; room: how many may still be added; o: { busy, off } */
   function html(L, key, room, o) {
-    L.key = key; var k = esc(key), dis = o.busy || o.off || L.wait ? ' disabled' : '';
+    L.key = key; var k = esc(key), dis = o.busy || o.off || L.wait ? ' disabled' : '', add = L.items.length < room && !o.busy, failed = !o.busy && L.items.some(function (x) { return x.fail; });
     return '<div class="rf" data-rf="' + k + '">' + L.items.map(function (x, i) {
-      return '<div class="mr-chip rf-row"><span>📎 <bdi>' + esc(x.name) + '</bdi> <small dir="ltr">' + size(x.file.size) + '</small></span><button type="button" class="mr-x" data-rf-x="' + i + '" data-rf-key="' + k + '" aria-label="شيل ' + esc(x.name) + '" title="شيل الملف"' + dis + '>✕</button></div>';
-    }).join('') + (L.err ? '<p class="mr-err rf-err" role="alert">' + esc(L.err) + '</p>' : '') +
-      (o.busy && L.items.length ? '<div class="rf-up" role="status"><progress max="100" value="0" aria-label="رفع الملفات"></progress><span data-rf-pct>بيترفع…</span></div>' : '') +
-      (L.items.length < room && !o.busy ? '<label class="btn ghost rf-add" tabindex="0" role="button">' + (L.wait ? 'بيتراجع…' : '📎 ' + esc(o.label || 'ضيف ملف')) + '<input type="file" multiple accept=".pdf,.xlsx,.xls,.csv,.docx,.doc,.png,.jpg,.jpeg" data-rf-file="' + k + '" aria-label="ضيف ملف"' + dis + '></label><p class="mr-hint">PDF أو Excel أو Word أو صورة. 3 ملفات بالكتير، 10 ميجا للملف.</p>' : '') + '</div>';
+      return '<div class="rf-row">' + icon(FILE) + names(x.name, '<span dir="ltr">' + size(x.file.size) + '</span> · ' + state(x, o.busy)) + '<button type="button" class="rf-x" data-rf-x="' + i + '" data-rf-key="' + k + '" aria-label="شيل ' + esc(x.name) + '" title="شيل الملف"' + dis + '>✕</button></div>';
+    }).join('') +
+      (failed ? '<div class="rf-line rf-fail" role="alert"><span>كلامك وملفاتك لسه موجودين.</span><button type="button" class="btn ghost" data-rf-retry="' + k + '">جرّب تاني</button></div>' : '') +
+      (L.bad.length || L.err ? '<div class="rf-err" role="alert">' + L.bad.map(function (x) { return '<div class="rf-bad">' + icon(FILE) + names(x.name, '<span class="rf-st bad">مرفوض</span> · ' + esc(x.why)) + '</div>'; }).join('') +
+        (L.err ? '<div class="rf-line"><span>' + esc(L.err) + '</span></div>' : '') + (L.bad.length && add ? '<div class="rf-line"><button type="button" class="btn ghost" data-rf-again>اختار ملف تاني</button></div>' : '') + '</div>' : '') +
+      (o.busy && L.items.length ? '<div class="rf-line rf-up" role="status"><progress max="100" value="0" aria-label="رفع الملفات"></progress><span class="rf-st" data-rf-pct>بيترفع…</span></div>' : '') +
+      (add ? '<label class="rf-add" tabindex="0" role="button">' + icon(PLUS) + '<span class="rf-tx"><b>' + (L.wait ? 'بيتراجع…' : 'ضيف ملف') + '</b><small>PDF أو Excel أو Word أو صورة. 3 ملفات بالكتير، 10 ميجا للملف.</small></span><input type="file" multiple accept=".pdf,.xlsx,.xls,.csv,.docx,.doc,.png,.jpg,.jpeg" data-rf-file="' + k + '" aria-label="ضيف ملف"' + dis + '></label>' : '') + '</div>';
   }
 
   /* ---------- sending: one after the other; the bar counts the bytes of all of them ---------- */
@@ -84,14 +92,14 @@
     return c.storage.from(BUCKET).upload(path, blob, { upsert: false, contentType: blob.type }).then(function (r) { if (r.error) throw r.error; });
   }
   function send(L, me, host) {
-    L.err = ''; look(L); var total = L.items.reduce(function (n, x) { return n + x.file.size; }, 0) || 1, done = 0;
+    L.err = ''; L.items.forEach(function (x) { x.fail = false; }); look(L); var total = L.items.reduce(function (n, x) { return n + x.file.size; }, 0) || 1, done = 0;
     function show(now) { var b = host && host.querySelector('.rf-up'); if (!b) return; var v = Math.min(100, Math.round((done + now) / total * 100)); b.firstChild.value = v; b.lastChild.textContent = 'بيترفع ' + v + '%'; }
     return L.items.reduce(function (p, x) {
       return p.then(function () {
-        if (x.path && x.path.indexOf(me + '/') === 0) return;
+        if (x.path && x.path.indexOf(me + '/') === 0) return; x.path = '';
         var path = me + '/' + uuid() + '.' + x.ext;   /* the blob carries the type we checked, not the one the device guessed */
-        return upload(path, x.file.slice(0, x.file.size, MIME[x.ext]), function (v) { show(x.file.size * v / 100); }).then(function () { x.path = path; }, function () { L.err = 'الملف «' + x.name + '» ما اترفعش. كلامك وملفاتك موجودين، جرّب تاني.'; var e = new Error(L.err); e.shown = true; look(L); throw e; });
-      }).then(function () { done += x.file.size; show(0); });
+        return upload(path, x.file.slice(0, x.file.size, MIME[x.ext]), function (v) { show(x.file.size * v / 100); }).then(function () { x.path = path; }, function () { x.fail = true; var e = new Error('الملف ما اترفعش'); e.shown = true; look(L); throw e; });
+      }).then(function () { done += x.file.size; show(0); var st = host && host.querySelectorAll('.rf-row .rf-st')[L.items.indexOf(x)]; if (st) { st.className = 'rf-st ok'; st.textContent = 'اترفع'; } });
     }, Promise.resolve()).then(function () { return L.items.map(function (x) { return { path: x.path, name: x.name }; }); });
   }
 
@@ -101,14 +109,16 @@
     return Promise.resolve(c.rpc('modification_request_files', { p_all: !!all })).then(function (r) { return !r.error && r.data && r.data.items ? r.data : null; }, function () { return null; });
   }
   function sent(files) {
-    return files && files.length ? '<div class="rf-sent">' + files.map(function (f) { return '<button type="button" class="mr-link" data-rf-open="' + esc(f.path) + '" data-rf-name="' + esc(f.name) + '">📎 <bdi>' + esc(f.name) + '</bdi> <small dir="ltr">' + size(Number(f.size) || 0) + '</small></button>'; }).join('') + '</div>' : '';
+    return files && files.length ? '<div class="rf rf-sent">' + files.map(function (f) { return '<button type="button" class="rf-get" data-rf-open="' + esc(f.path) + '" data-rf-name="' + esc(f.name) + '">' + icon(FILE) + names(f.name, '<span dir="ltr">' + size(Number(f.size) || 0) + '</span><span class="rf-st bad" role="alert"></span>') + '</button>'; }).join('') + '</div>' : '';
   }
   function open(b) {
+    var st = b.querySelector('.rf-st'); st.textContent = '';
     return Promise.resolve().then(function () { return client().storage.from(BUCKET).createSignedUrl(b.getAttribute('data-rf-open'), 60, { download: b.getAttribute('data-rf-name') }); }).then(function (r) {
       if (r.error || !r.data) throw new Error(); var a = d.createElement('a'); a.href = r.data.signedUrl; a.rel = 'noopener'; a.target = '_blank'; d.body.appendChild(a); a.click(); a.remove();
-    }).catch(function () { throw new Error('مقدرتش أفتح الملف. جرّب تاني.'); });
+    }).catch(function () { st.textContent = ' · ما اتفتحش. دوس عليه تاني'; });
   }
   /* the input is hidden (so the page adds no second upload card; dropping and pasting on the button still work): the button opens it from the keyboard */
   d.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.rf-add')) { e.preventDefault(); e.target.querySelector('input').click(); } });
+  d.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-rf-again]'); if (b) b.closest('.rf').querySelector('input').click(); });
   w.SSMPDFiles = { COUNT: COUNT, list: list, pick: pick, html: html, send: send, read: read, sent: sent, open: open, check: check };
 })(window, document);

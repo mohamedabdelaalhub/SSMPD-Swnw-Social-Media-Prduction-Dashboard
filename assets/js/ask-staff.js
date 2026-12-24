@@ -155,7 +155,7 @@
     if (more) h += '<textarea class="ask-in" data-ask-text="' + id + '" rows="3" maxlength="1000" aria-label="اكتب تفاصيل لو تحب…" placeholder="' + (q.choices.length ? 'اكتب تفاصيل لو تحب…' : 'اكتب ردك هنا…') + '"' + (busy ? ' disabled' : '') + '>' + esc(x.text) + '</textarea>';
     else h += '<button type="button" class="mr-link" data-ask-more data-id="' + id + '">' + (q.allow_photo ? 'اكتب تفاصيل أو ضيف صورة' : 'اكتب تفاصيل') + '</button>';
     if (more && q.allow_photo && (x.file || x.path)) h += '<div class="mr-chip">📎 ' + (x.file ? 'الصورة جاهزة' : 'صورتك المتسجّلة') + ' <button type="button" class="mr-link" data-ask-nofile data-id="' + id + '">شيل الصورة</button></div>';
-    if (more && adding(q)) h += sentFiles(q) + w.SSMPDFiles.html(chosen(q), q.id, w.SSMPDFiles.COUNT - had(q).length, { busy: busy, label: 'PDF / Excel / Word' });
+    if (more && adding(q)) h += sentFiles(q) + w.SSMPDFiles.html(chosen(q), q.id, w.SSMPDFiles.COUNT - had(q).length, { busy: busy });
     h += '<p class="ask-sure" data-ask-sure role="status"></p>' + (S.err && S.errId === q.id ? '<p class="mr-err" role="alert">' + esc(S.err) + '</p>' : '') + '<div class="ask-do">' +
       (more && q.allow_photo && !x.file && !x.path ? '<label class="btn ghost ask-file" tabindex="0" role="button">صوّر / اختار ملف<input type="file" accept="image/*" data-ask-file="' + id + '" aria-label="صوّر / اختار ملف"' + (busy ? ' disabled' : '') + '></label>' : '') +
       '<button type="button" class="btn btn-primary" data-ask-send data-id="' + id + '">' + (busy ? 'بيتبعت…' : 'ابعت الرد') + '</button>' + (q.status !== 'new' ? '<button type="button" class="btn ghost" data-ask-cancel data-id="' + id + '">رجوع</button>' : '') + '</div></article>';
@@ -228,7 +228,8 @@
     if (t.hasAttribute('data-ask-close')) return close();
     if (t.hasAttribute('data-ask-back')) { S.view = S.hist.pop() || 'mine'; paint(); return load(); }
     var v = t.getAttribute('data-ask-go'); if (v) { if (v !== S.view) { S.hist.push(S.view); S.view = v; S.err = ''; paint(); load(); } return; }
-    if (t.hasAttribute('data-rf-open')) return w.SSMPDFiles.open(t).catch(function (x) { fail(null, x.message); });
+    if (t.hasAttribute('data-rf-open')) return w.SSMPDFiles.open(t);
+    if (t.hasAttribute('data-rf-retry')) { var again = find(t.getAttribute('data-rf-retry')); return again && send(again); }
     if (t.hasAttribute('data-rf-x')) { var k = find(t.getAttribute('data-rf-key')); if (k && !S.busy) { chosen(k).items.splice(+t.getAttribute('data-rf-x'), 1); chosen(k).err = ''; paint(); } return; }
     if (t.hasAttribute('data-ask-photo')) return photo(t.getAttribute('data-ask-photo'));
     if (t.hasAttribute('data-ask-pic')) { var g = t.getAttribute('data-ask-pic'); if ((P[g] || {}).url) openPic(t.getAttribute('data-ask-pics').split('|'), g, t); else fetchPic(g); return; }

@@ -312,7 +312,8 @@
     var v = t.getAttribute('data-mr-go'); if (v) return go(v);
     if (t.hasAttribute('data-mr-filter')) { S.filter = t.getAttribute('data-mr-filter'); S.q = ''; return reloadAll(); }
     if (t.hasAttribute('data-mr-ff')) { var k = t.getAttribute('data-mr-ff'); S.ff = S.ff === k ? '' : k; S.filter = ''; S.q = ''; return reloadAll(); }
-    if (t.hasAttribute('data-rf-open')) { S.err = ''; return w.SSMPDFiles.open(t).catch(function (x) { S.err = x.message; paint(); }); }
+    if (t.hasAttribute('data-rf-open')) return w.SSMPDFiles.open(t);
+    if (t.hasAttribute('data-rf-retry')) return t.getAttribute('data-rf-retry') === 'still' ? answer(S.ask, 'still') : submit();
     if (t.hasAttribute('data-rf-x')) { var L = t.getAttribute('data-rf-key') === 'still' ? S.askFiles : S.files; L.items.splice(+t.getAttribute('data-rf-x'), 1); L.err = ''; return paint(); }
     var act = t.getAttribute('data-mr-act'), id = t.getAttribute('data-id');
     if (act === 'solved') return answer(id, 'solved');

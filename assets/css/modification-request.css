@@ -54,9 +54,13 @@
 .mr-fc strong{display:block;font-size:20px}.mr-fc span{font-size:12px}.mr-fc.on{border-color:#0F369D;box-shadow:inset 0 0 0 2px #0F369D}
 .mr-fc-solved strong{color:#00737C}.mr-fc-still strong{color:#B8410F}.mr-fc-unconfirmed strong{color:#55657A}
 .mr-how{font-size:12px;color:#55657A;margin-top:8px;line-height:1.8}.mr-how summary{cursor:pointer;font-weight:700;color:#0F369D;min-height:32px;line-height:32px}
-/* files with a request or an answer (assets/js/request-files.js) */
-.rf{display:grid;gap:8px;margin-top:10px}.rf .mr-hint{margin:0}.rf-row{justify-content:space-between;flex-wrap:nowrap}.rf-row span{min-width:0;overflow-wrap:anywhere}.rf-row .mr-x{width:44px;height:44px;font-size:16px}
-.rf small,.rf-sent small{color:#65748a;white-space:nowrap}.rf-err{margin:0;white-space:pre-line;overflow-wrap:anywhere}
-.mr-panel .rf-add{justify-self:start;display:inline-flex;align-items:center;min-height:44px;cursor:pointer}.rf-add input{display:none}.rf-add:focus-visible{outline:2px solid #0F369D;outline-offset:2px}
-.rf-up{display:flex;align-items:center;gap:10px;font-size:13px}.rf-up progress{flex:1;height:10px;accent-color:#0F369D}
-.rf-sent{display:grid;justify-items:start;gap:2px;margin:4px 0}.rf-sent .mr-link{min-height:40px;text-align:start;overflow-wrap:anywhere}
+/* files with a request or an answer (assets/js/request-files.js) — owner 2026-12-25: one card, thin lines, line icon in a white circle, states as coloured words */
+.rf{margin-top:12px;background:#fff;border:1px solid var(--c-border,#E3E8F2);border-radius:20px;overflow:hidden;color:#16212E}
+.rf-row,.rf-bad,.rf-line,.rf-add,.rf-get{display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:56px;padding:8px 12px}
+.rf>*+*,.rf-err>*+*{border-top:1px solid var(--c-border,#E3E8F2)}
+.rf-ic{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--c-border,#E3E8F2);border-radius:50%;background:#fff;color:#16212E}
+.rf-tx{flex:1;min-width:0;text-align:start;line-height:1.6;overflow-wrap:anywhere}.rf-tx bdi{display:block;font-size:13px;font-weight:700;color:#16212E}.rf-tx b{display:block;font-size:14px;color:#0F369D}.rf-tx small{display:block;font-size:12px;font-weight:400;color:#55657A}
+.rf-st{font-size:12px;font-weight:700;color:#F15A22}.rf-st.ok{color:var(--c-positive)}.rf-st.bad{color:#D0402A}
+.rf-x{flex:none;width:44px;height:44px;border:0;background:none;font:inherit;font-size:16px;color:#16212E;cursor:pointer}.rf-x:disabled{opacity:.4;cursor:default}
+.rf-line{font-size:13px;line-height:1.7}.rf-line span{flex:1}.rf-line .btn{min-height:44px;font-size:14px}.rf-up progress{flex:3;height:6px;appearance:none;border:0;border-radius:3px;overflow:hidden;background:#E3E8F2}.rf-up progress::-webkit-progress-bar{background:#E3E8F2}.rf-up progress::-webkit-progress-value{background:#0F369D}.rf-up progress::-moz-progress-bar{background:#0F369D}
+.rf-add{cursor:pointer}.rf-add input{display:none}.rf-get{border:0 solid var(--c-border,#E3E8F2);background:none;font:inherit;cursor:pointer}.rf-get+.rf-get{border-top-width:1px}.rf-add:focus-visible,.rf-get:focus-visible,.rf-x:focus-visible{outline:2px solid #0F369D;outline-offset:-2px}
