@@ -60,13 +60,16 @@ function load(c,force,silent){
  if(state.loading&&!force)return;
  state.loading=true;state.error=null;
  var root=currentRoot();if(root&&!silent)root.innerHTML='<div class="journey-loading">جاري تحميل تشغيل اليوم…</div>';
- var generation=++state.generation,trial=!!state.sandbox;
+ var generation=++state.generation,trial=!!state.sandbox,day=state.day;
  var live=function(){return rpc('clinic_reception_journey_hub_snapshot',{p_workspace:c.workspace,p_day:state.day}).catch(function(err){if(!/does not exist|not find|schema cache/i.test(String(err&&err.message||'')))throw err;return rpc('clinic_reception_journey_snapshot',{p_workspace:c.workspace,p_day:state.day});});};
  return (trial?window.SWNJourneySandbox.open(state.day):live()).then(function(data){
   if(generation!==state.generation||state.workspace!==c.workspace)return;
   if(trial){Object.assign(state.sandbox,data);data=data.journey;}
-  state.data=data||{};state.loading=false;paint(c);
- }).catch(function(err){if(generation!==state.generation)return;state.loading=false;if(silent&&state.data)return;state.error=err;paint(c);});
+  state.data=data||{};state.dataAt=Date.now();state.dataDay=day;state.dataWs=c.workspace;state.stale=false;state.loading=false;paint(c);
+ }).catch(function(err){if(generation!==state.generation)return;state.loading=false;if(silent&&state.data)return;
+  /* slow server: the last board of the same day stays, with a note and a retry by hand (2026-12-23) */
+  var B=window.SSMPDReceptionBusy;if(!trial&&B&&B.is(err)){if(state.data&&state.dataDay===state.day&&state.dataWs===c.workspace){state.stale=true;paint(c);return;}err=new Error(B.text);}
+  state.error=err;paint(c);});
 }
 
 /* One board for the reception day: coming -> waiting -> inside -> done. One main button per card, the rest in the "⋯" menu. */
@@ -297,7 +300,9 @@ function pickDay(root){var i=root&&root.querySelector('[data-journey-day]');if(!
 function keepScroll(root){var list=[],n=root.parentElement,se=document.scrollingElement||document.documentElement,y=se.scrollTop;
  while(n&&n!==document.body&&n!==document.documentElement){if(n.scrollTop>0)list.push([n,n.scrollTop]);n=n.parentElement;}
  return function(){list.forEach(function(x){if(x[0].scrollTop!==x[1])x[0].scrollTop=x[1];});if(se.scrollTop!==y)se.scrollTop=y;};}
-function paint(c){
+/* old data: the «slow server» note stays through every repaint until a refresh succeeds */
+function paint(c){paintWhole(c);var B=window.SSMPDReceptionBusy,r=currentRoot();if(state.stale&&!state.error&&!state.sandbox&&B&&r)B.box(r,state.dataAt,function(){load(state.context||c,true);});}
+function paintWhole(c){
  var root=currentRoot();if(!root)return;
  var restoreScroll=root.querySelector('[data-journey-board-host]')?keepScroll(root):null;
  var oldTiles=root.querySelector('[data-tds-tiles]'),tilesHtml=oldTiles&&oldTiles.__tdsHtml;
@@ -524,7 +529,7 @@ function handle(name,id,c){
   if(name==='visit_void'){confirmRun(c,id,'الزيارة اتسجلت غلط','هيتبعت طلب «إلغاء خدمة اتدخلت بالغلط» لكل خدمات الزيارة للحسابات. بعد ما المدير المالي يعتمد: الخدمة والفاتورة وأتعاب الدكتور بيتعكسوا بقيود، والحجز بيتعلّم «لم يحضر». مفيش حاجة بتتغيّر قبل الاعتماد.',{danger:true,ok:'ابعت الطلب',field:c.field('reason','السبب (مطلوب)','text','المريض ما جاش والزيارة اتسجلت بالغلط','required minlength="5"'),run:function(v){return rpc('clinic_reception_visit_void_request',{p_workspace:c.workspace,p_appointment:id,p_reason:v.reason,p_token:token()}).then(function(r){toast(r&&r.replayed?'الطلب متبعت قبل كده ومستني الحسابات':'اتبعت للحسابات — مستني الاعتماد');return refresh(c);},function(e){toast(errText(e),'error');e.toasted=true;throw e;});}});return;}
   if(name==='no_show'){confirmRun(c,id,'لم يحضر','هيتسجّل إن المريض ما حضرش ومش بيترجّع من الشاشة.',{danger:true,field:c.field('reason','السبب (مطلوب)','text','لم يحضر المريض','required'),run:function(v){return run(c,'no_show',{appointment_id:id,reason:v.reason});}});return;}
   if(name==='cancel'){confirmRun(c,id,'إلغاء الحجز','الحجز هيتلغي ومش بيترجّع من الشاشة.',{danger:true,field:c.field('reason','السبب (مطلوب)','text','','required'),run:function(v){return run(c,'cancel',{appointment_id:id,reason:v.reason});}});return;}
- }catch(err){toast(err.message||'تعذر تنفيذ الإجراء','error');}
+ }catch(err){var BE=window.SSMPDReceptionBusy;if(BE&&BE.friendly)err=BE.friendly(err);toast(err.message||'تعذر تنفيذ الإجراء','error');}
 }
 
 function panel(c){

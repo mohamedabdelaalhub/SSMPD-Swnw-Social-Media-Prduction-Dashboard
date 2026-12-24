@@ -65,6 +65,7 @@ const type=(w,el,v,ev)=>{el.value=v;el.dispatchEvent(new w.Event(ev||'input',{bu
  type(w,P().querySelector('[data-mtgp-q]'),'شرو');assert.equal(D.activeElement.getAttribute('data-mtgp-q'),'','search keeps focus');click(P(),'[data-mtg-who-add="a5"]');assert.match(P().textContent,/المدعوين \(4\)/);
  type(w,P().querySelector('[data-mtgp-q]'),'مش موجود');assert.match(P().textContent,/مفيش حد بالاسم ده/);type(w,P().querySelector('[data-mtgp-q]'),'');
  click(P(),'[data-mtg-unwho="a4"]');assert.match(P().textContent,/المدعوين \(3\)/);assert.equal(P().querySelector('[data-mtg-unwho="a2"]'),null,'the organizer stays');
+ const realNow=Date.now;w.Date.now=()=>new Date('2026-12-20T10:00:00Z').getTime(); // the meeting below is on 2026-12-27
  type(w,P().querySelector('[data-mtgp="day"]'),'2026-12-27','change');type(w,P().querySelector('[data-mtgp="time"]'),'18:00','change');
  type(w,P().querySelector('[data-mtgp="agenda"]'),'الباقات\n\nالاستقبال');type(w,P().querySelector('[data-mtgp="kind"]'),'proposals','change');type(w,P().querySelector('[data-mtgp="repeat"]'),'biweekly','change');
  click(P(),'[data-mtg-act="plan-save"]');assert.match(P().textContent,/الصق لينك جوجل ميت/,'no Google link → the Meet link is needed');
@@ -72,7 +73,6 @@ const type=(w,el,v,ev)=>{el.value=v;el.dispatchEvent(new w.Event(ev||'input',{bu
  type(w,P().querySelector('[data-mtgp="meet"]'),MEETURL);const g=P().querySelector('[data-mtgp-gemini]');g.checked=false;g.dispatchEvent(new w.Event('change',{bubbles:true}));
  type(w,P().querySelector('[data-mtgp="day"]'),'2020-01-01','change');click(P(),'[data-mtg-act="plan-save"]');assert.match(P().textContent,/الميعاد ده فات/);
  type(w,P().querySelector('[data-mtgp="day"]'),'2026-12-27','change');
- const realNow=Date.now;w.Date.now=()=>new Date('2026-12-20T10:00:00Z').getTime();
  click(P(),'[data-mtg-act="plan-save"]');await sleep(10);w.Date.now=realNow;
  let sv=JSON.parse(JSON.stringify(last('meeting_schedule_save')[1].p));
  assert.deepEqual(sv.invitees.slice().sort(),['a2','a3','a5']);delete sv.invitees;
