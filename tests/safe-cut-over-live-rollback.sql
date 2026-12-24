@@ -22,6 +22,17 @@ declare u text; v jsonb; m text; h text; home text := current_user; begin
   return coalesce(v, '{}'::jsonb);
 end $f$;
 
+create function pg_temp.lev(p_who uuid, p jsonb) returns jsonb language plpgsql as $f$
+declare u text; v jsonb; m text; h text; home text := current_user; begin
+  select user_id::text into u from public.admins where id = p_who;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', u, true);
+  perform set_config('role', 'authenticated', true);
+  begin v := public.clinic_finance_owner_safe_level('apply', p, gen_random_uuid());
+  exception when others then get stacked diagnostics m = message_text, h = pg_exception_hint; v := jsonb_build_object('error', left(m, 300), 'hint', h); end;
+  perform set_config('role', home, true); perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+  return v;
+end $f$;
+
 -- >>> body >>>
 set local lock_timeout = '5s';
 do $$ begin
@@ -63,6 +74,19 @@ create table clinic_finance.cut_over_clears(
   created_at timestamptz not null default now(),
   token uuid not null,
   unique (created_by, token));
+-- what each cash place held at that moment: from then on this is its last count
+create table clinic_finance.cut_over_counts(
+  cut_over_id uuid not null references clinic_finance.cut_overs(id),
+  register_id uuid not null references clinic_finance.registers(id),
+  counted numeric(14,2) not null,
+  event_no bigint not null,
+  counted_at timestamptz not null default now(),
+  primary key (cut_over_id, register_id));
+create table clinic_finance.cut_over_saved_defs(sig text primary key, def text not null, new_md5 text);
+alter table clinic_finance.cut_over_counts enable row level security;
+alter table clinic_finance.cut_over_saved_defs enable row level security;
+revoke all on clinic_finance.cut_over_counts from public, anon, authenticated;
+revoke all on clinic_finance.cut_over_saved_defs from public, anon, authenticated;
 alter table clinic_finance.cut_overs enable row level security;
 alter table clinic_finance.cut_over_clears enable row level security;
 revoke all on clinic_finance.cut_overs from public, anon, authenticated;
@@ -97,20 +121,56 @@ language sql stable security definer set search_path = pg_catalog, public as $$
   select case when clinic_finance.before_cut_over(p_case) then 0 else clinic_finance.case_settle_amount_before_cut_over(p_case) end $$;
 revoke all on function clinic_finance.case_settle_amount(uuid) from public, anon, authenticated;
 
-do $$ declare f text; def text; a text; b text; begin
-  foreach f in array array['clinic_finance.cash_line_guard()', 'clinic_finance.ended_shift_entry_guard()'] loop
-    def := pg_get_functiondef(f::regprocedure);
-    if f like '%cash_line_guard%' then a := 'e.source<>''cash_case_settlement'''; b := 'e.source not in (''cash_case_settlement'',''cut_over_place'',''cut_over_rest'')';
-    else a := '''treasury_transfer_out'',''treasury_binding'',''cash_case_settlement'''; b := a || ',''cut_over_place'',''cut_over_rest'''; end if;
-    if (length(def) - length(replace(def, a, ''))) / length(a) <> 1 then raise exception 'الدالة % اتغيرت — راجع الملف قبل التطبيق', f; end if;
-    execute replace(def, a, b);
+do $$ declare r record; def text; n int; begin
+  for r in select * from (values
+    ('clinic_finance.cash_line_guard()', true, $a$e.source<>'cash_case_settlement'$a$, $b$e.source not in ('cash_case_settlement','cut_over_place','cut_over_rest')$b$),
+    ('clinic_finance.ended_shift_entry_guard()', true, $a$'treasury_transfer_out','treasury_binding','cash_case_settlement'$a$, $b$'treasury_transfer_out','treasury_binding','cash_case_settlement','cut_over_place','cut_over_rest'$b$),
+    ('clinic_finance.intermediate_reserve_line()', false, $a$e.source in ('treasury_transfer_out', 'cash_case_settlement')$a$, $b$e.source in ('treasury_transfer_out', 'cash_case_settlement', 'cut_over_place', 'cut_over_rest')$b$),
+    ('clinic_finance.stamp_business_date()', false, $a$  new.business_date := (clinic_finance.business_date_pick('finance',$a$, $b$  if new.source in ('safe_level_named', 'cut_over_clear') and new.business_date is not null then return new; end if;   -- the date the owner wrote
+  new.business_date := (clinic_finance.business_date_pick('finance',$b$),
+    ('clinic_finance.cash_limit(uuid)', false, $a$last_count as(select s.counted,s.close_event_no from clinic_finance.shifts s where s.register_id=(select register_id from reg) and s.closed_at is not null order by s.closed_at desc,s.id desc limit 1)$a$,
+      $b$last_count as(select z.counted,z.close_event_no from ((select s.counted,s.close_event_no,s.closed_at at,0 k from clinic_finance.shifts s where s.register_id=(select register_id from reg) and s.closed_at is not null order by s.closed_at desc,s.id desc limit 1) union all select c.counted,c.event_no,c.counted_at,1 from clinic_finance.cut_over_counts c where c.register_id=(select register_id from reg)) z order by z.at desc,z.k desc limit 1)$b$)
+  ) v(sig, must, a, b) loop
+    if to_regprocedure(r.sig) is null then
+      if r.must then raise exception 'الدالة % مش موجودة', r.sig; end if;
+      continue; end if;
+    def := pg_get_functiondef(r.sig::regprocedure);
+    -- «رقم واحد لفلوس الدرج» (20261224300000) does not look at the last count at all: nothing to change there
+    if r.sig like '%.cash_limit(%' and position('shift_available(p_shift)' in def) > 0 then continue; end if;
+    n := (length(def) - length(replace(def, r.a, ''))) / length(r.a);
+    if n <> 1 then raise exception 'الدالة % اتغيرت (نقطة الربط % مرة، md5 %) — راجع الملف قبل التطبيق', r.sig, n, md5(def); end if;
+    insert into clinic_finance.cut_over_saved_defs(sig, def) values (r.sig, def);
+    execute replace(def, r.a, r.b);
+    update clinic_finance.cut_over_saved_defs set new_md5 = md5(pg_get_functiondef(r.sig::regprocedure)) where sig = r.sig;
   end loop;
 end $$;
+
+-- the levelling tool belongs to the time before the cut-over (the cut-over writes its own level first, then its row)
+create function clinic_finance.level_after_cut_over() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  if exists (select 1 from clinic_finance.cut_overs c join clinic_finance.registers r on r.branch_id = c.branch_id where r.id = new.register_id) then
+    raise exception 'البداية الجديدة للخزنة اتعملت — الفرق القديم بيتسمّى من سطر «فترة ما قبل التشغيل»، والجديد من عدّ الخزنة' using hint = 'cut_over_done'; end if;
+  return new;
+end $$;
+revoke all on function clinic_finance.level_after_cut_over() from public, anon, authenticated;
+create trigger level_after_cut_over before insert on clinic_finance.safe_levels for each row execute function clinic_finance.level_after_cut_over();
+
+-- where a part of the old difference may go: what the levelling tool allows, and every account of the partners / the owners' equity, whatever its code
+create function clinic_finance.cut_over_account_ok(p_code text) returns boolean
+language sql stable security definer set search_path = pg_catalog, public as $$
+  with recursive up(code, n) as (select p_code, 0 union all select c.parent_code, up.n + 1 from up join clinic_finance.account_config c on c.code = up.code where c.parent_code is not null and up.n < 12)
+  select coalesce(clinic_finance.safe_level_account_ok(p_code), false)
+    or (exists (select 1 from clinic_finance.accounts a where a.code = p_code and a.kind in ('equity', 'liability') and not clinic_finance.is_cash_account(a.code)
+          and (a.kind = 'equity' or exists (select 1 from up join clinic_finance.accounts x on x.code = up.code where x.name ~ '(شريك|الشركاء)')))
+      and not exists (select 1 from clinic_finance.account_config c where c.code = p_code and (not c.is_postable or not c.active or c.archived)))
+$$;
+revoke all on function clinic_finance.cut_over_account_ok(text) from public, anon, authenticated;
 
 -- everything of one branch that holds cash, as it is now
 create function clinic_finance.cut_over_state(p_main uuid) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare br uuid; places jsonb := '[]'; transit jsonb; rest jsonb := '[]'; hand jsonb := '[]'; g record; s record; away uuid[]; held numeric; extra numeric; pin uuid; found_place boolean; bal numeric; carry boolean;
+declare br uuid; places jsonb := '[]'; transit jsonb; rest jsonb := '[]'; hand jsonb := '[]'; plat jsonb := '[]'; held_back numeric; g record; s record; away uuid[]; held numeric; extra numeric; pin uuid; found_place boolean; bal numeric; carry boolean;
 begin
   select branch_id into strict br from clinic_finance.registers where id = p_main;
   if to_regclass('clinic_finance.hand_ins') is not null then
@@ -122,13 +182,21 @@ begin
           union all select id, 'to_colleague', from_shift, amount, created_at from clinic_finance.peer_handovers where status = 'pending') t
     join clinic_finance.shifts x on x.id = t.from_shift join clinic_finance.registers r on r.id = x.register_id where r.branch_id = br;
   select coalesce(array_agg((x->>'shift_id')::uuid), '{}') into away from jsonb_array_elements(transit) x;
+  -- the platforms' share on its way: it left its drawer's book already, so its shift is counted like any other
+  if to_regclass('clinic_finance.platform_handovers') is not null then
+    execute $q$ select coalesce(jsonb_agg(jsonb_build_object('id', h.id, 'kind', 'platform', 'from_shift', h.from_shift, 'place', r.name, 'amount', h.total, 'at', h.created_at) order by h.created_at), '[]')
+      from clinic_finance.platform_handovers h join clinic_finance.shifts s on s.id = h.from_shift join clinic_finance.registers r on r.id = s.register_id where h.status = 'in_transit' and h.out_entry is not null and r.branch_id = $1 $q$ into plat using br;
+    transit := transit || plat;
+  end if;
 
   for g in select r.id, r.name, r.treasury_kind from clinic_finance.registers r where r.branch_id = br and r.treasury_kind <> 'unconfigured' order by (r.treasury_kind = 'main') desc, r.name, r.id loop
     carry := clinic_finance.carries_cash(g.id); held := 0; extra := 0; pin := null; found_place := false;
     for s in select x.id, x.status, x.ended_at, clinic_finance.shift_cash(x.id) cash, clinic_finance.shift_available(x.id) book from clinic_finance.shifts x
               where x.register_id = g.id and x.status = 'open' order by x.opened_at loop
       if s.ended_at is not null and s.id = any(away) then held := held + s.cash; continue; end if;   -- ended and on its way: its own hand-over closes it
-      places := places || jsonb_build_object('register_id', g.id, 'shift_id', s.id, 'place', g.name, 'main', g.treasury_kind = 'main', 'open', s.ended_at is null, 'book', s.book);
+      held_back := null;   -- payment requests that wait on this place: they do not stop the cut-over, their approval is checked against the counted cash
+      if to_regprocedure('clinic_finance.intermediate_pending(uuid,uuid)') is not null then execute 'select clinic_finance.intermediate_pending($1, null)' into held_back using s.id; end if;
+      places := places || jsonb_build_object('register_id', g.id, 'shift_id', s.id, 'place', g.name, 'main', g.treasury_kind = 'main', 'open', s.ended_at is null, 'book', s.book, 'waiting_payments', coalesce(held_back, 0));
       found_place := true; held := held + s.cash; extra := extra - clinic_finance.shift_handover_diff(s.id);
     end loop;
     bal := clinic_finance.treasury_balance(g.id);
@@ -149,7 +217,7 @@ begin
       end if;
     end if;
   end loop;
-  select coalesce(sum(l.debit - l.credit), 0) - coalesce((select sum((x->>'amount')::numeric) from jsonb_array_elements(hand) x), 0) into extra
+  select coalesce(sum(l.debit - l.credit), 0) - coalesce((select sum((x->>'amount')::numeric) from jsonb_array_elements(hand || plat) x), 0) into extra
     from clinic_finance.lines l join clinic_finance.entries e on e.id = l.entry_id where l.account = '1119' and e.branch_id = br;
   return jsonb_build_object('branch_id', br, 'places', places, 'transit', transit, 'leftovers', rest, 'on_the_way_without_hand_over', extra, 'line', clinic_finance.cut_over_line(br),
     'live', to_jsonb(away || array(select (x->>'shift_id')::uuid from jsonb_array_elements(places) x where x->>'open' = 'true' or exists
@@ -192,7 +260,7 @@ begin
     if amt > abs(line_now) then raise exception 'المبلغ أكبر من اللي باقي في السطر' using hint = 'amount'; end if;
     if length(why) not between 5 and 500 then raise exception 'اكتب السبب (5 حروف على الأقل)' using hint = 'note'; end if;
     if length(paper_no) not between 2 and 200 then raise exception 'اكتب رقم الورقة أو المستند' using hint = 'paper'; end if;
-    if not (coalesce(clinic_finance.safe_level_account_ok(dest), false) or (in_debit and dest in ('5227', 'safe')) or (not in_debit and dest = '4119')) then
+    if not (clinic_finance.cut_over_account_ok(dest) or (in_debit and dest in ('5227', 'safe')) or (not in_debit and dest = '4119')) then
       raise exception 'اختار الفلوس راحت فين: البنك، أو بند مصروف، أو حساب شريك، أو عجز، أو رجعت الخزنة' using hint = 'to'; end if;
     if dest = 'safe' then
       day := today;
@@ -303,6 +371,9 @@ begin
     values (cut, safe.branch_id, lev, (select jsonb_agg(a || jsonb_build_object('counted', (x->>'counted')::numeric)) from jsonb_array_elements(st->'places') a join jsonb_array_elements(p->'places') x on x->>'shift_id' = a->>'shift_id'),
       st->'transit', st->'leftovers' || case when d <> 0 then jsonb_build_array(jsonb_build_object('place', '1119', 'amount', d)) else '[]'::jsonb end,
       array(select x::uuid from jsonb_array_elements_text(st->'live') x), line_new, why, me, p_token);
+  insert into clinic_finance.cut_over_counts(cut_over_id, register_id, counted, event_no)
+    select cut, (a->>'register_id')::uuid, sum((x->>'counted')::numeric), (select max(e.event_no) from clinic_finance.entries e)
+      from jsonb_array_elements(st->'places') a join jsonb_array_elements(p->'places') x on x->>'shift_id' = a->>'shift_id' group by 2;
   -- the books must now be exactly what was counted, or nothing happens
   st := clinic_finance.cut_over_state(safe.id);
   if (st->>'line')::numeric <> line_new or jsonb_array_length(st->'leftovers') <> 0 or (st->>'on_the_way_without_hand_over')::numeric <> 0
@@ -317,7 +388,8 @@ grant execute on function public.clinic_finance_cut_over(text, jsonb, uuid) to a
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
 
-insert into _r(step, ok, detail) select '1 only the three named functions changed', count(*) = 3 and bool_and(b.sig ~ '(cash_line_guard\(\)|ended_shift_entry_guard\(\)|case_settle_amount\(uuid\))$'), string_agg(b.sig, ', ')
+insert into _r(step, ok, detail) select '1 only the named functions changed: case_settle_amount and the saved ones', count(*) = 1 + (select count(*) from clinic_finance.cut_over_saved_defs)
+    and bool_and(b.sig ~ '(cash_line_guard\(\)|ended_shift_entry_guard\(\)|intermediate_reserve_line\(\)|stamp_business_date\(\)|cash_limit\(uuid\)|case_settle_amount\(uuid\))$'), string_agg(b.sig, ', ')
   from _before b left join pg_proc p on p.oid = b.oid where p.oid is null or pg_temp.fh(p.oid) <> b.h or p.oid::regprocedure::text <> b.sig;
 
 do $$
@@ -347,7 +419,7 @@ begin
   at := 'status';
   st := pg_temp.rpc(who[1], 'status', jsonb_build_object('register_id', main));
   res := res || jsonb_build_array(jsonb_build_array('2 the owner sees every place, the cash on its way and the leftovers', not st ? 'error' and exists (select 1 from jsonb_array_elements(st->'places') e where e->>'shift_id' = sid::text and (e->>'book')::numeric = clinic_finance.shift_available(sid)),
-    concat_ws(' ', st->>'error', jsonb_array_length(st->'places'), 'places,', jsonb_array_length(st->'transit'), 'on the way,', jsonb_array_length(st->'leftovers'), 'leftovers,', jsonb_array_length(st->'cases'), 'old differences', case when opened then '(shift opened for the test)' end)));
+    concat_ws(' ', st->>'error', jsonb_array_length(st->'places'), 'places,', jsonb_array_length(st->'transit'), 'on the way,', jsonb_array_length(st->'leftovers'), 'leftovers,', jsonb_array_length(st->'cases'), 'old differences,', (select count(*) from jsonb_array_elements(st->'places') e where (e->>'waiting_payments')::numeric > 0), 'places with waiting payments', case when opened then '(shift opened for the test)' end)));
   select jsonb_agg(jsonb_build_object('shift_id', e->>'shift_id', 'book', e->>'book', 'counted', (greatest(0, (e->>'book')::numeric) + case when e->>'shift_id' = sid::text then 3 else 0 end)::text)) into places from jsonb_array_elements(st->'places') e;
   good := jsonb_build_object('register_id', main, 'places', places, 'transit', (select coalesce(jsonb_agg(jsonb_build_object('id', e->>'id', 'counted', e->>'amount')), '[]') from jsonb_array_elements(st->'transit') e),
     'cases', (select coalesce(jsonb_agg(e->>'id'), '[]') from jsonb_array_elements(st->'cases') e), 'reason', 'تجربة تتلغي');
@@ -369,6 +441,10 @@ begin
     and gain0 - gain1 = coalesce((select sum((e->>'amount')::numeric) from jsonb_array_elements(st->'cases') e where e->>'kind' <> 'shortage_expense'), 0), null));
   select count(*) into m from (select e.id from clinic_finance.entries e join clinic_finance.lines l on l.entry_id = e.id where e.created_by = who[1] group by 1 having sum(l.debit) <> sum(l.credit)) b;
   res := res || jsonb_build_array(jsonb_build_array('6 every entry balances; no difference from before is left to settle', m = 0 and not exists (select 1 from clinic_finance.cash_cases c where clinic_finance.before_cut_over(c.id) and clinic_finance.case_settle_amount(c.id) <> 0), null));
+  res := res || jsonb_build_array(jsonb_build_array('6b what was counted is what can be spent, place by place; the levelling tool is refused now', not exists (
+      select 1 from (select s.register_id, sum((e->>'counted')::numeric) v, (array_agg(s.id order by s.opened_at desc))[1] sh, bool_and(s.status = 'open' and s.ended_at is null) o from jsonb_array_elements(places) e join clinic_finance.shifts s on s.id::text = e->>'shift_id' group by 1) z
+       where z.o and clinic_finance.cash_limit(z.sh) <> z.v)
+    and pg_temp.lev(who[1], jsonb_build_object('shift_id', sid, 'counted', '1', 'shown_difference', (1 - clinic_finance.shift_available(sid))::text, 'reason', 'تجربة تتلغي'))->>'hint' = 'cut_over_done', null));
   at := 'again';
   select count(*) into m from clinic_finance.entries;
   x := pg_temp.rpc(who[1], 'apply', good, tok); y := pg_temp.rpc(who[1], 'apply', good);
@@ -389,20 +465,20 @@ end $$;
 
 -- >>> rollback >>>
 set local lock_timeout = '5s';
-do $$ declare f text; def text; a text; b text; begin
+do $$ declare r record; begin
   if to_regclass('clinic_finance.cut_overs') is null then raise exception 'الملف مش متطبّق'; end if;
   if exists (select 1 from clinic_finance.cut_overs) or exists (select 1 from clinic_finance.lines where account = '1198') then raise exception 'البداية الجديدة اتسجلت — الرجوع ممنوع'; end if;
   if pg_get_functiondef('clinic_finance.case_settle_amount(uuid)'::regprocedure) !~ 'before_cut_over' then raise exception 'فيه تعديل أحدث على حساب التسوية — ارجع عنه الأول'; end if;
-  foreach f in array array['clinic_finance.cash_line_guard()', 'clinic_finance.ended_shift_entry_guard()'] loop
-    def := pg_get_functiondef(f::regprocedure);
-    if f like '%cash_line_guard%' then b := 'e.source<>''cash_case_settlement'''; a := 'e.source not in (''cash_case_settlement'',''cut_over_place'',''cut_over_rest'')';
-    else b := '''treasury_transfer_out'',''treasury_binding'',''cash_case_settlement'''; a := b || ',''cut_over_place'',''cut_over_rest'''; end if;
-    if (length(def) - length(replace(def, a, ''))) / length(a) <> 1 then raise exception 'الدالة % اتغيرت بعد الملف ده — راجع قبل الرجوع', f; end if;
-    execute replace(def, a, b);
+  for r in select * from clinic_finance.cut_over_saved_defs loop
+    if md5(pg_get_functiondef(r.sig::regprocedure)) is distinct from r.new_md5 then raise exception 'الدالة % اتغيرت بعد الملف ده — ارجع عن الأحدث الأول', r.sig; end if;
+    execute r.def;
   end loop;
 end $$;
+drop trigger level_after_cut_over on clinic_finance.safe_levels;
+drop function clinic_finance.level_after_cut_over();
 drop function public.clinic_finance_cut_over(text, jsonb, uuid);
 drop function clinic_finance.cut_over_state(uuid);
+drop function clinic_finance.cut_over_account_ok(text);
 drop function clinic_finance.case_settle_amount(uuid);
 alter function clinic_finance.case_settle_amount_before_cut_over(uuid) rename to case_settle_amount;
 drop function clinic_finance.before_cut_over(uuid);
@@ -410,6 +486,8 @@ drop trigger cut_over_line_guard on clinic_finance.lines;
 drop function clinic_finance.cut_over_line_guard();
 drop function clinic_finance.cut_over_line(uuid);
 drop table clinic_finance.cut_over_clears;
+drop table clinic_finance.cut_over_counts;
+drop table clinic_finance.cut_over_saved_defs;
 drop table clinic_finance.cut_overs;
 delete from clinic_finance.account_config where code = '1198';
 delete from clinic_finance.accounts where code = '1198';
