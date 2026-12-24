@@ -16,9 +16,16 @@ for (const n of readers) {
   assert.notEqual(after[n], before[n], n + ' is guarded');
   assert.equal(undone.replace(/^\n/, ''), before[n].replace(/^\n/, ''), n + ': nothing else changed');
 }
-// 2. new migrations never compare my_role() without coalesce
+// 2. new migrations never compare my_role() without coalesce. The search anchor of an in-place patch ($a$old$a$, $b$new$b$) is the text
+// being REMOVED, so it is skipped; the replacement and everything else are read.
+const BARE = /(?<!coalesce\()(public\.)?my_role\(\)\s*(not\s+in\b|<>|!=)/i;
+const readable = sql => sql.replace(/--.*$/gm, '').replace(/\$a\$(?:(?!\$a\$)[\s\S])*\$a\$(?=\s*,\s*\$b\$)/g, "''");
+const OLD = "public.my_role() not in ('x')", FIXED = "coalesce(public.my_role(), '') not in ('x')";
+assert.doesNotMatch(readable(`array['f', $a$if ${OLD} then$a$,\n $b$if ${FIXED} then$b$]`), BARE, 'the removed text is not a finding');
+assert.match(readable(`array['f', $a$if ${FIXED} then$a$,\n $b$if ${OLD} then$b$]`), BARE, 'a bare replacement is caught');
+assert.match(readable(`create function public.f() returns void language plpgsql as $a$begin if ${OLD} then end if; end$a$;`), BARE, 'a body quoted with $a$ is still read');
 for (const f of fs.readdirSync('supabase/migrations').filter(f => f.endsWith('.sql') && f > '20261223240000'))
-  assert.doesNotMatch(fs.readFileSync('supabase/migrations/' + f, 'utf8').replace(/--.*$/gm, ''), /(?<!coalesce\()(public\.)?my_role\(\)\s*(not\s+in\b|<>|!=)/i, f + ': wrap my_role() in coalesce');
+  assert.doesNotMatch(readable(fs.readFileSync('supabase/migrations/' + f, 'utf8')), BARE, f + ': wrap my_role() in coalesce');
 
 (async () => {
   const db = new PGlite(), id = () => crypto.randomUUID(), STAFF = id(), OTHER = id(), LEAD = id();
