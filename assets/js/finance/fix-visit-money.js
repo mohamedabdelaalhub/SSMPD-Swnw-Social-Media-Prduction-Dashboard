@@ -28,7 +28,7 @@
   /* owner 2026-12-24 (mig 20261224140000): my own receipt, my shift still open → I correct it myself, no approval. ctx.self = {receipt id: true};
      null when the server does not have it yet or this is not a live desk — then everything below works as before. */
   function mine(ws) { return rpc('clinic_reception_self_fix', { p_workspace: ws, p_action: 'mine', p_payload: {}, p_token: null }).then(function (x) { return x && Array.isArray(x.receipts) ? x : null; }, function () { return null; }); }
-  function selfUi() { return w.SSMPDSelfFix ? Promise.resolve(w.SSMPDSelfFix) : w.SSMPDLazy.script(['assets/js/finance/finance-self-fix.js?v=1']).then(function () { return w.SSMPDSelfFix; }); }
+  function selfUi() { return w.SSMPDSelfFix ? Promise.resolve(w.SSMPDSelfFix) : w.SSMPDLazy.script(['assets/js/finance/finance-self-fix.js?v=h-714f748893cc']).then(function () { return w.SSMPDSelfFix; }); }
   function withSelf(appointmentId, ws) {
     return rpc('clinic_reception_receipt_fix_context', { p_workspace: ws, p_appointment: appointmentId }).then(function (ctx) {
       if (!ctx || !(ctx.receipts || []).length) return ctx;

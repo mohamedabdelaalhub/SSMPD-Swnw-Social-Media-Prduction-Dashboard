@@ -19,7 +19,7 @@
       .then(function (r) { if (r && r.error) throw new Error(r.error.message || 'حصل خطأ'); return r && r.data; });
   }
   function css() {
-    if (w.SSMPDLazy && w.SSMPDLazy.css) w.SSMPDLazy.css('assets/css/simple-shifts.css?v=1').catch(function () {});
+    if (w.SSMPDLazy && w.SSMPDLazy.css) w.SSMPDLazy.css('assets/css/simple-shifts.css?v=h-e38a7da63bed').catch(function () {});
     if (d.getElementById('slf-css')) return;
     var s = d.createElement('style'); s.id = 'slf-css';
     s.textContent = '.ss-dim.slf{z-index:100002}.slf form,.slf .slf-l{display:grid;gap:12px}.slf .slf-l{gap:6px;font-weight:700;font-size:13.5px}' +
