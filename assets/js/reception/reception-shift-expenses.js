@@ -18,7 +18,7 @@ function apRpc(a,p){var c=client();if(!c)return Promise.reject(new Error('تعذ
    «المدير المالي مالوش حد لكن لابد ليه من اعتماد اي صرف يطلع من عنده») — null when the server has no approval step */
 function thrOf(s){var t=s&&s.approval_threshold;return t==null||t===''||isNaN(+t)?null:+t;}
 function ruleHtml(t){if(t===0)return '<p class="rse-note rse-appr" data-wide data-rse-approval>أي صرف من هنا محتاج اعتماد صرف من شخص تاني (الخزينة الرئيسية والمدير المالي والمحاسب مالهمش حد للمبلغ، بس كل صرف بيتراجع قبل ما يطلع) — هيتبعت للمراجعة.</p>';return t>0?'<p class="rse-note rse-appr" data-wide data-rse-approval>أكتر من <b dir="ltr">'+money(t)+'</b> ج.م محتاج اعتماد صرف — هيتبعت للمراجعة (المدير المالي أو الإدارة)، والفلوس ما تخرجش من الدرج غير بعد الاعتماد.</p>':'';}
-/* owner 2026-12-24 (mig 20261224140000): an expense I entered by mistake in my open shift — I undo it myself with a reason (finance/self-fix.js) */
+/* owner 2026-12-24 (mig 20261224140000): an expense I entered by mistake in my open shift — I undo it myself with a reason (finance/finance-self-fix.js) */
 var UNDO=/^اتلغى من اللي سجّله — /;
 function undone(x){return x.status==='rejected'&&UNDO.test(x.decision_note||'');}
 function selfMine(c){var F=w.SSMPDFixVisitMoney;return F&&F.mine?F.mine(c.workspace).then(function(x){var o={};((x&&x.expenses)||[]).forEach(function(e){o[e.id]=e;});return o;},function(){return {};}):Promise.resolve({});}
