@@ -12,16 +12,20 @@ create function pg_temp.pl_state() returns jsonb language sql volatile as $f$ se
   'balances', (select md5(coalesce(string_agg(t::text, '|' order by t::text), '')) from (select item_id, location_id, lot_id, sum(quantity) from clinic_reception.movements group by 1, 2, 3) t),
   'zero log', (select md5(coalesce(string_agg(t::text, '|' order by t::text), '')) from (select source, inventory_item_id, reception_item_id, kept_price, attempted_price, actor_id, count(*) from clinic_reception.price_zero_events group by 1, 2, 3, 4, 5, 6) t),
   'ceiling log', (select md5(coalesce(string_agg(t::text, '|' order by t::text), '')) from (select source, inventory_item_id, reception_item_id, from_price, to_price, ceiling, count(*) from clinic_reception.price_round_events group by 1, 2, 3, 4, 5, 6) t)) $f$;
-create temp table pl_runs(step text, j jsonb, wrote int, ms numeric) on commit drop;
+create temp table pl_runs(step text, j jsonb, wrote int, ms numeric, marks bigint) on commit drop;
 -- one call of sync_stock: the state after it, the item rows it wrote, its time; undone when asked
-create function pg_temp.pl_run(p_step text, p_undo boolean) returns void language plpgsql as $f$ declare j jsonb; k int; m numeric; t0 timestamptz; w uuid := (select ws from pl_ctx); begin
+create function pg_temp.pl_run(p_step text, p_undo boolean) returns void language plpgsql as $f$ declare j jsonb; k int; m numeric; t0 timestamptz; w uuid := (select ws from pl_ctx); e bigint; begin
   begin
     create temp table pl_c on commit drop as select id, ctid c from clinic_reception.items;
+    e := (select last_value from clinic_reception.catalog_input_epoch);
     t0 := clock_timestamp(); perform clinic_reception.sync_stock(w); m := extract(epoch from clock_timestamp() - t0) * 1000;
+    -- the catalogue mark is counted at commit: make it count now, then put it back
+    set constraints clinic_reception.catalog_input_changed, public.catalog_input_changed immediate; e := (select last_value from clinic_reception.catalog_input_epoch) - e;
+    set constraints clinic_reception.catalog_input_changed, public.catalog_input_changed deferred;
     select count(*) into k from clinic_reception.items i join pl_c p on p.id = i.id where p.c <> i.ctid; j := pg_temp.pl_state(); drop table pl_c;
     if p_undo then raise exception 'undo' using errcode = 'ZZ001'; end if;
   exception when sqlstate 'ZZ001' then null; end;
-  insert into pl_runs values (p_step, j, k, m); end $f$;
+  insert into pl_runs values (p_step, j, k, m, e); end $f$;
 -- A: as the data is now. B: from a disturbed start: 5 costs and 8 prices put wrong inside this transaction
 select pg_temp.pl_run('settle', false); select pg_temp.pl_run('old A', true);
 create function pg_temp.pl_disturb() returns void language sql as $f$
@@ -29,7 +33,7 @@ create function pg_temp.pl_disturb() returns void language sql as $f$
   update clinic_reception.items set sale_price = sale_price + 3 where id in (select x.id from clinic_reception.items x join pl_ctx c on c.ws = x.workspace_id where x.inventory_item_id is not null order by x.id desc limit 8) $f$;
 create function pg_temp.pl_b(p_step text) returns void language plpgsql as $f$ declare r record; j jsonb; k int; m numeric; s jsonb; begin
   begin perform pg_temp.pl_disturb(); s := pg_temp.pl_state(); perform pg_temp.pl_run('x', false); select * into r from pl_runs where step = 'x'; j := r.j; k := r.wrote; m := r.ms; raise exception 'undo' using errcode = 'ZZ001'; exception when sqlstate 'ZZ001' then null; end;
-  insert into pl_runs values (p_step, j, k, m), (p_step || ' start', s, null, null); end $f$;
+  insert into pl_runs values (p_step, j, k, m, r.marks), (p_step || ' start', s, null, null, null); end $f$;
 select pg_temp.pl_b('old B');
 -- migration body, verbatim: supabase/migrations/20261224080000_stock_price_line_skip.sql
 -- >>> body >>>
@@ -49,9 +53,12 @@ declare d text := pg_get_functiondef('clinic_reception.sync_stock(uuid)'::regpro
       and case when t.price>0 then rx.sale_price=ceil(t.price) and (t.price=ceil(t.price) or i.max_sale_price is null or ceil(t.price)<=i.max_sale_price)
                else not coalesce(rx.patient_billable,false) and rx.sale_price=t.price end);$b$;
 begin
-  -- the skip is right only for the triggers it was written from
+  -- the skip is right only for the triggers it was written from; and the catalogue mark must still listen to the link columns only, never to the price
+  if exists (select 1 from pg_trigger t where t.tgrelid = 'clinic_reception.items'::regclass and t.tgname = 'catalog_input_changed'
+              and (cardinality(t.tgattr::int2[]) = 0 or exists (select 1 from unnest(t.tgattr::int2[]) k join pg_attribute x on x.attrelid = t.tgrelid and x.attnum = k and x.attname in ('sale_price', 'highest_cost')))) then
+    raise exception 'علامة تغيير الكتالوج بقت بتسمع للأسعار — راجع'; end if;
   select string_agg(t.tgname, ', ') into other from pg_trigger t where t.tgrelid = 'clinic_reception.items'::regclass and not t.tgisinternal and t.tgenabled <> 'D' and (t.tgtype & 16) <> 0
-    and t.tgname not in ('zz_reception_fixed_price', 'zzzz_reception_price_keep', 'zzzzz_reception_price_round', 'reception_item_price_bridge', 'items_billable_from_inventory');
+    and t.tgname not in ('zz_reception_fixed_price', 'zzzz_reception_price_keep', 'zzzzz_reception_price_round', 'reception_item_price_bridge', 'items_billable_from_inventory', '_ro_wall', 'catalog_input_changed');
   if other is not null then raise exception 'على جدول الأصناف trigger مش محسوب هنا: %', other; end if;
   n := (length(d) - length(replace(d, a, ''))) / length(a);
   if n <> 1 then raise exception 'سطر الأسعار في sync_stock لقيته % مرة — راجع', n; end if;
@@ -65,6 +72,8 @@ select pg_temp.pl_run('new A', true); select pg_temp.pl_b('new B');
 insert into pl_out select 1, 'as the data is now: the same costs, prices, balances and logs', o.j = n.j and n.wrote < o.wrote, 'item rows written ' || o.wrote || ' -> ' || n.wrote || ' · ' || round(o.ms) || ' -> ' || round(n.ms) || ' ms' || coalesce(' · DIFFERENT: ' || (select string_agg(k, ', ') from jsonb_object_keys(o.j) k where o.j->k is distinct from n.j->k), '') from pl_runs o, pl_runs n where o.step = 'old A' and n.step = 'new A';
 insert into pl_out select 2, 'from wrong costs and prices: both put them right the same way', o.j = n.j and o.j->>'items' <> s.j->>'items' and so.j = s.j, 'item rows written ' || o.wrote || ' -> ' || n.wrote || coalesce(' · DIFFERENT: ' || (select string_agg(k, ', ') from jsonb_object_keys(o.j) k where o.j->k is distinct from n.j->k), '') from pl_runs o, pl_runs n, pl_runs s, pl_runs so where o.step = 'old B' and n.step = 'new B' and s.step = 'new B start' and so.step = 'old B start';
 insert into pl_out select 3, 'the same rights', o.a is not distinct from (select string_agg(x::text, ' ' order by x::text) from pg_proc p, unnest(p.proacl) x where p.oid = 'clinic_reception.sync_stock(uuid)'::regprocedure), null from pl_old o;
+insert into pl_out select 8, 'INFO does one sync_stock call mark the catalogue as changed? (somebody else saving a price at that moment would count too)', true, 'nothing changed: old ' || max(marks) filter (where step = 'old A') || ', new ' || max(marks) filter (where step = 'new A') || ' · wrong prices put right: old ' || max(marks) filter (where step = 'old B') || ', new ' || max(marks) filter (where step = 'new B')
+  || ' · the mark on this table listens to: ' || (select coalesce(string_agg(x.attname, ', ' order by x.attnum), 'every column') from pg_trigger t cross join lateral unnest(t.tgattr::int2[]) k join pg_attribute x on x.attrelid = t.tgrelid and x.attnum = k where t.tgrelid = 'clinic_reception.items'::regclass and t.tgname = 'catalog_input_changed') from pl_runs;
 insert into pl_out select 5, 'INFO still written on every call, to keep their logs', true, count(*) filter (where i.patient_billable and i.highest_cost * (1 + i.markup / 100) < 0.005 and not (coalesce(v.pricing_kind = 'fixed', false) and coalesce(v.fixed_sale_price, 0) > 0)) || ' billable items whose price comes out 0 · log rows today: zero ' || (select count(*) from clinic_reception.price_zero_events) || ', ceiling ' || (select count(*) from clinic_reception.price_round_events)
   from clinic_reception.items i join pl_ctx c on c.ws = i.workspace_id join public.inventory_items v on v.id = i.inventory_item_id;
 insert into pl_out select 6, 'INFO triggers on the reception items', true, string_agg(t.tgname, ', ' order by t.tgname) from pg_trigger t where t.tgrelid = 'clinic_reception.items'::regclass and not t.tgisinternal;

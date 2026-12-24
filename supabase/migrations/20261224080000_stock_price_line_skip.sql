@@ -6,6 +6,9 @@
 --   zzzzz_reception_price_round   whole pound, under the pharmacy ceiling; LOGS when the ceiling blocks it (price_round_events) -> such items are still written
 --   reception_item_price_bridge   copies the price to the store item only when it changed -> nothing to copy
 --   items_billable_from_inventory only when the linked store item changes              -> never fired by this line
+--   _ro_wall                      refuses a system supervisor's own write             -> no write, nothing to refuse
+--   catalog_input_changed         marks the catalogue as changed, only for «update of id, workspace_id, inventory_item_id» (20261212970000) -> never fired by this
+--                                 line, before or after: the 241 rewrites did not send the reception screen to the full catalogue sync (measured in the live dry-run)
 -- Rollback: supabase/rollbacks/20261224080000_stock_price_line_skip.rollback.sql — live dry-run: tests/stock-price-line-skip-live-rollback.sql
 begin;
 set local lock_timeout = '3s';
@@ -32,9 +35,12 @@ declare d text := pg_get_functiondef('clinic_reception.sync_stock(uuid)'::regpro
       and case when t.price>0 then rx.sale_price=ceil(t.price) and (t.price=ceil(t.price) or i.max_sale_price is null or ceil(t.price)<=i.max_sale_price)
                else not coalesce(rx.patient_billable,false) and rx.sale_price=t.price end);$b$;
 begin
-  -- the skip is right only for the triggers it was written from
+  -- the skip is right only for the triggers it was written from; and the catalogue mark must still listen to the link columns only, never to the price
+  if exists (select 1 from pg_trigger t where t.tgrelid = 'clinic_reception.items'::regclass and t.tgname = 'catalog_input_changed'
+              and (cardinality(t.tgattr::int2[]) = 0 or exists (select 1 from unnest(t.tgattr::int2[]) k join pg_attribute x on x.attrelid = t.tgrelid and x.attnum = k and x.attname in ('sale_price', 'highest_cost')))) then
+    raise exception 'علامة تغيير الكتالوج بقت بتسمع للأسعار — راجع'; end if;
   select string_agg(t.tgname, ', ') into other from pg_trigger t where t.tgrelid = 'clinic_reception.items'::regclass and not t.tgisinternal and t.tgenabled <> 'D' and (t.tgtype & 16) <> 0
-    and t.tgname not in ('zz_reception_fixed_price', 'zzzz_reception_price_keep', 'zzzzz_reception_price_round', 'reception_item_price_bridge', 'items_billable_from_inventory');
+    and t.tgname not in ('zz_reception_fixed_price', 'zzzz_reception_price_keep', 'zzzzz_reception_price_round', 'reception_item_price_bridge', 'items_billable_from_inventory', '_ro_wall', 'catalog_input_changed');
   if other is not null then raise exception 'على جدول الأصناف trigger مش محسوب هنا: %', other; end if;
   n := (length(d) - length(replace(d, a, ''))) / length(a);
   if n <> 1 then raise exception 'سطر الأسعار في sync_stock لقيته % مرة — راجع', n; end if;
