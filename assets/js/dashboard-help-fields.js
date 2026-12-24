@@ -18248,19 +18248,6 @@
       "reviewed": true
     },
     {
-      "title": "اكتب سبب الإلغاء *",
-      "labels": [
-        "اكتب سبب الإلغاء *"
-      ],
-      "text": "اكتب في كلمتين ليه الخدمة اتلغت (3 حروف على الأقل). السبب بيظهر للمدير المالي وعلى سجل الزيارة. ما تكتبش بيانات طبية.",
-      "article": "cancel-refund",
-      "tabs": [
-        "reception_services"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
       "title": "سبب إنها تفضل رصيد *",
       "labels": [
         "سبب إنها تفضل رصيد *"
@@ -31143,9 +31130,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2788,
-    "labels": 2050,
+    "definitions": 2787,
+    "labels": 2049,
     "files": 267,
-    "groups": 2152
+    "groups": 2151
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
