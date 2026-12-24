@@ -43,7 +43,8 @@ function decorate(form,quiet){var sel=form&&form.elements&&form.elements.service
  sel.dispatchEvent(new Event('rx-svc-refresh'));}
 function seg(val){return '<div class="rpk-seg" role="radiogroup" aria-label="طريقة الدفع">'+KINDS.map(function(k){return '<label class="rpk-opt"><input type="radio" name="payer_kind" value="'+k[0]+'" required'+(k[0]===val?' checked':'')+'><span>'+esc(k[1])+'<small>'+esc(k[2])+'</small></span></label>';}).join('')+'</div>';}
 function fileRow(label,hidden,attr,optional){return '<div class="rbd-row"><span class="rbd-l">'+label+(optional?' <small class="rpk-opt-note">'+optional+'</small>':' <b class="rpk-req">*</b>')+'</span>'+(w.SSMPDUploadBox?w.SSMPDUploadBox.html({accept:'image/*,application/pdf',attr:attr,kind:'payer',compact:true,live:false,take:'📷 صوّر',wrap:'data-ub-label="'+String(label).replace(/[<>"]/g,'')+'" data-ub-max="8388608"'}):'<input type="file" accept="image/*,application/pdf" capture="environment" '+attr+'>')+'<input type="hidden" name="'+hidden+'"'+(optional?'':' required')+'><small class="rbd-up" role="status"></small></div>';}
-/* ctx: {data, workspace, appointment, order, only} — only: limit the choices (after arrival on a contract visit) */
+/* ctx: {data, workspace, appointment, order, only, steps} — only: limit the choices (after arrival on a contract visit); steps: the new
+   booking order (owner 2026-12-24): what the patient pays + the letter's total and share live in their own box, shown under the service */
 function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.elements.service_id)return null;
  ctx=ctx||{};var data=ctx.data||{},ws=ctx.workspace,ap=ctx.appointment||null,cur=ap&&ap.payer_kind||'';
  if(!cur&&ap&&ap.discount_kind==='syndicate')cur='union';
@@ -91,6 +92,7 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
   memEl.hidden=false;memEl.textContent='من آخر حجز للمريض مع الجهة دي ('+m.day+'): الكارنيه '+m.coupon_no+' — الجهة بتتحمّل '+(+m.coverage_percent)+'٪. راجعهم على الكارنيه قبل الحفظ.';
   if(put)E.payer_coverage_percent.dispatchEvent(new Event('input',{bubbles:true}));}
  if(ctx.only)box.querySelectorAll('input[name="payer_kind"]').forEach(function(r){if(ctx.only.indexOf(r.value)<0){r.disabled=true;r.closest('label').classList.add('rpk-off');}});
+ var cash0=box.querySelector('[data-rpk-cash]'),money2=null;if(ctx.steps){money2=document.createElement('section');money2.className='rpk rpk-money';money2.setAttribute('data-rpk-money','');money2.setAttribute('data-wide','');money2.hidden=true;[cSum,uSum,cash0].forEach(function(x){money2.appendChild(x);});box.after(money2);}
  function kind(){var r=box.querySelector('input[name="payer_kind"]:checked');return r?r.value:'';}
  function pkg(){return !!(E.package_id&&E.package_id.value);}
  function offerPriced(){var o=ctx.order,ev=o&&o.snapshot&&o.snapshot.pricing_evidence;if(ev)return ev.source==='offer';var s=svc();return !!(s&&s.pricing_evidence&&s.pricing_evidence.source==='offer');}
@@ -147,7 +149,16 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
    var QC=w.SSMPDQtyCap,un=base>0&&QC&&QC.afterDiscount?QC.afterDiscount(ws,s.code,s.price,UNION):null,uNet=un!=null?r2(un*qty()):r2(base*(100-UNION)/100);
    if(base>0)uSum.innerHTML='<span>السعر</span><s>'+money(base)+'</s><span>خصم 30٪'+(nm?' — '+esc(nm):'')+'</span><span>− '+money(r2(base-uNet))+'</span><span>المريض يدفع</span><b>'+money(uNet)+'</b>';}
   cashSum.hidden=k!=='cash'||!(base>0)||!!form.querySelector('[data-rbd-on]:checked');if(!cashSum.hidden)cashSum.innerHTML='<span>المريض يدفع</span><b>'+money(r2(base))+'</b>';
-  var d=day();if(d)E.payer_card_expiry.min=d;entSync();memLoad();memFill();if(xp)xp.paint();}
+  var d=day();if(d)E.payer_card_expiry.min=d;entSync();memLoad();memFill();
+  if(money2){if(p||k!=='contract'||xOn())cSum.hidden=true;if(p||k!=='union'||xOn())uSum.hidden=true;if(p)cashSum.hidden=true;}
+  if(xp)xp.paint();if(money2)money2.hidden=!Array.prototype.some.call(money2.children,function(x){return !x.hidden;});}
+ /* what the wizard's rules read: type / entity / way / «الموافقة لسه ما وصلتش» and whether the entity is a union or a club */
+ if(ctx.steps)form._rpkInfo=function(){var k=kind();if(pkg()||!k)return {type:pkg()?'package':'',key:'',way:'',etype:'',name:''};
+  if(k==='cash')return {type:'cash',key:'',way:'',etype:'',name:''};
+  if(xOn()){var e=xp.entity();return {type:xp.group(),key:e?e.id:'',way:xp.group()==='contract'?xp.mode():'',etype:xp.group()==='card'?'':e&&e.type||'',name:e?e.name:''};}
+  if(k==='contract'){var c=contract(),pe=box.querySelector('[data-rpk-pend]');return {type:'contract',key:cSel.value,way:'percent',pend:!!(pe&&pe.checked),etype:xp&&xp.typeOf(cSel.value)||(c&&c.category==='unions'?'union':''),name:c?c.entity_name:''};}
+  /* a union / club typed or picked by name has no entity record: both sources stay open, none is filled in */
+  return {type:'direct',key:uSel.value,way:'name',etype:'any',name:E.payer_union.value||E.payer_union_other.value.trim()};};
  /* prefill when editing */
  if(ap){if(ap.payer_kind==='contract'){E.payer_coupon_no.value=ap.payer_coupon_no||'';E.payer_auth_ref.value=ap.payer_auth_ref||'';E.payer_coverage_percent.value=ap.payer_coverage_percent!=null?String(+ap.payer_coverage_percent):'';
    if(ap.payer_proof_path){E.payer_proof_path.value=ap.payer_proof_path;cUp.textContent='صورة الموافقة متسجّلة ✓ (ارفع تاني لو اتغيّرت)';}
@@ -163,7 +174,7 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
  if(w.SSMPDLazy&&client()){form._rpkWait=true;var fin=function(){form._rpkWait=false;};
   w.SSMPDLazy.css('assets/css/reception-entity-payer.css?v=h-05a56dcadfc1').catch(function(){});
   w.SSMPDLazy.script(['assets/js/reception/reception-entity-payer.js?v=h-a5a9d4e416a6']).then(function(){if(!w.SSMPDReceptionEntityPayer)return;
-   xp=w.SSMPDReceptionEntityPayer.attach(form,{box:box,workspace:ws,appointment:ap,current:cur,svc:svc,qty:qty,day:day,pkg:pkg,offerPriced:offerPriced,paint:paint});return xp.load();}).then(fin,fin);}
+   xp=w.SSMPDReceptionEntityPayer.attach(form,{box:box,workspace:ws,appointment:ap,current:cur,svc:svc,qty:qty,day:day,pkg:pkg,offerPriced:offerPriced,paint:paint,money:money2});return xp.load();}).then(fin,fin);}
  return box;}
 /* the payload part a ⋯ modal sends: payer_* and (cash) discount_* */
 function pick(v){var p={};Object.keys(v).forEach(function(k){if(/^(payer|discount)_/.test(k))p[k]=v[k];});if(p.payer_kind!=='cash')Object.keys(p).forEach(function(k){if(/^discount_/.test(k))delete p[k];});return p;}

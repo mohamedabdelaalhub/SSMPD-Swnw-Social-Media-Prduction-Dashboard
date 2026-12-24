@@ -204,3 +204,22 @@
 }
 }
 @media (prefers-reduced-motion:reduce){.bw *{transition:none!important}}
+/* the new order (owner 2026-12-24, behind SSMPD_CONFIG.flags.bookingOrderSteps): everything is under .bw-five, so nothing changes with the switch off */
+@media screen{
+.bw-five .bw-steps{grid-template-columns:repeat(5,minmax(0,1fr))}
+.bw-five .bw-tell{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:var(--calm-r-inner);background:var(--calm-orange-tint);color:var(--calm-orange-ink);font-size:14px;line-height:1.7}
+.bw-five .bw-tell[hidden]{display:none}
+/* stays in sight under the step bar: the change is often made lower on the page */
+.bw-five .bw-tell{position:sticky;top:76px;z-index:2;box-shadow:var(--calm-shadow)}
+.bw-five .bw-steps[hidden]~.bw-body .bw-tell{top:8px}
+.bw-five .bw-tell p{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
+.bw-five .bw-tell button{width:40px;height:40px;margin:-8px 0 -8px -8px;flex:none;border:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer}
+/* «مصدر الحجز» as a dropdown: its buttons stay in the form, not shown */
+.bw-five .bw-pane .rx-src>.rx-src-grid,.bw-five .bw-pane .rx-src>.rx-src-note{display:none}
+.bw-five .bw-pane .rx-src.is-bad .rx-src-sel>select{border-color:var(--calm-red)}
+/* a platform takes no discount (but «فيزيتا شامل» with فيزيتا) and no offers; an entity patient has no offers either */
+.bw-five .bw-no-disc [data-rbd],.bw-five .bw-no-offer [data-rof]{display:none!important}
+.bw-five .rpk-money[hidden],.bw-five .rpk-money [hidden]{display:none!important}
+/* «تعديل الحجز»: the same order under each other */
+.bw-five .bw-pane-h{font-size:16px}
+}

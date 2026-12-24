@@ -45,7 +45,10 @@ function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elemen
   '</fieldset><div class="rpk-x-links"><button type="button" class="rpk-x-link" data-x-how>إزاي؟</button><button type="button" class="rpk-x-link" data-x-old></button></div>';
  box.appendChild(host);
  function $(s){return host.querySelector(s);}
- var body=$('[data-x-body]'),sel=$('[data-x-e]'),chips=$('[data-x-chips]'),ways=$('[data-x-ways]'),mem=$('[data-x-member]'),doc=$('[data-x-doc]'),letterOnly=host.querySelectorAll('[data-x-letter]'),err=$('[data-x-err]'),sum=$('[data-rpk-xsum]'),old=$('[data-x-old]');
+ var body=$('[data-x-body]'),sel=$('[data-x-e]'),chips=$('[data-x-chips]'),ways=$('[data-x-ways]'),mem=$('[data-x-member]'),doc=$('[data-x-doc]'),letterOnly=host.querySelectorAll('[data-x-letter]'),err=$('[data-x-err]'),sum=$('[data-rpk-xsum]'),old=$('[data-x-old]'),claimL=$('[data-x-claiml]');
+ /* the new booking order (owner 2026-12-24): the letter's total + share, their message and the result line stand under the service */
+ var M=api.money||null,mf=null,merr=null;if(M){mf=document.createElement('fieldset');mf.className='rpk-body';mf.setAttribute('data-x-money','');mf.hidden=mf.disabled=true;var two=document.createElement('div');two.className='rbd-two';[E.payer_total,E.payer_claim].forEach(function(i){two.appendChild(i.closest('label'));});mf.appendChild(two);
+  merr=document.createElement('p');merr.className='rpk-x-err';merr.setAttribute('data-x-merr','');merr.setAttribute('role','alert');merr.hidden=true;[mf,merr,sum].forEach(function(x){M.appendChild(x);});}
  function modeEl(v){return host.querySelector('input[name="payer_mode"][value="'+v+'"]');}
  function mode(){var r=host.querySelector('input[name="payer_mode"]:checked');return r?r.value:'';}
  function kindEl(){return box.querySelector('input[name="payer_kind"]:checked');}
@@ -78,7 +81,7 @@ function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elemen
   host.hidden=!gg;body.hidden=!show;body.disabled=!show;
   old.hidden=gg==='card'||!gg;old.textContent=show?(g==='contract'?'الموافقة لسه ما وصلتش / نسبة تحمّل':'مش في القايمة؟'):(gg==='contract'?'رجوع: خصم / جواب / كوبون':'رجوع لقايمة الجهات');
   $('[data-x-how]').hidden=!show||!w.SSMPDDashboardHelp;
-  if(!show){sel.setCustomValidity('');return;}
+  if(!show){sel.setCustomValidity('');if(M){mf.hidden=mf.disabled=merr.hidden=sum.hidden=true;}return;}
   fill(g);var e=entity();lastE=sel.value;
   chips.querySelectorAll('[data-x-pick]').forEach(function(b){var on=b.getAttribute('data-x-pick')===sel.value;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
   ways.hidden=g!=='contract'||!e;
@@ -86,13 +89,13 @@ function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elemen
   else{if(mode()==='direct'||mode()==='card')modeEl(mode()).checked=false;
    MODES.forEach(function(x){var r=modeEl(x[0]),why=wayOff(x[0],e);r.disabled=!!why&&!r.checked;r.closest('label').classList.toggle('rpk-off',!!why);r.closest('label').querySelector('small').textContent=why||x[2];});}
   var m=mode(),memOn=m==='direct'||m==='card'||m==='entity_cash';
-  mem.hidden=mem.disabled=!memOn;var letter=m==='letter',docOn=letter||m==='coupon';doc.hidden=doc.disabled=!docOn;
-  letterOnly.forEach(function(l){l.hidden=!letter;l.querySelector('input').disabled=!letter;});$('[data-x-nol]').textContent=letter?'رقم الموافقة':'رقم الكوبون';$('[data-x-claiml]').textContent=letter?'تحمل الجهة':'قيمة الكوبون';
+  mem.hidden=mem.disabled=!memOn;var letter=m==='letter',docOn=letter||m==='coupon';doc.hidden=doc.disabled=!docOn;if(M)mf.hidden=mf.disabled=!docOn;
+  letterOnly.forEach(function(l){l.hidden=!letter;l.querySelector('input').disabled=!letter;});$('[data-x-nol]').textContent=letter?'رقم الموافقة':'رقم الكوبون';claimL.textContent=letter?'تحمل الجهة':'قيمة الكوبون';
   if(memOn)$('[data-x-cardl]').textContent=CARD[m];
   var d=api.day();if(d){E.payer_member_until.min=d;E.payer_valid_until.min=d;}
   var cl=E.payer_claim,t=letter?+E.payer_total.value:m==='coupon'&&e?+e.coupon_total:0,big=docOn&&t>0&&+cl.value>t?(letter?'تحمل الجهة أكبر من إجمالي الجواب':'قيمة الكوبون أكبر من سعر الكشف'):'';cl.setCustomValidity(big);
   var p=problem(g,e,m)||big;
-  sel.setCustomValidity(problem(g,e,m));err.hidden=!p;err.textContent=p;
+  sel.setCustomValidity(problem(g,e,m));err.hidden=!p;err.textContent=p;if(M){var pr=problem(g,e,m);err.hidden=!pr;err.textContent=pr;merr.hidden=!(big||pr&&E.service_id.value);merr.textContent=pr||big;}
   var h=!p&&e&&m?total(e,m):'';sum.hidden=!h;sum.innerHTML=h;}
  function relabel(o,t,s){var sp=o.closest('label').querySelector('span');sp.innerHTML=esc(t)+'<small>'+esc(s)+'</small>';}
  function setup(){if(ready)return;ready=true;box.classList.add('rpk-kinds');
@@ -119,7 +122,8 @@ function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elemen
   /* a draft put back: the stored way decides between «خصم مباشر» and «كارت خصم» */
   if(t.name==='payer_mode'&&t.checked&&t.value==='card'&&dOpt&&!dOpt.checked){dOpt.checked=true;drawn='';}});
  form.addEventListener('change',function(ev){if(ev.target===E.service_id||ev.target===E.day)load();});
- return {load:load,paint:paint,handles:function(){return !!active();},ready:function(){return ready;}};}
+ return {load:load,paint:paint,handles:function(){return !!active();},ready:function(){return ready;},
+  group:active,entity:entity,mode:mode,typeOf:function(contractId){var e=contractId&&data&&(data.entities||[]).find(function(x){return x.contract_id===contractId;});return e?e.type:'';}};}
 /* the toast after a save */
 function doneText(p,r){var pay=r&&r.patient_share!=null?' — المريض يدفع '+money(r.patient_share):'';
  return ({direct:'اتسجّل الخصم المباشر',card:'اتسجّل كارت الخصم',entity_cash:'اتسجّل خصم الجهة',letter:'اتسجّل جواب الموافقة',coupon:'اتسجّل الكوبون'}[p.payer_mode]||'اتسجّلت طريقة الدفع')+' ✓'+pay;}
