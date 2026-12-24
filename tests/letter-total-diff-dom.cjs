@@ -1,11 +1,11 @@
 // «بجواب موافقة»: one line when the typed total differs from the contract's own price (20261224180000), on the real booking wizard and the real server functions
 // (PGlite), signed in as RECEPTION, at 1440 and 390: before the migration nothing; different → contract price, letter total, difference; the same → nothing; an
-// entity without a contract price, a coupon, cash, another service; warn still saves; block (the server's switch) stops the form. SHOTS=<dir> writes screenshots.
-const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking}=require('./helpers/booking-wizard-harness.cjs'),{prereq,mig}=require('./helpers/entity-kinds-db.cjs'),{priceRules}=require('./helpers/contract-rules-db.cjs');
+// entity without a contract price, a coupon, cash, another service; warn still saves; block (the default, owner 2026-12-24) stops the form and says what to do; a service the contract excludes takes no letter / coupon. SHOTS=<dir> writes screenshots.
+const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs'),{openBooking}=require('./helpers/booking-wizard-harness.cjs'),{prereq,mig}=require('./helpers/entity-kinds-db.cjs'),{approvals,priceRules}=require('./helpers/contract-rules-db.cjs');
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
  for(const width of [1440,390]){const X={},seed=async({db,cmd,snap,today,id})=>{
    X.cons=snap.services.find(s=>s.code==='CONSULT').id;X.provider=snap.providers[0].id;X.p1=snap.patients[0].id;const LAB=(await cmd('service',{code:'LAB',name:'تحليل تجربة',department:'التحاليل',price:300,minutes:15,bom:[]})).id;X.ses=(await cmd('service',{code:'SES',name:'جلسة تجربة',department:'الجلدية والتجميل',price:800,minutes:15,bom:[]})).id;
-   await prereq(db,{payerKind:false,LAB});await db.exec(mig('20261222100000_entity_kinds'));await priceRules(db);
+   await prereq(db,{payerKind:false,LAB});await approvals(db);await db.exec(mig('20261222100000_entity_kinds'));await priceRules(db);
    const addD=n=>new Date(Date.parse(today)+n*864e5).toISOString().slice(0,10),one=async(q,a)=>(await db.query(q,a)).rows[0].id;X.until=addD(40);
    const ps=await one("insert into public.pricing_services(name,category) values('كشف تجربة','كشف') returning id"),p2=await one("insert into public.pricing_services(name,category) values('جلسة تجربة','جلسات') returning id");
    await db.query("update clinic_reception.services set price=500,name='كشف تجربة',pricing_service_id=$2 where id=$1",[X.cons,ps]);await db.query('update clinic_reception.services set pricing_service_id=$2 where id=$1',[X.ses,p2]);await db.exec("insert into clinic_prices.service_group_categories values('كشف','consult')");
@@ -22,7 +22,8 @@ const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('
   // ---------- the server without the migration: as today
   await open();await total('500');await $('input[name=payer_claim]').fill('100');await service(X.cons);assert.equal(await text(),'','an older server: no line');
   await su(mig('20261224180000_contract_rules_after_list'));
-  // ---------- warn
+  // ---------- warn (the switch turned back)
+  await su("create or replace function clinic_reception.letter_total_check() returns text language sql stable set search_path=pg_catalog as $$select 'warn'::text$$");
   await open();await total('500');await $('input[name=payer_claim]').fill('100');assert.equal(await text(),'','no service yet');await service(X.cons);
   assert.equal(await text(),'سعر العقد 310 ج.م · إجمالي الجواب 500 ج.م · الفرق 190 ج.م');assert.equal(await $('[data-rpk-x] p:not(.rpk-title):visible').count(),1,'this line only');assert.equal(await $('[data-x-how]').isVisible(),true);
   if(process.env.SHOTS)await $('[data-rpk]').screenshot({path:process.env.SHOTS+'/letter-diff-'+width+'.png'});
@@ -33,10 +34,16 @@ const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('
   await $('[data-bw-next]').click();await $('[data-bw-pane="3"]').waitFor();await pick('provider_id',X.provider);await page.waitForFunction(m=>{const s=document.querySelector(m+' select[name=starts_at]');return s&&[...s.options].some(o=>o.value&&o.value!=='__custom__'&&!o.disabled);},M);
   await $('select[name=starts_at]').evaluate(s=>{s.value=[...s.options].filter(o=>o.value&&o.value!=='__custom__'&&!o.disabled).pop().value;s.dispatchEvent(new Event('change',{bubbles:true}));});await $('[data-bw-next]').click();await $('[data-bw-pane="4"]').waitFor();await $('button[type=submit]').click();await page.waitForSelector(M,{state:'detached',timeout:8000});
   await db.exec('reset role');assert.deepEqual((await db.query('select total::float t,claim::float c from clinic_reception.entity_letters')).rows,[{t:500,c:100}],'a warning does not stop saving');await as(3);
-  // ---------- block, the server's switch
+  // ---------- block, the default of the migration
   await su("create or replace function clinic_reception.letter_total_check() returns text language sql stable set search_path=pg_catalog as $$select 'block'::text$$");
-  await open();await total('500');await $('input[name=payer_claim]').fill('100');await service(X.cons);assert.match(await text(),/190/);const ok=()=>$('input[name=payer_total]').evaluate(e=>e.checkValidity());assert.equal(await ok(),false);await $('[data-bw-next]').click();assert.equal(await $('[data-bw-pane="2"]').isVisible(),true,'stopped');
+  await open();await total('500');await $('input[name=payer_claim]').fill('100');await service(X.cons);assert.equal(await text(),'سعر العقد 310 ج.م · إجمالي الجواب 500 ج.م · الفرق 190 ج.م — لو ده المكتوب في الجواب، صوّره وبلّغ مديرك');assert.equal(await $('[data-rpk-x] p:not(.rpk-title):visible').count(),1);if(process.env.SHOTS)await $('[data-rpk]').screenshot({path:process.env.SHOTS+'/letter-block-'+width+'.png'});const ok=()=>$('input[name=payer_total]').evaluate(e=>e.checkValidity());assert.equal(await ok(),false);await $('[data-bw-next]').click();assert.equal(await $('[data-bw-pane="2"]').isVisible(),true,'stopped');
   await total('310');assert.equal(await ok(),true);assert.equal(await text(),'');await total('500');await mode('coupon');await $('[data-rpk] label.rpk-opt').filter({hasText:'كاش'}).first().click();assert.equal(await $('input[name=payer_total]').evaluate(e=>e.validationMessage),'','cash is not stopped');
+  // ---------- the contract of one entity excludes the consultation
+  await su(`update public.contracting_entity_contracts set price_list_terms=(select jsonb_build_array(jsonb_build_object('service_id',pricing_service_id,'excluded',true)) from clinic_reception.services where id='${X.cons}') where entity_id='${X.B}'`);
+  await open();await total('500');await $('input[name=payer_claim]').fill('100');await $(`[data-x-pick="${X.B}"]`).click();await mode('letter');const err=async()=>(await $('[data-x-err]').isVisible())?$('[data-x-err]').textContent():'',good=()=>$('[data-x-e]').evaluate(e=>e.checkValidity());
+  await service(X.ses);assert.equal(await err(),'','another service of it');await service(X.cons);assert.equal(await err(),'الخدمة دي مش متعاقد عليها مع الجهة');assert.equal(await text(),'');assert.equal(await good(),false);assert.equal(await $('label.rpk-opt:has(input[value=coupon]) small').textContent(),'مش متعاقد عليها');
+  if(process.env.SHOTS)await $('[data-rpk]').screenshot({path:process.env.SHOTS+'/letter-excluded-'+width+'.png'});
+  await $(`[data-x-pick="${X.A}"]`).click();await mode('letter');await total('310');assert.deepEqual([await err(),await good()],['',true],'the other entity as before');
   assert.deepEqual(errors,[]);await page.close();await db.close();}
- console.log('PASS letter total against the contract price (reception, 1440 + 390): one line only when it differs, warn saves, block stops, an older server shows nothing');
+ console.log('PASS letter total against the contract price (reception, 1440 + 390): one line only when it differs, warn saves, block stops and says what to do, an excluded service is refused, an older server shows nothing');
 }finally{await browser.close();}process.exit(0);})().catch(e=>{console.error(e);process.exit(1);});

@@ -1,5 +1,5 @@
 -- LIVE dry-run of 20261224180000_contract_rules_after_list — ONE transaction ending in ROLLBACK: nothing is kept, no message leaves.
--- THROWAWAY rows only: three entities with contracts, lists, rules, one patient without a phone, bookings in a free window, visits and «ordered» lines (nothing
+-- THROWAWAY rows only: four entities with contracts, lists, rules, one patient without a phone, bookings in a free window, visits and «ordered» lines (nothing
 -- executed or collected). Real rows are only read: a consultation, another service, a provider, a receptionist, and the price of every active contract for every
 -- consultation before / after. The figures 77.50, 111 and 80 are invented. Counts and service codes only: no entity, patient or staff name, no real price.
 begin;
@@ -10,7 +10,8 @@ create temp table cr_ctx(k text primary key, v text) on commit drop;
 create function pg_temp.cr(k text) returns uuid language sql as $f$ select v::uuid from cr_ctx where cr_ctx.k = $1 $f$;
 create temp table cr_fn on commit drop as select p.oid::regprocedure::text f, md5(pg_get_functiondef(p.oid)) d, (select string_agg(x::text, ' ' order by x::text) from unnest(p.proacl) x) a
   from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname in ('clinic_reception', 'public', 'ro_inner')
-   and p.proname in ('payer_price', 'clinic_reception_entity_services', 'clinic_reception_entity_options', 'website_payer_quote', 'entity_payer_check', 'payer_quote');
+   and p.proname in ('payer_price', 'clinic_reception_entity_services', 'clinic_reception_entity_options', 'website_payer_quote', 'entity_payer_check', 'payer_quote',
+     'payer_contract_check', 'payer_contract_check_before_approval_cases', 'payer_contract_check_before_consult', 'approval_record', 'payer_quote_before_entity_names');
 do $pre$
 declare w uuid; me uuid; usr uuid; pv uuid; pt uuid; e uuid; c uuid; l uuid; x uuid; cons uuid; oth uuid; t timestamptz; k text; d date := (now() at time zone 'Africa/Cairo')::date; sfx text := left(gen_random_uuid()::text, 6);
 begin
@@ -26,8 +27,8 @@ begin
    where not exists (select 1 from clinic_reception.appointments a where a.provider_id = pv and a.starts_at < g + interval '4 hours' and a.ends_at > g - interval '30 minutes') order by g limit 1;
   insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by) values (w, 'ZZ-DRY-CR-' || sfx, 'تجربة — يتلغي', '', me) returning id into pt;
   insert into cr_ctx values ('ws', w), ('me', me), ('usr', usr), ('prov', pv), ('pt', pt), ('cons', cons), ('oth', oth), ('t0', t), ('n', '-1');
-  -- both: a short list + a rule · list: the same list, no rule · rules: a rule, no list
-  foreach k in array array['both', 'list', 'rules'] loop
+  -- both: a short list + a rule · list: the same list, no rule · rules: a rule, no list · excl: as both, and its contract excludes the consultation
+  foreach k in array array['both', 'list', 'rules', 'excl'] loop
     insert into public.contracting_entities(name, entity_type, category, entity_kind) values ('جهة تجربة ' || k || ' ' || sfx, 'other', 'insurance', 'contracted') returning id into e;
     insert into public.contracting_entity_contracts(entity_id, status, start_date) values (e, 'active', d - 6) returning id into c;
     insert into cr_ctx values ('e_' || k, e), ('c_' || k, c);
@@ -35,13 +36,15 @@ begin
       insert into clinic_prices.lists(name, version, contract_id, mode, fallback, valid_from, valid_to, status, created_by) values ('لائحة تجربة ' || k || ' ' || sfx, 1, c, 'fixed', 'block', d - 6, d + 60, 'active', me) returning id into l;
       insert into clinic_prices.items(list_id, service_id, fixed_price) select l, s.pricing_service_id, 111 from clinic_reception.services s where s.id = oth;
     end if;
+    if k = 'excl' then update public.contracting_entity_contracts set price_list_terms = (select jsonb_build_array(jsonb_build_object('service_id', s.pricing_service_id, 'excluded', true)) from clinic_reception.services s where s.id = cons) where id = c; end if;
     if k <> 'list' then insert into clinic_prices.contract_price_rules(contract_id, group_code, source, fixed_price, created_by) values (c, 'consult', 'fixed', 77.50, me); end if;
   end loop;
   insert into cr_out values (0, 'fixture ready', w is not null and me is not null and pv is not null and cons is not null and oth is not null and t is not null, null);
 end $pre$;
 -- every REAL active contract × every active linked consultation, and the same for a sample of other services
 create temp table cr_real on commit drop as
-  select c.id c, s.id s, s.code, clinic_reception.is_consultation(s.id) cons, exists (select 1 from clinic_prices.contract_price_rules r where r.contract_id = c.id) rules, null::jsonb b, null::jsonb a
+  select c.id c, s.id s, s.code, clinic_reception.is_consultation(s.id) cons, exists (select 1 from clinic_prices.contract_price_rules r where r.contract_id = c.id) rules,
+         exists (select 1 from jsonb_array_elements(c.price_list_terms) t join clinic_reception.services v on v.id = s.id where t->>'service_id' = v.pricing_service_id::text and t->>'excluded' = 'true') ex, null::jsonb b, null::jsonb a
     from public.contracting_entity_contracts c cross join (
       (select id, code from clinic_reception.services where workspace_id = pg_temp.cr('ws') and active and pricing_service_id is not null and clinic_reception.is_consultation(id))
       union all (select id, code from clinic_reception.services where workspace_id = pg_temp.cr('ws') and active and pricing_service_id is not null and not clinic_reception.is_consultation(id) order by md5(code) limit 40)) s
@@ -85,9 +88,9 @@ create table clinic_reception.contract_rules_saved_defs(name text primary key, d
 alter table clinic_reception.contract_rules_saved_defs enable row level security;
 revoke all on clinic_reception.contract_rules_saved_defs from public, anon, authenticated;
 
--- THE SWITCH: a letter whose total differs from the contract price → 'warn' (one line, saving goes on) | 'block' (refused) | 'off'
+-- THE SWITCH: a letter whose total differs from the contract price → 'block' (refused, owner 2026-12-24) | 'warn' (one line, saving goes on) | 'off'
 create function clinic_reception.letter_total_check() returns text
-language sql stable set search_path = pg_catalog as $$ select 'warn'::text $$;
+language sql stable set search_path = pg_catalog as $$ select 'block'::text $$;
 revoke all on function clinic_reception.letter_total_check() from public, anon, authenticated;
 
 -- the contract's own price of a service, only to compare with a letter: null when there is none; it never raises, so it never stops a list, a booking or an arrival
@@ -99,9 +102,26 @@ exception when others then return null;
 end $$;
 revoke all on function clinic_reception.contract_price_of(uuid, uuid, date) from public, anon, authenticated;
 
+-- the contract itself says this service is not contracted (price_list_terms, excluded = true)
+create function clinic_reception.contract_excludes(p_contract uuid, p_service uuid) returns boolean
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select exists (select 1 from public.contracting_entity_contracts c cross join lateral jsonb_array_elements(c.price_list_terms) t join clinic_reception.services s on s.id = p_service
+                  where c.id = p_contract and t->>'service_id' = to_jsonb(s)->>'pricing_service_id' and t->>'excluded' = 'true')
+$$;
+revoke all on function clinic_reception.contract_excludes(uuid, uuid) from public, anon, authenticated;
+
 do $do$
 declare i int; n int; d text; fn text; last_fn text;
+  no_price constant text := $a$if (pr->>'blocked')::boolean then raise exception 'الخدمة دي مش في قايمة أسعار الجهة'; end if;$a$;
+  say_why constant text := $b$if (pr->>'blocked')::boolean then raise exception '%', case when pr->>'excluded' = 'true' then 'الخدمة دي مش متعاقد عليها مع الجهة' else 'الخدمة دي مش في قايمة أسعار الجهة' end; end if;$b$;
   p constant text[] := array[
+    -- 7. a service the contract excludes: before any price
+    'clinic_reception.payer_price(uuid,uuid,date)',
+    $a$  pr := clinic_reception.payer_price_before_rules(p_contract, p_service, p_day);$a$,
+    $b$  if clinic_reception.contract_excludes(p_contract, p_service) then
+    return jsonb_build_object('price', null, 'blocked', true, 'excluded', true, 'list_id', null, 'list_name', 'عقد الجهة', 'reason', 'الخدمة دي مش متعاقد عليها مع الجهة');
+  end if;
+  pr := clinic_reception.payer_price_before_rules(p_contract, p_service, p_day);$b$,
     -- 1. the own list, then the rules
     'clinic_reception.payer_price(uuid,uuid,date)',
     $a$  if pr is not null then return pr; end if;                     -- a contract with its own active list: unchanged$a$,
@@ -128,7 +148,8 @@ declare i int; n int; d text; fn text; last_fn text;
     'clinic_reception_entity_options(uuid,uuid,date)',
     $a$'coupon_total', case when cons and k.id is not null then coalesce((clinic_reception.payer_price(k.id, p_service, d)->>'price')::numeric, base) end) x$a$,
     $b$'coupon_total', case when cons and k.id is not null then coalesce(kp.price, base) end,
-             'contract_price', case when (select public.money_scope()) <> 'none' then nullif(kp.price, 0) end) x$b$,
+             'contract_price', case when (select public.money_scope()) <> 'none' then nullif(kp.price, 0) end,
+             'contract_excluded', k.id is not null and p_service is not null and clinic_reception.contract_excludes(k.id, p_service)) x$b$,
     'clinic_reception_entity_options(uuid,uuid,date)',
     $a$ limit 1) k on true$a$,
     $b$ limit 1) k on true
@@ -138,18 +159,36 @@ declare i int; n int; d text; fn text; last_fn text;
     'clinic_reception_entity_options(uuid,uuid,date)',
     $a$'consultation', cons, 'entities', rows)$a$,
     $b$'consultation', cons, 'letter_check', clinic_reception.letter_total_check(), 'entities', rows)$b$,
-    -- 5. saving a letter while the switch says 'block'
+    -- 5. saving a letter (or a coupon) on an excluded service, or a total that differs while the switch says 'block'
+    'clinic_reception.entity_payer_check(jsonb,uuid,date,uuid)',
+    $a$  clm := clinic_reception.entity_money(p->>'payer_claim');$a$,
+    $b$  if clinic_reception.contract_excludes(cid, p_service) then raise exception 'الخدمة دي مش متعاقد عليها مع الجهة'; end if;
+  clm := clinic_reception.entity_money(p->>'payer_claim');$b$,
     'clinic_reception.entity_payer_check(jsonb,uuid,date,uuid)',
     $a$    if clm > tot then raise exception 'ما يتحمله المشروع أكبر من إجمالي الجواب'; end if;$a$,
     $b$    if clm > tot then raise exception 'ما يتحمله المشروع أكبر من إجمالي الجواب'; end if;
     if clinic_reception.letter_total_check() = 'block' and tot <> clinic_reception.contract_price_of(cid, p_service, p_day) then
-      raise exception 'إجمالي الجواب مختلف عن سعر العقد — راجع الجواب'; end if;$b$,
+      raise exception '%', case when public.money_scope() = 'none' then 'إجمالي الجواب مختلف عن سعر العقد'
+          else 'سعر العقد ' || trim_scale(clinic_reception.contract_price_of(cid, p_service, p_day)) || ' ج.م وإجمالي الجواب ' || trim_scale(tot) || ' ج.م' end
+        || ' — لو ده المكتوب في الجواب، صوّره وبلّغ مديرك'; end if;$b$,
     -- 6. the quote of the line remembers the contract price and the difference
     'clinic_reception.payer_quote(uuid,uuid)',
     $a$'letter_total', l.total, 'letter_claim', l.claim)$a$,
     $b$'letter_total', l.total, 'letter_claim', l.claim)
               || coalesce((select jsonb_build_object('letter_contract_price', x.price, 'letter_diff_amount', l.total - x.price)
-                             from (select clinic_reception.contract_price_of(l.contract_id, o.service_id, d) price where l.mode = 'letter' offset 0) x where x.price is not null), '{}'::jsonb)$b$];
+                             from (select clinic_reception.contract_price_of(l.contract_id, o.service_id, d) price where l.mode = 'letter' offset 0) x where x.price is not null), '{}'::jsonb)$b$,
+    -- 7. the other ways on the contract say why
+    'clinic_reception.payer_contract_check(jsonb,uuid,date)', no_price, say_why,
+    'clinic_reception.payer_contract_check_before_approval_cases(jsonb,uuid,date)', no_price, say_why,
+    'clinic_reception.payer_contract_check_before_consult(jsonb,uuid,date)', no_price, say_why,
+    'clinic_reception.approval_record(uuid,jsonb,uuid)',
+    $a$  if pr is null or coalesce((pr->>'blocked')::boolean, true) or pr->>'price' is null then raise exception 'الخدمة دي مش في قايمة الجهة — راجع الحسابات'; end if;$a$,
+    $b$  if pr->>'excluded' = 'true' then raise exception 'الخدمة دي مش متعاقد عليها مع الجهة — الغي الحالة وحاسب المريض كاش'; end if;
+  if pr is null or coalesce((pr->>'blocked')::boolean, true) or pr->>'price' is null then raise exception 'الخدمة دي مش في قايمة الجهة — راجع الحسابات'; end if;$b$,
+    'clinic_reception.payer_quote_before_entity_names(uuid,uuid)',
+    $a$  if pr is null or (pr->>'blocked')::boolean then raise exception 'قايمة$a$,
+    $b$  if pr->>'excluded' = 'true' then raise exception 'الخدمة دي مش متعاقد عليها مع الجهة — غيّر طريقة الدفع الأول'; end if;
+  if pr is null or (pr->>'blocked')::boolean then raise exception 'قايمة$b$];
 begin
   -- the points of one function come together; it is written once, after its last point
   for i in 1 .. array_length(p, 1) / 3 loop
@@ -172,8 +211,12 @@ end $do$;
 create function pg_temp.cr_rule(p_service uuid, p_base numeric, p_contract uuid) returns numeric language plpgsql as $f$ begin
   return (clinic_prices.resolve(p_service, p_base, (now() at time zone 'Africa/Cairo')::date, p_contract)->>'price')::numeric; exception when others then return null; end $f$;
 update cr_real set a = coalesce(clinic_reception.payer_price(c, s, (now() at time zone 'Africa/Cairo')::date), '{}');
-insert into cr_out select 2, 'REAL contracts without rules: every answer identical', count(*) filter (where a is distinct from b) = 0, count(distinct c) || ' contracts, ' || count(*) || ' prices' from cr_real where not rules;
-insert into cr_out select 2, 'REAL contracts with rules: a price that existed is the same; only «blocked» got one', count(*) filter (where b->>'price' is not null and a->>'price' is distinct from b->>'price' or b->>'price' is null and a->>'price' is null and a is distinct from b) = 0, count(distinct c) || ' contracts, ' || count(*) || ' prices' from cr_real where rules;
+insert into cr_out select 2, 'REAL contracts without rules: every answer identical', count(*) filter (where a is distinct from b) = 0, count(distinct c) || ' contracts, ' || count(*) || ' prices' from cr_real where not rules and not ex;
+insert into cr_out select 2, 'REAL contracts with rules: a price that existed is the same; only «blocked» got one', count(*) filter (where b->>'price' is not null and a->>'price' is distinct from b->>'price' or b->>'price' is null and a->>'price' is null and a is distinct from b) = 0, count(distinct c) || ' contracts, ' || count(*) || ' prices' from cr_real where rules and not ex;
+insert into cr_out select 2, 'REAL services their contract excludes: blocked', coalesce(bool_and(a->>'blocked' = 'true' and a->>'excluded' = 'true'), true), count(*) || ' prices in ' || count(distinct c) || ' contracts, ' || count(*) filter (where b->>'price' is not null) || ' had a price before' from cr_real where ex;
+insert into cr_out select 3, 'INFO REAL letters (not dropped) whose total differs from the contract price of their day', true, count(*) filter (where q.d) || ' of ' || count(*) || ': before arrival ' || count(*) filter (where q.d and q.st is null) || ', arrived and not executed ' || count(*) filter (where q.d and q.st = 'ordered') || ', executed ' || count(*) filter (where q.d and q.st not in ('ordered', 'cancelled')) || ' · on an excluded service ' || count(*) filter (where q.x) from (
+  select l.total <> clinic_reception.contract_price_of(l.contract_id, l.service_id, (ap.starts_at at time zone 'Africa/Cairo')::date) d, o.status st, clinic_reception.contract_excludes(l.contract_id, l.service_id) x
+    from clinic_reception.entity_letters l join clinic_reception.appointments ap on ap.id = l.appointment_id left join clinic_reception.orders o on o.id = l.order_id where l.mode = 'letter' and l.dropped_at is null and ap.status not in ('cancelled', 'no_show')) q;
 insert into cr_out select 3, 'INFO REAL active contracts × consultations whose price changes', true, count(*) || ' of ' || (select count(*) from cr_real where cons) || ', in ' || count(distinct c) || ' contracts, services ' || coalesce(string_agg(distinct code, ' '), 'none') from cr_real where cons and a->>'price' is distinct from b->>'price';
 insert into cr_out select 3, 'INFO REAL active contracts × 40 other services whose price changes', true, count(*) || ' of ' || (select count(*) from cr_real where not cons) || ', in ' || count(distinct c) || ' contracts' from cr_real where not cons and a->>'price' is distinct from b->>'price';
 insert into cr_out select 3, 'INFO REAL contracts where the reception price and the resolver still differ (consultations)', true, count(*) || ' of ' || (select count(*) from cr_real where cons) from (
@@ -185,23 +228,38 @@ do $do$ declare d date := (now() at time zone 'Africa/Cairo')::date; con uuid :=
     (4, 'a list without rules still blocks', (clinic_reception.payer_price(pg_temp.cr('c_list'), con, d)->>'blocked')::boolean, null);
   foreach kk in array array['cons', 'oth'] loop
     t := clock_timestamp(); j := pg_temp.cr_opt(pg_temp.cr(kk));
-    insert into cr_out select 5, 'the form, ' || kk || ': the same rows, two new keys only', (select jsonb_agg(e - 'contract_price' - 'coupon_total' order by e->>'id') from jsonb_array_elements(j->'entities') e) = (select jsonb_agg(e - 'coupon_total' order by e->>'id') from jsonb_array_elements(m.ans->'entities') e)
-        and j->>'letter_check' = 'warn', jsonb_array_length(j->'entities') || ' entities, ' || round(m.ms) || ' ms before, ' || round(extract(epoch from clock_timestamp() - t) * 1000) || ' ms after' from cr_ms m where m.k = kk;
+    insert into cr_out select 5, 'the form, ' || kk || ': the same rows, three new keys only', (select jsonb_agg(e - 'contract_price' - 'contract_excluded' - 'coupon_total' order by e->>'id') from jsonb_array_elements(j->'entities') e) = (select jsonb_agg(e - 'coupon_total' order by e->>'id') from jsonb_array_elements(m.ans->'entities') e)
+        and j->>'letter_check' = 'block', jsonb_array_length(j->'entities') || ' entities, ' || round(m.ms) || ' ms before, ' || round(extract(epoch from clock_timestamp() - t) * 1000) || ' ms after' from cr_ms m where m.k = kk;
     if kk = 'cons' then insert into cr_out values (5, 'the form: the contract price, and the coupon on it', (pg_temp.cr_ent(j, 'both')->>'contract_price')::numeric = 77.50 and (pg_temp.cr_ent(j, 'both')->>'coupon_total')::numeric = 77.50 and pg_temp.cr_ent(j, 'list')->>'contract_price' is null, case when pg_temp.cr_ent(j, 'both') is null then 'this receptionist does not see the branch of the throwaway entity' end);
     else insert into cr_out values (5, 'the form: another service, the price of the list', (pg_temp.cr_ent(j, 'both')->>'contract_price')::numeric = 111 and pg_temp.cr_ent(j, 'both')->>'coupon_total' is null, case when pg_temp.cr_ent(j, 'both') is null then 'this receptionist does not see the branch of the throwaway entity' end); end if;
   end loop;
   o := pg_temp.cr_arrive('both', con, 80); select snapshot into s from clinic_reception.order_quotes where order_id = o;
-  insert into cr_out values (6, 'a letter: priced at its own total; the contract price and the difference are kept', (select price = 80 from clinic_reception.orders where id = o) and (s->>'letter_contract_price')::numeric = 77.50 and (s->>'letter_diff_amount')::numeric = 2.50, null);
+  insert into cr_out values (6, 'a letter saved before, another total: arrives at its own total; the contract price and the difference are kept', (select price = 80 from clinic_reception.orders where id = o) and (s->>'letter_contract_price')::numeric = 77.50 and (s->>'letter_diff_amount')::numeric = 2.50, null);
   o := pg_temp.cr_arrive('list', con, 80); select snapshot into s from clinic_reception.order_quotes where order_id = o;
   insert into cr_out values (6, 'a letter without a contract price: nothing extra', s->>'letter_total' = '80.00' and not s ? 'letter_contract_price', s->>'letter_total');
   begin o := pg_temp.cr_arrive('both', con, null); select price::text into msg from clinic_reception.orders where id = o; exception when others then msg := left(sqlerrm, 120); end;
   insert into cr_out values (6, 'a rule price passes the arrival', msg = '77.50', msg);
-  m1 := pg_temp.cr_check('80'); create or replace function clinic_reception.letter_total_check() returns text language sql stable set search_path = pg_catalog as $x$ select 'block'::text $x$;
-  m2 := pg_temp.cr_check('80'); m3 := pg_temp.cr_check('77.50');
-  insert into cr_out values (7, 'the switch: warn accepts, block refuses a different total only', m1 = 'accepted' and m2 like '%مختلف عن سعر العقد%' and m3 = 'accepted', m1 || ' / ' || m2 || ' / ' || m3);
+  -- the way out of an old letter: correcting its total on the arrived line
+  o := pg_temp.cr_arrive('both', con, 80); s := jsonb_build_object('order_id', o, 'payer_kind', 'contract', 'payer_mode', 'letter', 'payer_entity_id', pg_temp.cr('e_both'), 'payer_doc_no', 'CR-FIX', 'payer_valid_until', current_date + 9, 'payer_total', '80', 'payer_claim', '40');
+  begin perform clinic_reception.entity_order_payer(pg_temp.cr('ws'), s, pg_temp.cr('me')); m1 := 'accepted'; exception when others then m1 := sqlerrm; end;
+  begin perform clinic_reception.entity_order_payer(pg_temp.cr('ws'), s || '{"payer_total": "77.50"}', pg_temp.cr('me')); select price::text into m2 from clinic_reception.orders where id = o; exception when others then m2 := sqlerrm; end;
+  insert into cr_out values (7, 'an old letter edited after arrival: a wrong total is refused, the right one is taken', m1 like '%صوّره وبلّغ مديرك%' and m2 = '77.50', m1 || ' / ' || m2);
+  m1 := pg_temp.cr_check('80'); m2 := pg_temp.cr_check('77.50'); create or replace function clinic_reception.letter_total_check() returns text language sql stable set search_path = pg_catalog as $x$ select 'warn'::text $x$;
+  m3 := pg_temp.cr_check('80');
+  insert into cr_out values (7, 'the switch: block refuses a different total only, warn accepts', m1 like '%صوّره وبلّغ مديرك%' and m2 = 'accepted' and m3 = 'accepted', m1 || ' / ' || m2 || ' / ' || m3);
+  -- a service the contract excludes
+  insert into cr_out values (7, 'excluded in the contract: no price, the list item of another service stays', clinic_reception.payer_price(pg_temp.cr('c_excl'), con, d)->>'excluded' = 'true' and (clinic_reception.payer_price(pg_temp.cr('c_excl'), oth, d)->>'price')::numeric = 111, null),
+    (7, 'excluded: the form knows, for this entity only', (pg_temp.cr_ent(pg_temp.cr_opt(con), 'excl')->>'contract_excluded')::boolean and not (pg_temp.cr_ent(pg_temp.cr_opt(con), 'both')->>'contract_excluded')::boolean, null);
+  foreach kk in array array['letter', 'coupon', 'older', 'waiting'] loop
+    begin
+      if kk in ('letter', 'coupon') then perform clinic_reception.entity_payer_check(jsonb_build_object('payer_kind', 'contract', 'payer_mode', kk, 'payer_entity_id', pg_temp.cr('e_excl'), 'payer_doc_no', 'CR-X', 'payer_valid_until', current_date + 9, 'payer_total', '80', 'payer_claim', '40'), con, d, null);
+      else perform clinic_reception.payer_contract_check(jsonb_build_object('payer_contract_id', pg_temp.cr('c_excl'), 'payer_coupon_no', 'CR-X', 'payer_coverage_percent', '80', 'payer_pending', kk = 'waiting'), con, d); end if;
+      msg := 'accepted'; exception when others then msg := sqlerrm; end;
+    insert into cr_out values (7, 'excluded: refused, ' || kk, msg = 'الخدمة دي مش متعاقد عليها مع الجهة', msg);
+  end loop;
 end $do$;
 insert into cr_out select 8, 'rights unchanged, the new objects are private', not exists (select 1 from cr_fn x join pg_proc p on p.oid = x.f::regprocedure where x.a is distinct from (select string_agg(y::text, ' ' order by y::text) from unnest(p.proacl) y))
-  and not has_function_privilege('authenticated', 'clinic_reception.contract_price_of(uuid,uuid,date)', 'execute') and not has_function_privilege('authenticated', 'clinic_reception.letter_total_check()', 'execute')
+  and not has_function_privilege('authenticated', 'clinic_reception.contract_price_of(uuid,uuid,date)', 'execute') and not has_function_privilege('authenticated', 'clinic_reception.letter_total_check()', 'execute') and not has_function_privilege('authenticated', 'clinic_reception.contract_excludes(uuid,uuid)', 'execute')
   and not has_table_privilege('authenticated', 'clinic_reception.contract_rules_saved_defs', 'select') and not has_table_privilege('anon', 'clinic_reception.contract_rules_saved_defs', 'select'), null;
 -- >>> rollback >>>
 do $$ declare r record; begin
@@ -209,10 +267,11 @@ do $$ declare r record; begin
 end $$;
 drop function clinic_reception.contract_price_of(uuid, uuid, date);
 drop function clinic_reception.letter_total_check();
+drop function clinic_reception.contract_excludes(uuid, uuid);
 drop table clinic_reception.contract_rules_saved_defs;
 -- <<< rollback <<<
-insert into cr_out select 9, 'the rollback puts every function back: same text, same rights', count(*) >= 6 and bool_and(x.d = md5(pg_get_functiondef(p.oid)) and x.a is not distinct from (select string_agg(y::text, ' ' order by y::text) from unnest(p.proacl) y)), count(*)::text
+insert into cr_out select 9, 'the rollback puts every function back: same text, same rights', count(*) >= 11 and bool_and(x.d = md5(pg_get_functiondef(p.oid)) and x.a is not distinct from (select string_agg(y::text, ' ' order by y::text) from unnest(p.proacl) y)), count(*)::text
   from cr_fn x join pg_proc p on p.oid = x.f::regprocedure;
-insert into cr_out select 9, 'nothing of this file is left', to_regclass('clinic_reception.contract_rules_saved_defs') is null and to_regprocedure('clinic_reception.contract_price_of(uuid,uuid,date)') is null and to_regprocedure('clinic_reception.letter_total_check()') is null, null;
+insert into cr_out select 9, 'nothing of this file is left', to_regclass('clinic_reception.contract_rules_saved_defs') is null and to_regprocedure('clinic_reception.contract_price_of(uuid,uuid,date)') is null and to_regprocedure('clinic_reception.letter_total_check()') is null and to_regprocedure('clinic_reception.contract_excludes(uuid,uuid)') is null, null;
 select n, chk, ok, detail from cr_out order by n, chk;
 rollback;

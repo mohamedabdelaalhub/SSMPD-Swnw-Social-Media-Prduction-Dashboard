@@ -7,7 +7,8 @@
    30%) and «الموافقة لسه ما وصلتش / نسبة تحمّل» (temporary cash, coverage %).
    Owner 2026-12-21: no explanation text on the screen — one result line + «إزاي؟» which opens the help article.
    A letter whose total differs from the contract's own price shows one line (contract price, letter total, difference), only then.
-   Warn or block is the server's switch: clinic_reception.letter_total_check() → letter_check (20261224180000). */
+   Warn or block is the server's switch: clinic_reception.letter_total_check() → letter_check (20261224180000). Owner 2026-12-24: block, and the line says what
+   to do. A service the contract itself excludes (contract_excluded) takes no letter and no coupon. */
 (function(w){'use strict';
 var MODES=[['entity_cash','كاش بخصم الجهة','من غير موافقة'],['letter','بجواب موافقة','جزء على الجهة'],['coupon','كوبون','للكشف بس']],
     KINDS={contract:['contracted'],direct:['direct_discount','cashback_partner'],card:['discount_card']},
@@ -63,11 +64,13 @@ function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elemen
   if(keep&&L.some(function(e){return e.id===keep;}))sel.value=keep;
   var few=L.length>0&&L.length<=6;sel.closest('label').classList.toggle('rpk-x-sr',few);if(few)sel.setAttribute('data-ss-off','');else sel.removeAttribute('data-ss-off');chips.hidden=!few;
   chips.innerHTML=few?L.map(function(e){return '<button type="button" class="rpk-x-chip" data-x-pick="'+esc(e.id)+'">'+esc(e.name)+(g==='contract'?'':' — '+esc(offerText(e,sv)))+'</button>';}).join(''):'';}
+ function excluded(e){return !!(e&&e.contract_excluded&&E.service_id.value&&dataKey===want());}
  /* which ways this entity has for this service */
  function wayOff(m,e){if(!e)return '';if(m==='entity_cash'){if(api.offerPriced())return 'السعر عرض';return (E.service_id.value?e.percent==null:!(e.percents||[]).length)?(e.reason==='excluded'?'الخدمة مستثناة':'مفيش خصم متفعّل'):'';}
-  if(!e.contract_id)return 'العقد مش متفعّل';if(m==='coupon'&&E.service_id.value&&!data.consultation)return 'للكشف بس';return '';}
+  if(!e.contract_id)return 'العقد مش متفعّل';if(excluded(e))return 'مش متعاقد عليها';if(m==='coupon'&&E.service_id.value&&!data.consultation)return 'للكشف بس';return '';}
  function problem(g,e,m){if(!list(g).length)return 'مفيش جهات متفعّلة هنا — كلّم الحسابات';if(!e)return '';
-  if(g==='contract'){if(MODES.every(function(x){return wayOff(x[0],e);}))return 'عقد '+e.name+' مش متفعّل — كلّم الحسابات';var off=m&&wayOff(m,e);if(off)return MODES.filter(function(x){return x[0]===m;})[0][1]+': '+off;}
+  if(g==='contract'){if(excluded(e)&&(m!=='entity_cash'||wayOff(m,e))&&(m||MODES.every(function(x){return wayOff(x[0],e);})))return 'الخدمة دي مش متعاقد عليها مع الجهة';
+   if(MODES.every(function(x){return wayOff(x[0],e);}))return 'عقد '+e.name+' مش متفعّل — كلّم الحسابات';var off=m&&wayOff(m,e);if(off)return MODES.filter(function(x){return x[0]===m;})[0][1]+': '+off;}
   else if(E.service_id.value?e.percent==null:!(e.percents||[]).length)return e.reason==='excluded'?'الخدمة دي مستثناة من خصم '+e.name:'خصم '+e.name+' مش متفعّل — كلّم الحسابات';
   if((m==='letter'||m==='coupon')&&api.qty()!==1)return 'الجواب / الكوبون لخدمة واحدة — خلي العدد 1';
   return '';}
@@ -76,7 +79,7 @@ function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elemen
  /* the letter's total against the contract's own price of this service and day; '' = the same, no contract price, or not asked */
  function differs(e,m){var c=e&&e.contract_price!=null?+e.contract_price:0,t=+E.payer_total.value;
   if(!data||m!=='letter'||!E.service_id.value||dataKey!==want()||!(data.letter_check==='warn'||data.letter_check==='block')||!(c>0)||!(t>0)||r2(c)===r2(t))return '';
-  return 'سعر العقد '+money(c)+' · إجمالي الجواب '+money(t)+' · الفرق '+money(r2(Math.abs(t-c)));}
+  return 'سعر العقد '+money(c)+' · إجمالي الجواب '+money(t)+' · الفرق '+money(r2(Math.abs(t-c)))+(data.letter_check==='block'?' — لو ده المكتوب في الجواب، صوّره وبلّغ مديرك':'');}
  function total(e,m){var s=api.svc(),base=s?+s.price*api.qty():0,h='';
   if(m==='letter'){var t=+E.payer_total.value,c=+E.payer_claim.value;if(t>0&&c>0&&c<=t)h=rows([['إجمالي الجواب',money(t)],['على '+e.name,money(c)],['المريض يدفع',money(r2(t-c))]]);}
   else if(m==='coupon'){var p=+(e.coupon_total!=null?e.coupon_total:0),v=+E.payer_claim.value;if(p>0&&v>0&&v<=p)h=rows([['الكشف',money(p)],['على '+e.name,money(v)],['المريض يدفع',money(r2(p-v))]]);}
@@ -101,7 +104,7 @@ function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elemen
   var cl=E.payer_claim,t=letter?+E.payer_total.value:m==='coupon'&&e?+e.coupon_total:0,big=docOn&&t>0&&+cl.value>t?(letter?'تحمل الجهة أكبر من إجمالي الجواب':'قيمة الكوبون أكبر من سعر الكشف'):'';cl.setCustomValidity(big);
   var p=problem(g,e,m)||big;
   sel.setCustomValidity(problem(g,e,m));err.hidden=!p;err.textContent=p;
-  var df=differs(e,m);diff.hidden=!df;diff.textContent=df;E.payer_total.setCustomValidity(df&&data.letter_check==='block'?'إجمالي الجواب مختلف عن سعر العقد — راجع الجواب':'');
+  var df=differs(e,m);diff.hidden=!df;diff.textContent=df;var stop=df&&data.letter_check==='block';diff.classList.toggle('is-block',!!stop);E.payer_total.setCustomValidity(stop?df:'');
   var h=!p&&e&&m?total(e,m):'';sum.hidden=!h;sum.innerHTML=h;}
  function relabel(o,t,s){var sp=o.closest('label').querySelector('span');sp.innerHTML=esc(t)+'<small>'+esc(s)+'</small>';}
  function setup(){if(ready)return;ready=true;box.classList.add('rpk-kinds');

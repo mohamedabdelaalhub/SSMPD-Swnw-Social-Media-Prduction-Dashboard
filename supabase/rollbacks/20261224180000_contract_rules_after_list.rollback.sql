@@ -1,4 +1,4 @@
--- Rollback of 20261224180000_contract_rules_after_list: the six functions come back exactly as saved. Run it BEFORE the rollback of 20261224100000 or
+-- Rollback of 20261224180000_contract_rules_after_list: the eleven functions come back exactly as saved. Run it BEFORE the rollback of 20261224100000 or
 -- 20261224040000. Lines priced meanwhile keep their price; the two extra keys in their quote snapshot stay and nothing reads them.
 begin;
 set local lock_timeout = '3s';
@@ -14,6 +14,7 @@ do $$ declare r record; begin
 end $$;
 drop function clinic_reception.contract_price_of(uuid, uuid, date);
 drop function clinic_reception.letter_total_check();
+drop function clinic_reception.contract_excludes(uuid, uuid);
 drop table clinic_reception.contract_rules_saved_defs;
 -- <<< rollback <<<
 commit;
