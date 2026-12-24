@@ -22,7 +22,7 @@
     '.cs-sheet form.rx-form label{font-weight:700;font-size:13.5px;display:grid;gap:6px}.cs-sheet form.rx-form label input:not([type=file]):not([type=checkbox]):not([type=radio]),.cs-sheet form.rx-form label select{min-height:46px;border-radius:12px;font-size:16px;width:100%;box-sizing:border-box}' +
     '.rx-modal.cs-sheet form.rx-form>footer{display:grid;padding:0!important;margin:0;border:0!important;background:none!important;box-shadow:none!important;position:static!important}.cs-sheet footer [type=submit]{width:100%;min-height:52px;border-radius:12px;font-size:16px;font-weight:700;justify-content:center}.cs-sheet footer [data-rx-cancel]{order:1;width:100%;min-height:44px;border-radius:12px;justify-content:center}' +
     '.cs-more summary{color:var(--c-primary);font-size:13px;cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px}.cs-more>div{display:grid;gap:10px}' +
-    '.cs-sheet form.rx-form [data-cs-up].ok{color:var(--c-positive)!important}.cs-letter{border:0;padding:0;margin:0;display:grid;gap:12px;min-width:0}.cs-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media (max-width:380px){.cs-pair{grid-template-columns:1fr}}';
+    '.cs-sheet form.rx-form [data-cs-up].ok{color:var(--c-positive)!important}.cs-diff{margin:0;font-size:13px;line-height:1.7;color:#8A4B00;font-weight:700}.cs-diff.is-block{color:#D0402A}.cs-letter{border:0;padding:0;margin:0;display:grid;gap:12px;min-width:0}.cs-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media (max-width:380px){.cs-pair{grid-template-columns:1fr}}';
   function css() { if (d.getElementById('cs-css')) return; var s = d.createElement('style'); s.id = 'cs-css'; s.textContent = CSS; (d.head || d.documentElement).appendChild(s); }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function money(n) { return w.SSMPDMoney.format(n, { unit: 'ج.م' }); }
@@ -148,20 +148,32 @@
     box.innerHTML = '<div data-cs-ask><p class="cs-l">الخدمة دي ليها جواب موافقة؟</p><div class="cs-seg q" role="group" aria-label="الخدمة دي ليها جواب موافقة؟"><button type="button" data-cs-letter="yes" aria-pressed="false">أيوه، ليها جواب</button><button type="button" data-cs-letter="no" aria-pressed="true">لأ، على المريض</button></div></div>' +
       '<fieldset class="cs-letter" data-cs-fields hidden disabled><label>الجهة<select name="payer_entity_id" required data-searchable><option value="">جاري التحميل…</option></select></label>' +
       '<div class="cs-pair"><label>رقم الجواب<input name="payer_doc_no" required minlength="2" maxlength="60" dir="ltr" autocomplete="off"></label><label>ساري لحد<input name="payer_valid_until" type="date" required></label></div>' +
-      '<div class="cs-pair"><label>إجمالي الجواب<input name="payer_total" type="number" min="0.01" step="0.01" inputmode="decimal" required dir="ltr"></label><label>على الجهة<input name="payer_claim" type="number" min="0.01" step="0.01" inputmode="decimal" required dir="ltr"></label></div>' +
+      '<div class="cs-pair"><label>إجمالي الجواب<input name="payer_total" type="number" min="0.01" step="0.01" inputmode="decimal" required dir="ltr"></label><label>على الجهة<input name="payer_claim" type="number" min="0.01" step="0.01" inputmode="decimal" required dir="ltr"></label></div><p class="cs-diff" data-cs-diff aria-live="polite" hidden></p>' +
       '<div data-cs-photo><p class="cs-l">صورة الجواب</p>' + (U ? U.html({ accept: 'image/*,application/pdf', attr: 'data-cs-file', kind: 'payer', compact: true, live: false, take: '📷 صوّر', wrap: 'data-ub-label="جواب" data-ub-max="8388608"' }) : '<input type="file" accept="image/*,application/pdf" data-cs-file>') +
       '<input type="hidden" name="payer_proof_path"><small class="cs-note" data-cs-up role="status"></small></div></fieldset><div data-cs-boxes></div>';
     f.insertBefore(box, f.querySelector('[data-rx-status]'));
     var hint = d.createElement('p'); hint.className = 'cs-note'; hint.setAttribute('data-cs-hint', ''); if (foot) foot.parentNode.insertBefore(hint, foot.nextSibling);
-    var set = box.querySelector('[data-cs-fields]'), file = box.querySelector('[data-cs-file]'), up = box.querySelector('[data-cs-up]'), sel = set.querySelector('select'), loaded = '', seq = 0;
+    var set = box.querySelector('[data-cs-fields]'), file = box.querySelector('[data-cs-file]'), up = box.querySelector('[data-cs-up]'), sel = set.querySelector('select'), diff = set.querySelector('[data-cs-diff]'), loaded = '', seq = 0, opts = null;
     set.querySelector('[name=payer_valid_until]').min = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
     function price() { var s = ((c.data && c.data.services) || []).filter(function (x) { return x.id === E.service_id.value; })[0]; return s ? r2(+s.price * (+E.quantity.value || 1)) : 0; }
+    /* same rule and words as the booking form (reception-entity-payer.js): the letter's total against the contract's own price — the server decides warn / block */
+    function rule() {
+      var o = yes && opts && opts.key === (E.service_id.value || '-') && E.service_id.value ? opts : null, x = o && o.rows.filter(function (e) { return e.id === sel.value; })[0], t = r2(E.payer_total.value), p = x ? r2(x.contract_price) : 0;
+      var out = !!(x && x.contract_excluded), say = out ? 'الخدمة دي مش متعاقد عليها مع الجهة' : '', stop = out;
+      if (!out && x && (o.check === 'warn' || o.check === 'block') && p > 0 && t > 0 && p !== t) {
+        stop = o.check === 'block';
+        say = 'سعر العقد ' + money(p) + ' · إجمالي الجواب ' + money(t) + ' · الفرق ' + money(r2(Math.abs(t - p))) + (stop ? ' — لو ده المكتوب في الجواب، صوّره وبلّغ مديرك' : '');
+      }
+      diff.hidden = !say; diff.textContent = say; diff.classList.toggle('is-block', stop);
+      sel.setCustomValidity(out ? say : ''); E.payer_total.setCustomValidity(stop && !out ? say : '');
+    }
     function entities() {
       var key = E.service_id.value || '-'; if (!yes || key === loaded) return; loaded = key; var my = ++seq;
       rpc('clinic_reception_entity_options', { p_workspace: wsOf(c), p_service: E.service_id.value || null, p_day: null }).then(function (r) {
         if (my !== seq) return; var L = ((r && r.entities) || []).filter(function (e) { return e.kind === 'contracted' && e.contract_id; }), was = sel.value || ap.payer_entity_id || '';
         sel.innerHTML = '<option value="">' + (L.length ? 'اختار الجهة' : 'مفيش عقود متفعّلة — كلّم الحسابات') + '</option>' + L.map(function (e) { return '<option value="' + esc(e.id) + '">' + esc(e.name) + '</option>'; }).join('');
         if (L.some(function (e) { return e.id === was; })) sel.value = was;
+        opts = { key: key, check: r && r.letter_check, rows: L }; rule();
       }).catch(function (e) { if (my === seq) { loaded = ''; sel.innerHTML = '<option value="">' + esc((e && e.message) || 'تعذر تحميل الجهات') + '</option>'; } });
     }
     function paint() {
@@ -171,7 +183,7 @@
       E.payer_claim.setCustomValidity(yes && cl > t && t > 0 ? 'اللي على الجهة أكبر من إجمالي الجواب' : '');
       box.querySelector('[data-cs-boxes]').innerHTML = yes ? boxes(Math.max(0, r2(t - cl)), Math.min(cl, t)) : boxes(price(), 0);
       hint.textContent = yes ? 'الجواب لخدمة واحدة، ورقمه بيتستخدم مرة واحدة.' : 'لو «أيوه»: اكتب رقم الجواب وارفع صورته.';
-      entities();
+      rule(); entities();
     }
     box.addEventListener('click', function (e) { var b = e.target.closest('[data-cs-letter]'); if (!b) return; yes = b.getAttribute('data-cs-letter') === 'yes'; paint(); });
     f.addEventListener('input', paint); f.addEventListener('change', paint);
