@@ -221,7 +221,7 @@
         .catch(function (e) { var h = el.querySelector('[data-sp-stmt]'); if (h && me === seq) { S = null; h.innerHTML = per() + '<p class="sp-err" role="alert">' + esc(note(e)) + '</p>' + btn('stmt', 'جرّب تاني', 'go'); wirePer(h); h.querySelector('[data-sp="stmt"]').onclick = function () { stmt(); }; } });
     }
     // the period, behind one button
-    function per() { return '<div class="sp-per"><button type="button" class="calm-btn outline" data-per>' + svg('filter') + 'المدة: ' + n(day(from)) + ' - ' + n(day(to)) + '</button></div>'; }
+    function per() { return '<div class="sp-per"><button type="button" class="calm-btn outline" data-per>' + svg('filter') + '<span>المدة: ' + n(day(from)) + ' - ' + n(day(to)) + '</span></button></div>'; }
     function wirePer(h) {
       h.querySelector('[data-per]').onclick = function () {
         var W = win('مدة كشف الحساب', '<label>من<input class="calm-input" type="date" data-from value="' + esc(from) + '" max="' + esc(P.today) + '"></label><label>إلى<input class="calm-input" type="date" data-to value="' + esc(to) + '" max="' + esc(P.today) + '"></label>', '<button type="submit" class="calm-btn primary">اعرض</button><button type="button" class="calm-btn outline" data-clear>امسح</button>');
