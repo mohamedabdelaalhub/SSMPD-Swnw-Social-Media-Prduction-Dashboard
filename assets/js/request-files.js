@@ -77,9 +77,9 @@
     return '<div class="rf" data-rf="' + k + '">' + L.items.map(function (x, i) {
       return '<div class="rf-row">' + icon(FILE) + names(x.name, '<span dir="ltr">' + size(x.file.size) + '</span> · ' + state(x, o.busy)) + '<button type="button" class="rf-x" data-rf-x="' + i + '" data-rf-key="' + k + '" aria-label="شيل ' + esc(x.name) + '" title="شيل الملف"' + dis + '>✕</button></div>';
     }).join('') +
-      (failed ? '<div class="rf-line rf-fail" role="alert"><span>كلامك وملفاتك لسه موجودين.</span><button type="button" class="btn ghost" data-rf-retry="' + k + '">جرّب تاني</button></div>' : '') +
+      (failed ? '<div class="rf-line rf-fail" role="alert"><span>كلامك وملفاتك لسه موجودين.</span><button type="button" class="rf-go" data-rf-retry="' + k + '">جرّب تاني</button></div>' : '') +
       (L.bad.length || L.err ? '<div class="rf-err" role="alert">' + L.bad.map(function (x) { return '<div class="rf-bad">' + icon(FILE) + names(x.name, '<span class="rf-st bad">مرفوض</span> · ' + esc(x.why)) + '</div>'; }).join('') +
-        (L.err ? '<div class="rf-line"><span>' + esc(L.err) + '</span></div>' : '') + (L.bad.length && add ? '<div class="rf-line"><button type="button" class="btn ghost" data-rf-again>اختار ملف تاني</button></div>' : '') + '</div>' : '') +
+        (L.err ? '<div class="rf-line"><span>' + esc(L.err) + '</span></div>' : '') + (L.bad.length && add ? '<div class="rf-line"><button type="button" class="rf-go" data-rf-again>اختار ملف تاني</button></div>' : '') + '</div>' : '') +
       (o.busy && L.items.length ? '<div class="rf-line rf-up" role="status"><progress max="100" value="0" aria-label="رفع الملفات"></progress><span class="rf-st" data-rf-pct>بيترفع…</span></div>' : '') +
       (add ? '<label class="rf-add" tabindex="0" role="button">' + icon(PLUS) + '<span class="rf-tx"><b>' + (L.wait ? 'بيتراجع…' : 'ضيف ملف') + '</b><small>PDF أو Excel أو Word أو صورة. 3 ملفات بالكتير، 10 ميجا للملف.</small></span><input type="file" multiple accept=".pdf,.xlsx,.xls,.csv,.docx,.doc,.png,.jpg,.jpeg" data-rf-file="' + k + '" aria-label="ضيف ملف"' + dis + '></label>' : '') + '</div>';
   }
