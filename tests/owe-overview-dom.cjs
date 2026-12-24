@@ -37,7 +37,7 @@ const F = require('./fixtures/supplier-page.cjs'), O = require('./fixtures/owe-o
       // the accountant: only what he entered, and it says so
       let x = await B.open(br, db, { width, me: U(1), role: 'accountant' }); await x.go('owe'); await x.page.waitForSelector('[data-claims]'); assert.equal(await x.page.locator('[data-claims]').innerText(), '0 ج.م'); assert.match(await x.page.locator('[data-side="ours"]').innerText(), /اللي إنت سجلتها بس/); assert.equal(await x.page.locator('[data-owed]').innerText(), '93,300 ج.م'); await x.page.close();
       x = await B.open(br, db, { width, me: FM, role: 'viewer', set: `set t.sup='1';` }); await x.go('owe'); await x.page.click('.sp-en[data-ent="' + E.waha + '"]'); await x.page.waitForSelector('[data-owe-page]'); assert.equal(await x.page.locator('.sp-acts,[data-owe="new"]').count(), 0, 'a read-only account has no button'); await x.page.close(); await db.exec('reset t.sup');
-      x = await B.open(br, db, { width, me: U(3), role: 'reception' }); await x.go('owe'); await x.page.waitForSelector('.sp-err'); assert.match(await x.page.locator('.sp-err').innerText(), /ليس لديك صلاحية/); assert.equal(await x.page.locator('[data-owed]').count(), 0); await x.page.close();
+      x = await B.open(br, db, { width, me: U(3), role: 'reception' }); await x.go('owe'); await x.page.waitForSelector('.sp-err'); assert.deepEqual(await B.look(x.page), []); assert.equal(await x.page.locator('.calm-note [data-owe="retry"]').innerText(), 'جرّب تاني'); assert.match(await x.page.locator('.sp-err').innerText(), /ليس لديك صلاحية/); assert.equal(await x.page.locator('[data-owed]').count(), 0); await x.page.close();
     }
     console.log('owe-overview-dom: PASS');
   } finally { await br.close(); }

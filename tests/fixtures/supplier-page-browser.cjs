@@ -43,13 +43,15 @@ async function open(browser, db, opts) {
   return { page, errors, calls, go };
 }
 // the one fixed look (owner 2026-12-25), on whatever .sp shows now: one filled button at most and none in a list, words without a coloured background, six text sizes, no gradient but the one corner tint
-const look = page => page.evaluate(() => {
-  const root = [...document.querySelectorAll('.sp')].pop(), all = [root, ...root.querySelectorAll('*')].filter(e => e.getClientRects().length), cs = e => getComputedStyle(e), bad = [], plain = ['rgba(0, 0, 0, 0)', 'rgb(255, 255, 255)'];
+const look = async page => { const v = page.viewportSize(), out = await seen(page); if (v.width > 400) return out; await page.setViewportSize({ width: 360, height: v.height }); const small = await seen(page); await page.setViewportSize(v); return [...out, ...small.map(x => '360: ' + x)]; };   // a phone is looked at in 390 and 360
+const seen = async page => { await page.mouse.move(0, 0); await page.waitForTimeout(250); return page.evaluate(() => {
+  const root = [...document.querySelectorAll('.calm.calm-one')].pop(), all = [root, ...root.querySelectorAll('*')].filter(e => e.getClientRects().length), cs = e => getComputedStyle(e), bad = [], plain = ['rgba(0, 0, 0, 0)', 'rgb(255, 255, 255)'];
   const filled = all.filter(e => e.matches('button') && !plain.includes(cs(e).backgroundColor)); if (filled.length > 1) bad.push('filled buttons: ' + filled.map(e => e.textContent)); filled.forEach(e => { if (e.closest('.sp-r,.sp-s,.sp-en')) bad.push('filled in a list: ' + e.textContent); });
   all.forEach(e => { const s = cs(e); if (!filled.includes(e) && !filled.some(f => f.contains(e)) && !plain.includes(s.backgroundColor)) bad.push('background ' + e.className + ' ' + s.backgroundColor); if ([...e.childNodes].some(x => x.nodeType === 3 && x.textContent.trim()) && !['12px', '13px', '14px', '16px', '20px', '28px'].includes(s.fontSize)) bad.push('size ' + s.fontSize + ' ' + e.className + ' ' + e.textContent.slice(0, 20)); if (/blur/.test(s.backdropFilter || '')) bad.push('glass ' + e.className); });
-  all.filter(e => e.matches('.btn') && !filled.includes(e)).forEach(e => { if (cs(e).color !== 'rgb(22, 33, 46)') bad.push('not a dark word: ' + e.textContent); if (e.matches('.sm') && cs(e).borderTopWidth !== '0px') bad.push('a box round a word in a list: ' + e.textContent); });
-  if (all.filter(e => /gradient/.test(cs(e).backgroundImage)).length > 1) bad.push('more than one tint'); if (all.filter(e => cs(e).fontSize === '28px' && e.matches('.sp-big')).length > 1) bad.push('more than one big number');
-  const b = root.querySelector('[data-sp="back"],[data-owe="back"]'), h = root.querySelector('h1'); if (b && h && b.getBoundingClientRect().left < h.getBoundingClientRect().left) bad.push('the back arrow is not on the right');
+  all.filter(e => e.matches('.calm-go')).forEach(e => { if (cs(e).color !== 'rgb(22, 33, 46)' || cs(e).borderTopWidth !== '0px') bad.push('the next step is not a dark word: ' + e.textContent); }); if (document.querySelector('.sp .btn')) bad.push('an old button'); all.filter(e => e.matches('button:not(.sp-link):not(.calm-icon-btn)') && e.getBoundingClientRect().height < 44).forEach(e => bad.push('a small button: ' + e.textContent));
+  if (all.filter(e => /gradient/.test(cs(e).backgroundImage + getComputedStyle(e, '::before').backgroundImage)).length > 1) bad.push('more than one tint'); if (all.filter(e => cs(e).fontSize === '28px' && e.matches('.sp-big')).length > 1) bad.push('more than one big number');
+  const b = root.querySelector('[data-sp="back"],[data-owe="back"]'), h = root.querySelector('h2'); if (b && h && b.getBoundingClientRect().left < h.getBoundingClientRect().left) bad.push('the back arrow is not on the right');
+  if (document.scrollingElement.scrollWidth > innerWidth + 1) bad.push('sideways scroll'); all.filter(e => e.scrollWidth > e.clientWidth + 1 && e.clientWidth && cs(e).display !== 'inline' && !e.matches('input')).forEach(e => bad.push('cut: ' + e.className + ' ' + e.textContent.slice(0, 20)));
   return [...new Set(bad)];
-});
+}); };
 module.exports = { open, look };
