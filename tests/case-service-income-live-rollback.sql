@@ -1,5 +1,5 @@
 -- LIVE dry-run of 20261224230000_case_service_income — everything ROLLS BACK. As postgres. No names, no amounts printed.
--- A throwaway owner login and a throwaway finance manager (@invalid.test). The case is a real one: the newest drawer surplus with an amount still left.
+-- A throwaway owner login and a throwaway finance manager (@invalid.test). The case is invented too: a throwaway cashier with 500 in the drawer counts 700 and hands it to a throwaway colleague.
 -- It takes the finance day lock until its rollback (the last row prints the seconds): run it after closing.
 begin;
 set local lock_timeout = '5s';
@@ -10,6 +10,16 @@ create function pg_temp.fh(o oid) returns text language sql as $f$   -- the body
 create temp table _before on commit drop as select p.oid, pg_temp.fh(p.oid) h, p.oid::regprocedure::text sig
   from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname in ('clinic_finance', 'clinic_reception', 'public', 'ro_inner') and p.prokind = 'f' and p.proname !~ '^ro_';
 create temp table _con on commit drop as select conname, pg_get_constraintdef(oid) d from pg_constraint where conrelid = 'clinic_finance.cash_cases'::regclass;
+create function pg_temp.desk(p_who uuid, p_sql text, p_action text, p jsonb) returns jsonb language plpgsql as $f$
+declare u text; v jsonb; m text; home text := current_user; begin
+  select user_id::text into u from public.admins where id = p_who;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', u, true);
+  perform set_config('role', 'authenticated', true);
+  begin execute p_sql into v using p_action, p, gen_random_uuid();
+  exception when others then get stacked diagnostics m = message_text; v := jsonb_build_object('error', left(m, 300)); end;
+  perform set_config('role', home, true); perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+  return coalesce(v, '{}'::jsonb);
+end $f$;
 create function pg_temp.rpc(p_who uuid, p_action text, p jsonb, p_token uuid default gen_random_uuid()) returns jsonb language plpgsql as $f$
 declare u text; v jsonb; m text; h text; home text := current_user; begin
   select user_id::text into u from public.admins where id = p_who;
@@ -99,25 +109,49 @@ insert into _r(step, ok, detail) select '1 no existing function changed', count(
 do $$
 declare res jsonb := '[]'; at text := 'staff'; home text := current_user; br uuid; reg uuid; kase uuid; sid uuid; who uuid[] := '{}'; u uuid; g uuid; i int;
   v jsonb; w jsonb; x jsonb; y jsonb; good jsonb; tok uuid := gen_random_uuid(); room numeric; book numeric; inc0 numeric; inc1 numeric; sur0 numeric; sur1 numeric; n int; m int;
+  src clinic_finance.registers%rowtype; acct text; ws uuid; s2 uuid;
 begin
 begin
-  select c.id, s.id, r.id, r.branch_id into kase, sid, reg, br from clinic_finance.cash_cases c join clinic_finance.shifts s on s.id = c.shift_id join clinic_finance.registers r on r.id = s.register_id
-   where c.difference > 0 and clinic_finance.case_todo(c.id) is not null and s.status <> 'open' order by s.opened_at desc limit 1;
-  if kase is null then raise exception 'no surplus with an amount left: nothing to try on'; end if;
-  for i in 1..2 loop
+  -- a throwaway drawer; its shift ends with 200 more than its book. Nothing real is read or used.
+  select r.* into src from clinic_finance.registers r where r.treasury_kind = 'main'
+    and r.branch_id = (select clinic_finance.ws_branch(w.id) from clinic_reception.workspaces w where w.mode = 'live' order by w.created_at limit 1) order by r.created_at limit 1;
+  if src.id is null then raise exception 'the branch has no main safe'; end if;
+  br := src.branch_id; reg := gen_random_uuid();
+  for i in 1..4 loop
     u := gen_random_uuid();
     insert into auth.users(id, aud, role, email, created_at, updated_at) values (u, 'authenticated', 'authenticated', 'csi-' || left(u::text, 8) || '@invalid.test', now(), now());
-    insert into public.admins(user_id, email, name, role, active) values (u, 'csi-' || left(u::text, 8) || '@invalid.test', 'تجربة إيراد ' || i || ' (rollback)', (array['super_admin', 'financial_manager'])[i], true) returning id into g;
+    insert into public.admins(user_id, email, name, role, active) values (u, 'csi-' || left(u::text, 8) || '@invalid.test', 'تجربة إيراد ' || i || ' (rollback)', (array['super_admin', 'financial_manager', 'reception', 'reception'])[i], true) returning id into g;
     who := who || g;
     insert into public.admin_branches(admin_id, branch_id) values (g, br) on conflict do nothing;
     insert into public.admin_active_branch(admin_id, branch_id) values (g, br) on conflict (admin_id) do update set branch_id = excluded.branch_id;
   end loop;
   insert into public.admin_module_permissions(admin_id, module_key, can_view, can_create, can_update, can_delete) values (who[2], 'accounting', true, true, true, true) on conflict do nothing;
+  at := 'throwaway drawer';
+  select id into ws from clinic_reception.workspaces where mode = 'live' order by created_at limit 1;
+  for i in 3..4 loop
+    insert into clinic_reception.members(workspace_id, admin_id, capabilities) values (ws, who[i], array['view', 'book', 'execute', 'collect']) on conflict do nothing;
+    loop acct := '9' || lpad((floor(random() * 1000000000))::bigint::text, 9, '0'); exit when not exists (select 1 from clinic_finance.accounts q where q.code = acct); end loop;
+    insert into clinic_finance.accounts(code, name, kind) values (acct, 'CSI dry-run (rollback)', 'asset');
+    insert into clinic_finance.account_config(code, is_system, is_postable) values (acct, false, true);
+    g := case when i = 3 then reg else gen_random_uuid() end;
+    insert into clinic_finance.registers(id, name, petty_limit, created_by, treasury_kind, account_code, assigned_to, parent_register_id, branch_id)
+      values (g, 'CSI dry-run ' || left(g::text, 8), 0, who[1], 'collection', acct, who[i], src.id, br);
+    v := pg_temp.desk(who[i], 'select to_jsonb(public.clinic_booking_shift($1, $2, $3))', 'open', jsonb_build_object('register_id', g)); if v ? 'error' then raise exception 'open %: %', i, v->>'error'; end if;
+    if i = 4 then select s.id into s2 from clinic_finance.shifts s where s.register_id = g; end if;
+  end loop;
+  select s.id into sid from clinic_finance.shifts s where s.register_id = reg;
+  insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('dry_run', gen_random_uuid(), 'dry-run', sid, who[3]) returning id into g;
+  insert into clinic_finance.lines(entry_id, account, debit, credit) values (g, '1111', 500, 0), (g, '4110', 0, 500);
+  v := pg_temp.desk(who[3], 'select public.clinic_finance_peer_handover($1, $2, $3)', 'request', jsonb_build_object('from_shift', sid, 'to_shift', s2, 'end_shift', true, 'counts', '{"200":3,"100":1}'::jsonb, 'note', 'زيادة في العدّ — تجربة'));
+  if v ? 'error' then raise exception 'end the shift: %', v->>'error'; end if;
+  v := pg_temp.desk(who[4], 'select public.clinic_finance_peer_handover($1, $2, $3)', 'accept', jsonb_build_object('id', v->>'id', 'counted', '700')); if v ? 'error' then raise exception 'receive: %', v->>'error'; end if;
+  select c.id into kase from clinic_finance.cash_cases c where c.shift_id = sid;
+  if kase is null or clinic_finance.case_settle_amount(kase) <> 200 then raise exception 'the throwaway surplus is not 200: % %', kase is not null, clinic_finance.case_settle_amount(kase); end if;
   at := 'preview';
   book := clinic_finance.treasury_balance(reg);
   select count(*) into n from clinic_finance.entries;
   v := pg_temp.rpc(who[1], 'preview', jsonb_build_object('case_id', kase)); room := (v->>'amount')::numeric;
-  res := res || jsonb_build_array(jsonb_build_array('2 the owner sees what is left of the surplus on case ' || left(kase::text, 8), room > 0 and (v->>'after')::numeric = book + room, v->>'error'));
+  res := res || jsonb_build_array(jsonb_build_array('2 the owner sees what is left of the surplus (200, a throwaway drawer)', room = 200 and (v->>'after')::numeric = book + room, v->>'error'));
   good := jsonb_build_object('case_id', kase, 'amount', room::text, 'note', 'تجربة تتلغي');
   at := 'refusals';
   w := pg_temp.rpc(who[2], 'apply', good); x := pg_temp.rpc(who[1], 'apply', good || jsonb_build_object('amount', (room + 1)::text)); y := pg_temp.rpc(who[1], 'apply', good - 'note');
