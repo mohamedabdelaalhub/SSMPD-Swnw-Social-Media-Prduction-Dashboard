@@ -24,13 +24,13 @@
   }
   function css() {
     if (d.getElementById('ddf-style')) return; var s = d.createElement('style'); s.id = 'ddf-style';
-    s.textContent = '.ddf-chips{display:flex;flex-wrap:wrap;gap:8px}.ddf .ddf-c{min-height:44px;border:1px solid #C5D0E6;background:#fff;border-radius:12px;padding:6px 12px;font:inherit;font-size:14px;font-weight:700;color:#0F369D;cursor:pointer}' +
-      '.ddf-pick{display:flex;gap:8px;margin-top:8px}.ddf-pick[hidden]{display:none}.ddf-pick input{flex:1;min-width:0}.ddf-r{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#F4F7FC;border-radius:12px;padding:4px 12px;min-height:48px;margin-top:8px;font-size:14.5px}' +
-      '.ddf-r>span{min-width:0}.ddf-r small{display:block;font-size:12.5px;color:#5b6577;overflow-wrap:anywhere}.ddf-r .ddf-x{border:0;background:none;min-height:44px;min-width:44px;font:inherit;font-size:13px;font-weight:700;color:#B3261E;cursor:pointer}.ddf-s{flex:none;max-width:60%;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}' +
-      '.ddf-s.ok{background:#E0F6F8;color:#00727B}.ddf-s.no{background:#FFF1EA;color:#B4400F}.ddf .dd-in{margin-top:8px}.ddf-past{margin-top:10px}.ddf-past summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#0F369D;font-weight:700;font-size:13.5px}';
+    // the one look of the dashboard (docs/SWNW-CALM-STYLE.md; shared pieces in swnw-calm.css under .calm-one): here only what this sheet needs, also used by doctor-day-care.js
+    s.textContent = '.ddc.calm-one{padding:0;margin:14px 0 0;max-width:none}.ddc.calm-one:empty{display:none}.ddc .ddc-card{padding:18px 20px}.ddc h3{font-size:16px;line-height:1.5;margin:0 0 8px}.ddc .ddf-chips{display:flex;flex-wrap:wrap;gap:8px}.ddc .calm-btn.outline{padding:0 14px;font-weight:400}.ddc .calm-btn.outline[aria-pressed=true]{border-color:var(--calm-ink);font-weight:700}.ddc .calm-btn.outline[aria-pressed=true]::before{content:"✓"}' +
+      '.ddf-pick{display:flex;gap:8px;margin-top:8px}.ddf-pick[hidden]{display:none}.ddf-pick input{flex:1;min-width:0}.ddf-r{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--calm-line);min-height:48px;margin-top:0}.ddf-pick+.ddf-r{margin-top:12px}.ddf-r>span{min-width:0}.ddf-r small{display:block;font-size:12px;color:var(--calm-mut);overflow-wrap:anywhere}.ddf-r .calm-word{flex:none;max-width:60%}' +
+      '.ddf [data-ddf-reason]{margin-top:12px}.ddc .dd-note{font-size:13px;color:var(--calm-mut)}.ddf-past{margin-top:8px}.ddf-past summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--calm-mut);font-size:13px}.ddc :focus-visible{outline:2px solid var(--calm-orange);outline-offset:2px}@media(max-width:600px){.ddc .ddc-card{padding:16px}}';
     d.head.appendChild(s);
   }
-  function line(x) { var s = state(x); return '<div class="ddf-r"><span>' + esc(dayText(x.date)) + (x.reason ? '<small>' + esc(x.reason) + '</small>' : '') + '</span><b class="ddf-s ' + s[0] + '">' + esc(s[1]) + '</b></div>'; }
+  function line(x) { var s = state(x); return '<div class="ddf-r"><span>' + esc(dayText(x.date)) + (x.reason ? '<small>' + esc(x.reason) + '</small>' : '') + '</span><span class="calm-word ' + (s[0] === 'ok' ? 'ok' : 'wait') + '">' + esc(s[1]) + '</span></div>'; }
   function load(st, f) {
     st.today = f.today; st.items = (f.visit || []).filter(function (x) { return x.status === 'open'; }).map(function (x) { return { id: x.id, date: x.date }; });
     st.fixed = (f.visit || []).filter(function (x) { return x.status !== 'open'; }); st.past = f.past || [];
@@ -39,12 +39,13 @@
   function draw(st) {
     var h = st.host; if (!h.isConnected) return;
     st.items.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
-    h.innerHTML = '<div class="dd-box ddf"><h3>مواعيد المتابعة</h3><div class="ddf-chips">' + AFTER.map(function (x, i) { return '<button type="button" class="ddf-c" data-ddf-after="' + i + '">' + x[2] + '</button>'; }).join('') +
-      '<button type="button" class="ddf-c" data-ddf-date aria-expanded="' + !!st.pick + '">اختيار تاريخ</button></div><div class="ddf-pick"' + (st.pick ? '' : ' hidden') + '><input type="date" class="dd-in" style="margin:0" data-ddf-day aria-label="تاريخ المتابعة" min="' + after(st.today, 'w', 0) + '"><button type="button" class="ddf-c" data-ddf-add>إضافة</button></div>' +
-      st.fixed.map(line).join('') + st.items.map(function (x, i) { return '<div class="ddf-r" data-ddf-row="' + esc(x.date) + '"><span>' + esc(dayText(x.date)) + '</span><button type="button" class="ddf-x" data-ddf-del="' + i + '" aria-label="حذف ' + esc(dayText(x.date)) + '">حذف</button></div>'; }).join('') +
-      '<input class="dd-in" data-ddf-reason maxlength="300" placeholder="سبب المتابعة أو تعليمات (اختياري)" aria-label="سبب المتابعة أو تعليمات" value="' + esc(st.reason) + '">' +
-      '<div class="dd-note">يظهر السبب للاستقبال عند الحجز.' + (st.dirty ? ' <b data-ddf-dirty>تُحفظ المواعيد مع «حفظ الملاحظات» أو «إنهاء الكشف».</b>' : '') + '</div>' +
+    h.innerHTML = '<div class="calm-card ddc-card ddf"><h3>مواعيد المتابعة</h3><div class="ddf-chips">' + AFTER.map(function (x, i) { return '<button type="button" class="calm-btn outline" data-ddf-after="' + i + '">' + x[2] + '</button>'; }).join('') +
+      '<button type="button" class="calm-btn outline" data-ddf-date aria-expanded="' + !!st.pick + '">اختيار تاريخ</button></div><div class="ddf-pick"' + (st.pick ? '' : ' hidden') + '><input type="date" class="calm-input" data-ddf-day aria-label="تاريخ المتابعة" min="' + after(st.today, 'w', 0) + '"><button type="button" class="calm-btn outline" data-ddf-add>إضافة</button></div>' +
+      st.fixed.map(line).join('') + st.items.map(function (x, i) { return '<div class="ddf-r" data-ddf-row="' + esc(x.date) + '"><span>' + esc(dayText(x.date)) + '</span><button type="button" class="calm-btn quiet" data-ddf-del="' + i + '" aria-label="حذف ' + esc(dayText(x.date)) + '">حذف</button></div>'; }).join('') +
+      '<input class="calm-input" data-ddf-reason maxlength="300" placeholder="سبب المتابعة أو تعليمات (اختياري)" aria-label="سبب المتابعة أو تعليمات" value="' + esc(st.reason) + '">' +
+      '<div class="dd-note">يظهر السبب للاستقبال عند الحجز.' + (st.dirty || (w.SSMPDDoctorCare && w.SSMPDDoctorCare.dirty(st.id)) ? ' <b data-ddf-dirty>تُحفظ المواعيد مع «حفظ الملاحظات» أو «إنهاء الكشف».</b>' : '') + '</div>' +
       (st.past.length ? '<details class="ddf-past" data-ddf-past><summary>متابعات سابقة (' + st.past.length + ')</summary>' + st.past.map(line).join('') + '</details>' : '') + '</div>';
+    var X = w.SSMPDDoctorCare; if (X) X.inBox(h, st.id, { has: st.items.length + st.fixed.length > 0, pick: function () { st.pick = true; draw(st); h.querySelector('[data-ddf-day]').focus(); } });   // repeated visits, a surgery, the automatic consultation
     function add(day) {
       if (!day) { toast('اختر التاريخ', 'error'); return; }
       if (day <= st.today) { toast('اختر يومًا بعد اليوم', 'error'); return; }
@@ -59,7 +60,7 @@
     h.querySelector('[data-ddf-reason]').oninput = function () { st.reason = this.value; st.dirty = true; };
   }
   w.SSMPDDoctorFollowUps = {
-    attach: function (host, id, f) { css(); var st = open[id] = { host: host }; load(st, f); draw(st); },
+    attach: function (host, id, f) { css(); var st = open[id] = { host: host, id: id }; load(st, f); draw(st); },
     // the sheet's own saves carry the dates when they were changed
     extend: function (action, p) {
       var st = p && open[p.appointment_id];
@@ -73,6 +74,7 @@
       if (st.sent !== JSON.stringify([st.items, st.reason])) return;   // changed again while saving: still to be saved
       load(st, r.follow_ups); draw(st);
     },
+    redraw: function (id) { if (open[id]) draw(open[id]); },
     _after: after
   };
 })(window, document);
