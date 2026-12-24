@@ -807,6 +807,19 @@
       "reviewed": true
     },
     {
+      "title": "صوّر / اختار ملف",
+      "labels": [
+        "صوّر / اختار ملف"
+      ],
+      "text": "بتظهر لما السؤال بيقبل صورة. صوّر بالموبايل أو اختار صورة، وبتتصغّر لوحدها قبل ما تتبعت.",
+      "article": "claude-asks",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "القالب",
       "labels": [
         "القالب",
@@ -31158,9 +31171,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2791,
-    "labels": 2051,
-    "files": 268,
-    "groups": 2153
+    "definitions": 2792,
+    "labels": 2052,
+    "files": 269,
+    "groups": 2154
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

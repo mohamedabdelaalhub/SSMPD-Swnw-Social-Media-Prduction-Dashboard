@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2791,
-    "labels": 2051,
-    "files": 268,
-    "groups": 2153
+    "definitions": 2792,
+    "labels": 2052,
+    "files": 269,
+    "groups": 2154
   },
   "fields": [
     {
@@ -645,6 +645,16 @@
       "tab": "production",
       "article": "collect-at-arrival",
       "text_sha256": "1700b2aef4fd97919b45b0c98a74cbbcfda8810323ee3da411fca7a7907ab39f"
+    },
+    {
+      "file": "ask-staff.js",
+      "label": "صوّر / اختار ملف",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "claude-asks",
+      "text_sha256": "80b44f2fe6ca7a7a2c761ad2048ba1ea5871805a83735555b14ecc4710d10649"
     },
     {
       "file": "before-after-content.js",
