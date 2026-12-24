@@ -951,9 +951,16 @@
     var f = m.querySelector('form'), err = m.querySelector('[data-tri-err]');
     m.querySelector('[data-tri-cancel]').onclick = function () { m.remove(); };
     m.querySelector('[data-tri-x]').onclick = function () { m.remove(); }; /* rule 10: ✕ always (owner 2026-12-08) */
-    if (rvd) { m.querySelector('.tri-box').classList.add('has-rvd'); w.SSMPDReviewDetails.mount(m.querySelector('[data-rvd]'), it, { data: state.data }); }
+    if (rvd) { m.querySelector('.tri-box').classList.add('has-rvd'); w.SSMPDReviewDetails.mount(m.querySelector('[data-rvd]'), it, { data: state.data, onBlock: approve ? stop : null }); }
+    /* the details found what the server will refuse for sure (a supplier's balance): «اعتماد» stops, with the reason next to it */
+    var stopped = false;
+    function stop(why) {
+      stopped = true; var ok = f.querySelector('[type=submit]'), p = d.createElement('p'); ok.disabled = true;
+      p.className = 'tri-err'; p.id = 'tri-block-why'; p.setAttribute('data-tri-block', ''); p.textContent = why;
+      ok.setAttribute('aria-describedby', p.id); ok.parentNode.insertBefore(p, ok.nextSibling);
+    }
     f.onsubmit = function (e) {
-      e.preventDefault(); var note = String(f.elements.note.value || '').trim();
+      e.preventDefault(); if (stopped) return; var note = String(f.elements.note.value || '').trim();
       if (note.length < 3) { err.hidden = false; err.textContent = 'اكتب سبب القرار (3 حروف على الأقل)'; return; }
       var btn = f.querySelector('[type=submit]'); btn.disabled = true; err.hidden = true;
       decide(it, approve, note).then(function () {
@@ -962,7 +969,7 @@
         toast(it.group === 'shift' ? 'اتسلمت الوردية ✓' : it.source === 'rx_cross_payment' ? (approve ? 'اتسجل إنك اطّلعت ✓' : 'اتسجلت الملاحظة ✓') : (approve ? 'اتعتمد ✓ — الطلب اتشال من القايمة' : 'اترفض — الطلب اتشال من القايمة'));
         load(true);
       }).catch(function (e2) {
-        btn.disabled = false; err.hidden = false; err.textContent = e2.message || 'حصل خطأ';
+        btn.disabled = stopped; err.hidden = false; err.textContent = e2.message || 'حصل خطأ';
         /* owner bug 2026-12-18 (visit 634): a discount on a line that was cancelled / done can't be approved — one click to reject it,
            the reason already written (server 20261218100000 lets «رفض» close it) */
         if (approve && it.source === 'rx_discount' && /ارفض الطلب/.test(err.textContent)) {
