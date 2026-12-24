@@ -409,7 +409,7 @@
     start();
     return s;
   }
-  // The allergy state comes from ONE server function (patient_allergy_state, 20261224300000), wording included; a failed read never looks like «no allergy».
+  // The allergy state comes from ONE server function (patient_allergy_state, 20261224320000), wording included; a failed read never looks like «no allergy».
   function allergy(host, pid) {
     var CLS = { known: 'rxf-al', review: 'rxf-al', marked: 'rxf-al', none: 'rxf-okb', not_asked: 'rxf-wn' };
     function src(x) {

@@ -1,5 +1,5 @@
 // ci:fast
-// 20261224300000 on PGlite, as real roles: one drug-allergy state (old names mapped, every box ticked = review, «none» only when asked), recording it (who, audit, confirm,
+// 20261224320000 on PGlite, as real roles: one drug-allergy state (old names mapped, every box ticked = review, «none» only when asked), recording it (who, audit, confirm,
 // nothing hidden afterwards), the past notes of the doctor's sheet, the addendum, «إنهاء الكشف» with the note in one transaction, and the rollback.
 const assert = require('node:assert/strict'), { makeAllergy, U, P, AP, id, read, WS, MIG, RB } = require('./helpers/allergy-db.cjs');
 (async () => {

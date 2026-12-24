@@ -1,7 +1,7 @@
 // The prescription-form test database (roles, branch and assistant walls, read-only supervisor wall) + the REAL public.doctor_day of 20261221310000 and its note tables
-// (cut from their migrations), then 20261224300000. The journey command is a stub that can be told to refuse. Invented rows only.
+// (cut from their migrations), then 20261224320000. The journey command is a stub that can be told to refuse. Invented rows only.
 const { makeForm, U, P, id, read, WS } = require('./rx-form-db.cjs');
-const MIG = 'supabase/migrations/20261224300000_allergy_notes_safety.sql', RB = 'supabase/rollbacks/20261224300000_allergy_notes_safety.rollback.sql';
+const MIG = 'supabase/migrations/20261224320000_allergy_notes_safety.sql', RB = 'supabase/rollbacks/20261224320000_allergy_notes_safety.rollback.sql';
 const cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw Error('allergy-db: ' + a); return s.slice(i, j + b.length) + '\n'; };
 const AP = { now: id('7', 1), old: id('7', 2), other: id('7', 3), oldest: id('7', 4), stranger: id('7', 5) };   // today's case; my earlier visit; another doctor's; an earlier one; another patient
 async function doctorDay(h) {

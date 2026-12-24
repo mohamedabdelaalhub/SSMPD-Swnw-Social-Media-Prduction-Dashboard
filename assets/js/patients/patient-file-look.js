@@ -195,7 +195,7 @@
     sec.classList.add('pf-card');
     return sec;
   }
-  // Drug allergy: the one state of the server (patient_allergy_state, 20261224300000) in the header and in «التاريخ الصحي». Not asked is not «none», and a failed read says so.
+  // Drug allergy: the one state of the server (patient_allergy_state, 20261224320000) in the header and in «التاريخ الصحي». Not asked is not «none», and a failed read says so.
   function allergy(page, meta) {
     var pid = meta.patient && meta.patient.id, chip = page.querySelector('[data-pf-allergy]'), row = page.querySelector('[data-pf-allergy-row]');
     if (!pid || (!chip && !row)) return;

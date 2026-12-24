@@ -1,4 +1,4 @@
--- Rollback of 20261224300000_allergy_notes_safety.sql. The previous public.doctor_day comes back as it was. A new table is dropped only when it is EMPTY: recorded allergies and
+-- Rollback of 20261224320000_allergy_notes_safety.sql. The previous public.doctor_day comes back as it was. A new table is dropped only when it is EMPTY: recorded allergies and
 -- addenda are patient data and stay (no screen or role can reach them without the functions; applying the migration again finds them).
 begin;
 set local lock_timeout = '5s';

@@ -1,4 +1,4 @@
-// Patient safety on the doctor's screens (20261224300000), end to end at 390 and 1440: the REAL doctor-day.js, patient-rx-form.js, render-patients.js, patient-file-look.js and db.js
+// Patient safety on the doctor's screens (20261224320000), end to end at 390 and 1440: the REAL doctor-day.js, patient-rx-form.js, render-patients.js, patient-file-look.js and db.js
 // on the REAL functions (PGlite), as today's case doctor under his own rights. Every new button is pressed. SHOTS=<dir> writes screenshots. Invented data only.
 const fs = require('fs'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs'), { makeAllergy, U, P, AP, id, WS } = require('./helpers/allergy-db.cjs');
 const SHOTS = process.env.SHOTS, WIDTHS = process.env.WIDTH ? [+process.env.WIDTH] : [390, 1440], OLD = 'حساسية من الادوية';

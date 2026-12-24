@@ -17,7 +17,7 @@
 --      patient        + past_notes: the notes of the patient's earlier visits TO THIS DOCTOR (his own notes, as today: another doctor's note text was never readable), with their addenda
 --      note_addendum  a dated addition to such a note (new table clinic_reception.doctor_visit_note_addenda); the old note itself is never edited
 --      done           when it carries the note, the note is saved in the same transaction: both, or neither
--- Nothing removed. Rollback: supabase/rollbacks/20261224300000_allergy_notes_safety.rollback.sql (the two new tables are kept when they hold rows).
+-- Nothing removed. Rollback: supabase/rollbacks/20261224320000_allergy_notes_safety.rollback.sql (the two new tables are kept when they hold rows).
 -- PGlite: tests/allergy-notes-sql.cjs   Live dry-run (rolled back): tests/allergy-notes-live-rollback.sql
 begin;
 set local lock_timeout = '5s';

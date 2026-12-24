@@ -1,4 +1,4 @@
--- Live dry-run of 20261224300000_allergy_notes_safety.sql. ONE transaction ending in ROLLBACK, run as postgres; nothing is kept. Only invented rows made here are written;
+-- Live dry-run of 20261224320000_allergy_notes_safety.sql. ONE transaction ending in ROLLBACK, run as postgres; nothing is kept. Only invented rows made here are written;
 -- no real patient, note or drug name is read out: the INFO rows are COUNTS only. No visit is ended and nothing is sent: doctor_day is called with random appointment ids, so it can
 -- only be refused. «Today's case» is answered for the invented patient only, inside this transaction.
 -- Output: ONE table, FAILURES FIRST. tests/allergy-notes-live-sql.cjs fails if the two bodies differ from the files, and runs this file on PGlite.
