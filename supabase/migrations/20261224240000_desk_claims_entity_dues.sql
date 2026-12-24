@@ -239,18 +239,27 @@ create trigger trg_claim_request_approve before update of status on clinic_recep
 
 -- in-place patches of the bodies as they are today: each anchor must be there the exact number of times, or nothing is applied
 do $patch$
-declare g record; d text; old text; k text[]; n int; snap text;
+declare g record; d text; old text; k text[]; n int; snap text; track text; follow text;
 begin
   select p.oid::regprocedure::text into strict snap from pg_proc p where p.pronamespace = 'clinic_finance'::regnamespace
      and position('from clinic_finance.insurance_claims c join clinic_finance.invoices i on i.id=c.invoice_id where (reviewer or c.created_by=me)' in p.prosrc) > 0;
+  -- a desk claim belongs to the whole accounts team, not to whoever pressed «نفّذ»: the accountant sees it, follows it up and opens its paper
+  select p.oid::regprocedure::text into strict track from pg_proc p where p.pronamespace in ('clinic_finance'::regnamespace, 'public'::regnamespace) and p.prokind = 'f'
+     and position('where (reviewer or c.created_by=me) and clinic_finance.claim_due(c.id)>0' in p.prosrc) > 0;
+  select p.oid::regprocedure::text into strict follow from pg_proc p where p.pronamespace in ('clinic_finance'::regnamespace, 'public'::regnamespace) and p.prokind = 'f'
+     and position($a$from clinic_finance.insurance_claims where id=(p_payload->>'claim_id')::uuid and (created_by=me or clinic_finance.allowed('review'))$a$ in p.prosrc) > 0;
   for g in select * from (values
     ('clinic_finance.claim_due(uuid)', array[
       array['select c.amount-', $b$select case when c.status='cancelled' then 0 else c.amount-$b$],
       array[' from clinic_finance.insurance_claims c where c.id=p_id', ' end from clinic_finance.insurance_claims c where c.id=p_id']]),
     (snap, array[
       array['from clinic_finance.insurance_claims c join clinic_finance.invoices i on i.id=c.invoice_id where (reviewer or c.created_by=me)',
-            'from clinic_finance.insurance_claims c left join clinic_finance.invoices i on i.id=c.invoice_id where (reviewer or c.created_by=me)'],
+            'from clinic_finance.insurance_claims c left join clinic_finance.invoices i on i.id=c.invoice_id where (reviewer or c.created_by=me or c.desk_claim_id is not null)'],
       array[$a$'invoice_reference',i.reference$a$, $b$'invoice_reference',coalesce(i.reference,c.reference)$b$]]),
+    (track, array[
+      array['where (reviewer or c.created_by=me) and clinic_finance.claim_due(c.id)>0', 'where (reviewer or c.created_by=me or c.desk_claim_id is not null) and clinic_finance.claim_due(c.id)>0']]),
+    (follow, array[
+      array[$a$where id=(p_payload->>'claim_id')::uuid and (created_by=me or clinic_finance.allowed('review'))$a$, $b$where id=(p_payload->>'claim_id')::uuid and (created_by=me or clinic_finance.allowed('review') or desk_claim_id is not null)$b$]]),
     ('clinic_finance.branch_scope_claims(jsonb,uuid[])', array[
       array[$a$from clinic_finance.insurance_claims c join clinic_finance.invoices i on i.id = c.invoice_id$a$, $b$from clinic_finance.insurance_claims c left join clinic_finance.invoices i on i.id = c.invoice_id$b$],
       array['coalesce(i.branch_id, public.default_branch_id())', 'coalesce(i.branch_id, clinic_finance.desk_claim_branch(c.desk_claim_id), public.default_branch_id())']]),
@@ -265,7 +274,7 @@ begin
       array['from clinic_finance.entity_claim_batch_lines l join clinic_finance.invoices i on i.id=l.invoice_id join', 'from clinic_finance.entity_claim_batch_lines l left join clinic_finance.invoices i on i.id=l.invoice_id join'],
       array['and (i.voided or ic.status=', 'and (coalesce(i.voided,false) or ic.status=']]),
     ('public.entity_claim_document(text,uuid)', array[
-      array[$a$ elsif p_kind='batch' then$a$, $b$  if doc is null then select clinic_finance.desk_claim_doc(k.desk_claim_id)||jsonb_build_object('claim_id',k.id) into doc from clinic_finance.insurance_claims k join clinic_reception.claims c on c.id=k.desk_claim_id where c.invoice_id=p_id and (k.created_by=public.my_admin_id() or clinic_finance.allowed('review')) and clinic_finance.branch_visible(clinic_finance.desk_claim_branch(c.id));end if;
+      array[$a$ elsif p_kind='batch' then$a$, $b$  if doc is null then select clinic_finance.desk_claim_doc(k.desk_claim_id)||jsonb_build_object('claim_id',k.id) into doc from clinic_finance.insurance_claims k join clinic_reception.claims c on c.id=k.desk_claim_id where c.invoice_id=p_id and clinic_finance.allowed('view') and clinic_finance.branch_visible(clinic_finance.desk_claim_branch(c.id));end if;
  elsif p_kind='batch' then$b$]]),
     ('public.entity_billing_context(uuid)', array[
       array[$a$then raise exception 'الزيارة غير مرتبطة بجهة';end if;$a$, $b$then raise exception 'الزيارة غير مرتبطة بجهة';end if;
@@ -298,7 +307,7 @@ revoke all on function clinic_finance.entity_claims_workspace_before_desk(uuid, 
 create function public.entity_claims_workspace(p_entity uuid default null, p_from date default current_date - 31, p_to date default current_date, p_term text default '') returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
 -- desk claims wrapper (20261224240000)
-declare v jsonb := clinic_finance.entity_claims_workspace_before_desk(p_entity, p_from, p_to, p_term); me uuid := public.my_admin_id(); vis uuid[]; x jsonb; b jsonb; n int; pat numeric; rem numeric;
+declare v jsonb := clinic_finance.entity_claims_workspace_before_desk(p_entity, p_from, p_to, p_term); vis uuid[]; x jsonb; b jsonb; n int; pat numeric; rem numeric;
 begin
   if not coalesce((v->>'can_view')::boolean, false) then return v; end if;
   vis := clinic_finance.visible_branches();
@@ -307,7 +316,7 @@ begin
            (select l.batch_id from clinic_finance.entity_claim_batch_lines l where l.claim_id = k.id and not l.released) batch
       from clinic_finance.insurance_claims k join clinic_reception.claims c on c.id = k.desk_claim_id join clinic_reception.invoices i on i.id = c.invoice_id
       join clinic_reception.entities e on e.id = c.entity_id join clinic_reception.workspaces w on w.id = c.workspace_id
-     where (clinic_finance.allowed('review') or k.created_by = me) and clinic_finance.in_branches(w.branch_id, vis) and (p_entity is null or e.contracting_entity_id = p_entity)
+     where clinic_finance.in_branches(w.branch_id, vis) and (p_entity is null or e.contracting_entity_id = p_entity)
        and (i.created_at at time zone 'Africa/Cairo')::date between p_from and p_to),
   f as (select * from d where coalesce(p_term, '') = '' or concat(doc->>'patient_name', ' ', doc->>'reference', ' ', doc->>'medical_record_no') ilike '%' || p_term || '%')
   select count(*), coalesce(sum((doc->>'patient_total')::numeric) filter (where not voided), 0), coalesce(sum(due), 0),
