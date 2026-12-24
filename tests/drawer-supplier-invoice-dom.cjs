@@ -64,15 +64,15 @@ const LINES = { s1: [inv('i1', '1042', '2026-12-20', 300), inv('i2', '1057', '20
       if (a === 'review') { if (refuse) { refuse = false; throw new Error('المبلغ أكبر من الباقي على الفاتورة 1042 (200.00 جنيه)'); } row = null; return { id: 'q1', status: p.ok ? 'approved' : 'rejected' }; } });
     const { w, $, check, type, of } = t, tab = async () => { $('#fin').innerHTML = w.SSMPDFinanceControls.panel('drawer-requests', {}, {}); await tick(); await tick(); };
     await tab(); $('[data-rdr-ok]').click(); await tick(); await tick(); let m = $('[data-dri-win]');
-    assert.match(m.textContent, /فاتورة مورد: 450/); assert.match(m.textContent, /المبلغ ده بيسدد إيه؟/); assert.equal($('[data-dri-later]', m), null, 'no «لسه» at the approval');
+    assert.match(m.textContent, /فاتورة مورد.*450(\.00)? ج\.م/s); assert.match(m.textContent, /المبلغ ده بيسدد إيه؟/); assert.equal($('[data-dri-later]', m), null, 'no «لسه» at the approval');
     $('[data-dri-x]', m).click(); assert.equal($('[data-dri-win]'), null, '✕ closes'); assert.equal(of('review').length, 0);
-    $('[data-rdr-ok]').click(); await tick(); await tick(); m = $('[data-dri-win]'); const ok = $('[data-dri-ok]', m), err = $('[data-dri-err]', m);
+    $('[data-rdr-ok]').click(); await tick(); await tick(); m = $('[data-dri-win]'); const a = id => $('[data-dri-line="' + id + '"] [data-dri-amt]', m).value, ok = $('[data-dri-ok]', m), err = $('[data-dri-err]', m);
     ok.click(); assert.match(err.textContent, /اختار الفاتورة/); assert.equal(of('review').length, 0, 'no approval without an invoice');
     check(m, 'i1'); const a1 = $('[data-dri-line="i1"] [data-dri-amt]', m); assert.equal(a1.value, '300.00'); ok.click(); assert.match(err.textContent, /لازم يساوي/);
     check(m, 'i2'); const a2 = $('[data-dri-line="i2"] [data-dri-amt]', m); assert.equal(a2.value, '150.00', 'the rest goes to the next one');
     type(a1, '350'); type(a2, '100'); ok.click(); assert.match(err.textContent, /أكبر من الباقي/); type(a1, '300'); type(a2, '200'); ok.click(); assert.match(err.textContent, /أكبر من المبلغ/);
     type(a2, ''); ok.click(); assert.match(err.textContent, /اكتب المبلغ/); type(a2, '150'); assert.match($('[data-dri-sum]', m).textContent, /450(\.00)? من 450.*✓/); assert.equal(of('review').length, 0);
-    ok.click(); await tick(); assert.match(err.textContent, /200.00/, 'the refusal of the server shows and the window stays'); assert.ok(!ok.disabled);
+    ok.click(); await tick(); assert.match(err.textContent, /200.00/, 'the refusal of the server shows and the window stays'); assert.ok(!ok.disabled); $('[data-dri-again]', m).click(); await tick(); assert.ok(err.hidden); assert.equal(a('i2'), '150.00', 'reading the invoices again keeps the choice');
     ok.click(); await tick(); await tick(); assert.deepEqual(of('review').pop()[2], { id: 'q1', ok: true, invoices: [{ id: 'i1', amount: 300 }, { id: 'i2', amount: 150 }] }); assert.equal($('[data-dri-win]'), null);
     // «رفض» from the window goes through the same reason as before; the desk's own choice arrives ticked
     row = req({ invoices: [{ id: 'i2', kind: 'invoice', reference: '1057', amount: 450 }] }); await tab(); assert.match($('[data-rdr-card]').textContent, /الفاتورة: فاتورة 1057/);

@@ -20,7 +20,7 @@ async function upload(file){var c=client();if(!c||!c.storage)throw new Error('ت
 /* the invoice(s) a supplier payment settles (owner 2026-12-24, finance-drawer-invoices.js): loaded when first needed */
 function invoices(){if(w.SSMPDDrawerInvoices)return Promise.resolve(w.SSMPDDrawerInvoices);if(!w.SSMPDLazy)return Promise.reject(new Error('حدّث الصفحة وجرّب تاني'));
  return w.SSMPDLazy.script(['assets/js/finance/finance-drawer-invoices.js?v=1']).then(function(){return w.SSMPDDrawerInvoices;});}
-function invText(x){return (x.invoices||[]).map(function(i){return (i.kind==='opening'?'رصيد افتتاحي':'فاتورة '+(i.reference||'من غير رقم'))+' ('+money(i.amount)+')';}).join('، ');}
+function invText(x){return (x.invoices||[]).map(function(i){return (i.kind==='opening'?'رصيد افتتاحي':'فاتورة '+(i.reference||'من غير رقم'))+' ('+money(i.amount)+' ج.م)';}).join('، ');}
 function who(x){return x.kind==='supplier'?(x.supplier||''):(x.subject_name||x.subject||'');}
 function lessNote(x){return x&&x.approved_amount!=null?'<small data-rdr-less>اتصرف '+money(x.amount)+' من '+money(x.approved_amount)+' المعتمد — الباقي اتلغى'+(x.pay_less_note?': '+esc(x.pay_less_note):'')+'</small>':'';}
 function badge(s){var b=ST[s]||[s,'wait'];return '<em class="rdr-st '+b[1]+'">'+esc(b[0])+'</em>';}
@@ -130,7 +130,7 @@ function load(box){box.setAttribute('aria-busy','true');
   function(e){box.removeAttribute('aria-busy');box.innerHTML='<p class="fc-note">'+esc(e.message||'تعذر التحميل')+'</p>';});}
 /* «سداد من الدرج مش مربوط بفاتورة»: the button shows only while there is something to link (accounts only: others get nothing) */
 function oldSlot(box){var slot=box.querySelector('[data-rdr-old-slot]');rpc('unlinked',{}).then(function(r){var n=((r&&r.items)||[]).length;if(!n||!slot.isConnected)return;
- slot.innerHTML='<button type="button" class="btn rdr-old" data-rdr-old>سداد من الدرج مش مربوط بفاتورة ('+n+')</button>';
+ slot.innerHTML='<button type="button" class="dri-go rdr-old" data-rdr-old>سداد من الدرج مش مربوط بفاتورة <b>('+n+')</b> ←</button>';
  slot.firstChild.onclick=function(){invoices().then(function(I){I.old({linked:function(){load(box);}});},function(e){toast(e.message,'error');});};},function(){});}
 function wire(box){
  var sb=box.querySelector('[data-rdr-search]');if(sb)sb.oninput=function(){applyFilter(box);};
