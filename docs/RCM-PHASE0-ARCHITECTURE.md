@@ -7,6 +7,10 @@
 **المالية هي النظام الوحيد:** `clinic_finance.entity_claim_batches` / `entity_claim_batch_lines` + `clinic_finance.insurance_claims` / `insurance_actions` + الـRPCs `entity_claim_batch_command` / `entity_claims_workspace` / `entity_claim_collect` / `entity_claim_adjust` / `entity_service_bill` (`20261029003626_entity_service_claims.sql`).
 **الاستقبال بيغذّي بس:** `clinic_reception.claims` يبطل يكون نظام مستقل (التنفيذ في المرحلة 3 — مش هنا، ولا حاجة بتتشال قبل ما المسار الجديد يتثبّت ويتختبر — قاعدة 11).
 
+> **مرحلة 3 — الربط (أمر المالك رقم 10، 2026-12-24، `20261224240000_desk_claims_entity_dues.sql`):** مطالبة الاستقبال بتبقى صف واحد في `clinic_finance.insurance_claims`
+> (العمود `desk_claim_id`، و`invoice_id` فاضي) **من غير قيد جديد** — حصة الجهة على 1121 من ساعة «نفّذ». التحصيل والتسوية من المالية بس، وبيترجعوا على `clinic_reception.claims`
+> بتريجرز. `entity_service_bill` مرفوضة لزيارة اتنفذت في الاستقبال. الإلغاء من الاستقبال بيلغي مطالبة المالية.
+
 ### خريطة الحقول: استقبال ← مالية (مبدئية — تتأكد في مرحلة 3)
 | الاستقبال (`clinic_reception.*`) | المالية (`clinic_finance.*`) | ملاحظة |
 |---|---|---|
