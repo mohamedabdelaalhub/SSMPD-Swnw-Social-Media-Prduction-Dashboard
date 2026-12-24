@@ -43,7 +43,8 @@ begin
   select coalesce(array_agg(x.service_scope), '{}') into signed from (select c.service_scope from clinic_finance.doctor_contracts c join clinic_reception.provider_service_scopes sc on sc.provider_id = p_provider and sc.service_code = c.service_scope
      where c.doctor_key = pr.doctor_key and c.status = 'active' and p_day between c.valid_from and c.valid_to and c.basis = 'performed' and c.base_scope = 'service' and c.deduction in ('none', 'cost') group by c.service_scope having count(*) = 1) x;
   -- «الخدمة تتحدد عند الحضور» of his departments
-  select coalesce(array_agg(s.code), '{}') into later from clinic_reception.services s where s.workspace_id = pr.workspace_id and s.placeholder and s.department = any(own);
+  select coalesce(array_agg(s.code), '{}') into later from clinic_reception.services s where s.workspace_id = pr.workspace_id and s.placeholder and s.department = any(own)
+    and (p_only is null or s.code in (select z.code from clinic_reception.services z where z.id = any(p_only)));
   -- the contract rule of 20261223310000, when that file is applied and switched on
   select pr.mode = 'live' and nullif(btrim(coalesce(pr.doctor_key, '')), '') is not null and coalesce((select to_jsonb(t)->>'doctor_contract_rule' from clinic_reception.settings t where t.id), 'off') = 'refuse' into signed_only;
   with cand as materialized (
@@ -105,7 +106,11 @@ begin
       -- the found services of other departments: does a doctor of this one do them? One read per doctor, about those services only, a «no» costs the same as a «yes»
       select coalesce(array_agg(x.id), '{}') into his from clinic_reception.services x where x.workspace_id = p_workspace and x.active and x.department is distinct from inside and not clinic_reception.is_basic_service(x.department, x.name)
         and (select bool_and(strpos(clinic_reception.name_key(x.name) || ' ' || clinic_reception.name_key(x.code), w) > 0) from unnest(words) w);
-      for doc in select y.id from clinic_reception.providers y where y.workspace_id = p_workspace and y.active and y.department = inside loop
+      for doc in select y.id from clinic_reception.providers y where y.workspace_id = p_workspace and y.active and y.department = inside
+                   -- only the doctors something found is written for: a code, a department, the emergency services for nursing, or «تتحدد عند الحضور»
+                   and (inside = 'التمريض' or exists (select 1 from clinic_reception.provider_departments pd where pd.provider_id = y.id)
+                        or exists (select 1 from clinic_reception.services z join clinic_reception.provider_service_scopes sc on sc.provider_id = y.id and sc.service_code = z.code where z.id = any(his))
+                        or exists (select 1 from clinic_reception.services z join clinic_reception.services ph on ph.workspace_id = z.workspace_id and ph.code = z.code and ph.placeholder where z.id = any(his))) loop
         exit when cardinality(his) = 0;
         theirs := theirs || clinic_reception.doctor_service_ids(doc, d, his);
         select coalesce(array_agg(z), '{}') into his from unnest(his) z where z <> all(theirs);   -- found once is enough
@@ -221,7 +226,7 @@ begin
         insert into nc_out values (3, 'typing inside a department = the booking rule — ' || case when brute > 0 then 'found' else 'nothing there' end, brute = (j->>'total')::int, w2.dep || ' «' || w2.word || '» ' || (j->>'total') || ' found, by the rule ' || brute);
       end if;
     end loop;
-    insert into nc_out select 6, 'typing inside a department is fast enough, all departments', max((e->>'ms')::numeric) < 200, count(*) || ' departments; slowest three: ' || (select string_agg(z.e3->>'ms' || ' ms ' || (z.e3->>'what'), ' · ' order by (z.e3->>'ms')::numeric desc) from (select e2.value e3 from jsonb_array_elements(times) e2 order by (e2.value->>'ms')::numeric desc limit 3) z) from jsonb_array_elements(times) e;
+    insert into nc_out select 6, 'typing inside a department is fast enough, all departments', max((e->>'ms')::numeric) < 400 /* Main, 2026-12-24: the time follows the server's load, and the window asks once, 250 ms after the last letter */, count(*) || ' departments; slowest three: ' || (select string_agg(z.e3->>'ms' || ' ms ' || (z.e3->>'what'), ' · ' order by (z.e3->>'ms')::numeric desc) from (select e2.value e3 from jsonb_array_elements(times) e2 order by (e2.value->>'ms')::numeric desc limit 3) z) from jsonb_array_elements(times) e;
   end;
   insert into nc_out values (3, 'the fast list knows the booking rule word for word', clinic_reception.gate_known(), null);
   -- 3. one doctor of each kind (most codes · limited in a department · extra departments · a unit without a doctor · nursing · department only): his list = the booking's rule
