@@ -35,7 +35,7 @@
   .fc-v2 .fc-filters.ach-form.is-open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end;margin:-4px 0 14px;padding:16px;background:var(--calm-surface);border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow)}
   .fc-v2 .fc-filters.ach-form .fc-field{min-width:0;width:auto;color:#6B7480}
   .fc-v2 .fc-filters.ach-form .fc-field input{min-width:0;height:46px;padding:0 10px;border:1px solid var(--calm-line);border-radius:var(--calm-r-ctl);background:#fff;font-size:16px;color:var(--calm-ink)}
-  .fc-v2 .fc-filters.ach-form button[type=submit]{grid-column:1/-1;min-height:48px;border:0;border-radius:var(--calm-r-ctl);background:var(--calm-blue);color:#fff;font-size:14px;font-weight:700}
+  .fc-v2 .fc-filters.ach-form button[type=submit]{grid-column:1/-1;min-height:48px}
   .fc-v2 .fc-filters.ach-form.is-open [data-fc-status]{grid-column:1/-1;margin:0;font-size:13px;white-space:normal;color:#6B7480}
   .fc-v2 .fc-filters.ach-form .fc-reload{display:none}
   /* one back arrow, one title, no empty strip above the first real content */
@@ -49,5 +49,6 @@
   .ach .ach-how{grid-column:1/-1}
   .fc-v2 .fc-filters.ach-form.is-open{max-width:520px}
 }
+@media screen and (max-width:860px){.acs:has([data-ach]){grid-template-areas:"main"}}
 @keyframes ach-turn{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.ach [data-ach-reload][aria-busy=true] svg{animation:none}}
