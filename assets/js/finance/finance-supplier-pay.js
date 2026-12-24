@@ -106,7 +106,7 @@
         '<div class="sinv-note">المدير المالي (حد غير اللي طلب) بيعتمد من «مراجعة». بعد الاعتماد يطلع «إذن صرف لمورد» بأرقام الفواتير، ولو فيه خصم من المنبع يطلع «إشعار الخصم» برقمه.</div>' +
         noticesPart(c.notices) + oldPart(c) : '');
       var sel = body.querySelector('[data-sup]');
-      plusSupplier(sel, c, function (s) { keep = typed(body); sup = s.id; load(); });
+      plusSupplier(sel, function (s) { keep = typed(body); sup = s.id; load(); });
       sel.onchange = function () { sup = sel.value; load(); };
       if (!sup) return;
       var method = body.querySelector('[data-method]'), mode = 'amount', alloc = null, kind = 'supplies', baseTouched = false, seq = 0, timer = null;
@@ -338,17 +338,17 @@
     db.__supplierPay = true;
   }
   /* ---------- «+ مورد جديد» (staff request 30, 2026-12-24) ---------- */
-  // Drawn only for who may already manage suppliers in the main store; the window and the save are the store's own (render-inventory.js)
-  var CENTRAL = '00000000-0000-4000-8000-000000000001', mayAdd = null;
-  function plusSupplier(sel, c, onSaved) {
+  // Drawn only for who may already add suppliers (the server's inventory_can_manage, read through 'rights'); the window and the save are the store's own (render-inventory.js)
+  var mayAdd = null;
+  function plusSupplier(sel, onSaved) {
     var I = w.SSMPDRenderInventory;
     if (!I || !I.newSupplier) return;
     var me = ((w.SSMPDAuth || {}).currentAdmin || {}).id || '';
-    if (!mayAdd || mayAdd.me !== me) mayAdd = { me: me, ask: Promise.resolve(w.SSMPDDb.client.rpc('inventory_location_can', { p_location: CENTRAL, p_action: 'manage' })).then(function (r) { if (r && r.error) throw r.error; return !!r && r.data === true; }).catch(function () { mayAdd = null; return false; }) };
-    mayAdd.ask.then(function (yes) {
-      if (!yes || !sel.isConnected) return;
+    if (!mayAdd || mayAdd.me !== me) mayAdd = { me: me, ask: Promise.resolve(w.SSMPDDb.client.rpc('clinic_finance_supplier_page', { p_action: 'rights', p: {} })).then(function (r) { if (r && r.error) throw r.error; return r && r.data && r.data.can_add === true ? r.data.suppliers || [] : null; }).catch(function () { mayAdd = null; return null; }) };
+    mayAdd.ask.then(function (all) {
+      if (!all || !sel.isConnected) return;
       var b = d.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.setAttribute('data-new-supplier', ''); b.style.justifySelf = 'start'; b.textContent = '+ مورد جديد';
-      b.onclick = function () { I.newSupplier({ location: CENTRAL, suppliers: c.suppliers, z: 9100, onSaved: onSaved }); };
+      b.onclick = function () { I.newSupplier({ direct: true, suppliers: all, z: 9100, onSaved: function (s, added) { if (added) all.push(s); onSaved(s); } }); };
       sel.closest('.spay-f').appendChild(b);
     });
   }

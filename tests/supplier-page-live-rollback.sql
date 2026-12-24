@@ -247,6 +247,11 @@ language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid; sup uuid; pr clinic_finance.supplier_profiles%rowtype; f clinic_finance.supplier_files%rowtype; days int; v jsonb; acct text; rc uuid; k text; pth text;
 begin
   p := coalesce(p, '{}');
+  -- who may add suppliers, whatever store is selected (staff request 30): the check public.inventory_save_supplier makes, and the names it lets them read. No finance figure here
+  if p_action = 'rights' then
+    if public.my_admin_id() is null or not coalesce(public.inventory_can_manage(), false) or public.is_supervisor() then return jsonb_build_object('can_add', false); end if;
+    return jsonb_build_object('can_add', true, 'suppliers', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'phone', s.phone, 'notes', s.notes, 'active', s.active) order by s.name), '[]') from public.inventory_suppliers s));
+  end if;
   me := clinic_finance.require_access('view');
   if not clinic_finance.sees_default_branch() then raise exception 'الموردين تبع الفرع الرئيسي' using errcode = '42501'; end if;
 
@@ -363,6 +368,10 @@ begin
   insert into spg_res select '17 no direct access to the tables or the helpers', not bool_or(has_table_privilege(w, t, 'select,insert,update,delete')) and not bool_or(has_function_privilege(w, 'clinic_finance.supplier_page(uuid)', 'execute')), ''
     from unnest(array['anon', 'authenticated']) w, unnest(array['clinic_finance.supplier_profiles', 'clinic_finance.supplier_files']) t;
   insert into spg_res select '18 the read-only wall is on the new tables', count(*) = 2, '' from pg_trigger t where t.tgname = '_ro_wall' and t.tgrelid in ('clinic_finance.supplier_profiles'::regclass, 'clinic_finance.supplier_files'::regclass);
+end $$;
+do $$ declare a jsonb := pg_temp.as_('fin', 'rights'); b jsonb := pg_temp.as_('desk', 'rights'); begin
+  insert into spg_res values ('20 who may add suppliers is told so, with the names; others only «no»', (a->>'can_add')::boolean and jsonb_array_length(a->'suppliers') = (select count(*) from public.inventory_suppliers)
+    and b = '{"can_add": false}' and has_function_privilege('authenticated', 'public.inventory_save_supplier(uuid,text,text,text,boolean)', 'execute'), '');
 end $$;
 do $$ begin perform set_config('swnw.supplier_page_drop', 'yes', true); end $$;
 -- >>> rollback >>>

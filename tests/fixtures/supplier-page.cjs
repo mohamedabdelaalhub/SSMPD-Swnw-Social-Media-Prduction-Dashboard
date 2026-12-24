@@ -5,7 +5,9 @@ const { SCHEMA, FIN, COMMAND, U } = require('./supplier-invoices.cjs');
 const read = f => fs.readFileSync(__dirname + '/../../' + f, 'utf8');
 const MIGS = ['20261216410000_supplier_invoices_view', '20261216420000_supplier_pay_by_invoice_cheques', '20261216430000_supplier_return_by_invoice'];
 const EXTRA = `create function clinic_finance.supplier_command_pre_opening(text,jsonb,uuid) returns uuid language sql as $$select null::uuid$$;
-  alter table public.inventory_suppliers add column phone text not null default '', add column notes text not null default '';
+  alter table public.inventory_suppliers add column phone text not null default '', add column notes text not null default '', add column created_by uuid;
+  create function public.inventory_can_manage() returns boolean language sql stable as $$select exists(select 1 from public.admins where id=public.my_admin_id() and role in ('accountant','financial_manager','general_manager','super_admin'))$$;
+  ${read('supabase/migrations/202610160001_inventory_lots_suppliers.sql').match(/create or replace function public\.inventory_save_supplier[\s\S]*?end \$\$;/)[0]}
   alter table public.admins add column user_id uuid unique default gen_random_uuid(), add column email text;
   insert into clinic_finance.accounts values ('2141','ضرائب مستقطعة مستحقة','liability') on conflict do nothing;
   create function public.is_supervisor() returns boolean language sql stable as $$select coalesce(current_setting('t.sup',true),'')='1'$$;
