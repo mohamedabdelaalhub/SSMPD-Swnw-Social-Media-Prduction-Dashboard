@@ -99,7 +99,8 @@ $a$, $b$$b$),
     ('clinic_finance.peer_handover_pre_main(text,jsonb,uuid)', 4, $a$if amt + reserved > clinic_finance.cash_limit(s.id) then raise exception 'المبلغ أكبر من الكاش اللي في ورديتك (المتاح %)', greatest(0, clinic_finance.cash_limit(s.id) - reserved); end if;$a$, $b$if amt > clinic_finance.cash_limit(s.id) then raise exception 'المبلغ أكبر من الكاش اللي في ورديتك (المتاح %)', clinic_finance.cash_limit(s.id); end if;$b$),
     ('clinic_finance.peer_handover_pre_main(text,jsonb,uuid)', 5, $a$if not h.end_of_shift and h.amount > clinic_finance.cash_limit(s.id) then$a$, $b$if not h.end_of_shift and not clinic_finance.promised_is_there(s.id) then$b$),
     ('public.clinic_reception_doctor_payout(text,jsonb,uuid)', 1, $a$least(clinic_finance.shift_cash(q.shift_id), clinic_finance.cash_limit(q.shift_id)) - clinic_finance.shift_in_transit(q.shift_id)$a$, $b$clinic_finance.cash_limit(q.shift_id)$b$),
-    ('clinic_finance.doctor_payout_before_review(text,jsonb,uuid)', 1, $a$if clinic_finance.shift_cash(q.shift_id) < q.gross - q.withheld then raise exception 'الكاش اللي في وردية الاستقبال (%) أقل من مبلغ الصرف', clinic_finance.shift_cash(q.shift_id); end if;$a$, $b$if clinic_finance.cash_limit(q.shift_id) < q.gross - q.withheld then raise exception 'الكاش اللي في وردية الاستقبال (%) أقل من مبلغ الصرف', clinic_finance.cash_limit(q.shift_id); end if;$b$),
+    ('clinic_finance.doctor_payout_before_review(text,jsonb,uuid)', 1, $a$if clinic_finance.shift_cash(q.shift_id) >= q.gross - q.withheld then$a$, $b$if clinic_finance.cash_limit(q.shift_id) >= q.gross - q.withheld then$b$),
+    ('clinic_finance.desk_payout_json(clinic_finance.doctor_payouts)', 1, $a$when clinic_finance.shift_cash(q.shift_id) >= q.gross - q.withheld then 'shift'$a$, $b$when clinic_finance.cash_limit(q.shift_id) >= q.gross - q.withheld then 'shift'$b$),
     ('clinic_finance.float_doctor_pay(uuid)', 1, $a$clinic_finance.shift_cash(q.shift_id), bal$a$, $b$clinic_finance.cash_limit(q.shift_id), bal$b$),
     ('clinic_finance.review_request_base(uuid,boolean,text)', 1, $a$if cc='1111' and clinic_finance.shift_cash(r.shift_id)<r.amount then raise exception 'رصيد الخزينة لا يكفي للصرف';end if;$a$, $b$if cc='1111' and clinic_finance.cash_limit(r.shift_id)<r.amount then raise exception 'رصيد الخزينة لا يكفي للصرف';end if;$b$),
     ('public.clinic_finance_spend_approval(text,jsonb)', 1, $a$cash := clinic_finance.shift_cash(sh.id);$a$, $b$cash := clinic_finance.cash_limit(sh.id);$b$),
@@ -132,7 +133,7 @@ notify pgrst, 'reload schema';
 -- <<< body <<<
 
 insert into _r(step, ok, detail) select '1 only the listed functions changed, and nobody''s rights',
-    count(*) = 17 and count(*) = (select count(*) from clinic_finance.one_figure_saved_defs) and bool_and(right(pg_temp.fh(b.oid), -32) = right(b.h, -32)), count(*)::text
+    count(*) = 18 and count(*) = (select count(*) from clinic_finance.one_figure_saved_defs) and bool_and(right(pg_temp.fh(b.oid), -32) = right(b.h, -32)), count(*)::text
   from _before b join pg_proc p on p.oid = b.oid where pg_temp.fh(p.oid) <> b.h;
 insert into _r(step, ok, detail) select '2 the real open shifts now: limit = figure on every one (counts only)',
     coalesce(bool_and(clinic_finance.cash_limit(o.id) = greatest(0, clinic_finance.shift_available(o.id)) and clinic_finance.shift_available(o.id) = d.amount), true),

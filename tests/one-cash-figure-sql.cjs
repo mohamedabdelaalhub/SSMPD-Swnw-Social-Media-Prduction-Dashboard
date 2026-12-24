@@ -3,7 +3,7 @@
 // The same random days (collect, spend, send, refuse, cancel, receive, count over or short, end, open again, the main safe) run twice, before the file and after it:
 // before it the figures are wrong many times, after it never once.
 const boot=require('./helpers/simple-shifts.cjs'),fs=require('fs'),assert=require('assert/strict');
-const file='20261224300000_one_cash_figure',M=fs.readFileSync(`supabase/migrations/${file}.sql`,'utf8'),RB=fs.readFileSync(`supabase/rollbacks/${file}.rollback.sql`,'utf8'),L=fs.readFileSync('tests/one-cash-figure-live-rollback.sql','utf8');
+const file='20261224300000_one_cash_figure',M=fs.readFileSync(`supabase/migrations/${file}.sql`,'utf8'),RB=fs.readFileSync(`supabase/rollbacks/${file}.rollback.sql`,'utf8'),L=fs.readFileSync('tests/one-cash-figure-live-rollback.sql','utf8'),PAY=fs.readFileSync('tests/fixtures/doctor-payout-before-review.live.sql','utf8');
 const part=(s,n)=>s.split(`-- >>> ${n} >>>\n`)[1].split(`\n-- <<< ${n} <<<`)[0];
 const patches=[...M.matchAll(/\('([^']+)', (\d+), \$a\$([\s\S]*?)\$a\$, \$b\$([\s\S]*?)\$b\$\)/g)].map(m=>({sig:m[1],a:m[3],b:m[4]}));
 const rng=seed=>()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
@@ -20,6 +20,8 @@ async function setup(){
  {const f=mig('20261224150000'),a=f.indexOf('create function clinic_finance.cash_short_text'),e=f.indexOf('end $$;',a);assert.ok(a>0&&e>a);await db.exec(f.slice(a,e+7));}   // the real sentence
  // functions of other parts that this fixture does not carry: only their lines this file changes (their behaviour is in the live dry-run)
  await db.exec('set check_function_bodies=off');
+ // the doctor's payout exactly as it is on the server (its md5 is checked, so an old text here cannot pass again)
+ await db.exec(PAY);assert.equal((await db.query("select md5(pg_get_functiondef('clinic_finance.doctor_payout_before_review(text,jsonb,uuid)'::regprocedure)) h")).rows[0].h,'80e7fa42090dd4bbc51fcceaea7797cf');
  const by={};for(const p of patches)(by[p.sig]=by[p.sig]||[]).push(p.a);
  for(const [sig,as] of Object.entries(by))if(!await x.has(sig)||/shift_guard_state/.test(sig))await db.exec(`create or replace function ${sig} returns jsonb language plpgsql stable security definer set search_path=pg_catalog,public as $x$ begin /* ${as.join('\n')} */ return null; end $x$`);
  // the live line guard lets a collection drawer pay some spends; here one source stands for them
