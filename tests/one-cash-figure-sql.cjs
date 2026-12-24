@@ -23,7 +23,7 @@ async function setup(){
  // the doctor's payout exactly as it is on the server (its md5 is checked, so an old text here cannot pass again)
  await db.exec(PAY);assert.equal((await db.query("select md5(pg_get_functiondef('clinic_finance.doctor_payout_before_review(text,jsonb,uuid)'::regprocedure)) h")).rows[0].h,'80e7fa42090dd4bbc51fcceaea7797cf');
  const by={};for(const p of patches)(by[p.sig]=by[p.sig]||[]).push(p.a);
- for(const [sig,as] of Object.entries(by))if(!await x.has(sig)||/shift_guard_state/.test(sig))await db.exec(`create or replace function ${sig} returns jsonb language plpgsql stable security definer set search_path=pg_catalog,public as $x$ begin /* ${as.join('\n')} */ return null; end $x$`);
+ for(const [sig,as] of Object.entries(by))if(!await x.has(sig)||/shift_guard_state/.test(sig))await db.exec(`create or replace function ${sig.replace('shift_guard_state()','shift_guard_state_before_simple()')} returns jsonb language plpgsql stable security definer set search_path=pg_catalog,public as $x$ begin /* ${as.join('\n')} */ return null; end $x$`);
  // the live line guard lets a collection drawer pay some spends; here one source stands for them
  await db.exec(`do $x$ declare d text:=pg_get_functiondef('clinic_finance.cash_line_guard()'::regprocedure);a text:=$a$e.source<>'treasury_transfer_out'$a$;begin if position(a in d)=0 then raise exception 'guard';end if;execute replace(d,a,$b$e.source not in ('treasury_transfer_out','deposit')$b$);end $x$;`);
  // blind counting is off on live (owner: no screen hides a figure)
@@ -68,6 +68,11 @@ async function days(x,seed,steps){
  for(const seed of seeds){
   {const x=await setup();const v=await days(x,seed,steps);wrong.before+=v.bad.length+v.odd.length;await x.db.close();}
   const x=await setup(),{db,has}=x;try{
+   // the body is found by its text: a second function with the same lines, or a body whose line has changed, stops the file and nothing is applied
+   if(!setup.done){setup.done=true;const z=await shape(db),T="clinic_reception.shift_guard_state_before_simple()";
+    const def=(await db.query("select pg_get_functiondef($1::regprocedure) d",[T])).rows[0].d;
+    await db.exec(def.replace('shift_guard_state_before_simple','shift_guard_state_copy'));await assert.rejects(()=>db.exec(M),/found 2 times by its text/);await db.exec('rollback');await db.exec('drop function clinic_reception.shift_guard_state_copy()');
+    await db.exec(def.replace('as expected','as expected_'+'x').replace('shift_cash(','shift_cash ('));await assert.rejects(()=>db.exec(M),/found 0 times by its text/);await db.exec('rollback');await db.exec(def);assert.equal(await shape(db),z,'nothing applied');}
    const s0=await shape(db);await db.exec(M);await assert.rejects(()=>db.exec(M),/تم تطبيق/);await db.exec('rollback');await db.exec(RB);assert.equal(await shape(db),s0,'exact rollback');await db.exec(M);
    for(const f of ['cash_limit(uuid)','shift_available(uuid)','promised_is_there(uuid)','in_transit_text()'])for(const r of ['anon','authenticated'])assert.equal((await db.query('select has_function_privilege($1,$2,$3) p',[r,'clinic_finance.'+f,'execute'])).rows[0].p,false,f);
    const v=await days(x,seed,steps);assert.deepEqual(v.odd,[],'a button answered wrongly, days '+seed);assert.deepEqual(v.bad,[],'a wrong figure, days '+seed);

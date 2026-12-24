@@ -75,9 +75,11 @@ language sql immutable set search_path = pg_catalog, public as $$
 revoke all on function clinic_finance.in_transit_text() from public, anon, authenticated;
 
 do $one$
-declare r record; f regprocedure; d text; n int;
+-- A later file may rename a body and put a wrapper in front of it, so the name below is where the body was when this was written. The body is found
+-- by its text: the one function of the same family (same stem in its name, same arguments) that holds all the anchors. None or two = nothing applied.
+declare r record; f regprocedure; d text; n int; hits regprocedure[]; stem text; args text;
 begin
-  for r in select * from (values
+  for r in select v.*, array_agg(v.a) over (partition by v.sig) anchors from (values
     ('clinic_finance.cash_short_text(uuid,numeric)', 1, $a$declare r clinic_finance.registers%rowtype; av numeric; book numeric; counted_at timestamptz;$a$, $b$declare r clinic_finance.registers%rowtype; av numeric; way numeric := clinic_finance.shift_in_transit(p_shift);$b$),
     ('clinic_finance.cash_short_text(uuid,numeric)', 2, $a$return 'الكاش المتاح لا يكفي للصرف؛ الخزينة لا تقبل رصيدا سالبا'; end if;$a$, $b$return 'الكاش المتاح لا يكفي للصرف؛ الخزينة لا تقبل رصيدا سالبا' || case when way > 0 then clinic_finance.in_transit_text() else '' end; end if;$b$),
     ('clinic_finance.cash_short_text(uuid,numeric)', 3, $a$av := clinic_finance.cash_limit(p_shift); book := clinic_finance.treasury_balance(r.id);
@@ -117,10 +119,18 @@ $a$, $b$$b$),
   ) v(sig, step, a, b) order by sig, step loop
     if r.step = 1 then
       if f is not null then execute d; end if;
-      f := to_regprocedure(r.sig);
-      if f is null then raise exception 'الدالة % مش موجودة', r.sig; end if;
-      d := pg_get_functiondef(f);
-      insert into clinic_finance.one_figure_saved_defs(sig, def) values (r.sig, d);
+      stem := regexp_replace(split_part(split_part(r.sig, '(', 1), '.', 2), '(_before_.*|_pre_main|_base)$', '');
+      args := replace(rtrim(split_part(r.sig, '(', 2), ')'), 'clinic_finance.', '');
+      select array_agg(p.oid::regprocedure order by p.oid) into hits from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+       where s.nspname in ('clinic_finance', 'clinic_reception', 'public', 'ro_inner') and p.prokind = 'f' and position(stem in p.proname) > 0
+         and replace(replace(oidvectortypes(p.proargtypes), ', ', ','), 'clinic_finance.', '') = args
+         and (select bool_and(position(x in p.prosrc) > 0) from unnest(r.anchors) x);
+      if coalesce(cardinality(hits), 0) <> 1 then
+        raise exception 'the body of % was found % times by its text (%; md5 under its own name %): nothing applied', r.sig, coalesce(cardinality(hits), 0), hits,
+          (select md5(pg_get_functiondef(o)) from to_regprocedure(r.sig) o where o is not null);
+      end if;
+      f := hits[1]; d := pg_get_functiondef(f);
+      insert into clinic_finance.one_figure_saved_defs(sig, def) values (f::text, d);
     end if;
     n := (length(d) - length(replace(d, r.a, ''))) / length(r.a);
     if n <> 1 then raise exception 'anchor % of % found % times (md5 %): the live body changed, nothing applied', r.step, r.sig, n, md5(d); end if;
