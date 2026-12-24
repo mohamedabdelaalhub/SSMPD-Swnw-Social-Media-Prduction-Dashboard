@@ -271,16 +271,19 @@
   function crBack(it) { return Number(it.refund_amount) > 0 && !!CR_WAY[it.refund_settle]; }
   title = (function (base) { return function (it) {
     if (crVoid(it)) return crBack(it) ? 'إلغاء خدمة واسترداد' : 'إلغاء خدمة';
+    if (it.source === 'cancel_refund' && it.direct) return 'خدمة اتعملت واتلغت — للمراجعة' + (it.late ? ' (من يوم سابق)' : '');
     return it.source === 'cancel_refund' ? 'رجع للمريض — للمراجعة' + (it.over_cap ? ' · فوق الحد' : '') + (it.late ? ' (من يوم سابق)' : '') : base(it);
   }; })(title);
   tone = (function (base) { return function (it) { return it.source === 'cancel_refund' ? 'd' : base(it); }; })(tone);
   subject = (function (base) { return function (it) {
     if (crVoid(it)) return base(it) + (crBack(it) ? ' · يرجع ' + money(it.refund_amount) + ' ' + CR_WAY[it.refund_settle] + (it.refund_payer ? ' من درج ' + it.refund_payer : '') : Number(it.refund_amount) > 0 ? ' · ' + money(it.refund_amount) + ' رصيد للمريض' : '');
+    if (it.source === 'cancel_refund' && it.direct) return 'الموظف: ' + (it.by || '') + ' · ' + (it.reason || '') + (Number(it.payer_amount) > 0 ? ' · منها ' + money(it.payer_amount) + ' كانت على الجهة' : '');
     return it.source === 'cancel_refund' ? 'الكاشير: ' + (it.by || '') + ' · ' + (CR_REASON[it.reason_code] || '') + ' · رجع ' + (CR_WAY[it.settle] || '') : base(it);
   }; })(subject);
   effect = (function (base) { return function (it) {
     if (crVoid(it) && it.refund_blocked) return 'الرفض يسيب الخدمة والفلوس زي ما هي، والاستقبال يبعت طلب جديد.';
     if (crVoid(it) && crBack(it)) return 'اعتماد واحد للاتنين: الخدمة تتلغي وأتعاب الدكتور تتعكس، ' + (it.refund_settle === 'cash' ? 'والمبلغ يطلع كاش من درج ' + (it.refund_payer || 'الكاشير اللي طلب') + '.' : 'والاستقبال يرجّع المبلغ ' + CR_WAY[it.refund_settle] + ' ويكتب رقم العملية.') + ' الرفض يسيب كل حاجة زي ما هي.';
+    if (it.source === 'cancel_refund' && it.direct) return 'الخدمة كانت متسجلة إنها اتعملت وما اتحصّلش منها حاجة. الموظف لغاها، وأتعاب الدكتور ومطالبة الجهة اتلغوا معاها. «راجعت» يسجّل إنك راجعت العملية، ومش بيغيّر أي مبلغ.';
     return it.source === 'cancel_refund' ? 'الخدمة ما اتعملتش، والمبلغ رجع للمريض خلاص. «راجعت» يسجّل إنك راجعت العملية، ومش بيغيّر أي مبلغ.' : base(it);
   }; })(effect);
   noAmount = (function (base) { return function (it) { return crVoid(it) || base(it); }; })(noAmount);
@@ -295,6 +298,36 @@
   verbOf = (function (base) { return function (it, approve) { return it.source === 'cancel_refund' ? (approve ? 'راجعت' : 'رجوع') : base(it, approve); }; })(verbOf);
   chipOf = (function (base) { return function (it) { return it.source === 'cancel_refund' ? 'ret' : base(it); }; })(chipOf);
   decide = (function (base) { return function (it, approve, note) { return it.source === 'cancel_refund' ? rpc('clinic_finance_cancel_refund_review', { p_id: it.id, p_note: note || null }) : base(it, approve, note); }; })(decide);
+
+  /* «الموظف يصلّح غلطته بنفسه» (owner 2026-12-24, migs 20261224140000 + 20261224170000): already corrected by the employee in the open shift with a
+     written reason. «راجعت» only — it changes no amount. source 'self_fix' (method / amount / expense) and 'source_fix_direct' (booking source).
+     A 'source_fix' request that would change the doctor's fee carries old_fee / new_fee: the numbers are on the card before «اعتماد». */
+  var SF_TITLE = { method: 'تصليح طريقة الدفع', amount: 'تصليح مبلغ إيصال', expense: 'إلغاء مصروف' };
+  function sfDone(it) { return it.source === 'self_fix' || it.source === 'source_fix_direct'; }
+  title = (function (base) { return function (it) { return sfDone(it) ? (it.source === 'self_fix' ? SF_TITLE[it.fix] || 'تصليح من الموظف' : 'تصليح مصدر الحجز') + (it.late ? ' (من يوم سابق)' : '') : base(it); }; })(title);
+  tone = (function (base) { return function (it) { return sfDone(it) ? 's' : base(it); }; })(tone);
+  subject = (function (base) { return function (it) {
+    var x = it.detail || {}, rc = 'إيصال ' + (x.receipt_no || '');
+    if (it.source === 'source_fix_direct') return (it.visit_no ? 'زيارة #' + it.visit_no + ': ' : '') + (it.from_label || 'غير معروف') + ' ← ' + (it.to_label || it.to || '');
+    if (it.source === 'source_fix' && it.new_fee != null) return base(it) + ' · أتعاب الدكتور من ' + money(it.old_fee) + ' لـ ' + money(it.new_fee);
+    if (it.source !== 'self_fix') return base(it);
+    if (it.fix === 'method') return rc + ': ' + (CR_WAY[x.method_from] || '') + ' ← ' + (CR_WAY[x.method_to] || '');
+    if (it.fix === 'amount') return rc + ': ' + money(x.amount_from) + ' ← ' + money(x.amount_to);
+    return (x.item || 'مصروف') + (x.expense_reason ? ' · ' + x.expense_reason : '');
+  }; })(subject);
+  effect = (function (base) { return function (it) {
+    if (it.source === 'source_fix_direct') return 'الموظف صلّح مصدر حجز فتحه في ورديته. أتعاب الدكتور والفاتورة والتحصيل زي ما هم. «راجعت» يسجّل إنك راجعت التصليح، ومش بيغيّر أي مبلغ.';
+    if (it.source !== 'self_fix') return base(it);
+    return (it.fix === 'method' ? 'المبلغ اتنقل من حساب ' + (CR_WAY[(it.detail || {}).method_from] || '') + ' لحساب ' + (CR_WAY[(it.detail || {}).method_to] || '') + '.' : it.fix === 'amount' ? 'المريض كان دافع أكتر من المكتوب، والإيصال اتزوّد بالفرق.' : 'المصروف اتسجل غلط، والمبلغ رجع لحساب الدرج.') +
+      ' الموظف عملها في ورديته المفتوحة. «راجعت» يسجّل إنك راجعت التصليح، ومش بيغيّر أي مبلغ. لو التصليح نفسه غلط، عدّله من «بلاغات الغلطات».';
+  }; })(effect);
+  noAmount = (function (base) { return function (it) { return it.source === 'source_fix_direct' || base(it); }; })(noAmount);
+  verbOf = (function (base) { return function (it, approve) { return sfDone(it) ? (approve ? 'راجعت' : 'رجوع') : base(it, approve); }; })(verbOf);
+  decide = (function (base) { return function (it, approve, note) {
+    if (it.source === 'self_fix') return rpc('clinic_finance_self_fix_review', { p_id: it.id, p_note: note || null });
+    if (it.source === 'source_fix_direct') return rpc('clinic_reception_source_fix', { p_workspace: it.workspace_id, p_action: 'direct_review', p_payload: { id: it.id, note: note || null } });
+    return base(it, approve, note);
+  }; })(decide);
 
   /* Finance batch 2a (mig 20261219370000_inbox_finance_2a, owner standing rule 2026-12-19 «اي طلب يتعمل يوصل للي المفروض يعتمده في الزرار
      الاورنج»): seven finance requests, each decided here by its EXISTING RPC with the same payload its own screen sends. */
@@ -675,6 +708,8 @@
       '<button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">رفض</button>';
     else if (it.source === 'cancel_refund') acts = it.mine ? '<span class="tri-mine">عمليتك — يراجعها غيرك</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '" data-tri-cr-reviewed>راجعت</button>';
     else if (it.source === 'arrival_void' && it.status === 'done') acts = it.mine ? '<span class="tri-mine">عمليتك — يراجعها غيرك</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '" data-tri-av-reviewed>راجعت</button>';
+    else if (sfDone(it)) acts = (it.mine ? '<span class="tri-mine">تصليحك — يراجعه غيرك</span>' : '<button type="button" class="btn tri-ok" data-tri-sf-reviewed="' + esc(k) + '">راجعت</button>') +
+      (it.detail && it.detail.proof ? '<button type="button" class="btn" data-tri-proof="' + esc(it.detail.proof) + '">شوف صورة التحويل</button>' : '');
     else if (it.source === 'month_depreciation') acts = it.mine ? '<span class="tri-mine">طلبك — لازم حد تاني يعتمده</span>' : '<button type="button" class="btn tri-ok" data-tri-mdp="' + esc(it.id) + '">افتح وراجع</button>';
     else if (it.source === 'late_handover') acts = '<span class="tri-mine" data-tri-late>للمتابعة — يستلمه المستلِم بالعدّ من شاشته</span>';
     else if (it.source === 'cash_case') acts = it.mine ? '<span class="tri-mine">فرق ورديتك — لازم حد تاني ' + (it.todo === 'settle' ? 'يطلب تسويته' : 'يقرّر') + '</span>' : '<button type="button" class="btn tri-ok" data-tri-case="' + esc(k) + '">' + (it.todo === 'settle' ? 'اطلب التسوية' : 'قرّر') + '</button>';
@@ -904,6 +939,11 @@
     h.querySelectorAll('[data-tri-details]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-tri-details'); state.open[k] = !state.open[k]; h.__tri = null; paint(); }; });
     h.querySelectorAll('[data-tri-receipt]').forEach(function (b) { b.onclick = function () { var c = client(); if (!c || !c.storage) return; Promise.resolve(c.storage.from('shift-expense-receipts').createSignedUrl(b.getAttribute('data-tri-receipt'), 300)).then(function (r) { if (r && r.error) throw r.error; w.open(r.data.signedUrl, '_blank', 'noopener'); }).catch(function (e) { toast((e && e.message) || 'تعذر فتح الإيصال', true); }); }; });
     h.querySelectorAll('[data-tri-proof]').forEach(function (b) { b.onclick = function () { if (window.SSMPDPaymentProof && window.SSMPDPaymentProof.open) window.SSMPDPaymentProof.open(b.getAttribute('data-tri-proof')); }; });
+    /* one press, as in the approved picture: nothing changes, so no reason is asked */
+    h.querySelectorAll('[data-tri-sf-reviewed]').forEach(function (b) { b.onclick = function () {
+      var it = find(b.getAttribute('data-tri-sf-reviewed')); if (!it) return; b.disabled = true;
+      decide(it, true, '').then(function () { state.hidden[key(it)] = Date.now(); paint(); decided('inbox', it.source); toast('اتسجل إنك راجعت ✓'); load(true); }, function (e) { b.disabled = false; toast(e.message || 'حصل خطأ', 'error'); });
+    }; });
     h.querySelectorAll('[data-tri-do]').forEach(function (b) { b.onclick = function () { var it = find(b.getAttribute('data-tri-key')); if (it) dialog(it, b.getAttribute('data-tri-do') === 'approve'); }; });
     var c = h.querySelector('[data-tri-count]'); if (c) c.onclick = countDialog;
     h.querySelectorAll('[data-tri-grp]').forEach(function (b) { b.onclick = function () { var g = b.getAttribute('data-tri-grp'); grpSet(g, !grpOpen(g)); h.__tri = null; paint(); }; });
@@ -951,9 +991,16 @@
     var f = m.querySelector('form'), err = m.querySelector('[data-tri-err]');
     m.querySelector('[data-tri-cancel]').onclick = function () { m.remove(); };
     m.querySelector('[data-tri-x]').onclick = function () { m.remove(); }; /* rule 10: ✕ always (owner 2026-12-08) */
-    if (rvd) { m.querySelector('.tri-box').classList.add('has-rvd'); w.SSMPDReviewDetails.mount(m.querySelector('[data-rvd]'), it, { data: state.data }); }
+    if (rvd) { m.querySelector('.tri-box').classList.add('has-rvd'); w.SSMPDReviewDetails.mount(m.querySelector('[data-rvd]'), it, { data: state.data, onBlock: approve ? stop : null }); }
+    /* the details found what the server will refuse for sure (a supplier's balance): «اعتماد» stops, with the reason next to it */
+    var stopped = false;
+    function stop(why) {
+      stopped = true; var ok = f.querySelector('[type=submit]'), p = d.createElement('p'); ok.disabled = true;
+      p.className = 'tri-err'; p.id = 'tri-block-why'; p.setAttribute('data-tri-block', ''); p.textContent = why;
+      ok.setAttribute('aria-describedby', p.id); ok.parentNode.insertBefore(p, ok.nextSibling);
+    }
     f.onsubmit = function (e) {
-      e.preventDefault(); var note = String(f.elements.note.value || '').trim();
+      e.preventDefault(); if (stopped) return; var note = String(f.elements.note.value || '').trim();
       if (note.length < 3) { err.hidden = false; err.textContent = 'اكتب سبب القرار (3 حروف على الأقل)'; return; }
       var btn = f.querySelector('[type=submit]'); btn.disabled = true; err.hidden = true;
       decide(it, approve, note).then(function () {
@@ -962,7 +1009,7 @@
         toast(it.group === 'shift' ? 'اتسلمت الوردية ✓' : it.source === 'rx_cross_payment' ? (approve ? 'اتسجل إنك اطّلعت ✓' : 'اتسجلت الملاحظة ✓') : (approve ? 'اتعتمد ✓ — الطلب اتشال من القايمة' : 'اترفض — الطلب اتشال من القايمة'));
         load(true);
       }).catch(function (e2) {
-        btn.disabled = false; err.hidden = false; err.textContent = e2.message || 'حصل خطأ';
+        btn.disabled = stopped; err.hidden = false; err.textContent = e2.message || 'حصل خطأ';
         /* owner bug 2026-12-18 (visit 634): a discount on a line that was cancelled / done can't be approved — one click to reject it,
            the reason already written (server 20261218100000 lets «رفض» close it) */
         if (approve && it.source === 'rx_discount' && /ارفض الطلب/.test(err.textContent)) {

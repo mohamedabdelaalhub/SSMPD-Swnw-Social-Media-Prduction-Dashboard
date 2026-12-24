@@ -65,8 +65,31 @@
     return out;
   }
   function openShiftOf(data, pred) { var l = arr(data && data.open_shifts).filter(pred); return l.length === 1 ? l[0] : null; }
-  function cashByShiftId(data, it, shiftId, amount, who) {
+  /* the open shift of a main treasury is not in open_shifts: it comes in main_shifts (mig 20261224150000) with what can be spent. Before that
+     migration the inbox still carries the main treasury's own open shift and its book balance. A shift in none of them is really closed. */
+  function mainShiftOf(data, id) {
+    if (Array.isArray(data && data.main_shifts)) return by(data.main_shifts, id);
+    var t = obj(data && data.treasury), s = t && obj(t.shift);
+    return s && s.id === id ? { id: id, register: t.register, cashier: s.custodian, book: t.balance } : null;
+  }
+  function mainBlock(s, amount, incoming) {
+    var name = s.register || 'الخزينة الرئيسية', amt = n2(amount), av = s.available == null ? null : n2(s.available), book = s.book == null ? null : n2(s.book);
+    var out = kv(name, 'مفتوحة' + (s.cashier ? ' · مع ' + esc(s.cashier) : ''), 'data-rvd-main="open"');
+    if (av != null) out += kv('المتاح للصرف دلوقتي', num(av, 'اللي ينفع يتصرف من «' + name + '» دلوقتي ' + money(av) + '.'), 'data-rvd-cash-now');
+    if (book != null && (av == null || av < book)) out += kv('الرصيد الدفتري', num(book, 'رصيد «' + name + '» حسب الحسابات ' + money(book) + '.'), 'data-rvd-cash-book');
+    if (av != null && book != null && av < book && s.counted_at) out += line('المتاح أقل من الرصيد الدفتري عشان محسوب من آخر جرد (' + esc(when(s.counted_at)) + ').', '', 'data-rvd-cash-count');
+    if (av == null) out += muted('المتاح للصرف مش ظاهر هنا.');
+    if (incoming) return out;
+    out += kv('المبلغ المطلوب', num(amt, 'الطلب ده عايز يصرف ' + money(amt) + ' من الكاش.'));
+    if (av != null) out += av >= amt ? line('✓ الكاش كفاية: بعد الصرف هيفضل ' + esc(money(av - amt)) + ' متاح.', 'ok', 'data-rvd-cash="ok"')
+      : line('⛔ المتاح (' + esc(money(av)) + ') أقل من المطلوب (' + esc(money(amt)) + ')، ناقص ' + esc(money(amt - av)) + '. الاعتماد هيترفض لحد ما يبقى فيها كاش كفاية.', 'bad', 'data-rvd-cash="short"');
+    return out;
+  }
+  /* incoming: the money comes INTO the drawer (رد مورد), so there is nothing to compare */
+  function cashByShiftId(data, it, shiftId, amount, who, incoming) {
     if (!shiftId) return '';
+    var m = mainShiftOf(data, shiftId);
+    if (m) return box('الكاش', mainBlock(m, amount, incoming), 'data-rvd-cash-box');
     var s = openShiftOf(data, function (x) { return x.id === shiftId; });
     if (!s) return box('الكاش', cashBlock({ amount: amount, who: who, noShift: true }), 'data-rvd-cash-box');
     return box('الكاش', cashBlock({ cash: s.expected, amount: amount, who: s.cashier || who }), 'data-rvd-cash-box');
@@ -432,8 +455,15 @@
         out += kv('رصيد المورد دلوقتي', num(bal, bal >= 0 ? 'المركز عليه لـ«' + name + '» ' + money(bal) + ' حسب الحسابات.' : '«' + name + '» عليه للمركز ' + money(-bal) + ' حسب الحسابات.'), 'data-rvd-supplier-balance');
         if (after != null) out += kv('بعد ما تعتمد', num(after, 'بعد الحركة دي رصيد «' + name + '» هيبقى ' + money(after) + '.', after < 0 ? 'is-warn' : ''));
       }
-      var cash = a.method === 'cash' && a.shift_id ? cashByShiftId(ctx.data, it, a.shift_id, amount, '') : '';
-      return { html: box('المورد', out, 'data-rvd-supplier') + (own ? box('تفاصيل الفاتورة', own, 'data-rvd-req') : '') + cash };
+      var cash = a.method === 'cash' && a.shift_id ? cashByShiftId(ctx.data, it, a.shift_id, amount, '', a.kind === 'supplier_refund') : '';
+      /* what stops the approval is said first, with its numbers; the server checks again anyway */
+      var owed = sup && sup.balance != null ? n2(sup.balance) : null, first = '', block = '';
+      if (a.kind === 'supplier_payment' && owed != null && owed < amount) {
+        block = 'رصيد المورد مش مكفّي: ناقص ' + money(amount - owed) + '.';
+        first = box('رصيد المورد مش مكفّي', line('⛔ رصيد «' + esc(name) + '» عندنا ' + esc(money(owed)) + '، والمطلوب ' + esc(money(amount)) + '، ناقص ' + esc(money(amount - owed)) + '.', 'bad') +
+          muted('يمكن الفاتورة اتسددت قبل كده، أو فيه فاتورة لسه ما اتسجلتش. راجع كشف حساب المورد.'), 'data-rvd-supplier-short');
+      }
+      return { block: block, html: first + box('المورد', out, 'data-rvd-supplier') + (own ? box('تفاصيل الفاتورة', own, 'data-rvd-req') : '') + cash };
     }, function (e) { return { html: fallback(it) + muted('تفاصيل الحركة مش ظاهرة هنا (' + e.message + ').') }; });
   }
   function finRequest(it, ctx) {
@@ -444,7 +474,7 @@
       var p = obj(q.payload) || {}, inv = p.invoice_id ? by(s.invoices, p.invoice_id) : null, out = '';
       if (inv) out += kv('الفاتورة', esc((inv.reference || '') + (inv.created_at ? ' · ' + when(inv.created_at) : ''))) + kv('قيمة الفاتورة', num(inv.amount, 'الفاتورة ' + (inv.reference || '') + ' قيمتها ' + money(inv.amount) + '.'));
       out += payloadKv(p) + (q.creator_name ? kv('طلبه', esc(q.creator_name + (q.created_at ? ' · ' + when(q.created_at) : ''))) : '');
-      var sh = p.shift_id || q.shift_id, cash = sh ? cashByShiftId(ctx.data, it, sh, it.amount, '') : '';
+      var sh = p.shift_id || q.shift_id, cash = sh ? cashByShiftId(ctx.data, it, sh, it.amount, '', q.kind === 'fund' || q.kind === 'opening') : '';
       return { html: (out ? box('تفاصيل الطلب', out, 'data-rvd-req') : fallback(it)) + cash };
     }, function (e) { return { html: fallback(it) + muted('تفاصيل الطلب مش ظاهرة هنا (' + e.message + ').') }; });
   }
@@ -530,7 +560,7 @@
       .then(function (r) {
         el.removeAttribute('aria-busy');
         el.innerHTML = '<h4>راجع هنا قبل ما تقرر</h4>' + ((r && r.html) || muted('مفيش تفاصيل زيادة للطلب ده غير اللي فوق.'));
-        wire(el, modal); return el;
+        wire(el, modal); if (r && r.block && ctx.onBlock) ctx.onBlock(r.block); return el;
       });
   }
   /* owner 2026-12-12 «زرار تفاصيل ما بيفتحش حاجة»: «تفاصيل» under a request now shows the SAME full details as the «اعتماد / رفض» window
