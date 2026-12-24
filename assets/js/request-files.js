@@ -71,6 +71,8 @@
   var FILE = '<path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v4h4"></path>', PLUS = '<path d="M12 6v12M6 12h12"></path>';
   function names(n, under) { return '<span class="rf-tx"><bdi>' + esc(n) + '</bdi><small>' + under + '</small></span>'; }
   function state(x, busy) { return x.fail && !busy ? '<span class="rf-st bad">ما اترفعش</span>' : x.path ? '<span class="rf-st ok">اترفع</span>' : '<span class="rf-st">' + (busy ? 'بيترفع' : 'مستني الإرسال') + '</span>'; }
+  /* the picture box got files (dropped, pasted or chosen): the first picture is for it, everything else belongs to the list */
+  function split(files) { var a = [].slice.call(files || []), pic = a.filter(function (f) { return /^image\//.test(f.type); })[0]; return { pic: pic || null, rest: a.filter(function (f) { return f !== pic; }) }; }
   /* key: tells the window which list it is; room: how many may still be added; o: { busy, off } */
   function html(L, key, room, o) {
     L.key = key; var k = esc(key), dis = o.busy || o.off || L.wait ? ' disabled' : '', add = L.items.length < room && !o.busy, failed = !o.busy && L.items.some(function (x) { return x.fail; });
@@ -81,7 +83,7 @@
       (L.bad.length || L.err ? '<div class="rf-err" role="alert">' + L.bad.map(function (x) { return '<div class="rf-bad">' + icon(FILE) + names(x.name, '<span class="rf-st bad">مرفوض</span> · ' + esc(x.why)) + '</div>'; }).join('') +
         (L.err ? '<div class="rf-line"><span>' + esc(L.err) + '</span></div>' : '') + (L.bad.length && add ? '<div class="rf-line"><button type="button" class="rf-go" data-rf-again>اختار ملف تاني</button></div>' : '') + '</div>' : '') +
       (o.busy && L.items.length ? '<div class="rf-line rf-up" role="status"><progress max="100" value="0" aria-label="رفع الملفات"></progress><span class="rf-st" data-rf-pct>بيترفع…</span></div>' : '') +
-      (add ? '<label class="rf-add" tabindex="0" role="button">' + icon(PLUS) + '<span class="rf-tx"><b>' + (L.wait ? 'بيتراجع…' : 'ضيف ملف') + '</b><small>PDF أو Excel أو Word أو صورة. 3 ملفات بالكتير، 10 ميجا للملف.</small></span><input type="file" multiple accept=".pdf,.xlsx,.xls,.csv,.docx,.doc,.png,.jpg,.jpeg" data-rf-file="' + k + '" aria-label="ضيف ملف"' + dis + '></label>' : '') + '</div>';
+      (add ? '<label class="rf-add" tabindex="0" role="button">' + icon(PLUS) + '<span class="rf-tx"><b>' + (L.wait ? 'بيتراجع…' : L.items.length ? 'ضيف ملف' : 'ضيف ملف (Excel أو PDF أو Word)') + '</b><small>' + (L.items.length ? 'PDF أو Excel أو Word أو صورة. ' : '') + '3 ملفات بالكتير، 10 ميجا للملف.</small></span><input type="file" multiple accept=".pdf,.xlsx,.xls,.csv,.docx,.doc,.png,.jpg,.jpeg" data-rf-file="' + k + '" aria-label="ضيف ملف"' + dis + '></label>' : '') + '</div>';
   }
 
   /* ---------- sending: one after the other; the bar counts the bytes of all of them ---------- */
@@ -120,5 +122,5 @@
   /* the input is hidden (so the page adds no second upload card; dropping and pasting on the button still work): the button opens it from the keyboard */
   d.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.rf-add')) { e.preventDefault(); e.target.querySelector('input').click(); } });
   d.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-rf-again]'); if (b) b.closest('.rf').querySelector('input').click(); });
-  w.SSMPDFiles = { COUNT: COUNT, list: list, pick: pick, html: html, send: send, read: read, sent: sent, open: open, check: check };
+  w.SSMPDFiles = { COUNT: COUNT, list: list, pick: pick, split: split, html: html, send: send, read: read, sent: sent, open: open, check: check };
 })(window, document);

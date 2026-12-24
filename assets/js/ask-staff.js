@@ -67,9 +67,12 @@
     p.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.ask-file')) { e.preventDefault(); e.target.querySelector('input').click(); } });
     var x = p.firstChild; x.addEventListener('click', onClick);
     x.addEventListener('input', function (e) { if (e.target.hasAttribute('data-ask-text')) { var q = find(e.target.getAttribute('data-ask-text')); if (q) { draft(q).text = e.target.value.slice(0, 1000); sendState(q); } } });
-    x.addEventListener('change', function (e) { var t = e.target; if (t.hasAttribute('data-ask-file')) { var q = find(t.getAttribute('data-ask-file')); if (q && t.files && t.files[0]) pick(q, t.files[0]); } if (t.hasAttribute('data-rf-file')) { var k = find(t.getAttribute('data-rf-file')); if (k) w.SSMPDFiles.pick(chosen(k), t.files, w.SSMPDFiles.COUNT - had(k).length, paint); } });
+    x.addEventListener('change', function (e) { var t = e.target; if (t.hasAttribute('data-ask-file')) { var q = find(t.getAttribute('data-ask-file')); if (q && t.files && t.files[0]) take(q, [t.files[0]]); } if (t.hasAttribute('data-rf-file')) { var k = find(t.getAttribute('data-rf-file')); if (k) w.SSMPDFiles.pick(chosen(k), t.files, w.SSMPDFiles.COUNT - had(k).length, paint); } });
+    x.addEventListener('fdp-other', function (e) { var q = find(e.target.getAttribute('data-ask-file')); if (q) take(q, e.detail); });
     d.body.appendChild(p); return p;
   }
+  /* the picture button: a picture is the answer's photo; an Excel / PDF / Word goes to the files list when the question has one */
+  function take(q, files) { if (!adding(q)) return pick(q, files[0]); var y = w.SSMPDFiles.split(files); if (y.pic) pick(q, y.pic); if (y.rest.length) return w.SSMPDFiles.pick(chosen(q), y.rest, w.SSMPDFiles.COUNT - had(q).length, paint); }
   function panel() { return ensure().firstChild; }
   function close() { if (!S.pop || S.pop.hidden) return; if (V.el) V.el.hidden = true; S.pop.hidden = true; S.hist = []; if (S.from && S.from.isConnected && S.from.focus) S.from.focus(); }
   function openWindow(v) {
@@ -149,7 +152,7 @@
 
   /* the question with its answer form; big: details and photo are shown at once, otherwise behind «اكتب تفاصيل» */
   function form(q, big) {
-    var x = draft(q), id = esc(q.id), busy = S.busy === q.id, more = big || x.more || !q.choices.length || x.text || x.file || x.path || count(x);
+    var photo_ = adding(q) ? 'ضيف صورة' : 'صوّر / اختار ملف', x = draft(q), id = esc(q.id), busy = S.busy === q.id, more = big || x.more || !q.choices.length || x.text || x.file || x.path || count(x);
     var h = '<article class="ask-q" data-ask-q="' + id + '"><span class="ask-pill wait">' + (q.status === 'new' ? 'مستني ردك' : 'بتعدّل ردك') + '</span>' + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + (q.why ? '<p class="ask-s">' + esc(q.why) + '</p>' : '') + pics(q);
     if (q.choices.length) h += '<div class="ask-ch" role="group" aria-label="ردود جاهزة">' + q.choices.map(function (c, i) { var on = x.choice === c; return '<button type="button" class="ask-c' + (on ? ' on' : '') + '" data-ask-choice="' + i + '" data-id="' + id + '" aria-pressed="' + on + '"' + (busy ? ' disabled' : '') + '>' + (on ? '✓ ' : '') + esc(c) + '</button>'; }).join('') + '</div>';
     if (more) h += '<textarea class="ask-in" data-ask-text="' + id + '" rows="3" maxlength="1000" aria-label="اكتب تفاصيل لو تحب…" placeholder="' + (q.choices.length ? 'اكتب تفاصيل لو تحب…' : 'اكتب ردك هنا…') + '"' + (busy ? ' disabled' : '') + '>' + esc(x.text) + '</textarea>';
@@ -157,7 +160,7 @@
     if (more && q.allow_photo && (x.file || x.path)) h += '<div class="mr-chip">📎 ' + (x.file ? 'الصورة جاهزة' : 'صورتك المتسجّلة') + ' <button type="button" class="mr-link" data-ask-nofile data-id="' + id + '">شيل الصورة</button></div>';
     if (more && adding(q)) h += sentFiles(q) + w.SSMPDFiles.html(chosen(q), q.id, w.SSMPDFiles.COUNT - had(q).length, { busy: busy });
     h += '<p class="ask-sure" data-ask-sure role="status"></p>' + (S.err && S.errId === q.id ? '<p class="mr-err" role="alert">' + esc(S.err) + '</p>' : '') + '<div class="ask-do">' +
-      (more && q.allow_photo && !x.file && !x.path ? '<label class="btn ghost ask-file" tabindex="0" role="button">صوّر / اختار ملف<input type="file" accept="image/*" data-ask-file="' + id + '" aria-label="صوّر / اختار ملف"' + (busy ? ' disabled' : '') + '></label>' : '') +
+      (more && q.allow_photo && !x.file && !x.path ? '<label class="btn ghost ask-file" tabindex="0" role="button">' + photo_ + '<input type="file" accept="image/*"' + (adding(q) ? ' data-fdp-other' : '') + ' data-ask-file="' + id + '" aria-label="' + photo_ + '"' + (busy ? ' disabled' : '') + '></label>' : '') +
       '<button type="button" class="btn btn-primary" data-ask-send data-id="' + id + '">' + (busy ? 'بيتبعت…' : 'ابعت الرد') + '</button>' + (q.status !== 'new' ? '<button type="button" class="btn ghost" data-ask-cancel data-id="' + id + '">رجوع</button>' : '') + '</div></article>';
     return h;
   }

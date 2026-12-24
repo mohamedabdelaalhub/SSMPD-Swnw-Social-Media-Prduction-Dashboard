@@ -59,6 +59,7 @@
     p.querySelector('[data-mr-panel]').addEventListener('click', onClick);
     p.querySelector('[data-mr-panel]').addEventListener('input', onInput);
     p.querySelector('[data-mr-panel]').addEventListener('change', onChange);
+    p.querySelector('[data-mr-panel]').addEventListener('fdp-other', function (e) { takeMixed(e.detail); });
     d.body.appendChild(p); S.pop = p; return p;
   }
   function panel() { return ensurePop().querySelector('[data-mr-panel]'); }
@@ -178,7 +179,7 @@
       '<div class="mr-count" data-mr-count>' + num(S.text.length) + ' / ' + num(MAX_CHARS) + '</div>' +
       '<div class="mr-file"><label class="mr-lbl" for="mr-file">سكرين شوت (اختياري — PNG أو JPG، 2 ميجا بالكتير)</label>' +
       (S.file ? '<div class="mr-chip">' + esc(S.file.name) + ' — ' + num(Math.ceil(S.file.size / 1024)) + ' KB <button type="button" class="mr-link" data-mr-act="clear-img">شيل الصورة</button></div>'
-        : '<input id="mr-file" type="file" accept="image/png,image/jpeg" data-mr-file' + (full ? ' disabled' : '') + '>') + '</div>' +
+        : '<input id="mr-file" type="file" accept="image/png,image/jpeg" data-fdp-image data-mr-file' + (canAdd() ? ' data-fdp-other' : '') + (full ? ' disabled' : '') + '>') + '</div>' +
       (canAdd() ? w.SSMPDFiles.html(S.files, 'form', w.SSMPDFiles.COUNT, { busy: S.busy, off: full }) : '') +
       (l == null ? '' : '<p class="mr-hint">' + (full ? 'وصلت لحد طلبات النهارده — ابعت الباقي بكرة.' : 'فاضل لك ' + num(l) + ' من ' + num(S.me.daily_limit) + ' طلبات النهارده.') + '</p>') +
       '<div class="mr-actions"><button type="button" class="btn btn-primary" data-mr-act="submit"' + (S.busy || full ? ' disabled' : '') + '>' + (S.busy ? 'بيتبعت…' : 'ابعت الطلب') + '</button>' +
@@ -192,7 +193,10 @@
       '<div class="mr-actions"><button type="button" class="btn btn-primary" data-mr-go="mine">طلباتي</button><button type="button" class="btn ghost" data-mr-act="new">طلب تاني</button>' +
       '<button type="button" class="btn ghost" data-mr-close>قفل</button></div></div>';
   }
+  /* an Excel / PDF / Word given to the picture box goes to the files list */
+  function takeMixed(files) { var x = w.SSMPDFiles.split(files); if (x.pic) pickFile(x.pic); if (x.rest.length) return w.SSMPDFiles.pick(S.files, x.rest, w.SSMPDFiles.COUNT, paint); }
   function pickFile(f) {
+    if (f && canAdd() && !/^image\//.test(f.type)) return takeMixed([f]);
     S.err = '';
     if (!f) { S.file = null; return paint(); }
     if (!TYPES[f.type]) { S.file = null; S.err = 'الصورة لازم تكون PNG أو JPG'; return paint(); }
