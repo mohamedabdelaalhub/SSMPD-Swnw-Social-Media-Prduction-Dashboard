@@ -20,17 +20,18 @@ const base=()=>({workspace:{id:'w',mode:'live'},can_manage:false,
  payments:[{id:'payB',patient_id:'pB',amount:600,method:'cash',created_by:'me',created_at:iso(now-2000e3)}],
  shifts:[{id:'sh',status:'open',cashier_id:'me',opened_at:iso(now-4*3600e3),register_id:'r'}],registers:[{id:'r',name:'خزينة الاستقبال',direction:'both'}],
  people:[{id:'me',name:'موظفة الليل'}],actors:[{id:'me',name:'موظفة الليل'}],items:[],locations:[],templates:[],packages:[],requests:[],entities:[],suppliers:[],purchases:[],agreements:[]});
+const t0={fail:false},settle=()=>new Promise(r=>setTimeout(r,30));
 async function boot(extra){const dom=new JSDOM('<main id="root"></main>',{url:'https://reception.test/',runScripts:'outside-only'}),w=dom.window,errors=[];
  Object.defineProperty(w,'crypto',{value:webcrypto});w.addEventListener('error',e=>errors.push(e.message));
  w.SSMPDAuth={currentAdmin:{id:'me',role:'reception'}};w.SSMPDRoles={canSeeTab:()=>true};const sent=[];const s=Object.assign(base(),extra||{});
- w.SSMPDDb={receptionBootstrap:async()=>'w',receptionSnapshot:async()=>JSON.parse(JSON.stringify(s)),receptionCommand:async(ws,a,p)=>{sent.push({a,p});return {id:'new'};},client:{rpc:async()=>({data:null,error:{message:'x'}})}};
+ w.SSMPDDb={receptionBootstrap:async()=>'w',receptionSnapshot:async()=>JSON.parse(JSON.stringify(s)),receptionCommand:async(ws,a,p)=>{sent.push({a,p});return {id:'new'};},client:{rpc:async(n,a)=>n==='clinic_reception_arrival'&&!t0.fail?{data:require('./helpers/pays-now.cjs')(s)(a),error:null}:{data:null,error:{message:'x'}}}};
  for(const f of ['lazy-load','reception/reception-owed','reception/reception-got-money','reception/reception-controls','reception/reception-services','reception/reception-look','reception/reception-workspace'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
  let ctx=null;const P=w.SSMPDReceptionModules.panel;w.SSMPDReceptionModules.panel=(sec,c)=>{ctx=c;return P(sec,c);};
  const q=x=>w.document.querySelector(x),wait=async fn=>{for(let n=0;n<200;n++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error('wait: '+w.document.body.textContent.slice(0,200));};
  w.SSMPDReception.render(q('#root'));await wait(()=>q('[data-rx-section]'));const sk=q('[data-guide-skip]');if(sk)sk.click();
  const sec=q('[data-rx-section="operations"]');if(sec)sec.click();await wait(()=>ctx&&ctx.data&&ctx.data.orders);
  return {w,q,wait,errors,sent,s,ctx:()=>ctx};}
-const openVisit=async(t,id)=>{t.ctx().act('visit-detail',id);await t.wait(()=>t.q('.rx-modal'));};
+const openVisit=async(t,id)=>{t.ctx().act('visit-detail',id);await t.wait(()=>t.q('.rx-modal'));await settle();};
 
 // 1) open visit, service not executed, no credit → «💰 استلمت فلوس» → the «دفع مقدّم» collect form, amount 450, shift note
 let t=await boot();
@@ -53,7 +54,7 @@ await t.wait(()=>t.q('.rx-modal form [data-gm-note]'));assert.equal(Number(t.q('
 
 // 4) «خدمات مفتوحة عندك»: vA (450) and vC (250) listed, vB (covered) not; ✕ closes without going on
 t=await boot();let went=0;const ctx=()=>t.ctx();
-t.w.SSMPDGotMoney.beforeHandover(()=>went++,ctx());
+t.w.SSMPDGotMoney.beforeHandover(()=>went++,ctx());await settle();
 let rows=[...t.w.document.querySelectorAll('[data-gm-row]')].map(r=>r.getAttribute('data-gm-row'));assert.deepEqual(rows.sort(),['vA','vC']);
 assert(t.q('[data-gm-close]'),'✕ (rule 10)');t.q('[data-gm-close]').click();assert(!t.q('[data-gm-open]'));assert.equal(went,0);
 // soft: «ماتدفعتش لسه» on one, then «كمّل التسليم» goes on even with one unanswered
@@ -78,6 +79,10 @@ t.w.eval(fs.readFileSync('assets/js/reception/peer-handover.js','utf8'));
 t.w.SSMPDDb.client.rpc=async(n)=>{order.push(n);return {data:{},error:null};};
 await t.w.SSMPDPeerHandover.openSend({}).catch(()=>{});
 assert.equal(order[0],'list','the open-services list comes before the handover window');
+// 6) the amount did not load: never «مدفوعة ✓», the handover list still asks, and the button says so instead of opening a window with a guess
+t0.fail=true;t=await boot();await openVisit(t,'vB');assert(!t.q('[data-gm-paid]'),'not «مدفوعة» while unknown');btn=t.q('[data-rx-action="got_money"][data-id="vB"]');assert(btn);
+const said=[];t.w.SSMPDToast={show:m=>said.push(m)};btn.click();await settle();assert.match(said.join(),/المبلغ ما اتحمّلش/);assert(!t.q('.rx-modal [name=amount]'),'no window with a guess');
+t.w.SSMPDGotMoney.beforeHandover(()=>went++,t.ctx());await settle();assert.equal(t.w.document.querySelectorAll('[data-gm-row]').length,3);assert.match(t.q('[data-gm-row="vA"]').textContent,/المبلغ ما اتحمّلش/);assert.doesNotMatch(t.q('[data-gm-open]').textContent,/450/);t0.fail=false;
 console.log('PASS got-money DOM: button on open/closed visits → collect on own shift, «مدفوعة ✓», handover list soft/hard, ✕, hook in «سلّم».');
 process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

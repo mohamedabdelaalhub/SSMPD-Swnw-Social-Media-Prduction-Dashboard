@@ -9,7 +9,7 @@ const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=requir
   {id:'o2',patient_id:'p2',patient_name:'محمود تجريبي',file_no:'F2',visit_id:'v2',visit_no:54,remaining:350,amount:350,due_on:'2026-12-03',days:0,age_days:1,follower_id:'cs2',follower_name:'منى',contacts:0,invoice_ids:['i3']}];
  w.SSMPDToast={show:(m,k)=>toasts.push([m,k])};
  w.SSMPDAuth={currentAdmin:{role:'reception'}};w.SSMPDRoles={rolesOf:()=>[role]};Object.defineProperty(w.SSMPDAuth,'currentAdmin',{get:()=>({role})});
- w.SSMPDDb={client:{rpc:async(fn,a)=>{calls.push([fn,JSON.parse(JSON.stringify(a))]);const p=a.p_action;
+ w.SSMPDDb={client:{rpc:async(fn,a)=>{calls.push([fn,JSON.parse(JSON.stringify(a))]);if(fn==='clinic_reception_arrival')return {data:require('./helpers/pays-now.cjs')(ctx.data)(a),error:null};const p=a.p_action;
    if(p==='list')return {data:{today:'2026-12-03',rows:a.p_payload.scope==='paid'?[]:rows,counts:{open:2,today:1,late:1,mine:0,total:900}}};
    if(p==='visit_due')return {data:{visit_id:'v1',patient_id:'p1',patient_name:'سارة تجريبية',due,invoice_ids:['i1','i2'],follow_up:null}};
    if(p==='followers')return {data:{rows:[{id:'cs1',name:'سارة خدمة'},{id:'cs2',name:'منى'}]}};
@@ -88,8 +88,8 @@ const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=requir
  assert.equal(w.SSMPDOwed.canPrepay(ctx,ctx.data.visits[0]),true);assert.equal(w.SSMPDOwed.canPrepay(ctx,ctx.data.visits[1]),false,'nothing left to execute');
  assert.equal(w.SSMPDOwed.canPrepay(ctx,Object.assign({},ctx.data.visits[0],{status:'completed'})),false);
  role='customer_service';assert.equal(w.SSMPDOwed.canPrepay(ctx,ctx.data.visits[0]),false,'customer service does not collect');role='reception';
- assert.equal(w.SSMPDOwed._t.prepayAmount(ctx,'v1'),1200,'500 −40% + 3×300');
- w.SSMPDOwed.prepay('v1',ctx);assert.deepEqual(acts.pop().slice(0,2),['collect','']);
+
+ w.SSMPDOwed.prepay('v1',ctx);await new Promise(r=>setTimeout(r,20));assert.deepEqual(acts.pop().slice(0,2),['collect','']);
  const pm=d.querySelector('.rx-modal');assert.equal(pm.querySelector('[name=patient_id]').value,'p1');assert.equal(pm.querySelector('[name=amount]').value,'1200');
  assert.match(pm.querySelector('#rx-title').textContent,/دفع مقدّم — زيارة 53/);assert.match(pm.querySelector('[data-ow-prepay]').textContent,/مدفوع مقدّم.*يتخصم لوحده/);pm.remove();
  // ── wiring ──

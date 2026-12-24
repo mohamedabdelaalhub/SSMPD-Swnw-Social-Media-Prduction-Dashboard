@@ -154,22 +154,26 @@ function openOwed(c,ws,v,followers){css();var today=cairoToday(),fu=v.follow_up|
 
 /* ── «💵 دفع مقدّم» on an open visit ── */
 function pending(c,visitId){return ((c&&c.data&&c.data.orders)||[]).filter(function(o){return o.visit_id===visitId&&o.status==='ordered';});}
-/* owner 2026-12-24: the patient's share (reception-got-money.js, from the server), not the full price of a covered service */
-function prepayAmount(c,visitId){var G=w.SSMPDGotMoney,o=G&&G.owes?G.owes(c,visitId):null;if(o)return o.est;return r2(pending(c,visitId).reduce(function(a,o){return a+(Number(o.price)||0)*(Number(o.quantity)||1)*(1-(Number(o.discount)||0)/100);},0));}
 function canPrepay(c,v){return !!(v&&v.status==='open'&&canCollect()&&pending(c,v.id).length);}
-/* usual: the window below, asked for by SSMPDGotMoney itself; an entity's visit opens the sheet with both shares (owner 2026-12-24) */
-function prepay(visitId,c,usual){var G=w.SSMPDGotMoney;if(!usual&&G&&G.entityVisit&&G.entityVisit(c,visitId))return G.open(visitId,c);
+/* the amount is the server's answer for this visit (visit_pays_now, 20261224350000), asked at the press; no price formula here.
+   info = that answer when the caller already has it (SSMPDGotMoney); an entity's visit opens the sheet with both shares (owner 2026-12-24) */
+function prepay(visitId,c,info){
+ if(!info){var cl=client();if(!cl){toast('تعذر الاتصال','error');return false;}
+  Promise.resolve(cl.rpc('clinic_reception_arrival',{p_workspace:c.workspace||((c.data||{}).workspace||{}).id,p_action:'due',p_payload:{visit_id:visitId}})).then(function(r){if(r&&r.error)throw r.error;
+   if(!r||!r.data||!r.data.visit_id)throw new Error('الزيارة مش موجودة');var G=w.SSMPDGotMoney;if(+r.data.payer_total>0&&G&&G.open)return G.open(visitId,c);prepay(visitId,c,r.data);}).catch(function(e){toast('المبلغ ما اتحمّلش — جرّب تاني ('+msg(e)+')','error');});
+  return true;}
  var v=((c&&c.data&&c.data.visits)||[]).filter(function(x){return x.id===visitId;})[0],M=w.SSMPDReceptionModules;
  if(!v||!M||!M.act){toast('افتح الزيارة تاني وجرّب','error');return false;}
- var amt=prepayAmount(c,visitId);if(!M.act('collect','',c))return false;
+ var now=info.pays_now||{},amt=r2(now.advance!=null?now.advance:info.to_collect),waiting=r2(now.waiting!=null?now.waiting:amt);if(!M.act('collect','',c))return false;
  var root=d.querySelector('.rx-modal'),f=root&&root.querySelector('form');if(!f)return true;css();
  var h=root.querySelector('#rx-title');if(h)h.textContent='دفع مقدّم — زيارة '+(v.visit_no||'');
  var set=function(n,val){var el=f.elements[n];if(!el||val==null)return;el.value=String(val);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));};
  set('patient_id',v.patient_id);if(amt>0)set('amount',amt);
+ if(!f.elements.visit_id){var vi=d.createElement('input');vi.type='hidden';vi.name='visit_id';vi.value=visitId;f.appendChild(vi);}   // the payment names its visit (20261224340000)
  var p=d.createElement('p');p.className='ow-pre';p.setAttribute('data-ow-prepay','');p.setAttribute('data-wide','');
- p.innerHTML='المبلغ ده هيتسجل <b>مدفوع مقدّم</b> للمريض (رصيد ليه)، ويتخصم لوحده أول ما كل خدمة تتنفذ. الخدمات اللي لسه متنفذتش: <b>'+money(amt)+' ج.م</b> — تقدر تكتب مبلغ أقل لو هيدفع جزء.';
+ p.innerHTML='المبلغ ده هيتسجل <b>مدفوع مقدّم</b> للمريض (رصيد ليه)، ويتخصم لوحده أول ما كل خدمة تتنفذ. الخدمات اللي لسه متنفذتش: <b>'+money(waiting)+' ج.م</b> — تقدر تكتب مبلغ أقل لو هيدفع جزء.';
  f.insertBefore(p,f.firstChild);return true;}
 
 w.SSMPDOwed={diffCollect:diffCollect,decorate:decorate,load:load,afterClose:afterClose,prepay:prepay,canPrepay:canPrepay,state:state,
- _t:{rowHtml:rowHtml,cardHtml:cardHtml,prepayAmount:prepayAmount,canCollect:canCollect,waLink:waLink,filtered:filtered,collectVisit:collectVisit}};
+ _t:{rowHtml:rowHtml,cardHtml:cardHtml,canCollect:canCollect,waLink:waLink,filtered:filtered,collectVisit:collectVisit}};
 })(window,document);

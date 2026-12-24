@@ -16,7 +16,7 @@ for(const [width,height] of (SHOTS?[[1440,900],[1024,800],[390,844]]:[[1280,900]
    {id:'q2',status:'pending',patient:'مريضة تانية',file_no:'P-2026-000556',patient_id:'pB',doctor:'د. تجريبي',service:'ليزر وجه',visits:4,price_per_visit:1200,list_price:1500,total:4800,off_percent:20,validity_days:90,note:'',requested_by:'نهى',mine:role==='reception'},
    {id:'q3',status:'approved',patient:'مريضة تجربة',file_no:'P-2026-000555',patient_id:'pA',doctor:'د. تجريبي',service:'جلسة نضارة',visits:3,price_per_visit:900,list_price:1000,total:2700,off_percent:10,validity_days:120,note:'',requested_by:'نهى',mine:false,review_note:'تمام'}];
   window.SSMPDDb={client:{rpc:(n,a)=>{window.__calls.push([n,a.p_action,JSON.parse(JSON.stringify(a.p_payload))]);const ok=d=>Promise.resolve({data:d,error:null});
-   if(a.p_action==='list')return ok({can_review:role!=='reception',items});if(a.p_action==='request')return ok({id:'q9',status:'pending'});if(a.p_action==='review'||a.p_action==='withdraw')return ok({id:a.p_payload.id,status:'x'});
+   if(a.p_action==='list')return ok({can_review:role!=='reception',items});if(a.p_action==='quote'){const q=a.p_payload;return ok({total:Math.round(q.price_per_visit*q.visits*(100-q.upfront_discount))/100});}if(a.p_action==='request')return ok({id:'q9',status:'pending'});if(a.p_action==='review'||a.p_action==='withdraw')return ok({id:a.p_payload.id,status:'x'});
    if(n==='clinic_finance_main_custody')return ok({});return Promise.resolve({data:null,error:{message:'unexpected '+n}});}}};},role);
  for(const f of ['reception/reception-drawer','reception/reception-custom-package'])await p.addScriptTag({path:'assets/js/'+f+'.js'});
  if(role==='reception'){await p.evaluate(()=>window.SSMPDReceptionDrawer.want());const it=p.locator('[data-rd-go="custompkg"]');assert.match(await it.textContent(),/باكج مخصوص لمريض/);await it.click();}
@@ -27,6 +27,7 @@ for(const [width,height] of (SHOTS?[[1440,900],[1024,800],[390,844]]:[[1280,900]
  if(role==='reception'){
   await p.selectOption('[data-cpk] select[name=patient_id]','pA');await p.selectOption('[data-cpk] select[name=provider_id]','d1');await p.selectOption('[data-cpk] select[name=service_id]','s1');
   await p.fill('[data-cpk] input[name=price_per_visit]','800');await p.fill('[data-cpk] input[name=first_percent]','100');await p.fill('[data-cpk] input[name=upfront_discount]','10');await p.fill('[data-cpk] input[name=note]','د. تجريبي: 6 جلسات');
+  await p.waitForFunction(()=>/\d/.test((document.querySelector('[data-cpk-total]')||{}).textContent||''));   // the total comes from the server
   const sum=await p.textContent('[data-cpk-sum]');assert.match(sum,/500/);assert.match(sum,/4,320/);assert.match(sum,/خصم الدفع المقدّم 10٪/);assert.match(sum,/20٪/);
   if(SHOTS)await p.screenshot({path:SHOTS+'/new-'+width+'.png'});
   await p.locator('[data-cpk] [type=submit]').click();await p.waitForFunction(()=>window.__calls.some(c=>c[1]==='request'));

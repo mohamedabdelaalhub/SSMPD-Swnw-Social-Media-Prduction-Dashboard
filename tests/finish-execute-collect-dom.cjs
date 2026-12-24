@@ -36,7 +36,7 @@ function realModal(w){const src=fs.readFileSync('assets/js/reception/reception-w
   if(name==='clinic_reception_owed')return {data:{rows:[]},error:null};
   if(name==='clinic_reception_execute_all_info')return {data:{can_execute:true,pulse_codes:[]},error:null};
   return {data:null,error:{message:'unexpected '+name}};}}};
- for(const f of ['reception/reception-services','today/today-operations','today/today-operations-unified','today/today-operations-v2','reception/reception-empty-visit','reception/reception-visit-supplies','reception/reception-execute-all','reception/reception-owed'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
+ for(const f of ['reception/reception-look','reception/reception-services','today/today-operations','today/today-operations-unified','today/today-operations-v2','reception/reception-empty-visit','reception/reception-visit-supplies','reception/reception-execute-all','reception/reception-owed'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
  const modal=realModal(w),host=w.document.querySelector('#host');
  const field=(n,l,t,v,x)=>'<label>'+l+'<input name="'+n+'" type="'+(t||'text')+'" value="'+(v||'')+'" '+(x||'')+'></label>';
  const select=(n,l,opts,v)=>'<label>'+l+'<select name="'+n+'"><option value="">اختر</option>'+(opts||[]).map(o=>'<option value="'+o[0]+'"'+(o[0]===v?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label>';
