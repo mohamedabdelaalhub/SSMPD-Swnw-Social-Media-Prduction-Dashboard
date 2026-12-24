@@ -15,14 +15,15 @@ const F = require('./fixtures/supplier-page.cjs'), B = require('./fixtures/suppl
       // the list
       assert.match(await txt('[data-owed]'), /93,360/); assert.match(await txt('[data-ours]'), /2,200/);
       assert.deepEqual(await page.locator('[data-sup]').evaluateAll(a => a.map(x => x.dataset.sup)), [S.amal, S.noor, S.delta, S.books, S.salam, S.care]);
+      assert.deepEqual(await B.look(page), []); assert.equal(await page.locator('[data-chip]').first().isVisible(), false, 'the filters are behind one button'); await page.click('.sp-filt summary');
       assert.deepEqual(await page.locator('[data-chip]').allInnerTexts(), ['الكل 6', 'علينا 4', 'محتاج إجراء 4', 'لينا عنده 1']);
       await page.fill('[data-sp-q]', '٤٦٠٢'); assert.equal(await page.locator('[data-sup]').count(), 1, 'found by an invoice number, Arabic digits too'); await page.fill('[data-sp-q]', 'امل'); assert.equal(await page.locator('[data-sup]').getAttribute('data-sup'), S.amal); await page.fill('[data-sp-q]', '');
-      await page.click('[data-chip="ours"]'); assert.equal(await page.locator('[data-sup]').count(), 1); await page.click('[data-chip="all"]');
+      await page.click('[data-chip="ours"]'); assert.equal(await page.locator('[data-sup]').count(), 1); assert.match(await txt('.sp-filt summary'), /لينا عنده 1/); await page.click('.sp-filt summary'); await page.click('[data-chip="all"]');
       // nothing of the section went away
       for (const a of ['supplier-returns', 'supplier-pay', 'supplier-cheques', 'supplier-invoices', 'supplier-action', 'supplier-opening', 'supplier-receive', 'open-disbursement']) assert.ok(await page.locator('[data-fc-body] [data-fin-action="' + a + '"]').first().isVisible(), a + ' still there');
       assert.ok(await page.locator('.fc-filters').isVisible()); assert.equal(await page.evaluate(() => window.scrollY), 0, 'opens at the top');
       // the page
-      await openPage(S.noor); assert.match(await txt('[data-balance]'), /29,700/); assert.ok(!(await page.locator('.fc-filters').isVisible()), 'one screen at a time');
+      await openPage(S.noor); assert.match(await txt('[data-balance]'), /29,700 ج\.م/); assert.deepEqual(await B.look(page), []); assert.ok(!(await page.locator('.fc-filters').isVisible()), 'one screen at a time');
       assert.deepEqual(await page.locator('.sp-acts .btn').allInnerTexts(), ['سداد', 'فاتورة جديدة', 'مرتجع']);
       assert.match(await box('open').innerText(), /4602[\s\S]*عمرها 46 يوم[\s\S]*مش متسجل/); assert.ok(!/متأخرة/.test(await box('open').innerText()), 'no credit days → never «متأخرة»');
       assert.match(await box('settled').innerText(), /4518[\s\S]*إنستاباي · SP-/); assert.match(await box('req').innerText(), /طلب سداد 15,000[\s\S]*السبب: صورة الفاتورة مش مرفقة/); assert.match(await box('stmt').innerText(), /رصيد أول المدة/);
@@ -41,11 +42,11 @@ const F = require('./fixtures/supplier-page.cjs'), B = require('./fixtures/suppl
       // papers
       const printed = () => page.evaluate(() => window.printed.length), pr = async s => { const x = await printed(); await page.locator(s).first().click(); await page.waitForFunction(k => window.printed.length > k, x); return page.evaluate(() => window.printed[window.printed.length - 1]); };
       assert.match(await pr('[data-sp="voucher"]'), /إذن صرف/); await unfold('ret'); assert.match(await pr('[data-sp="note"]'), /إشعار مدين/); const st = await pr('[data-sp="print"]'); assert.match(st, /كشف حساب مورد/); assert.match(st, /29,700\.00/);
-      await page.locator('[data-box="stmt"] [data-from]').fill(new Date(Date.now() - 20 * 864e5).toISOString().slice(0, 10)); await page.waitForFunction(() => !/4602 \(/.test(document.querySelector('.sp-st').innerText)); assert.match(await box('stmt').innerText(), /رصيد أول المدة/);
+      await page.click('[data-box="stmt"] [data-per] summary'); await page.locator('[data-box="stmt"] [data-from]').fill(new Date(Date.now() - 20 * 864e5).toISOString().slice(0, 10)); await page.waitForFunction(() => !/4602 \(/.test(document.querySelector('.sp-st').innerText)); assert.match(await box('stmt').innerText(), /رصيد أول المدة/);
       // the review of a request that waits
       await page.locator('[data-sp="review"]').first().click(); await page.waitForSelector('.sret-back [data-yes]'); await page.click('[data-sret-close]');
       // the data: a bad value is refused in words, a good one is saved, «متأخرة» appears
-      await unfold('data'); await page.click('[data-sp="edit"]'); await page.fill('[name="credit_days"]', '999'); await page.click('[data-sp-form] [type="submit"]'); await page.waitForFunction(() => /365/.test(document.querySelector('[data-sp-err]').textContent));
+      await unfold('data'); await page.click('[data-sp="edit"]'); assert.deepEqual(await B.look(page), [], 'the form has the filled button now'); await page.fill('[name="credit_days"]', '999'); await page.click('[data-sp-form] [type="submit"]'); await page.waitForFunction(() => /365/.test(document.querySelector('[data-sp-err]').textContent));
       await page.fill('[name="credit_days"]', '30'); await page.fill('[name="bank_account"]', '0000 1234'); await page.fill('[name="address"]', '<b>شارع</b>'); await page.click('[data-sp-form] [type="submit"]'); await page.waitForSelector('[data-sp-form]', { state: 'detached' });
       assert.match(await box('open').innerText(), /متأخرة 16 يوم/); assert.match(await box('data').innerText(), /00001234/); assert.match(await box('data').innerText(), /<b>شارع<\/b>/, 'text stays text');
       // a file: chosen, uploaded, opened by a short-lived link, taken off
