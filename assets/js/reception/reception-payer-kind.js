@@ -113,7 +113,7 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
   uSel.innerHTML='<option value="">اختار</option>'+list.map(function(u){return '<option value="'+esc(u.name)+'">'+esc(u.name)+'</option>';}).join('')+'<option value="'+OTHER+'">أخرى… (اكتب الاسم)</option>';
   if(keep){if(list.some(function(u){return u.name===keep;}))uSel.value=keep;else{uSel.value=OTHER;E.payer_union_other.value=keep;}}else if(was===OTHER)uSel.value=OTHER;syncUnion();}
  function load(){var k=(E.service_id.value||'')+'|'+day();if(k===optKey)return;optKey=k;var my=++seq;
-  options(ws,E.service_id.value,day()).then(function(o){if(my!==seq)return;opts=o;fillContracts();fillUnions();paint();}).catch(function(e){if(my!==seq)return;optKey='';opts={contracts:[],unions:[]};fillContracts();fillUnions();cEmpty.hidden=false;cEmpty.textContent=(e&&e.message)||'تعذر تحميل الجهات';});}
+  options(ws,E.service_id.value,day()).then(function(o){if(my!==seq)return;opts=o;fillContracts();fillUnions();paint();if(money2)form.dispatchEvent(new Event('rpk-data'));}).catch(function(e){if(my!==seq)return;optKey='';opts={contracts:[],unions:[]};fillContracts();fillUnions();cEmpty.hidden=false;cEmpty.textContent=(e&&e.message)||'تعذر تحميل الجهات';});}
  /* entity first → its list drives the service search */
  function entSync(){if(money2&&softSync())return;var c=kind()==='contract'&&!pkg()&&!xOn()?cSel.value:'',key=c?c+'|'+day():'';if(key===entKey)return;entKey=key;var my=++entSeq;
   form._rpkEnt=null;if(!c){entNote.hidden=true;decorate(form);return;}

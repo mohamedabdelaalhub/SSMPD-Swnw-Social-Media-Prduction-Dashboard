@@ -81,7 +81,7 @@ function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elemen
  function want(){return (E.service_id.value||'')+'|'+api.day();}
  /* the letter's total against the contract's own price of this service and day; '' = the same, no contract price, or not asked */
  function differs(e,m){var c=e&&e.contract_price!=null?+e.contract_price:0,t=+E.payer_total.value;
-  if(!data||m!=='letter'||!E.service_id.value||dataKey!==want()||!(data.letter_check==='warn'||data.letter_check==='block')||!(c>0)||!(t>0)||r2(c)===r2(t))return '';
+  if(!data||m!=='letter'||!E.service_id.value||dataKey!==want()||!(data.letter_check==='warn'||data.letter_check==='block')||!(c>0)||!(t>0)||(M?c===t:r2(c)===r2(t)))return '';/* one unit against one letter, as the server compares: the quantity is not in it */
   return 'سعر العقد '+money(c)+' · إجمالي الجواب '+money(t)+' · الفرق '+money(r2(Math.abs(t-c)))+(data.letter_check==='block'?' — لو ده المكتوب في الجواب، صوّره وبلّغ مديرك':'');}
  function total(e,m){var s=api.svc(),base=s?+s.price*api.qty():0,h='';
   if(m==='letter'){var t=+E.payer_total.value,c=+E.payer_claim.value;if(t>0&&c>0&&c<=t)h=rows([['إجمالي الجواب',money(t)],['على '+e.name,money(c)],['المريض يدفع',money(r2(t-c))]]);}

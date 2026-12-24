@@ -263,7 +263,8 @@ function enhance(root,form,ctx){
   else if(plat){line+=' اختار مصدر تاني.';setSrc('');}
   else if(v&&!srcOk(v,i)){line='المصدر «'+srcName(v)+'» اتشال علشان الجهة مش '+(v==='club'?'نادي':'نقابة')+'.';setSrc('');}
   return line;}
- function evaluate(user){var i=info(),was=last,hadDisc=was.disc;last=i;i.disc=discOn();if(loading||!user||same(was,i)){paintSrc();return;}
+ function qtyTotal(){form.dispatchEvent(new Event('rbp-paint'));}
+ function evaluate(user){qtyTotal();var i=info(),was=last,hadDisc=was.disc;last=i;i.disc=discOn();if(loading||!user||same(was,i)){paintSrc();return;}
   /* «احجز من الباكج» under the service: the package brings the same service, so nothing is taken off */
   var why=i.type==='package'&&pkgVal()?'':reason(was,i),E=form.elements,lines=[];
   if(why||was.type!==i.type)[E.payer_total,E.payer_claim].forEach(function(f){if(f&&f.value){f.value='';f.dispatchEvent(new Event('input',{bubbles:true}));}});
@@ -289,7 +290,7 @@ function enhance(root,form,ctx){
    later(!!(t.closest('[data-rpk]')||t.name==='package_id'));});
   form.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-rpk]'))later(true);});
   /* the server answered for the entity (list, or the chosen service): an excluded service is taken off with the server's reason, a price that moved with the day is said */
-  var seenPrice=null;form.addEventListener('rpk-data',function(){var s=svc(),why=s&&form._rpkExcluded?form._rpkExcluded():'',c=form._rpkPrice?form._rpkPrice():null;
+  var seenPrice=null;form.addEventListener('rpk-data',function(){qtyTotal();var s=svc(),why=s&&form._rpkExcluded?form._rpkExcluded():'',c=form._rpkPrice?form._rpkPrice():null;
    if(why&&!loading&&!(ap0&&ap0.service_id===s.id&&ap0.payer_entity_id===info().key)){clearService(why);tell(['«'+s.name+'»: '+why+'.']);seenPrice=null;return paint();}
    if(s&&c&&c.price!=null){var k=s.id+'|'+info().key;if(!loading&&seenPrice&&seenPrice.k===k&&seenPrice.p!==c.price)tell(['سعر العقد في اليوم ده '+money(c.price)+' بدل '+money(seenPrice.p)+'.']);seenPrice={k:k,p:c.price};}
    if(step===LAST&&!quick&&!flat)review();paintSum();});
@@ -332,7 +333,7 @@ function enhance(root,form,ctx){
   return v||'';}
  function review(){var html='';ALL.slice(0,-1).forEach(function(n){var items=[],dup={};fieldsOf(n).forEach(function(el){if(!el.name||dup[el.name])return;var v=shown(el);if(!v)return;dup[el.name]=1;items.push('<div><dt>'+esc(label(el))+'</dt><dd>'+esc(v)+'</dd></div>');});
    html+='<section class="bw-rv"><header><h5>'+esc(TT[n-1])+'</h5><button type="button" class="btn bw-edit" data-bw-edit="'+n+'">'+ICON.edit+'<span>تعديل</span></button></header><dl>'+(items.join('')||'<div><dd class="bw-muted">مفيش بيانات</dd></div>')+'</dl></section>';});
-  var s=svc(),pl=priceLine(s),money2=form.querySelectorAll('[data-rpk-csum]:not([hidden]),[data-rpk-usum]:not([hidden]),[data-rpk-xsum]:not([hidden]),'+(N5&&form._rpkPrice&&form._rpkPrice()?'.bw-none':'.rbp-total:not([hidden])'));
+  var s=svc(),pl=priceLine(s),money2=form.querySelectorAll('[data-rpk-csum]:not([hidden]),[data-rpk-usum]:not([hidden]),[data-rpk-xsum]:not([hidden]),.rbp-total:not([hidden])');
   html+='<section class="bw-rv bw-money"><header><h5>الحساب</h5></header><dl>'+(pl?'<div><dt>'+pl.t+'</dt><dd'+(pl.n?' class="bw-num"':'')+'>'+esc(pl.v)+'</dd></div>':'')+Array.prototype.map.call(money2,function(m){/* the new order: «label value · label value», not one run of words */var c=N5?Array.prototype.map.call(m.children,function(x){return x.textContent.replace(/\s+/g,' ').trim();}):[],t=c.length>1&&c.length%2===0?c.reduce(function(o,x,i){return o+(i%2?' ':i?' · ':'')+x;},''):m.textContent.replace(/\s+/g,' ').trim();return '<div><dd>'+esc(t)+'</dd></div>';}).join('')+'</dl></section>';
   var D5=form._bwDocs,no5=D5?D5.missing():[],go5=D5?D5.chosen():[];if(no5.length||go5.length)html+='<section class="bw-rv" data-bw-rvdocs><header><h5>مستندات الجهة</h5><button type="button" class="btn bw-edit" data-bw-edit="2">'+ICON.edit+'<span>تعديل</span></button></header><dl>'+(go5.length?'<div><dt>هتترفع مع الحجز</dt><dd>'+esc(D5.names(go5))+'</dd></div>':'')+(no5.length?'<div><dt>لسه مش مختارة</dt><dd>'+esc(D5.names(no5))+'</dd></div>':'')+'</dl></section>';
   panes[LAST].querySelector('[data-bw-review]').innerHTML=html;}
