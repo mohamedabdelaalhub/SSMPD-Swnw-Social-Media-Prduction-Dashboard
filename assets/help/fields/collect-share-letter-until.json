@@ -1,0 +1,9 @@
+{
+  "match": "ساري لحد",
+  "title": "تاريخ سريان الجواب",
+  "text": "آخر يوم يسري فيه الجواب. الجواب المنتهي لا يُقبل.",
+  "article": "collect-patient-entity-share",
+  "tabs": [
+    "reception_services"
+  ]
+}
