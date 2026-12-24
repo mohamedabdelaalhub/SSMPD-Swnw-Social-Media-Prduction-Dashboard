@@ -9,7 +9,7 @@
   'use strict';
   if (w.SSMPDAsk) return;
   var BUCKET = 'modification-requests', MAX = 2 * 1024 * 1024;
-  var S = { data: null, all: null, view: 'mine', hist: [], pop: null, drafts: {}, busy: '', err: '', errId: '', done: {}, edit: '', landing: null, from: null }, card = null, obs = null;
+  var S = { data: null, all: null, view: 'mine', hist: [], pop: null, drafts: {}, busy: '', err: '', errId: '', done: {}, edit: '', landing: null, extra: null, from: null }, card = null, obs = null;
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function client() { return w.SSMPDDb && w.SSMPDDb.client; }
   function rpc(n, a) { var c = client(); return c && c.rpc ? Promise.resolve(c.rpc(n, a || {})).then(function (r) { if (r.error) throw new Error(r.error.message || 'حصل خطأ'); return r.data; }) : Promise.reject(new Error('مفيش اتصال بالسيرفر')); }
@@ -29,7 +29,8 @@
   function paintCard() {
     var host = d.getElementById('view-container'), n = open_().length, t = tabNow();
     if (S.landing === null && t) S.landing = t;
-    if (!host || !n || (t && t !== S.landing && t !== 'home')) { if (card) { card.remove(); card = null; } return; }
+    if (!n) S.extra = null;
+    if (!host || !n || (t && t !== S.landing && t !== 'home' && t !== S.extra)) { if (card) { card.remove(); card = null; } return; }
     if (!card || !card.isConnected) {
       card = d.createElement('section'); card.className = 'ask-card'; card.setAttribute('data-ask-card', ''); card.setAttribute('aria-label', 'كلود بيسألك');
       card.innerHTML = '<div><b data-ask-n></b><span>الإجابة بضغطة، ومن غير تليفون</span></div><button type="button" class="btn btn-primary" data-ask-open>افتح الأسئلة</button>';
@@ -162,7 +163,10 @@
     S.err = ''; S.errId = ''; paint();
     var el = panel().querySelector('[data-ask-q="' + q.id + '"]'), f = el && (t.hasAttribute('data-ask-choice') ? el.querySelector('[data-ask-choice="' + t.getAttribute('data-ask-choice') + '"]') : t.hasAttribute('data-ask-more') ? el.querySelector('textarea') : null); if (f) f.focus();
   }
-  /* called with the server's answer on every check of the top bar */
-  function show(data) { S.data = data; watch(); paintCard(); if (S.pop && !S.pop.hidden && !S.busy && S.view === 'mine' && !(d.activeElement && d.activeElement.tagName === 'TEXTAREA')) paint(); }
+  /* called with the server's answer: changed = it was read just now; fresh = a question arrived while the page is open → the card shows on this screen too */
+  function show(data, changed, fresh) {
+    S.data = data; if (fresh) S.extra = tabNow(); watch(); paintCard();
+    if (changed && S.pop && !S.pop.hidden && S.view === 'all') { rpc('claude_questions_all').then(function (r) { S.all = r; paint(); }, function () {}); return; }
+    if (S.pop && !S.pop.hidden && !S.busy && S.view === 'mine' && !(d.activeElement && d.activeElement.tagName === 'TEXTAREA')) paint(); }
   w.SSMPDAsk = { show: show, open: openWindow, close: close, _state: S };
 })(window, document);
