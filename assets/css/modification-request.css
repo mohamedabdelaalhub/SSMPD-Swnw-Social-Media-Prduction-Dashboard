@@ -54,3 +54,9 @@
 .mr-fc strong{display:block;font-size:20px}.mr-fc span{font-size:12px}.mr-fc.on{border-color:#0F369D;box-shadow:inset 0 0 0 2px #0F369D}
 .mr-fc-solved strong{color:#00737C}.mr-fc-still strong{color:#B8410F}.mr-fc-unconfirmed strong{color:#55657A}
 .mr-how{font-size:12px;color:#55657A;margin-top:8px;line-height:1.8}.mr-how summary{cursor:pointer;font-weight:700;color:#0F369D;min-height:32px;line-height:32px}
+/* files with a request or an answer (assets/js/request-files.js) */
+.rf{display:grid;gap:8px;margin-top:10px}.rf .mr-hint{margin:0}.rf-row{justify-content:space-between;flex-wrap:nowrap}.rf-row span{min-width:0;overflow-wrap:anywhere}.rf-row .mr-x{width:44px;height:44px;font-size:16px}
+.rf small,.rf-sent small{color:#65748a;white-space:nowrap}.rf-err{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.mr-panel .rf-add{justify-self:start;display:inline-flex;align-items:center;min-height:44px;cursor:pointer}.rf-add input{display:none}.rf-add:focus-visible{outline:2px solid #0F369D;outline-offset:2px}
+.rf-up{display:flex;align-items:center;gap:10px;font-size:13px}.rf-up progress{flex:1;height:10px;accent-color:#0F369D}
+.rf-sent{display:grid;justify-items:start;gap:2px;margin:4px 0}.rf-sent .mr-link{min-height:40px;text-align:start;overflow-wrap:anywhere}

@@ -6,6 +6,7 @@
    - The owner's list: everybody's questions, the answers and since when each waits. Read only.
    - Pictures we send with a question (up to 3, 20261224370000): under its text, as wide as the window; a press opens them full screen with zoom.
      A question may follow an earlier one: «بخصوص ردك على سؤال …».
+   - Files with the answer (owner 2026-12-24, 20261224430000): up to 3 for a question that accepts a picture — request-files.js.
    Server: claude_questions / _seen / _answer / _all (20261224290000). An answer runs nothing anywhere. */
 (function (w, d) {
   'use strict';
@@ -22,6 +23,16 @@
     function n(x, one, two, few, many) { return x === 1 ? one : x === 2 ? two : x + ' ' + (x <= 10 ? few : many); }
     return m < 1 ? 'دلوقتي' : 'من ' + (h < 1 ? n(m, 'دقيقة', 'دقيقتين', 'دقايق', 'دقيقة') : day < 1 ? n(h, 'ساعة', 'ساعتين', 'ساعات', 'ساعة') : n(day, 'يوم', 'يومين', 'أيام', 'يوم'));
   }
+  var att = null;   /* the files the server knows; null = this server has none of it */
+  function files() {
+    var all = S.view === 'all';
+    return Promise.resolve().then(function () { return w.SSMPDFiles || w.SSMPDLazy.script('assets/js/request-files.js?v=1'); }).then(function () { return w.SSMPDFiles.read(all); }).then(function (r) { if ((S.view === 'all') === all) att = r; }, function () { att = null; });
+  }
+  function had(q) { return att ? att.items.filter(function (f) { return f.question_id === q.id; }) : []; }
+  function sentFiles(q) { return att ? w.SSMPDFiles.sent(had(q)) : ''; }
+  function chosen(q) { var x = draft(q); return x.files || (x.files = w.SSMPDFiles.list()); }
+  function adding(q) { return !!(att && att.can_add && q.allow_photo); }
+  function count(x) { return x.files ? x.files.items.length : 0; }
   function open_() { return S.data && S.data.open || []; }
   function title(n) { return n === 1 ? 'سؤال' : n === 2 ? 'سؤالين' : n + (n <= 10 ? ' أسئلة' : ' سؤال'); }
   function find(id) { return open_().concat(S.data && S.data.answered || []).filter(function (q) { return q.id === id; })[0]; }
@@ -56,7 +67,7 @@
     p.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.ask-file')) { e.preventDefault(); e.target.querySelector('input').click(); } });
     var x = p.firstChild; x.addEventListener('click', onClick);
     x.addEventListener('input', function (e) { if (e.target.hasAttribute('data-ask-text')) { var q = find(e.target.getAttribute('data-ask-text')); if (q) { draft(q).text = e.target.value.slice(0, 1000); sendState(q); } } });
-    x.addEventListener('change', function (e) { var t = e.target; if (t.hasAttribute('data-ask-file')) { var q = find(t.getAttribute('data-ask-file')); if (q && t.files && t.files[0]) pick(q, t.files[0]); } });
+    x.addEventListener('change', function (e) { var t = e.target; if (t.hasAttribute('data-ask-file')) { var q = find(t.getAttribute('data-ask-file')); if (q && t.files && t.files[0]) pick(q, t.files[0]); } if (t.hasAttribute('data-rf-file')) { var k = find(t.getAttribute('data-rf-file')); if (k) w.SSMPDFiles.pick(chosen(k), t.files, w.SSMPDFiles.COUNT - had(k).length, paint); } });
     d.body.appendChild(p); return p;
   }
   function panel() { return ensure().firstChild; }
@@ -67,7 +78,7 @@
   }
   function load() {
     var go = S.view === 'all' ? rpc('claude_questions_all').then(function (r) { S.all = r; }) : rpc('claude_questions').then(function (r) { S.data = r; if (w.SSMPDModRequest && w.SSMPDModRequest.askSet) w.SSMPDModRequest.askSet(r); if (open_().length) rpc('claude_questions_seen').catch(function () {}); });
-    return go.then(function () { S.err = ''; }, function (e) { S.err = e.message; S.errId = ''; }).then(function () { paint(); paintCard(); });
+    return Promise.all([go, files()]).then(function () { S.err = ''; }, function (e) { S.err = e.message; S.errId = ''; }).then(function () { paint(); paintCard(); });
   }
   function head() {
     var own = S.view === 'all' || S.data && S.data.is_owner;
@@ -138,23 +149,24 @@
 
   /* the question with its answer form; big: details and photo are shown at once, otherwise behind «اكتب تفاصيل» */
   function form(q, big) {
-    var x = draft(q), id = esc(q.id), busy = S.busy === q.id, more = big || x.more || !q.choices.length || x.text || x.file || x.path;
+    var x = draft(q), id = esc(q.id), busy = S.busy === q.id, more = big || x.more || !q.choices.length || x.text || x.file || x.path || count(x);
     var h = '<article class="ask-q" data-ask-q="' + id + '"><span class="ask-pill wait">' + (q.status === 'new' ? 'مستني ردك' : 'بتعدّل ردك') + '</span>' + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + (q.why ? '<p class="ask-s">' + esc(q.why) + '</p>' : '') + pics(q);
     if (q.choices.length) h += '<div class="ask-ch" role="group" aria-label="ردود جاهزة">' + q.choices.map(function (c, i) { var on = x.choice === c; return '<button type="button" class="ask-c' + (on ? ' on' : '') + '" data-ask-choice="' + i + '" data-id="' + id + '" aria-pressed="' + on + '"' + (busy ? ' disabled' : '') + '>' + (on ? '✓ ' : '') + esc(c) + '</button>'; }).join('') + '</div>';
     if (more) h += '<textarea class="ask-in" data-ask-text="' + id + '" rows="3" maxlength="1000" aria-label="اكتب تفاصيل لو تحب…" placeholder="' + (q.choices.length ? 'اكتب تفاصيل لو تحب…' : 'اكتب ردك هنا…') + '"' + (busy ? ' disabled' : '') + '>' + esc(x.text) + '</textarea>';
     else h += '<button type="button" class="mr-link" data-ask-more data-id="' + id + '">' + (q.allow_photo ? 'اكتب تفاصيل أو ضيف صورة' : 'اكتب تفاصيل') + '</button>';
     if (more && q.allow_photo && (x.file || x.path)) h += '<div class="mr-chip">📎 ' + (x.file ? 'الصورة جاهزة' : 'صورتك المتسجّلة') + ' <button type="button" class="mr-link" data-ask-nofile data-id="' + id + '">شيل الصورة</button></div>';
+    if (more && adding(q)) h += sentFiles(q) + w.SSMPDFiles.html(chosen(q), q.id, w.SSMPDFiles.COUNT - had(q).length, { busy: busy, label: 'PDF / Excel / Word' });
     h += '<p class="ask-sure" data-ask-sure role="status"></p>' + (S.err && S.errId === q.id ? '<p class="mr-err" role="alert">' + esc(S.err) + '</p>' : '') + '<div class="ask-do">' +
       (more && q.allow_photo && !x.file && !x.path ? '<label class="btn ghost ask-file" tabindex="0" role="button">صوّر / اختار ملف<input type="file" accept="image/*" data-ask-file="' + id + '" aria-label="صوّر / اختار ملف"' + (busy ? ' disabled' : '') + '></label>' : '') +
       '<button type="button" class="btn btn-primary" data-ask-send data-id="' + id + '">' + (busy ? 'بيتبعت…' : 'ابعت الرد') + '</button>' + (q.status !== 'new' ? '<button type="button" class="btn ghost" data-ask-cancel data-id="' + id + '">رجوع</button>' : '') + '</div></article>';
     return h;
   }
-  function ready(q) { var x = draft(q); return !!(x.choice || x.text.trim() || x.file || x.path); }
+  function ready(q) { var x = draft(q); return !(x.files && x.files.wait) && !!(x.choice || x.text.trim() || x.file || x.path || count(x)); }
   function sendState(q) {
     var el = panel().querySelector('[data-ask-q="' + q.id + '"]'); if (!el) return;
     var b = el.querySelector('[data-ask-send]'), s = el.querySelector('[data-ask-sure]'), x = draft(q), ok = ready(q);
     b.disabled = !ok || !!S.busy; b.hidden = !ok && !el.querySelector('textarea');
-    s.textContent = !ok ? '' : 'هيتبعت: ' + [x.choice ? '«' + x.choice + '»' : '', x.text.trim() ? 'كلامك' : '', x.file || x.path ? 'الصورة' : ''].filter(Boolean).join(' + ');
+    s.textContent = !ok ? '' : 'هيتبعت: ' + [x.choice ? '«' + x.choice + '»' : '', x.text.trim() ? 'كلامك' : '', x.file || x.path ? 'الصورة' : '', count(x) === 1 ? 'ملف' : count(x) === 2 ? 'ملفين' : count(x) ? '3 ملفات' : ''].filter(Boolean).join(' + ');
   }
   function mine() {
     var qs = open_(), done = S.data && S.data.answered || [];
@@ -162,7 +174,7 @@
     var h = qs.length ? qs.map(function (q, i) { return form(q, i === 0); }).join('') : '<p class="mr-empty">مفيش أسئلة مستنياك دلوقتي ✓</p>';
     if (done.length) h += '<h4 class="ask-h">ردودك الأخيرة</h4>' + done.map(function (q) {
       if (S.edit === q.id && q.status === 'answered') return form(q, true);
-      return '<article class="ask-q" data-ask-done="' + esc(q.id) + '"><span class="ask-pill ok">' + (q.status === 'closed' ? 'اتقفل' : S.done[q.id] ? 'وصل، شكرًا ✓' : 'اترد') + '</span>' + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + pics(q, true) + '<p class="ask-s">ردك: ' + esc(answerText(q)) + (q.photo_path && answerText(q) !== 'صورة' ? ' + صورة' : '') + ' — ' + esc(when(q.answered_at)) + '</p>' +
+      return '<article class="ask-q" data-ask-done="' + esc(q.id) + '"><span class="ask-pill ok">' + (q.status === 'closed' ? 'اتقفل' : S.done[q.id] ? 'وصل، شكرًا ✓' : 'اترد') + '</span>' + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + pics(q, true) + '<p class="ask-s">ردك: ' + esc(answerText(q)) + (q.photo_path && answerText(q) !== 'صورة' ? ' + صورة' : '') + ' — ' + esc(when(q.answered_at)) + '</p>' + sentFiles(q) +
         (q.status === 'answered' ? '<button type="button" class="mr-link" data-ask-edit data-id="' + esc(q.id) + '">عدّل الرد</button>' : '') + '</article>';
     }).join('');
     return h;
@@ -174,7 +186,7 @@
       var a = q.answered_at;
       return '<article class="ask-q" data-ask-row="' + esc(q.id) + '"><span class="ask-pill ' + (a || q.status === 'closed' ? 'ok">' + (a ? 'اترد' : 'اتقفل') : 'wait">مستني ' + esc(ago(q.created_at))) + '</span>' + about(q, true) + '<p class="ask-t">' + esc(q.name) + ': ' + esc(q.body) + '</p>' + pics(q) +
         (a ? '<p class="ask-s">الرد: ' + esc(answerText(q)) + ' — ' + esc(when(a)) + '</p>' : q.status === 'closed' ? '<p class="ask-s">اتقفل من غير رد</p>' : '<p class="ask-s">' + (q.seen_at ? 'السؤال اتشاف' : 'السؤال لسه ما اتفتحش') + (q.reminders ? ' · اتبعت تذكير مرة' : '') + '</p>') +
-        (q.photo_path ? '<button type="button" class="mr-link" data-ask-photo="' + esc(q.photo_path) + '">شوف الصورة</button>' : '') + '</article>';
+        (q.photo_path ? '<button type="button" class="mr-link" data-ask-photo="' + esc(q.photo_path) + '">شوف الصورة</button>' : '') + sentFiles(q) + '</article>';
     }).join('') : '<p class="mr-empty">كلود لسه ما سألش حد.</p>') + note;
   }
   function paint() {
@@ -202,8 +214,9 @@
     if (S.busy || !ready(q)) return Promise.resolve();
     var x = draft(q), c = client(), up = Promise.resolve(); S.busy = q.id; S.err = ''; S.errId = ''; paint();
     if (x.file) { var path = 'ask/' + S.data.me + '/' + uuid() + '.jpg'; up = c.storage.from(BUCKET).upload(path, x.file, { upsert: false, contentType: 'image/jpeg' }).then(function (r) { if (r.error) throw new Error('الصورة ما اترفعتش — جرّب تاني'); x.path = path; x.file = null; }); }
-    return up.then(function () { return rpc('claude_question_answer', { p_id: q.id, p_choice: x.choice || null, p_text: x.text.trim(), p_photo: x.path || null }); })
-      .then(function () { S.busy = ''; S.edit = ''; delete S.drafts[q.id]; S.done[q.id] = true; return load(); }, function (e) { S.busy = ''; fail(q, e.message || 'الرد ما اتبعتش — جرّب تاني'); });
+    return up.then(function () { return count(x) ? w.SSMPDFiles.send(x.files, S.data.me, panel().querySelector('[data-ask-q="' + q.id + '"]')) : null; })
+      .then(function (fs) { var a = { p_id: q.id, p_choice: x.choice || null, p_text: x.text.trim(), p_photo: x.path || null }; if (fs) a.p_files = fs; return rpc(fs ? 'claude_question_answer_files' : 'claude_question_answer', a); })
+      .then(function () { S.busy = ''; S.edit = ''; delete S.drafts[q.id]; S.done[q.id] = true; return load(); }, function (e) { S.busy = ''; fail(q, e.shown ? '' : e.message || 'الرد ما اتبعتش — جرّب تاني'); });
   }
   function photo(path) {
     var win = null; try { win = w.open('', '_blank'); } catch (e) {}
@@ -215,6 +228,8 @@
     if (t.hasAttribute('data-ask-close')) return close();
     if (t.hasAttribute('data-ask-back')) { S.view = S.hist.pop() || 'mine'; paint(); return load(); }
     var v = t.getAttribute('data-ask-go'); if (v) { if (v !== S.view) { S.hist.push(S.view); S.view = v; S.err = ''; paint(); load(); } return; }
+    if (t.hasAttribute('data-rf-open')) return w.SSMPDFiles.open(t).catch(function (x) { fail(null, x.message); });
+    if (t.hasAttribute('data-rf-x')) { var k = find(t.getAttribute('data-rf-key')); if (k && !S.busy) { chosen(k).items.splice(+t.getAttribute('data-rf-x'), 1); chosen(k).err = ''; paint(); } return; }
     if (t.hasAttribute('data-ask-photo')) return photo(t.getAttribute('data-ask-photo'));
     if (t.hasAttribute('data-ask-pic')) { var g = t.getAttribute('data-ask-pic'); if ((P[g] || {}).url) openPic(t.getAttribute('data-ask-pics').split('|'), g, t); else fetchPic(g); return; }
     var q = find(t.getAttribute('data-id')); if (!q || S.busy) return; var x = draft(q);
