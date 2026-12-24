@@ -12,7 +12,7 @@ New cash code must use these and must not add another formula. `opening_book` an
 
 ## Steps (each a separate PR, applied only with the owner's own word)
 
-1. The three functions and the nightly check. Nothing uses them. **(20261224020000)**
+1. The three functions and the nightly check. Nothing uses them. **(20261224120000)**
 2. Every «في الدرج كام» reads `drawer_now`.
 3. The spending limit, and money on its way cannot be spent until it is received or refused.
 4. Differences and cases, after the owner sees which old amounts would change.

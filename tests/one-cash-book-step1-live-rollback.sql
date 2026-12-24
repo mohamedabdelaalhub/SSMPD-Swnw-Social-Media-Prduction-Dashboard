@@ -1,4 +1,4 @@
--- Live dry-run of 20261224020000 (one cash book, step 1). begin … rollback: nothing stays. It reads real shifts and cases, creates no person,
+-- Live dry-run of 20261224120000 (one cash book, step 1). begin … rollback: nothing stays. It reads real shifts and cases, creates no person,
 -- shift or entry, and prints ids and amounts only. It does not touch the desk's tables or the finance day lock, and no trigger is made on a busy
 -- table, so it can run while the desk works. Rows 5 to 7 are information for the owner's list, not a pass or a fail.
 begin;

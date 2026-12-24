@@ -1,4 +1,4 @@
--- Rollback of 20261224020000_one_cash_book_step1.sql: nothing else uses these; the saved nightly results go with the table.
+-- Rollback of 20261224120000_one_cash_book_step1.sql: nothing else uses these; the saved nightly results go with the table.
 begin;
 set local lock_timeout = '5s';
 -- >>> body >>>

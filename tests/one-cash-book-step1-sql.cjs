@@ -1,11 +1,11 @@
 // ci:fast
-// 20261224020000 one cash book, step 1: drawer_now / shift_difference / case_state and the nightly check, on the real hand-over, settlement and
+// 20261224120000 one cash book, step 1: drawer_now / shift_difference / case_state and the nightly check, on the real hand-over, settlement and
 // simple-shift code. They agree with today's formulas on ordinary work, give the right figure where today's do not, see each planted fault, and
 // change nothing: no existing function, no entry, no case.
 const boot=require('./helpers/simple-shifts.cjs'),fs=require('fs'),assert=require('assert/strict');
 (async()=>{const x=await boot(),{db,as,key,id,owner,call,mig,open,collect,main,r1,r2,r3,rs}=x;
 try{
- const file='20261224020000_one_cash_book_step1',M=mig('20261224020000'),RB=fs.readFileSync(`supabase/rollbacks/${file}.rollback.sql`,'utf8'),L=fs.readFileSync('tests/one-cash-book-step1-live-rollback.sql','utf8');
+ const file='20261224120000_one_cash_book_step1',M=mig('20261224120000'),RB=fs.readFileSync(`supabase/rollbacks/${file}.rollback.sql`,'utf8'),L=fs.readFileSync('tests/one-cash-book-step1-live-rollback.sql','utf8');
  const part=(s,n)=>s.split(`-- >>> ${n} >>>\n`)[1].split(`\n-- <<< ${n} <<<`)[0];
  assert.equal(part(L,'body'),part(M,'body'),'live dry-run body == migration body');assert.equal(part(L,'rollback'),part(RB,'body'),'live dry-run rollback == rollback file');
  assert.match(L,/\nrollback;\s*$/);assert.ok(!/\bcommit;/i.test(L),'never commits');assert.ok(!/clinic_reception|lock_day|create trigger/i.test(L.replace(/--.*$/gm,'')),'the live file does not touch the desk');
