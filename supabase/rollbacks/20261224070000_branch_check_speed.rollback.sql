@@ -1,4 +1,4 @@
--- Rollback of 20261224040000_branch_check_speed: the previous bodies.
+-- Rollback of 20261224070000_branch_check_speed: the previous bodies.
 -- grant-decision: public.my_branch_ids
 -- grant-decision: public.active_branch_id
 -- grant-decision: public.branch_read_ids

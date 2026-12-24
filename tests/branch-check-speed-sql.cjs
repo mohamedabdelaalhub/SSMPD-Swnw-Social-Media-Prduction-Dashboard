@@ -1,5 +1,5 @@
 // ci:fast
-// 20261224040000: the four branch functions answer exactly the same for every kind of account, with fewer nested calls; dry run and rollback run.
+// 20261224070000: the four branch functions answer exactly the same for every kind of account, with fewer nested calls; dry run and rollback run.
 const fs = require('fs'), assert = require('assert'), crypto = require('crypto');
 const { PGlite } = require('@electric-sql/pglite');
 const read = f => fs.readFileSync(require('path').join(__dirname, '..', f), 'utf8');
@@ -65,7 +65,7 @@ const FNS = ['my_branch_ids', 'active_branch_id', 'branch_read_ids', 'patient_br
   };
   await db.exec(`call public.answers('old')`);
   const before = await calls();
-  const mig = read('supabase/migrations/20261224040000_branch_check_speed.sql');
+  const mig = read('supabase/migrations/20261224070000_branch_check_speed.sql');
   const dry = await db.exec(read('tests/branch-check-speed-live-rollback.sql'));
   const grid = Object.fromEntries(dry.filter(r => r.fields.some(f => f.name === 'line')).pop().rows.map(r => [r.line, r.value]));
   assert.strictEqual(grid['answers different (must be 0)'], '0');
@@ -79,7 +79,7 @@ const FNS = ['my_branch_ids', 'active_branch_id', 'branch_read_ids', 'patient_br
   assert(after * 2 <= before, `fewer nested calls: ${before} -> ${after}`);
   await assert.rejects(db.exec(mig), /is not the expected body/);
   await db.exec('rollback');
-  await db.exec(read('supabase/rollbacks/20261224040000_branch_check_speed.rollback.sql'));
+  await db.exec(read('supabase/rollbacks/20261224070000_branch_check_speed.rollback.sql'));
   for (const f of FNS) assert.strictEqual((await db.query(`select l.lanname from pg_proc p join pg_language l on l.oid = p.prolang where proname = $1`, [f])).rows[0].lanname, 'sql', 'rollback ' + f);
   console.log(`branch-check-speed-sql: OK (${users.length} accounts identical; nested calls ${before} -> ${after})`);
 })().catch(e => { console.error(e.message || e); process.exit(1); });

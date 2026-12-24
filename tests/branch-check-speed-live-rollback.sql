@@ -1,4 +1,4 @@
--- Dry run for 20261224040000: ONE file, it contains the change. Everything ROLLS BACK. Run as postgres. No names, only ids of branches and
+-- Dry run for 20261224070000: ONE file, it contains the change. Everything ROLLS BACK. Run as postgres. No names, only ids of branches and
 -- rows inside the transaction; the output is counts, differences and milliseconds.
 begin;
 set local lock_timeout = '3s';
@@ -6,11 +6,12 @@ create temp table _r(phase text, who text, q text, v text) on commit drop;
 create temp table _t(phase text, who text, f text, ms text) on commit drop;
 -- one account per (role, extra roles, number of assigned branches, has a picked branch)
 create temp table _who on commit drop as
-select distinct on (kind) a.role || ' ' || kind as who, a.user_id from public.admins a
-  cross join lateral (select md5(a.role || coalesce((select string_agg(e.role, ',' order by e.role) from public.admin_extra_roles e where e.admin_id = a.id), '') ||
-    (select count(*) from public.admin_branches x where x.admin_id = a.id) || exists (select 1 from public.admin_active_branch y where y.admin_id = a.id)::text) as kind) k
- where a.active and a.user_id is not null order by kind, a.user_id;
-insert into _who values ('no staff row', gen_random_uuid());
+select distinct on (k.label) k.label as who, a.user_id, a.role, k.extra from public.admins a
+  cross join lateral (select coalesce((select string_agg(e.role, '+' order by e.role) from public.admin_extra_roles e where e.admin_id = a.id), '') as extra) x
+  cross join lateral (select x.extra, a.role || case when x.extra = '' then '' else '+' || x.extra end || ' · branches ' ||
+    (select count(*) from public.admin_branches b where b.admin_id = a.id) || case when exists (select 1 from public.admin_active_branch y where y.admin_id = a.id) then ' · picked' else '' end as label) k
+ where a.active and a.user_id is not null order by k.label, a.user_id;
+insert into _who values ('no staff row', gen_random_uuid(), null, '');
 create temp table _leads on commit drop as select distinct on (branch_id) id from public.leads order by branch_id, id;
 create temp table _patients on commit drop as select distinct on (branch_id) id from public.patients order by branch_id, id;
 do $$
@@ -28,12 +29,13 @@ end $$;
 do $$
 declare a record; f text; t timestamptz; n int := 20; i int;
 begin
-  for a in select who, user_id from _who where who ~ '^(reception|general_manager|super_admin) ' loop
+  for a in select distinct on (role) who, user_id from _who where role in ('reception', 'general_manager', 'super_admin') order by role, (extra <> ''), who loop
     perform set_config('request.jwt.claims', json_build_object('sub', a.user_id, 'role', 'authenticated')::text, true);
     foreach f in array array['public.my_admin_id()', 'public.has_role(''reception'')', 'public.sees_all_branches()', 'public.my_branch_ids()',
         'public.active_branch_id()', 'public.branch_read_ids()', 'public.app_toasts_feed()', 'public.personal_home_inbox()'] loop
-      t := clock_timestamp();
       begin
+        execute 'select ' || f;   -- warm up: the first call of a connection also compiles and plans
+        t := clock_timestamp();
         for i in 1 .. 3 loop execute 'select ' || f; end loop;
         insert into _t values ('before', a.who, f, round((extract(epoch from clock_timestamp() - t) * 1000 / 3)::numeric, 1)::text);
       exception when others then insert into _t values ('before', a.who, f, 'error ' || sqlstate);
@@ -97,12 +99,13 @@ end $$;
 do $$
 declare a record; f text; t timestamptz; n int := 20; i int;
 begin
-  for a in select who, user_id from _who where who ~ '^(reception|general_manager|super_admin) ' loop
+  for a in select distinct on (role) who, user_id from _who where role in ('reception', 'general_manager', 'super_admin') order by role, (extra <> ''), who loop
     perform set_config('request.jwt.claims', json_build_object('sub', a.user_id, 'role', 'authenticated')::text, true);
     foreach f in array array['public.my_admin_id()', 'public.has_role(''reception'')', 'public.sees_all_branches()', 'public.my_branch_ids()',
         'public.active_branch_id()', 'public.branch_read_ids()', 'public.app_toasts_feed()', 'public.personal_home_inbox()'] loop
-      t := clock_timestamp();
       begin
+        execute 'select ' || f;   -- warm up: the first call of a connection also compiles and plans
+        t := clock_timestamp();
         for i in 1 .. 3 loop execute 'select ' || f; end loop;
         insert into _t values ('after', a.who, f, round((extract(epoch from clock_timestamp() - t) * 1000 / 3)::numeric, 1)::text);
       exception when others then insert into _t values ('after', a.who, f, 'error ' || sqlstate);
@@ -112,6 +115,7 @@ begin
 end $$;
 select 'answers compared' as line, count(*)::text as value from _r where phase = 'before'
 union all select 'answers different (must be 0)', count(*)::text from (select who, q, v from _r where phase = 'before' except all select who, q, v from _r where phase = 'after') d
+union all select 'accounts compared', string_agg(who, ' | ' order by who) from _who
 union all select 'rows after / before', (select count(*) from _r where phase = 'after')::text || ' / ' || (select count(*) from _r where phase = 'before')::text
 union all select b.who || ' · ' || b.f || ' ms before -> after', b.ms || ' -> ' || a.ms from _t b join _t a on a.who = b.who and a.f = b.f and a.phase = 'after' where b.phase = 'before'
 order by 1;
