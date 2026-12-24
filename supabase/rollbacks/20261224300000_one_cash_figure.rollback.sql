@@ -1,4 +1,4 @@
--- Exact rollback of 20261224310000_one_cash_figure.sql: every body goes back as it was. Entries posted meanwhile stay.
+-- Exact rollback of 20261224300000_one_cash_figure.sql: every body goes back as it was. Entries posted meanwhile stay.
 begin;
 set local lock_timeout = '5s';
 -- >>> rollback >>>

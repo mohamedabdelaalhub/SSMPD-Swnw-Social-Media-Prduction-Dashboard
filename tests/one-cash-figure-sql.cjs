@@ -1,9 +1,9 @@
 // ci:fast
-// 20261224310000 one cash figure per drawer: the spending limit, «المتاح للتسليم» and shift_available are the same number = what is really in the drawer.
+// 20261224300000 one cash figure per drawer: the spending limit, «المتاح للتسليم» and shift_available are the same number = what is really in the drawer.
 // The same random days (collect, spend, send, refuse, cancel, receive, count over or short, end, open again, the main safe) run twice, before the file and after it:
 // before it the figures are wrong many times, after it never once.
 const boot=require('./helpers/simple-shifts.cjs'),fs=require('fs'),assert=require('assert/strict');
-const file='20261224310000_one_cash_figure',M=fs.readFileSync(`supabase/migrations/${file}.sql`,'utf8'),RB=fs.readFileSync(`supabase/rollbacks/${file}.rollback.sql`,'utf8'),L=fs.readFileSync('tests/one-cash-figure-live-rollback.sql','utf8');
+const file='20261224300000_one_cash_figure',M=fs.readFileSync(`supabase/migrations/${file}.sql`,'utf8'),RB=fs.readFileSync(`supabase/rollbacks/${file}.rollback.sql`,'utf8'),L=fs.readFileSync('tests/one-cash-figure-live-rollback.sql','utf8');
 const part=(s,n)=>s.split(`-- >>> ${n} >>>\n`)[1].split(`\n-- <<< ${n} <<<`)[0];
 const patches=[...M.matchAll(/\('([^']+)', (\d+), \$a\$([\s\S]*?)\$a\$, \$b\$([\s\S]*?)\$b\$\)/g)].map(m=>({sig:m[1],a:m[3],b:m[4]}));
 const rng=seed=>()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
