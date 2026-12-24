@@ -45,8 +45,6 @@ function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elemen
   '</fieldset><div class="rpk-x-links"><button type="button" class="rpk-x-link" data-x-how>إزاي؟</button><button type="button" class="rpk-x-link" data-x-old></button></div>';
  box.appendChild(host);
  function $(s){return host.querySelector(s);}
- /* the letter's paper has its own name for this amount */
- $('[name=payer_claim]').insertAdjacentHTML('afterend','<small class="rpk-x-hint" data-x-claimh hidden>في ورقة الجواب: «ما يتحمله المشروع»</small>');
  var body=$('[data-x-body]'),sel=$('[data-x-e]'),chips=$('[data-x-chips]'),ways=$('[data-x-ways]'),mem=$('[data-x-member]'),doc=$('[data-x-doc]'),letterOnly=host.querySelectorAll('[data-x-letter]'),err=$('[data-x-err]'),sum=$('[data-rpk-xsum]'),old=$('[data-x-old]');
  function modeEl(v){return host.querySelector('input[name="payer_mode"][value="'+v+'"]');}
  function mode(){var r=host.querySelector('input[name="payer_mode"]:checked');return r?r.value:'';}
@@ -89,7 +87,7 @@ function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elemen
    MODES.forEach(function(x){var r=modeEl(x[0]),why=wayOff(x[0],e);r.disabled=!!why&&!r.checked;r.closest('label').classList.toggle('rpk-off',!!why);r.closest('label').querySelector('small').textContent=why||x[2];});}
   var m=mode(),memOn=m==='direct'||m==='card'||m==='entity_cash';
   mem.hidden=mem.disabled=!memOn;var letter=m==='letter',docOn=letter||m==='coupon';doc.hidden=doc.disabled=!docOn;
-  letterOnly.forEach(function(l){l.hidden=!letter;l.querySelector('input').disabled=!letter;});$('[data-x-nol]').textContent=letter?'رقم الموافقة':'رقم الكوبون';$('[data-x-claiml]').textContent=letter?'تحمل الجهة':'قيمة الكوبون';$('[data-x-claimh]').hidden=!letter;
+  letterOnly.forEach(function(l){l.hidden=!letter;l.querySelector('input').disabled=!letter;});$('[data-x-nol]').textContent=letter?'رقم الموافقة':'رقم الكوبون';$('[data-x-claiml]').textContent=letter?'تحمل الجهة':'قيمة الكوبون';
   if(memOn)$('[data-x-cardl]').textContent=CARD[m];
   var d=api.day();if(d){E.payer_member_until.min=d;E.payer_valid_until.min=d;}
   var cl=E.payer_claim,t=letter?+E.payer_total.value:m==='coupon'&&e?+e.coupon_total:0,big=docOn&&t>0&&+cl.value>t?(letter?'تحمل الجهة أكبر من إجمالي الجواب':'قيمة الكوبون أكبر من سعر الكشف'):'';cl.setCustomValidity(big);
