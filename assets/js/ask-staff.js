@@ -4,12 +4,15 @@
    - The window: ready answers, details, a photo (made small on the phone first), «ابعت الرد»; a ready answer is chosen, said clearly
      («هيتبعت: …») and sent with ONE press. The answer can be corrected until the question is closed.
    - The owner's list: everybody's questions, the answers and since when each waits. Read only.
+   - Pictures we send with a question (up to 3, 20261224370000): under its text, as wide as the window; a press opens them full screen with zoom.
+     A question may follow an earlier one: «بخصوص ردك على سؤال …».
    Server: claude_questions / _seen / _answer / _all (20261224290000). An answer runs nothing anywhere. */
 (function (w, d) {
   'use strict';
   if (w.SSMPDAsk) return;
   var BUCKET = 'modification-requests', MAX = 2 * 1024 * 1024;
   var S = { data: null, all: null, view: 'mine', hist: [], pop: null, drafts: {}, busy: '', err: '', errId: '', done: {}, edit: '', landing: null, extra: null, from: null }, card = null, obs = null;
+  var P = {} /* our pictures: path → { url, wait, bad } */, V = { el: null, list: [], i: 0, z: 1, by: null } /* the full screen */, eye = null;
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function client() { return w.SSMPDDb && w.SSMPDDb.client; }
   function rpc(n, a) { var c = client(); return c && c.rpc ? Promise.resolve(c.rpc(n, a || {})).then(function (r) { if (r.error) throw new Error(r.error.message || 'حصل خطأ'); return r.data; }) : Promise.reject(new Error('مفيش اتصال بالسيرفر')); }
@@ -57,7 +60,7 @@
     d.body.appendChild(p); return p;
   }
   function panel() { return ensure().firstChild; }
-  function close() { if (!S.pop || S.pop.hidden) return; S.pop.hidden = true; S.hist = []; if (S.from && S.from.isConnected && S.from.focus) S.from.focus(); }
+  function close() { if (!S.pop || S.pop.hidden) return; if (V.el) V.el.hidden = true; S.pop.hidden = true; S.hist = []; if (S.from && S.from.isConnected && S.from.focus) S.from.focus(); }
   function openWindow(v) {
     S.view = v || 'mine'; S.hist = []; S.err = ''; S.done = {}; S.edit = ''; S.from = d.activeElement; ensure().hidden = false; paint(); panel().focus();
     return load();
@@ -73,10 +76,70 @@
       (S.err && !S.errId ? '<p class="mr-err" role="alert">' + esc(S.err) + '</p>' : '');
   }
   function answerText(q) { return [q.answer_choice, q.answer_text].filter(Boolean).join(' — ') || (q.photo_path ? 'صورة' : ''); }
+  /* what a question carries: the earlier one it follows, its words, why, and our pictures (small: only little ones, for what is answered already) */
+  function about(q, own) { var b = q.about; return b ? '<p class="ask-about" data-ask-about>' + (own ? 'بخصوص الرد على سؤال' : 'بخصوص ردك على سؤال') + ' «' + esc(b.body) + '»' + (b.answer ? '<span>' + (own ? 'الرد كان: ' : 'ردك كان: ') + esc(b.answer) + '</span>' : '') + '</p>' : ''; }
+  function pics(q, small) {
+    var a = q.pictures || []; if (!a.length) return '';
+    return '<div class="ask-pics' + (small ? ' small' : '') + '">' + a.map(function (path, i) {
+      var g = P[path] || {}, n = a.length > 1 ? ' ' + (i + 1) + ' من ' + a.length : '';
+      return '<button type="button" class="ask-pic" data-ask-pic="' + esc(path) + '" data-ask-pics="' + esc(a.join('|')) + '" aria-label="' + (g.bad ? 'حمّل الصورة تاني' : 'كبّر الصورة' + n) + '">' + picIn(g) + '</button>';
+    }).join('') + '</div>';
+  }
+  function picIn(g) { return g.url ? '<img alt="صورة مع السؤال" src="' + esc(g.url) + '">' : '<span>' + (g.bad ? 'الصورة ما ظهرتش — دوس وجرّب تاني' : 'الصورة بتحمّل…') + '</span>'; }
+  /* a picture is read once, when it comes near the eye, with the person's own sign-in; it stays in this page only */
+  function fetchPic(path) {
+    var g = P[path] || (P[path] = {}), c = client(); if (g.url || g.wait) return; g.wait = true; g.bad = false; put(path);
+    Promise.resolve().then(function () { return c.storage.from(BUCKET).download(path); }).then(function (r) { if (r.error || !r.data) throw new Error(); g.url = w.URL.createObjectURL(r.data); }).catch(function () { g.bad = true; }).then(function () { g.wait = false; put(path); });
+  }
+  function put(path) { if (S.pop) S.pop.querySelectorAll('[data-ask-pic]').forEach(function (b) { if (b.getAttribute('data-ask-pic') !== path) return; var g = P[path]; b.innerHTML = picIn(g); if (g.bad) b.setAttribute('aria-label', 'حمّل الصورة تاني'); }); if (V.el && !V.el.hidden && V.list[V.i] === path) look(); }
+  function nearPics() {
+    if (eye) eye.disconnect(); eye = null; var all = panel().querySelectorAll('[data-ask-pic]'); if (!all.length) return;
+    if (w.IntersectionObserver) eye = new w.IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { eye && eye.unobserve(e.target); once(e.target); } }); }, { rootMargin: '300px' });
+    all.forEach(function (b) { if (eye) eye.observe(b); else once(b); });
+  }
+  function once(b) { var x = b.getAttribute('data-ask-pic'); if (!P[x] || !P[x].bad) fetchPic(x); }
+
+  /* ---------- full screen: ✕, − / +, two fingers, two quick presses, moving with the finger; ‹ › between the pictures of one question ---------- */
+  function viewer() {
+    if (V.el && V.el.isConnected) return V.el;
+    var v = V.el = d.createElement('div'); v.className = 'ask-view'; v.hidden = true; v.setAttribute('role', 'group') /* not a dialog: a picture has no form to explain («شرح النموذج») */; v.setAttribute('aria-label', 'الصورة'); v.tabIndex = -1;
+    v.innerHTML = '<div class="ask-bar"><button type="button" data-v="x" aria-label="إغلاق" title="إغلاق">✕</button><b data-v-n></b><button type="button" data-v="prev" aria-label="الصورة اللي قبلها" title="الصورة اللي قبلها">→</button><button type="button" data-v="next" aria-label="الصورة اللي بعدها" title="الصورة اللي بعدها">←</button><button type="button" data-v="out" aria-label="صغّر" title="صغّر">−</button><button type="button" data-v="in" aria-label="كبّر" title="كبّر">+</button></div><div class="ask-room" dir="ltr"><div class="ask-hold"></div></div>';
+    var room = v.querySelector('.ask-room'), two = 0, from = 1;
+    v.addEventListener('click', function (e) { e.stopPropagation(); var b = e.target.closest('[data-v]'), k = b && b.getAttribute('data-v'); if (k === 'x') shut(); else if (k === 'in') zoom(V.z * 1.5); else if (k === 'out') zoom(V.z / 1.5); else if (k === 'next' || k === 'prev') turn(k === 'next' ? 1 : -1); });
+    room.addEventListener('dblclick', function (e) { zoom(V.z > 1 ? 1 : 2.5, e.clientX, e.clientY); });
+    room.addEventListener('wheel', function (e) { if (e.ctrlKey) { e.preventDefault(); zoom(V.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); } }, { passive: false });
+    function gap(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1; }
+    room.addEventListener('touchstart', function (e) { if (e.touches.length === 2) { two = gap(e.touches); from = V.z; } }, { passive: true });
+    room.addEventListener('touchmove', function (e) { var t = e.touches; if (t.length === 2 && two) { e.preventDefault(); zoom(from * gap(t) / two, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); } }, { passive: false });
+    room.addEventListener('touchend', function (e) { if (e.touches.length < 2) two = 0; });
+    d.addEventListener('keydown', function (e) {   /* the whole page: a pressed button that turns off loses the focus */
+      if (v.hidden) return; var k = e.key; e.stopPropagation(); if (k === 'Escape') shut(); else if (k === '+' || k === '=') zoom(V.z * 1.5); else if (k === '-') zoom(V.z / 1.5);
+      else if (k === 'Tab') { var b = [].filter.call(v.querySelectorAll('button'), function (x) { return !x.hidden && !x.disabled; }), i = b.indexOf(d.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? b.length - (i < 0 ? 0 : 1) : 1)) % b.length].focus(); }
+    }, true);
+    w.addEventListener('resize', function () { if (!v.hidden) zoom(V.z); });
+    d.body.appendChild(v); return v;
+  }
+  function openPic(list, path, by) { V.list = list; V.i = Math.max(0, list.indexOf(path)); V.by = [by.closest('article'), path]; viewer().hidden = false; V.z = 1; look(); V.el.querySelector('[data-v="x"]').focus(); }
+  function look() {
+    var g = P[V.list[V.i]] || {}, hold = V.el.querySelector('.ask-hold'), many = V.list.length > 1; hold.innerHTML = picIn(g); V.el.querySelector('[data-v-n]').textContent = many ? (V.i + 1) + ' من ' + V.list.length : '';
+    V.el.querySelector('[data-v="prev"]').hidden = V.el.querySelector('[data-v="next"]').hidden = !many; V.el.querySelector('[data-v="prev"]').disabled = V.i === 0; V.el.querySelector('[data-v="next"]').disabled = V.i === V.list.length - 1;
+    var im = hold.querySelector('img'); if (im) { im.draggable = false; if (im.complete && im.naturalWidth) zoom(V.z); else im.onload = function () { zoom(V.z); }; } else if (!g.bad) fetchPic(V.list[V.i]);
+  }
+  function turn(n) { var i = V.i + n; if (i < 0 || i >= V.list.length) return; V.i = i; V.z = 1; if ((P[V.list[i]] || {}).bad) P[V.list[i]].bad = false; look(); }
+  /* z = 1: the whole picture fits; up to 6 times. The point under the fingers stays where it is. */
+  function zoom(z, x, y) {
+    var room = V.el.querySelector('.ask-room'), im = room.querySelector('img'); if (!im || !im.naturalWidth) return;
+    var r = room.getBoundingClientRect(), b = im.getBoundingClientRect(), fit = Math.min(r.width / im.naturalWidth, r.height / im.naturalHeight); if (x == null) { x = r.left + r.width / 2; y = r.top + r.height / 2; }
+    var fx = b.width ? (x - b.left) / b.width : .5, fy = b.height ? (y - b.top) / b.height : .5; V.z = Math.max(1, Math.min(6, z));
+    im.style.width = Math.floor(im.naturalWidth * fit * V.z) + 'px'; im.style.height = Math.floor(im.naturalHeight * fit * V.z) + 'px'; b = im.getBoundingClientRect();
+    room.scrollLeft += b.left + fx * b.width - x; room.scrollTop += b.top + fy * b.height - y; V.el.querySelector('[data-v="out"]').disabled = V.z <= 1; V.el.querySelector('[data-v="in"]').disabled = V.z >= 6;
+  }
+  function shut() { if (!V.el || V.el.hidden) return; V.el.hidden = true; var b = V.by && V.by[0].isConnected && [].filter.call(V.by[0].querySelectorAll('[data-ask-pic]'), function (x) { return x.getAttribute('data-ask-pic') === V.by[1]; })[0]; (b || panel()).focus(); }
+
   /* the question with its answer form; big: details and photo are shown at once, otherwise behind «اكتب تفاصيل» */
   function form(q, big) {
     var x = draft(q), id = esc(q.id), busy = S.busy === q.id, more = big || x.more || !q.choices.length || x.text || x.file || x.path;
-    var h = '<article class="ask-q" data-ask-q="' + id + '"><span class="ask-pill wait">' + (q.status === 'new' ? 'مستني ردك' : 'بتعدّل ردك') + '</span><p class="ask-t">' + esc(q.body) + '</p>' + (q.why ? '<p class="ask-s">' + esc(q.why) + '</p>' : '');
+    var h = '<article class="ask-q" data-ask-q="' + id + '"><span class="ask-pill wait">' + (q.status === 'new' ? 'مستني ردك' : 'بتعدّل ردك') + '</span>' + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + (q.why ? '<p class="ask-s">' + esc(q.why) + '</p>' : '') + pics(q);
     if (q.choices.length) h += '<div class="ask-ch" role="group" aria-label="ردود جاهزة">' + q.choices.map(function (c, i) { var on = x.choice === c; return '<button type="button" class="ask-c' + (on ? ' on' : '') + '" data-ask-choice="' + i + '" data-id="' + id + '" aria-pressed="' + on + '"' + (busy ? ' disabled' : '') + '>' + (on ? '✓ ' : '') + esc(c) + '</button>'; }).join('') + '</div>';
     if (more) h += '<textarea class="ask-in" data-ask-text="' + id + '" rows="3" maxlength="1000" aria-label="اكتب تفاصيل لو تحب…" placeholder="' + (q.choices.length ? 'اكتب تفاصيل لو تحب…' : 'اكتب ردك هنا…') + '"' + (busy ? ' disabled' : '') + '>' + esc(x.text) + '</textarea>';
     else h += '<button type="button" class="mr-link" data-ask-more data-id="' + id + '">' + (q.allow_photo ? 'اكتب تفاصيل أو ضيف صورة' : 'اكتب تفاصيل') + '</button>';
@@ -99,7 +162,7 @@
     var h = qs.length ? qs.map(function (q, i) { return form(q, i === 0); }).join('') : '<p class="mr-empty">مفيش أسئلة مستنياك دلوقتي ✓</p>';
     if (done.length) h += '<h4 class="ask-h">ردودك الأخيرة</h4>' + done.map(function (q) {
       if (S.edit === q.id && q.status === 'answered') return form(q, true);
-      return '<article class="ask-q" data-ask-done="' + esc(q.id) + '"><span class="ask-pill ok">' + (q.status === 'closed' ? 'اتقفل' : S.done[q.id] ? 'وصل، شكرًا ✓' : 'اترد') + '</span><p class="ask-t">' + esc(q.body) + '</p><p class="ask-s">ردك: ' + esc(answerText(q)) + (q.photo_path && answerText(q) !== 'صورة' ? ' + صورة' : '') + ' — ' + esc(when(q.answered_at)) + '</p>' +
+      return '<article class="ask-q" data-ask-done="' + esc(q.id) + '"><span class="ask-pill ok">' + (q.status === 'closed' ? 'اتقفل' : S.done[q.id] ? 'وصل، شكرًا ✓' : 'اترد') + '</span>' + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + pics(q, true) + '<p class="ask-s">ردك: ' + esc(answerText(q)) + (q.photo_path && answerText(q) !== 'صورة' ? ' + صورة' : '') + ' — ' + esc(when(q.answered_at)) + '</p>' +
         (q.status === 'answered' ? '<button type="button" class="mr-link" data-ask-edit data-id="' + esc(q.id) + '">عدّل الرد</button>' : '') + '</article>';
     }).join('');
     return h;
@@ -109,7 +172,7 @@
     var note = '<article class="ask-q"><p class="ask-t">القرارات والفلوس بكلمتك أنت بس</p><p class="ask-s">ردودهم معلومات، ومفيش حاجة بتتنفذ منها من غير موافقتك.</p></article>', it = S.all.items || [];
     return (it.length ? it.map(function (q) {
       var a = q.answered_at;
-      return '<article class="ask-q" data-ask-row="' + esc(q.id) + '"><span class="ask-pill ' + (a || q.status === 'closed' ? 'ok">' + (a ? 'اترد' : 'اتقفل') : 'wait">مستني ' + esc(ago(q.created_at))) + '</span><p class="ask-t">' + esc(q.name) + ': ' + esc(q.body) + '</p>' +
+      return '<article class="ask-q" data-ask-row="' + esc(q.id) + '"><span class="ask-pill ' + (a || q.status === 'closed' ? 'ok">' + (a ? 'اترد' : 'اتقفل') : 'wait">مستني ' + esc(ago(q.created_at))) + '</span>' + about(q, true) + '<p class="ask-t">' + esc(q.name) + ': ' + esc(q.body) + '</p>' + pics(q) +
         (a ? '<p class="ask-s">الرد: ' + esc(answerText(q)) + ' — ' + esc(when(a)) + '</p>' : q.status === 'closed' ? '<p class="ask-s">اتقفل من غير رد</p>' : '<p class="ask-s">' + (q.seen_at ? 'السؤال اتشاف' : 'السؤال لسه ما اتفتحش') + (q.reminders ? ' · اتبعت تذكير مرة' : '') + '</p>') +
         (q.photo_path ? '<button type="button" class="mr-link" data-ask-photo="' + esc(q.photo_path) + '">شوف الصورة</button>' : '') + '</article>';
     }).join('') : '<p class="mr-empty">كلود لسه ما سألش حد.</p>') + note;
@@ -117,7 +180,7 @@
   function paint() {
     if (!S.pop || S.pop.hidden) return;
     var P = panel(), y = S.pop.scrollTop; P.innerHTML = head() + (S.view === 'all' ? everyone() : mine());
-    P.querySelectorAll('[data-ask-q]').forEach(function (el) { var q = find(el.getAttribute('data-ask-q')); if (q) sendState(q); }); S.pop.scrollTop = y;
+    P.querySelectorAll('[data-ask-q]').forEach(function (el) { var q = find(el.getAttribute('data-ask-q')); if (q) sendState(q); }); S.pop.scrollTop = y; nearPics();
   }
 
   /* ---------- the photo: any phone photo → a JPG of 1600 at most, under the bucket's 2 MB ---------- */
@@ -153,6 +216,7 @@
     if (t.hasAttribute('data-ask-back')) { S.view = S.hist.pop() || 'mine'; paint(); return load(); }
     var v = t.getAttribute('data-ask-go'); if (v) { if (v !== S.view) { S.hist.push(S.view); S.view = v; S.err = ''; paint(); load(); } return; }
     if (t.hasAttribute('data-ask-photo')) return photo(t.getAttribute('data-ask-photo'));
+    if (t.hasAttribute('data-ask-pic')) { var g = t.getAttribute('data-ask-pic'); if ((P[g] || {}).url) openPic(t.getAttribute('data-ask-pics').split('|'), g, t); else fetchPic(g); return; }
     var q = find(t.getAttribute('data-id')); if (!q || S.busy) return; var x = draft(q);
     if (t.hasAttribute('data-ask-choice')) { var c = q.choices[+t.getAttribute('data-ask-choice')]; x.choice = x.choice === c ? '' : c; }
     else if (t.hasAttribute('data-ask-more')) x.more = true;
