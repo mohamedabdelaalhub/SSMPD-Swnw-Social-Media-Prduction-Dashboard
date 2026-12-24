@@ -83,7 +83,7 @@ create function modreq.ask(p_admin uuid, p_body text, p_why text default '', p_c
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare n bigint; c text[] := array(select btrim(x) from unnest(coalesce(p_choices, '{}')) with ordinality u(x, o) where btrim(coalesce(x, '')) <> '' order by o);
 begin
-  if not exists (select 1 from public.admins a where a.id = p_admin and a.active and a.user_id is not null and a.role not in ('ai_assistant', 'system_supervisor')) then raise exception 'الحساب ده مش موجود أو موقوف'; end if;
+  if not exists (select 1 from public.admins a where a.id = p_admin and a.active and a.user_id is not null and a.role <> 'ai_assistant') then raise exception 'الحساب ده مش موجود أو موقوف'; end if;
   if cardinality(c) > 4 or exists (select 1 from unnest(c) x where length(x) > 60) or cardinality(c) <> (select count(distinct x) from unnest(c) x) then raise exception 'الردود الجاهزة: 4 بالكتير، 60 حرف للواحد، ومن غير تكرار'; end if;
   perform pg_advisory_xact_lock(hashtextextended('modreq.ask:' || p_admin::text, 0));
   select q.number into n from modreq.questions q where q.admin_id = p_admin and q.status = 'new' and q.body = btrim(p_body);   -- the bridge sent it twice
@@ -208,8 +208,7 @@ do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perfo
 -- <<< body <<<
 do $do$ declare a bigint; b bigint; c bigint; v jsonb; w jsonb; q text; q2 text; f text; n int; begin
   a := modreq.ask(pg_temp.g('ana')::uuid, 'سؤال تجربة أول؟', 'عشان تجربة', array['أيوه', 'لأ'], true); b := modreq.ask(pg_temp.g('ana')::uuid, 'سؤال تجربة تاني؟'); c := modreq.ask(pg_temp.g('ben')::uuid, 'سؤال تجربة لغيرها؟');
-  perform pg_temp.say(1, 'asked; the same question sent twice is one question; not to the read-only supervisor', a < b and b < c and modreq.ask(pg_temp.g('ana')::uuid, 'سؤال تجربة أول؟') = a);
-  begin perform modreq.ask(pg_temp.g('sup')::uuid, 'سؤال تجربة؟'); perform pg_temp.say(1, 'the supervisor cannot be asked', false); exception when others then perform pg_temp.say(1, 'the supervisor cannot be asked', true, sqlerrm); end;
+  perform pg_temp.say(1, 'asked; the same question sent twice is one question', a < b and b < c and modreq.ask(pg_temp.g('ana')::uuid, 'سؤال تجربة أول؟') = a);
   select id::text into q from modreq.questions where number = a; select id::text into q2 from modreq.questions where number = c;
   v := pg_temp.rpc('ana', 'select public.claude_questions()'); w := pg_temp.rpc('ben', 'select public.claude_questions()');
   perform pg_temp.say(2, 'each person gets only the questions sent to them', jsonb_array_length(v->'open') = 2 and jsonb_array_length(w->'open') = 1 and not (v->>'is_owner')::boolean and v#>>'{open,0,id}' = q, coalesce(v->>'error', w->>'error'));

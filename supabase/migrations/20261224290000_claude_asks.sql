@@ -64,7 +64,7 @@ create function modreq.ask(p_admin uuid, p_body text, p_why text default '', p_c
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare n bigint; c text[] := array(select btrim(x) from unnest(coalesce(p_choices, '{}')) with ordinality u(x, o) where btrim(coalesce(x, '')) <> '' order by o);
 begin
-  if not exists (select 1 from public.admins a where a.id = p_admin and a.active and a.user_id is not null and a.role not in ('ai_assistant', 'system_supervisor')) then raise exception 'الحساب ده مش موجود أو موقوف'; end if;
+  if not exists (select 1 from public.admins a where a.id = p_admin and a.active and a.user_id is not null and a.role <> 'ai_assistant') then raise exception 'الحساب ده مش موجود أو موقوف'; end if;
   if cardinality(c) > 4 or exists (select 1 from unnest(c) x where length(x) > 60) or cardinality(c) <> (select count(distinct x) from unnest(c) x) then raise exception 'الردود الجاهزة: 4 بالكتير، 60 حرف للواحد، ومن غير تكرار'; end if;
   perform pg_advisory_xact_lock(hashtextextended('modreq.ask:' || p_admin::text, 0));
   select q.number into n from modreq.questions q where q.admin_id = p_admin and q.status = 'new' and q.body = btrim(p_body);   -- the bridge sent it twice
