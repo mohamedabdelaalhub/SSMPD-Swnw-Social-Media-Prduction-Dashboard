@@ -8,7 +8,8 @@ do $$ begin
 end $$;
 drop function public.clinic_finance_owner_safe_level(text, jsonb, uuid);
 drop function clinic_finance.safe_level_cases(uuid);
-drop table clinic_finance.safe_level_reversals;
+drop function clinic_finance.safe_level_account_ok(text);
+drop table clinic_finance.safe_level_moves;
 drop table clinic_finance.safe_levels;
 -- <<< rollback <<<
 notify pgrst, 'reload schema';
