@@ -69,7 +69,8 @@ begin
 exception when others then return null;   -- a price update is never stopped by a booking
 end $$;
 revoke all on function clinic_reception.service_version_followed() from public, anon, authenticated;
-create trigger service_version_followed after insert on clinic_reception.services for each row
+-- last of the triggers (they run by name): after 20261223280000 has copied the old version's settings to the new one
+create trigger zz_service_version_followed after insert on clinic_reception.services for each row
   when (new.active and new.version > 1 and not coalesce(new.placeholder, false)) execute function clinic_reception.service_version_followed();
 
 -- 2. moving and arrival of the ones that are still on an old version

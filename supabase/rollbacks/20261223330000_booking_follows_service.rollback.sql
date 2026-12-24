@@ -11,7 +11,7 @@ end $$;
 -- >>> rollback >>>
 create temp table bf_acl on commit drop as select a.grantee, a.privilege_type from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
   where p.oid = 'public.clinic_reception_command(uuid,text,jsonb,uuid)'::regprocedure and a.grantee <> p.proowner;
-drop trigger service_version_followed on clinic_reception.services;
+drop trigger zz_service_version_followed on clinic_reception.services;
 drop function clinic_reception.service_version_followed();
 drop function public.clinic_reception_command(uuid, text, jsonb, uuid);
 alter function clinic_reception.command_before_service_follow(uuid, text, jsonb, uuid) set schema public;
