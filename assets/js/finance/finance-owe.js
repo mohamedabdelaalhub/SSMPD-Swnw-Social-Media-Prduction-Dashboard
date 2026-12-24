@@ -7,7 +7,7 @@
   var ST = { draft: ['mu', 'مسودة'], review: ['w', 'مستنية المراجعة'], approved: ['', 'معتمدة للإرسال'], submitted: ['', 'اتقدمت'], returned: ['w', 'مرتجعة للتصحيح'] };
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function n(v) { return '<span class="n">' + esc(v) + '</span>'; }
-  function m(v) { v = Number(v) || 0; return n((v < 0 ? '−' : '') + w.SSMPDMoney.format(Math.abs(v))); }
+  function m(v) { v = Number(v) || 0; return '<span class="sp-m">' + n((v < 0 ? '−' : '') + w.SSMPDMoney.format(Math.abs(v))) + ' <small>ج.م</small></span>'; }
   function day(v) { if (!v) return '—'; var s = String(v).slice(0, 10).split('-'); return s[2] + '/' + s[1] + '/' + s[0]; }
   function dayOf(v) { return v ? new Date(v).toLocaleDateString('en-GB', { timeZone: 'Africa/Cairo' }) : '—'; }
   function has(v) { return Math.round((Number(v) || 0) * 100) > 0; }
@@ -15,26 +15,33 @@
   function note(e) { var t = (e && e.message) || ''; return /[\u0600-\u06FF]/.test(t) ? t : 'حصلت مشكلة. جرّب تاني.'; }
   function norm(s) { return String(s || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 1632; }); }
   function call(a, p) { var c = w.SSMPDDb && w.SSMPDDb.client; if (!c) return Promise.reject(new Error('تعذر الاتصال')); return Promise.resolve(c.rpc('clinic_finance_owe', { p_action: a, p: p || {} })).then(function (r) { if (r && r.error) throw r.error; return r.data; }); }
+  // dark line icons, in a white circle
+  var IC = { back: '<path d="M5 12h14M13 6l6 6-6 6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', truck: '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>', open: '<path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/>', other: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
+    pay: '<path d="M3 6h18v12H3z"/><circle cx="12" cy="12" r="2.5"/>', settled: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', stmt: '<path d="M4 6h16M4 12h16M4 18h10"/>', req: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>', ret: '<path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 12h-2"/>', chq: '<path d="M3 6h18v12H3zM6 14h6M15 10h3"/>',
+    wht: '<path d="M6 18L18 6"/><circle cx="7.5" cy="7.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/>', items: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>', data: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>', docs: '<path d="M3 6h6l2 2h10v11H3z"/>', entity: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>' };
+  function ic(k) { return '<span class="sp-ic" aria-hidden="true"><svg viewBox="0 0 24 24">' + (IC[k] || IC.open) + '</svg></span>'; }
+  function svg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + '</svg>'; }
   function tag(c, x) { return '<span class="sp-t ' + c + '">' + x + '</span>'; }
   function btn(a, t, cls, id) { return '<button type="button" class="btn ' + (cls || 'sm') + '" data-owe="' + a + '"' + (id ? ' data-id="' + esc(id) + '"' : '') + '>' + t + '</button>'; }
   function row(a, s, e) { return '<div class="sp-r"><div>' + a + (s || []).filter(Boolean).map(function (x) { return '<small>' + x + '</small>'; }).join('') + '</div><div class="sp-e">' + e + '</div></div>'; }
   function few(l, max) { max = max || FEW; return l.length <= max + 1 ? l.join('') : l.slice(0, max).join('') + '<div data-owe-rest hidden>' + l.slice(max).join('') + '</div>' + btn('more', 'كمان ' + n(l.length - max), 'sm sp-more'); }
-  function head(t, how) { return '<div class="sp-h"><button type="button" class="sp-ib" data-owe="back" aria-label="رجوع">→</button><h1>' + t + '</h1>' + (how ? '<details class="sp-how"><summary>إزاي؟</summary><p>' + how + '</p></details>' : '') + '<button type="button" class="sp-ib" data-owe="close" aria-label="قفل">✕</button></div>'; }
-  function bar(a, b, c) { return '<span class="sp-bar" aria-hidden="true">' + [[a, 1], [b, 2], [c, 3]].filter(function (x) { return Number(x[0]) > 0; }).map(function (x) { return '<i class="sp-a' + x[1] + '" style="flex:' + Number(x[0]) + '"></i>'; }).join('') + '</span>'; }
-  function ages(a, b, c) { return bar(a, b, c) + '<div class="sp-ages"><div><small><i class="sp-a1"></i>' + n('0-30') + ' يوم</small><b>' + m(a) + '</b></div><div><small><i class="sp-a2"></i>' + n('31-45') + ' يوم</small><b>' + m(b) + '</b></div><div><small><i class="sp-a3"></i>فوق ' + n(45) + ' يوم</small><b>' + m(c) + '</b></div></div>'; }
-  function item(kind, id, name, t, next, amount, g) { return '<button type="button" class="sp-en" data-' + kind + '="' + esc(id) + '"><span><b>' + esc(name) + '</b> ' + t + '<span class="sp-nx">' + next + '</span></span><span class="sp-am">' + m(amount) + '</span>' + bar(g[0], g[1], g[2]) + '</button>'; }
+  function head(t, how) { return '<div class="sp-h"><button type="button" class="sp-ib" data-owe="back" aria-label="رجوع">' + svg('back') + '</button><h1>' + t + '</h1>' + (how ? '<details class="sp-how"><summary>إزاي؟</summary><p>' + how + '</p></details>' : '') + '<button type="button" class="sp-ib" data-owe="close" aria-label="قفل">' + svg('x') + '</button></div>'; }
+  function ages(a, b, c) { return '<div class="sp-ages">' + [['0-30', a], ['31-45', b], ['', c]].map(function (x) { return '<div><small>' + (x[0] ? n(x[0]) : 'فوق ' + n(45)) + ' يوم</small><b>' + m(x[1]) + '</b></div>'; }).join('') + '</div>'; }
+  // one line of ages under a name, the empty ones left out
+  function old(g) { return ['<bdi>0-30</bdi>', '<bdi>31-45</bdi>', 'فوق 45'].map(function (t, i) { return has(g[i]) ? t + ' يوم ' + m(g[i]) : ''; }).filter(Boolean).join(' · '); }
+  function item(kind, id, name, t, next, amount, g) { return '<button type="button" class="sp-en" data-' + kind + '="' + esc(id) + '"><span><b>' + esc(name) + '</b> ' + t + '<span class="sp-nx' + (/^مفيش|^مستنيين|^ميعادهم|^مكتوبة/.test(next) ? '' : ' go') + '">' + next + '</span><span class="sp-old">' + old(g) + '</span></span><span class="sp-am">' + m(amount) + '</span></button>'; }
 
   // the next step for a supplier / for an entity
   function supNext(s) {
-    if (has(s.late)) return ['bad', 'متأخر', 'سدد المتأخر الأول ' + m(s.late)];
+    if (has(s.late)) return ['w', 'متأخر', 'سدد المتأخر الأول ' + m(s.late)];
     if (Number(s.can_link) > 0) return ['', '', 'اربط دفعة ' + m(s.free)];
     if (has(s.pending_pay)) return ['', '', 'اعتمد طلب سداد ' + m(s.pending_pay)];
     if (has(s.a45) || has(s.a99)) return ['', '', 'سدد الأقدم الأول'];
     return ['', '', 'مفيش حاجة مستعجلة'];
   }
   function entNext(e) {
-    if (!e.linked) return ['mu', 'محتاجة تتربط بجهة', 'مكتوبة بالاسم بس من ' + n(e.wait_oldest != null ? e.wait_oldest : e.oldest) + ' يوم'];
-    if (has(e.late)) return ['bad', 'متأخرة', 'كلّمهم: فات الميعاد من ' + n(e.late_days) + ' يوم'];
+    if (!e.linked) return ['w', 'محتاجة تتربط بجهة', 'مكتوبة بالاسم بس من ' + n(e.wait_oldest != null ? e.wait_oldest : e.oldest) + ' يوم'];
+    if (has(e.late)) return ['w', 'متأخرة', 'كلّمهم: فات الميعاد من ' + n(e.late_days) + ' يوم'];
     if (has(e.returned)) return ['w', 'مرتجعة للتصحيح', 'صلّحها وابعتها تاني'];
     if (has(e.approved)) return ['', 'معتمدة للإرسال', 'ابعتها للجهة'];
     if (has(e.review)) return ['w', 'مستنية المراجعة', 'راجع المطالبة'];
@@ -52,7 +59,7 @@
       if (sup) return Promise.resolve(); var me = ++seq, k = key;
       if (!quiet) shell(k ? 'صفحة الجهة' : 'اللي علينا واللي لينا', '<p class="sp-mut" role="status">جاري التحميل…</p>');
       return (k ? call('entity', { key: k }) : call('overview')).then(function (r) { if (me !== seq || !el.isConnected) return; if (k) { E = r; drawEntity(); } else { V = r; draw(); } })
-        .catch(function (e) { if (me === seq && el.isConnected) shell('اللي علينا واللي لينا', '<section class="sp-box"><p class="sp-err" role="alert">' + esc(note(e)) + '</p>' + btn('retry', 'جرّب تاني') + '</section>'); });
+        .catch(function (e) { if (me === seq && el.isConnected) shell('اللي علينا واللي لينا', '<section class="sp-box"><p class="sp-err" role="alert">' + esc(note(e)) + '</p>' + btn('retry', 'جرّب تاني', 'btn-primary') + '</section>'); });
     }
     function top() { try { w.scrollTo(0, 0); } catch (e) { /* no window scroll */ } if (w.SSMPDBackNav) w.SSMPDBackNav.repaint(); }
     function showSup(id) { sup = id; seq++; el.innerHTML = ''; var h = d.createElement('div'); el.appendChild(h); w.SSMPDSupplierPage.mount(h, { data: o.data, only: id, onBack: function () { back(); } }); top(); }
@@ -65,12 +72,12 @@
       var pos = V.suppliers.filter(function (s) { return Number(s.balance) > 0 || (Number(s.balance) === 0 && (has(s.lines) || has(s.free))); }), t = function (k) { return sum(pos, function (s) { return s[k]; }); }, free = t('free'), other = t('other'), ours = V.suppliers.filter(function (s) { return Number(s.balance) < 0; });
       var ent = V.entities, g = function (k) { return sum(ent, function (e) { return e[k]; }); }, wait = g('wait'), old = ent.reduce(function (a, e) { return Math.max(a, Number(e.wait_oldest) || 0); }, 0), desk = V.desk || [];
       pos = pos.slice().sort(function (a, b) { return Number(b.balance) - Number(a.balance); });
-      var left = !V.suppliers_seen ? '' : '<section class="sp-box" data-side="owe"><h2>علينا للموردين<span class="sp-sum sp-tot" data-owed>' + m(V.owed) + '</span></h2>' + ages(t('a30'), t('a45'), t('a99')) +
-        (free ? '<div class="sp-r sp-flag"><div><b>دفعات مش مربوطة بفواتير</b><small>متشالة من الإجمالي</small></div><div class="sp-e"><b data-free>' + m(-free) + '</b></div></div>' : '') +
-        (other ? '<div class="sp-r sp-flag"><div><b>حركات تانية على الموردين</b><small>تفاصيلها في صفحة كل مورد</small></div><div class="sp-e"><b data-other>' + m(other) + '</b></div></div>' : '') +
+      var left = !V.suppliers_seen ? '' : '<section class="sp-box sp-first" data-side="owe"><div class="sp-top">' + ic('truck') + '<div><small>علينا للموردين</small><div class="sp-big" data-owed>' + m(V.owed) + '</div></div></div>' + ages(t('a30'), t('a45'), t('a99')) +
+        (free ? '<div class="sp-r"><div>' + tag('w', 'دفعات مش مربوطة بفواتير') + '<small>متشالة من الإجمالي</small></div><div class="sp-e"><b data-free>' + m(-free) + '</b></div></div>' : '') +
+        (other ? '<div class="sp-r"><div><b>حركات تانية على الموردين</b><small>تفاصيلها في صفحة كل مورد</small></div><div class="sp-e"><b data-other>' + m(other) + '</b></div></div>' : '') +
         (pos.length ? few(pos.map(function (s) { var x = supNext(s); return item('sup', s.id, s.name, x[1] ? tag(x[0], x[1]) : '', x[2], s.balance, [s.a30, s.a45, s.a99]); })) : '<p class="sp-mut">مفيش حاجة علينا للموردين</p>') +
         (V.platforms || []).map(function (p) { return row('<b>' + esc(p.name) + '</b>', ['منصة حجز، لوحدها مش جوه الإجمالي'], '<b data-platform>' + m(p.balance) + '</b>'); }).join('') + '</section>';
-      var right = '<section class="sp-box" data-side="ours"><h2>لينا عند الجهات<span class="sp-sum sp-tot" data-claims>' + m(V.claims) + '</span></h2>' + (V.own_only ? '<p class="sp-sub">المطالبات اللي إنت سجلتها بس</p>' : '') +
+      var right = '<section class="sp-box" data-side="ours"><h2>' + ic('entity') + 'لينا عند الجهات<span class="sp-sum sp-tot" data-claims>' + m(V.claims) + '</span></h2>' + (V.own_only ? '<p class="sp-sub">المطالبات اللي إنت سجلتها بس</p>' : '') +
         ages(g('a30'), g('a45'), g('a99')) + (wait ? '<div class="sp-wait" data-wait><div><b>لسه ما اتقدمتش</b><b>' + m(wait) + '</b></div><small>من يوم الخدمة: ' + [['0-30', g('w30')], ['31-45', g('w45')], ['فوق 45', g('w99')]].filter(function (x) { return x[1]; }).map(function (x) { return '<bdi>' + x[0] + '</bdi> يوم ' + m(x[1]); }).join(' · ') + '</small><small>أقدمها من ' + n(old) + ' يوم</small></div>' : '') +
         (ent.length ? few(ent.map(function (e) { var x = entNext(e); return item('ent', e.key, e.name, tag(x[0], x[1]), x[2], e.total, [Number(e.a30) + Number(e.w30), Number(e.a45) + Number(e.w45), Number(e.a99) + Number(e.w99)]); })) : '<p class="sp-mut">مفيش مطالبات مفتوحة</p>') +
         (desk.length ? '<details class="sp-desk"><summary>' + row('<b>في الاستقبال، لسه ما دخلتش المطالبات</b>', ['مش جوه الإجمالي · دوس تشوف الجهات'], '<b data-desk>' + m(sum(desk, function (x) { return x.amount; })) + '</b>') + '</summary>' + desk.map(function (x) { return row('<button type="button" class="sp-link" data-ent="' + esc(x.key) + '"><b>' + esc(x.name) + '</b></button>', [n(x.count) + ' فاتورة · أقدمها من ' + n(x.oldest) + ' يوم'], '<b>' + m(x.amount) + '</b>'); }).join('') + '</details>' : '') +
@@ -82,20 +89,22 @@
 
     function drawEntity() {
       var L = E.loose, open = E.batches.filter(function (b) { return has(b.left); }), done = E.batches.filter(function (b) { return !has(b.left); });
-      var acts = E.can_create ? (E.targets.length ? btn('collect', 'تحصيل', '') : '') + (E.linked ? btn('new', 'مطالبة جديدة', '') : '') + (E.targets.length ? btn('follow', 'متابعة', '') : '') : '';
+      // one filled button on the screen: the first of these
+      var acts = (E.can_create ? [E.targets.length && ['collect', 'تحصيل'], E.linked && ['new', 'مطالبة جديدة'], E.targets.length && ['follow', 'متابعة']] : []).filter(Boolean).map(function (a, i) { return btn(a[0], a[1], i ? 'line' : 'btn-primary'); }).join('');
       function claim(b) {
         var s = ST[b.status] || ['', b.status], late = Number(b.late) > 0, z = !has(b.left);
-        return row('<button type="button" class="sp-link" data-owe="batch" data-id="' + esc(b.id) + '"><b>مطالبة ' + n(b.reference) + '</b></button> ' + (z ? tag('ok', 'اتحصلت') : late ? tag('bad', 'متأخرة ' + n(b.late) + ' يوم') : tag(s[0], s[1])),
+        return row('<button type="button" class="sp-link" data-owe="batch" data-id="' + esc(b.id) + '"><b>مطالبة ' + n(b.reference) + '</b></button> ' + (z ? tag('ok', 'اتحصلت') : late ? tag('w', 'متأخرة ' + n(b.late) + ' يوم') : tag(s[0], s[1])),
           ['من ' + n(day(b.from).slice(0, 5)) + ' لـ ' + n(day(b.to).slice(0, 5)) + ' · ' + (b.submitted ? 'اتقدمت ' + n(day(b.submitted)) + (z ? '' : ' · عمرها ' + n(b.age) + ' يوم') : 'لسه ما اتقدمتش · أقدم خدمة من ' + n(b.age) + ' يوم') + (b.due_date && !late && !z ? ' · ميعادها ' + n(day(b.due_date)) : ''),
-            'قيمتها ' + m(b.claimed) + (has(b.collected) ? ' · اتحصل ' + m(b.collected) : '') + (has(b.cut) ? ' · خصموا ' + m(b.cut) : '')], '<b>' + m(b.left) + '</b>');
+            'قيمتها ' + m(b.claimed) + (has(b.collected) ? ' · اتحصل ' + m(b.collected) : '') + (has(b.cut) ? ' · خصموا ' + m(b.cut) : '')], '<b' + (late && !z ? ' class="sp-late"' : '') + '>' + m(b.left) + '</b>');
       }
-      var loose = L.count ? (E.linked ? row('<b>فواتير من غير مطالبة</b> ' + tag('mu', n(L.count) + ' فاتورة'), ['لسه ما اتقدمتش · من ' + n(day(L.from))], '<b>' + m(L.amount) + '</b>' + (E.can_create ? btn('new', 'اعمل مطالبة', 'sm btn-primary') : ''))
+      var loose = L.count ? (E.linked ? row('<b>فواتير من غير مطالبة</b> ' + tag('mu', n(L.count) + ' فاتورة'), ['لسه ما اتقدمتش · من ' + n(day(L.from))], '<b>' + m(L.amount) + '</b>' + (E.can_create ? btn('new', 'اعمل مطالبة', 'sm go') : ''))
         : few(L.rows.map(function (x) { return row('<b>' + n(x.reference) + '</b>', [n(day(x.day)) + ' · عمرها ' + n(x.age) + ' يوم' + (has(x.collected) ? ' · اتحصل ' + m(x.collected) : '')], '<b>' + m(x.left) + '</b>'); }))) : '';
-      el.innerHTML = '<div class="sp" dir="rtl" data-owe-page="' + esc(E.key) + '">' + head(esc(E.name)) + (E.linked ? '' : '<div class="sp-flag"><b>محتاجة تتربط بجهة</b><small class="sp-mut" style="display:block">الاسم ده مكتوب بالإيد في مطالبات قديمة.</small></div>') +
-        '<section class="sp-box sp-hero"><div><small>لينا عندهم</small><div class="sp-big" data-total>' + m(E.total) + ' ج.م</div></div>' + (has(E.late) ? '<div class="sp-kv"><small>فات ميعاده</small><b data-late>' + m(E.late) + '</b></div>' : '') + (acts ? '<div class="sp-acts">' + acts + '</div>' : '') + '</section>' + (E.own_only ? '<p class="sp-mut" style="margin:0">المطالبات اللي إنت سجلتها بس</p>' : '') +
-        '<div class="sp-two"><section class="sp-box"><h2>المطالبات</h2>' + (open.map(claim).join('') + loose || '<p class="sp-mut">مفيش مطالبات مفتوحة</p>') + (has(E.desk.amount) ? row('<b>في الاستقبال، لسه ما دخلتش المطالبات</b>', [n(E.desk.count) + ' فاتورة · مش جوه الإجمالي'], '<b>' + m(E.desk.amount) + '</b>') : '') + few(done.map(claim), 3) + '</section>' +
-        '<section class="sp-box"><h2>اتحصل واتخصم</h2>' + (few(E.money.map(function (x) { return row('<b>' + esc(METHOD[x.method] || 'تحصيل') + '</b>', [n(dayOf(x.at)) + ' · من ' + n(x['for']) + ' · ' + n(x.reference)], '<b>' + m(x.amount) + '</b>'); })) +
-          few(E.cuts.map(function (x) { return row('<b>خصم من الجهة</b> ' + (x.waiting ? tag('w', 'مستني الاعتماد') : ''), [n(dayOf(x.at)) + ' · السبب: ' + esc(x.reason)], '<b class="sp-red">' + m(x.amount) + '</b>'); })) || '<p class="sp-mut">لسه مفيش</p>') +
+      el.innerHTML = '<div class="sp" dir="rtl" data-owe-page="' + esc(E.key) + '">' + head(esc(E.name)) + (E.linked ? '' : '') +
+        '<section class="sp-box sp-hero"><div class="sp-top">' + ic('entity') + '<div><small>لينا عندهم</small><div class="sp-big" data-total>' + m(E.total) + '</div></div></div>' + (has(E.late) || !E.linked ? '<div class="sp-steps">' + (has(E.late) ? '<div class="sp-kv"><small>فات ميعاده</small><b class="sp-late" data-late>' + m(E.late) + '</b></div>' : '') +
+        (E.linked ? '' : '<div><span class="sp-t w">محتاجة تتربط بجهة</span><small class="sp-mut" style="display:block">الاسم ده مكتوب بالإيد في مطالبات قديمة.</small></div>') + '</div>' : '') + (acts ? '<div class="sp-acts">' + acts + '</div>' : '') + '</section>' + (E.own_only ? '<p class="sp-mut" style="margin:0">المطالبات اللي إنت سجلتها بس</p>' : '') +
+        '<div class="sp-two"><section class="sp-box"><h2>' + ic('open') + 'المطالبات</h2>' + (open.map(claim).join('') + loose || '<p class="sp-mut">مفيش مطالبات مفتوحة</p>') + (has(E.desk.amount) ? row('<b>في الاستقبال، لسه ما دخلتش المطالبات</b>', [n(E.desk.count) + ' فاتورة · مش جوه الإجمالي'], '<b>' + m(E.desk.amount) + '</b>') : '') + few(done.map(claim), 3) + '</section>' +
+        '<section class="sp-box"><h2>' + ic('pay') + 'اتحصل واتخصم</h2>' + (few(E.money.map(function (x) { return row('<b>' + esc(METHOD[x.method] || 'تحصيل') + '</b>', [n(dayOf(x.at)) + ' · من ' + n(x['for']) + ' · ' + n(x.reference)], '<b>' + m(x.amount) + '</b>'); })) +
+          few(E.cuts.map(function (x) { return row('<b>خصم من الجهة</b> ' + (x.waiting ? tag('w', 'مستني الاعتماد') : ''), [n(dayOf(x.at)) + ' · السبب: ' + esc(x.reason)], '<b>' + m(x.amount) + '</b>'); })) || '<p class="sp-mut">لسه مفيش</p>') +
           (E.followup ? row('<b>آخر متابعة</b>', [n(dayOf(E.followup.at)) + ' · ' + esc(E.followup.note)], E.followup.next_date ? '<small>القادمة</small><b>' + n(day(E.followup.next_date).slice(0, 5)) + '</b>' : '') : '') + '</section></div></div>';
       wire();
     }
@@ -104,7 +113,7 @@
     function pick(title, list, done) {
       if (list.length === 1) { done(list[0]); return; }
       if (w.SSMPDSupplierInvoices && w.SSMPDSupplierInvoices._css) w.SSMPDSupplierInvoices._css();
-      var b = d.createElement('div'); b.className = 'sinv-back sp-win'; b.innerHTML = '<div class="sinv sp" role="dialog" aria-modal="true" aria-label="' + esc(title) + '" style="max-width:520px"><header><h3>' + esc(title) + '</h3><button type="button" class="x" data-x aria-label="قفل">✕</button></header><input type="search" class="sp-srch" data-q placeholder="ابحث بالرقم…" aria-label="بحث"><div class="sp-pick" data-list></div></div>';
+      var b = d.createElement('div'); b.className = 'sinv-back sp-win'; b.innerHTML = '<div class="sinv sp" role="dialog" aria-modal="true" aria-label="' + esc(title) + '" style="max-width:520px"><header><h3>' + esc(title) + '</h3><button type="button" class="x" data-x aria-label="قفل">' + svg('x') + '</button></header><input type="search" class="sp-srch" data-q placeholder="ابحث بالرقم…" aria-label="بحث"><div class="sp-pick" data-list></div></div>';
       function shut() { b.remove(); d.removeEventListener('keydown', k); } function k(e) { if (e.key === 'Escape') shut(); }
       function rows(t) { var h = b.querySelector('[data-list]'), l = list.filter(function (x) { return norm(x.label).indexOf(norm(t)) >= 0; }); h.innerHTML = l.slice(0, 60).map(function (x) { return '<button type="button" data-id="' + esc(x.id) + '"><b>' + n(x.label) + '</b> · ' + m(x.left) + '</button>'; }).join('') || '<p class="sp-mut">مفيش مطالبة بالرقم ده</p>'; h.querySelectorAll('[data-id]').forEach(function (z) { z.onclick = function () { var x = list.filter(function (y) { return y.id === z.getAttribute('data-id'); })[0]; done(x); shut(); }; }); }
       b.addEventListener('click', function (e) { if (e.target === b) shut(); }); b.querySelector('[data-x]').onclick = shut; b.querySelector('[data-q]').oninput = function () { rows(this.value); }; d.addEventListener('keydown', k); d.body.appendChild(b); rows('');

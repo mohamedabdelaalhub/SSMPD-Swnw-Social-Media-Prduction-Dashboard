@@ -4,7 +4,8 @@ const { U } = require('./supplier-invoices.cjs');
 const TYPE = { '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const JS = ['lazy-load', 'back-nav', 'money-format', 'latin-digits', 'swnw-print', 'reception/reception-minicards', 'finance/finance-labels', 'finance/finance-controls', 'finance/finance-doctors', 'finance/finance-suppliers', 'finance/finance-supplier-invoices', 'finance/finance-supplier-pay',
   'finance/finance-supplier-return', 'finance/finance-bank', 'finance/finance-business', 'finance/finance-reports', 'finance/finance-advances', 'finance/finance-treasury', 'finance/entity-claims-print', 'finance/entity-claims', 'inventory/inventory-direct-invoice', 'finance/finance-cash', 'finance/accounting-shell', 'finance/render-accounting'];
-const CSS = ['styles', 'inventory', 'finance-cash', 'finance-section-template', 'accounts-cards', 'accounting-shell', 'back-nav', 'reception-minicards', 'entity-claims'];
+// every stylesheet of the dashboard, in its order: the look is checked as staff see it
+const CSS = [...fs.readFileSync(path.join(root, 'index.html'), 'utf8').matchAll(/href="assets\/css\/([\w-]+)\.css/g)].map(x => x[1]);
 // opts: store (the real store screen and the type-to-search lists too), width, me (admin id), role, set (extra session settings), extra (page script run before the screens)
 async function open(browser, db, opts) {
   const page = await browser.newPage({ viewport: { width: opts.width, height: opts.width < 861 ? 844 : 900 }, deviceScaleFactor: opts.scale || 1 }), errors = [], calls = [];
@@ -41,4 +42,14 @@ async function open(browser, db, opts) {
   const go = async id => { if (opts.width < 861) { await page.click('[data-acs-open]'); await page.waitForTimeout(450); } await page.click('[data-acs-go="' + id + '"]'); };
   return { page, errors, calls, go };
 }
-module.exports = { open };
+// the one fixed look (owner 2026-12-25), on whatever .sp shows now: one filled button at most and none in a list, words without a coloured background, six text sizes, no gradient but the one corner tint
+const look = page => page.evaluate(() => {
+  const root = [...document.querySelectorAll('.sp')].pop(), all = [root, ...root.querySelectorAll('*')].filter(e => e.getClientRects().length), cs = e => getComputedStyle(e), bad = [], plain = ['rgba(0, 0, 0, 0)', 'rgb(255, 255, 255)'];
+  const filled = all.filter(e => e.matches('button') && !plain.includes(cs(e).backgroundColor)); if (filled.length > 1) bad.push('filled buttons: ' + filled.map(e => e.textContent)); filled.forEach(e => { if (e.closest('.sp-r,.sp-s,.sp-en')) bad.push('filled in a list: ' + e.textContent); });
+  all.forEach(e => { const s = cs(e); if (!filled.includes(e) && !filled.some(f => f.contains(e)) && !plain.includes(s.backgroundColor)) bad.push('background ' + e.className + ' ' + s.backgroundColor); if ([...e.childNodes].some(x => x.nodeType === 3 && x.textContent.trim()) && !['12px', '13px', '14px', '16px', '20px', '28px'].includes(s.fontSize)) bad.push('size ' + s.fontSize + ' ' + e.className + ' ' + e.textContent.slice(0, 20)); if (/blur/.test(s.backdropFilter || '')) bad.push('glass ' + e.className); });
+  all.filter(e => e.matches('.btn') && !filled.includes(e)).forEach(e => { if (cs(e).color !== 'rgb(22, 33, 46)') bad.push('not a dark word: ' + e.textContent); if (e.matches('.sm') && cs(e).borderTopWidth !== '0px') bad.push('a box round a word in a list: ' + e.textContent); });
+  if (all.filter(e => /gradient/.test(cs(e).backgroundImage)).length > 1) bad.push('more than one tint'); if (all.filter(e => cs(e).fontSize === '28px' && e.matches('.sp-big')).length > 1) bad.push('more than one big number');
+  const b = root.querySelector('[data-sp="back"],[data-owe="back"]'), h = root.querySelector('h1'); if (b && h && b.getBoundingClientRect().left < h.getBoundingClientRect().left) bad.push('the back arrow is not on the right');
+  return [...new Set(bad)];
+});
+module.exports = { open, look };
