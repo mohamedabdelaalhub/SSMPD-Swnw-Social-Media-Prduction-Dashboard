@@ -1,0 +1,63 @@
+// «مرضى محتاجين رد» at 390px in real Chromium: the real shell + home + «درجي», role reception, live workspace, with «سلّمت الفلوس» ON and OFF.
+// The look, the taps, a booking without a service, the hand-over never waiting for the list. The answers follow the contract of
+// clinic_reception_shift_replies (20261224210000), which tests/shift-replies-sql.cjs and tests/shift-replies-live-ui.cjs prove on the real SQL.
+// SHOTS=<dir> also saves the screenshots.
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
+const css=['styles','personal-home','role-landing','reception-drawer'].map(c=>'<link rel="stylesheet" href="/assets/css/'+c+'.css">').join('');
+const lazyFile=fs.readdirSync(path.join(root,'assets/js')).find(f=>f.endsWith('.js')&&fs.readFileSync(path.join(root,'assets/js',f),'utf8').includes('w.SSMPDLazy = {')).replace(/\.js$/,'');
+const js=['roles','ui-titles',lazyFile,'finance/finance-today','role-landing','reception/reception-drawer','personal-home','app'];
+const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${css}</head><body><div id="app-root"></div><script>
+window.hits=[];window.sent=[];window.ON=true;window.SSMPDToast={show(m){hits.push('toast:'+m);},error(){}};window.SSMPDI18n={textHtml:s=>s,t:s=>s,buttonHtml:()=>''};window.SSMPD_CONFIG={centerName:'سونو'};
+window.SSMPDAuth={currentAdmin:{id:'rx1',name:'تجربة',role:'reception'}};const T0=new Date(Date.now()-6*3600e3).toISOString();
+const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'}),at=(day,h)=>{const z=new Date(day+'T'+h+':00Z'),off=new Date(z.toLocaleString('en-US',{timeZone:'Africa/Cairo'}))-new Date(z.toLocaleString('en-US',{timeZone:'UTC'}));return new Date(z-off).toISOString();};
+let sat=new Date(today+'T12:00:00Z');do{sat=new Date(+sat+864e5);}while(sat.getUTCDay()!==6);window.SAT=sat.toISOString().slice(0,10);
+window.ROWS=[['a1','مريض تجربة 1','17:30','كشف أسنان'],['a2','مريض تجربة 2','18:00','كشف جلدية'],['a3','مريض تجربة 3','18:15','استشارة'],['a4','مريض تجربة 4','19:00','جلسة ليزر']].map(x=>({id:x[0],name:x[1],starts_at:at(today,x[2]),day:today,service:x[3],provider:'د. تجربة',state:'booked',needs_service:false}));
+function replies(a){const p=a.p_payload||{},r=ROWS.find(x=>x.id===p.id);if(window.SHIFT.state!=='open')return {data:{shift:null,rows:[]}};if(a.p_action==='list')return {data:{shift:'s1',rows:ROWS.filter(x=>x.state==='booked'||x.state==='no_show').map(x=>({...x}))}};sent.push([a.p_action,p.id]);r.state=a.p_action==='came'?'arrived':'booked';return {data:{id:r.id,state:r.state}};}
+window.SHIFT={show:false,state:'open',opened_at:T0};
+window.SSMPDDb={unsubscribe(){},subscribeTable:()=>null,receptionWorkspaces:()=>Promise.resolve([{id:'trial',mode:'trial'},{id:'live-ws',mode:'live'}]),client:{channel:()=>({on(){return this},subscribe(){return this}}),rpc:(n,a)=>{
+ if(n==='clinic_reception_shift_replies')return new Promise(ok=>setTimeout(()=>ok(replies(a)),window.SLOW||0));
+ if(n==='clinic_reception_arrival')return Promise.resolve({data:{visit_id:'v1',to_collect:300}});
+ if(n==='clinic_reception_journey_command'){sent.push([a.p_action,a.p_payload.appointment_id]);ROWS.find(x=>x.id===a.p_payload.appointment_id).state='no_show';return Promise.resolve({data:{}});}
+ if(n==='clinic_reception_journey_reschedule_slots')return Promise.resolve({data:{slots:a.p_day===SAT?[{starts_at:at(SAT,'17:00')},{starts_at:at(SAT,'17:30')}]:[]}});
+ if(n==='clinic_reception_journey_reschedule'){sent.push(['move',a.p_appointment]);const r=ROWS.find(x=>x.id===a.p_appointment);r.state='gone';return Promise.resolve({data:{starts_at:a.p_starts_at}});}
+ if(n==='clinic_finance_hand_in')return Promise.resolve({data:{enabled:ON,shift:{id:'s1',opened_at:T0},receiver:{name:'المستلم'},colleagues:[],mine:[]}});
+ if(n==='clinic_reception_shift_reminder')return Promise.resolve({data:SHIFT});
+ if(n==='clinic_reception_journey_hub_snapshot')return Promise.resolve({data:{appointments:[]}});if(n==='personal_home_inbox')return Promise.resolve({data:{notices:[],unread:0,limited:false}});if(n==='personal_home_rating_queue')return Promise.resolve({data:[]});
+ return Promise.resolve({data:{generated_at:new Date().toISOString(),tasks:null,content:null,supplies:[]}});}}};
+window.SSMPDReception={render:r=>{r.innerHTML='<div id="rx-page"></div>';},openAppointment:async(i,day)=>{hits.push('open:'+i+':'+day);return true;},ctx:()=>({data:{visits:[{id:'v1'}]}}),openSection:async()=>true};window.SSMPDArrivalCollect={collectVisit:(c,v)=>{hits.push('collect:'+v);return 'credit';}};
+window.SSMPDBookingCash={render:r=>{r.innerHTML='<div id="bc-page"><button type="button" data-fin-action="treasury-end" onclick="hits.push(\\'treasury-end\\')">اقفل</button></div>';}};
+</script><script src="/assets/js/money-format.js"></script>${js.map(f=>'<script src="/assets/js/'+f+'.js"></script>').join('')}<script>window.__homeApp.shell();window.__homeApp.go('home');</script></body></html>`;
+(async()=>{const server=http.createServer((req,res)=>{const u=req.url.split('?')[0];if(u==='/'){res.setHeader('content-type','text/html; charset=utf-8');return res.end(html);}const p=path.join(root,u);if(!p.startsWith(root)||!fs.existsSync(p)){res.statusCode=404;return res.end();}
+  res.setHeader('content-type',p.endsWith('.css')?'text/css; charset=utf-8':p.endsWith('.js')?'text/javascript; charset=utf-8':'application/octet-stream');let s=fs.readFileSync(p);if(u==='/assets/js/app.js'){s=s.toString('utf8');s=s.slice(0,s.indexOf('  // ---------- تشغيل ----------'))+'window.__homeApp={shell:renderShell,go:switchTab};})();';}res.end(s);}).listen(0);
+const browser=await chromium.launch({executablePath:process.env.PW_CHROMIUM||undefined,args:['--no-sandbox']});
+const page=await (await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:process.env.SHOTS?2:1})).newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+const shot=async(n,el)=>{if(process.env.SHOTS){await page.waitForTimeout(350);await (el?page.locator(el):page).screenshot({path:path.join(process.env.SHOTS,n+'.png')});}};
+const reset=async(o={})=>{await page.goto('http://localhost:'+server.address().port);await page.evaluate(o=>{ON=o.on!==false;if(o.closed)SHIFT={state:'need_open',show:true};if(o.later)ROWS[0].needs_service=true;if(o.none)ROWS=[];if(o.many)ROWS=Array.from({length:12},(_,i)=>({...ROWS[0],id:'m'+i,name:'مريض رقم '+(i+1)}));SSMPDRoleLanding.reset();SSMPDReceptionDrawer.reset();if(window.SSMPDShiftReplies)SSMPDShiftReplies.reset();__homeApp.shell();__homeApp.go('home');},o);};
+const text=s=>page.locator(s).first().innerText(),row=(i,s='')=>'[data-sr-row="'+i+'"] '+s,sent=()=>page.evaluate(()=>sent),hit=h=>page.waitForFunction(h=>hits.includes(h),h),noOverflow=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('[data-sr-sheet] .ss-sheet')].every(x=>x.scrollWidth<=x.clientWidth)),'no sideways scroll');
+// ON: the card sits above «سلّمت الفلوس» inside «ورديتك», which works with names still on the list
+await reset();await page.waitForSelector('[data-ss-card] [data-sr-card]');assert.equal(await text('[data-sr-count]'),'4 مرضى');assert.match(await text('[data-sr-card]'),/مرضى محتاجين رد[\s\S]*ميعادهم عدّى ومحدش سجّل جم ولا لأ\.[\s\S]*افتح القايمة/);assert.equal(await text('[data-sr-note]'),'التسليم شغّال عادي حتى لو القايمة لسه فيها أسماء.');
+assert.ok(await page.evaluate(()=>document.querySelector('[data-sr-card]').getBoundingClientRect().bottom<=document.querySelector('[data-ss-send-open]').getBoundingClientRect().top&&document.querySelector('[data-sr-note]').getBoundingClientRect().top>=document.querySelector('[data-ss-send-open]').getBoundingClientRect().bottom),'card above the hand-over, note under it');
+await page.locator('[data-ss-card]').scrollIntoViewIfNeeded();await noOverflow();await shot('1-card','[data-ss-card]');
+await page.click('[data-ss-send-open]');await page.waitForSelector('[data-ss-send]');await page.click('[data-ss-send] [data-ss-x]');
+// the list
+await page.click('[data-sr-open]');await page.waitForSelector(row('a4'));assert.equal(await text('#sr-t'),'مرضى محتاجين رد (4)');assert.match(await text(row('a1')),/مريض تجربة 1\s+5:30 م · كشف أسنان · د\. تجربة\s+جه\s+ماجاش\s+اتأجل/);
+const box=await page.locator(row('a1','[data-sr-came]')).boundingBox();assert.ok(box.height>=48);await noOverflow();await shot('2-list','[data-sr-sheet]');
+await page.click(row('a1','[data-sr-came]'));await page.waitForSelector(row('a1','[data-sr-collect]'));assert.match(await text(row('a1')),/جه\s+لسه متحصّلش منه 300 ج\.م\s+حصّل 300 ج\.م/);
+await page.click(row('a2','[data-sr-no]'));await page.waitForSelector(row('a2','[data-sr-undo]'));assert.match(await text(row('a2')),/ماجاش\s+اتسجّل دلوقتي\s+رجّعها، دوست غلط/);
+await page.click(row('a3','[data-sr-move]'));await page.waitForSelector(row('a3','[data-sr-day]'));await page.fill(row('a3','[data-sr-day]'),await page.evaluate(()=>SAT));await page.waitForFunction(()=>document.querySelector('[data-sr-time]').options.length===3);await noOverflow();await shot('4-new-time','[data-sr-sheet]');
+await page.selectOption(row('a3','[data-sr-time]'),{index:1});await page.click(row('a3','[data-sr-save]'));await page.waitForFunction(()=>/الميعاد الجديد:/.test(document.querySelector('[data-sr-row="a3"]').innerText));assert.match(await text(row('a3')),/اتأجل\s+الميعاد الجديد: السبت (\S+ )?5:00 م/);
+assert.equal(await text('#sr-t'),'مرضى محتاجين رد (1)');await noOverflow();await page.mouse.move(0,0);await shot('3-after','[data-sr-sheet]');
+await page.click(row('a2','[data-sr-undo]'));await page.waitForSelector(row('a2','[data-sr-came]'));assert.equal(await text('#sr-t'),'مرضى محتاجين رد (2)');
+await page.click(row('a1','[data-sr-collect]'));await hit('collect:v1');assert.equal(await page.locator('[data-sr-sheet]').count(),0);assert.ok((await page.evaluate(()=>hits)).some(h=>h.startsWith('open:a1:')));
+assert.deepEqual(await sent(),[['came','a1'],['no_show','a2'],['move','a3'],['undo','a2']],'one tap, one record');
+// two quick taps are one record; ✕ closes and the card follows
+await page.waitForFunction(()=>document.querySelector('[data-sr-count]')?.innerText==='مريضين');await page.evaluate(()=>{window.SLOW=150;});await page.click('[data-sr-open]');await page.waitForSelector(row('a4','[data-sr-came]'));await page.evaluate(()=>{const b=document.querySelector('[data-sr-row="a4"] [data-sr-came]');b.click();b.click();});await page.waitForSelector(row('a4','[data-sr-collect]'));assert.equal((await sent()).filter(x=>x[1]==='a4').length,1);await page.click('[data-sr-x]');await page.waitForFunction(()=>document.querySelector('[data-sr-count]')?.innerText==='مريض واحد');
+// a booking without a service: nothing is recorded here, its own screen opens to choose it
+await reset({later:true});await page.click('[data-sr-open]');await page.click(row('a1','[data-sr-came]'));await page.waitForFunction(()=>hits.some(h=>h.startsWith('open:a1:')));assert.deepEqual(await sent(),[]);assert.ok((await page.evaluate(()=>hits)).some(h=>/اختار الخدمة/.test(h)));
+// OFF (today): the same card above the tiles; «اقفل ورديتي وسلّم» goes on as usual
+await reset({on:false});await page.waitForSelector('[data-rd-home] [data-sr-card]');assert.equal(await page.locator('[data-ss-card]').count(),0);await page.locator('[data-rd-home]').scrollIntoViewIfNeeded();await noOverflow();await shot('5-card-today','[data-rd-home]');await page.click('[data-rd-home] [data-rd="end"]');await hit('treasury-end');
+// nobody waiting, or no open shift → no card
+for(const o of [{none:true},{closed:true}]){await reset(o);await page.waitForSelector('[data-rd-home]');await page.waitForTimeout(400);assert.equal(await page.locator('[data-sr-card]').count(),0);}
+// a long list: a search box (rule 12)
+await reset({many:true});assert.equal(await text('[data-sr-count]'),'12 مريض');await page.click('[data-sr-open]');await page.fill('[data-sr-q]','رقم 7');assert.equal(await page.locator('[data-sr-row]:visible').count(),1);await page.keyboard.press('Escape');assert.equal(await page.locator('[data-sr-sheet]').count(),0);
+assert.deepEqual(errors,[]);console.log('PASS مرضى محتاجين رد 390px: card with the switch ON and OFF, one tap each, undo, new time, collect, search, never blocks.');await browser.close();server.close();process.exit(0);})().catch(e=>{console.error(e);process.exit(1);});
