@@ -122,7 +122,7 @@ function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elemen
   else{E.payer_member_no.value=ap.discount_card_no||'';E.payer_member_until.value=ap.discount_card_expiry||'';}}
  function load(){var k=want();if(k===key)return Promise.resolve();key=k;var my=++seq;
   return Promise.resolve(w.SSMPDDb.client.rpc('clinic_reception_entity_options',{p_workspace:api.workspace,p_service:E.service_id.value||null,p_day:api.day()||null})).then(function(r){
-   if(my!==seq)return;if(r&&r.error)throw r.error;data=r&&r.data;if(!data||!data.ready)return;dataKey=k;drawn='';if(!ready)setup();else api.paint();})
+   if(my!==seq)return;if(r&&r.error)throw r.error;data=r&&r.data;if(!data||!data.ready)return;dataKey=k;drawn='';if(!ready)setup();else api.paint();if(api.loaded)api.loaded();})
   .catch(function(){if(my===seq)key='';});}   /* the function is not on the server yet, or no connection: the older panels stay */
  host.addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-x-pick')){sel.value=b.getAttribute('data-x-pick');sel.dispatchEvent(new Event('change',{bubbles:true}));}
@@ -135,7 +135,7 @@ function attach(form,api){var box=api.box,ap=api.appointment||null,E=form.elemen
   if(t.name==='payer_mode'&&t.checked&&t.value==='card'&&dOpt&&!dOpt.checked){dOpt.checked=true;drawn='';}});
  form.addEventListener('change',function(ev){if(ev.target===E.service_id||ev.target===E.day)load();});
  return {load:load,paint:paint,handles:function(){return !!active();},ready:function(){return ready;},
-  group:active,entity:entity,mode:mode,typeOf:function(contractId){var e=contractId&&data&&(data.entities||[]).find(function(x){return x.contract_id===contractId;});return e?e.type:'';}};}
+  group:active,entity:entity,mode:mode,fresh:function(){return dataKey===want();},excluded:function(){return excluded(entity());},typeOf:function(contractId){var e=contractId&&data&&(data.entities||[]).find(function(x){return x.contract_id===contractId;});return e?e.type:'';}};}
 /* the toast after a save */
 function doneText(p,r){var pay=r&&r.patient_share!=null?' — المريض يدفع '+money(r.patient_share):'';
  return ({direct:'اتسجّل الخصم المباشر',card:'اتسجّل كارت الخصم',entity_cash:'اتسجّل خصم الجهة',letter:'اتسجّل جواب الموافقة',coupon:'اتسجّل الكوبون'}[p.payer_mode]||'اتسجّلت طريقة الدفع')+' ✓'+pay;}

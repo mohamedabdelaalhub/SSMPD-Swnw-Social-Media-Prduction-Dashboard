@@ -219,6 +219,9 @@
 .bw-five .bw-pane .rx-src.is-bad .rx-src-sel>select{border-color:var(--calm-red)}
 /* a platform takes no discount (but «فيزيتا شامل» with فيزيتا) and no offers; an entity patient has no offers either */
 .bw-five .bw-no-disc [data-rbd],.bw-five .bw-no-offer [data-rof]{display:none!important}
+/* an entity patient on a contract price: nothing on the screen counts by the centre's price */
+.bw-five .bw-ent-price .rbp-total,.bw-five .bw-ent-price [data-rph-kind="cheaper"]{display:none!important}
+.bw-five .rpk-money p{overflow-wrap:anywhere}
 .bw-five .rpk-money[hidden],.bw-five .rpk-money [hidden]{display:none!important}
 /* «تعديل الحجز»: the same order under each other */
 .bw-five .bw-pane-h{font-size:16px}

@@ -1,14 +1,14 @@
 // «حجز موعد» in the owner's new order (2026-12-24) for tests/booking-order-*.cjs: the real booking screen of booking-wizard-harness.cjs with the
 // switch SSMPD_CONFIG.flags.bookingOrderSteps ON, entity kinds on the server (PGlite), invented names and prices only.
-const assert=require('node:assert/strict'),{openBooking}=require('./booking-wizard-harness.cjs'),{prereq,mig}=require('./entity-kinds-db.cjs');
+const assert=require('node:assert/strict'),{openBooking}=require('./booking-wizard-harness.cjs'),{prereq,mig}=require('./entity-kinds-db.cjs'),{approvals,priceRules}=require('./contract-rules-db.cjs');
 const M='.rx-modal';
-async function openOrder(browser,{width=1440,flag=true,dpr=1,seed}={}){const X={};
+async function openOrder(browser,{width=1440,flag=true,dpr=1,seed,prices=false}={}){const X={};
  const h=await openBooking(browser,{width,height:width<500?844:1000,dpr,capacity:{booked:4,capacity:12},onDialog:d=>d.accept(),seed:async c=>{const {db,cmd,snap,today}=c;
   X.cons=snap.services.find(s=>s.code==='CONSULT').id;X.provider=snap.providers[0].id;[X.p1,X.p2]=snap.patients.map(p=>p.id);
   const LAB=(await cmd('service',{code:'LAB',name:'تحليل تجربة',department:'التحاليل',price:300,minutes:15,bom:[]})).id;X.lab=LAB;
   X.ses=(await cmd('service',{code:'SES',name:'جلسة تجربة',department:snap.providers[0].department,price:800,minutes:15,bom:[]})).id;
   const t=(await cmd('template',{code:'UI-PKG',name:'باكج جلستين تجربة',price:1200,visits:2,validity_days:90,terms:'تجربة',lines:[1,2].map(visit_no=>({visit_no,service_id:X.cons,quantity:1}))})).id;await cmd('package_sell',{patient_id:X.p2,template_id:t});
-  await prereq(db,{payerKind:false,LAB});await db.exec(mig('20261222100000_entity_kinds'));
+  await prereq(db,{payerKind:false,LAB});if(prices)await approvals(db);await db.exec(mig('20261222100000_entity_kinds'));if(prices){await priceRules(db);await db.exec(mig('20261224180000_contract_rules_after_list'));await db.exec('reset role');}
   await db.query("update clinic_reception.services set price=500,name='كشف تجربة' where id=$1",[X.cons]);
   await db.query("update clinic_reception.patients set phone='01012345678' where id=$1",[X.p1]);
   await db.query("update clinic_reception.providers set name='د.سلمى تجربة',doctor_key='DR-SALMA' where id=$1",[X.provider]);
@@ -18,9 +18,15 @@ async function openOrder(browser,{width=1440,flag=true,dpr=1,seed}={}){const X={
   X.club=await ent('نادي تجربة','club','direct_discount');await term(X.club,'all',30);X.union=await ent('نقابة خصم تجربة','union','direct_discount');await term(X.union,'all',30);
   X.nur=await ent('حضانة تجربة','nursery','direct_discount');await term(X.nur,'all',40);
   X.card=await ent('كارت تجربة','other','discount_card');await term(X.card,'all',25);
-  X.amis=await ent('نقابة لايحة تجربة','union','contracted','entity_cash');await term(X.amis,'consultation',50);await term(X.amis,'other',30);
+  X.syn=await ent('نقابة لايحة تجربة','union','contracted','entity_cash');await term(X.syn,'consultation',50);await term(X.syn,'other',30);
   X.ins=await ent('شركة تأمين تجربة','other','contracted');X.ins2=await ent('شركة تانية تجربة','other','contracted');
-  for(const e of [X.amis,X.ins,X.ins2])await db.query("insert into public.contracting_entity_contracts(entity_id,status,start_date) values($1,'active',$2)",[e,addD(-5)]);
+  for(const e of [X.syn,X.ins,X.ins2])await db.query("insert into public.contracting_entity_contracts(entity_id,status,start_date) values($1,'active',$2)",[e,addD(-5)]);
+  /* prices: X.ins has its own list (جلسة 450) and a rule (consultations 310), nothing for the lab; X.ins2 excludes the consultation; X.syn has no list and no rule */
+  if(prices){const ps={};for(const [k,id,cat] of [['cons',X.cons,'كشف'],['ses',X.ses,'جلسات']]){ps[k]=await one('insert into public.pricing_services(name,category) values($1,$2) returning id',[cat+' تجربة',cat]);await db.query('update clinic_reception.services set pricing_service_id=$2 where id=$1',[id,ps[k]]);}
+   await db.exec("insert into clinic_prices.service_group_categories values('كشف','consult')");await db.exec("update public.contracting_entities set category='insurance' where entity_kind='contracted'");
+   for(const e of [X.ins,X.ins2]){const ct=await one('select id from public.contracting_entity_contracts where entity_id=$1',[e]),l=await one("insert into clinic_prices.lists(name,status,mode,contract_id,fallback,valid_from,valid_to) values('لايحة تجربة','active','fixed',$1,'block',$2,$3) returning id",[ct,addD(-5),addD(60)]);
+    await db.query('insert into clinic_prices.items(list_id,service_id,fixed_price) values($1,$2,450)',[l,ps.ses]);if(e===X.ins)await db.query("insert into clinic_prices.contract_price_rules(contract_id,group_code,source,fixed_price,created_by) values($1,'consult','fixed',310,$2)",[ct,c.id(1)]);
+    else await db.query('update public.contracting_entity_contracts set price_list_terms=$2 where id=$1',[ct,JSON.stringify([{service_id:ps.cons,excluded:true}])]);}}
   if(seed)await seed(c,X);}});
  const {page}=h;await page.addScriptTag({url:'/assets/js/lazy-load.js'});await page.addStyleTag({content:'.rxa-fab{display:none!important}'});
  await page.evaluate(f=>{window.SSMPD_CONFIG={flags:{bookingOrderSteps:f}};},flag===true?true:flag);
