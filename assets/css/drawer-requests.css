@@ -30,3 +30,13 @@
 .rse-list.rdr-list li>b,.rse-list.rdr-list li>em,.rse-list.rdr-list li>button{flex:none;white-space:nowrap}
 /* owner 2026-12-23: two cards only while each has ≥320px (side menu open) */
 .rdr-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,max(320px,calc(50% - 8px))),1fr))}
+/* «الفاتورة» picker (owner 2026-12-24, finance-drawer-invoices.js) */
+.dri-h{display:block;margin-bottom:6px;font-weight:400}.dri-list{display:grid;gap:8px}
+.dri-i{border:1px solid #DCE2EE;border-radius:12px;padding:0 12px;display:flex;gap:10px;align-items:center;background:#fff}.dri-i.on{border-color:var(--c-primary);box-shadow:inset 0 0 0 1px var(--c-primary);background:#F4F7FF}.dri-i[hidden],.dri-amt[hidden],.dri-sum[hidden],.dri-old[hidden],.dri-err[hidden]{display:none}
+.dri-i>label{flex:1;min-width:0;display:flex;flex-direction:row;gap:10px;align-items:center;min-height:56px;margin:0;padding:6px 0;box-sizing:border-box;line-height:1.5;cursor:pointer}.dri-i>label>input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;margin:0;accent-color:var(--c-primary)}
+.dri-i small{display:block;color:#5b6b82}.dri-i input.dri-amt{flex:none;width:96px;min-height:44px;border:1px solid #C9D2E3;border-radius:8px;padding:5px 10px;font-weight:700;text-align:center;direction:ltr}
+.dri-sum{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#F6F7F9;border-radius:12px;padding:10px 14px;margin-top:10px}.dri-sum .ok{color:var(--c-positive)}.dri-sum .no{color:#C2410C}
+.dri-find{width:100%;box-sizing:border-box;min-height:44px;border:1px solid #D5DEEE;border-radius:12px;padding:8px 12px;margin-bottom:8px}
+.dri-win{max-width:480px;width:calc(100vw - 24px)}.dri-body{display:grid;gap:12px;padding:12px 2px 4px;overflow:auto}.dri-err{color:#D0402A;margin:0}.dri-act{display:flex;gap:10px;flex-wrap:wrap}.dri-win .dri-act .btn{min-height:48px;min-width:110px}
+.dri-old{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;border-bottom:1px solid #E6EAF2;padding-bottom:12px}.dri-old:last-child{border:0;padding:0}.dri-old small{color:#5b6b82}.dri-win .dri-old .btn,.rdr .btn.rdr-old{min-height:44px}
+[data-rdr-invbox][hidden]{display:none}.rdr-old{margin-bottom:16px;border-color:#F15A22;color:#C2410C;font-weight:700}
