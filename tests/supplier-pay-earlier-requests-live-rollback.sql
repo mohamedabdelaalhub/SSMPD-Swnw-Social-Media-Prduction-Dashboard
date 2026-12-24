@@ -98,8 +98,8 @@ begin
   v := pg_temp.as_('maker', pay, 'context', who);
   insert into spe_res values ('06 a payment approved after it: the old refusal is not shown any more', v->'requests' = '[]', coalesce(v->>'error', ''));
   -- an old payment no invoice knows
-  pid := gen_random_uuid(); insert into clinic_finance.supplier_actions(id, kind, supplier_id, amount, method, reference, note, created_by, token, status, reviewed_at)
-    values (pid, 'supplier_payment', sup::uuid, 100, 'bank', 'OLD-' || left(pid::text, 8), 'تجربة', (select c.v from spe_ctx c where c.k = 'maker'), gen_random_uuid(), 'approved', now());
+  pid := gen_random_uuid(); insert into clinic_finance.supplier_actions(id, kind, supplier_id, amount, method, reference, note, payload, created_by, token, status, reviewed_at)
+    values (pid, 'supplier_payment', sup::uuid, 100, 'bank', 'OLD-' || left(pid::text, 8), 'تجربة', jsonb_build_object('kind', 'supplier_payment', 'supplier_id', sup, 'amount', 100, 'method', 'bank', 'reference', 'OLD-' || left(pid::text, 8), 'invoices', '[]'::jsonb), (select c.v from spe_ctx c where c.k = 'maker'), gen_random_uuid(), 'approved', now());
   v := pg_temp.as_('maker', pay, 'context', who);
   insert into spe_res values ('07 an old unlinked payment says how it was paid', jsonb_array_length(v->'unlinked') = 1 and v#>>'{unlinked,0,method}' = 'bank', coalesce(v->>'error', ''));
   v := pg_temp.as_('cashier', pay, 'context', who);

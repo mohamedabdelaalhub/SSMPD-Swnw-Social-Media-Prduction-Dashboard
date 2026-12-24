@@ -6,15 +6,15 @@
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { JSDOM } = require('jsdom'), { PGlite } = require('@electric-sql/pglite'), { STAND, U } = require('./fixtures/supplier-pay-stand.cjs');
 const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), tick = (ms = 80) => new Promise(r => setTimeout(r, ms));
 const DATA = `insert into public.inventory_suppliers(id, name) values ('${U(43)}','مورد مثال'),('${U(44)}','مورد مبلغين'),('${U(45)}','مورد عادي'),('${U(46)}','مورد من غير فواتير');
-  insert into clinic_finance.supplier_receipts(id, supplier_id, reference, invoice_date, total) values ('${U(55)}','${U(43)}','EX-101','2026-12-02',1200),('${U(56)}','${U(44)}','EX-201','2026-12-02',700),('${U(57)}','${U(44)}','EX-202','2026-12-03',700),('${U(58)}','${U(45)}','EX-301','2026-12-03',900),('${U(59)}','${U(45)}','EX-302','2026-12-04',100);
+  insert into clinic_finance.supplier_receipts(id, supplier_id, reference, invoice_date, total, order_id, payload, created_by, token) values ('${U(55)}','${U(43)}','EX-101','2026-12-02',1200,gen_random_uuid(),'{}','${U(3)}',gen_random_uuid()),('${U(56)}','${U(44)}','EX-201','2026-12-02',700,gen_random_uuid(),'{}','${U(3)}',gen_random_uuid()),('${U(57)}','${U(44)}','EX-202','2026-12-03',700,gen_random_uuid(),'{}','${U(3)}',gen_random_uuid()),('${U(58)}','${U(45)}','EX-301','2026-12-03',900,gen_random_uuid(),'{}','${U(3)}',gen_random_uuid()),('${U(59)}','${U(45)}','EX-302','2026-12-04',100,gen_random_uuid(),'{}','${U(3)}',gen_random_uuid());
   insert into clinic_finance.supplier_events(supplier_id, amount, description) values ('${U(43)}',1200,'فاتورة'),('${U(44)}',1400,'فواتير'),('${U(45)}',1000,'فواتير');
   -- paid in cash, never linked: 23:30 UTC is already the next day in Cairo
-  insert into clinic_finance.supplier_actions(id, kind, supplier_id, amount, method, reference, note, created_by, status, created_at, reviewed_at) values
-    ('${U(61)}','supplier_payment','${U(43)}',1200,'cash','CASH-7','x','${U(3)}','approved','2026-12-04 23:30+00','2026-12-04 23:30+00'),
-    ('${U(62)}','supplier_payment','${U(44)}',700,'bank','TRX-9','x','${U(3)}','approved','2026-12-05 10:00+00','2026-12-05 10:00+00'),
-    ('${U(63)}','supplier_payment','${U(43)}',1200,'bank','TRX-R','x','${U(3)}','rejected','2026-12-21 10:00+00','2026-12-21 12:00+00');
+  insert into clinic_finance.supplier_actions(id, kind, supplier_id, amount, method, reference, note, payload, token, created_by, status, created_at, reviewed_at) values
+    ('${U(61)}','supplier_payment','${U(43)}',1200,'cash','CASH-7','x','{"kind":"supplier_payment","invoices":[]}',gen_random_uuid(),'${U(3)}','approved','2026-12-04 23:30+00','2026-12-04 23:30+00'),
+    ('${U(62)}','supplier_payment','${U(44)}',700,'bank','TRX-9','x','{"kind":"supplier_payment","invoices":[]}',gen_random_uuid(),'${U(3)}','approved','2026-12-05 10:00+00','2026-12-05 10:00+00'),
+    ('${U(63)}','supplier_payment','${U(43)}',1200,'bank','TRX-R','x','{"kind":"supplier_payment","invoices":[]}',gen_random_uuid(),'${U(3)}','rejected','2026-12-21 10:00+00','2026-12-21 12:00+00');
   update clinic_finance.supplier_actions set review_note='<b>اتدفعت كاش</b>' where id='${U(63)}';
-  insert into clinic_finance.supplier_payment_invoices(action_id, receipt_id, amount) values ('${U(63)}','${U(55)}',1200);`;
+  insert into clinic_finance.supplier_payment_invoices(action_id, receipt_id, amount, created_by) values ('${U(63)}','${U(55)}',1200,'${U(3)}');`;
 (async () => {
   const db = new PGlite(); for (const s of [STAND, R('supabase/migrations/20261224150000_supplier_pay_review_window.sql'), DATA]) await db.exec(s);
   let who = 3, calls = [];

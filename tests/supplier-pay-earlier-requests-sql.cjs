@@ -21,7 +21,7 @@ const FN = 'clinic_finance.supplier_pay_before_wht(text,jsonb)';
   const at = (db, id, day) => db.query(`update clinic_finance.supplier_actions set created_at = $2 where id = $1`, [id, day]);
 
   const db = await fresh(), before = await def(db);
-  await db.exec(`insert into clinic_finance.supplier_actions(id, kind, supplier_id, amount, method, reference, note, created_by, status, reviewed_at) values ('${U(60)}','supplier_payment','${U(42)}',150,'cash','OLD-1','x','${U(3)}','approved','2026-12-01 12:00+02')`);
+  await db.exec(`insert into clinic_finance.supplier_actions(id, kind, supplier_id, amount, method, reference, note, payload, token, created_by, status, reviewed_at) values ('${U(60)}','supplier_payment','${U(42)}',150,'cash','OLD-1','x','{"kind":"supplier_payment","invoices":[]}',gen_random_uuid(),'${U(3)}','approved','2026-12-01 12:00+02')`);
   const a1 = await pay(db, U(42), [{ id: U(54), amount: 300 }]); assert.ok(a1.id, a1.error); await at(db, a1.id, '2026-12-18 12:00+02'); await review(db, a1.id, false, 'السعر غلط');
   const a2 = await pay(db, U(42), [{ id: U(54), amount: 250 }]); assert.ok(a2.id, a2.error); await at(db, a2.id, '2026-12-21 12:00+02');
   const old = await ctx(db, 3, U(42)); assert.equal(old.requests, undefined, 'before: nothing about the earlier requests'); assert.equal(old.unlinked[0].method, undefined);
