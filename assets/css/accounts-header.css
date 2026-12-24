@@ -1,0 +1,53 @@
+/* The calm header of the «الحسابات» sections (accounts-header.js). Colours and pieces come from swnw-calm.css (.calm-one); only the layout is here.
+   Every rule needs [data-ach] / .ach-form on the page, so a section outside the trial list looks exactly as before. */
+@media screen{
+  .calm-one.ach{padding:0;margin:0 0 14px;gap:4px;max-width:none}
+  .ach .calm-top h4{flex:1;min-width:0;margin:0;font-size:20px;font-weight:700;line-height:1.35;color:var(--calm-ink)}
+  .ach .calm-top h4:focus{outline:0}
+  .ach .ach-back{margin-inline-start:-12px}
+  .ach .ach-back[disabled]{opacity:.35}
+  .ach .ach-menu{padding:0 14px}
+  .ach .ach-tools{display:flex;align-items:center;gap:6px}
+  .ach .ach-tools [data-ach-reload]{margin-inline-start:auto}
+  .ach .ach-tools .calm-btn{min-width:0}
+  .ach [data-ach-period]{padding:0 14px}
+  .ach [data-ach-period] svg{width:16px;height:16px;transition:transform .18s var(--calm-ease)}
+  .ach [data-ach-period][aria-expanded=true] svg{transform:rotate(180deg)}
+  .ach .calm-btn.quiet[aria-expanded=true]{color:var(--calm-ink);font-weight:700}
+  .ach [data-ach-reload][aria-busy=true] svg{animation:ach-turn .9s linear infinite}
+  /* «إزاي؟»: plain words, no coloured boxes */
+  .ach .ach-how{display:grid;gap:8px;padding:16px;margin-top:6px}
+  .ach .ach-how[hidden]{display:none}
+  .ach .ach-how :is(p,.fc-section-hint){margin:0;font-size:14px;line-height:1.8;color:var(--calm-ink)}
+  .ach .ach-how .fst-path{font-size:12px;color:var(--calm-mut);margin:0}
+  .ach .ach-how .cs-explain{padding:0;margin:0;border:0;background:none;gap:12px}
+  .ach .ach-how .cs-legend{grid-template-columns:minmax(0,1fr);gap:0}
+  .ach .ach-how .cs-legend>div{display:block;padding:10px 0;border:0;border-top:1px solid var(--calm-line);border-radius:0;font-size:13px;line-height:1.7;color:var(--calm-mut)}
+  .ach .ach-how .cs-legend>div:last-child{padding-bottom:0}
+  .ach .ach-how .cs-st{display:block;padding:0;background:none;font-size:14px;color:var(--calm-ink)}
+  .ach .ach-how .cs-st.wait{color:var(--calm-orange-ink)}
+  .ach .ach-how .cs-st.ok{color:var(--calm-green)}
+  /* the original period form: closed until its button is pressed */
+  .fc-v2 .fc-filters.ach-form{display:none}
+  .fc-v2 .fc-filters.ach-form.ach-msg{display:block;margin:0 0 14px}
+  .fc-v2 .fc-filters.ach-form:not(.is-open)>:not([data-fc-status]){display:none}
+  .fc-v2 .fc-filters.ach-form.ach-msg [data-fc-status]{white-space:normal;font-size:14px;color:var(--calm-red)}
+  .fc-v2 .fc-filters.ach-form.is-open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end;margin:-4px 0 14px;padding:16px;background:var(--calm-surface);border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow)}
+  .fc-v2 .fc-filters.ach-form .fc-field{min-width:0;width:auto;color:#6B7480}
+  .fc-v2 .fc-filters.ach-form .fc-field input{min-width:0;height:46px;padding:0 10px;border:1px solid var(--calm-line);border-radius:var(--calm-r-ctl);background:#fff;font-size:16px;color:var(--calm-ink)}
+  .fc-v2 .fc-filters.ach-form button[type=submit]{grid-column:1/-1;min-height:48px;border:0;border-radius:var(--calm-r-ctl);background:var(--calm-blue);color:#fff;font-size:14px;font-weight:700}
+  .fc-v2 .fc-filters.ach-form.is-open [data-fc-status]{grid-column:1/-1;margin:0;font-size:13px;white-space:normal;color:#6B7480}
+  .fc-v2 .fc-filters.ach-form .fc-reload{display:none}
+  /* one back arrow, one title, no empty strip above the first real content */
+  .acs:has([data-ach]) .acs-mbar,.fc-v2:has(>[data-ach]) [data-ac-back],.fc-v2:has(>[data-ach]) .fc-actions:empty{display:none}
+  .fc-v2:has(>[data-ach]) [data-fc-body]>.fc-actions:first-child{margin-top:0}
+}
+/* wide screens: the menu is the side rail and the back arrow is the top bar's (far right), so neither is repeated here */
+@media screen and (min-width:861px){
+  .ach .ach-back,.ach .ach-menu{display:none}
+  .calm-one.ach{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  .ach .ach-how{grid-column:1/-1}
+  .fc-v2 .fc-filters.ach-form.is-open{max-width:520px}
+}
+@keyframes ach-turn{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ach [data-ach-reload][aria-busy=true] svg{animation:none}}
