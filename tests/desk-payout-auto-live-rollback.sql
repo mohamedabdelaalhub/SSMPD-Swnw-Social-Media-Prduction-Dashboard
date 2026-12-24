@@ -64,7 +64,8 @@ do $$ begin
   if to_regprocedure('public.clinic_reception_doctor_payout(text,jsonb,uuid)') is null or to_regprocedure('clinic_finance.desk_payout_from_collection(uuid,uuid)') is null
      or to_regprocedure('clinic_finance.float_doctor_pay(uuid)') is null or to_regprocedure('clinic_finance.shift_in_transit(uuid)') is null
      or to_regprocedure('clinic_finance.doctor_payable_now(text,uuid[])') is null or to_regprocedure('clinic_finance.desk_payable(text,uuid[])') is null
-     or to_regprocedure('clinic_finance.workday_case(uuid)') is null or to_regclass('clinic_finance.desk_payout_review') is null then
+     or to_regprocedure('clinic_finance.workday_case(uuid)') is null or to_regclass('clinic_finance.desk_payout_review') is null
+     or to_regprocedure('clinic_finance.intermediate_alert()') is null or not exists (select 1 from pg_trigger where tgname = 'intermediate_alert_doctor' and tgrelid = 'clinic_finance.doctor_payouts'::regclass) then
     raise exception 'مكونات صرف حساب الطبيب من الاستقبال غير موجودة'; end if;
   if to_regclass('clinic_finance.desk_auto_saved_defs') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
 end $$;
@@ -75,7 +76,7 @@ revoke all on clinic_finance.desk_auto_saved_defs from public, anon, authenticat
 
 alter table clinic_finance.desk_payouts add column auto boolean not null default false;
 
-create function clinic_finance.desk_auto_whole_days() returns boolean language sql immutable set search_path = pg_catalog as $$ select false $$;
+create function clinic_finance.desk_auto_whole_days() returns boolean language sql immutable set search_path = pg_catalog as $$ select true $$;
 revoke all on function clinic_finance.desk_auto_whole_days() from public, anon, authenticated;
 
 -- ------------------------------------------------------------------------------------------------ anchored patches
@@ -131,6 +132,14 @@ begin
   execute d;
 end $$;
 
+-- ------------------------------------------------------------------------------------------------ the alert only when it waits
+-- the setting is '1' while a request that may pay itself is being saved, '2' when that request turned out to wait (then the same alert is sent)
+drop trigger intermediate_alert_doctor on clinic_finance.doctor_payouts;
+create trigger intermediate_alert_doctor after insert on clinic_finance.doctor_payouts for each row
+  when (coalesce(current_setting('swnw.desk_payout_auto', true), '') <> '1') execute function clinic_finance.intermediate_alert();
+create trigger intermediate_alert_doctor_waits after update of status on clinic_finance.doctor_payouts for each row
+  when (coalesce(current_setting('swnw.desk_payout_auto', true), '') = '2' and new.status = 'pending') execute function clinic_finance.intermediate_alert();
+
 -- ------------------------------------------------------------------------------------------------ the request that pays
 alter function public.clinic_reception_doctor_payout(text, jsonb, uuid) rename to doctor_payout_before_auto;
 alter function public.doctor_payout_before_auto(text, jsonb, uuid) set schema clinic_finance;
@@ -163,7 +172,9 @@ begin
     v_cap := clinic_finance.doctor_payable_now(v_key, array[v_branch]);
   end if;
 
+  perform set_config('swnw.desk_payout_auto', '1', true);
   out := clinic_finance.doctor_payout_before_auto(p_action, p_payload, p_token);   -- every check as before; the request is saved pending
+  perform set_config('swnw.desk_payout_auto', '', true);
   select * into q from clinic_finance.doctor_payouts x where x.id = (out->>'id')::uuid for update;
   if not found or q.status <> 'pending' or q.created_by <> me then return out; end if;
   if v_expected is distinct from q.gross then
@@ -181,6 +192,9 @@ begin
   end if;
   if v_why is null and v_desk is distinct from v_cap then v_why := 'figures'; end if;
   if v_why is not null then
+    perform set_config('swnw.desk_payout_auto', '2', true);
+    update clinic_finance.doctor_payouts set status = status where id = q.id;   -- sends the alert the insert held back
+    perform set_config('swnw.desk_payout_auto', '', true);
     insert into clinic_finance.audit(actor, action, entity_id, detail) values (me, 'desk_payout_needs_approval', q.id,
       jsonb_build_object('why', v_why, 'desk', v_desk, 'accounts', v_cap, 'gross', q.gross));
     return out || jsonb_build_object('auto', false, 'auto_reason', v_why);
@@ -308,6 +322,10 @@ begin
   res := res || jsonb_build_array(jsonb_build_array('10 a lower amount waits for approval; the manager approves and it is posted as before', v->>'status' = 'pending' and v->>'auto_reason' = 'edited' and m = 300 and w->>'status' = 'approved' and not (w->>'auto')::boolean and clinic_finance.shift_cash(s1) = 150,
     concat_ws(' / ', v->>'error', w->>'error')));
 
+  select count(*) into n from clinic_finance.intermediate_reminders x where x.source_id in (select q.id from clinic_finance.doctor_payouts q join clinic_finance.desk_payouts d on d.payout_id = q.id where d.auto and q.doctor_key = dk);
+  select count(*) into n2 from clinic_finance.doctor_payouts q where q.doctor_key = dk and q.status = 'pending';
+  res := res || jsonb_build_array(jsonb_build_array('10b no «waiting for approval» alert for the automatic payout, nothing left reserved', n = 0 and n2 = 0, null));
+
   at := '11 cancelled later';
   select * into c from pg_temp.visit(ws, who[1], prov, 300, 100, 3);
   perform pg_temp.fee(who[1], ws, 'doctor_credit_note', '2120', '5111', 300, prov, a.inv);
@@ -343,6 +361,9 @@ grant execute on function public.clinic_reception_doctor_payout(text, jsonb, uui
 do $$ declare r record; begin
   for r in select def from clinic_finance.desk_auto_saved_defs order by sig loop execute r.def; end loop;
 end $$;
+drop trigger intermediate_alert_doctor_waits on clinic_finance.doctor_payouts;
+drop trigger intermediate_alert_doctor on clinic_finance.doctor_payouts;
+create trigger intermediate_alert_doctor after insert on clinic_finance.doctor_payouts for each row execute function clinic_finance.intermediate_alert();
 drop function clinic_finance.desk_auto_whole_days();
 alter table clinic_finance.desk_payouts drop column auto;
 drop table clinic_finance.desk_auto_saved_defs;

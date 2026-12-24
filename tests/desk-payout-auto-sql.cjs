@@ -50,6 +50,9 @@ const MARK = 'صُرف تلقائي — مطابق للسيستم';
       if p_credit = '1111' and p_amount > clinic_finance.cash_limit(p_shift) then raise exception 'الكاش المتاح لا يكفي'; end if;
       insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values (p_source, p_source_id, p_description, p_shift, public.my_admin_id()) returning id into v;
       insert into clinic_finance.lines values (v, p_debit, p_amount, 0), (v, p_credit, 0, p_amount); return v; end $$;`);
+  // the intermediate treasury's alert, as a counter
+  await db.exec(`create table test_alerts(id uuid, status text); create function clinic_finance.intermediate_alert() returns trigger language plpgsql as $$ begin insert into public.test_alerts values (new.id, new.status); return new; end $$;
+    create trigger intermediate_alert_doctor after insert on clinic_finance.doctor_payouts for each row execute function clinic_finance.intermediate_alert();`);
   // the other sources the statement's people list reads: empty here
   for (const [t, c] of [['supplier_actions', 'created_by uuid, reviewed_by uuid'], ['month_end_settlements', 'created_by uuid, reviewed_by uuid'], ['treasury_transfers', 'created_by uuid, reviewed_by uuid'], ['peer_handovers', 'created_by uuid, decided_by uuid'],
     ['instapay_deposits', 'created_by uuid, reviewed_by uuid'], ['drawer_requests', 'requested_by uuid, approved_by uuid'], ['cash_vouchers', 'created_by uuid, reviewed_by uuid'], ['business_requests', 'created_by uuid, reviewed_by uuid'], ['partner_moves', 'created_by uuid, reviewed_by uuid'],
@@ -130,15 +133,15 @@ const MARK = 'صُرف تلقائي — مطابق للسيستم';
   await assert.rejects(() => call(REC2, 'approve', { id: r.id }), /للمدير المالي/);
   await call(FM, 'reject', { id: r.id, note: 'اطلبه كامل' });
   r = await ask(REC2, { expected: 500, remove: [RX3], note: 'حالة هتتراجع' }); assert.equal(r.status, 'pending'); assert.equal(r.auto_reason, 'edited'); await call(FM, 'reject', { id: r.id, note: 'اطلبه كامل' });
-  // work days: leaving out another whole day needs approval until the switch says otherwise; then exact days only
+  // work days: whole days left out with the picker = the system's amount; exact days only
   await db.exec(`insert into test_day values ('${RX3}','2026-12-20'),('${RX4}','2026-12-21')`);
   const day = { expected: 500, remove: [RX3], note: 'صرف يوم الشغل', work_from: '2026-12-21', work_to: '2026-12-21' };
-  r = await ask(REC2, day); assert.equal(r.status, 'pending'); await call(FM, 'reject', { id: r.id, note: 'تجربة' });
-  await db.exec("create or replace function clinic_finance.desk_auto_whole_days() returns boolean language sql immutable as 'select true'");
   r = await ask(REC2, Object.assign({}, day, { work_from: '2026-12-20' })); assert.equal(r.status, 'pending', 'a case of a chosen day removed by hand'); await call(FM, 'reject', { id: r.id, note: 'تجربة' });
   r = await ask(REC2, Object.assign({}, day, { work_from: '2026-12-19', work_to: '2026-12-19' })); assert.equal(r.status, 'pending', 'a case outside the chosen days kept'); await call(FM, 'reject', { id: r.id, note: 'تجربة' });
   r = await ask(REC2, day); assert.equal(r.auto, true); assert.equal(Number(r.gross), 500); assert.equal(await cash(SH_2), 4200);
-  await db.exec("create or replace function clinic_finance.desk_auto_whole_days() returns boolean language sql immutable as 'select false'");
+  // «طلب مستني اعتمادك»: one alert for every request that waited, none for one that paid itself
+  const al = (await db.query(`select q.id, d.auto, (select count(*)::int from public.test_alerts a where a.id = q.id) n from clinic_finance.doctor_payouts q join clinic_finance.desk_payouts d on d.payout_id = q.id`)).rows;
+  assert(al.some(x => x.auto) && al.some(x => !x.auto)); for (const x of al) assert.equal(x.n, x.auto ? 0 : 1);
 
   // an old tab (no expected) → exactly the old request; an approver still approves with his own name
   r = await ask(REC2, {}); assert.equal(r.status, 'pending'); assert.equal(r.auto, false); assert.equal(r.auto_reason, undefined);

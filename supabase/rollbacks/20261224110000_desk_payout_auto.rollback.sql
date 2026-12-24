@@ -17,6 +17,9 @@ grant execute on function public.clinic_reception_doctor_payout(text, jsonb, uui
 do $$ declare r record; begin
   for r in select def from clinic_finance.desk_auto_saved_defs order by sig loop execute r.def; end loop;
 end $$;
+drop trigger intermediate_alert_doctor_waits on clinic_finance.doctor_payouts;
+drop trigger intermediate_alert_doctor on clinic_finance.doctor_payouts;
+create trigger intermediate_alert_doctor after insert on clinic_finance.doctor_payouts for each row execute function clinic_finance.intermediate_alert();
 drop function clinic_finance.desk_auto_whole_days();
 alter table clinic_finance.desk_payouts drop column auto;
 drop table clinic_finance.desk_auto_saved_defs;
