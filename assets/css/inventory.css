@@ -83,3 +83,6 @@
 .ifp{grid-column:1/-1;display:grid;gap:6px}.ifp-seg{display:flex;gap:16px;flex-wrap:wrap;border:1px solid #D7DDEA;border-radius:12px;padding:8px 12px;margin:0}
 .ifp-seg legend{font-size:13px;color:#5B6676;padding:0 4px}.ifp-info{margin:0;font-size:13px;color:var(--c-positive);font-weight:700}
 .ifp-warn{margin:0;background:#FDECEA;border:1px solid #D0402A;color:#D0402A;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700}
+/* «+ مورد جديد» beside the supplier list, and the close-name warning (2026-12-24) */
+.inv-supplier-pick{display:grid;gap:6px;align-content:start;min-width:0}.inv-supplier-pick[hidden]{display:none}.inv-supplier-pick .btn{justify-self:start;min-height:44px}
+.inv-close-names{border:1px solid #F0A62B;background:#FFF6E5;border-radius:10px;padding:10px;display:grid;gap:8px;overflow-wrap:anywhere}.inv-close-names .btn{justify-self:start;min-height:44px;white-space:normal;text-align:start}

@@ -4,8 +4,8 @@ const { U } = require('./supplier-invoices.cjs');
 const TYPE = { '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const JS = ['lazy-load', 'back-nav', 'money-format', 'latin-digits', 'swnw-print', 'reception/reception-minicards', 'finance/finance-labels', 'finance/finance-controls', 'finance/finance-doctors', 'finance/finance-suppliers', 'finance/finance-supplier-invoices', 'finance/finance-supplier-pay',
   'finance/finance-supplier-return', 'finance/finance-bank', 'finance/finance-business', 'finance/finance-reports', 'finance/finance-advances', 'finance/finance-treasury', 'finance/entity-claims-print', 'finance/entity-claims', 'inventory/inventory-direct-invoice', 'finance/finance-cash', 'finance/accounting-shell', 'finance/render-accounting'];
-const CSS = ['styles', 'finance-cash', 'finance-section-template', 'accounts-cards', 'accounting-shell', 'back-nav', 'reception-minicards', 'entity-claims'];
-// opts: width, me (admin id), role, set (extra session settings), extra (page script run before the screens)
+const CSS = ['styles', 'inventory', 'finance-cash', 'finance-section-template', 'accounts-cards', 'accounting-shell', 'back-nav', 'reception-minicards', 'entity-claims'];
+// opts: store (the real store screen and the type-to-search lists too), width, me (admin id), role, set (extra session settings), extra (page script run before the screens)
 async function open(browser, db, opts) {
   const page = await browser.newPage({ viewport: { width: opts.width, height: opts.width < 861 ? 844 : 900 }, deviceScaleFactor: opts.scale || 1 }), errors = [], calls = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -35,7 +35,7 @@ async function open(browser, db, opts) {
     window.SSMPDRenderInventory = { go() {}, group() { return 'overview'; }, render(el) { el.innerHTML = '<div></div>'; } };
     window.open = u => { window.opened.push(u); return { document: { body: {}, write() {} }, close() {}, location: { set href(v) { window.opened.push(v); } } }; };
   }, { snap, me: opts.me, role: opts.role });
-  for (const f of JS) await page.addScriptTag({ url: 'https://sp.test/assets/js/' + f + '.js' });
+  for (const f of JS.concat(opts.store ? ['select-search', 'inventory/inventory-batch-dates', 'inventory/inventory-tracking', 'inventory/inventory-workspace', 'inventory/render-inventory'] : [])) await page.addScriptTag({ url: 'https://sp.test/assets/js/' + f + '.js' });
   await page.evaluate(() => { window.SSMPDPrint.open = h => window.printed.push(h); window.SSMPDBackNav.record('accounting'); window.SSMPDRenderAccounting.render(document.getElementById('root')); });
   await page.waitForSelector('.acs [data-acs-go]', { state: 'attached' });
   const go = async id => { if (opts.width < 861) { await page.click('[data-acs-open]'); await page.waitForTimeout(450); } await page.click('[data-acs-go="' + id + '"]'); };

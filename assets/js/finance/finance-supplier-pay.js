@@ -64,9 +64,9 @@
   /* ---------- payment request by invoice ---------- */
   function openPay(pre) {
     pre = pre || {};
-    var body = win('طلب سداد مورد'), sup = pre.supplier_id || '';
+    var body = win('طلب سداد مورد'), sup = pre.supplier_id || '', keep = null;
     function load() {
-      rpc('context', { supplier_id: sup || null }).then(function (c) { render(c); }).catch(function (e) { fail(body, e); });
+      rpc('context', { supplier_id: sup || null }).then(function (c) { render(c); if (keep) { putBack(body, keep); keep = null; } }).catch(function (e) { fail(body, e); });
     }
     function render(c) {
       var shifts = (data.active_shifts || []), me = (c.suppliers || []).filter(function (s) { return s.id === sup; })[0] || {};
@@ -106,6 +106,7 @@
         '<div class="sinv-note">المدير المالي (حد غير اللي طلب) بيعتمد من «مراجعة». بعد الاعتماد يطلع «إذن صرف لمورد» بأرقام الفواتير، ولو فيه خصم من المنبع يطلع «إشعار الخصم» برقمه.</div>' +
         noticesPart(c.notices) + oldPart(c) : '');
       var sel = body.querySelector('[data-sup]');
+      plusSupplier(sel, c, function (s) { keep = typed(body); sup = s.id; load(); });
       sel.onchange = function () { sup = sel.value; load(); };
       if (!sup) return;
       var method = body.querySelector('[data-method]'), mode = 'amount', alloc = null, kind = 'supplies', baseTouched = false, seq = 0, timer = null;
@@ -335,6 +336,27 @@
       return orig.apply(this, arguments);
     };
     db.__supplierPay = true;
+  }
+  /* ---------- «+ مورد جديد» (staff request 30, 2026-12-24) ---------- */
+  // Drawn only for who may already manage suppliers in the main store; the window and the save are the store's own (render-inventory.js)
+  var CENTRAL = '00000000-0000-4000-8000-000000000001', mayAdd = null;
+  function plusSupplier(sel, c, onSaved) {
+    var I = w.SSMPDRenderInventory;
+    if (!I || !I.newSupplier) return;
+    var me = ((w.SSMPDAuth || {}).currentAdmin || {}).id || '';
+    if (!mayAdd || mayAdd.me !== me) mayAdd = { me: me, ask: Promise.resolve(w.SSMPDDb.client.rpc('inventory_location_can', { p_location: CENTRAL, p_action: 'manage' })).then(function (r) { if (r && r.error) throw r.error; return !!r && r.data === true; }).catch(function () { mayAdd = null; return false; }) };
+    mayAdd.ask.then(function (yes) {
+      if (!yes || !sel.isConnected) return;
+      var b = d.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.setAttribute('data-new-supplier', ''); b.style.justifySelf = 'start'; b.textContent = '+ مورد جديد';
+      b.onclick = function () { I.newSupplier({ location: CENTRAL, suppliers: c.suppliers, z: 9100, onSaved: onSaved }); };
+      sel.closest('.spay-f').appendChild(b);
+    });
+  }
+  // what was typed stays when the supplier changes this way; the invoices, the payee and the tax number belong to the supplier and do not
+  var KEEP = ['[data-method]', '[data-shift]', '[data-cno]', '[data-cbank]', '[data-cdue]', '[data-ref]', '[data-note]', '[data-pay-amt]'];
+  function typed(body) { return KEEP.map(function (k) { var e = body.querySelector(k); return e ? e.value : ''; }); }
+  function putBack(body, vals) {
+    KEEP.forEach(function (k, i) { var e = body.querySelector(k); if (!e || !vals[i]) return; e.value = vals[i]; e.dispatchEvent(new w.Event(e.tagName === 'SELECT' ? 'change' : 'input')); });
   }
   w.SSMPDSupplierPay = { openPay: openPay, openCheques: openCheques, close: close, notices: notices, printNotice: printNotice };
   // «اربطها» on the supplier's page: straight to the link window of one old payment
