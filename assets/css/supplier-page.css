@@ -33,3 +33,11 @@
  .sp-hero{gap:10px 24px}.sp-hero .sp-acts{margin:0;width:100%}.sp .sp-hero .sp-acts .btn{flex:1;padding:8px 4px}
  .sp-sl{padding:2px 14px}.sp-s.hd{display:none}.sp-s.hd+.sp-s{border:0}.sp-s{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.sp-s .sp-am{text-align:end}.sp-s :is(.sp-ov,.sp-lp){font-size:12.5px}.sp-s .sp-l{display:inline;color:#5b6577}.sp-s .sp-lp{text-align:end}.sp-s .sp-go{display:none}
  .sp-h h1{font-size:18px}.sp-chips{gap:5px}.sp .sp-chips button{padding:4px 9px;font-size:13px}}
+/* «اللي علينا واللي لينا» */
+.sp-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.sp-tot{font-size:22px}
+.sp-bar{display:flex;height:12px;border-radius:99px;overflow:hidden;margin:12px 0 10px;gap:2px;background:#EEF2F8}.sp-bar i{display:block}.sp-a1{background:#00B0BD}.sp-a2{background:#F2A25B}.sp-a3{background:#D0402A}
+.sp-ages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sp-ages div{background:#F8FAFE;border:1px solid #E4E9F2;border-radius:12px;padding:8px 10px;min-width:0}.sp-ages small{font-size:12.5px;color:#5b6577;display:flex;gap:6px;align-items:center}.sp-ages small i{width:9px;height:9px;border-radius:50%;flex:none}.sp-ages b{font-size:18px}
+.sp-wait{border:1px dashed #C9D4EA;border-radius:12px;padding:10px 12px;margin:10px 0 4px;display:grid;gap:2px}.sp-wait>div{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.sp-wait small{color:#5b6577;font-size:12.5px}
+.sp-en{padding:12px 0;border:0;border-top:1px solid #EEF2F8;background:none;font:inherit;color:inherit;text-align:start;width:100%;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}.sp-en>span{min-width:0;overflow-wrap:anywhere}.sp-en b{font-size:15.5px}.sp-en .sp-bar{grid-column:1/-1;height:7px;margin:4px 0 0}.sp-en .sp-nx{font-size:13px;display:block}.sp-en .sp-am{font-size:18px;font-weight:700}.sp-ages+.sp-en{margin-top:10px}.sp-wait+.sp-en{border-top:0}
+.sp-desk>summary .sp-r{border-top:1px solid #EEF2F8}.sp-box h2+.sp-sub{margin:4px 0 0;font-size:12.5px;color:#5b6577}
+@media(max-width:860px){.sp-two{grid-template-columns:minmax(0,1fr)}.sp-ages b{font-size:16px}.sp-ages div{padding:7px 8px}.sp-ages small{font-size:12px}}
