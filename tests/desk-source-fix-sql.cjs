@@ -1,5 +1,6 @@
 // ci:fast
-// 20261224170000 «مصدر الحجز غلط»: reception corrects it in the same shift with a written reason, no approval; the finance manager reviews after.
+// 20261224170000 «مصدر الحجز غلط»: reception corrects it in the same shift: the doctor's fee stays → at once + «راجعت»;
+// the fee would change, up or down → a request somebody else approves, with both figures.
 // PGlite on the REAL bodies: 20261202210000 (base), 20261206560000 (fee recalculation), 20261210900000 (case doctor), the real gate and age wrapper of
 // 20261206700000. The fixture is the one of doctor-own-case-rate-sql.cjs. Invented data only.
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
@@ -16,7 +17,6 @@ const head=sib.slice(sib.indexOf('const fs='),end).replace('(async()=>{','');
   alter table clinic_reception.visits add workspace_id uuid default '${LIVE}',add opened_at timestamptz default now();
   create table clinic_reception.shifts(id uuid primary key default gen_random_uuid(),workspace_id uuid,cashier_id uuid,status text,opened_at timestamptz);
   create table clinic_reception.payments(id uuid primary key,created_at timestamptz);alter table clinic_reception.invoices add created_at timestamptz default now(),add order_id uuid;alter table clinic_reception.visits add if not exists workspace_id uuid;
-  create table clinic_finance.doctor_payouts(id uuid primary key default gen_random_uuid(),status text);create table clinic_finance.desk_payout_rx(payout_id uuid,rx_invoice_id uuid);
   alter table clinic_reception.source_fixes add needs_owner boolean not null default false,add age_days int;`);
  for(const [a,b] of [['create function clinic_reception.correction_staff()','$$;'],['create function clinic_reception.reception_only()','$$;'],['create function clinic_reception.correction_age_days(','$$;'],
    ['create function clinic_reception.source_fix_gate()','end $$;'],['create trigger trg_zz_source_fix_gate','source_fix_gate();'],
@@ -51,24 +51,29 @@ const head=sib.slice(sib.indexOf('const fs='),end).replace('(async()=>{','');
  // no open shift → the same refusal
  assert.equal((await fix('direct_check',{appointment_id:x1.a})).direct,false);await assert.rejects(()=>fix('request',{appointment_id:x1.a,source:'vezeeta',reason:'المريض قال فيزيتا'}),/في غلطة/);
  await q("insert into clinic_reception.shifts(workspace_id,cashier_id,status,opened_at) values($1,$2,'open',now()-interval '2 hours')",[LIVE,D1]);
- // same shift: at once; the platform share 250 comes off the base → fee 600 → 450, Dr 2120 / Cr 5111 150
+ // same shift, the fee stays: at once
  assert.equal((await fix('direct_check',{appointment_id:x1.a})).direct,true);
- await assert.rejects(()=>fix('request',{appointment_id:x1.a,source:'vezeeta',reason:'غلط'}),/اكتب إيه الغلطة/);assert.equal((await row(x1.a)).n,0,'a refusal leaves nothing');
- const l0=await bal('2120'),r1=await fix('request',{appointment_id:x1.a,source:'vezeeta',reason:'المريض حجز من فيزيتا وأنا كتبتها تليفون'});
+ await assert.rejects(()=>fix('request',{appointment_id:x1.a,source:'facebook',reason:'غلط'}),/اكتب إيه الغلطة/);assert.equal((await row(x1.a)).n,0,'a refusal leaves nothing');
+ const l0=await bal('2120'),r1=await fix('request',{appointment_id:x1.a,source:'facebook',reason:'المريض جه من فيسبوك وأنا كتبتها تليفون'});
  assert.equal(r1.status,'approved');assert.equal(r1.direct,true);
- let w=await row(x1.a);assert.deepEqual([w.source,w.att,+w.fee,w.n],['vezeeta','vezeeta',450,1]);assert.equal(await bal('2120')-l0,150);
- const f1=await one('select * from clinic_reception.source_fixes where appointment_id=$1',[x1.a]);assert.deepEqual([f1.status,f1.direct,f1.decided_by,f1.reviewed_by],['approved',true,null,null]);
+ let w=await row(x1.a);assert.deepEqual([w.source,w.att,+w.fee,w.n],['facebook','facebook',600,1]);assert.equal(await bal('2120'),l0);
+ const f1=await one('select * from clinic_reception.source_fixes where appointment_id=$1',[x1.a]);assert.deepEqual([f1.status,f1.direct,f1.decided_by,f1.reviewed_by,f1.fee_before],['approved',true,null,null,null]);
  assert.equal((await one("select count(*)::int n from clinic_reception.audit where action='source_fix_direct' and entity_id=$1",[x1.a])).n,1);
- assert.equal((await one("select count(*)::int n from clinic_reception.source_fixes where status='pending'")).n,0);
- // visit of an earlier shift, a colleague without a shift, not executed yet, and a doctor already paid
- const x2=await mk({opened:"now()-interval '5 hours'"});await assert.rejects(()=>fix('request',{appointment_id:x2.a,source:'vezeeta',reason:'المريض قال فيزيتا'}),/في غلطة/);
+ // the fee would go DOWN (platform share 250: 600 → 450) or UP (450 → 600): a request, and nothing moved yet
+ const x9=await mk(),r9=await fix('request',{appointment_id:x9.a,source:'vezeeta',reason:'المريض حجز من فيزيتا'});assert.deepEqual([r9.status,r9.direct,+r9.old_fee,+r9.new_fee],['pending',false,600,450]);
+ const l9=await bal('2120');w=await row(x9.a);assert.deepEqual([w.source,w.att,+w.fee,w.n],['phone','phone',600,1]);assert.equal((await one('select count(*)::int n from clinic_reception.source_fix_fees')).n,0);assert.equal((await one("select count(*)::int n from clinic_reception.journal where source='doctor_fee_source_fix'")).n,0);
+ assert.equal((await one("select count(*)::int n from clinic_reception.audit where action='source_fix_direct' and entity_id=$1",[x9.a])).n,0);
+ await assert.rejects(()=>fix('approve',{id:r9.id}),/أو الإدارة بس/,'the employee cannot approve it');await assert.rejects(()=>fix('request',{appointment_id:x9.a,source:'facebook',reason:'المريض قال فيسبوك'}),/مستني الاعتماد/);
+ await as(A.fin);{const z=(await box()).requests.find(y=>y.id===r9.id);assert.deepEqual([z.source,+z.old_fee,+z.new_fee,z.mine],['source_fix',600,450,false]);}
+ await assert.rejects(()=>fix('direct_review',{id:r9.id}),/مش موجود/);assert.equal((await fix('approve',{id:r9.id})).status,'approved');w=await row(x9.a);assert.deepEqual([w.source,+w.fee],['vezeeta',450]);assert.equal(l9-(await bal('2120')),-150);
+ await as(D1);{const u=await fix('request',{appointment_id:x9.a,source:'phone',reason:'طلع حجز تليفون فعلًا'});assert.deepEqual([u.status,+u.old_fee,+u.new_fee],['pending',450,600]);assert.equal((await fix('cancel',{id:u.id})).status,'cancelled','he may take it back');}
+ // visit of an earlier shift, a colleague without a shift, not executed yet
+ const x2=await mk({opened:"now()-interval '5 hours'"});await assert.rejects(()=>fix('request',{appointment_id:x2.a,source:'facebook',reason:'المريض قال فيسبوك'}),/في غلطة/);
  await as(D2);const x3=await mk({done:false});await assert.rejects(()=>fix('request',{appointment_id:x3.a,source:'vezeeta',reason:'المريض قال فيزيتا'}),/في غلطة/);
- await as(D1);assert.equal((await fix('request',{appointment_id:x3.a,source:'facebook',reason:'المريض قال فيسبوك'})).direct,true);assert.equal((await row(x3.a)).source,'facebook');
- const x4=await mk({dr:DR2});const po=(await one("insert into clinic_finance.doctor_payouts(status) values('approved') returning id")).id;await q('insert into clinic_finance.desk_payout_rx values($1,$2)',[po,x4.i]);
- assert.equal((await fix('direct_check',{appointment_id:x4.a})).direct,false);await assert.rejects(()=>fix('request',{appointment_id:x4.a,source:'vezeeta',reason:'المريض قال فيزيتا'}),/في غلطة/);
- // paid another way (the liability is gone): the whole correction is refused, nothing stays
- const x5=await mk({dr:DR2});{const j=(await one("insert into clinic_reception.journal(workspace_id,source,source_id,description,dimensions) values($1,'paid',gen_random_uuid(),'x',$2) returning id",[LIVE,JSON.stringify({provider_id:DR2})])).id;await q("insert into clinic_reception.journal_lines values($1,'2120',1200,0),($1,'1110',0,1200)",[j]);}
- await assert.rejects(()=>fix('request',{appointment_id:x5.a,source:'vezeeta',reason:'المريض قال فيزيتا'}),/الدكتور خد حساب/);w=await row(x5.a);assert.deepEqual([w.source,+w.fee,w.n],['phone',600,0]);
+ await as(D1);assert.equal((await fix('request',{appointment_id:x3.a,source:'vezeeta',reason:'المريض قال فيزيتا'})).direct,true,'nothing executed: no fee to move');assert.equal((await row(x3.a)).source,'vezeeta');
+ // the doctor already took the money: same fee → at once; another fee → a request, and the approval books what he owes (existing rule)
+ const x5=await mk({dr:DR2});{const j=(await one("insert into clinic_reception.journal(workspace_id,source,source_id,description,dimensions) values($1,'paid',gen_random_uuid(),'x',$2) returning id",[LIVE,JSON.stringify({provider_id:DR2})])).id;await q("insert into clinic_reception.journal_lines values($1,'2120',600,0),($1,'1110',0,600)",[j]);}
+ {const u=await fix('request',{appointment_id:x5.a,source:'vezeeta',reason:'المريض قال فيزيتا'});assert.equal(u.status,'pending');await fix('cancel',{id:u.id});}
  // older than 30 days stays the owner's; a doctor's own referral needs the doctor and is direct too
  const x6=await mk({starts:"now()-interval '40 days'"});await assert.rejects(()=>fix('request',{appointment_id:x6.a,source:'facebook',reason:'المريض قال فيسبوك'}),/للمالك بس/);assert.equal((await row(x6.a)).n,0);
  const x7=await mk();await assert.rejects(()=>fix('request',{appointment_id:x7.a,source:'doctor_referral',reason:'تحويل من دكتور'}),/صاحب الحالة/);
@@ -76,7 +81,7 @@ const head=sib.slice(sib.indexOf('const fs='),end).replace('(async()=>{','');
  // the inbox and «راجعت»
  await assert.rejects(()=>fix('direct_review',{id:f1.id}),/للمدير المالي/);
  await as(A.fin);let b=await box();const mine=b.requests.filter(z=>z.source==='source_fix_direct');assert.equal(mine.length,3);assert.equal(b.counts.requests,3);
- {const z=mine.find(y=>y.id===f1.id);assert.deepEqual([z.from_label,z.to_label,+z.old_fee,+z.new_fee,z.mine,z.action],['حجز تليفون','فيزيتا',600,450,false,'direct_review']);assert.match(z.reason,/فيزيتا/);}
+ {const z=mine.find(y=>y.id===f1.id);assert.deepEqual([z.from_label,z.to_label,z.mine,z.action],['حجز تليفون','فيسبوك',false,'direct_review']);assert.match(z.reason,/فيسبوك/);}
  await assert.rejects(()=>db.exec(R),/لسه ما اتراجعتش/);await db.exec('rollback');
  for(const z of mine)assert.equal((await fix('direct_review',{id:z.id,note:'تمام'})).reviewed,true);assert.equal((await fix('direct_review',{id:f1.id})).reviewed,true,'twice is harmless');assert.equal((await box()).counts.requests,0);
  // accounts staff: still a request that somebody else approves

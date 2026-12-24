@@ -1,15 +1,17 @@
 -- «مصدر الحجز غلط»: reception corrects it in the same shift with a written reason, no approval (owner's rule of 2026-12-24, relayed by the
 -- main chat: staff correct their own mistakes in the same shift; the finance manager reviews afterwards).
 -- Same RPC as «تصحيح المصدر»: public.clinic_reception_source_fix(workspace, action, payload).
---   request       → a reception-only login was always refused (20261206700000). Now: a visit opened inside MY open reception shift is corrected at
---                   once → {status:'approved', direct:true}. Any other visit → the same refusal as before («في غلطة»). Every other role: unchanged.
---   direct_check  → {direct} for one appointment: may I correct it now?
+--   request       → a reception-only login was always refused (20261206700000). Now, for a visit opened inside MY open reception shift:
+--                     the doctor's fee stays the same → corrected at once → {status:'approved', direct:true}
+--                     the fee would change, up or down → the ordinary request, approved by somebody else → {status:'pending', old_fee, new_fee}
+--                   (owner, 2026-12-24: «الأرقام لما تختلف نحتاج نراجعها»). Any other visit → the same refusal as before («في غلطة»). Other roles: unchanged.
+--   direct_check  → {direct} for one appointment: may I correct it or ask for it myself?
 --   direct_review → «راجعت» by the finance manager, never by the person who corrected it.
--- The correction itself is the existing one, not a copy: source + attribution, then the doctor's fee is recalculated by journal entries (20261206560000).
--- Not direct: the doctor was already paid for this visit · a hand-typed referral fee is posted on a move to a platform (existing refusal) ·
---   older than 30 days (existing owner-only rule) · a pending request on the visit (existing).
+-- The correction itself is the existing one, not a copy: source + attribution, and at the approval the fee by journal entries (20261206560000).
+-- Unchanged refusals: a hand-typed referral fee on a move to a platform · older than 30 days (owner only) · a pending request on the visit.
 -- No receipt, invoice, price or drawer changes.
--- How: the row is written with direct = true by the insert gate and decided in the same transaction, so a direct row is never left pending.
+-- How: the insert gate writes direct = true and the decision runs in the same transaction; when it moved a fee, that part is undone and the row
+-- stays an ordinary pending request (direct = false, fee_before / fee_after). A direct row is never left pending.
 -- The two changed bodies are saved in clinic_reception.source_direct_saved_defs; the public RPC and the inbox are wrapped by rename.
 -- Rollback: supabase/rollbacks/20261224170000_desk_source_fix.rollback.sql — Live dry-run: tests/desk-source-fix-live-rollback.sql
 begin;
@@ -30,23 +32,15 @@ create table clinic_reception.source_direct_saved_defs (sig text primary key, de
 alter table clinic_reception.source_direct_saved_defs enable row level security;
 revoke all on clinic_reception.source_direct_saved_defs from public, anon, authenticated;
 alter table clinic_reception.source_fixes add column direct boolean not null default false, add column reviewed_by uuid references public.admins(id),
-  add column reviewed_at timestamptz, add column review_note text,
+  add column reviewed_at timestamptz, add column review_note text, add column fee_before numeric(14,2), add column fee_after numeric(14,2),
   add constraint source_fixes_direct_reviewer check (not direct or reviewed_by is distinct from requested_by);
 create index source_fixes_direct_open on clinic_reception.source_fixes(decided_at) where direct and reviewed_at is null;
 
 create function clinic_reception.source_direct_ok(p_appointment uuid, p_actor uuid) returns boolean
-language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare paid boolean := false;
-begin
-  if p_actor is null or not exists (select 1 from clinic_reception.visits v join clinic_reception.shifts s on s.workspace_id = v.workspace_id
-       where v.appointment_id = p_appointment and s.cashier_id = p_actor and s.status = 'open' and v.opened_at >= s.opened_at) then return false; end if;
-  if to_regclass('clinic_finance.desk_payout_rx') is not null then
-    execute 'select exists (select 1 from clinic_finance.desk_payout_rx x join clinic_finance.doctor_payouts d on d.id = x.payout_id
-               join clinic_reception.invoices i on i.id = x.rx_invoice_id join clinic_reception.visits v on v.id = i.visit_id
-              where v.appointment_id = $1 and d.status in (''pending'', ''approved''))' into paid using p_appointment;
-  end if;
-  return not paid;
-end $$;
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select p_actor is not null and exists (select 1 from clinic_reception.visits v join clinic_reception.shifts s on s.workspace_id = v.workspace_id
+    where v.appointment_id = p_appointment and s.cashier_id = p_actor and s.status = 'open' and v.opened_at >= s.opened_at)
+$$;
 revoke all on function clinic_reception.source_direct_ok(uuid, uuid) from public, anon, authenticated;
 
 do $patch$
@@ -78,7 +72,7 @@ revoke all on function clinic_reception.source_fix_before_direct(uuid, text, jso
 create function public.clinic_reception_source_fix(p_workspace uuid, p_action text, p_payload jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
 -- source_direct wrapper
-declare me uuid := public.my_admin_id(); p jsonb := coalesce(p_payload, '{}'::jsonb); ws uuid := p_workspace; r jsonb; q jsonb; fx clinic_reception.source_fixes%rowtype;
+declare me uuid := public.my_admin_id(); p jsonb := coalesce(p_payload, '{}'::jsonb); ws uuid := p_workspace; r jsonb; q jsonb; fee jsonb; fx clinic_reception.source_fixes%rowtype;
 begin
   if me is null then raise exception 'سجل الدخول تاني' using errcode = '42501'; end if;
   if p_action = 'direct_check' then
@@ -103,10 +97,16 @@ begin
   select * into fx from clinic_reception.source_fixes x where x.id = nullif(r->>'id', '')::uuid;
   if not found or not fx.direct then return r; end if;
   if length(btrim(coalesce(p->>'reason', ''))) < 5 then raise exception 'اكتب إيه الغلطة اللي بتصلّحها' using hint = 'reason'; end if;
-  q := clinic_reception.source_fix_before_direct(fx.workspace_id, 'approve', jsonb_build_object('id', fx.id));
-  if q->>'status' is distinct from 'approved' then raise exception 'التصحيح ما اتسجلش — كلّم الحسابات'; end if;
-  if exists (select 1 from clinic_reception.source_fix_fees z where z.fix_id = fx.id and z.receivable > 0) then
-    raise exception 'الدكتور خد حساب الزيارة دي — دوس «في غلطة» والحسابات تصحّحها' using hint = 'doctor_paid'; end if;
+  begin
+    q := clinic_reception.source_fix_before_direct(fx.workspace_id, 'approve', jsonb_build_object('id', fx.id));
+    if q->>'status' is distinct from 'approved' then raise exception 'التصحيح ما اتسجلش — كلّم الحسابات'; end if;
+    -- a fee that would move is not corrected here: everything above is undone (this block only) and the row waits for an approval
+    select jsonb_build_object('old_fee', sum(z.old_fee), 'new_fee', sum(z.new_fee)) into fee from clinic_reception.source_fix_fees z where z.fix_id = fx.id having count(*) > 0;
+    if fee is not null then raise exception 'fee' using errcode = 'SDFEE'; end if;
+  exception when sqlstate 'SDFEE' then
+    update clinic_reception.source_fixes x set direct = false, fee_before = (fee->>'old_fee')::numeric, fee_after = (fee->>'new_fee')::numeric where x.id = fx.id;
+    return r || fee || jsonb_build_object('status', 'pending', 'direct', false);
+  end;
   update clinic_reception.source_fixes x set decided_by = null where x.id = fx.id;   -- nobody is named as an approver
   return q || jsonb_build_object('direct', true);
 end $$;
@@ -124,13 +124,17 @@ begin
   if not coalesce((r->>'visible')::boolean, false) or me is null then return r; end if;
   begin
     if not (public.has_role('financial_manager') or public.has_role('general_manager') or public.has_role('super_admin') or coalesce(clinic_finance.allowed('review'), false)) then return r; end if;
+    if exists (select 1 from jsonb_array_elements(coalesce(r->'requests', '[]'::jsonb)) e where e->>'source' = 'source_fix') then
+      select jsonb_set(r, '{requests}', jsonb_agg(case when x.fee_before is null then e else e || jsonb_build_object('old_fee', x.fee_before, 'new_fee', x.fee_after) end order by o)) into r
+        from jsonb_array_elements(r->'requests') with ordinality q(e, o)
+        left join clinic_reception.source_fixes x on e->>'source' = 'source_fix' and x.id::text = e->>'id';
+    end if;
     select coalesce(jsonb_agg(jsonb_build_object('source', 'source_fix_direct', 'kind', 'source_fix_direct', 'workspace_id', x.workspace_id, 'id', x.id, 'status', 'done',
              'amount', 0, 'from', x.old_source, 'to', x.new_source, 'from_label', clinic_reception.source_fix_label(x.old_source), 'to_label', clinic_reception.source_fix_label(x.new_source),
-             'old_fee', z.old_fee, 'new_fee', z.new_fee, 'reason', x.reason, 'at', x.decided_at, 'visit_id', x.visit_id, 'visit_no', v.visit_no,
+             'reason', x.reason, 'at', x.decided_at, 'visit_id', x.visit_id, 'visit_no', v.visit_no,
              'by', coalesce(nullif(trim(a.name), ''), 'الاستقبال'), 'mine', x.requested_by = me, 'late', (x.decided_at at time zone 'Africa/Cairo')::date < today,
              'actions', '["reviewed"]'::jsonb, 'note_required', false, 'rpc', 'clinic_reception_source_fix', 'action', 'direct_review') order by x.decided_at), '[]'::jsonb)
       into y from clinic_reception.source_fixes x join public.admins a on a.id = x.requested_by left join clinic_reception.visits v on v.id = x.visit_id
-      left join lateral (select sum(f.old_fee) old_fee, sum(f.new_fee) new_fee from clinic_reception.source_fix_fees f where f.fix_id = x.id) z on true
      where x.direct and x.status = 'approved' and x.reviewed_at is null;
     if jsonb_array_length(y) = 0 then return r; end if;
     select count(*) into n from jsonb_array_elements(y) e where not (e->>'mine')::boolean;

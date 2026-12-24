@@ -36,23 +36,15 @@ create table clinic_reception.source_direct_saved_defs (sig text primary key, de
 alter table clinic_reception.source_direct_saved_defs enable row level security;
 revoke all on clinic_reception.source_direct_saved_defs from public, anon, authenticated;
 alter table clinic_reception.source_fixes add column direct boolean not null default false, add column reviewed_by uuid references public.admins(id),
-  add column reviewed_at timestamptz, add column review_note text,
+  add column reviewed_at timestamptz, add column review_note text, add column fee_before numeric(14,2), add column fee_after numeric(14,2),
   add constraint source_fixes_direct_reviewer check (not direct or reviewed_by is distinct from requested_by);
 create index source_fixes_direct_open on clinic_reception.source_fixes(decided_at) where direct and reviewed_at is null;
 
 create function clinic_reception.source_direct_ok(p_appointment uuid, p_actor uuid) returns boolean
-language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare paid boolean := false;
-begin
-  if p_actor is null or not exists (select 1 from clinic_reception.visits v join clinic_reception.shifts s on s.workspace_id = v.workspace_id
-       where v.appointment_id = p_appointment and s.cashier_id = p_actor and s.status = 'open' and v.opened_at >= s.opened_at) then return false; end if;
-  if to_regclass('clinic_finance.desk_payout_rx') is not null then
-    execute 'select exists (select 1 from clinic_finance.desk_payout_rx x join clinic_finance.doctor_payouts d on d.id = x.payout_id
-               join clinic_reception.invoices i on i.id = x.rx_invoice_id join clinic_reception.visits v on v.id = i.visit_id
-              where v.appointment_id = $1 and d.status in (''pending'', ''approved''))' into paid using p_appointment;
-  end if;
-  return not paid;
-end $$;
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select p_actor is not null and exists (select 1 from clinic_reception.visits v join clinic_reception.shifts s on s.workspace_id = v.workspace_id
+    where v.appointment_id = p_appointment and s.cashier_id = p_actor and s.status = 'open' and v.opened_at >= s.opened_at)
+$$;
 revoke all on function clinic_reception.source_direct_ok(uuid, uuid) from public, anon, authenticated;
 
 do $patch$
@@ -84,7 +76,7 @@ revoke all on function clinic_reception.source_fix_before_direct(uuid, text, jso
 create function public.clinic_reception_source_fix(p_workspace uuid, p_action text, p_payload jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
 -- source_direct wrapper
-declare me uuid := public.my_admin_id(); p jsonb := coalesce(p_payload, '{}'::jsonb); ws uuid := p_workspace; r jsonb; q jsonb; fx clinic_reception.source_fixes%rowtype;
+declare me uuid := public.my_admin_id(); p jsonb := coalesce(p_payload, '{}'::jsonb); ws uuid := p_workspace; r jsonb; q jsonb; fee jsonb; fx clinic_reception.source_fixes%rowtype;
 begin
   if me is null then raise exception 'سجل الدخول تاني' using errcode = '42501'; end if;
   if p_action = 'direct_check' then
@@ -109,10 +101,16 @@ begin
   select * into fx from clinic_reception.source_fixes x where x.id = nullif(r->>'id', '')::uuid;
   if not found or not fx.direct then return r; end if;
   if length(btrim(coalesce(p->>'reason', ''))) < 5 then raise exception 'اكتب إيه الغلطة اللي بتصلّحها' using hint = 'reason'; end if;
-  q := clinic_reception.source_fix_before_direct(fx.workspace_id, 'approve', jsonb_build_object('id', fx.id));
-  if q->>'status' is distinct from 'approved' then raise exception 'التصحيح ما اتسجلش — كلّم الحسابات'; end if;
-  if exists (select 1 from clinic_reception.source_fix_fees z where z.fix_id = fx.id and z.receivable > 0) then
-    raise exception 'الدكتور خد حساب الزيارة دي — دوس «في غلطة» والحسابات تصحّحها' using hint = 'doctor_paid'; end if;
+  begin
+    q := clinic_reception.source_fix_before_direct(fx.workspace_id, 'approve', jsonb_build_object('id', fx.id));
+    if q->>'status' is distinct from 'approved' then raise exception 'التصحيح ما اتسجلش — كلّم الحسابات'; end if;
+    -- a fee that would move is not corrected here: everything above is undone (this block only) and the row waits for an approval
+    select jsonb_build_object('old_fee', sum(z.old_fee), 'new_fee', sum(z.new_fee)) into fee from clinic_reception.source_fix_fees z where z.fix_id = fx.id having count(*) > 0;
+    if fee is not null then raise exception 'fee' using errcode = 'SDFEE'; end if;
+  exception when sqlstate 'SDFEE' then
+    update clinic_reception.source_fixes x set direct = false, fee_before = (fee->>'old_fee')::numeric, fee_after = (fee->>'new_fee')::numeric where x.id = fx.id;
+    return r || fee || jsonb_build_object('status', 'pending', 'direct', false);
+  end;
   update clinic_reception.source_fixes x set decided_by = null where x.id = fx.id;   -- nobody is named as an approver
   return q || jsonb_build_object('direct', true);
 end $$;
@@ -130,13 +128,17 @@ begin
   if not coalesce((r->>'visible')::boolean, false) or me is null then return r; end if;
   begin
     if not (public.has_role('financial_manager') or public.has_role('general_manager') or public.has_role('super_admin') or coalesce(clinic_finance.allowed('review'), false)) then return r; end if;
+    if exists (select 1 from jsonb_array_elements(coalesce(r->'requests', '[]'::jsonb)) e where e->>'source' = 'source_fix') then
+      select jsonb_set(r, '{requests}', jsonb_agg(case when x.fee_before is null then e else e || jsonb_build_object('old_fee', x.fee_before, 'new_fee', x.fee_after) end order by o)) into r
+        from jsonb_array_elements(r->'requests') with ordinality q(e, o)
+        left join clinic_reception.source_fixes x on e->>'source' = 'source_fix' and x.id::text = e->>'id';
+    end if;
     select coalesce(jsonb_agg(jsonb_build_object('source', 'source_fix_direct', 'kind', 'source_fix_direct', 'workspace_id', x.workspace_id, 'id', x.id, 'status', 'done',
              'amount', 0, 'from', x.old_source, 'to', x.new_source, 'from_label', clinic_reception.source_fix_label(x.old_source), 'to_label', clinic_reception.source_fix_label(x.new_source),
-             'old_fee', z.old_fee, 'new_fee', z.new_fee, 'reason', x.reason, 'at', x.decided_at, 'visit_id', x.visit_id, 'visit_no', v.visit_no,
+             'reason', x.reason, 'at', x.decided_at, 'visit_id', x.visit_id, 'visit_no', v.visit_no,
              'by', coalesce(nullif(trim(a.name), ''), 'الاستقبال'), 'mine', x.requested_by = me, 'late', (x.decided_at at time zone 'Africa/Cairo')::date < today,
              'actions', '["reviewed"]'::jsonb, 'note_required', false, 'rpc', 'clinic_reception_source_fix', 'action', 'direct_review') order by x.decided_at), '[]'::jsonb)
       into y from clinic_reception.source_fixes x join public.admins a on a.id = x.requested_by left join clinic_reception.visits v on v.id = x.visit_id
-      left join lateral (select sum(f.old_fee) old_fee, sum(f.new_fee) new_fee from clinic_reception.source_fix_fees f where f.fix_id = x.id) z on true
      where x.direct and x.status = 'approved' and x.reviewed_at is null;
     if jsonb_array_length(y) = 0 then return r; end if;
     select count(*) into n from jsonb_array_elements(y) e where not (e->>'mine')::boolean;
@@ -172,7 +174,7 @@ end $f$;
 
 do $$
 declare res jsonb := '[]'; at text := 'staff'; home text := current_user; ws uuid; br uuid; main uuid; who uuid[] := '{}'; reg uuid := gen_random_uuid(); u uuid; g uuid; i int; acct text; s1 uuid; r1 uuid;
-  svc uuid; prov uuid; pt uuid; ag uuid; a record; b record; f1 uuid; f2 uuid; v jsonb; w jsonb; x jsonb; y jsonb; n int; m int; cash numeric; fee numeric; pct numeric;
+  svc uuid; prov uuid; pt uuid; ag uuid; a record; b record; c record; f1 uuid; f2 uuid; v jsonb; w jsonb; x jsonb; y jsonb; n int; m int; cash numeric; fee numeric; pct numeric; plat text;
   shift_ constant text := 'select to_jsonb(public.clinic_booking_shift($1, $2, $3)) where $4 is null';
   fix_ constant text := 'select public.clinic_reception_source_fix($4, $1, $2) where $3 is null';
   inbox constant text := 'select public.clinic_review_inbox() where $1 is null and $2 is null and $3 is null and $4 is null';
@@ -207,32 +209,43 @@ begin
     values (ws, prov, 'DSF', 20, date '2026-01-01', date '2030-01-01', 'DSF', 'active', who[2]) returning id into ag;
   at := 'fixture'; perform set_config('request.jwt.claims', jsonb_build_object('sub', (select user_id from public.admins where id = who[1]), 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', (select user_id::text from public.admins where id = who[1]), true);
-  select * into a from pg_temp.done(ws, pt, prov, svc, who[1], ag, 1, now()); select * into b from pg_temp.done(ws, pt, prov, svc, who[1], ag, 2, now() - interval '1 day');
+  select * into a from pg_temp.done(ws, pt, prov, svc, who[1], ag, 1, now()); select * into b from pg_temp.done(ws, pt, prov, svc, who[1], ag, 2, now() - interval '1 day'); select * into c from pg_temp.done(ws, pt, prov, svc, who[1], ag, 3, now());
   perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
   cash := clinic_finance.shift_cash(s1);
 
-  at := '2 same shift';
+  at := '2 same fee';
   v := pg_temp.rpc(who[1], fix_, 'direct_check', jsonb_build_object('appointment_id', a.ap), null, ws);
-  w := pg_temp.rpc(who[1], fix_, 'request', jsonb_build_object('appointment_id', a.ap, 'source', 'vezeeta', 'reason', 'غلط'), null, ws);
-  x := pg_temp.rpc(who[1], fix_, 'request', jsonb_build_object('appointment_id', a.ap, 'source', 'vezeeta', 'reason', 'المريض حجز من فيزيتا'), null, ws); f1 := (x->>'id')::uuid;
-  select o.doctor_fee into fee from clinic_reception.orders o where o.id = a.ord;
-  pct := (select z.new_cut from clinic_reception.source_fix_fees z where z.fix_id = f1);
-  res := res || jsonb_build_array(jsonb_build_array('2 same shift: a short reason is refused, then corrected at once; the fee follows the platform share; the drawer does not move',
-    (v->>'direct')::boolean and w->>'hint' = 'reason' and x->>'status' = 'approved' and (x->>'direct')::boolean and (select source from clinic_reception.appointments where id = a.ap) = 'vezeeta'
-    and fee = round((300 - coalesce(pct, 0)) * 0.2, 2) and -clinic_reception.balance(ws, '2120', 'provider_id', prov::text) = 60 + fee and clinic_finance.shift_cash(s1) = cash
-    and (select decided_by is null and direct from clinic_reception.source_fixes where id = f1), concat_ws(' / ', v->>'error', w->>'error', x->>'error', 'share ' || coalesce(pct, 0), 'fee 60 -> ' || fee)));
-  at := '3 other shift';
+  w := pg_temp.rpc(who[1], fix_, 'request', jsonb_build_object('appointment_id', a.ap, 'source', 'facebook', 'reason', 'غلط'), null, ws);
+  x := pg_temp.rpc(who[1], fix_, 'request', jsonb_build_object('appointment_id', a.ap, 'source', 'facebook', 'reason', 'المريض جه من فيسبوك'), null, ws); f1 := (x->>'id')::uuid;
+  res := res || jsonb_build_array(jsonb_build_array('2 same shift, same fee: a short reason is refused, then corrected at once; doctor and drawer do not move',
+    (v->>'direct')::boolean and w->>'hint' = 'reason' and x->>'status' = 'approved' and (x->>'direct')::boolean and (select source from clinic_reception.appointments where id = a.ap) = 'facebook'
+    and (select doctor_fee from clinic_reception.orders where id = a.ord) = 60 and -clinic_reception.balance(ws, '2120', 'provider_id', prov::text) = 180 and clinic_finance.shift_cash(s1) = cash
+    and (select decided_by is null and direct from clinic_reception.source_fixes where id = f1), concat_ws(' / ', v->>'error', w->>'error', x->>'error')));
+  at := '3 fee changes';
+  select q.key, q.percent into plat, pct from clinic_finance.month_end_parties q where q.key in ('vezeeta', 'clinidu', 'akshef', 'kafaret') and q.percent > 0 order by q.key = 'vezeeta' desc limit 1;
+  if plat is null then raise exception 'no platform with a percent: step 3 cannot run'; end if;
+  v := pg_temp.rpc(who[1], fix_, 'request', jsonb_build_object('appointment_id', c.ap, 'source', plat, 'reason', 'المريض حجز من منصة'), null, ws); f2 := (v->>'id')::uuid;
+  w := pg_temp.rpc(who[1], fix_, 'approve', jsonb_build_object('id', f2), null, ws);
+  select o.doctor_fee into fee from clinic_reception.orders o where o.id = c.ord;
+  y := pg_temp.rpc(who[2], inbox, null, null, null);
+  x := pg_temp.rpc(who[2], fix_, 'approve', jsonb_build_object('id', f2), null, ws);
+  res := res || jsonb_build_array(jsonb_build_array('3 the fee would change: a request with both figures, nothing moved, not his to approve; the finance manager approves and the fee follows',
+    v->>'status' = 'pending' and (v->>'old_fee')::numeric = 60 and (v->>'new_fee')::numeric = round((300 - round(300 * pct / 100, 2)) * 0.2, 2) and w ? 'error' and fee = 60
+    and exists (select 1 from jsonb_array_elements(y->'requests') e where e->>'id' = f2::text and (e->>'old_fee')::numeric = 60 and e ? 'new_fee')
+    and x->>'status' = 'approved' and (select doctor_fee from clinic_reception.orders where id = c.ord) = (v->>'new_fee')::numeric and clinic_finance.shift_cash(s1) = cash,
+    concat_ws(' / ', v->>'error', w->>'error', x->>'error', plat || ' ' || pct || '%', 'fee ' || coalesce(v->>'old_fee', '-') || ' -> ' || coalesce(v->>'new_fee', '-'))));
+  at := '4 other shift';
   v := pg_temp.rpc(who[1], fix_, 'direct_check', jsonb_build_object('appointment_id', b.ap), null, ws);
   w := pg_temp.rpc(who[1], fix_, 'request', jsonb_build_object('appointment_id', b.ap, 'source', 'vezeeta', 'reason', 'المريض حجز من فيزيتا'), null, ws);
-  res := res || jsonb_build_array(jsonb_build_array('3 a visit of an earlier shift: refused as before, nothing changes', not (v->>'direct')::boolean and w->>'hint' = 'correction_by_accounts'
+  res := res || jsonb_build_array(jsonb_build_array('4 a visit of an earlier shift: refused as before, nothing changes', not (v->>'direct')::boolean and w->>'hint' = 'correction_by_accounts'
     and (select source from clinic_reception.appointments where id = b.ap) = 'phone' and not exists (select 1 from clinic_reception.source_fixes where appointment_id = b.ap), concat_ws(' / ', v->>'error', w->>'error')));
-  at := '4 review';
+  at := '5 review';
   v := pg_temp.rpc(who[2], inbox, null, null, null); select count(*), count(*) filter (where (e->>'mine')::boolean) into n, m from jsonb_array_elements(v->'requests') e where e->>'source' = 'source_fix_direct' and e->>'id' = f1::text;
   w := pg_temp.rpc(who[1], fix_, 'direct_review', jsonb_build_object('id', f1), null, ws); x := pg_temp.rpc(who[2], fix_, 'direct_review', jsonb_build_object('id', f1), null, ws); y := pg_temp.rpc(who[2], inbox, null, null, null);
-  res := res || jsonb_build_array(jsonb_build_array('4 the finance manager sees it; the cashier cannot review his own; reviewed → gone from the list', n = 1 and m = 0 and w ? 'error' and coalesce((x->>'reviewed')::boolean, false)
+  res := res || jsonb_build_array(jsonb_build_array('5 the finance manager sees it; the cashier cannot review his own; reviewed → gone from the list', n = 1 and m = 0 and w ? 'error' and coalesce((x->>'reviewed')::boolean, false)
     and not exists (select 1 from jsonb_array_elements(y->'requests') e where e->>'id' = f1::text), concat_ws(' / ', v->>'error', n, w->>'error', x->>'error')));
   select count(*) into n from (select j.id from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id = j.id where j.actor_id = any(who) group by 1 having sum(l.debit) <> sum(l.credit)) z;
-  res := res || jsonb_build_array(jsonb_build_array('5 every entry balances', n = 0, 'took ' || round(extract(epoch from clock_timestamp() - now())::numeric, 1) || ' s'));
+  res := res || jsonb_build_array(jsonb_build_array('6 every entry balances', n = 0, 'took ' || round(extract(epoch from clock_timestamp() - now())::numeric, 1) || ' s'));
 exception when others then
   perform set_config('role', home, true);
   res := res || jsonb_build_array(jsonb_build_array('XX stopped at: ' || at, false, sqlstate || ' ' || sqlerrm));
@@ -266,10 +279,10 @@ begin
   grant execute on function public.clinic_reception_source_fix(uuid, text, jsonb) to authenticated;
   drop function clinic_reception.source_direct_ok(uuid, uuid);
   drop table clinic_reception.source_direct_saved_defs;
-  alter table clinic_reception.source_fixes drop constraint source_fixes_direct_reviewer, drop column direct, drop column reviewed_by, drop column reviewed_at, drop column review_note;
+  alter table clinic_reception.source_fixes drop constraint source_fixes_direct_reviewer, drop column direct, drop column reviewed_by, drop column reviewed_at, drop column review_note, drop column fee_before, drop column fee_after;
 end $$;
 -- <<< rollback <<<
-insert into _r(step, ok, detail) select '6 the rollback file puts every function back',
+insert into _r(step, ok, detail) select '7 the rollback file puts every function back',
   not exists (select 1 from _before b left join pg_proc p on p.oid = b.oid where p.oid is null or pg_temp.fh(p.oid) <> b.h), null;
 select step, ok, detail from _r order by n;
 rollback;

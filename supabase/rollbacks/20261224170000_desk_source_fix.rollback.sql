@@ -27,7 +27,7 @@ begin
   grant execute on function public.clinic_reception_source_fix(uuid, text, jsonb) to authenticated;
   drop function clinic_reception.source_direct_ok(uuid, uuid);
   drop table clinic_reception.source_direct_saved_defs;
-  alter table clinic_reception.source_fixes drop constraint source_fixes_direct_reviewer, drop column direct, drop column reviewed_by, drop column reviewed_at, drop column review_note;
+  alter table clinic_reception.source_fixes drop constraint source_fixes_direct_reviewer, drop column direct, drop column reviewed_by, drop column reviewed_at, drop column review_note, drop column fee_before, drop column fee_after;
 end $$;
 -- <<< rollback <<<
 notify pgrst, 'reload schema';
