@@ -1,6 +1,6 @@
 /* «عيادتي اليوم» — the signed-in doctor's day as cards (owner 2026-12-21: «ابني الشكل الأول الكروت»;
    mockup docs/ui-references/mockups/2026-12-21-doctor-day/, v1). Lazy-loaded by render-reports.js when a doctor opens «حالاتي اليوم».
-   Talks only to public.doctor_day (list / patient / note_save / call / start / done) — own appointments of today only, no prices,
+   Talks only to public.doctor_day (list / patient / note_save / note_addendum / call / start / done) and patient_allergy_state — own appointments of today only, no prices,
    no phones. Prescription / lab / radiology reuse the archive forms (SSMPDRenderPatients.clinicalForms); the diagnosis uses the shared ICD-11 picker (SSMPDIcd11). ✕ / back on every screen. */
 (function (w, d) {
   'use strict';
@@ -44,7 +44,7 @@
       '.dd-top h2{margin:0;font-size:20px}.dd-sub{color:var(--c-muted,#5b6577);font-size:13px;margin-top:2px}' +
       '.dd-acts{display:flex;gap:8px;align-items:center}' +
       '.dd-b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1px solid #D5DEEE;background:#fff;border-radius:12px;padding:8px 14px;font:inherit;font-size:14px;font-weight:700;color:var(--c-primary,#0F369D);cursor:pointer;white-space:nowrap}' +
-      '.dd-b:disabled{opacity:.55;cursor:default}.dd-b.pri{background:var(--c-primary,#0F369D);border-color:var(--c-primary,#0F369D);color:#fff}' +
+      '.dd-b[hidden]{display:none}.dd-b:disabled{opacity:.55;cursor:default}.dd-b.pri{background:var(--c-primary,#0F369D);border-color:var(--c-primary,#0F369D);color:#fff}' +
       '.dd-b.al{background:var(--c-alert,#F15A22);border-color:var(--c-alert,#F15A22);color:#fff}.dd-b.ok{background:var(--c-positive,#00B0BD);border-color:var(--c-positive,#00B0BD);color:#fff}' +
       '.dd-cnt{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:6px;max-width:640px}' +
       '.dd-cnt div{background:#fff;border:1px solid #D5DEEE;border-radius:14px;padding:10px 6px;text-align:center}.dd-cnt b{display:block;font-size:22px}.dd-cnt span{font-size:12.5px;color:var(--c-muted,#5b6577)}' +
@@ -69,7 +69,8 @@
       '.dd-x{width:40px;height:40px;border-radius:50%;border:1px solid #D5DEEE;display:grid;place-items:center;font-size:17px;background:#fff;cursor:pointer;flex:none;font-family:inherit;color:#16212E}' +
       '.dd-box{border:1px solid #D5DEEE;border-radius:14px;padding:10px 12px;margin-top:10px}.dd-box h3{font-size:14px;margin:0 0 6px}' +
       '.dd-box ul{margin:0;padding-inline-start:18px;font-size:13.5px;line-height:1.8}' +
-      '.dd-flag{border-radius:12px;padding:8px 12px;font-size:13.5px;font-weight:700;margin-top:10px;background:#FDECE9;color:var(--c-negative,#D0402A)}.dd-flag.c{background:#FFF6E5;color:#8A5A00}' +
+      '.dd-flag{border-radius:12px;padding:8px 12px;font-size:13.5px;font-weight:700;margin-top:10px;background:#FDECE9;color:var(--c-negative,#D0402A)}.dd-flag.c{background:#FFF6E5;color:#8A5A00}.dd-flag.ok{background:var(--c-positive-tint,#E0F6F8);color:#00727B}' +
+      '.dd-past{border-top:1px solid #E3E9F4;padding:8px 0;font-size:13.5px;line-height:1.8}.dd-past p{margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere}.dd-past .dd-adn{border-inline-start:3px solid #BFCBE3;padding-inline-start:8px}.dd-adn small{display:block;color:#5b6577}.dd-past .dd-acts{margin-top:8px}' +
       '.dd-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}' +
       '.dd-tile{background:#F6F8FC;border:1px solid #D5DEEE;border-radius:12px;padding:7px;text-align:center}.dd-tile small{display:block;color:#5b6577;font-size:11px}.dd-tile b{display:block;font-size:16px;color:var(--c-primary,#0F369D)}.dd-tile em{font-style:normal;font-size:11px;color:#5b6577}' +
       '.dd-tile.wn{background:#FFF6E5;border-color:#F0C36A}.dd-tile.wn b,.dd-tile.wn em{color:#8A5A00}' +
@@ -124,18 +125,21 @@
   function act(kind, id, extra) {
     if (S.busy[id]) return Promise.resolve();
     S.busy[id] = true;
-    return rpc(kind, Object.assign({ appointment_id: id, token: uuid() }, extra || {})).then(function () {
+    return rpc(kind, Object.assign({ appointment_id: id, token: uuid() }, extra || {})).then(function (v) {
+      // «إنهاء الكشف» with a note: the server saves both together; an older server ends the visit only, so the note is then saved on its own
+      return kind === 'done' && extra && (extra.note || extra.diagnosis) && !(v && v.note_saved) ? rpc('note_save', Object.assign({ appointment_id: id }, extra)) : v;
+    }).then(function () {
       toast(kind === 'call' ? 'تم نداء المريض على شاشة الانتظار' : kind === 'start' ? 'بدأ الكشف' : 'انتهى الكشف وتم إبلاغ الاستقبال');
-      return load();
+      return load().then(function () { return true; });
     }).catch(function (e) {
       var m = errText(e);
       if (kind === 'done' && /مستلزم/.test(m) && !(extra && extra.missing_ack)) {
         return confirmBox('يوجد مستلزم ناقص على الزيارة', m + ' — إذا كنت متأكدًا من انتهاء الكشف، سيرى الاستقبال هذا التنبيه على الزيارة.', 'نعم، إنهاء الكشف').then(function (ok) {
-          S.busy[id] = false; if (ok) return act('done', id, { missing_ack: true });
+          S.busy[id] = false; if (ok) return act('done', id, Object.assign({}, extra, { missing_ack: true }));
         });
       }
       toast(m, 'error');
-    }).then(function () { S.busy[id] = false; });
+    }).then(function (ok) { S.busy[id] = false; return ok === true; });   // true only when the server confirmed it
   }
   function confirmBox(title, text, okLabel) {
     return new Promise(function (resolve) {
@@ -196,6 +200,55 @@
       (t.surgery_note ? '<div class="dd-note"><b>عمليات:</b> ' + esc(t.surgery_note) + '</div>' : '') +
       (t.nursing_note ? '<div class="dd-note"><b>ملاحظة التمريض:</b> ' + esc(t.nursing_note) + '</div>' : '') + '</div>';
   }
+  // the allergy: the state every screen shows (patient_allergy_state). Until it arrives, or when it cannot be read, what the pre-examination says stays on screen.
+  function allergyWas(p) { return (p.allergies ? '<div class="dd-flag">⚠ حساسية: ' + esc(p.allergies) + '</div>' : '') + (p.archive_patient_id ? '<div class="dd-note">جارٍ تحميل حالة الحساسية…</div>' : p.allergies ? '' : '<div class="dd-flag c">لم يُسأل المريض عن حساسية الأدوية.</div>'); }
+  function allergyLoad(sh, p) {
+    var box = sh.querySelector('[data-dd-allergy]'), c = w.SSMPDDb && w.SSMPDDb.client;
+    if (!box || !p.archive_patient_id) return;
+    box.innerHTML = allergyWas(p);
+    new Promise(function (ok) { ok(c.rpc('patient_allergy_state', { p_patient: p.archive_patient_id })); }).then(function (r) {
+      var a = r && !r.error && r.data; if (!a || !a.state || !a.text) throw 0;
+      var warn = ['known', 'review', 'marked'].indexOf(a.state) !== -1;
+      box.innerHTML = '<div class="dd-flag' + (warn ? '' : a.state === 'none' ? ' ok' : ' c') + '" data-dd-allergy-state="' + esc(a.state) + '">' + (a.state === 'known' ? '⚠ حساسية الأدوية — ' : warn ? '⚠ ' : '') + esc(a.text) + (a.review && a.state === 'known' ? ' كل خانات التاريخ الصحي معلَّمة: تحتاج إلى مراجعة.' : '') +
+        (a.none && a.none.at ? ' <bdi>' + esc(a.none.at) + '</bdi>' : '') + '</div>';
+      // the allergy has its own line, so it leaves the list of chronic diseases (nothing else does)
+      var ch = sh.querySelector('[data-dd-chronic]'), rest = (p.chronic || []).filter(function (x) { return (a.file_names || []).indexOf(x) === -1; });
+      if (ch) { ch.hidden = !rest.length; ch.textContent = 'أمراض مزمنة: ' + rest.join(' · '); }
+    }).catch(function () {
+      box.innerHTML = (p.allergies ? '<div class="dd-flag">⚠ حساسية: ' + esc(p.allergies) + '</div>' : '') + '<div class="dd-flag c" role="alert" data-dd-allergy-state="failed">تعذّر تحميل حالة الحساسية. اسأل المريض. <button type="button" class="dd-b" data-dd-allergy-again>إعادة المحاولة</button></div>';
+      box.querySelector('[data-dd-allergy-again]').onclick = function () { allergyLoad(sh, p); };
+    });
+  }
+  // the notes of earlier visits (read only) with their dated addenda; an old server sends none → no box
+  function pastHtml(p) {
+    if (!p.past_notes) return '';
+    return '<div class="dd-box" data-dd-past><h3>ملاحظاتك في الزيارات السابقة</h3>' + (p.past_notes.length ? p.past_notes.map(function (n) {
+      return '<div class="dd-past" data-dd-past-note="' + esc(n.appointment_id) + '"><b><bdi>' + esc(n.day) + '</bdi>' + (n.service ? ' — ' + esc(n.service) : '') + '</b>' + (n.note ? '<p>' + esc(n.note) + '</p>' : '') +
+        (n.diagnosis ? '<p>التشخيص: ' + esc(n.diagnosis) + (n.diagnosis_icd_code ? ' <bdi class="dd-icd">' + esc(n.diagnosis_icd_code) + '</bdi>' : '') + '</p>' : '') +
+        '<div data-dd-adds>' + (n.addenda || []).map(addHtml).join('') + '</div><button type="button" class="dd-b" data-dd-add>إضافة ملحق</button></div>';
+    }).join('') : '<div class="dd-note">لا توجد ملاحظات سابقة لك على هذا المريض.</div>') + '</div>';
+  }
+  function addHtml(x) { return '<p class="dd-adn"><small>ملحق <bdi>' + esc(x.day) + '</bdi>' + (x.by ? '، ' + esc(x.by) : '') + '</small>' + esc(x.body) + '</p>'; }
+  function wirePast(sh, id) {
+    sh.querySelectorAll('[data-dd-past-note]').forEach(function (row) {
+      var open = row.querySelector('[data-dd-add]');
+      open.onclick = function () {
+        var f = d.createElement('div'), tok = uuid(); open.hidden = true;
+        f.innerHTML = '<label class="dd-lbl">الملحق (يُضاف بتاريخ اليوم، والملاحظة القديمة لا تتغيّر)<textarea class="dd-ta" data-dd-add-text maxlength="2000"></textarea></label><div class="dd-acts"><button type="button" class="dd-b pri" data-dd-add-save>حفظ الملحق</button><button type="button" class="dd-b" data-dd-add-x>إلغاء</button></div>';
+        row.appendChild(f); var ta = f.querySelector('textarea'), sv = f.querySelector('[data-dd-add-save]'); ta.focus();
+        function end() { f.remove(); open.hidden = false; }
+        f.querySelector('[data-dd-add-x]').onclick = end;
+        sv.onclick = function () {
+          var body = ta.value.trim(); if (!body) { toast('اكتب الملحق', 'error'); return; }
+          sv.disabled = true;
+          rpc('note_addendum', { appointment_id: id, note_appointment_id: row.getAttribute('data-dd-past-note'), body: body, token: tok }).then(function (r) {
+            if (!r || !r.ok) throw new Error('لم يؤكد الخادم الحفظ');
+            row.querySelector('[data-dd-adds]').insertAdjacentHTML('beforeend', addHtml({ day: r.day, by: r.by, body: body })); end(); toast('تم حفظ الملحق');
+          }).catch(function (e) { sv.disabled = false; toast('لم يُحفظ الملحق: ' + errText(e), 'error'); });
+        };
+      };
+    });
+  }
   function sheetHtml(p, r) {
     var st = r ? r.state : '', canDone = ['waiting', 'called', 'on_hold', 'in_visit'].indexOf(st) !== -1, forms = !!(p.archive_patient_id && w.SSMPDRenderPatients && w.SSMPDRenderPatients.clinicalForms);
     var n = p.note || {};
@@ -204,12 +257,12 @@
       '<div class="dd-sv">' + esc(r ? (r.service || '') + ' · ' + r.time : '') + (r ? ' <span class="dd-c ' + (CHIP[st] || 'mu') + '">' + esc(LABEL[st] || st) + '</span> <span class="dd-c ' + (r.paid ? 'ok' : 'no') + '">' + (r.paid ? 'تم التحصيل ✓' : 'لم يُحصَّل') + '</span>' : '') + '</div></div>' +
       '<button type="button" class="dd-x" data-dd-close aria-label="إغلاق">✕</button></div>' +
       triageHtml(p.triage) +
-      (p.allergies ? '<div class="dd-flag" data-dd-allergy>⚠ حساسية: ' + esc(p.allergies) + '</div>' : '') +
+      '<div data-dd-allergy>' + allergyWas(p) + '</div>' +
       ((p.chronic || []).length ? '<div class="dd-flag c" data-dd-chronic>أمراض مزمنة: ' + esc(p.chronic.join(' · ')) + '</div>' : '') +
       '<div class="dd-box" data-dd-adherence hidden></div>' +
       '<div class="dd-box"><h3>آخر الزيارات</h3>' + ((p.visits || []).length ? '<ul>' + p.visits.map(function (v) {
         return '<li>' + esc(v.day) + ' — ' + esc(v.service || '') + (v.doctor ? ' · ' + esc(v.doctor) : '') + (v.diagnosis ? ' · التشخيص: ' + esc(v.diagnosis) + (v.diagnosis_icd_code ? ' <bdi class="dd-icd">' + esc(v.diagnosis_icd_code) + '</bdi>' : '') : '') + '</li>';
-      }).join('') + '</ul>' : '<div class="dd-note">أول زيارة.</div>') + '</div>' +
+      }).join('') + '</ul>' : '<div class="dd-note">أول زيارة.</div>') + '</div>' + pastHtml(p) +
       '<div class="dd-box"><h3>الملاحظات / التشخيص</h3><label class="dd-lbl" for="dd-note">الملاحظات</label><textarea class="dd-ta" id="dd-note" data-dd-note maxlength="2000" placeholder="اكتب الملاحظات…">' + esc(n.note || '') + '</textarea>' +
       '<label class="dd-lbl" for="dd-diag">التشخيص</label><input class="dd-in" id="dd-diag" data-dd-diag maxlength="500" placeholder="التشخيص" value="' + esc(n.diagnosis || '') + '">' +
       '<div class="dd-note">تُحفظ على زيارة اليوم وتظهر في «آخر الزيارات» في المرة القادمة.</div></div>' +
@@ -243,6 +296,8 @@
       bindClose();
       var patient = { id: p.archive_patient_id, full_name: p.full_name || p.patient };
       adherence(sh.querySelector('[data-dd-adherence]'), patient);
+      allergyLoad(sh, p || {}); wirePast(sh, id);
+      d.addEventListener('swnw:allergy-saved', function again(e) { if (!sh.isConnected) { d.removeEventListener('swnw:allergy-saved', again); return; } if (e.detail && e.detail.patient === p.archive_patient_id) allergyLoad(sh, p); });
       var icd = w.SSMPDIcd11 ? w.SSMPDIcd11.attach(sh.querySelector('[data-dd-diag]'), { code: (p.note && p.note.diagnosis_icd_code) || null, texts: ICD_TX }) : null;
       function notePayload() {
         return Object.assign({ appointment_id: id, note: sh.querySelector('[data-dd-note]').value, diagnosis: sh.querySelector('[data-dd-diag]').value }, icd ? icd.patch() : {});
@@ -263,8 +318,9 @@
         confirmBox('إنهاء الكشف', 'سيتم إبلاغ الاستقبال بأن الزيارة جاهزة للتحصيل والإغلاق.', '✓ إنهاء الكشف').then(function (ok) {
           if (!ok) return;
           var note = sh.querySelector('[data-dd-note]').value, diag = sh.querySelector('[data-dd-diag]').value;
-          var pre = (note.trim() || diag.trim()) ? rpc('note_save', notePayload()).catch(function () {}) : Promise.resolve();
-          return pre.then(function () { return act('done', id); }).then(function () { close(); });
+          // one call: the note and the end of the visit are saved together, or neither is and the text stays here
+          fin.disabled = true;
+          return act('done', id, (note.trim() || diag.trim()) ? notePayload() : null).then(function (done) { fin.disabled = false; if (done) close(); });
         });
       };
     }).catch(function (e) {
