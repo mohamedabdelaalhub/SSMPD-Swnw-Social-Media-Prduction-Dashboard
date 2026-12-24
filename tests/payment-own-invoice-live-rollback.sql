@@ -216,7 +216,7 @@ declare x text[]; f regprocedure; d text; n int; cur text := ''; acc text; k tex
   todo constant text[] := array[
     array['clinic_reception.auto_credit_apply()', $a$clinic_reception.credit_free(i.workspace_id, i.patient_id)$a$, $b$clinic_reception.credit_for_visit(i.workspace_id, i.patient_id, i.visit_id)$b$],
     array['clinic_reception.visit_to_collect_before_held(uuid)', $a$clinic_reception.credit_free(v.workspace_id, v.patient_id)$a$, $b$clinic_reception.credit_for_visit(v.workspace_id, v.patient_id, v.id)$b$],
-    array['clinic_reception.arrival_before_employee_debt(uuid,text,jsonb)', $a$clinic_reception.credit_free(p_workspace, vis.patient_id)$a$, $b$clinic_reception.credit_for_visit(p_workspace, vis.patient_id, vis.id)$b$],
+    array['arrival', $a$clinic_reception.credit_free(p_workspace, vis.patient_id)$a$, $b$clinic_reception.credit_for_visit(p_workspace, vis.patient_id, vis.id)$b$],
     array['clinic_reception.cancel_refund_state(uuid,uuid,uuid,uuid[])', $a$free := clinic_reception.credit_free(p_workspace, v.patient_id);$a$, $b$free := clinic_reception.credit_for_visit(p_workspace, v.patient_id, v.id);$b$],
     array['clinic_reception.cancel_refund_state(uuid,uuid,uuid,uuid[])', $a$least(sel, greatest(free - rest - owed, 0))$a$, $b$least(sel, greatest(free - rest - owed, 0), clinic_reception.visit_money(v.id))$b$],
     array['clinic_reception.cancel_refund_state(uuid,uuid,uuid,uuid[])', $a$least(sel_due, greatest(free - rest - greatest(owed - sel_due, 0), 0))$a$, $b$least(sel_due, greatest(free - rest - greatest(owed - sel_due, 0), 0), clinic_reception.visit_money(v.id))$b$],
@@ -239,7 +239,12 @@ declare x text[]; f regprocedure; d text; n int; cur text := ''; acc text; k tex
     insert into clinic_reception.payment_visits(payment_id, workspace_id, visit_id, how) values (v, p_workspace, null, 'group');$b$],
     array['clinic_reception.booking_order_terms()', $a$  if a.continuation_of is not null then$a$, $b$  if a.continuation_of is not null and clinic_reception.continuation_same_service(a.continuation_of, new.service_id) then$b$]];
 begin
+  -- «التحصيل عند الوصول» was wrapped several times: the layer that reads the credit is found by its text, and there must be exactly one
+  select count(*), min(p.oid::regprocedure::text) into n, k from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+    where s.nspname in ('clinic_reception', 'public', 'ro_inner') and p.prokind = 'f' and p.proname ~ '^(clinic_reception_)?arrival' and position('clinic_reception.credit_free(p_workspace, vis.patient_id)' in p.prosrc) > 0;
+  if n <> 1 then raise exception 'شاشة التحصيل عند الوصول: نقطة الربط موجودة في % دالة بدل واحدة', n; end if;
   foreach x slice 1 in array todo || array[array['', '', '']] loop
+    if x[1] = 'arrival' then x[1] := k; end if;
     if x[1] <> cur then
       if cur <> '' then
         execute acc;
