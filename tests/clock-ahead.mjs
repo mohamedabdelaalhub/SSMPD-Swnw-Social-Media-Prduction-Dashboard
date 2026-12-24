@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { isDated, datedTests, judge, report } from '../scripts/clock-ahead.mjs';
 
-for (const t of ["const d='2026-11-23';", "insert into x values('2027-01-01')", "month:'2026-12'", "x='2026-12-01T10:00:00Z'"]) assert(isDated(t), 'runs: ' + t);
+for (const t of ["const d='2026-11-23';", "insert into x values('2027-01-01')", "month:'2026-12'", "x='2026-12-01T10:00:00Z'", "new Date().getFullYear()+'-01-31'", "/DN-2026-000002/"]) assert(isDated(t), 'runs: ' + t);
 for (const t of ["// owner 2026-12-04", "-- 2026-12-04", "a(); // since 2026-12-04", "read('20261218260000_payroll.sql')", "new Date()", "id='12026-11-230'"]) assert(!isDated(t), 'left out: ' + t);
 const all = datedTests();
 for (const f of ['tests/hr-shift-swaps-sql.cjs', 'tests/merge-lina-sql.cjs', 'tests/payroll-debt-typed-sql.cjs', 'tests/follow-up-visits-ui.cjs', 'tests/new-year-derm-discount-sql.cjs']) assert(all.includes(f), f + ' is in the weekly run');

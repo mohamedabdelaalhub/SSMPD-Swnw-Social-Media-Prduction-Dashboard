@@ -2,6 +2,7 @@
 // «مرتجع من فاتورة» + «إشعار مدين» (step C) — every button pressed as its real role (rule 9), live mode, REAL RPCs (steps A + B + C on
 // the shared PGlite fixture with the live supplier_command): the financial manager (finance + store permission) requests, the owner
 // approves (maker ≠ checker); the accountant (no store permission) never sees «مرتجع من الفاتورة دي». ✕ / Esc / إلغاء close.
+process.env.FIXED_DAY_NOW=process.env.FIXED_DAY_NOW||'2026-12-20T10:00:00Z';require('./helpers/fixed-day.cjs'); // debit notes are numbered per year; the one below is 2026
 const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite');
 const {SCHEMA,DATA,U,FIN,COMMAND}=require('./fixtures/supplier-invoices.cjs');
 const tick=(ms=60)=>new Promise(r=>setTimeout(r,ms));

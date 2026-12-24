@@ -15,8 +15,8 @@ import { runParallel } from './run-parallel.mjs';
 import { allTestFiles, shardOf } from './run-tests.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
-// a day or month written in the code of the test (comments and migration names do not count)
-const DATED = /(?<![\w-])20[2-9]\d-[01]\d(?:-[0-3]\d)?(?![\d-])(?!-?[a-z]{2,})/;
+// a day or month written in the code of the test, also year + '-01-31' and numbers like DN-2026-000002 (comments and migration names do not count)
+const DATED = /(?<![\w-])20[2-9]\d-[01]\d(?:-[0-3]\d)?(?![\d-])(?!-?[a-z]{2,})|['"`]-[01]\d-[0-3]\d\b|\b[A-Z]{2,}-20[2-9]\d-/;
 const code = t => t.split('\n').filter(l => !/^\s*(\/\/|--|\*)/.test(l)).join('\n').replace(/\s\/\/ .*$/gm, '');
 export const isDated = text => DATED.test(code(text));
 const read = f => { try { return readFileSync(join(root, f), 'utf8'); } catch { return ''; } };
