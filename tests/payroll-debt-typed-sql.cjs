@@ -5,7 +5,6 @@
 // Read RPC (debt_due / debt_open / advance / typed_max, access), refusal past typed_max (hint payroll_debt_auto, nothing inserted),
 // typed_max accepted (the debt part still added automatically), a pending payroll keeps its claimed installment counted, after approval the
 // cap follows, no debt → unchanged, replay unchanged. Live dry-run body / rollback block == the files, the live check block runs here.
-process.env.FIXED_DAY_NOW=process.env.FIXED_DAY_NOW||'2026-12-20T10:00:00Z';require('./helpers/fixed-day.cjs'); // the test files January payrolls; the live check needs an employee with none this month
 const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite');
 const mig=n=>fs.readFileSync('supabase/migrations/'+fs.readdirSync('supabase/migrations').find(f=>f.startsWith(n)),'utf8');
 const fnText=(t,name)=>{const a=t.indexOf('create function '+name+'(')>=0?t.indexOf('create function '+name+'('):t.indexOf('create or replace function '+name+'(');assert(a>=0,name);const o=t.indexOf('$$',a);return t.slice(a,t.indexOf('$$',o+2)+2)+';';};
