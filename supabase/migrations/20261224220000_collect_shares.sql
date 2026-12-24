@@ -9,7 +9,7 @@
 --      one step — a refused letter leaves no service behind — and the letter's photo is kept on the line's quote, where the older coverage path keeps its own.
 -- Only reads are added to 'clinic_reception_arrival'; no price, coverage, posting, shift rule or right changes. «تنفيذ» never asked for a shift or an amount.
 -- Rename-wrap: the live body is kept as clinic_reception.arrival_before_collect_share.
--- Rollback: supabase/rollbacks/20261224200000_collect_shares.rollback.sql — live dry-run: tests/collect-shares-live-rollback.sql
+-- Rollback: supabase/rollbacks/20261224220000_collect_shares.rollback.sql — live dry-run: tests/collect-shares-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 do $$ begin

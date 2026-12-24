@@ -195,5 +195,5 @@ function openForVisit(apId,c){var d=c.data||{},ap=(d.appointments||[]).find(func
 function canBooking(ap){return !!ap&&ap.status==='booked'&&!ap.package_id;}
 function canVisit(ap,d){return !!ap&&ap.status==='arrived'&&!ap.discount_kind&&visitOrders(ap,d).some(function(o){return !(+o.discount>0);});}
 function label(ap){return ap&&ap.payer_kind==='contract'?'طريقة الدفع (تأمين / تعاقد)':'طريقة الدفع / الخصم';}
-w.SSMPDReceptionPayer={enhance:enhance,decorate:decorate,openForBooking:openForBooking,openForVisit:openForVisit,canBooking:canBooking,canVisit:canVisit,label:label,pick:pick,upload:upload,UNION:UNION};
+w.SSMPDReceptionPayer={enhance:enhance,decorate:decorate,openForBooking:openForBooking,openForVisit:openForVisit,canBooking:canBooking,canVisit:canVisit,label:label,pick:pick,UNION:UNION};
 })(window);

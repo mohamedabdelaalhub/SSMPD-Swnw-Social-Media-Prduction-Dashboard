@@ -1,4 +1,4 @@
--- LIVE dry-run of 20261224200000_collect_shares («على المريض» / «على الجهة») — ONE transaction ending in ROLLBACK: nothing is kept, no message leaves.
+-- LIVE dry-run of 20261224220000_collect_shares («على المريض» / «على الجهة») — ONE transaction ending in ROLLBACK: nothing is kept, no message leaves.
 -- THROWAWAY rows only: one reception user (@invalid.test), one patient without a phone, one entity with a contract, three visits. A service and its doctor
 -- are only BORROWED (read) from a finished order. Nothing is executed or collected, no invoice, no ledger line. Output: one table + «999 all checks».
 begin;

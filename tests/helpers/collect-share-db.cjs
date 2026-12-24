@@ -1,4 +1,4 @@
-// What 20261224200000_collect_shares sits on, as it is live: entity kinds, «التحصيل عند الوصول» (base → hidden money) and the exact estimate of
+// What 20261224220000_collect_shares sits on, as it is live: entity kinds, «التحصيل عند الوصول» (base → hidden money) and the exact estimate of
 // 2026-12-23. After helpers/entity-kinds-db.cjs prereq(); used by the SQL and the UI test. scope_now = what money_scope() answers.
 const {mig}=require('./entity-kinds-db.cjs');
 module.exports=async function(db){

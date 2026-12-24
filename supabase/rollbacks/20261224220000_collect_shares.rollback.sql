@@ -1,4 +1,4 @@
--- Rollback of 20261224200000_collect_shares: public.clinic_reception_arrival is the kept body again. Services already added with a letter stay as they are.
+-- Rollback of 20261224220000_collect_shares: public.clinic_reception_arrival is the kept body again. Services already added with a letter stay as they are.
 begin;
 set local lock_timeout = '5s';
 do $$ begin

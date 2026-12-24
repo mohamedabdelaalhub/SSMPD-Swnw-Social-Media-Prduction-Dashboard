@@ -1,4 +1,4 @@
-/* «على المريض» / «على الجهة» on the collect screen (owner 2026-12-24 «ابني التلاتة», picture 2; server 20261224200000_collect_shares).
+/* «على المريض» / «على الجهة» on the collect screen (owner 2026-12-24 «ابني التلاتة», picture 2; server 20261224220000_collect_shares).
    For a visit that an entity pays part of (letter, coupon, contract). A visit without an entity keeps its screen exactly as it is.
      open(c, visitId | info)  the patient owes something → lines, the two shares, the amount and the method; it is the SAME «تسجيل تحصيل» form
                               underneath (same command, shift, proof and review), only laid out like the picture. Everything else of the form is
@@ -20,7 +20,7 @@
     '.cs-l{font-weight:700;font-size:13.5px;margin:0 0 6px;color:var(--c-dark)}.cs-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cs-seg.q{grid-template-columns:1fr 1fr}' +
     '.cs-seg button{min-height:46px;border:1px solid var(--c-border);border-radius:12px;background:#fff;font:inherit;font-weight:700;font-size:14px;color:var(--c-dark);cursor:pointer}.cs-seg button[aria-pressed=true]{background:var(--c-primary);border-color:var(--c-primary);color:#fff}' +
     '.cs-sheet form.rx-form label{font-weight:700;font-size:13.5px;display:grid;gap:6px}.cs-sheet form.rx-form label input:not([type=file]):not([type=checkbox]):not([type=radio]),.cs-sheet form.rx-form label select{min-height:46px;border-radius:12px;font-size:16px;width:100%;box-sizing:border-box}' +
-    '.rx-modal.cs-sheet form.rx-form>footer{display:grid;padding:0!important;margin:0;border:0!important;background:none!important;box-shadow:none!important;position:static!important}.cs-sheet footer [type=submit]{width:100%;min-height:52px;border-radius:12px;font-size:16px;font-weight:700;justify-content:center}.cs-sheet footer [data-rx-cancel]{display:none}' +
+    '.rx-modal.cs-sheet form.rx-form>footer{display:grid;padding:0!important;margin:0;border:0!important;background:none!important;box-shadow:none!important;position:static!important}.cs-sheet footer [type=submit]{width:100%;min-height:52px;border-radius:12px;font-size:16px;font-weight:700;justify-content:center}.cs-sheet footer [data-rx-cancel]{order:1;width:100%;min-height:44px;border-radius:12px;justify-content:center}' +
     '.cs-more summary{color:var(--c-primary);font-size:13px;cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px}.cs-more>div{display:grid;gap:10px}' +
     '.cs-sheet form.rx-form [data-cs-up].ok{color:var(--c-positive)!important}.cs-letter{border:0;padding:0;margin:0;display:grid;gap:12px;min-width:0}.cs-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media (max-width:380px){.cs-pair{grid-template-columns:1fr}}';
   function css() { if (d.getElementById('cs-css')) return; var s = d.createElement('style'); s.id = 'cs-css'; s.textContent = CSS; (d.head || d.documentElement).appendChild(s); }
@@ -128,7 +128,17 @@
   function visitOf(c, id) { return ((c.data && c.data.visits) || []).filter(function (v) { return v.id === id; })[0]; }
   function apptOf(c, id) { var v = visitOf(c, id); return v && ((c.data && c.data.appointments) || []).filter(function (a) { return a.id === v.appointment_id; })[0]; }
   function asks(c, visitId) { var a = apptOf(c, visitId); return !!(a && a.payer_kind === 'contract' && (a.payer_mode === 'letter' || a.payer_mode === 'coupon')); }
-  function upload(ws, file) { var P = w.SSMPDReceptionPayer; return P && P.upload ? P.upload(ws, file) : Promise.reject(new Error('افتح الشاشة تاني وجرّب')); }
+  /* the photo of the letter goes where the booking wizard keeps it (same bucket and path as reception-payer-kind.js) */
+  function upload(ws, file) {
+    var c = w.SSMPDDb && w.SSMPDDb.client; if (!c || !c.storage) return Promise.reject(new Error('تعذر الاتصال'));
+    return Promise.resolve(c.auth.getUser()).then(function (r) {
+      var u = r && r.data && r.data.user; if (!u) throw new Error('سجّل دخولك تاني');
+      var ext = (String(file.name || '').split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg',
+        rnd = w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2),
+        path = u.id + '/' + ws + '/' + ((w.SSMPDUploadBox && w.SSMPDUploadBox.key(file)) || rnd + '.' + ext);
+      return Promise.resolve(c.storage.from('booking-discount-cards').upload(path, file, { upsert: false, contentType: file.type || undefined })).then(function (x) { if (x && x.error) throw x.error; return path; });
+    });
+  }
   function addForm(root, c, visitId) {
     var f = root && root.querySelector('form'), E = f && f.elements; if (!f || !asks(c, visitId) || f.querySelector('[data-cs-ask]')) return null;
     css(); root.classList.add('cs-sheet'); root.setAttribute('data-cs', 'add');

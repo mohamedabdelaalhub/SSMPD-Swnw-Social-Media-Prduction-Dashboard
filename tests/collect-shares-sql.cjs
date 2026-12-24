@@ -1,9 +1,9 @@
 // ci:fast
-// 20261224200000 «على المريض» / «على الجهة». PGlite on the real reception commands + entity kinds + «التحصيل عند الوصول» + the hidden-money layer.
+// 20261224220000 «على المريض» / «على الجهة». PGlite on the real reception commands + entity kinds + «التحصيل عند الوصول» + the hidden-money layer.
 // As a RECEPTION user without a shift: a letter 300 = 60 + 240, all on the entity, a service added with / without a letter (one step, no leftovers), the
 // amounts after «تنفيذ» = the invoice, a package line, hidden money, no access, rights, applied twice, exact rollback, and the live dry-run file itself.
 const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{randomUUID}=require('crypto'),{prereq,mig}=require('./helpers/entity-kinds-db.cjs'),base=require('./helpers/collect-share-db.cjs');
-const N='20261224200000_collect_shares',MIG=mig(N),RB=fs.readFileSync(`supabase/rollbacks/${N}.rollback.sql`,'utf8'),LIVE=fs.readFileSync('tests/collect-shares-live-rollback.sql','utf8');
+const N='20261224220000_collect_shares',MIG=mig(N),RB=fs.readFileSync(`supabase/rollbacks/${N}.rollback.sql`,'utf8'),LIVE=fs.readFileSync('tests/collect-shares-live-rollback.sql','utf8');
 const part=(s,k)=>s.split(`-- >>> ${k} >>>\n`)[1].split(`\n-- <<< ${k} <<<`)[0];
 assert.equal(part(LIVE,'body'),part(MIG,'body'));assert.equal(part(LIVE,'rollback'),part(RB,'rollback'));assert.match(LIVE.trim(),/rollback;$/);assert.match(MIG,/set local lock_timeout = '5s'/);
 (async()=>{const {db,as,rpc,id}=await boot(['reception_services_packages','reception_contracts_controls','reception_booking_qty_continuation_no_answer','reception_booking_confirm_duration','reception_weekly_schedule_walk_in','booking_discount','discount_vezeeta_family','booking_discount_everywhere']);
