@@ -1,0 +1,63 @@
+// «كلود بيسألك» (owner approved the picture 2026-12-24) on the REAL page (index.html with every script) at 390 and 1440, with a server stand-in that keeps the
+// questions: nothing extra is downloaded or shown without a question; the card on the landing screen only; the window: ready answers with a clear «هيتبعت», one
+// press = one answer, details, photo (made a small JPG in the person's own folder), correcting, a refusal in the server's words; ✕ / Esc / outside / back;
+// the menu row and the bell's reminder open it; the owner's list is read only; nothing scrolls sideways. SHOTS=<dir> writes PNGs.
+const assert=require('node:assert/strict'),path=require('path'),fs=require('fs'),{chromium}=require('./helpers/page-playwright.cjs'),{openRealHome}=require('./helpers/real-home.cjs');
+const SHOTS=process.env.SHOTS,ago=m=>new Date(Date.now()-m*6e4).toISOString(),ME='11111111-1111-4111-8111-111111111111';
+const Q=(n,o)=>({id:'q'+n,number:n,body:'سؤال تجربة '+n,why:'',choices:[],allow_photo:false,status:'new',created_at:ago(150),answered_at:null,answer_choice:null,answer_text:'',photo_path:null,...o});
+const MINE=[Q(1,{body:'عدّ يوم تجربة اتسجل صفر. الخزنة كانت فاضية فعلًا؟',why:'عشان نظبط الدفتر. السؤال مش عليك أنت.',choices:['أيوه، فاضية','لأ، ما اتعدّتش','مش فاكر'],allow_photo:true}),Q(2,{body:'الدرج التجريبي اتسلّم؟',choices:['أيوه','لسه']}),Q(3,{body:'إيه رقم الإيصال التجريبي؟'})];
+const ALL=[Q(8,{name:'موظفة تجربة',body:'إجمالي جواب تجربة كام؟',created_at:ago(130),reminders:1,seen_at:ago(100)}),Q(7,{name:'موظف تجربة',body:'الدرج التجريبي اتسلّم؟',status:'answered',answered_at:ago(20),answer_choice:'لسه',photo_path:'ask/x/y.jpg'})];
+async function go(browser,width,{role='reception',mine=[],all=null}={}){const h=await openRealHome(browser,{width,role,approvals:0,notif:'0',scale:SHOTS?2:1}),p=h.page;
+ await p.evaluate(({mine,all,ME})=>{const c=window.__fake,old=c.rpc,S=window.__s={mine,calls:[],up:[],fail:''};c.rpc=(n,a)=>{if(!/^claude_/.test(n))return old.call(c,n,a);S.calls.push([n,a||{}]);const ok=data=>new Promise(r=>setTimeout(()=>r({data:JSON.parse(JSON.stringify(data)),error:null}),60));
+   if(n==='claude_questions')return ok({me:ME,is_owner:!!all,open:S.mine.filter(q=>q.status==='new'),answered:S.mine.filter(q=>q.answered_at).sort((a,b)=>a.answered_at<b.answered_at?1:-1)});if(n==='claude_questions_all')return ok({waiting:1,items:all});if(n==='claude_questions_seen')return ok(null);
+   if(S.fail){const m=S.fail;S.fail='';return Promise.resolve({data:null,error:{message:m}});}const q=S.mine.find(q=>q.id===a.p_id);Object.assign(q,{status:'answered',answered_at:new Date().toISOString(),answer_choice:a.p_choice,answer_text:a.p_text,photo_path:a.p_photo});return ok(q);};
+  c.storage={from:b=>({upload:(path,f,o)=>{S.up.push([b,path,f.type,f.size]);return Promise.resolve({error:null});},createSignedUrl:path=>{S.signed=path;return Promise.resolve({data:{signedUrl:'about:blank#photo'}});}})};},{mine,all,ME});
+ h.before=await p.evaluate(()=>[!!document.querySelector('script[src*="ask-staff"]'),!!document.querySelector('[data-ask-card]'),!!document.getElementById('askq-btn')]);
+ h.look=()=>p.evaluate(()=>{const a=SSMPDAuth.currentAdmin;SSMPDAuth.currentAdmin={...a,id:a.id+'x'};SSMPDModRequest.place();SSMPDAuth.currentAdmin=a;});
+ h.answers=()=>p.evaluate(()=>__s.calls.filter(c=>c[0]==='claude_question_answer').map(c=>c[1]));h.side=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);h.shot=async n=>{if(SHOTS)await p.screenshot({path:path.join(SHOTS,n+'-'+width+'.png')});};return h;}
+(async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
+ for(const width of [390,1440]){
+  const h=await go(browser,width,{mine:MINE}),p=h.page,q=n=>p.locator(`[data-ask-q="q${n}"]`),win=p.locator('[data-ask-panel]');
+  assert.deepEqual(h.before,[false,false,false],'no question: no file, no card, no menu button');
+  await p.evaluate(()=>{window.__s.keep=__s.mine;__s.mine=[];});await h.look();await p.waitForTimeout(200);assert.equal(await p.locator('script[src*="ask-staff"]').count(),0,'the server said none: still no file');await p.evaluate(()=>{__s.mine=__s.keep;SSMPDModRequest._state;});
+  await p.evaluate(()=>{const a=SSMPDAuth.currentAdmin;SSMPDAuth.currentAdmin={...a};window.dispatchEvent(new Event('x'));});await p.evaluate(()=>{const a=SSMPDAuth.currentAdmin;a.id='admin-9';SSMPDModRequest.place();});
+  const card=p.locator('[data-ask-card]');await card.waitFor();assert.match(await card.innerText(),/كلود بيسألك — 3 أسئلة/);assert(await h.side());
+  const cb=await card.boundingBox(),vb=await p.locator('#view-container').boundingBox();assert(cb.y+cb.height<=vb.y+1,'above the screen, over nothing');await card.scrollIntoViewIfNeeded();await h.shot('1-card');
+  // another tab: no card there; back: it is there
+  const other=await p.evaluate(()=>{const b=[...document.querySelectorAll('#tabs-bar .tab-btn')].find(b=>!b.classList.contains('active'));if(!b)return false;document.querySelectorAll('#tabs-bar .tab-btn.active').forEach(x=>{x.classList.remove('active');x.__was=1;});b.classList.add('active');b.__now=1;return true;});
+  if(other){await p.waitForTimeout(60);assert.equal(await card.count(),0,'only on the landing screen');await p.evaluate(()=>document.querySelectorAll('#tabs-bar .tab-btn').forEach(b=>{if(b.__now)b.classList.remove('active');if(b.__was)b.classList.add('active');}));await card.waitFor();}
+  // the window
+  await card.locator('[data-ask-open]').click();await q(1).waitFor();assert.equal(await p.locator('[data-ask-q]').count(),3);await p.waitForFunction(()=>__s.calls.some(c=>c[0]==='claude_questions_seen'));
+  assert.equal(await q(1).locator('textarea').count(),1);assert.equal(await q(2).locator('textarea').count(),0,'details behind a link');assert.equal(await q(3).locator('textarea').count(),1,'no ready answers: a text box');assert.equal(await q(1).locator('input[type=file]').count(),1);assert.equal(await q(3).locator('input[type=file]').count(),0,'no photo asked');
+  assert.equal(await q(1).locator('[data-ask-send]').isDisabled(),true,'nothing chosen: nothing to send');assert.equal(await q(2).locator('[data-ask-send]').isVisible(),false);await h.shot('2-window');assert(await h.side());
+  for(const b of await win.locator('button:visible,label.btn:visible').all()){if(/^شرح النموذج/.test(await b.innerText()))continue;const x=await b.boundingBox();assert(x.height>=34&&x.x>=0&&x.x+x.width<=width+.5,await b.innerText());}
+  // a ready answer: chosen, said, undone, chosen; two quick presses on send = one answer
+  await q(2).getByText('لسه',{exact:true}).click();assert.match(await q(2).locator('[data-ask-sure]').innerText(),/هيتبعت: «لسه»/);assert.equal((await h.answers()).length,0,'choosing sends nothing');await h.shot('3-chosen');
+  await q(2).locator('[aria-pressed=true]').click();assert.equal(await q(2).locator('[data-ask-sure]').innerText(),'');await q(2).getByText('لسه',{exact:true}).click();
+  await p.evaluate(()=>{const f=()=>document.querySelector('[data-ask-q="q2"] [data-ask-send]');const a=f();a.click();a.click();const b=f();if(b)b.click();});await p.locator('[data-ask-done="q2"]').waitFor();
+  assert.deepEqual(await h.answers(),[{p_id:'q2',p_choice:'لسه',p_text:'',p_photo:null}]);assert.match(await p.locator('[data-ask-done="q2"]').innerText(),/وصل، شكرًا ✓[\s\S]*ردك: لسه/);assert.match(await card.innerText(),/سؤالين/);
+  // a refusal keeps what was written; then details + photo
+  await p.evaluate(()=>{__s.fail='السؤال ده اتقفل، شكرًا';});await q(1).getByText('مش فاكر').click();await q(1).locator('textarea').fill('تفاصيل تجربة');await q(1).locator('[data-ask-send]').click();await q(1).getByText('السؤال ده اتقفل، شكرًا').waitFor();assert.equal(await q(1).locator('textarea').inputValue(),'تفاصيل تجربة');
+  const png=Buffer.from(await p.evaluate(()=>{const c=document.createElement('canvas');c.width=3000;c.height=2000;const g=c.getContext('2d');g.fillStyle='#0f369d';g.fillRect(0,0,3000,2000);return c.toDataURL('image/png').split(',')[1];}),'base64');
+  await q(1).locator('input[type=file]').setInputFiles({name:'x.txt',mimeType:'text/plain',buffer:Buffer.from('x')});await q(1).getByText('الصورة مش مفهومة').waitFor();await q(1).locator('input[type=file]').setInputFiles({name:'x.png',mimeType:'image/png',buffer:png});await q(1).getByText('الصورة جاهزة').waitFor();
+  assert.match(await q(1).locator('[data-ask-sure]').innerText(),/«مش فاكر» \+ كلامك \+ الصورة/);await q(1).locator('[data-ask-send]').click();await p.locator('[data-ask-done="q1"]').waitFor();
+  const up=await p.evaluate(()=>__s.up);assert.equal(up.length,1);assert.equal(up[0][0],'modification-requests');assert.match(up[0][1],new RegExp('^ask/'+ME+'/[0-9a-f-]{36}\\.jpg$'));assert.equal(up[0][2],'image/jpeg');assert(up[0][3]<2097152);const last=(await h.answers()).pop();assert.deepEqual([last.p_choice,last.p_text,last.p_photo],['مش فاكر','تفاصيل تجربة',up[0][1]]);
+  // correcting
+  await p.locator('[data-ask-done="q2"] [data-ask-edit]').click();await q(2).waitFor();assert.equal(await q(2).locator('[aria-pressed=true]').innerText(),'✓ لسه');await q(2).locator('[data-ask-cancel]').click();await p.locator('[data-ask-done="q2"] [data-ask-edit]').click();await q(2).getByText('أيوه',{exact:true}).click();await q(2).locator('[data-ask-send]').click();await p.locator('[data-ask-done="q2"]').getByText('ردك: أيوه').waitFor();
+  await h.shot('4-answered');
+  // the last one: the card goes; ✕, Esc and a press outside close
+  await q(3).locator('textarea').fill('77 تجربة');await q(3).locator('[data-ask-send]').click();await p.locator('[data-ask-done="q3"]').waitFor();assert.equal(await card.count(),0,'no open question: no card');await p.evaluate(()=>SSMPDModRequest.place());assert.equal(await card.count(),0,'and it does not come back');
+  await p.locator('[data-ask-close]').click();await win.waitFor({state:'hidden'});await p.evaluate(()=>SSMPDModRequest.ask('mine'));await win.waitFor();await p.keyboard.press('Escape');await win.waitFor({state:'hidden'});await p.evaluate(()=>SSMPDModRequest.ask('mine'));await win.waitFor();await p.mouse.click(3,3);await win.waitFor({state:'hidden'});
+  // the menu row (corrections stay reachable without a card)
+  await p.locator('#user-menu-btn').click();await p.waitForTimeout(80);const mr=p.locator('.hx-row-ask');assert.equal(await mr.isVisible(),true);assert.match(await mr.innerText(),/كلود بيسألك/);assert.equal(await p.locator('.hx-row-modreq').isVisible(),true,'«طلب تعديل» stays');await mr.click();await win.waitFor();assert.equal(await win.locator('[data-ask-go]').count(),0,'no list of others for an employee');
+  assert.deepEqual(h.errors,[]);await h.ctx.close();
+  // the owner
+  const o=await go(browser,width,{role:'super_admin',all:ALL}),P=o.page,W=P.locator('[data-ask-panel]');await P.evaluate(()=>{SSMPDAuth.currentAdmin.id='admin-9';SSMPDModRequest.place();});await P.waitForSelector('#askq-btn',{state:'attached'});assert.equal(await P.locator('script[src*="ask-staff"]').count(),0,'the owner: loads on press');assert.equal(await P.locator('[data-ask-card]').count(),0);
+  await P.locator('#user-menu-btn').click();await P.waitForTimeout(80);assert.match(await P.locator('.hx-row-ask').innerText(),/أسئلة كلود/);await o.shot('6-menu');await P.locator('.hx-row-ask').click();await P.locator('[data-ask-row="q8"]').waitFor();
+  assert.match(await P.locator('[data-ask-row="q8"]').innerText(),/مستني من ساعتين[\s\S]*موظفة تجربة: [\s\S]*السؤال اتشاف · اتبعت تذكير مرة/);assert.match(await P.locator('[data-ask-row="q7"]').innerText(),/اترد[\s\S]*الرد: لسه — /);assert.match(await W.innerText(),/القرارات والفلوس بكلمتك أنت بس/);assert.equal(await W.locator('textarea,input,[data-ask-send],[data-ask-choice]').count(),0,'read only');assert(await o.side());await o.shot('5-owner');
+  await P.locator('[data-ask-photo]').click();await P.waitForFunction(()=>__s.signed==='ask/x/y.jpg');await P.bringToFront();await W.locator('[data-ask-go=mine]').click();await W.getByText('مفيش أسئلة مستنياك').waitFor();await W.locator('[data-ask-back]').click();await P.locator('[data-ask-row="q8"]').waitFor();assert.deepEqual(o.errors,[]);await o.ctx.close();
+ }
+ // the bell's reminder opens the window
+ assert.match(fs.readFileSync(path.join(__dirname,'../assets/js/app.js'),'utf8'),/type==='claude_ask'\)\{if\(window\.SSMPDModRequest&&window\.SSMPDModRequest\.ask\)window\.SSMPDModRequest\.ask\('mine'\)/);
+ console.log('PASS claude asks UI: 390 + 1440, employee and owner');
+}finally{await browser.close();}process.exit(0);})().catch(e=>{console.error(e);process.exit(1);});

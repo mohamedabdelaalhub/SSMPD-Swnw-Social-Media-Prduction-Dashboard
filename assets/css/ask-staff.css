@@ -1,0 +1,11 @@
+/* «كلود بيسألك» (assets/js/ask-staff.js) — the window itself is modification-request.css (.mr-pop / .mr-panel). */
+.ask-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;box-sizing:border-box;width:calc(100% - 28px);max-width:1356px;margin:12px auto 0;padding:14px 16px;background:#fff;border:2px solid #F15A22;border-radius:16px;color:#16212E}
+.ask-card b{display:block;font-size:17px;line-height:1.6}.ask-card span{font-size:14px;color:#55657A}.ask-card .btn{min-height:44px}
+.ask-q{background:#fff;border:1px solid var(--c-border,#E3E8F2);border-radius:16px;padding:14px;margin-top:12px}.ask-q::after{content:"";display:block;clear:both}
+.ask-pill{float:inline-end;margin-inline-start:10px;font-size:12px;font-weight:700;border-radius:20px;padding:3px 11px;line-height:1.7}.ask-pill.wait{background:#FEF1EB;color:#B8410F}.ask-pill.ok{background:var(--c-positive-tint,#E0F5F7);color:#00737C}
+.ask-t{margin:0;font-size:16px;font-weight:700;line-height:1.7;overflow-wrap:anywhere;white-space:pre-wrap}.ask-s{margin:2px 0 0;font-size:13.5px;line-height:1.7;color:#55657A;overflow-wrap:anywhere}
+.ask-ch{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ask-c{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:8px 16px;border:1px solid #c5d0e6;border-radius:12px;background:#fff;color:#0F369D;cursor:pointer;overflow-wrap:anywhere}
+.ask-c:hover{background:#EDF2FF}.ask-c.on{background:#EDF2FF;border:2px solid #0F369D;padding:7px 15px}.ask-c:disabled{opacity:.6;cursor:default}
+.mr-panel textarea.ask-in{min-height:84px;margin-top:10px}.ask-sure{margin:8px 0 0;font-size:14px;font-weight:700;color:#0F369D;overflow-wrap:anywhere}.ask-sure:empty{display:none}
+.ask-do{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ask-do .btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center}.ask-do .btn[hidden]{display:none}.ask-file{position:relative;cursor:pointer}.ask-file input{display:none}
+.ask-file:focus-visible,.ask-c:focus-visible{outline:2px solid #0F369D;outline-offset:2px}.ask-q .mr-chip{margin-top:8px}.ask-q .mr-link{min-height:36px}.ask-h{margin:18px 0 0;font-size:14px;color:#55657A}

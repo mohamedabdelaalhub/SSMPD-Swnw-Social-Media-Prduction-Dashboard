@@ -319,12 +319,38 @@
   var ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg>';
   function place() {
     var tools = d.querySelector('.topbar .topbar-tools'); if (!tools || !admin()) return;
+    askPeek();
     if (tools.querySelector('#modreq-btn')) return peek();
     var b = d.createElement('button'); b.type = 'button'; b.id = 'modreq-btn'; b.className = 'btn ghost sm header-icon';
     b.title = 'طلب تعديل'; b.setAttribute('aria-label', 'طلب تعديل'); b.innerHTML = ICON;
     b.addEventListener('click', function () { open(S.due ? 'mine' : 'form'); });
     tools.insertBefore(b, tools.firstChild);
     peek();
+  }
+  /* ---------- «كلود بيسألك» (ask-staff.js, owner 2026-12-24): one small read; its files load only when there is something to show.
+     The hidden button is the one the menu row clicks (header-layout.js). ---------- */
+  var askAt = 0, askFor = '', askTimer = 0;
+  function askLoad() { return w.SSMPDAsk ? Promise.resolve(w.SSMPDAsk) : Promise.all([w.SSMPDLazy.css('assets/css/ask-staff.css?v=1'), w.SSMPDLazy.script('assets/js/ask-staff.js?v=1')]).then(function () { return w.SSMPDAsk; }); }
+  function askOpen(view) { return askLoad().then(function (A) { if (askData) A.show(askData); return A.open(view); }, function (e) { toast(e.message); }); }
+  function askButton(data) {
+    var tools = d.querySelector('.topbar .topbar-tools'), b = d.getElementById('askq-btn'), n = data.open.length;
+    if (!tools || !(n || data.answered.length || data.is_owner)) { if (b) b.remove(); return; }
+    if (!b) { b = d.createElement('button'); b.type = 'button'; b.id = 'askq-btn'; b.style.display = 'none'; tools.appendChild(b); }
+    b.title = data.is_owner ? 'أسئلة كلود' : 'كلود بيسألك'; b.setAttribute('data-note', n ? num(n) + ' مستني ردك' : '');
+    b.onclick = function () { askOpen(data.is_owner && !n ? 'all' : 'mine'); };
+  }
+  var askData = null;
+  function askPeek(force) {
+    var a = admin(); if (!a || !client() || !w.SSMPDLazy) return;
+    if (!force && askFor === a.id && Date.now() - askAt < 300000) { if (askData) { askButton(askData); if (w.SSMPDAsk) w.SSMPDAsk.show(askData); } return; }
+    if (askFor !== a.id) askData = null;
+    askFor = a.id; askAt = Date.now();
+    rpc('claude_questions').then(function (r) {
+      if (!r || !r.open || !r.answered || askFor !== a.id) return;
+      askData = r; askButton(r);
+      if (!askTimer) askTimer = w.setInterval(function () { if (!d.hidden) askPeek(true); }, 300000);   /* a desk that never leaves the page */
+      if (r.open.length || w.SSMPDAsk) return askLoad().then(function (A) { A.show(r); });
+    }).catch(function () {});
   }
   function mount() {
     place();
@@ -333,6 +359,6 @@
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mount); else mount();
 
-  d.addEventListener('visibilitychange', function () { if (!d.hidden) peek(); });
-  w.SSMPDModRequest = { open: open, close: close, mount: mount, place: place, _state: S };
+  d.addEventListener('visibilitychange', function () { if (!d.hidden) { peek(); askPeek(); } });
+  w.SSMPDModRequest = { open: open, close: close, mount: mount, place: place, ask: askOpen, askSet: function (r) { askData = r; askButton(r); }, _state: S };
 })(window);
