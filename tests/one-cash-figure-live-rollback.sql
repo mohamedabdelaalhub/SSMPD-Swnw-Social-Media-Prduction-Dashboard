@@ -20,6 +20,26 @@ declare u text; v jsonb; m text; h text; home text := current_user; begin
   return coalesce(v, '{}'::jsonb);
 end $f$;
 
+-- the reception's own posting, signed in as the throwaway receptionist
+create function pg_temp.fee(p_by uuid, p_ws uuid, p_source text, p_debit text, p_credit text, p_amount numeric, p_prov uuid, p_inv uuid) returns void language plpgsql as $f$
+declare u text; begin
+  select user_id::text into u from public.admins where id = p_by;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', u, true);
+  perform clinic_reception.post(p_ws, p_source, gen_random_uuid(), 'تجربة أتعاب — يتلغي', p_debit, p_credit, p_amount, jsonb_build_object('provider_id', p_prov, 'invoice_id', p_inv));
+  perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+end $f$;
+-- a finished visit of the throwaway doctor with a paid or unpaid invoice and the doctor's fee, as the service posts it
+create function pg_temp.visit(p_ws uuid, p_by uuid, p_prov uuid, p_amount numeric, p_fee numeric, p_n int, out pt uuid, out inv uuid) language plpgsql as $f$
+declare svc uuid; ap uuid; vi uuid; t0 timestamptz := ((current_date - 40)::timestamp + make_interval(mins => 180 + p_n * 30)) at time zone 'Africa/Cairo'; begin
+  select s.id into svc from clinic_reception.services s where s.workspace_id = p_ws and s.active order by s.id limit 1;
+  insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by) values (p_ws, 'ZZ-OCF-' || left(gen_random_uuid()::text, 8), 'مريض تجربة — يتلغي', '', p_by) returning id into pt;
+  insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, created_by)
+    values (p_ws, pt, p_prov, svc, t0, t0 + interval '10 minutes', 'completed', p_by) returning id into ap;
+  insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by, opened_at) values (p_ws, ap, pt, 'open', p_by, now()) returning id into vi;
+  insert into clinic_reception.invoices(workspace_id, patient_id, visit_id, kind, amount, description) values (p_ws, pt, vi, 'service', p_amount, 'تجربة — يتلغي') returning id into inv;
+  perform pg_temp.fee(p_by, p_ws, 'doctor_fee', '5111', '2120', p_fee, p_prov, inv);
+end $f$;
+
 create temp table _open on commit drop as select s.id, clinic_finance.cash_limit(s.id) lim, clinic_finance.shift_available(s.id) av from clinic_finance.shifts s where s.status = 'open';
 
 -- >>> body >>>
@@ -129,6 +149,10 @@ declare res jsonb := '[]'; at text := 'staff'; home text := current_user; ws uui
   fixc constant text := 'select public.clinic_reception_self_fix($4, $1, $2, $3)';
   proof constant text := 'select public.clinic_reception_payment_proof($4, $1, $2->>''path'') where $3 is null';
   peer constant text := 'select public.clinic_finance_peer_handover($1, $2, $3) where $4 is null';
+  pay constant text := 'select public.clinic_reception_doctor_payout($1, $2, $3) where $4 is null';
+  spend_ok constant text := 'select public.clinic_finance_spend_approval($1, $2) where $3 is null and $4 is null';
+  float_ constant text := 'select public.clinic_finance_drawer_float($1, $2, $3) where $4 is null';
+  dk constant text := 'ocf-' || left(gen_random_uuid()::text, 8); a record; need numeric; fl uuid; z jsonb;
   drawers constant text := 'select public.clinic_finance_open_drawers() where $1 is null and $2 is null and $3 is null and $4 is null';
 begin
 begin
@@ -204,6 +228,63 @@ begin
   select count(*) into n from (select e.id from clinic_finance.entries e join clinic_finance.lines l on l.entry_id = e.id where e.created_by = any(who) group by 1 having sum(l.debit) <> sum(l.credit)) z;
   res := res || jsonb_build_array(jsonb_build_array('8 the colleague spends 150 of what they received: 50 left; every entry balances', not v ? 'error' and clinic_finance.cash_limit(sb) = 50 and n = 0,
     concat_ws(' / ', v->>'error', clinic_finance.cash_limit(sb), n, 'took ' || round(extract(epoch from clock_timestamp() - now())::numeric, 1) || ' s')));
+
+  -- the three buttons whose own cash check changed: the doctor's payout, «اعتماد صرف», «عهدة الدرج»
+  at := '9 doctor';
+  update clinic_finance.drawer_floats set active = false where active;   -- only inside this rollback: the drawer alone must cover it
+  update clinic_reception.providers set doctor_key = dk where id = prov;
+  select * into a from pg_temp.visit(ws, who[1], prov, 600, 300, 1);
+  v := pg_temp.rpc(who[1], desk, 'collect', jsonb_build_object('patient_id', a.pt, 'invoice_id', a.inv, 'method', 'cash', 'amount', '600', 'reference', 'OCF-3', 'shift_id', r1), gen_random_uuid(), ws); if v ? 'error' then raise exception 'collect 3: %', v->>'error'; end if;
+  v := pg_temp.rpc(who[1], peer, 'request', jsonb_build_object('from_shift', sa, 'to_shift', sb, 'amount', '400'), gen_random_uuid()); if v ? 'error' then raise exception 'send 3: %', v->>'error'; end if;
+  w := pg_temp.rpc(who[1], pay, 'request', jsonb_build_object('workspace_id', ws, 'provider_id', prov, 'expected', 300), gen_random_uuid());
+  res := res || jsonb_build_array(jsonb_build_array('9 the doctor''s 300 with 600 in the drawer and 400 of it on its way: refused, 100 missing', w->>'hint' = 'cash_short' and w->>'error' like '%ناقص 100%' and clinic_finance.cash_limit(sa) = 200,
+    concat_ws(' / ', w->>'error', w->>'status', clinic_finance.cash_limit(sa))));
+  at := '10 doctor approve';
+  y := pg_temp.rpc(who[1], pay, 'request', jsonb_build_object('workspace_id', ws, 'provider_id', prov, 'expected', 150, 'gross', 150, 'note', 'تجربة مبلغ أقل'), gen_random_uuid());
+  z := pg_temp.rpc(who[1], peer, 'request', jsonb_build_object('from_shift', sa, 'to_shift', sb, 'amount', '100'), gen_random_uuid());
+  w := pg_temp.rpc(who[3], pay, 'approve', jsonb_build_object('id', y->>'id'), null);
+  x := pg_temp.rpc(who[1], peer, 'cancel', jsonb_build_object('id', z->>'id'), null);
+  z := pg_temp.rpc(who[3], pay, 'approve', jsonb_build_object('id', y->>'id'), null);
+  res := res || jsonb_build_array(jsonb_build_array('10 a doctor request waiting for approval: refused while only 100 is free, approved once 100 more is back; 50 left',
+    y->>'status' = 'pending' and w->>'error' like '%(100%' and not x ? 'error' and z->>'status' = 'approved' and clinic_finance.cash_limit(sa) = 50, concat_ws(' / ', y->>'error', w->>'error', x->>'error', z->>'error', clinic_finance.cash_limit(sa))));
+  x := pg_temp.rpc(who[1], peer, 'cancel', jsonb_build_object('id', v->>'id'), null); if x ? 'error' or clinic_finance.cash_limit(sa) <> 450 then raise exception 'cancel 3: % %', x->>'error', clinic_finance.cash_limit(sa); end if;
+
+  at := '11 spend approval';
+  need := clinic_finance.spend_approval_threshold() + 100;
+  select * into a from pg_temp.visit(ws, who[1], prov, need, 1, 2);
+  v := pg_temp.rpc(who[1], desk, 'collect', jsonb_build_object('patient_id', a.pt, 'invoice_id', a.inv, 'method', 'cash', 'amount', need::text, 'reference', 'OCF-4', 'shift_id', r1), gen_random_uuid(), ws); if v ? 'error' then raise exception 'collect 4: %', v->>'error'; end if;
+  ev := us[1]::text || '/ocf-dry-run.jpg';
+  y := pg_temp.rpc(who[1], spend, 'spend', jsonb_build_object('shift_id', sa, 'item', 'cleaning', 'amount', need::text, 'reason', 'تجربة مصروف كبير', 'receipt_path', ev, 'token', gen_random_uuid()), null);
+  v := pg_temp.rpc(who[1], peer, 'request', jsonb_build_object('from_shift', sa, 'to_shift', sb, 'amount', '451'), gen_random_uuid());
+  w := pg_temp.rpc(who[3], spend_ok, 'approve', jsonb_build_object('id', y->>'id'), null); okk := clinic_finance.cash_limit(sa) = need - 1;
+  x := pg_temp.rpc(who[1], peer, 'cancel', jsonb_build_object('id', v->>'id'), null);
+  z := pg_temp.rpc(who[3], spend_ok, 'approve', jsonb_build_object('id', y->>'id'), null);
+  res := res || jsonb_build_array(jsonb_build_array('11 a big spend waiting for «اعتماد صرف»: refused while it is 1 short because of money on its way, approved once that is back; 450 left',
+    (y->>'pending')::boolean and w->>'hint' = 'over_cash' and okk and not x ? 'error' and z->>'status' = 'approved' and clinic_finance.cash_limit(sa) = 450, concat_ws(' / ', y->>'error', v->>'error', w->>'error', x->>'error', z->>'error', clinic_finance.cash_limit(sa))));
+
+  at := '12 float refill';
+  loop acct := '9' || lpad((floor(random() * 1000000000))::bigint::text, 9, '0'); exit when not exists (select 1 from clinic_finance.accounts q where q.code = acct); end loop;
+  insert into clinic_finance.accounts(code, name, kind) values (acct, 'OCF float (rollback)', 'asset');
+  insert into clinic_finance.account_config(code, is_system, is_postable) values (acct, false, true);
+  insert into clinic_finance.drawer_floats(name, account_code, target, per_spend_max) values ('عهدة تجربة (rollback)', acct, 200, 100) returning id into fl;
+  v := pg_temp.rpc(who[1], peer, 'request', jsonb_build_object('from_shift', sa, 'to_shift', sb, 'amount', '300'), gen_random_uuid());
+  w := pg_temp.rpc(who[1], float_, 'refill_request', jsonb_build_object('source', 'shift'), gen_random_uuid());
+  x := pg_temp.rpc(who[1], float_, 'status', '{}', null);
+  y := pg_temp.rpc(who[1], peer, 'cancel', jsonb_build_object('id', v->>'id'), null);
+  y := pg_temp.rpc(who[1], float_, 'refill_request', jsonb_build_object('source', 'shift'), gen_random_uuid());
+  z := pg_temp.rpc(who[3], float_, 'refill_decide', jsonb_build_object('id', y->>'id', 'approve', true), null);
+  res := res || jsonb_build_array(jsonb_build_array('12 «عهدة الدرج» refilled with 200 from the drawer: refused while only 150 is free (its screen says 150), done once the rest is back; 250 left, 200 in the float',
+    w->>'error' like '%(150%' and (x#>>'{shift,cash}')::numeric = 150 and not y ? 'error' and not z ? 'error' and clinic_finance.cash_limit(sa) = 250 and clinic_finance.float_balance(fl) = 200,
+    concat_ws(' / ', v->>'error', w->>'error', x#>>'{shift,cash}', y->>'error', z->>'error', clinic_finance.cash_limit(sa), clinic_finance.float_balance(fl))));
+
+  at := '13 float spend';
+  v := pg_temp.rpc(who[2], float_, 'spend', jsonb_build_object('item', 'cleaning', 'amount', '30', 'reason', 'تجربة عهدة', 'receipt_path', us[2]::text || '/ocf-dry-run.jpg'), gen_random_uuid());
+  w := pg_temp.rpc(who[2], peer, 'request', jsonb_build_object('from_shift', sb, 'to_shift', sa, 'amount', '40'), gen_random_uuid());
+  x := pg_temp.rpc(who[2], float_, 'spend', jsonb_build_object('item', 'cleaning', 'amount', '30', 'reason', 'تجربة عهدة', 'receipt_path', us[2]::text || '/ocf-dry-run.jpg'), gen_random_uuid());
+  select count(*) into n from (select e.id from clinic_finance.entries e join clinic_finance.lines l on l.entry_id = e.id where e.created_by = any(who) group by 1 having sum(l.debit) <> sum(l.credit)) q;
+  res := res || jsonb_build_array(jsonb_build_array('13 the float pays 30 only when the drawer cannot: refused with 50 free, paid with 40 of it on its way; 170 in the float; every entry balances',
+    v->>'hint' = 'use_shift' and not w ? 'error' and not x ? 'error' and not coalesce((x->>'pending')::boolean, false) and clinic_finance.float_balance(fl) = 170 and clinic_finance.cash_limit(sb) = 10 and n = 0,
+    concat_ws(' / ', v->>'error', w->>'error', x->>'error', x->>'pending', clinic_finance.float_balance(fl), clinic_finance.cash_limit(sb), 'took ' || round(extract(epoch from clock_timestamp() - now())::numeric, 1) || ' s')));
 exception when others then
   perform set_config('role', home, true);
   res := res || jsonb_build_array(jsonb_build_array('XX stopped at: ' || at, false, sqlstate || ' ' || sqlerrm));
@@ -221,7 +302,7 @@ drop function clinic_finance.in_transit_text();
 drop table clinic_finance.one_figure_saved_defs;
 notify pgrst, 'reload schema';
 -- <<< rollback <<<
-insert into _r(step, ok, detail) select '9 the rollback file puts every function back',
+insert into _r(step, ok, detail) select '14 the rollback file puts every function back',
   not exists (select 1 from _before b left join pg_proc p on p.oid = b.oid where p.oid is null or pg_temp.fh(p.oid) <> b.h), null;
 select step, ok, detail from _r order by n;
 rollback;
