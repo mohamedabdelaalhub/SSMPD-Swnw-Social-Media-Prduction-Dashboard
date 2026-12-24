@@ -1,10 +1,10 @@
 // ci:fast
-// 20261224250000: a safe's shortage is not written off after a later count found the safe level. PGlite on the real treasury, settlement, cap, own-difference
+// 20261224260000: a safe's shortage is not written off after a later count found the safe level. PGlite on the real treasury, settlement, cap, own-difference
 // and live-book code. The two write-offs that happened are replayed with INVENTED figures: first as it was, then refused. Then: a fresh short count, the
 // same shortage in the next case, the owner's written reason, a request filed before, surpluses, a collection drawer whose old shortage never comes back
 // on the next shift, rights, exact rollback, live file = migration.
 const boot=require('./helpers/reception-bridge.cjs'),fs=require('fs'),assert=require('node:assert/strict');
-const N='20261224250000_late_shortage_fresh_count',rd=f=>fs.readFileSync(f,'utf8'),M=rd(`supabase/migrations/${N}.sql`),RB=rd(`supabase/rollbacks/${N}.rollback.sql`),L=rd('tests/late-shortage-fresh-count-live-rollback.sql'),part=(s,k)=>s.split(`-- >>> ${k} >>>\n`)[1].split(`\n-- <<< ${k} <<<`)[0];
+const N='20261224260000_late_shortage_fresh_count',rd=f=>fs.readFileSync(f,'utf8'),M=rd(`supabase/migrations/${N}.sql`),RB=rd(`supabase/rollbacks/${N}.rollback.sql`),L=rd('tests/late-shortage-fresh-count-live-rollback.sql'),part=(s,k)=>s.split(`-- >>> ${k} >>>\n`)[1].split(`\n-- <<< ${k} <<<`)[0];
 assert.equal(part(L,'body'),part(M,'body'));assert.equal(part(L,'rollback'),part(RB,'rollback'));assert.match(L.trim(),/\nrollback;$/);assert.match(M,/ro_wall_attach\(\); end if; end \$\$;/);
 (async()=>{const x=await boot(['reception_canonical_catalog']),{db,as,fin,key,id,owner,call}=x;
 try{

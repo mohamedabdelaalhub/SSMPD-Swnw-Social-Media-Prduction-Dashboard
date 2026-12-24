@@ -1,4 +1,4 @@
--- LIVE DRY-RUN of 20261224250000_late_shortage_fresh_count.sql — everything ROLLS BACK. No names, no real amounts printed.
+-- LIVE DRY-RUN of 20261224260000_late_shortage_fresh_count.sql — everything ROLLS BACK. No names, no real amounts printed.
 -- Throwaway people (@invalid.test) and one throwaway safe (a switched-off custody register: the kind that carries its cash). Every row must be ok = true.
 -- Takes lock_day: after closing only.
 begin;

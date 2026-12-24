@@ -9,7 +9,7 @@
 --      itself stays with two persons as today.
 -- Not changed: collection drawers (they open empty, a later count says nothing about them), surpluses, refusing a request, what the count screens show.
 -- No data is touched and nothing is posted by this file. In-place anchored patch of clinic_finance_case_settle (old body saved).
--- Rollback: supabase/rollbacks/20261224250000_late_shortage_fresh_count.rollback.sql — live dry-run: tests/late-shortage-fresh-count-live-rollback.sql
+-- Rollback: supabase/rollbacks/20261224260000_late_shortage_fresh_count.rollback.sql — live dry-run: tests/late-shortage-fresh-count-live-rollback.sql
 begin;
 -- >>> body >>>
 set local lock_timeout = '5s';

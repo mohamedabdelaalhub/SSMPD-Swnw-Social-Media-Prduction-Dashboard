@@ -1,4 +1,4 @@
--- Exact rollback of 20261224250000_late_shortage_fresh_count.sql.
+-- Exact rollback of 20261224260000_late_shortage_fresh_count.sql.
 begin;
 -- >>> rollback >>>
 set local lock_timeout = '5s';
