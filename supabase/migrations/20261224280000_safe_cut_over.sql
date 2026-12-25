@@ -118,13 +118,15 @@ do $$ declare r record; def text; n int; begin
     ('clinic_finance.stamp_business_date()', false, $a$  new.business_date := (clinic_finance.business_date_pick('finance',$a$, $b$  if new.source in ('safe_level_named', 'cut_over_clear') and new.business_date is not null then return new; end if;   -- the date the owner wrote
   new.business_date := (clinic_finance.business_date_pick('finance',$b$),
     ('clinic_finance.cash_limit(uuid)', false, $a$last_count as(select s.counted,s.close_event_no from clinic_finance.shifts s where s.register_id=(select register_id from reg) and s.closed_at is not null order by s.closed_at desc,s.id desc limit 1)$a$,
+      $b$last_count as(select z.counted,z.close_event_no from ((select s.counted,s.close_event_no,s.closed_at at,0 k from clinic_finance.shifts s where s.register_id=(select register_id from reg) and s.closed_at is not null order by s.closed_at desc,s.id desc limit 1) union all select c.counted,c.event_no,c.counted_at,1 from clinic_finance.cut_over_counts c where c.register_id=(select register_id from reg)) z order by z.at desc,z.k desc limit 1)$b$),
+    ('clinic_finance.cash_limit_counted(uuid)', false, $a$last_count as(select s.counted,s.close_event_no from clinic_finance.shifts s where s.register_id=(select register_id from reg) and s.closed_at is not null order by s.closed_at desc,s.id desc limit 1)$a$,
       $b$last_count as(select z.counted,z.close_event_no from ((select s.counted,s.close_event_no,s.closed_at at,0 k from clinic_finance.shifts s where s.register_id=(select register_id from reg) and s.closed_at is not null order by s.closed_at desc,s.id desc limit 1) union all select c.counted,c.event_no,c.counted_at,1 from clinic_finance.cut_over_counts c where c.register_id=(select register_id from reg)) z order by z.at desc,z.k desc limit 1)$b$)
   ) v(sig, must, a, b) loop
     if to_regprocedure(r.sig) is null then
       if r.must then raise exception 'الدالة % مش موجودة', r.sig; end if;
       continue; end if;
     def := pg_get_functiondef(r.sig::regprocedure);
-    -- «رقم واحد لفلوس الدرج» (20261224300000) does not look at the last count at all: nothing to change there
+    -- after «رقم واحد لفلوس الدرج» (20261224300000) the last count is read in cash_limit_counted: the change goes there. Applied before it, that file carries it along
     if r.sig like '%.cash_limit(%' and position('shift_available(p_shift)' in def) > 0 then continue; end if;
     n := (length(def) - length(replace(def, r.a, ''))) / length(r.a);
     if n <> 1 then raise exception 'الدالة % اتغيرت (نقطة الربط % مرة، md5 %) — راجع الملف قبل التطبيق', r.sig, n, md5(def); end if;
