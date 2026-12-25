@@ -15,7 +15,12 @@ do $$ begin
 end $$;
 drop trigger if exists follow_up_link_command on clinic_reception.commands;
 drop trigger if exists follow_up_booking_status on clinic_reception.appointments;
-create or replace function public.clinic_reception_follow_ups(p_workspace uuid, p_action text, p_payload jsonb default '{}')
+-- Behind the read-only wall (20261218610000) the body lives in ro_inner and public.clinic_reception_follow_ups is only the masking wrapper of «مشرف النظام»: then the body is written
+-- THERE and the public wrapper, its rights and the rights of the body are not touched. Without the wall (a local database) the public function itself is written.
+do $wall$
+declare sch text := case when to_regprocedure('ro_inner.clinic_reception_follow_ups(uuid,text,jsonb)') is not null then 'ro_inner' else 'public' end;
+begin
+  execute replace($def$create or replace function public.clinic_reception_follow_ups(p_workspace uuid, p_action text, p_payload jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid; f clinic_reception.follow_ups%rowtype; v_id uuid; d date; today date := (now() at time zone 'Africa/Cairo')::date;
   sc text := coalesce(nullif(p_payload->>'scope', ''), 'due');
@@ -80,7 +85,8 @@ begin
     raise exception 'إجراء غير معروف';
   end if;
   return jsonb_build_object('id', f.id, 'ok', true);
-end $$;
+end $$;$def$, 'create or replace function public.clinic_reception_follow_ups(', 'create or replace function ' || sch || '.clinic_reception_follow_ups(');
+end $wall$;
 
 create or replace function clinic_reception.follow_up_link_booking() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public as $$
@@ -105,6 +111,7 @@ drop function if exists clinic_reception.follow_up_booking_status();
 drop function if exists clinic_reception.doctor_follow_ups_save(uuid, jsonb, uuid);
 drop function if exists clinic_reception.doctor_follow_ups(uuid);
 drop function if exists clinic_reception.follow_up_link(uuid, uuid, uuid);
+drop function if exists clinic_reception.follow_up_text_hidden();
 drop function if exists clinic_reception.doctor_follow_up_removed();
 notify pgrst, 'reload schema';
 commit;
