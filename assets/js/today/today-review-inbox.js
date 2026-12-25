@@ -998,7 +998,7 @@
     if (picks) loadPick();
     function loadPick() {
       var L = w.SSMPDLazy, h = m.querySelector('[data-tri-invoices]');
-      (w.SSMPDDrawerInvoices ? Promise.resolve() : L ? L.script(['assets/js/finance/finance-drawer-invoices.js?v=1']) : Promise.reject(new Error('حدّث الصفحة وجرّب تاني')))
+      (w.SSMPDDrawerInvoices ? Promise.resolve() : L ? L.script(['assets/js/finance/finance-drawer-invoices.js?v=h-b18d7f65217d']) : Promise.reject(new Error('حدّث الصفحة وجرّب تاني')))
         .then(function () { return rpc('clinic_finance_drawer_request', { p_action: 'status', p: {} }); })
         .then(function (s) {
           var x = ((s && s.inbox) || []).filter(function (y) { return y.id === it.id; })[0];

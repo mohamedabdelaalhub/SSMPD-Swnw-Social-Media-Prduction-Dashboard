@@ -26,7 +26,7 @@
   var att = null;   /* the files the server knows; null = this server has none of it */
   function files() {
     var all = S.view === 'all';
-    return Promise.resolve().then(function () { return w.SSMPDFiles || w.SSMPDLazy.script('assets/js/request-files.js?v=1'); }).then(function () { return w.SSMPDFiles.read(all); }).then(function (r) { if ((S.view === 'all') === all) att = r; }, function () { att = null; });
+    return Promise.resolve().then(function () { return w.SSMPDFiles || w.SSMPDLazy.script('assets/js/request-files.js?v=h-7bc0286cc8b2'); }).then(function () { return w.SSMPDFiles.read(all); }).then(function (r) { if ((S.view === 'all') === all) att = r; }, function () { att = null; });
   }
   function had(q) { return att ? att.items.filter(function (f) { return f.question_id === q.id; }) : []; }
   function sentFiles(q) { return att ? w.SSMPDFiles.sent(had(q)) : ''; }
