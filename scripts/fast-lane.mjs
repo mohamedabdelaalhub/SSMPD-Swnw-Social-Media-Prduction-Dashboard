@@ -76,6 +76,10 @@ export function relatedTests(files, testFiles, read) {
   return [...picked].sort();
 }
 
+// What the fast lane runs itself: the related tests WITHOUT the "// ci:fast" ones. Those run in "feature-syntax" on the same
+// head, and a fast PR is ready only when that check is green too (scripts/merge-gate.mjs rule 3), so no test is skipped.
+export const laneTests = (tests, read) => tests.filter(t => read(t).split('\n', 1)[0].trim() !== '// ci:fast');
+
 function git(args) { return execFileSync('git', args, { cwd: root, encoding: 'utf8' }); }
 function listTests() {
   return ['test', 'tests'].flatMap(d => readdirSync(join(root, d)).filter(f => !f.startsWith('.') && /\.(cjs|mjs|js)$/.test(f)).map(f => d + '/' + f)).sort();
@@ -97,7 +101,8 @@ if (isMain) {
   for (const f of untestedJs(files, t => readFileSync(join(root, t), 'utf8')))
     { verdict.fast = false; verdict.reasons.push('no test added or changed in this PR covers ' + f + ' (a fast PR must add/update a test that names it)'); }
   const tests = relatedTests(files, listTests(), f => readFileSync(join(root, f), 'utf8'));
-  const related = tests.map(t => readFileSync(join(root, t), 'utf8')).filter(t => t.split('\n', 1)[0].trim() !== '// ci:fast');
+  const run = laneTests(tests, t => readFileSync(join(root, t), 'utf8'));
+  const related = run.map(t => readFileSync(join(root, t), 'utf8'));
   const est = estimateSeconds(related);
   console.log(`Related tests (not ci:fast): ${related.length}, about ${Math.round(est)}s at ${FAST_JOBS} at a time (max ${MAX_TEST_SECONDS}s)`);
   if (est > MAX_TEST_SECONDS) {
@@ -106,15 +111,15 @@ if (isMain) {
   console.log('Changed files (' + files.length + '):\n  ' + files.join('\n  '));
   console.log('\nFAST LANE: ' + (verdict.fast ? 'YES' : 'NO'));
   for (const r of verdict.reasons) console.log('  - ' + r);
-  const needsBrowser = tests.some(t => /playwright/.test(readFileSync(join(root, t), 'utf8')));
+  const needsBrowser = run.some(t => /playwright/.test(readFileSync(join(root, t), 'utf8')));
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `fast=${verdict.fast}\nbrowser=${needsBrowser}\n`);
   if (process.argv.includes('--run')) {
-    console.log('\nRelated tests (' + tests.length + '):');
+    console.log('\nRelated tests (' + run.length + '; the "// ci:fast" files run in feature-syntax):');
     // Files that already fail on main for a documented reason (scripts/run-tests.mjs `known`) are reported, not counted.
     const known = Object.fromEntries([...readFileSync(join(root, 'scripts/run-tests.mjs'), 'utf8').matchAll(/^\s*'(tests?\/[^']+)':/gm)].map(m => [m[1], 'known']));
     // N at a time (scripts/run-parallel.mjs), one retry per failing file as before.
-    const { failed } = await runParallel(tests, { cwd: root, known, retry: true });
-    console.log(`\nfast-lane tests: ${tests.length - failed.length}/${tests.length} passed`);
+    const { failed } = await runParallel(run, { cwd: root, known, retry: true });
+    console.log(`\nfast-lane tests: ${run.length - failed.length}/${run.length} passed`);
     if (failed.length) process.exit(1);
   }
 }

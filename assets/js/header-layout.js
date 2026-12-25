@@ -19,6 +19,7 @@
     menu: '<svg class="hx-burger" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>',
     pin: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"></path><circle cx="12" cy="10" r="2.4"></circle></svg>',
     lock: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"></rect><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"></path></svg>',
+    ask: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path><path d="M9.8 8.8a2.2 2.2 0 1 1 3 2c-.6.3-.8.6-.8 1.2M12 13.9v.1"></path></svg>',
     pen: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg>'
   };
   function q(s, r) { return (r || d).querySelector(s); }
@@ -115,6 +116,8 @@
     /* the avatar menu: the controls that left the row */
     var extra = dd && q('.hdr-extra', dd);
     if (extra) {
+      var aq = d.getElementById('askq-btn');   /* «كلود بيسألك» / the owner's «أسئلة كلود»: only when there is something (modification-request.js) */
+      menuRow(extra, 'hx-row-ask', ICON.ask, (aq && aq.title) || 'كلود بيسألك', (aq && aq.getAttribute('data-note')) || '', aq, true);
       menuRow(extra, 'hx-row-modreq', ICON.pen, 'طلب تعديل', '', d.getElementById('modreq-btn'), true);
       var pr = q('[data-practice-toggle]', tools);
       /* practice-mode.js hides its button while you are inside the practice space (the banner there has the exit) — so does the row */

@@ -74,12 +74,14 @@ const SHOTS=process.env.SHOTS;
   // ---------- contracted: AMIS opens on «كاش بخصم الجهة» 50 %, the coupon is for a consultation, the letter splits
   await kind('جهة تعاقد').click();await $('[data-x-pick="'+X.amis+'"]').click();assert.equal(await $('input[name=payer_mode][value=entity_cash]').isChecked(),true);assert.match(await sumText(),/خصم 50٪.*المريض يدفع250/);await $('input[name=payer_member_no]').fill('AM-1');await shot('entity-cash');
   await $('[data-x-pick="'+X.ins+'"]').click();assert.equal(await $('input[name=payer_mode][value=entity_cash]').isDisabled(),true,'no percent → the way is closed with its reason');
-  await $('label.rpk-opt:has(input[value=letter])').click();await $('input[name=payer_doc_no]').fill('AP-3115');await $('input[name=payer_valid_until]').fill(X.until);await $('input[name=payer_total]').fill('360');await $('input[name=payer_claim]').fill('400');
-  assert.match(await $('[data-x-err]').textContent(),/أكبر من إجمالي الجواب/);await $('input[name=payer_claim]').fill('180');assert.match(await sumText(),/إجمالي الجواب360 ج\.معلى شركة تأمين تجربة180 ج\.مالمريض يدفع180/);await shot('letter');await noOverflow();
-  await $('label.rpk-opt:has(input[value=coupon])').click();await $('input[name=payer_claim]').fill('10');assert.match(await sumText(),/الكشف500 ج\.معلى شركة تأمين تجربة10 ج\.مالمريض يدفع490/);await shot('coupon');
+  await $('label.rpk-opt:has(input[value=letter])').click();
+  assert.equal(await $('[data-x-claiml]').textContent(),'تحمل الجهة');
+  await $('input[name=payer_doc_no]').fill('AP-3115');await $('input[name=payer_valid_until]').fill(X.until);await $('input[name=payer_total]').fill('360');await $('input[name=payer_claim]').fill('400');
+  assert.match(await $('[data-x-err]').textContent(),/تحمل الجهة أكبر من إجمالي الجواب/);await $('input[name=payer_claim]').fill('180');assert.match(await sumText(),/إجمالي الجواب360 ج\.معلى شركة تأمين تجربة180 ج\.مالمريض يدفع180/);await shot('letter');await noOverflow();
+  await $('label.rpk-opt:has(input[value=coupon])').click();assert.equal(await $('[data-x-claiml]').textContent(),'قيمة الكوبون');await $('input[name=payer_claim]').fill('10');assert.match(await sumText(),/الكشف500 ج\.معلى شركة تأمين تجربة10 ج\.مالمريض يدفع490/);await shot('coupon');
   await $('label.rpk-opt:has(input[value=letter])').click();await $('input[name=payer_claim]').fill('180');
   // save the letter booking through the review
-  await next();await next();await $('[data-bw-pane="4"]').waitFor();const rv=(await $('[data-bw-review]').textContent()).replace(/\s+/g,' ');assert.match(rv,/جهة تعاقد/);assert.match(rv,/بجواب موافقة/);assert.match(rv,/AP-3115/);assert.match(rv,/المريض يدفع180/);
+  await next();await next();await $('[data-bw-pane="4"]').waitFor();const rv=(await $('[data-bw-review]').textContent()).replace(/\s+/g,' ');assert.match(rv,/جهة تعاقد/);assert.match(rv,/بجواب موافقة/);assert.match(rv,/AP-3115/);assert.match(rv,/تحمل الجهة ?180/,'the review uses the same name');assert.match(rv,/المريض يدفع180/);
   await $('button[type=submit]').click();await page.waitForSelector(M,{state:'detached',timeout:8000}).catch(async e=>{console.log(await $('').textContent().catch(()=>''),errors);throw e;});
   let s=await S(),a=s.appointments.find(x=>x.patient_id===X.p1&&x.payer_mode);assert.deepEqual([a.payer_kind,a.payer_mode,a.payer_entity_name,+a.payer_price,+a.payer_claim,a.payer_doc_until],['contract','letter','شركة تأمين تجربة',360,180,X.until]);
   // ---------- booked card ⋯ → opens on the letter → changed to the club

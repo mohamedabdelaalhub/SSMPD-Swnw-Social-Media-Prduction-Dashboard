@@ -161,8 +161,8 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
  form.addEventListener('input',paint);form.addEventListener('change',function(e){if(e.target===E.service_id||e.target===E.day)load();paint();});paint();
  if(w.SSMPDQtyCap&&w.SSMPDQtyCap.load&&ws)w.SSMPDQtyCap.load(ws).then(function(){if(form.isConnected)paint();});/* the pulse codes: a pulse stays exact after a discount */
  if(w.SSMPDLazy&&client()){form._rpkWait=true;var fin=function(){form._rpkWait=false;};
-  w.SSMPDLazy.css('assets/css/reception-entity-payer.css?v=h-05a56dcadfc1').catch(function(){});
-  w.SSMPDLazy.script(['assets/js/reception/reception-entity-payer.js?v=h-21dca5301384']).then(function(){if(!w.SSMPDReceptionEntityPayer)return;
+  w.SSMPDLazy.css('assets/css/reception-entity-payer.css?v=h-27aaf0fc7c33').catch(function(){});
+  w.SSMPDLazy.script(['assets/js/reception/reception-entity-payer.js?v=h-0f7703e9cf64']).then(function(){if(!w.SSMPDReceptionEntityPayer)return;
    xp=w.SSMPDReceptionEntityPayer.attach(form,{box:box,workspace:ws,appointment:ap,current:cur,svc:svc,qty:qty,day:day,pkg:pkg,offerPriced:offerPriced,paint:paint});return xp.load();}).then(fin,fin);}
  return box;}
 /* the payload part a ⋯ modal sends: payer_* and (cash) discount_* */

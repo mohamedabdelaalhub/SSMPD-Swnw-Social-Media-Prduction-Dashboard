@@ -1,4 +1,5 @@
 // «تبديل وردية»: request → colleague accepts → a different HR manager approves → per-day overrides drive attendance.
+process.env.FIXED_DAY_NOW=process.env.FIXED_DAY_NOW||'2026-12-01T10:00:00Z';require('./helpers/fixed-day.cjs'); // the swap days below are in November 2026 and a swap is refused after 31 days
 const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception-bridge.cjs');
 (async()=>{const {db,as,call,owner,id,fin,key}=await boot(['reception_canonical_catalog','reception_catalog_readiness','reception_catalog_lock_order']);try{
 await db.exec("alter table admins add column if not exists email text;alter table contracting_entities add column category text default 'cash';alter table pricing_services add column created_by uuid;create or replace function public.is_super() returns boolean language sql stable as $$select has_role('super_admin')$$;");
