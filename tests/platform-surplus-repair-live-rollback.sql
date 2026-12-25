@@ -305,7 +305,11 @@ begin
   insert into clinic_finance.registers(id, name, petty_limit, created_by, treasury_kind, account_code, assigned_to, parent_register_id, branch_id) values
     (d[1], 'PSR drawer 1 ' || m, 0, pg_temp.w('owner'), 'collection', a[2], pg_temp.w('cashier'), m, br), (d[2], 'PSR drawer 2 ' || m, 0, pg_temp.w('owner'), 'collection', a[3], pg_temp.w('cashier2'), m, br),
     (cu, 'PSR custody ' || m, 0, pg_temp.w('owner'), 'collection', a[4], pg_temp.w('holder'), m, br);
+  -- a live custody keeps its own register: the invented person takes it over the way «الإعداد» does (both rules on it stay on), and it all goes with the rollback
+  perform set_config('ssmpd.platform_custody_setup', 'on', true);
+  update clinic_finance.registers set assigned_to = pg_temp.w('holder') where id in (select c.register_id from clinic_finance.platform_custody c where c.active);
   update clinic_finance.platform_custody set holder_id = pg_temp.w('holder') where active; get diagnostics cu0 = row_count;
+  perform set_config('ssmpd.platform_custody_setup', '', true);
   if cu0 = 0 then insert into clinic_finance.platform_custody(register_id, holder_id, start_date, active) values (cu, pg_temp.w('holder'), current_date - 1, true); end if;
 
   -- drawer 1: 400 collected, the 100 share left the book, 401.25 counted: +101.25, all of it handed to the main safe
