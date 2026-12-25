@@ -224,7 +224,7 @@
       if (w.SSMPDSimpleShifts) { w.SSMPDSimpleShifts.feed(list); return; }
       if (!list.length || !w.SSMPDLazy) return;
       w.SSMPDLazy.css("assets/css/simple-shifts.css?v=h-e38a7da63bed").catch(function () {});
-      return w.SSMPDLazy.script(["assets/js/reception/reception-simple-shifts.js?v=h-bb81f7051824"]).then(function () { w.SSMPDSimpleShifts.feed(list); });
+      return w.SSMPDLazy.script(["assets/js/reception/reception-simple-shifts.js?v=h-42d72b61cc8d"]).then(function () { w.SSMPDSimpleShifts.feed(list); });
     }).catch(function () {});
   }
 

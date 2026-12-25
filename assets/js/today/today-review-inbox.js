@@ -678,8 +678,8 @@
   function pprWire(h) {
     h.querySelectorAll('[data-tri-ppr]').forEach(function (b) { b.onclick = function () {
       var it = find(b.getAttribute('data-tri-ppr')), L = w.SSMPDLazy; if (!it) return; if (!L) return toast('حدّث الصفحة', true);
-      L.css(['assets/css/platform-repair.css?v=1']);
-      L.script(['assets/js/finance/finance-platform-repair.js?v=1']).then(function () {
+      L.css(['assets/css/platform-repair.css?v=h-c138379bb678']);
+      L.script(['assets/js/finance/finance-platform-repair.js?v=h-6904250c11c8']).then(function () {
         w.SSMPDPlatformRepair.review(it, { onDone: function (ok) { state.hidden[key(it)] = Date.now(); paint(); decided('inbox', 'platform_repair'); toast(ok ? 'اتوافق عليها. حطّ الفلوس في ظرف المنصات.' : 'اترفض الطلب.'); load(true); }, onStale: function () { load(true); } });
       }, function (e) { toast((e && e.message) || 'تعذّر التحميل', true); });
     }; });
@@ -1066,7 +1066,7 @@
   /* P5: «قرّر» on a cash case → the lazy sheet (clinic_finance_case_decide, Finance 6 #1582); the request leaves this list and comes back as «تسوية فرق خزينة» for the second person */
   function caseSheet(it) {
     var L = w.SSMPDLazy; if (!L) return toast('حدّث الصفحة', true);
-    return L.script(['assets/js/today/today-cash-case.js?v=h-a391a102cc84']).then(function () {
+    return L.script(['assets/js/today/today-cash-case.js?v=h-73f1cf41691c']).then(function () {
       w.SSMPDCashCase.open(it, { onDone: function (kind) {
         state.hidden[key(it)] = Date.now(); paint(); decided('inbox', 'cash_case');
         toast(kind === 'platform' ? 'اتطلب رجوع فلوس المنصات. مستنية موافقة شخص تاني.' : it.todo === 'settle' ? 'اتطلبت التسوية — مستنية اعتماد شخص تاني.' : kind === 'needs_review' ? 'اتسجّل السبب — الحالة فاضلة مفتوحة للمراجعة.' : 'اتسجّل القرار — مستني اعتماد شخص تاني.'); load(true);
