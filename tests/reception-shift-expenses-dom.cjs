@@ -2,7 +2,7 @@
 const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./helpers/page-jsdom.cjs');
 (async()=>{const dom=new JSDOM('<!doctype html><body><div id="host"><div class="rx-actions"></div></div><main id="fin"></main></body>',{runScripts:'outside-only'});
  const w=dom.window,d=w.document,calls=[],ups=[],tick=()=>new Promise(r=>setTimeout(r,5));
- const status={open:true,shift_id:'sh1',register:'خزينة الاستقبال',allowance:500,max:300,spent:220,cash:900,items:[{key:'cleaning',label:'مناديل ومستلزمات نظافة'},{key:'electricity',label:'شحن كارت الكهرباء'},{key:'tips',label:'إكراميات',no_receipt:true}],
+ const status={open:true,shift_id:'sh1',register:'خزينة الاستقبال',allowance:500,max:300,spent:220,cash:900,items:[{key:'cleaning',label:'مناديل ومستلزمات نظافة'},{key:'electricity',label:'شحن كارت الكهرباء'},{key:'maintenance',label:'صيانة'},{key:'tips',label:'إكراميات',no_receipt:true}],
   expenses:[{at:'2030-01-01T08:15:00Z',item:'شحن كارت الكهرباء',amount:100,post_review:'ok'},{at:'2030-01-01T11:40:00Z',item:'<b>x</b>',amount:120,post_review:'pending'}]};
  const list={from:'2030-01-01',to:'2030-01-31',can_review:true,registers:[{id:'r0',name:'الرئيسية',kind:'main',allowance:0,max:0},{id:'r1',name:'خزينة الاستقبال',kind:'collection',allowance:500,max:300}],
   expenses:[{id:'e1',at:'2030-01-01T11:40:00Z',amount:120,item:'مناديل',reason:'مناديل — كرتونتين',vendor:'سوبر ماركت',receipt:'u/1.jpg',by:'دينا',register:'خزينة الاستقبال',post_review:'pending',own:false},
@@ -21,13 +21,16 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./h
  S.decorate(ctx,'operations');await tick();const card=d.querySelector('[data-rse]');assert.ok(card);assert.match(card.textContent,/هامش الوردية/);assert.match(card.textContent,/280/);assert.ok(!card.querySelector('.rse-list b b'),'escaped');
  S.decorate(ctx,'operations');await tick();assert.equal(d.querySelectorAll('[data-rse]').length,1,'one card');
  S.decorate({...ctx,data:{workspace:{mode:'trial'}}},'operations');
- card.querySelector('[data-rse-spend]').click();const m=d.querySelector('.rx-modal');assert.equal(m.querySelectorAll('[name=item]').length,3);assert.equal(m.querySelector('[name=amount]').getAttribute('max'),'280');
+ card.querySelector('[data-rse-spend]').click();const m=d.querySelector('.rx-modal');assert.equal(m.querySelectorAll('[name=item]').length,4);assert.equal(m.querySelector('[name=amount]').getAttribute('max'),'280');
  assert.ok(m.querySelector('[name=receipt]').required);
  await assert.rejects(()=>saveFn({item:'cleaning',amount:'281',reason:'مناديل',receipt:{name:'r.jpg',size:10}},'k1'),/أكبر من المسموح \(280/);
  await assert.rejects(()=>saveFn({item:'cleaning',amount:'50',reason:'مناديل',receipt:{name:'r.jpg',size:0}},'k1'),/صوّر الإيصال/);
  const r=await saveFn({item:'cleaning',amount:'120',vendor:'سوبر',reason:'مناديل',receipt:{name:'r.JPG',size:100,type:'image/jpeg'}},'k1');
  assert.equal(ups[0][0],'shift-expense-receipts');assert.match(ups[0][1],/^uid-1\/\d+-[a-z0-9]+\.jpg$/);
  const sp=calls.find(c=>c[1].p_action==='spend')[1].p;assert.equal(sp.shift_id,'sh1');assert.equal(sp.item,'cleaning');assert.equal(sp.amount,120);assert.equal(sp.token,'k1');assert.equal(sp.receipt_path,ups[0][1]);
+ // «صيانة»: the line about an invoice recorded on a supplier, with this item only (owner 2026-12-25)
+ const sup=m.querySelector('[data-rse-supplier]'),pick=k=>{m.querySelector('[name=item][value='+k+']').checked=true;m.querySelector('form').dispatchEvent(new w.Event('change',{bubbles:true}));return sup.hidden;};
+ assert.equal(sup.hidden,true);assert.equal(pick('maintenance'),false);assert.equal(sup.textContent,'لو الفاتورة متسجلة على مورد، ادفعها من فاتورة مورد');assert.ok(m.querySelector('[name=receipt]').required);assert.equal(pick('cleaning'),true);
  // «إكراميات» (no_receipt): picking it hides + un-requires the photo, shows the note; a short reason is refused; spend goes with no upload
  const up=m.querySelector('[data-rse-up]'),tipR=m.querySelector('[name=item][value=tips]');tipR.checked=true;m.querySelector('form').dispatchEvent(new w.Event('change',{bubbles:true}));
  assert.equal(up.hidden,true);assert.equal(m.querySelector('[name=receipt]').required,false);assert.equal(m.querySelector('[data-rse-noreceipt]').hidden,false);

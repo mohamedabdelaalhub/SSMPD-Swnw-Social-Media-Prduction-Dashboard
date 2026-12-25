@@ -53,6 +53,8 @@ function spendModal(c,s,done){var left=hasFree(s)?freeOf(s):Math.max(0,(+s.allow
   '<p class="rse-intro" data-wide>باقي من مصروفات الوردية <b dir="ltr">'+money(left)+'</b> جنيه'+(hasFree(s)?'':' · حد المصروف الواحد <b dir="ltr">'+money(s.max)+'</b>')+' · نقدية الوردية <b dir="ltr">'+money(s.cash)+'</b></p>')+
   '<fieldset class="rse-items" data-wide><legend>البند</legend>'+(s.items||[]).map(function(it,i){return '<label class="rse-chip"><input type="radio" name="item" value="'+esc(it.key)+'"'+(i===0?' required':'')+'> '+esc(it.label)+'</label>';}).join('')+'</fieldset>'+
   /* «🏠 مواصلات زيارة منزلية» (mig 20261215900000): the home visit is required — today's open home visits (+ finished ≤ 12 h) */
+  /* a maintenance invoice already recorded on a supplier is paid from there, not booked again as an expense (owner 2026-12-25) */
+  '<p class="rse-note rse-sup" data-wide data-rse-supplier hidden role="status">لو الفاتورة متسجلة على مورد، ادفعها من فاتورة مورد</p>'+
   '<label data-wide data-rse-visit hidden>الزيارة المنزلية <em>(إجباري)</em><select name="visit_id" data-searchable aria-label="الزيارة المنزلية"><option value="">جاري تحميل الزيارات المنزلية…</option></select></label>'+
   c.field('amount','المبلغ (جنيه)','number','','required min="1" max="'+lim+'" step="0.01" inputmode="decimal"')+c.field('vendor','اشتريت من مين / المورد','text','','maxlength="120"')+
   '<label data-wide>السبب / التفاصيل<input name="reason" required minlength="3" maxlength="300" placeholder="مثلاً: ٢ كرتونة مناديل + صابون للحمام"></label>'+
@@ -74,7 +76,7 @@ function spendModal(c,s,done){var left=hasFree(s)?freeOf(s):Math.max(0,(+s.allow
  if(f&&f.querySelector('[data-rse-up]')){var sync=function(){var k=(f.querySelector('input[name=item]:checked')||{}).value,it=(s.items||[]).filter(function(x){return x.key===k;})[0],nr=!!(it&&it.no_receipt);
    var nv=!!(it&&it.needs_visit),vb=f.querySelector('[data-rse-visit]'),vs=vb&&vb.querySelector('select');
    var up=f.querySelector('[data-rse-up]'),inp=up.querySelector('input[name=receipt]')||up.querySelector('input');up.hidden=nr;up.style.display=nr?'none':'';inp.required=!nr;inp.disabled=nr;f.querySelector('[data-rse-noreceipt]').hidden=!nr||nv;
-   f.querySelector('[data-rse-hvnote]').hidden=!nv;if(vb){vb.hidden=!nv;vs.required=nv;vs.disabled=!nv;if(nv)homeVisits(vs);}};
+   f.querySelector('[data-rse-supplier]').hidden=k!=='maintenance';f.querySelector('[data-rse-hvnote]').hidden=!nv;if(vb){vb.hidden=!nv;vs.required=nv;vs.disabled=!nv;if(nv)homeVisits(vs);}};
   f.addEventListener('change',sync);sync();}
  var ov=f&&f.querySelector('[data-rse-over]');if(ov&&thrOf(s)!=null){var hint=function(){ov.hidden=!((+(f.elements.amount||{}).value||0)>(hasFree(s)?freeOf(s):thrOf(s)));};f.addEventListener('input',hint);f.addEventListener('change',hint);hint();}
  return m;}
