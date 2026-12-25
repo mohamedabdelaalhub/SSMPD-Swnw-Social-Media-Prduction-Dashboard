@@ -5,6 +5,7 @@
      (من غير الصورة). لو الإيميل فشل الطلب بيفضل محفوظ، والإدارة تدوس «أعد الإرسال».
    - الموظف بيشوف طلباته هو بس («طلباتي»)؛ المالك والإدارة (سوبر أدمن / مدير عام) بيشوفوا «كل الطلبات» ويغيّروا الحالة ويعيدوا الإرسال.
    «مشكلتك اتحلت؟» (owner 2026-12-22): 10 minutes after «اتعمل» the sender is asked on the same request; a small number on the button.
+   Files (owner 2026-12-24): up to 3 (PDF / Excel / Word / picture) with the request and with «لسه فيه مشكلة» — request-files.js, mig 20261224430000.
    Server: modification_request_* RPCs (supabase/migrations/20261215400000_modification_requests.sql), bucket 'modification-requests'.
    Rule 9: the managers' tab shows only when the server says is_manager; every refusal shows the server's words. */
 (function (w) {
@@ -14,7 +15,8 @@
   var TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg' };
   var ST = { new: 'جديد', in_progress: 'قيد التنفيذ', done: 'اتعمل', rejected: 'مرفوض' };
   var MAIL = { pending: 'الإيميل لسه ما اتبعتش', sending: 'الإيميل بيتبعت…', sent: 'الإيميل اتبعت ✓', failed: 'الإيميل ما اتبعتش' };
-  var S = { pop: null, view: 'form', hist: [], me: null, all: null, filter: '', q: '', busy: false, err: '', note: '', ctx: null, file: null, text: '', last: null, fu: {}, fc: null, ff: '', ask: null, askText: '' };
+  var S = { pop: null, view: 'form', hist: [], me: null, all: null, filter: '', q: '', busy: false, err: '', note: '', ctx: null, file: null, text: '', last: null, fu: {}, fc: null, ff: '', ask: null, askText: '',
+    att: null /* files the server knows */, files: null, askFiles: null /* chosen now: form / «لسه فيه مشكلة» */ };
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function admin() { return w.SSMPDAuth && w.SSMPDAuth.currentAdmin; }
@@ -57,6 +59,7 @@
     p.querySelector('[data-mr-panel]').addEventListener('click', onClick);
     p.querySelector('[data-mr-panel]').addEventListener('input', onInput);
     p.querySelector('[data-mr-panel]').addEventListener('change', onChange);
+    p.querySelector('[data-mr-panel]').addEventListener('fdp-other', function (e) { takeMixed(e.detail); });
     d.body.appendChild(p); S.pop = p; return p;
   }
   function panel() { return ensurePop().querySelector('[data-mr-panel]'); }
@@ -77,7 +80,7 @@
       if (!S.me || !S.me.is_manager) { S.view = 'form'; return; }
       return rpc('modification_request_list', { p_status: S.filter || null }).then(function (r) { S.all = r; }, function (e) { S.all = null; S.err = e.message; });
     });
-    return p.then(followups).then(paint);
+    return p.then(followups).then(files).then(paint);
   }
 
   /* ---------- «مشكلتك اتحلت؟» (due is computed by the server; a server without the RPC just shows nothing) ---------- */
@@ -89,6 +92,15 @@
       if (!all) dot_(S.fc && S.fc.due);
     }, function () { S.fu = {}; S.fc = null; });
   }
+  /* ---------- files (request-files.js loads with the window; without it or without the server's list there is no button) ---------- */
+  function files() {
+    var all = S.view === 'all';
+    return Promise.resolve().then(function () { return w.SSMPDFiles || w.SSMPDLazy.script('assets/js/request-files.js?v=h-7bc0286cc8b2'); }).then(function () { var F = w.SSMPDFiles; S.files = S.files || F.list(); S.askFiles = S.askFiles || F.list(); return F.read(all); })
+      .then(function (r) { if ((S.view === 'all') === all) S.att = r; }, function () { S.att = null; });
+  }
+  function canAdd() { return !!(w.SSMPDFiles && S.att && S.att.can_add); }
+  function hasFiles(L) { return !!(L && L.items.length); }
+  function sentFiles(id, round) { return S.att ? w.SSMPDFiles.sent(S.att.items.filter(function (f) { return f.request_id === id && (f.round || '') === (round || ''); })) : ''; }
   function dot_(n) {
     var b = d.getElementById('modreq-btn'); S.due = Number(n || 0); if (!b) return;
     var dot = b.querySelector('.mr-dot');
@@ -108,7 +120,7 @@
     if (!rounds.length) return '';
     return '<div class="mr-thread">' + rounds.map(function (x) {
       return (x.answer === 'still' && x.reply ? '<p><b>رد الإدارة وقتها:</b> ' + esc(x.reply) + '</p>' : '') +
-        '<p class="mr-me"><b>' + (mine ? 'أنت' : 'الموظف') + ':</b> ' + esc(x.answer === 'still' ? x.text : 'اتحلت') + ' <span>(' + esc(when(x.at)) + ')</span></p>';
+        '<p class="mr-me"><b>' + (mine ? 'أنت' : 'الموظف') + ':</b> ' + esc(x.answer === 'still' ? x.text : 'اتحلت') + ' <span>(' + esc(when(x.at)) + ')</span></p>' + sentFiles(f.id, x.at);
     }).join('') + '</div>';
   }
   function askHtml(r) {
@@ -120,19 +132,20 @@
     var id = esc(r.id);
     return h + '<div class="mr-ask"><b>مشكلتك اتحلت؟</b><div class="mr-two"><button type="button" class="btn btn-primary" data-mr-act="solved" data-id="' + id + '"' + (S.busy ? ' disabled' : '') + '>أيوه، اتحلت</button>' +
       '<button type="button" class="btn ghost" data-mr-act="still" data-id="' + id + '">لسه فيه مشكلة</button></div>' +
-      (S.ask === r.id ? '<label class="mr-lbl" for="mr-still">إيه اللي لسه بيحصل؟</label><textarea id="mr-still" data-mr-still rows="3" maxlength="500"></textarea><p class="mr-hint">ممنوع بيانات مرضى.</p>' +
+      (S.ask === r.id ? '<label class="mr-lbl" for="mr-still">إيه اللي لسه بيحصل؟</label><textarea id="mr-still" data-mr-still rows="3" maxlength="500"></textarea><p class="mr-hint">ممنوع بيانات مرضى.</p>' + (canAdd() ? w.SSMPDFiles.html(S.askFiles, 'still', w.SSMPDFiles.COUNT, { busy: S.busy }) : '') +
         '<div class="mr-two"><button type="button" class="btn btn-primary" data-mr-act="send-still" data-id="' + id + '"' + (S.busy ? ' disabled' : '') + '>ابعت على نفس الطلب</button><button type="button" class="btn ghost" data-mr-act="cancel-still">رجوع</button></div>' : '') + '</div>';
   }
   function answer(id, v) {
-    var f = S.fu[id], txt = v === 'still' ? S.askText.trim() : '';
-    if (!f || S.busy) return Promise.resolve();
+    var f = S.fu[id], txt = v === 'still' ? S.askText.trim() : '', L = v === 'still' && hasFiles(S.askFiles) ? S.askFiles : null;
+    if (!f || S.busy || v === 'still' && S.askFiles && S.askFiles.wait) return Promise.resolve();
     if (v === 'still' && txt.length < 3) { S.err = 'اكتب إيه اللي لسه بيحصل (3 حروف على الأقل)'; paint(); return Promise.resolve(); }
     S.busy = true; S.err = ''; S.note = ''; paint();
-    return rpc('modification_request_followup_answer', { p_id: id, p_answer: v, p_text: txt, p_round: f.round }).then(function (r) {
-      S.busy = false; S.ask = null; S.askText = '';
+    return (L ? w.SSMPDFiles.send(L, admin().id, panel()).then(function (p) { return rpc('modification_request_still_files', { p_id: id, p_text: txt, p_round: f.round, p_files: p }); })
+      : rpc('modification_request_followup_answer', { p_id: id, p_answer: v, p_text: txt, p_round: f.round })).then(function (r) {
+      S.busy = false; S.ask = null; S.askText = ''; if (S.askFiles) S.askFiles = w.SSMPDFiles.list();
       S.note = v === 'still' ? 'رجّعنا الطلب #' + r.number + ' للإدارة.' : 'شكرًا — اتسجّل إن الطلب #' + r.number + ' اتحل.';
       return load();
-    }, function (e) { S.busy = false; S.err = e.message; paint(); });
+    }, function (e) { S.busy = false; S.err = e.shown ? '' : e.message; paint(); });
   }
 
   function head(title) {
@@ -166,7 +179,8 @@
       '<div class="mr-count" data-mr-count>' + num(S.text.length) + ' / ' + num(MAX_CHARS) + '</div>' +
       '<div class="mr-file"><label class="mr-lbl" for="mr-file">سكرين شوت (اختياري — PNG أو JPG، 2 ميجا بالكتير)</label>' +
       (S.file ? '<div class="mr-chip">' + esc(S.file.name) + ' — ' + num(Math.ceil(S.file.size / 1024)) + ' KB <button type="button" class="mr-link" data-mr-act="clear-img">شيل الصورة</button></div>'
-        : '<input id="mr-file" type="file" accept="image/png,image/jpeg" data-mr-file' + (full ? ' disabled' : '') + '>') + '</div>' +
+        : '<input id="mr-file" type="file" accept="image/png,image/jpeg" data-fdp-image data-mr-file' + (canAdd() ? ' data-fdp-other' : '') + (full ? ' disabled' : '') + '>') + '</div>' +
+      (canAdd() ? w.SSMPDFiles.html(S.files, 'form', w.SSMPDFiles.COUNT, { busy: S.busy, off: full }) : '') +
       (l == null ? '' : '<p class="mr-hint">' + (full ? 'وصلت لحد طلبات النهارده — ابعت الباقي بكرة.' : 'فاضل لك ' + num(l) + ' من ' + num(S.me.daily_limit) + ' طلبات النهارده.') + '</p>') +
       '<div class="mr-actions"><button type="button" class="btn btn-primary" data-mr-act="submit"' + (S.busy || full ? ' disabled' : '') + '>' + (S.busy ? 'بيتبعت…' : 'ابعت الطلب') + '</button>' +
       '<button type="button" class="btn ghost" data-mr-close>إلغاء</button></div>';
@@ -179,7 +193,10 @@
       '<div class="mr-actions"><button type="button" class="btn btn-primary" data-mr-go="mine">طلباتي</button><button type="button" class="btn ghost" data-mr-act="new">طلب تاني</button>' +
       '<button type="button" class="btn ghost" data-mr-close>قفل</button></div></div>';
   }
+  /* an Excel / PDF / Word given to the picture box goes to the files list */
+  function takeMixed(files) { var x = w.SSMPDFiles.split(files); if (x.pic) pickFile(x.pic); if (x.rest.length) return w.SSMPDFiles.pick(S.files, x.rest, w.SSMPDFiles.COUNT, paint); }
   function pickFile(f) {
+    if (f && canAdd() && !/^image\//.test(f.type)) return takeMixed([f]);
     S.err = '';
     if (!f) { S.file = null; return paint(); }
     if (!TYPES[f.type]) { S.file = null; S.err = 'الصورة لازم تكون PNG أو JPG'; return paint(); }
@@ -188,7 +205,7 @@
   }
   function submit() {
     var a = admin(), txt = S.text.trim();
-    if (S.busy || !a) return Promise.resolve();
+    if (S.busy || !a || S.files && S.files.wait) return Promise.resolve();
     if (txt.length < MIN_CHARS) { S.err = 'اكتب المشكلة أو التعديل المطلوب (10 حروف على الأقل)'; paint(); return Promise.resolve(); }
     S.busy = true; S.err = ''; paint();
     var c = S.ctx || context(), path = null, up = Promise.resolve();
@@ -198,13 +215,17 @@
       up = cl && cl.storage ? cl.storage.from(BUCKET).upload(path, S.file, { upsert: false, contentType: S.file.type }).then(function (r) { if (r.error) throw new Error('الصورة ما اترفعتش — ' + (r.error.message || 'جرّب تاني')); })
         : Promise.reject(new Error('مفيش اتصال بالسيرفر'));
     }
-    return up.then(function () { return rpc('modification_request_submit', { p: { body: txt, screen: c.screen, screen_label: c.label, image_path: path } }); })
+    return up.then(function () { return hasFiles(S.files) ? w.SSMPDFiles.send(S.files, a.id, panel()) : null; })
+      .then(function (fs) {
+        var p = { body: txt, screen: c.screen, screen_label: c.label, image_path: path };
+        return fs ? rpc('modification_request_submit_files', { p: p, p_files: fs }) : rpc('modification_request_submit', { p: p });
+      })
       .then(function (r) {
-        S.busy = false; S.text = ''; S.file = null; S.last = { id: r.id, number: r.number, mail: 'pending' };
+        S.busy = false; S.text = ''; S.file = null; if (S.files) S.files = w.SSMPDFiles.list(); S.last = { id: r.id, number: r.number, mail: 'pending' };
         if (S.me) { S.me.used_today = r.used_today; S.me.daily_limit = r.daily_limit; }
         S.hist = []; S.view = 'sent'; paint();
         return notify(r.id).then(function (x) { S.last.mail = x && (x.status === 'sent' || x.status === 'already_sent') ? 'sent' : 'failed'; if (S.view === 'sent') paint(); });
-      }, function (e) { S.busy = false; S.err = e.message || 'الطلب ما اتسجّلش'; paint(); });
+      }, function (e) { S.busy = false; S.err = e.shown ? '' : e.message || 'الطلب ما اتسجّلش'; paint(); });   /* shown: written next to the files */
   }
 
   /* ---------- the employee's own ---------- */
@@ -215,7 +236,7 @@
     if (!items.length) return '<p class="mr-empty">مفيش طلبات منك لسه.</p>';
     return '<ul class="mr-list">' + items.map(function (r) {
       return '<li class="mr-item"><div class="mr-row"><b>#' + esc(r.number) + '</b>' + badge(r.status) + '<span class="mr-when">' + esc(when(r.created_at)) + '</span></div>' +
-        '<div class="mr-meta">' + esc(r.screen_label || r.screen || '—') + '</div><p class="mr-text">' + esc(r.body) + '</p>' +
+        '<div class="mr-meta">' + esc(r.screen_label || r.screen || '—') + '</div><p class="mr-text">' + esc(r.body) + '</p>' + sentFiles(r.id) +
         (r.status_note ? '<p class="mr-reply"><b>رد الإدارة:</b> ' + esc(r.status_note) + '</p>' : '') + askHtml(r) + '</li>';
     }).join('') + '</ul><details class="mr-how"><summary>إزاي؟</summary>بعد رد الإدارة بـ10 دقايق هيظهر لك سؤال على نفس الطلب. «أيوه، اتحلت» بيقفل المتابعة. «لسه فيه مشكلة» بيرجّع نفس الطلب (نفس الرقم) للإدارة ومعاه كلامك. ولو ما رديتش، الطلب بيفضل «من غير تأكيد» ومش بيتحسب محلول.</details>';
   }
@@ -239,7 +260,7 @@
         '<span class="mr-when">' + esc(when(r.created_at)) + '</span>' + (fkey(S.fu[r.id]) ? '<span class="mr-tag mr-tag-' + fkey(S.fu[r.id]) + '">' + FU[fkey(S.fu[r.id])] + '</span>' : '') + '</div>' +
         '<div class="mr-who">طلب من: <b>' + esc(r.created_by_name || '—') + '</b>' + (r.created_by_title ? ' <span>— ' + esc(r.created_by_title) + '</span>' : '') + '</div>' +
         '<div class="mr-meta">' + esc(r.screen_label || r.screen || '—') + (r.branch_name ? ' · ' + esc(r.branch_name) : '') + '</div>' +
-        '<p class="mr-text">' + esc(r.body) + '</p>' + thread(S.fu[r.id], false) +
+        '<p class="mr-text">' + esc(r.body) + '</p>' + sentFiles(r.id) + thread(S.fu[r.id], false) +
         (r.image_path ? '<button type="button" class="mr-link" data-mr-act="img" data-id="' + esc(r.id) + '">شوف السكرين شوت</button>' : '') +
         '<div class="mr-edit"><select data-mr-status="' + esc(r.id) + '" aria-label="حالة الطلب">' + Object.keys(ST).map(function (k) { return '<option value="' + k + '"' + (k === r.status ? ' selected' : '') + '>' + ST[k] + '</option>'; }).join('') + '</select>' +
         '<input type="text" maxlength="500" data-mr-note="' + esc(r.id) + '" placeholder="ملاحظة للموظف (إجباري مع الرفض)" aria-label="ملاحظة" value="' + esc(r.status_note) + '">' +
@@ -275,7 +296,7 @@
     }, function (e) { S.busy = false; S.err = e.message; paint(); });
   }
   function reloadAll() {
-    return rpc('modification_request_list', { p_status: S.filter || null }).then(function (r) { S.all = r; return followups().then(paint); }, function (e) { S.err = e.message; paint(); });
+    return rpc('modification_request_list', { p_status: S.filter || null }).then(function (r) { S.all = r; return followups().then(files).then(paint); }, function (e) { S.err = e.message; paint(); });
   }
   function image(id) {
     var r = find(id), c = client();
@@ -295,10 +316,13 @@
     var v = t.getAttribute('data-mr-go'); if (v) return go(v);
     if (t.hasAttribute('data-mr-filter')) { S.filter = t.getAttribute('data-mr-filter'); S.q = ''; return reloadAll(); }
     if (t.hasAttribute('data-mr-ff')) { var k = t.getAttribute('data-mr-ff'); S.ff = S.ff === k ? '' : k; S.filter = ''; S.q = ''; return reloadAll(); }
+    if (t.hasAttribute('data-rf-open')) return w.SSMPDFiles.open(t);
+    if (t.hasAttribute('data-rf-retry')) return t.getAttribute('data-rf-retry') === 'still' ? answer(S.ask, 'still') : submit();
+    if (t.hasAttribute('data-rf-x')) { var L = t.getAttribute('data-rf-key') === 'still' ? S.askFiles : S.files; L.items.splice(+t.getAttribute('data-rf-x'), 1); L.err = ''; return paint(); }
     var act = t.getAttribute('data-mr-act'), id = t.getAttribute('data-id');
     if (act === 'solved') return answer(id, 'solved');
-    if (act === 'still') { S.ask = id; S.err = ''; paint(); var x = panel().querySelector('[data-mr-still]'); if (x) x.focus(); return; }
-    if (act === 'cancel-still') { S.ask = null; S.askText = ''; S.err = ''; return paint(); }
+    if (act === 'still') { if (S.ask !== id && S.askFiles) S.askFiles = w.SSMPDFiles.list(); S.ask = id; S.err = ''; paint(); var x = panel().querySelector('[data-mr-still]'); if (x) x.focus(); return; }
+    if (act === 'cancel-still') { S.ask = null; S.askText = ''; if (S.askFiles) S.askFiles = w.SSMPDFiles.list(); S.err = ''; return paint(); }
     if (act === 'send-still') return answer(id, 'still');
     if (act === 'submit') return submit();
     if (act === 'clear-img') { S.file = null; return paint(); }
@@ -313,7 +337,7 @@
     if (t.hasAttribute('data-mr-still')) S.askText = t.value.slice(0, 500);
     if (t.hasAttribute('data-mr-q')) { S.q = t.value; applyFilter(); }
   }
-  function onChange(e) { var t = e.target; if (t.hasAttribute('data-mr-file')) pickFile(t.files && t.files[0]); }
+  function onChange(e) { var t = e.target; if (t.hasAttribute('data-mr-file')) pickFile(t.files && t.files[0]); if (t.hasAttribute('data-rf-file')) w.SSMPDFiles.pick(t.getAttribute('data-rf-file') === 'still' ? S.askFiles : S.files, t.files, w.SSMPDFiles.COUNT, paint); }
 
   /* ---------- the top-bar button (re-added whenever the shell is redrawn) ---------- */
   var ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg>';
@@ -331,7 +355,7 @@
   /* ---------- «كلود بيسألك» (ask-staff.js, owner 2026-12-24): one small read; its files load only when there is something to show.
      The hidden button is the one the menu row clicks (header-layout.js). ---------- */
   var askAt = 0, askFor = '', askTimer = 0;
-  function askLoad() { return w.SSMPDAsk ? Promise.resolve(w.SSMPDAsk) : Promise.all([w.SSMPDLazy.css('assets/css/ask-staff.css?v=h-5ef4248b0909'), w.SSMPDLazy.script('assets/js/ask-staff.js?v=h-d5dce47fc053')]).then(function () { return w.SSMPDAsk; }); }
+  function askLoad() { return w.SSMPDAsk ? Promise.resolve(w.SSMPDAsk) : Promise.all([w.SSMPDLazy.css('assets/css/ask-staff.css?v=h-a3d73a3728bc'), w.SSMPDLazy.script('assets/js/ask-staff.js?v=h-b5aae4df070d')]).then(function () { return w.SSMPDAsk; }); }
   function askOpen(view) { return askLoad().then(function (A) { if (askData) A.show(askData); return A.open(view); }, function (e) { toast(e.message); }); }
   function askButton(data) {
     var tools = d.querySelector('.topbar .topbar-tools'), b = d.getElementById('askq-btn'), n = data.open.length;

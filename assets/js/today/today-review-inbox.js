@@ -224,7 +224,7 @@
       case 'patient_note': return rpc('clinic_reception_patient_extras', { p_workspace: it.workspace_id, p_action: 'note_review', p_payload: { id: it.id, approve: approve, review_note: note } });
       case 'follow_up_ext': return rpc('clinic_reception_follow_up', { p_workspace: it.workspace_id, p_action: 'extend_review', p_payload: { id: it.id, approve: approve, note: note } });
       case 'pharmacy': return rpc('clinic_reception_pharmacy_review', { p_workspace: it.workspace_id, p_action: approve ? 'approve' : 'reject', p_payload: { id: it.id, note: note } });
-      case 'drawer': return rpc('clinic_finance_drawer_request', { p_action: 'review', p: { id: it.id, ok: approve, note: note } });
+      case 'drawer': return rpc('clinic_finance_drawer_request', { p_action: 'review', p: Object.assign({ id: it.id, ok: approve, note: note }, it.invoices ? { invoices: it.invoices } : {}) });
       case 'month_end_settlement': return rpc('clinic_finance_month_end', { p_action: 'settle_review', p: { id: it.id, ok: approve, note: note } });
       case 'cash_voucher': return rpc('clinic_finance_cash_voucher_command', { p_action: 'review', p_payload: { id: it.id, approve: approve, note: note }, p_token: tok });
       case 'cash_case_settle': return rpc('clinic_finance_case_settle', { p_action: 'review', p_payload: { id: it.id, approve: approve, note: note }, p_token: tok });
@@ -980,18 +980,32 @@
     var verb = it.group === 'shift' ? 'استلام' : verbOf(it, approve);
     /* owner 2026-12-08 «طب ما يبقى في التفاصيل … اللي محتاجها عشان يراجع»: what to review sits here, before «سبب القرار»
        (today-review-details.js, read-only), and the window has a ✕ (rule 10) */
+    /* a supplier paid from a drawer: no approval without the invoice it settles (owner 2026-12-24, finance-drawer-invoices.js) */
+    var picks = approve && it.source === 'drawer' && it.kind === 'supplier', pick = null, pickErr = 'استنى لحظة، الفواتير لسه بتتحمّل';
     var rvd = !!(w.SSMPDReviewDetails && w.SSMPDReviewDetails.mount);
     var m = modal('<div class="tri-ch tri-dh"><h3>' + verb + ' — ' + esc(it.group === 'shift' ? 'وردية ' + (it.cashier || '') : it.group === 'handover' ? 'تسليم للرئيسية' : title(it)) + '</h3><button type="button" class="tri-x" data-tri-x aria-label="قفل">✕</button></div>' +
       '<p class="tri-muted">' + esc(it.group === 'request' ? subject(it) : (it.register || it.reference || '')) + (noAmount(it) ? '' : ' · ' + money(it.amount != null ? it.amount : it.counted)) + (it.by ? ' · ' + esc(it.by) : '') + '</p>' +
       (it.reason ? '<div class="tri-why">السبب: «' + esc(it.reason) + '»</div>' : '') +
       (approve ? '<p class="tri-note">اللي هيحصل: ' + esc(effect(it)) + '</p>' : it.source === 'error_report' ? '<p class="tri-note">اللي هيحصل: ' + esc(REPORT_REJECT) + '</p>' : '') +
       (rvd ? '<section class="rvd" data-rvd aria-live="polite"></section>' : '') +
+      (picks ? '<section data-tri-invoices><p class="rse-note" role="status">بنجيب فواتير المورد…</p></section>' : '') +
       '<form data-tri-form><label>' + (it.source === 'rx_cross_payment' ? (approve ? 'تعليقك (إجباري)' : 'الملاحظة (إجباري)') : approve ? 'سبب القرار (إجباري)' : 'سبب الرفض (إجباري)') + '<input name="note" maxlength="300" required placeholder="مثلاً: راجعت الفاتورة"></label>' +
       '<p class="tri-err" data-tri-err hidden></p><div class="tri-acts"><button type="submit" class="btn ' + (approve ? 'tri-ok' : 'tri-no') + '">' + verb + '</button><button type="button" class="btn" data-tri-cancel>رجوع</button></div></form>');
     var f = m.querySelector('form'), err = m.querySelector('[data-tri-err]');
     m.querySelector('[data-tri-cancel]').onclick = function () { m.remove(); };
     m.querySelector('[data-tri-x]').onclick = function () { m.remove(); }; /* rule 10: ✕ always (owner 2026-12-08) */
     if (rvd) { m.querySelector('.tri-box').classList.add('has-rvd'); w.SSMPDReviewDetails.mount(m.querySelector('[data-rvd]'), it, { data: state.data, onBlock: approve ? stop : null }); }
+    if (picks) loadPick();
+    function loadPick() {
+      var L = w.SSMPDLazy, h = m.querySelector('[data-tri-invoices]');
+      (w.SSMPDDrawerInvoices ? Promise.resolve() : L ? L.script(['assets/js/finance/finance-drawer-invoices.js?v=h-b18d7f65217d']) : Promise.reject(new Error('حدّث الصفحة وجرّب تاني')))
+        .then(function () { return rpc('clinic_finance_drawer_request', { p_action: 'status', p: {} }); })
+        .then(function (s) {
+          var x = ((s && s.inbox) || []).filter(function (y) { return y.id === it.id; })[0];
+          if (!x) throw new Error('الطلب ده مبقاش مستني موافقتك. حدّث الصفحة');
+          pick = w.SSMPDDrawerInvoices.box(h, { supplier_id: x.supplier_id, request_id: x.id, amount: function () { return x.amount; }, preset: x.invoices, onChange: function () { err.hidden = true; } });
+        }).catch(function (e) { pickErr = e.message || 'تعذر تحميل الفواتير'; h.innerHTML = '<p class="tri-err" role="alert">' + esc(pickErr) + '</p>'; });
+    }
     /* the details found what the server will refuse for sure (a supplier's balance): «اعتماد» stops, with the reason next to it */
     var stopped = false;
     function stop(why) {
@@ -1002,8 +1016,10 @@
     f.onsubmit = function (e) {
       e.preventDefault(); if (stopped) return; var note = String(f.elements.note.value || '').trim();
       if (note.length < 3) { err.hidden = false; err.textContent = 'اكتب سبب القرار (3 حروف على الأقل)'; return; }
+      var inv = null;
+      if (picks) { try { if (!pick) throw new Error(pickErr); inv = pick.value(); } catch (e1) { err.hidden = false; err.textContent = e1.message; return; } }
       var btn = f.querySelector('[type=submit]'); btn.disabled = true; err.hidden = true;
-      decide(it, approve, note).then(function () {
+      decide(inv ? Object.assign({}, it, { invoices: inv }) : it, approve, note).then(function () {
         m.remove(); state.hidden[key(it)] = Date.now(); paint();
         decided('inbox', it.source || it.group);
         toast(it.group === 'shift' ? 'اتسلمت الوردية ✓' : it.source === 'rx_cross_payment' ? (approve ? 'اتسجل إنك اطّلعت ✓' : 'اتسجلت الملاحظة ✓') : (approve ? 'اتعتمد ✓ — الطلب اتشال من القايمة' : 'اترفض — الطلب اتشال من القايمة'));

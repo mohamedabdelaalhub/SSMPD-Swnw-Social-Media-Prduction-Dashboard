@@ -1,8 +1,8 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2792,
-    "labels": 2052,
+    "definitions": 2794,
+    "labels": 2053,
     "files": 269,
     "groups": 2154
   },
@@ -645,16 +645,6 @@
       "tab": "production",
       "article": "collect-at-arrival",
       "text_sha256": "1700b2aef4fd97919b45b0c98a74cbbcfda8810323ee3da411fca7a7907ab39f"
-    },
-    {
-      "file": "ask-staff.js",
-      "label": "صوّر / اختار ملف",
-      "name": "",
-      "kind": "html",
-      "forms": [],
-      "tab": "production",
-      "article": "claude-asks",
-      "text_sha256": "80b44f2fe6ca7a7a2c761ad2048ba1ea5871805a83735555b14ecc4710d10649"
     },
     {
       "file": "before-after-content.js",
@@ -7472,6 +7462,36 @@
       "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
     },
     {
+      "file": "finance-drawer-invoices.js",
+      "label": "ابحث برقم الفاتورة أو التاريخ",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "drawer-supplier-invoice",
+      "text_sha256": "ae5a04ae8d06674851939473e5c82e0118ad7002a9a429e5848582e0cc868e0b"
+    },
+    {
+      "file": "finance-drawer-invoices.js",
+      "label": "المبلغ من الفاتورة دي",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "drawer-supplier-invoice",
+      "text_sha256": "a453d5bd02448463de5cc5d70207a57126f661333b4fe8da93f99ea123c34628"
+    },
+    {
+      "file": "finance-drawer-invoices.js",
+      "label": "ابحث باسم المورد أو التاريخ",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "drawer-supplier-invoice",
+      "text_sha256": "ae5a04ae8d06674851939473e5c82e0118ad7002a9a429e5848582e0cc868e0b"
+    },
+    {
       "file": "finance-expenses-claims.js",
       "label": "شهر السحوبات",
       "name": "",
@@ -8908,8 +8928,8 @@
       "kind": "aria",
       "forms": [],
       "tab": "accounting",
-      "article": "supplier-pay-by-invoice",
-      "text_sha256": "4e6222b18a1cd0363083fddde9db8df6087572b49c59fda08554214c139eecf8"
+      "article": "drawer-supplier-invoice",
+      "text_sha256": "a453d5bd02448463de5cc5d70207a57126f661333b4fe8da93f99ea123c34628"
     },
     {
       "file": "finance-supplier-pay.js",
