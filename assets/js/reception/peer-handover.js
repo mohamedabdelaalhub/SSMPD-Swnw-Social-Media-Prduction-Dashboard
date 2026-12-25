@@ -34,6 +34,8 @@
   }
   function status(box, m) { box.querySelector(".peer-status").textContent = m || ""; }
 
+  function stopped(e) { if (!(e && e.cancelled)) toast((e && e.message) || "تعذر فتح التسليم"); }
+
   function openSend(opts) {
     opts = opts || {};
     if (d.querySelector("[data-peer-send]")) return Promise.resolve();
@@ -44,6 +46,8 @@
         return new Promise(function (ok) { w.SSMPDGotMoney.beforeHandover(function () { ok(again()); }); });
       }, again);
     }
+    /* «الظرف قبل العدّ» (2026-12-25): an end-of-shift window opens after the platforms' envelope is set aside, so every figure in it is without the envelope */
+    if (opts.mode === "end" && !opts._env && w.SSMPDPlatformShare) return w.SSMPDPlatformShare.before().then(function (env) { var o3 = {}; for (var k in opts) o3[k] = opts[k]; o3._env = env; return openSend(o3); }, stopped);
     /* which «مريم»? (owner bug 2026-12-18): the intermediate treasury is named + first; if its holder has no open shift the screen says so
        (public.clinic_finance_intermediate_holder, 20261218110000 — read-only; an older server just skips the line) */
     var holderP = Promise.resolve(w.SSMPDDb && w.SSMPDDb.client ? w.SSMPDDb.client.rpc("clinic_finance_intermediate_holder", {}) : null)
@@ -55,7 +59,7 @@
       var interOpen = cols.some(function (c) { return c.intermediate; });
       var interOff = opts.only !== "main" && holder && holder.register && !holder.open && !interOpen
         ? '<p class="peer-inter-off" data-peer-inter-off>«' + esc(holder.register) + '» (الخزنة الوسيطة' + (holder.holder ? ' — ' + esc(holder.holder) : '') + ') مش في القايمة: ' + esc(holder.holder || 'أمينتها') + ' لازم تفتح ورديتها الأول. ما تسلّمش لحد تاني بنفس الاسم.</p>' : '';
-      var body = '<p>من وردية «' + esc(o.shift.register) + '» — ' + availLine(o.shift.available, 'الكاش المتاح للتسليم:') + ' الفلوس مش هتتنقل غير لما زميلك يعدّها ويدوس «استلمت».</p>' +
+      var body = '<p>من وردية «' + esc(o.shift.register) + '» — <span data-peer-avail>' + availLine(o.shift.available, 'الكاش المتاح للتسليم:') + '</span> الفلوس مش هتتنقل غير لما زميلك يعدّها ويدوس «استلمت».</p>' +
         (mine.length ? '<div class="peer-pending">' + mine.map(function (h) { return '<p>تسليم معلّق لـ ' + esc(h.to_name) + ': <b>' + money(h.amount) + '</b> <button type="button" class="btn" data-peer-cancel="' + esc(h.id) + '">إلغاء التسليم</button></p>'; }).join("") + '</div>' : '') +
         (main || opts.only === "peer" || opts.only === "inter" ? '' : '<p class="peer-main-off">وردية الخزينة الرئيسية مش مفتوحة دلوقتي، فمش هتظهر في القايمة. لو عايز تسلّم للرئيسية خلّي المسؤول يفتح ورديتها الأول.</p>') +
         interOff + (cols.length || main ? '<form data-peer-form class="peer-form" autocomplete="off"><label>سلّم لـ<select name="to" required><option value="">اختار زميلك أو الخزينة الرئيسية</option>' +
@@ -77,7 +81,7 @@
       /* «توريد بانستاباي» (20261205470000): record the transfer first (the drawer cash drops), then come back and hand over the rest */
       Array.prototype.forEach.call(box.querySelectorAll("[data-peer-instapay]"), function (b) { b.onclick = function () { close(box); w.SSMPDInstapay.cashier({ onDone: function () { openSend(opts); }, onClose: function () { openSend(opts); } }); }; });
       var f = box.querySelector("[data-peer-form]"); if (!f) return;
-      /* owner 2026-12-23 «خلّي المبلغ المتوقع يظهر للكاشير وقت التسليم» (20261224000000): what should be left in the drawer, and the difference while counting.
+      /* owner 2026-12-23 «خلّي المبلغ المتوقع يظهر للكاشير وقت التسليم» (20261226010000): what should be left in the drawer, and the difference while counting.
          An older server sends no `expected`: nothing extra is shown */
       function paintGap() {
         var g = f.querySelector('[data-peer-gap]'), t = total(), x = o.shift.expected == null ? null : Number(o.shift.expected), k = x === null ? 0 : Math.round((t - x) * 100) / 100;
@@ -88,6 +92,7 @@
       function total() { return DEN.reduce(function (n, k) { return n + Number(k) * (Math.max(0, Math.floor(+f.elements["c" + k].value || 0))); }, 0); }
       function sync() {
         var end = f.elements.mode.value === "end"; f.querySelector("[data-peer-counts]").hidden = !end; f.querySelector("[data-peer-amount]").hidden = end;
+        if (end && w.SSMPDPlatformShare && !env) { f.querySelector("[data-peer-counts]").hidden = true; return aside(); }
         f.elements.amount.required = !end; f.querySelector("[data-peer-total]").textContent = "الإجمالي: " + money(total()); paintGap();
         f.querySelector("[data-peer-main-hint]").hidden = f.elements.to.value !== "main";
         var zero = end && zeroOk() && !(total() > 0); f.querySelector("[data-peer-zero]").hidden = !zero;
@@ -97,13 +102,21 @@
         else if (!zero && nf.__zeroFilled) { if (nf.value === ZERO_NOTE) nf.value = ""; nf.__zeroFilled = false; }
         f.querySelector("[data-peer-note-label]").textContent = zero && toInter ? "السبب (إجباري لو الدرج فاضي — مكتوب تلقائيًا، ويمكنك تعديله)" : zero ? "السبب (إجباري لو الدرج فاضي)" : "ملاحظة (اختياري)";
       }
+      /* «الظرف قبل العدّ»: the first time «إنهاء ورديتي» is picked, the envelope comes before the count. Going back returns to «جزء من التحصيل» */
+      var env = opts._env || null, asking = false;
+      function paintEnv(x) { env = x; f.querySelector("[data-pcu-host]").innerHTML = w.SSMPDPlatformShare.line(x.total); f.querySelector("[data-pcu-host]").hidden = !(Number(x.total) > 0); }
+      function fresh() { return rpc("options").then(function (n) { if (!n || !n.shift) return; o.shift.available = n.shift.available; if (n.shift.expected != null) { o.shift.expected = n.shift.expected; var ex = f.querySelector('[data-peer-expected] b'); if (ex) ex.textContent = money(n.shift.expected); paintGap(); } box.querySelector("[data-peer-avail]").innerHTML = availLine(o.shift.available, 'الكاش المتاح للتسليم:'); if (o.shift.available != null) f.elements.amount.max = o.shift.available; }, function () {}); }
+      function aside() {
+        if (asking) return; asking = true;
+        w.SSMPDPlatformShare.before(o.shift.id).then(function (x) { asking = false; paintEnv(x); sync(); if (x.handed) return fresh(); },
+          function (e) { asking = false; f.querySelector('input[name=mode][value=part]').checked = true; sync(); stopped(e); });
+      }
+      if (env) paintEnv(env);
       if (opts.mode === "end") { var em = f.querySelector('input[name=mode][value=end]'); if (em) em.checked = true; }   // «سلّم» from «أقفل الوردية» (reception-shift-handovers.js)
       if ((opts.to === "main" || opts.only === "main") && main) f.elements.to.value = "main";   // opened from a «سلّم الكاش» nudge / «تسليم للخزينة الرئيسية»
       else if (opts.only === "peer" && cols.length === 1) f.elements.to.value = cols[0].shift_id;
       else if (opts.only === "inter" && cols.length) f.elements.to.value = cols[0].shift_id;   // «سلّم للخزينة الوسيطة» (owner 2026-12-19): every drawer, zero included
       f.addEventListener("change", sync); f.addEventListener("input", sync); sync();
-      /* «عهدة المنصات» (mig 20261207100000): the platform share of this drawer leaves it before the end-of-shift count */
-      var pcu = null; if (w.SSMPDPlatformShare) w.SSMPDPlatformShare.banner(f.querySelector("[data-pcu-host]"), o.shift.id).then(function (x) { pcu = x; });
       var token = uuid(), peerOk = false;
       f.addEventListener("change", function (e) { if (e.target === f.elements.to) { peerOk = false; var c0 = box.querySelector("[data-peer-confirm]"); if (c0) c0.remove(); } });
       f.onsubmit = function (e) {
@@ -127,13 +140,16 @@
           return;
         }
         peerOk = false;
-        /* «عهدة المنصات»: take the platform share out of the drawer first, so the count and the expected cash agree */
-        if (end && pcu && Number(pcu.total) > 0 && !p.__pcu) { state.busy = true; status(box, "بنطلّع نسبة المنصات لعهدة " + (pcu.holder || "شروق") + "…");
-          w.SSMPDPlatformShare.hand(o.shift.id).then(function (x) { p.__pcu = true; state.busy = false; var hh = x && x.handover; if (hh) toast("اتسلّم لعهدة " + (x.holder || "شروق") + " " + money(hh.total) + " — مستني تأكيدها"); pcu = null; f.onsubmit(e); },
-            function (e2) { state.busy = false; status(box, e2.message); }); return; }
+        /* a share that became due while counting: aside too, then count again (the server would take it inside the closing and leave a false surplus) */
+        if (end && w.SSMPDPlatformShare && !p.__pcu) { state.busy = true; status(box, "ثواني…");
+          w.SSMPDPlatformShare.again(o.shift.id).then(function () { p.__pcu = true; state.busy = false; status(box, ""); rest(); },
+            function (e2) { state.busy = false; status(box, e2.message); if (e2.env) { paintEnv(e2.env); fresh(); } }); return; }
+        rest();
+        function rest() {
         /* 20261125110000 «جرد الوردية»: review the count + blind «عدّ تاني» before ending the shift */
         if (end && w.SSMPDCountCheck && !p.__cc) { state.busy = true; w.SSMPDCountCheck.gate(o.shift.id, p.counts, p.note).then(function (n) { p.note = n; p.__cc = true; state.busy = false; proceed(); }, function (e2) { state.busy = false; status(box, e2.message); }); return; }
         proceed();
+        }
         function proceed() { delete p.__cc; delete p.__pcu;
         state.busy = true; status(box, "جاري التسليم…");
         if (f.elements.to.value === "main") {
@@ -214,7 +230,7 @@
       if (w.SSMPDSimpleShifts) { w.SSMPDSimpleShifts.feed(list); return; }
       if (!list.length || !w.SSMPDLazy) return;
       w.SSMPDLazy.css("assets/css/simple-shifts.css?v=h-e38a7da63bed").catch(function () {});
-      return w.SSMPDLazy.script(["assets/js/reception/reception-simple-shifts.js?v=h-bb81f7051824"]).then(function () { w.SSMPDSimpleShifts.feed(list); });
+      return w.SSMPDLazy.script(["assets/js/reception/reception-simple-shifts.js?v=h-42d72b61cc8d"]).then(function () { w.SSMPDSimpleShifts.feed(list); });
     }).catch(function () {});
   }
 
@@ -276,6 +292,8 @@
     opts = opts || {};
     var back = function () { return typeof opts.fallback === "function" ? opts.fallback() : undefined; };
     if (d.querySelector("[data-peer-choice]") || d.querySelector("[data-peer-send]")) return Promise.resolve();
+    /* ending the shift: the platforms' envelope first, so «المتاح للتسليم» here is without it («الظرف قبل العدّ», 2026-12-25) */
+    if (opts.end && !opts._env && w.SSMPDPlatformShare) return w.SSMPDPlatformShare.before(opts.shiftId, opts.row).then(function (env) { var o2 = {}; for (var k in opts) o2[k] = opts[k]; o2._env = env; return openChoice(o2); }, stopped);
     var holderP = Promise.resolve(w.SSMPDDb && w.SSMPDDb.client ? w.SSMPDDb.client.rpc("clinic_finance_intermediate_holder", {}) : null)
       .then(function (x) { return x && !x.error ? x.data : null; }, function () { return null; });
     return Promise.all([rpc("options"), rpc("inbox"), holderP]).then(function (res) {
@@ -301,9 +319,9 @@
         (out.length ? '<small data-peer-choice-out>عندك تسليم معلّق لزميل: ' + out.map(function (h) { return esc(h.to_name) + ' ' + money(h.amount); }).join("، ") + '.</small>' : '') +
         '</div><div class="shift-reminder-actions"><button type="button" class="btn" data-peer-close>إلغاء</button></div>', "data-peer-choice");
       box.querySelector("[data-peer-close]").onclick = function () { close(box); };
-      box.querySelector("[data-peer-choice-main]").onclick = function () { close(box); openSend({ only: "main", mode: em }); };
-      var ib = box.querySelector("[data-peer-choice-inter]"); if (ib) ib.onclick = function () { close(box); openSend({ only: "inter", mode: em }); };
-      box.querySelector("[data-peer-choice-peer]").onclick = function () { close(box); openSend({ only: "peer", mode: em }); };
+      box.querySelector("[data-peer-choice-main]").onclick = function () { close(box); openSend({ only: "main", mode: em, _env: opts._env }); };
+      var ib = box.querySelector("[data-peer-choice-inter]"); if (ib) ib.onclick = function () { close(box); openSend({ only: "inter", mode: em, _env: opts._env }); };
+      box.querySelector("[data-peer-choice-peer]").onclick = function () { close(box); openSend({ only: "peer", mode: em, _env: opts._env }); };
       (box.querySelector(".peer-choice button:not([disabled])") || box.querySelector("[data-peer-close]")).focus();
     }).catch(function (e) { if (opts.end && opts.fallback) return back(); toast(e.message || "تعذر فتح التسليم"); });
   }

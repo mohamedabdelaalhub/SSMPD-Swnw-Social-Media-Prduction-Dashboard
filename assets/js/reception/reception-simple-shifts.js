@@ -2,7 +2,7 @@
    الورديات»; mockup docs/ui-references/mockups/2026-12-23-simple-shifts/, screens home / count / done / receive).
    Server: public.clinic_finance_hand_in(action, payload, token) — 20261223120000. Lazy: reception-drawer.js loads it only when the switch
    is ON and the cashier has something to show; peer-handover.js loads it only when money waits for the signed-in person.
-   No amount is hidden (owner 2026-12-23, 20261224000000): the cashier sees «المفروض في الدرج» of their own drawer, the receiver sees what the giver
+   No amount is hidden (owner 2026-12-23, 20261226010000): the cashier sees «المفروض في الدرج» of their own drawer, the receiver sees what the giver
    counted («سلّم») before counting it, both with the live difference. A figure an older server doesn't send is simply not shown. */
 (function (w, d) {
   'use strict';
@@ -91,13 +91,15 @@
   /* pre-service cash on the cashier's name, today's or left by an earlier close (20261223220000, 20261223233000): in no drawer, so it is never counted here and the receiver never gets it */
   function advanceNote(a) { return a && Number(a.amount) > 0 ? '<p data-ss-advance-note>معاك كمان ' + money(a.amount) + ' كاش قبل الخدمة: ما تعدّهاش. دي بتفضل باسمك.</p>' : ''; }
   function carried(st) { return st.advance && Number(st.advance.carried) > 0 ? st.advance : null; }
-  function openSend(st, onDone) {
+  function openSend(st, onDone, env) {
     if (d.querySelector('[data-ss-send]')) return null;
     if (st && !st.late && (st.uncounted || []).length) { toast('فيه وردية قبلها من غير عدّ. ابدأ بفلوسها.', 'info'); return openLate(st, st.uncounted[0], onDone); }
     if (!st || !st.shift) { toast('مفيش وردية مفتوحة باسمك', 'info'); return null; }
+    /* «الظرف قبل العدّ» (2026-12-25): the platforms' envelope leaves the drawer before the sheet opens */
+    var PS = !st.late && w.SSMPDPlatformShare; if (PS && !env) { PS.before(st.shift.id).then(function (x) { openSend(st, onDone, x); }, function (e) { if (!(e && e.cancelled)) toast(e && e.message || 'جرّب تاني', 'error'); }); return null; }
     var s = sheet(st.late ? 'عدّ فلوس وردية ' + when(st.late.opened_at) : 'عدّ الكاش اللي معاك', 'data-ss-send'), token = uuid(), to = null, sent = false, people = st.colleagues || [];
     s.onclose = function () { if (sent && onDone) onDone(); };
-    s.body.innerHTML = '<form novalidate>' + (st.late ? '<div class="ss-sure" data-ss-late-note><p>عدّ كاش الوردية دي بس، ومعاه فلوس المنصات لو فيه. فلوس النهارده ما تتعدّش هنا.</p>' + advanceNote(st.advance) + '</div>' : notes(st) + (advanceNote(st.advance) ? '<div class="ss-sure">' + advanceNote(st.advance) + '</div>' : '')) + '<div data-ss-pcu></div><div data-ss-counter></div>' +
+    s.body.innerHTML = '<form novalidate>' + (st.late ? '<div class="ss-sure" data-ss-late-note><p>عدّ كاش الوردية دي بس، ومعاه فلوس المنصات لو فيه. فلوس النهارده ما تتعدّش هنا.</p>' + advanceNote(st.advance) + '</div>' : notes(st) + (advanceNote(st.advance) ? '<div class="ss-sure">' + advanceNote(st.advance) + '</div>' : '')) + '<div data-ss-pcu>' + (PS ? PS.line(env.total) : '') + '</div><div data-ss-counter></div>' +
       '<div class="ss-row"><span>هتسلّم لـ <b data-ss-to></b></span>' + (people.length ? '<button type="button" class="ss-link" data-ss-other aria-expanded="false">حد تاني؟</button>' : '') + '</div>' +
       '<div class="ss-people" data-ss-people hidden>' + (people.length >= 9 ? '<input type="search" class="ss-q" placeholder="اكتب الاسم" aria-label="دوّر على زميل" data-ss-q>' : '') + '<div data-ss-list></div></div>' +
       '<p class="ss-err" role="alert" data-ss-err hidden></p><div class="ss-sure" data-ss-differs-sure hidden><p data-ss-differs-text></p><button type="button" class="ss-btn" data-ss-differs-go>أيوه، ده اللي معايا</button><button type="button" class="ss-link" data-ss-differs-no>أعدّ تاني</button></div><button type="submit" class="ss-btn" data-ss-confirm>أكّد التسليم</button></form>';
@@ -112,7 +114,6 @@
       list.querySelectorAll('[data-ss-p]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-ss-p'); to = v ? people.filter(function (p) { return p.id === v; })[0] : null; pp.hidden = true; if (other) { other.setAttribute('aria-expanded', 'false'); other.focus(); } paint(); }; });
     }
     paint();
-    var share = null, shareReady = !st.late && w.SSMPDPlatformShare ? Promise.resolve(w.SSMPDPlatformShare.banner(f.querySelector('[data-ss-pcu]'), st.shift.id)).then(function (x) { share = x; }, function () {}) : Promise.resolve();
     if (other) other.onclick = function () { pp.hidden = !pp.hidden; other.setAttribute('aria-expanded', String(!pp.hidden)); };
     var q = f.querySelector('[data-ss-q]'); if (q) q.oninput = function () { var v = q.value.trim(); list.querySelectorAll('[data-ss-p]').forEach(function (b) { b.hidden = !!v && b.textContent.indexOf(v) < 0; }); };
     f.onsubmit = function (e) { e.preventDefault(); send(false); };
@@ -124,8 +125,8 @@
       if (g && !sure) { ask.querySelector('[data-ss-differs-text]').innerHTML = 'العدّ ' + gap(g) + '. لو متأكد هيتسجّل كده، والإدارة تراجعه.'; ask.hidden = false; btn.hidden = true; ask.querySelector('[data-ss-differs-go]').focus(); return; }
       btn.disabled = true; btn.textContent = 'بنسجّل…';
       var p = { shift_id: st.shift.id, amount: v.amount }; if (v.counts) p.counts = v.counts; if (to) p.to_admin = to.id; if (x !== null) { p.seen = x; if (g) p.sure = true; }
-      /* «عهدة المنصات» (20261207100000), as in today's close: the platform share leaves the drawer first, so the count without it agrees */
-      shareReady.then(function () { return share && Number(share.total) > 0 ? w.SSMPDPlatformShare.hand(st.shift.id).then(function (x) { var h = x && x.handover; share = null; if (h) toast('نسبة المنصات اتسلّمت: ' + w.SSMPDMoney.format(h.total) + ' ج.م'); }) : null; })
+      /* a share that became due while counting: aside too, then count again */
+      (PS ? PS.again(st.shift.id).catch(function (e) { if (e.env) { f.querySelector('[data-ss-pcu]').innerHTML = PS.line(e.env.total); c.clear(); exp.paint(); } throw e; }) : Promise.resolve())
       .then(function () { return rpc('send', p, token); }).then(function (r) {   // the same token on a retry after a lost connection: the server returns the first hand-in
         btn.disabled = false; btn.textContent = 'أكّد التسليم';
         if (r && r.status === 'recount') { token = uuid(); c.clear(); err(f, 'الرقم مش مظبوط. عدّ الكاش تاني واكتب المجموع.'); return; }

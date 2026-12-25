@@ -11,7 +11,7 @@ css.rel='stylesheet';css.href='assets/css/today-operations.css?v=h-2ef73773f090'
 if(!document.querySelector('link[data-today-operations]'))document.head.appendChild(css);
 /* Owner 2026-11-22 («طبق يلا», mockup today-shortcuts): shortcut tiles + sheets, «حجوزات آلية» by source. */
 ['today-shortcuts.css?v=h-2b25149f6cb3'].forEach(function(f){if(document.querySelector('link[data-today-shortcuts]'))return;var l=document.createElement('link');l.rel='stylesheet';l.href='assets/css/'+f;l.dataset.todayShortcuts='1';document.head.appendChild(l);});
-[['__SWNWTodayShortcuts','today-shortcuts.js?v=h-15d4255e16be'],['__SWNWTodayAutoBookings','today-auto-bookings.js?v=h-784d01188f20'],['SSMPDTodayBookingDetails','today-booking-details.js?v=h-afebe39b090f']].forEach(function(x){if(window[x[0]]||document.querySelector('script[data-src="'+x[1]+'"]'))return;var sc=document.createElement('script');sc.src='assets/js/today/'+x[1];sc.async=false;sc.dataset.src=x[1];document.head.appendChild(sc);});
+[['__SWNWTodayShortcuts','today-shortcuts.js?v=h-15d4255e16be'],['__SWNWTodayAutoBookings','today-auto-bookings.js?v=h-784d01188f20'],['SSMPDTodayBookingDetails','today-booking-details.js?v=h-dd67204fd1aa']].forEach(function(x){if(window[x[0]]||document.querySelector('script[data-src="'+x[1]+'"]'))return;var sc=document.createElement('script');sc.src='assets/js/today/'+x[1];sc.async=false;sc.dataset.src=x[1];document.head.appendChild(sc);});
 
 var state={day:null,workspace:null,data:null,loading:false,error:null,refreshTimer:null,context:null,sandbox:null,owner:null,generation:0,query:'',doctor:'',status:'',filter:'all',open:null,staff:null};
 var base=window.SSMPDReceptionModules||{sections:function(){return[];},panel:function(){return'';},act:function(){return false;},bookingFields:function(){return'';},bookingWire:function(){}};
@@ -60,13 +60,16 @@ function load(c,force,silent){
  if(state.loading&&!force)return;
  state.loading=true;state.error=null;
  var root=currentRoot();if(root&&!silent)root.innerHTML='<div class="journey-loading">جاري تحميل تشغيل اليوم…</div>';
- var generation=++state.generation,trial=!!state.sandbox;
+ var generation=++state.generation,trial=!!state.sandbox,day=state.day;
  var live=function(){return rpc('clinic_reception_journey_hub_snapshot',{p_workspace:c.workspace,p_day:state.day}).catch(function(err){if(!/does not exist|not find|schema cache/i.test(String(err&&err.message||'')))throw err;return rpc('clinic_reception_journey_snapshot',{p_workspace:c.workspace,p_day:state.day});});};
  return (trial?window.SWNJourneySandbox.open(state.day):live()).then(function(data){
   if(generation!==state.generation||state.workspace!==c.workspace)return;
   if(trial){Object.assign(state.sandbox,data);data=data.journey;}
-  state.data=data||{};state.loading=false;paint(c);
- }).catch(function(err){if(generation!==state.generation)return;state.loading=false;if(silent&&state.data)return;state.error=err;paint(c);});
+  state.data=data||{};state.dataAt=Date.now();state.dataDay=day;state.dataWs=c.workspace;state.stale=false;state.loading=false;paint(c);
+ }).catch(function(err){if(generation!==state.generation)return;state.loading=false;if(silent&&state.data)return;
+  /* slow server: the last board of the same day stays, with a note and a retry by hand (2026-12-23) */
+  var B=window.SSMPDReceptionBusy;if(!trial&&B&&B.is(err)){if(state.data&&state.dataDay===state.day&&state.dataWs===c.workspace){state.stale=true;paint(c);return;}err=new Error(B.text);}
+  state.error=err;paint(c);});
 }
 
 /* One board for the reception day: coming -> waiting -> inside -> done. One main button per card, the rest in the "⋯" menu. */
@@ -145,7 +148,7 @@ function payPill(a){
 /* «إلغاء واسترداد» on the card of a patient who arrived (owner 2026-12-21, mig 20261222110000): the button stays hidden until the server
    says this person may use it on this visit; the file loads with the first such card (reception-cancel-refund.js). */
 function crCard(a,c){return !!(c&&!c.sandbox&&a.visit_id);}
-function crScan(root){if(window.SSMPDLazy&&root&&root.querySelector('[data-cr-status]'))Promise.all([window.SSMPDLazy.css('assets/css/reception-cancel-refund.css?v=h-16fae80bdd6c'),window.SSMPDLazy.script(['assets/js/reception/reception-cancel-refund.js?v=h-a40fe9f19942'])]).then(function(){window.SSMPDCancelRefund.scan(root);}).catch(function(){});}
+function crScan(root){if(window.SSMPDLazy&&root&&root.querySelector('[data-cr-status]'))Promise.all([window.SSMPDLazy.css('assets/css/reception-cancel-refund.css?v=h-16fae80bdd6c'),window.SSMPDLazy.script(['assets/js/reception/reception-cancel-refund.js?v=h-2bb616fa12ae'])]).then(function(){window.SSMPDCancelRefund.scan(root);}).catch(function(){});}
 /* Owner 2026-11-22 (SPEC A): the chip shows time + name (+ channel) + a short status; the opened card shows the name once (on the chip), a status badge, one line «time · doctor · service · رقم الملف N» and one main button. */
 function shortTime(v){if(!v)return '';var t=new Date(v).toLocaleTimeString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'});return t.replace(/\s*[صم]$/,'');}
 function chipStatus(a){
@@ -297,7 +300,9 @@ function pickDay(root){var i=root&&root.querySelector('[data-journey-day]');if(!
 function keepScroll(root){var list=[],n=root.parentElement,se=document.scrollingElement||document.documentElement,y=se.scrollTop;
  while(n&&n!==document.body&&n!==document.documentElement){if(n.scrollTop>0)list.push([n,n.scrollTop]);n=n.parentElement;}
  return function(){list.forEach(function(x){if(x[0].scrollTop!==x[1])x[0].scrollTop=x[1];});if(se.scrollTop!==y)se.scrollTop=y;};}
-function paint(c){
+/* old data: the «slow server» note stays through every repaint until a refresh succeeds */
+function paint(c){paintWhole(c);var B=window.SSMPDReceptionBusy,r=currentRoot();if(state.stale&&!state.error&&!state.sandbox&&B&&r)B.box(r,state.dataAt,function(){load(state.context||c,true);});}
+function paintWhole(c){
  var root=currentRoot();if(!root)return;
  var restoreScroll=root.querySelector('[data-journey-board-host]')?keepScroll(root):null;
  var oldTiles=root.querySelector('[data-tds-tiles]'),tilesHtml=oldTiles&&oldTiles.__tdsHtml;
@@ -428,7 +433,7 @@ function timelineModal(c,id){var a=findAppointment(id);var m=infoModal(c,'رحل
 var JT_ICON={way:'<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>',arrive:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/>',call:'<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>',consult:'<path d="M6 3v6a6 6 0 0 0 12 0V3"/><path d="M12 15v3a3 3 0 0 0 6 0v-1"/><circle cx="18" cy="15" r="2"/>',hold:'<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>',review:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',lab:'<path d="M9 3h6"/><path d="M10 3v6L5 18a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3L14 9V3"/>',imaging:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3"/>',procedure:'<path d="M4 20l7-7"/><path d="M14 4l6 6-8 8-6-6z"/>',service:'<path d="M12 5v14M5 12h14"/>',result:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14l2 2 4-4"/>',priority:'<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17h.01"/>',done:'<path d="M20 6 9 17l-5-5"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',book:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',resched:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M12 14v3l2 1"/>',dot:'<circle cx="12" cy="12" r="3"/>',clock:'<path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/>'};
 function jtSvg(k){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(JT_ICON[k]||JT_ICON.dot)+'</svg>';}
 /* نفس أسامي اللوحة (الأسامي القديمة + translateTimeline) + الحدثين اللي كانوا بيظهروا بالكود. */
-var JT={'patient.on_the_way':['المريض في الطريق','way',''],'patient.arrived':['وصل المريض','arrive',''],'queue.called':['تم استدعاء المريض','call',''],'consultation.started':['بدأ الكشف','consult',''],'consultation.on_hold':['انتظار تحليل أو إجراء','hold','orange'],'consultation.review':['عودة للطبيب','review',''],'visit.completed':['انتهت الزيارة','done','pos'],'appointment.no_show':['لم يحضر','x','red'],'appointment.cancelled':['ألغي الحجز','x','red'],'appointment.rescheduled':['تم تغيير الموعد','resched','grey'],'queue.priority_changed':['تغيرت الأولوية','priority','violet'],'patient.help_requested':['طلب مساعدة','help','orange'],'lab.requested':['تم طلب تحليل','lab','violet'],'imaging.requested':['تم طلب أشعة','imaging','violet'],'procedure.requested':['طلب إجراء','procedure','violet'],'service.requested':['تم طلب خدمة','service','violet'],'result.ready':['ظهرت النتيجة','result','pos']};
+var JT={'patient.on_the_way':['المريض في الطريق','way',''],'patient.arrived':['وصل المريض','arrive',''],'queue.called':['تم استدعاء المريض','call',''],'consultation.started':['بدأ الكشف','consult',''],'consultation.on_hold':['انتظار تحليل أو إجراء','hold','orange'],'consultation.review':['عودة للطبيب','review',''],'visit.completed':['انتهت الزيارة','done','pos'],'appointment.no_show':['لم يحضر','x','red'],'appointment.no_show_undone':['رجع محجوز (ماجاش اتسجّلت بالغلط)','review','grey'],'appointment.cancelled':['ألغي الحجز','x','red'],'appointment.rescheduled':['تم تغيير الموعد','resched','grey'],'queue.priority_changed':['تغيرت الأولوية','priority','violet'],'patient.help_requested':['طلب مساعدة','help','orange'],'lab.requested':['تم طلب تحليل','lab','violet'],'imaging.requested':['تم طلب أشعة','imaging','violet'],'procedure.requested':['طلب إجراء','procedure','violet'],'service.requested':['تم طلب خدمة','service','violet'],'result.ready':['ظهرت النتيجة','result','pos']};
 var JT_SRC={dashboard:'من الداشبورد',qr:'من كود QR',patient_portal:'من المريض (الموبايل)',whatsapp:'من الواتساب',system:'من النظام'};
 var JT_STATUS={expected:['متوقع','grey'],on_the_way:['في الطريق','blue'],waiting:['ينتظر','blue'],called:['تم الاستدعاء','blue'],in_service:['داخل الخدمة','blue'],on_hold:['انتظار نتيجة','orange'],completed:['انتهى','pos'],no_show:['لم يحضر','red'],cancelled:['ملغي','red']};
 function jtEvents(id){return ((state.data||{}).events||[]).filter(function(e){return e.appointment_id===id;}).sort(function(x,y){return new Date(x.event_at)-new Date(y.event_at);});}
@@ -524,7 +529,7 @@ function handle(name,id,c){
   if(name==='visit_void'){confirmRun(c,id,'الزيارة اتسجلت غلط','هيتبعت طلب «إلغاء خدمة اتدخلت بالغلط» لكل خدمات الزيارة للحسابات. بعد ما المدير المالي يعتمد: الخدمة والفاتورة وأتعاب الدكتور بيتعكسوا بقيود، والحجز بيتعلّم «لم يحضر». مفيش حاجة بتتغيّر قبل الاعتماد.',{danger:true,ok:'ابعت الطلب',field:c.field('reason','السبب (مطلوب)','text','المريض ما جاش والزيارة اتسجلت بالغلط','required minlength="5"'),run:function(v){return rpc('clinic_reception_visit_void_request',{p_workspace:c.workspace,p_appointment:id,p_reason:v.reason,p_token:token()}).then(function(r){toast(r&&r.replayed?'الطلب متبعت قبل كده ومستني الحسابات':'اتبعت للحسابات — مستني الاعتماد');return refresh(c);},function(e){toast(errText(e),'error');e.toasted=true;throw e;});}});return;}
   if(name==='no_show'){confirmRun(c,id,'لم يحضر','هيتسجّل إن المريض ما حضرش ومش بيترجّع من الشاشة.',{danger:true,field:c.field('reason','السبب (مطلوب)','text','لم يحضر المريض','required'),run:function(v){return run(c,'no_show',{appointment_id:id,reason:v.reason});}});return;}
   if(name==='cancel'){confirmRun(c,id,'إلغاء الحجز','الحجز هيتلغي ومش بيترجّع من الشاشة.',{danger:true,field:c.field('reason','السبب (مطلوب)','text','','required'),run:function(v){return run(c,'cancel',{appointment_id:id,reason:v.reason});}});return;}
- }catch(err){toast(err.message||'تعذر تنفيذ الإجراء','error');}
+ }catch(err){var BE=window.SSMPDReceptionBusy;if(BE&&BE.friendly)err=BE.friendly(err);toast(err.message||'تعذر تنفيذ الإجراء','error');}
 }
 
 function panel(c){

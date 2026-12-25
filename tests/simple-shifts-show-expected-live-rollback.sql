@@ -1,10 +1,10 @@
--- LIVE DRY-RUN of 20261224000000_simple_shifts_amounts_visible.sql — everything ROLLS BACK. PASS/FAIL only: no names, no real figures.
+-- LIVE DRY-RUN of 20261226010000_simple_shifts_amounts_visible.sql — everything ROLLS BACK. PASS/FAIL only: no names, no real figures.
 -- Run the WHOLE file as postgres, before the apply. Every simple-shifts file up to 20261223233000 must already be live.
 -- Throwaway people and drawers only. The simple-shifts switch changes inside this transaction only; the blind-count setting is only read.
 begin;
 set local lock_timeout = '5s';
 create temp table t_res(step text, ok boolean, detail text) on commit drop;
--- >>> body 20261224000000 >>>
+-- >>> body 20261226010000 >>>
 set local lock_timeout = '5s';
 
 do $$ begin
@@ -153,7 +153,7 @@ end $$;
 
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 notify pgrst, 'reload schema';
--- <<< body 20261224000000 <<<
+-- <<< body 20261226010000 <<<
 -- one call exactly as the browser makes it, signed in as that person
 create function pg_temp.as_(p_admin uuid, p_sql text, a1 text, a2 jsonb) returns jsonb language plpgsql as $f$
 declare u text; v jsonb;

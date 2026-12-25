@@ -1,0 +1,6 @@
+/* «رجوع فلوس المنصات»: what the calm window needs on top of swnw-calm.css, and the two lines inside «قرّر» and «فروق الخزينة» */
+.calm-one.ppr{display:contents}.ppr [hidden]{display:none!important}.ppr .calm-dlg-h h3{padding-inline-start:10px}
+.ppr .ppr-n small{display:block;font-size:13px;color:var(--calm-mut)}.ppr .ppr-n>b{font-size:28px;font-weight:800;line-height:1.35}
+.ppr .ppr-kv>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 0;border-top:1px solid var(--calm-line)}.ppr .ppr-kv b{font-size:16px;white-space:nowrap}
+.ppr .ppr-m{font-size:13px;color:var(--calm-mut)}
+.cs-ppr{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-block:1px solid #E9ECF1;padding:10px 0;margin:10px 0;font-size:14px}

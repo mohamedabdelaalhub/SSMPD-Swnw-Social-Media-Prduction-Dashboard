@@ -72,7 +72,7 @@ Before simple shifts this couldn't happen: a waiting request kept the shift open
 ## The weekly count of the safes (step 7)
 
 - **Branch safe:** the count never closes the shift. A payout waiting on it stays pending on the same shift and is approved as usual, before or after the count. A booked difference changes the cash on that shift, so the normal cash limit then applies to the approval.
-- **Main safe:** its count still closes one shift and opens the next, so a pending request on the main shift must be approved or rejected before the count. Same as today. Every count waits for a second person, matching or not (step 13, `20261224010000`).
+- **Main safe:** its count still closes one shift and opens the next, so a pending request on the main shift must be approved or rejected before the count. Same as today. Every count waits for a second person, matching or not (step 13, `20261226020000`).
 - **A waiting difference on the branch safe** can be booked only while the counted shift is open. If the shift ended first, its closing count already holds the difference, and booking is refused.
 
 ## Turning the switch ON and OFF (step 8)

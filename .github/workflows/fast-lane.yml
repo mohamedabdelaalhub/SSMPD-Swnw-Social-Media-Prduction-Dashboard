@@ -34,7 +34,7 @@ jobs:
           { echo '### Fast lane'; echo '```'; cat fast-lane.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   # Exists (and can be green) ONLY for a fast-lane PR. Green = eligible + every related test passed → OK to merge
-  # without waiting for the full "tests" check.
+  # (and "feature-syntax" green on the same head) without waiting for the full "tests" check.
   fast-lane-tests:
     needs: fast-lane-check
     if: needs.fast-lane-check.outputs.fast == 'true'
@@ -66,7 +66,7 @@ jobs:
       - name: Install Chromium (only when a related test opens a real browser)
         if: needs.fast-lane-check.outputs.browser == 'true'
         run: bash scripts/ci-install-chromium.sh 420
-      - name: Related tests + every "// ci:fast" test
+      - name: Related tests (the "// ci:fast" ones run in feature-syntax)
         run: node scripts/fast-lane.mjs --base "origin/${{ github.base_ref }}" --run
 
   # After a merge, the full suite runs on main. If it fails: an issue labelled `main-red` (the merge queue stops fast

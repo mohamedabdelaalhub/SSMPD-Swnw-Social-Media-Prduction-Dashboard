@@ -1,11 +1,11 @@
--- LIVE DRY-RUN of 20261224010000_main_count_second_person.sql — everything ROLLS BACK. PASS/FAIL only.
+-- LIVE DRY-RUN of 20261226020000_main_count_second_person.sql — everything ROLLS BACK. PASS/FAIL only.
 -- Run the WHOLE file as postgres. 20261223190000 must already be live. It counts nothing and signs in as nobody: a count needs a real holder's session on real
 -- money, so the behaviour is proved in tests/main-count-second-person-sql.cjs on the real functions.
 begin;
 set local lock_timeout = '5s';
 create temp table t_res(step text, ok boolean, detail text) on commit drop;
 create temp table t_before on commit drop as select id, status from clinic_finance.shifts where is_main;
--- >>> body 20261224010000 >>>
+-- >>> body 20261226020000 >>>
 set local lock_timeout = '5s';
 
 do $$ declare b text; begin
@@ -31,7 +31,7 @@ grant execute on function public.clinic_finance_main_count(jsonb, text, uuid) to
 
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 notify pgrst, 'reload schema';
--- <<< body 20261224010000 <<<
+-- <<< body 20261226020000 <<<
 insert into t_res select '01 the main count no longer reviews itself', prosrc like '%main_count_before_weekly%' and prosrc not like '%reviewed%', md5(prosrc)
   from pg_proc where oid = 'public.clinic_finance_main_count(jsonb,text,uuid)'::regprocedure;
 insert into t_res select '02 same grants', has_function_privilege('authenticated', 'public.clinic_finance_main_count(jsonb,text,uuid)', 'execute')
