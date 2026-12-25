@@ -899,6 +899,7 @@
     if(type==='meeting'){if(window.SSMPDMeetings&&window.SSMPDMeetings.openInvite)window.SSMPDMeetings.openInvite(id);return;}  // «الاجتماعات» الدعوة والتذكير (owner 2026-12-15)
     if(type==='rq_decision'){if(window.SSMPDRequestDecisions)window.SSMPDRequestDecisions.open(id);return;}  // «طلبك اتقبل / اترفض» (owner 2026-12-05)
     if(type==='sys_alert'){if(window.SSMPDSystemAlerts)window.SSMPDSystemAlerts.open(id);return;}  // «تنبيه النظام» — الربط مع ماسا (owner 2026-12-09)
+    if(type==='claude_ask'){if(window.SSMPDModRequest&&window.SSMPDModRequest.ask)window.SSMPDModRequest.ask('mine');return;}  // «كلود بيسألك» — تذكير (owner 2026-12-24)
     if(type==='ho_ask'){if(window.SSMPDShiftGuard&&window.SSMPDShiftGuard.openAsk)window.SSMPDShiftGuard.openAsk(id);return;}  // «اطلب تسليم الوردية» (owner 2026-12-12)
     if(/^money_(late|ask|count|diff)$/.test(type)){if(window.SSMPDFinanceToday&&window.SSMPDFinanceToday.moneyScreen)window.SSMPDFinanceToday.moneyScreen().then(function(m){m.openNotice(type,id,function(t){if(R.canSeeTab(admin,t)||t==='home')switchTab(t);});}).catch(function(){});return;}  // «مين لسه عنده فلوس» (owner 2026-12-23)
     if(type==='hr_licence'){if(window.SSMPDHrLicences)window.SSMPDHrLicences.openNotice(id,R.canSeeTab(admin,'human_resources')?function(){if(window.SSMPDNavState)window.SSMPDNavState.set('hr',{section:'licences'});switchTab('human_resources');}:null);return;}  // «تراخيص الأطباء» (owner 2026-12-10)

@@ -8578,6 +8578,35 @@
       "reviewed": true
     },
     {
+      "title": "ابحث برقم الفاتورة أو التاريخ",
+      "labels": [
+        "ابحث برقم الفاتورة أو التاريخ",
+        "ابحث باسم المورد أو التاريخ"
+      ],
+      "text": "اكتب رقم الفاتورة أو اسم المورد أو التاريخ لتقصير القائمة. الفواتير التي اخترتها تبقى ظاهرة.",
+      "article": "drawer-supplier-invoice",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "المبلغ من الفاتورة دي",
+      "labels": [
+        "المبلغ من الفاتورة دي"
+      ],
+      "text": "الجزء الذي يسدد هذه الفاتورة من مبلغ الطلب. لا يزيد على الباقي عليها، ومجموع الأجزاء يساوي مبلغ الطلب.",
+      "article": "drawer-supplier-invoice",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "شهر السحوبات",
       "labels": [
         "شهر السحوبات"
@@ -10070,20 +10099,6 @@
       ],
       "text": "مبلغ واحد يُوزَّع على الأقدم أولًا: الرصيد الافتتاحي ثم الفواتير بالتاريخ. لا يجوز أن يزيد عن الباقي كله للمورد.",
       "article": "supplier-pay-amount-wht",
-      "tabs": [
-        "accounting",
-        "booking_cash"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
-      "title": "المبلغ من الفاتورة دي",
-      "labels": [
-        "المبلغ من الفاتورة دي"
-      ],
-      "text": "المبلغ اللي هتسدده من الفاتورة دي بالجنيه. بيتكتب لوحده بالباقي عليها لما تعلّم عليها، وتقدر تقلله لسداد جزء. مينفعش يزيد عن الباقي على الفاتورة.",
-      "article": "supplier-pay-by-invoice",
       "tabs": [
         "accounting",
         "booking_cash"
@@ -31158,9 +31173,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2791,
-    "labels": 2051,
-    "files": 268,
-    "groups": 2153
+    "definitions": 2794,
+    "labels": 2053,
+    "files": 269,
+    "groups": 2154
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
