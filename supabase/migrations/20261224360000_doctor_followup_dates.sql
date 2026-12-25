@@ -120,17 +120,29 @@ revoke all on function public.doctor_day(text, jsonb) from public, anon;
 grant execute on function public.doctor_day(text, jsonb) to authenticated;
 
 -- ---------------------------------------------------------------- reception and customer service
-create or replace function public.clinic_reception_follow_ups(p_workspace uuid, p_action text, p_payload jsonb default '{}')
+-- the wall's mask knows names and phones; what a doctor or reception WROTE (reason, note, why it was closed) is hidden here from the same account, unless the owner opened «بيانات المرضى» for it
+create function clinic_reception.follow_up_text_hidden() returns boolean language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare h boolean := false;
+begin
+  if to_regprocedure('public.ro_is_sup_user()') is not null and to_regprocedure('public.sup_patients()') is not null then execute 'select public.ro_is_sup_user() and not public.sup_patients()' into h; end if;
+  return coalesce(h, false);
+end $$;
+-- Behind the read-only wall (20261218610000) the body lives in ro_inner and public.clinic_reception_follow_ups is only the masking wrapper of «مشرف النظام»: then the body is written
+-- THERE and the public wrapper, its rights and the rights of the body are not touched. Without the wall (a local database) the public function itself is written.
+do $wall$
+declare sch text := case when to_regprocedure('ro_inner.clinic_reception_follow_ups(uuid,text,jsonb)') is not null then 'ro_inner' else 'public' end;
+begin
+  execute replace($def$create or replace function public.clinic_reception_follow_ups(p_workspace uuid, p_action text, p_payload jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid; f clinic_reception.follow_ups%rowtype; v_id uuid; d date; today date := (now() at time zone 'Africa/Cairo')::date;
-  sc text := coalesce(nullif(p_payload->>'scope', ''), 'due');
+  sc text := coalesce(nullif(p_payload->>'scope', ''), 'due'); hide boolean := clinic_reception.follow_up_text_hidden();
 begin
   if p_action = 'list' then
     me := clinic_reception.access(p_workspace, 'view');
     return jsonb_build_object('today', today, 'rows', coalesce((
       select jsonb_agg(jsonb_build_object('id', x.id, 'patient_id', x.patient_id, 'patient_name', p.name, 'phone', p.phone, 'file_no', p.file_no,
         'provider_id', x.provider_id, 'doctor_name', pr.name, 'service_id', x.service_id, 'service_name', s.name, 'due_date', x.due_date,
-        'days', x.due_date - today, 'note', x.note, 'status', x.status, 'close_reason', x.close_reason, 'attempts', x.attempts,
+        'days', x.due_date - today, 'note', case when hide and x.note is not null then '••••' else x.note end, 'status', x.status, 'close_reason', case when hide and x.close_reason is not null then '••••' else x.close_reason end, 'attempts', x.attempts,
         'last_attempt_at', x.last_attempt_at, 'booked_appointment_id', x.booked_appointment_id, 'created_at', x.created_at,
         'doctor_request', x.doctor_request, 'visit_id', v.id)
         order by x.due_date, p.name)
@@ -156,7 +168,7 @@ begin
     d := coalesce(nullif(p_payload->>'day', '')::date, today);
     return coalesce((select jsonb_object_agg(z.ap, z.l) from (
       select a.id ap, jsonb_agg(jsonb_build_object('id', x.id, 'patient_id', x.patient_id, 'patient_name', p.name, 'file_no', p.file_no, 'phone', p.phone, 'provider_id', x.provider_id,
-          'doctor_name', pr.name, 'visit_id', v.id, 'due_date', x.due_date, 'days', x.due_date - today, 'note', x.note, 'status', x.status, 'close_reason', x.close_reason, 'doctor_request', true,
+          'doctor_name', pr.name, 'visit_id', v.id, 'due_date', x.due_date, 'days', x.due_date - today, 'note', case when hide and x.note is not null then '••••' else x.note end, 'status', x.status, 'close_reason', case when hide and x.close_reason is not null then '••••' else x.close_reason end, 'doctor_request', true,
           'booked_at', (select b.starts_at from clinic_reception.appointments b where b.id = x.booked_appointment_id)) order by x.due_date) l
         from clinic_reception.follow_ups x join clinic_reception.appointments a on a.id = x.source_appointment_id join clinic_reception.patients p on p.id = x.patient_id
         join clinic_reception.providers pr on pr.id = x.provider_id left join clinic_reception.visits v on v.appointment_id = a.id
@@ -209,7 +221,12 @@ begin
     raise exception 'إجراء غير معروف';
   end if;
   return jsonb_build_object('id', f.id, 'ok', true);
-end $$;
+end $$;$def$, 'create or replace function public.clinic_reception_follow_ups(', 'create or replace function ' || sch || '.clinic_reception_follow_ups(');
+  if sch = 'public' then
+    revoke all on function public.clinic_reception_follow_ups(uuid, text, jsonb) from public, anon;
+    grant execute on function public.clinic_reception_follow_ups(uuid, text, jsonb) to authenticated;
+  end if;
+end $wall$;
 
 create or replace function clinic_reception.follow_up_link_booking() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public as $$
@@ -274,8 +291,7 @@ revoke all on function clinic_reception.doctor_follow_ups_save(uuid, jsonb, uuid
 revoke all on function clinic_reception.follow_up_link_booking() from public, anon, authenticated;
 revoke all on function clinic_reception.follow_up_link_command() from public, anon, authenticated;
 revoke all on function clinic_reception.follow_up_booking_status() from public, anon, authenticated;
-revoke all on function public.clinic_reception_follow_ups(uuid, text, jsonb) from public, anon;
-grant execute on function public.clinic_reception_follow_ups(uuid, text, jsonb) to authenticated;
+revoke all on function clinic_reception.follow_up_text_hidden() from public, anon, authenticated;
 
 notify pgrst, 'reload schema';
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;

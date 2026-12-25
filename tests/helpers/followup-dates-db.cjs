@@ -33,4 +33,18 @@ async function install({ db, id }, { workspace, provider, department, bare } = {
 }
 const cairo = (t = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
 const plus = (day, n) => new Date(Date.parse(day) + n * 864e5).toISOString().slice(0, 10);
-module.exports = { install, MIG, RB, read, cairo, plus };
+// the read-only wall as live (the functions are cut from 20261218610000): public.clinic_reception_follow_ups becomes the masking wrapper and its body moves to ro_inner. Every account's user_id is its id
+const PUB = 'public.clinic_reception_follow_ups(uuid,text,jsonb)', INNER = PUB.replace('public', 'ro_inner');
+async function wall(db) {
+  const s = mig('20261218610000_system_supervisor.sql'), f = n => cut(s, 'create function ' + n + '(', '$$;');
+  await db.exec(`reset role; create schema if not exists auth; create table if not exists auth.users(id uuid primary key); alter table auth.users add column if not exists aud text, add column if not exists role text, add column if not exists email text, add column if not exists created_at timestamptz, add column if not exists updated_at timestamptz;
+    alter table public.admins add column if not exists user_id uuid; update public.admins set user_id = id where user_id is null; alter table public.admins alter column id set default gen_random_uuid(), add column if not exists email text, add column sup_money boolean not null default false, add column sup_patients boolean not null default false;
+    create or replace function auth.uid() returns uuid language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''), nullif(current_setting('test.admin', true), ''))::uuid $$;
+    create or replace function public.my_admin_id() returns uuid language sql stable security definer as $$ select id from public.admins where user_id = coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''), nullif(current_setting('test.admin', true), ''))::uuid $$;
+    alter table clinic_reception.workspaces add column if not exists training boolean default false, add column if not exists training_archived_at timestamptz;
+    ` + ['public.ro_is_sup_user', 'public.is_supervisor', 'public.sup_money', 'public.sup_patients', 'public.ro_mask_patients', 'public.ro_strip_payroll', 'public.ro_shape'].map(f).join('') + `create schema ro_inner; revoke all on schema ro_inner from public, anon, authenticated; create role service_role;
+    create table ro_inner.wrapped(sig text primary key, fname text not null, ia text not null, mode text not null, grants text[] not null);` + f('ro_inner.wrap')
+    + cut(s, 'alter function clinic_reception.access(uuid, text) rename', ';') + f('clinic_reception.access') + `select ro_inner.wrap('clinic_reception_follow_ups', 'patients');`);
+}
+const defs = async db => (await db.query(`select md5(pg_get_functiondef(p.f)) d, (select proacl::text from pg_proc where oid = p.f) a from (values ($1::regprocedure), ($2::regprocedure)) p(f)`, [PUB, INNER])).rows;
+module.exports = { wall, defs, PUB, INNER, install, MIG, RB, read, cairo, plus };
