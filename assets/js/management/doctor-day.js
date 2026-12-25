@@ -19,7 +19,8 @@
   function rpc(action, payload) {
     var c = w.SSMPDDb && w.SSMPDDb.client;
     if (!c) return Promise.reject(new Error('تعذر الاتصال'));
-    return Promise.resolve(c.rpc('doctor_day', { p_action: action, p_payload: payload || {} })).then(function (r) { if (r && r.error) throw r.error; return r.data; });
+    var F = w.SSMPDDoctorFollowUps, p = F ? F.extend(action, payload) : payload;   // «مواعيد المتابعة» leaves with the sheet's own saves
+    return Promise.resolve(c.rpc('doctor_day', { p_action: action, p_payload: p || {} })).then(function (r) { if (r && r.error) throw r.error; if (F) F.saved(p, r.data); return r.data; });
   }
   function uuid() { return w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
   // Arabic number agreement (owner 2026-12-21, فصحى): 0–1 دقيقة واحدة، 2 دقيقتين، 3–10 دقائق، 11+ دقيقة.
@@ -276,6 +277,7 @@
       '<div class="dd-box"><h3>الملاحظات / التشخيص</h3><label class="dd-lbl" for="dd-note">الملاحظات</label><textarea class="dd-ta" id="dd-note" data-dd-note maxlength="2000" placeholder="اكتب الملاحظات…">' + esc(n.note || '') + '</textarea>' +
       '<label class="dd-lbl" for="dd-diag">التشخيص</label><input class="dd-in" id="dd-diag" data-dd-diag maxlength="500" placeholder="التشخيص" value="' + esc(n.diagnosis || '') + '">' +
       '<div class="dd-note">تُحفظ على زيارة اليوم وتظهر في «آخر الزيارات» في المرة القادمة.</div></div>' +
+      '<div data-dd-followups></div>' +
       '<div class="dd-grid2">' +
       (forms ? '<button type="button" class="dd-b full" data-dd-rx>💊 الروشتة</button><button type="button" class="dd-b" data-dd-lab>🧪 طلب تحاليل</button><button type="button" class="dd-b" data-dd-rad>🩻 طلب أشعة</button>' : '') +
       '<button type="button" class="dd-b full" data-dd-save>💾 حفظ الملاحظات</button>' +
@@ -287,6 +289,14 @@
     if (!box || !patient.id || !w.SSMPDLazy || !w.SSMPDDb.rxAdherence) return;
     w.SSMPDLazy.css('assets/css/rx-form.css?v=h-1de49e17c23d').catch(function () {});
     w.SSMPDLazy.script(['assets/js/patients/patient-rx-adherence.js?v=h-9b596799689d']).then(function () { w.SSMPDRxAdherence.box(box, patient); }).catch(function () {});
+  }
+  // «مواعيد المتابعة» (doctor-day-followups.js); an older server sends no follow_ups → no box
+  function followUps(host, id, f) {
+    if (!host || !f || !w.SSMPDLazy) return;
+    w.SSMPDLazy.script(['assets/js/management/doctor-day-followups.js?v=1']).then(function () { if (host.isConnected) w.SSMPDDoctorFollowUps.attach(host, id, f); }).catch(function () {
+      host.innerHTML = '<div class="dd-box" role="alert">تعذّر تحميل مواعيد المتابعة. <button type="button" class="dd-b" data-dd-fu-again>إعادة المحاولة</button></div>';
+      host.querySelector('[data-dd-fu-again]').onclick = function () { host.innerHTML = ''; followUps(host, id, f); };
+    });
   }
   function openSheet(id) {
     css();
@@ -312,6 +322,7 @@
       function notePayload() {
         return Object.assign({ appointment_id: id, note: sh.querySelector('[data-dd-note]').value, diagnosis: sh.querySelector('[data-dd-diag]').value }, icd ? icd.patch() : {});
       }
+      followUps(sh.querySelector('[data-dd-followups]'), id, p && p.follow_ups);
       var save = sh.querySelector('[data-dd-save]');
       save.onclick = function () {
         save.disabled = true;
