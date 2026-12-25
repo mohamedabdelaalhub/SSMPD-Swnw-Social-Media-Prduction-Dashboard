@@ -19,8 +19,8 @@
   function rpc(action, payload) {
     var c = w.SSMPDDb && w.SSMPDDb.client;
     if (!c) return Promise.reject(new Error('تعذر الاتصال'));
-    var F = w.SSMPDDoctorFollowUps, p = F ? F.extend(action, payload) : payload;   // «مواعيد المتابعة» leaves with the sheet's own saves
-    return Promise.resolve(c.rpc('doctor_day', { p_action: action, p_payload: p || {} })).then(function (r) { if (r && r.error) throw r.error; if (F) F.saved(p, r.data); return r.data; });
+    var F = w.SSMPDDoctorFollowUps, C = w.SSMPDDoctorCare, p; try { p = F ? F.extend(action, payload) : payload; if (C) p = C.extend(action, p); } catch (e) { return Promise.reject(e); }   // «مواعيد المتابعة» and the plans leave with the sheet's own saves
+    return Promise.resolve(c.rpc('doctor_day', { p_action: action, p_payload: p || {} })).then(function (r) { if (r && r.error) throw r.error; if (F) F.saved(p, r.data); if (C) C.saved(p, r.data); return r.data; });
   }
   function uuid() { return w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
   // Arabic number agreement (owner 2026-12-21, فصحى): 0–1 دقيقة واحدة، 2 دقيقتين، 3–10 دقائق، 11+ دقيقة.
@@ -211,6 +211,14 @@
       (t.surgery_note ? '<div class="dd-note"><b>عمليات:</b> ' + esc(t.surgery_note) + '</div>' : '') +
       (t.nursing_note ? '<div class="dd-note"><b>ملاحظة التمريض:</b> ' + esc(t.nursing_note) + '</div>' : '') + '</div>';
   }
+  // plans, requested services and the adherence to them (doctor-day-care.js, 20261224440000); an older server sends no care → nothing shows
+  function care(sh, id, c) {
+    if (!c || !w.SSMPDLazy) return;
+    w.SSMPDLazy.script(['assets/js/management/doctor-day-care.js?v=1']).then(function () { if (sh.isConnected) w.SSMPDDoctorCare.attach(sh, id, c, rpc); }).catch(function () {
+      var h = sh.querySelector('[data-dd-care-req]'); h.innerHTML = '<div class="dd-box" role="alert">تعذّر تحميل خطة العلاج. <button type="button" class="dd-b" data-dd-care-again>إعادة المحاولة</button></div>';
+      h.querySelector('[data-dd-care-again]').onclick = function () { h.innerHTML = ''; care(sh, id, c); };
+    });
+  }
   // the allergy: the state every screen shows (patient_allergy_state). Until it arrives, or when it cannot be read, what the pre-examination says stays on screen.
   function allergyWas(p) { return (p.allergies ? '<div class="dd-flag">⚠ حساسية: ' + esc(p.allergies) + '</div>' : '') + (p.archive_patient_id ? '<div class="dd-note">جارٍ تحميل حالة الحساسية…</div>' : p.allergies ? '' : '<div class="dd-flag c">لم يُسأل المريض عن حساسية الأدوية.</div>'); }
   function allergyLoad(sh, p) {
@@ -270,14 +278,14 @@
       triageHtml(p.triage) +
       '<div data-dd-allergy>' + allergyWas(p) + '</div>' +
       ((p.chronic || []).length ? '<div class="dd-flag c" data-dd-chronic>أمراض مزمنة: ' + esc(p.chronic.join(' · ')) + '</div>' : '') +
-      '<div class="dd-box" data-dd-adherence hidden></div>' +
+      '<div class="calm calm-one ddc" data-dd-care-adh></div><div class="dd-box" data-dd-adherence hidden></div>' +
       '<div class="dd-box"><h3>آخر الزيارات</h3>' + ((p.visits || []).length ? '<ul>' + p.visits.map(function (v) {
         return '<li>' + esc(v.day) + ' — ' + esc(v.service || '') + (v.doctor ? ' · ' + esc(v.doctor) : '') + (v.diagnosis ? ' · التشخيص: ' + esc(v.diagnosis) + (v.diagnosis_icd_code ? ' <bdi class="dd-icd">' + esc(v.diagnosis_icd_code) + '</bdi>' : '') : '') + '</li>';
       }).join('') + '</ul>' : '<div class="dd-note">أول زيارة.</div>') + '</div>' + pastHtml(p) +
       '<div class="dd-box"><h3>الملاحظات / التشخيص</h3><label class="dd-lbl" for="dd-note">الملاحظات</label><textarea class="dd-ta" id="dd-note" data-dd-note maxlength="2000" placeholder="اكتب الملاحظات…">' + esc(n.note || '') + '</textarea>' +
       '<label class="dd-lbl" for="dd-diag">التشخيص</label><input class="dd-in" id="dd-diag" data-dd-diag maxlength="500" placeholder="التشخيص" value="' + esc(n.diagnosis || '') + '">' +
       '<div class="dd-note">تُحفظ على زيارة اليوم وتظهر في «آخر الزيارات» في المرة القادمة.</div></div>' +
-      '<div data-dd-followups></div>' +
+      '<div class="calm calm-one ddc" data-dd-care-plan></div><div class="calm calm-one ddc" data-dd-care-req></div><div class="calm calm-one ddc" data-dd-followups></div>' +
       '<div class="dd-grid2">' +
       (forms ? '<button type="button" class="dd-b full" data-dd-rx>💊 الروشتة</button><button type="button" class="dd-b" data-dd-lab>🧪 طلب تحاليل</button><button type="button" class="dd-b" data-dd-rad>🩻 طلب أشعة</button>' : '') +
       '<button type="button" class="dd-b full" data-dd-save>💾 حفظ الملاحظات</button>' +
@@ -322,7 +330,7 @@
       function notePayload() {
         return Object.assign({ appointment_id: id, note: sh.querySelector('[data-dd-note]').value, diagnosis: sh.querySelector('[data-dd-diag]').value }, icd ? icd.patch() : {});
       }
-      followUps(sh.querySelector('[data-dd-followups]'), id, p && p.follow_ups);
+      followUps(sh.querySelector('[data-dd-followups]'), id, p && p.follow_ups); care(sh, id, p && p.care);
       var save = sh.querySelector('[data-dd-save]');
       save.onclick = function () {
         save.disabled = true;
@@ -330,12 +338,13 @@
           .then(function () { toast('تم حفظ الملاحظات'); }).catch(function (e) { toast(errText(e), 'error'); }).then(function () { save.disabled = false; });
       };
       var lab = sh.querySelector('[data-dd-lab]'), rad = sh.querySelector('[data-dd-rad]'), F = w.SSMPDRenderPatients && w.SSMPDRenderPatients.clinicalForms;
-      if (lab) lab.onclick = function () { F.labRequest(patient, null, function () { toast('تم حفظ طلب التحاليل'); }); };
-      if (rad) rad.onclick = function () { F.radiologyRequest(patient, null, function () { toast('تم حفظ طلب الأشعة'); }); };
+      if (lab) lab.onclick = function () { F.labRequest(patient, null, function () { toast('تم حفظ طلب التحاليل'); if (w.SSMPDDoctorCare) w.SSMPDDoctorCare.sync(id); }); };
+      if (rad) rad.onclick = function () { F.radiologyRequest(patient, null, function () { toast('تم حفظ طلب الأشعة'); if (w.SSMPDDoctorCare) w.SSMPDDoctorCare.sync(id); }); };
       var rx = sh.querySelector('[data-dd-rx]');
       if (rx) rx.onclick = function () { F.prescription(patient, null, function (r) { if (!(r && r.shown)) toast('تم حفظ الروشتة'); }); };
       var fin = sh.querySelector('[data-dd-finish]');
       if (fin) fin.onclick = function () {
+        var bad = w.SSMPDDoctorCare && w.SSMPDDoctorCare.problem(id); if (bad) { toast(bad, 'error'); return; }   // an unfinished plan: said before the visit is closed
         confirmBox('إنهاء الكشف', 'سيتم إبلاغ الاستقبال بأن الزيارة جاهزة للتحصيل والإغلاق.', '✓ إنهاء الكشف').then(function (ok) {
           if (!ok) return;
           var note = sh.querySelector('[data-dd-note]').value, diag = sh.querySelector('[data-dd-diag]').value;
