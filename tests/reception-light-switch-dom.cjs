@@ -1,0 +1,40 @@
+// ci:fast
+// «شاشة الاستقبال الخفيفة» step 4: the switch. PGlite for the real migration (off for all, only a named user, only his own row, rollback, the live file) and
+// jsdom for the page: nobody sees anything until named; one tap back and forth; no answer / slow / missing function / a failing day = the old screen.
+const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict'),{webcrypto}=require('crypto'),{PGlite}=require('@electric-sql/pglite'),R=f=>fs.readFileSync(f,'utf8');
+const N='20261223340000_reception_light_switch',MIG=R(`supabase/migrations/${N}.sql`),RB=R(`supabase/rollbacks/${N}.rollback.sql`),LIVE=R('tests/reception-light-switch-live-rollback.sql'),OPS=R('docs/ops/2026-12-24-light-screen-user.sql'),body=s=>s.split('-- >>> body >>>\n')[1].split('\n-- <<< body <<<')[0];
+assert.equal(body(LIVE),body(MIG));assert.match(LIVE.trim(),/rollback;$/);const sleep=ms=>new Promise(r=>setTimeout(r,ms)),U=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0'),J=x=>JSON.parse(JSON.stringify(x));
+const src=f=>R('assets/js/reception/'+f+'.js'),DATA={workspace:{id:'w',mode:'live'},patients:[],services:[],providers:[],availability:[],appointments:[],visits:[],orders:[],invoices:[],packages:[],templates:[],payments:[],shifts:[],outbox:[],members:[],catalog_unavailable:[],basic_service_ids:[]};
+async function page(db,o={}){const dom=new JSDOM('<main id="root"></main>',{url:'https://r.test/',runScripts:'outside-only'}),w=dom.window,errs=[],st={full:0,day:0,sw:[],toast:[],dayFails:false};w.addEventListener('unhandledrejection',e=>errs.push(String(e.reason&&e.reason.stack||e.reason)));Object.defineProperty(w,'crypto',{value:webcrypto});w.HTMLElement.prototype.scrollIntoView=()=>{};
+ w.SSMPDAuth={currentAdmin:{id:'rec',role:'reception'}};w.SSMPDRoles={canSeeTab:(a,t)=>t!=='accounting'};w.SSMPDToast={show:m=>st.toast.push(m)};
+ w.SSMPDDb={receptionWorkspaces:async()=>[{id:'w',mode:'live'}],receptionBootstrap:async()=>'w',receptionSnapshot:async()=>{st.full++;return J(DATA);},receptionDay:async()=>{st.day++;if(st.dayFails)throw new Error('function does not exist');return Object.assign(J(DATA),{light:true});},receptionCommand:async()=>({}),client:{rpc:async()=>({data:null})}};if(db)w.SSMPDDb.receptionLightScreen=on=>{st.sw.push(on);return db(on);};if(o.setup)o.setup(w,st);
+ for(const f of ['reception-need','reception-need-booking','reception-light-switch','reception-workspace'])w.eval(src(f));const root=w.document.querySelector('#root');w.SSMPDReception.render(root);await sleep(o.wait||40);const g=w.document.querySelector('[data-guide-skip]');if(g)g.click();
+ return {w,root,st,errs,bar:()=>root.querySelector('[data-rx-light]'),tap:async()=>{root.querySelector('[data-rx-light-btn]').click();await sleep(40);}};}
+(async()=>{const db=new PGlite(),one=async(s,a)=>Object.values((await db.query(s,a)).rows[0])[0];
+ await db.exec(`create role anon;create role authenticated;create schema clinic_reception;create table public.admins(id uuid primary key,user_id uuid,role text,active boolean default true);create table public.admin_extra_roles(admin_id uuid,role text);create function public.my_admin_id() returns uuid language sql stable as $$select id from public.admins where user_id=nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+  insert into public.admins values('${U(1)}','${U(11)}','reception',true),('${U(2)}','${U(12)}','reception',true),('${U(3)}','${U(13)}','reception',false)`);
+ const sigs=()=>one("select count(*)::int from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','clinic_reception')");const n0=await sigs();
+ await assert.rejects(()=>db.exec(MIG),/طبّق 20261223290000/);await db.exec('rollback');
+ const lr=(await db.exec(LIVE)).filter(r=>r.fields&&r.fields.length===4).pop().rows;assert.equal(lr.length,8);for(const r of lr)assert.equal(r.ok,true,r.chk);assert.equal(await one("select to_regclass('clinic_reception.light_screen_users') is null"),true,'nothing kept');
+ await db.exec(`create function public.clinic_reception_need(uuid,text,jsonb) returns jsonb language sql as 'select null::jsonb';create function public.clinic_reception_day(uuid,date,date) returns jsonb language sql as 'select null::jsonb'`);await db.exec(MIG);await assert.rejects(()=>db.exec(MIG),/من قبل/);await db.exec('rollback');
+ const as=n=>db.exec(`select set_config('request.jwt.claim.sub','${n?U(10+n):''}',false)`),call=on=>one('select public.clinic_reception_light_screen($1)',[on]);
+ await as(1);assert.deepEqual(await call(null),{allowed:false,on:false});await as(3);await assert.rejects(()=>call(null),/سجل الدخول/);await as(0);await assert.rejects(()=>call(null),/سجل الدخول/);
+ await assert.rejects(()=>db.exec(OPS),/لازم موظف واحد/,'the file as committed names nobody');await db.exec('rollback');await db.exec(OPS.replace('00000000-0000-0000-0000-000000000000',U(1)));await as(1);
+ // the page of the named user, over the real function
+ let p=await page(call);assert.deepEqual([p.st.day,p.st.full],[1,0],'the first opening is already light');assert.match(p.bar().textContent,/الشاشة الخفيفة/);assert.equal(p.root.firstElementChild,p.bar());
+ await p.tap();assert.match(p.bar().textContent,/أنت على الشاشة القديمة/);assert.deepEqual([p.st.day,p.st.full],[1,1]);assert.deepEqual(await call(null),{allowed:true,on:false});p=await page(call);assert.deepEqual([p.st.day,p.st.full],[0,1],'he stays on the old one next time');assert(p.bar());
+ await p.tap();assert.equal(p.st.day,1);assert.deepEqual(await call(null),{allowed:true,on:true});p.root.querySelector('[data-rx-section="appointments"]').click();await sleep(30);assert(p.bar(),'in every section');assert.equal(p.root.querySelectorAll('[data-rx-light]').length,1);assert.deepEqual(p.errs,[]);
+ // everyone else: nothing to see, the full snapshot as today; asked once
+ await as(2);p=await page(call);assert(!p.bar());assert.deepEqual([p.st.day,p.st.full],[0,1]);p.root.querySelector('[data-rx-action="reload"]').click();await sleep(40);assert.equal(p.st.sw.length,1);assert.equal(p.st.day,0);
+ // open for everyone: the light screen and no trial line, for the named user too
+ await db.exec('update clinic_reception.light_screen_all set is_on=true');for(const n of [1,2]){await as(n);p=await page(call);assert(!p.bar());assert.deepEqual([p.st.day,p.st.full],[1,0]);}await db.exec('update clinic_reception.light_screen_all set is_on=false');await as(2);
+ // no function on the server, an error, no answer: the old screen
+ for(const f of [null,async()=>{throw new Error('PGRST202');},()=>new Promise(()=>{})]){p=await page(f,{wait:f&&!/PGRST/.test(String(f))?2700:40});assert(!p.bar());assert.deepEqual([p.st.day,p.st.full],[0,1]);assert.deepEqual(p.errs,[]);}
+ // the light day fails: the old data, not an error screen; the choice cannot be saved: the screen still changes and says so
+ p=await page(async()=>({allowed:true,on:true}),{setup:(w,st)=>{st.dayFails=true;}});assert.deepEqual([p.st.day,p.st.full],[1,1]);assert(p.root.querySelector('[data-rx-section]'));assert(!/does not exist/.test(p.root.textContent));
+ let k=0;p=await page(async()=>{if(k++)throw new Error('x');return {allowed:true,on:true};});await p.tap();assert.match(p.bar().textContent,/القديمة/);assert.match(p.st.toast[0],/ما اتحفظش/);
+ // another account signs in on the same page: asked again, the first one's switch does not follow him
+ p=await page(async()=>({allowed:p0,on:p0}));var p0=true;p=await page(async()=>({allowed:p0,on:p0}));assert(p.bar());p0=false;p.w.SSMPDAuth.currentAdmin={id:'other',role:'reception'};p.w.SSMPDReception.render(p.root);await sleep(50);assert(!p.bar());assert.equal(p.w.SSMPDReceptionLight,false);
+ await db.exec(RB);assert.equal(await sigs(),n0+2);await db.exec(MIG);await db.exec(RB);await db.close();
+ console.log('PASS reception light switch: off for all; only the named user; one tap back and forth, remembered; missing / failing / silent server = the old screen; rollback.');process.exit(0);
+})().catch(e=>{console.error(e);process.exit(1);});

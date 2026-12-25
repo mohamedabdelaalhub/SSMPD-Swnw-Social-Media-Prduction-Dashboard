@@ -1732,6 +1732,8 @@
     receptionDay: function(workspace,from,to){return handle(client.rpc("clinic_reception_day",{p_workspace:workspace,p_from:from,p_to:to}));},
     /* one doctor's services, the doctors of one service, a search, or a patient (mig 20261223290000); one patient's money and the packages for sale of one service (mig 20261223300000) */
     receptionNeed: function(workspace,what,payload){return handle(client.rpc("clinic_reception_need",{p_workspace:workspace,p_what:what,p_payload:payload||{}}));},
+    /* who works on the light screen, and his own way back (mig 20261223340000) */
+    receptionLightScreen: function(on){return handle(client.rpc("clinic_reception_light_screen",{p_on:on==null?null:!!on}));},
     receptionPatientsMoney: function(workspace,payload){return handle(client.rpc("clinic_reception_patients_money",{p_workspace:workspace,p_payload:payload}));},
     receptionExternalEnabled: function(){return handle(client.rpc('clinic_reception_external_enabled',{}));},
     receptionPatientBasic: function(workspace,action,payload){return handle(client.rpc("clinic_reception_patient_basic",{p_workspace:workspace,p_action:action,p_payload:payload}));},
