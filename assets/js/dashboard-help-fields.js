@@ -3598,6 +3598,46 @@
       "reviewed": true
     },
     {
+      "title": "تاريخ المتابعة",
+      "labels": [
+        "تاريخ المتابعة"
+      ],
+      "text": "حدد موعد المتابعة المتفق عليه بالتاريخ والوقت في حقليهما. راجع جدول الحجز إن كان مطلوبًا حجز موعد فعلي؛ كتابة توصية متابعة لا تحجزه وحدها.",
+      "article": "patient-records",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب المتابعة أو تعليمات",
+      "labels": [
+        "سبب المتابعة أو تعليمات",
+        "سبب المتابعة أو تعليمات (اختياري)"
+      ],
+      "text": "سطر اختياري من الطبيب، زي «تحليل قبل الحضور». الاستقبال بيشوفه وهو بيحجز.",
+      "article": "doctor-followup-dates",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الملحق (يُضاف بتاريخ اليوم، والملاحظة القديمة لا تتغيّر)",
+      "labels": [
+        "الملحق (يُضاف بتاريخ اليوم، والملاحظة القديمة لا تتغيّر)"
+      ],
+      "text": "اكتب ما تريد إضافته إلى ملاحظة سابقة. يُحفظ الملحق بتاريخ اليوم تحتها، وتبقى الملاحظة الأصلية كما كُتبت.",
+      "article": "doctor-day-cards",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "اكتب الملاحظات…",
       "labels": [
         "اكتب الملاحظات…"
@@ -16787,6 +16827,36 @@
       "reviewed": true
     },
     {
+      "title": "اكتب اسم الدواء",
+      "labels": [
+        "اكتب اسم الدواء"
+      ],
+      "text": "اكتب اسم الدواء الذي لدى المريض حساسية منه، ثم اضغط «حفظ الحساسية». تظهر الحساسية بعد ذلك في شاشات المريض.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اسم الدواء",
+      "labels": [
+        "اسم الدواء"
+      ],
+      "text": "انقل اسم الدواء من وصفة الطبيب كما هو، مع التركيز والجرعة في حقليهما. لا تضع اسم المادة أو دواء بديلًا بالتخمين.",
+      "article": "patient-records",
+      "tabs": [
+        "patients",
+        "leads",
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "اكتب المعلومة، ولا تفترض سببًا غير مؤكد.",
       "labels": [
         "اكتب المعلومة، ولا تفترض سببًا غير مؤكد."
@@ -19351,6 +19421,36 @@
         "reception_services"
       ],
       "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مثلاً: هيتابع في مكان تاني",
+      "labels": [
+        "مثلاً: هيتابع في مكان تاني"
+      ],
+      "text": "اكتب السبب باختصار (3 حروف على الأقل). الطبيب بيشوفه في الزيارة الجاية.",
+      "article": "doctor-followup-dates",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [
+        "المريض مش عايز المتابعة"
+      ],
+      "reviewed": true
+    },
+    {
+      "title": "السبب",
+      "labels": [
+        "السبب"
+      ],
+      "text": "اكتب الحدث الذي يستدعي الطلب وسببه والمستند الذي يثبته، مثل رد دفعة عن موعد ملغي. لا تكتب سببًا عامًا لا يسمح للمراجع بفهم العملية.",
+      "article": "requests",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [
+        "المريض مش عايز المتابعة"
+      ],
       "reviewed": true
     },
     {
@@ -25445,21 +25545,6 @@
       "reviewed": true
     },
     {
-      "title": "اسم الدواء",
-      "labels": [
-        "اسم الدواء"
-      ],
-      "text": "انقل اسم الدواء من وصفة الطبيب كما هو، مع التركيز والجرعة في حقليهما. لا تضع اسم المادة أو دواء بديلًا بالتخمين.",
-      "article": "patient-records",
-      "tabs": [
-        "patients",
-        "leads",
-        "reception_services"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
       "title": "التركيز",
       "labels": [
         "التركيز"
@@ -31173,9 +31258,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2794,
-    "labels": 2053,
-    "files": 269,
-    "groups": 2154
+    "definitions": 2802,
+    "labels": 2058,
+    "files": 270,
+    "groups": 2160
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
