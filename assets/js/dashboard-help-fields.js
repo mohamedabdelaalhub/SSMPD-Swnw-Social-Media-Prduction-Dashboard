@@ -3611,6 +3611,19 @@
       "reviewed": true
     },
     {
+      "title": "مثال: جلسات تغذية علاجية",
+      "labels": [
+        "مثال: جلسات تغذية علاجية"
+      ],
+      "text": "الطبيب يكتب الخدمة أو الجلسات اللي المريض محتاجها (زي جلسات تغذية علاجية) وعددها. بتوصل للاستقبال تحت «يحتاج متابعة» لو في المركز.",
+      "article": "followup-plans",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "سبب المتابعة أو تعليمات",
       "labels": [
         "سبب المتابعة أو تعليمات",
@@ -19424,6 +19437,47 @@
       "reviewed": true
     },
     {
+      "title": "اليوم المقترح الجديد",
+      "labels": [
+        "اليوم المقترح الجديد"
+      ],
+      "text": "اختار يوم بعد النهارده يناسب المريض. «احجز في اليوم ده» بيفتح نافذة الحجز، و«غيّر اليوم بس» بينقل الاقتراح من غير حجز.",
+      "article": "followup-plans",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ابحث في المتابعات بالاسم أو الملف",
+      "labels": [
+        "ابحث في المتابعات بالاسم أو الملف"
+      ],
+      "text": "اكتب جزء من اسم المريض أو رقم ملفه، والقايمة بتتصفّى وانت بتكتب. البحث في اللي ظاهر في القايمة دي بس، ولباقي المواعيد افتح «فلترة» ← «كلها».",
+      "article": "followup-plans",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ومش عايز باقي الخطة",
+      "labels": [
+        "ومش عايز باقي الخطة"
+      ],
+      "text": "علّمها لو المريض مش هيكمل الخطة كلها. الجلسات اللي لسه ما اتحجزتش بتتقفل بنفس السبب، والمحجوز بيفضل زي ما هو.",
+      "article": "followup-plans",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [
+        "المريض مش عايز المتابعة"
+      ],
+      "reviewed": true
+    },
+    {
       "title": "مثلاً: هيتابع في مكان تاني",
       "labels": [
         "مثلاً: هيتابع في مكان تاني"
@@ -22191,6 +22245,33 @@
       ],
       "text": "أقصى مبلغ للمصروف الواحد. صفر = كارت المصروفات مقفول للخزينة دي.",
       "article": "shift-expenses-review",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "دوّر في مرضى محتاجين رد",
+      "labels": [
+        "دوّر في مرضى محتاجين رد",
+        "اكتب اسم من القايمة"
+      ],
+      "text": "اكتب جزءاً من اسم المريض لعرض صفه فقط في قائمة «مرضى محتاجين رد». البحث لا يغيّر أي تسجيل.",
+      "article": "shift-patients-need-reply",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "يوم الميعاد الجديد",
+      "labels": [
+        "يوم الميعاد الجديد"
+      ],
+      "text": "يوم وساعة الموعد الجديد للمريض. تظهر المواعيد الفارغة للطبيب نفسه، ولا يتغيّر الحجز قبل الضغط على «احفظ الميعاد الجديد».",
+      "article": "shift-patients-need-reply",
       "tabs": [
         "reception_services"
       ],
@@ -31258,9 +31339,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2802,
-    "labels": 2058,
-    "files": 270,
-    "groups": 2160
+    "definitions": 2812,
+    "labels": 2065,
+    "files": 272,
+    "groups": 2166
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

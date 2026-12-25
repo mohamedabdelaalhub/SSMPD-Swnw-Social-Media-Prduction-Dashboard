@@ -66,7 +66,7 @@ function ssCard(host){return simple().then(function(v){if(!v||!(v.shift||(v.on_w
 
 /* «مرضى محتاجين رد» (owner 2026-12-24, reception-shift-replies.js — lazy, only while my shift is open): after the «ورديتك» card, so it can sit
    above «سلّمت الفلوس». Any failure → no card; the hand-over never waits for it. */
-function replies(host,s){if(!isOpen(s)||!w.SSMPDLazy)return;(w.SSMPDShiftReplies?Promise.resolve():w.SSMPDLazy.script(['assets/js/reception/reception-shift-replies.js?v=1'])).then(function(){if(w.SSMPDShiftReplies)return w.SSMPDShiftReplies.mount(host);}).catch(function(){});}
+function replies(host,s){if(!isOpen(s)||!w.SSMPDLazy)return;(w.SSMPDShiftReplies?Promise.resolve():w.SSMPDLazy.script(['assets/js/reception/reception-shift-replies.js?v=h-215c4fea5bb8'])).then(function(){if(w.SSMPDShiftReplies)return w.SSMPDShiftReplies.mount(host);}).catch(function(){});}
 
 /* ---------- navigation helpers ---------- */
 function gotoTab(t){if(w.SSMPDGotoTab)w.SSMPDGotoTab(t);else{var n=d.querySelector('[data-goto="'+t+'"]');if(n)n.click();}}

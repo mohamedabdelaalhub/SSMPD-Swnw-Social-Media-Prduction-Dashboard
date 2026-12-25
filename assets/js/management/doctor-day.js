@@ -214,7 +214,7 @@
   // plans, requested services and the adherence to them (doctor-day-care.js, 20261224440000); an older server sends no care → nothing shows
   function care(sh, id, c) {
     if (!c || !w.SSMPDLazy) return;
-    w.SSMPDLazy.script(['assets/js/management/doctor-day-care.js?v=1']).then(function () { if (sh.isConnected) w.SSMPDDoctorCare.attach(sh, id, c, rpc); }).catch(function () {
+    w.SSMPDLazy.script(['assets/js/management/doctor-day-care.js?v=h-2a87167ca727']).then(function () { if (sh.isConnected) w.SSMPDDoctorCare.attach(sh, id, c, rpc); }).catch(function () {
       var h = sh.querySelector('[data-dd-care-req]'); h.innerHTML = '<div class="dd-box" role="alert">تعذّر تحميل خطة العلاج. <button type="button" class="dd-b" data-dd-care-again>إعادة المحاولة</button></div>';
       h.querySelector('[data-dd-care-again]').onclick = function () { h.innerHTML = ''; care(sh, id, c); };
     });
@@ -301,7 +301,7 @@
   // «مواعيد المتابعة» (doctor-day-followups.js); an older server sends no follow_ups → no box
   function followUps(host, id, f) {
     if (!host || !f || !w.SSMPDLazy) return;
-    w.SSMPDLazy.script(['assets/js/management/doctor-day-followups.js?v=h-a5f5e2d825f6']).then(function () { if (host.isConnected) w.SSMPDDoctorFollowUps.attach(host, id, f); }).catch(function () {
+    w.SSMPDLazy.script(['assets/js/management/doctor-day-followups.js?v=h-e3b21a608f6b']).then(function () { if (host.isConnected) w.SSMPDDoctorFollowUps.attach(host, id, f); }).catch(function () {
       host.innerHTML = '<div class="dd-box" role="alert">تعذّر تحميل مواعيد المتابعة. <button type="button" class="dd-b" data-dd-fu-again>إعادة المحاولة</button></div>';
       host.querySelector('[data-dd-fu-again]').onclick = function () { host.innerHTML = ''; followUps(host, id, f); };
     });
