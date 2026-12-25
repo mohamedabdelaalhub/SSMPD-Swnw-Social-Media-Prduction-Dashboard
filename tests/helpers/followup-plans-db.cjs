@@ -16,7 +16,7 @@ async function notes({ db }) {
 const JOURNEY = `create or replace function public.clinic_reception_journey_command(w uuid, a text, p jsonb, t uuid) returns jsonb language plpgsql security definer as $$ declare v uuid := (select id from clinic_reception.visits where appointment_id = (p->>'appointment_id')::uuid); begin
   if exists (select 1 from public.t_stop) then raise exception '%', (select why from public.t_stop limit 1); end if; insert into public.t_journey values (a, p); insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id) values (w, public.my_admin_id(), a, v);
   if a = 'visit_complete' and v is not null then
-    if exists (select 1 from clinic_reception.orders where visit_id = v and status = 'ordered') then raise exception 'نفذ الخدمات أو ألغ غير المنفذ منها قبل إنهاء الزيارة'; end if;
+    if not exists (select 1 from clinic_reception.visits where id = v and status = 'open') or exists (select 1 from clinic_reception.orders where visit_id = v and status = 'ordered') then raise exception 'نفذ الخدمات أو ألغ غير المنفذ منها قبل إنهاء الزيارة'; end if;
     update clinic_reception.visits set status = 'completed', closed_at = now() where id = v; update clinic_reception.appointments set status = 'completed' where id = (p->>'appointment_id')::uuid; end if; return '{"ok":true}'; end $$;`;
 async function install(h, o) {
   await base.install(h, o.notes ? { ...o, bare: true } : o); const { db } = h; if (o.notes) { await notes(h); if (o.before36) await o.before36(); await db.exec(base.read(base.MIG)); } await db.exec('reset role');

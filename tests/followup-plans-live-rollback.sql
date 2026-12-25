@@ -1,5 +1,5 @@
--- Live dry-run of 20261224440000_followup_plans.sql (needs 20261224360000 applied). ONE transaction ending in ROLLBACK, run as postgres; nothing is kept. No booking is made or cancelled, nothing is
--- sent, and no patient, phone, note or doctor is read out: the INFO rows are COUNTS only. The doctor's saves are tried on ONE booking of today that belongs to a plain doctor account, chosen inside
+-- Live dry-run of 20261224440000_followup_plans.sql (needs 20261224360000 applied). ONE transaction ending in ROLLBACK, run as postgres; nothing is kept. The only booking is the
+-- throwaway one of the K rows, nothing is sent, and no patient, phone, note or doctor is read out: the INFO rows are COUNTS only. The doctor's saves are tried on ONE booking of today that belongs to a plain doctor account, chosen inside
 -- and never printed (its rows vanish with the ROLLBACK); when there is none today, those steps say so. The old patients' function is run as a dry-run only.
 -- Output: ONE table, FAILURES FIRST. tests/followup-plans-live-sql.cjs fails if the two bodies differ from the files, and runs this file on PGlite.
 begin;
@@ -783,41 +783,104 @@ begin
   insert into dry select 'D7 no booking was made', n0::text, count(*)::text, count(*) = n0 from clinic_reception.appointments;
   perform pg_temp.act(null);
 end $$;
--- «إنهاء الكشف» refused because the service is not executed (owner 2026-12-25): on ONE open visit of a plain doctor account with a service still to execute, chosen inside and never printed. When it is not
--- of today its hour is moved to now inside this transaction. Everything goes with the ROLLBACK; the messages table is only counted. No such visit → the INFO row says so.
-do $$
-declare c record; js jsonb; x text; other uuid; ok boolean := false; n0 text; n1 text; more jsonb; tok uuid := gen_random_uuid(); f0 int;
+-- «إنهاء الكشف» refused because the service is not executed (owner 2026-12-25). The K rows ALWAYS run, whatever the hour: on a throwaway visit built here (two invented doctor accounts and a
+-- desk account @invalid.test, an invented patient whose reception card has no phone, one real service), booked for now and opened through the REAL «walk_in» and «arrive» and left not
+-- executed. «Now» is always inside the business day of now, before or after midnight, so nothing here depends on the calendar date. The archive refuses a file without a phone and «arrive» refuses
+-- a patient without a file, so the invented file alone is given a number nobody has («019» is no operator's prefix; the desk may copy it to the card). When a plain doctor also has such a visit open, the same rows run on it too
+-- (its hour is moved to now if it is of another day; it is never printed). Everything goes with the ROLLBACK: a queued message is never committed, so no sender can see it.
+create function pg_temp.kact(p_admin uuid) returns void language plpgsql as $$ declare u uuid; begin select user_id into u from public.admins where id = p_admin;
+  perform set_config('request.jwt.claims', coalesce(json_build_object('sub', u, 'role', 'authenticated')::text, ''), true); perform set_config('request.jwt.claim.sub', coalesce(u::text, ''), true); end $$;
+create function pg_temp.kaccount(p_role text, p_name text, p_ws uuid, p_key text) returns uuid language plpgsql as $$ declare u uuid := gen_random_uuid(); g uuid; mail text := 'keep-' || left(u::text, 8) || '@invalid.test'; begin
+  insert into auth.users(id, aud, role, email, created_at, updated_at) values (u, 'authenticated', 'authenticated', mail, now(), now());
+  insert into public.admins(user_id, email, name, role, active) values (u, mail, p_name, p_role, true) returning id into g;
+  if to_regclass('public.admin_branches') is not null then execute 'insert into public.admin_branches(admin_id, branch_id) select $1, w.branch_id from clinic_reception.workspaces w where w.id = $2 and w.branch_id is not null on conflict do nothing' using g, p_ws; end if;
+  if p_key is null then insert into clinic_reception.members(workspace_id, admin_id, capabilities) values (p_ws, g, array['view','book','execute','collect']) on conflict do nothing;
+  else insert into clinic_people.people(admin_id, full_name, kind, doctor_key, created_by) values (g, p_name, 'doctor', p_key, g); end if;
+  return g; end $$;
+-- what an ending would leave behind: messages of the booking, then commands and audit lines of the doctor, then events of the booking
+create function pg_temp.kleft(p_ap uuid, p_adm uuid) returns text language plpgsql as $$ declare e bigint := 0; begin
+  if to_regclass('clinic_reception.journey_events') is not null then execute 'select count(*) from clinic_reception.journey_events where appointment_id = $1' into e using p_ap; end if;
+  return concat_ws('/', (select count(*) from clinic_reception.outbox where appointment_id = p_ap), (select count(*) from clinic_reception.commands where actor_id = p_adm), (select count(*) from clinic_reception.audit where actor_id = p_adm), e); end $$;
+create function pg_temp.keep_rows(p_on text, p_ap uuid, p_vis uuid, p_adm uuid, p_other uuid, p_desk uuid) returns void language plpgsql as $$
+declare js jsonb; x text; n0 text; n1 text; n2 text; n3 text; how text := ''; o uuid; ws uuid; pay jsonb; tok uuid := gen_random_uuid(); f0 int;
 begin
-  if to_regclass('clinic_reception.outbox') is null or to_regclass('clinic_people.people') is null then insert into dry values ('K0 a refused end of a visit', 'INFO', 'tables missing: not run', null); return; end if;
-  for c in select a.id ap, v.id vis, u.id who, u.id adm from clinic_reception.visits v join clinic_reception.appointments a on a.id = v.appointment_id join clinic_reception.workspaces w on w.id = a.workspace_id and w.mode = 'live'
-      join clinic_reception.providers pr on pr.id = a.provider_id join clinic_people.people pe on pe.doctor_key = pr.doctor_key join public.admins u on u.id = pe.admin_id
-     where v.status = 'open' and a.status = 'arrived' and coalesce(a.source, '') <> 'sandbox' and u.active and u.role = 'sono_doctor' and u.user_id is not null and exists (select 1 from clinic_reception.orders o where o.visit_id = v.id and o.status = 'ordered')
-       and not exists (select 1 from clinic_reception.doctor_visit_notes n where n.appointment_id = a.id)
-       and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = u.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner','reception','customer_service')) order by a.starts_at desc, a.id limit 60 loop
-    perform pg_temp.act(c.who); ok := clinic_reception.doctor_day_own(c.ap);
-    if not ok then x := pg_temp.no(format('update clinic_reception.appointments set starts_at = now(), ends_at = now() + interval ''10 minutes'' where id = %L', c.ap)); ok := clinic_reception.doctor_day_own(c.ap); end if;
-    exit when ok;
+  select workspace_id into ws from clinic_reception.appointments where id = p_ap;
+  pay := jsonb_build_object('appointment_id', p_ap, 'note', 'نص تجربة تراجع', 'diagnosis', '', 'keep', true, 'missing_ack', true)
+    || jsonb_build_object('follow_ups', jsonb_build_object('items', jsonb_build_array(jsonb_build_object('date', (now() at time zone 'Africa/Cairo')::date + 9)), 'reason', 'تجربة تراجع'), 'care', jsonb_build_object('plans', jsonb_build_array(jsonb_build_object('token', tok, 'kind', 'series', 'every', 14, 'months', 2))));
+  perform pg_temp.kact(p_adm); n0 := pg_temp.kleft(p_ap, p_adm);
+  for i in 1..2 loop set local role authenticated; js := public.doctor_day('done', pay || jsonb_build_object('token', gen_random_uuid())); reset role; end loop;
+  n1 := pg_temp.kleft(p_ap, p_adm);
+  insert into dry values ('K1 refused twice: the answer says so, with the reason' || p_on, 'false true reason', coalesce(js->>'ended', '-') || ' ' || coalesce(js->>'note_saved', '-') || case when js->>'reason' like '%الخدمات%' then ' reason' else ' ' || coalesce(js->>'reason', 'no reason') end,
+    coalesce(js->>'ended' = 'false' and js->>'note_saved' = 'true' and js->>'reason' like '%الخدمات%', false));
+  insert into dry select 'K2 the text is saved once' || p_on, '1 revision 1', count(*) || ' revision ' || coalesce(max(revision), 0), coalesce(count(*) = 1 and max(revision) = 1 and max(note) = 'نص تجربة تراجع', false) from clinic_reception.doctor_visit_notes where appointment_id = p_ap;
+  insert into dry select 'K3 the visit is still open and with the doctor' || p_on, 'open arrived', v.status || ' ' || a.status, v.status = 'open' and a.status = 'arrived' from clinic_reception.visits v join clinic_reception.appointments a on a.id = v.appointment_id where v.id = p_vis;
+  insert into dry values ('K4 no message, command, audit line or event of an ending' || p_on, n0, n1, n0 = n1);
+  select count(*) into f0 from clinic_reception.follow_ups where source_appointment_id = p_ap;
+  insert into dry select 'K5 the date and the plan are saved once, no automatic consultation' || p_on, '1 4 0', x1 || ' ' || x2 || ' ' || x3, x1 = 1 and x2 in (3, 4) and x3 = 0 from (select count(*) filter (where kind = 'date') x1, count(*) filter (where kind = 'series' and plan_id = (select id from clinic_reception.care_plans where token = tok)) x2, count(*) filter (where kind = 'consult') x3 from clinic_reception.follow_ups where source_appointment_id = p_ap) z;
+  perform pg_temp.kact(p_other); set local role authenticated; x := pg_temp.no(format('select public.doctor_day(''done'', jsonb_build_object(''appointment_id'', %L, ''note'', ''x'', ''keep'', true))', p_ap)); reset role;
+  insert into dry select 'K6 another doctor: refused, nothing saved' || p_on, '42501 same', left(x, 5) || case when n1 = pg_temp.kleft(p_ap, p_adm) and max(note) = 'نص تجربة تراجع' and max(revision) = 1 and count(*) = 1 then ' same' else ' changed' end,
+    coalesce(x like '42501%' and n1 = pg_temp.kleft(p_ap, p_adm) and max(note) = 'نص تجربة تراجع' and max(revision) = 1 and count(*) = 1, false) from clinic_reception.doctor_visit_notes where appointment_id = p_ap;
+  -- the desk cancels what was not executed (the real «إلغاء الخدمة»), then the doctor presses again, and once more after the end
+  perform pg_temp.kact(p_desk);
+  for o in select id from clinic_reception.orders where visit_id = p_vis and status = 'ordered' loop
+    set local role authenticated; x := pg_temp.no(format('select public.clinic_reception_command(%L, ''order_cancel'', jsonb_build_object(''id'', %L, ''reason'', ''تجربة تراجع''), gen_random_uuid())', ws, o)); reset role;
+    if x <> 'ALLOWED' then how := ' (service cancelled directly: ' || left(x, 120) || ')'; update clinic_reception.orders set status = 'cancelled' where id = o; end if;
   end loop;
-  if not ok then insert into dry values ('K0 a refused end of a visit', 'INFO', 'no open visit of a plain doctor account to try: not run', null); return; end if;
-  more := jsonb_build_object('follow_ups', jsonb_build_object('items', jsonb_build_array(jsonb_build_object('date', (now() at time zone 'Africa/Cairo')::date + 9)), 'reason', 'تجربة تراجع'), 'care', jsonb_build_object('plans', jsonb_build_array(jsonb_build_object('token', tok, 'kind', 'series', 'every', 14, 'months', 2))));
-  select concat_ws('/', (select count(*) from clinic_reception.outbox), (select count(*) from clinic_reception.commands), (select count(*) from clinic_reception.audit)) into n0;
-  for i in 1..2 loop set local role authenticated; js := public.doctor_day('done', jsonb_build_object('appointment_id', c.ap, 'note', 'نص تجربة تراجع', 'diagnosis', '', 'keep', true, 'missing_ack', true, 'token', gen_random_uuid()) || more); reset role; end loop;
-  select concat_ws('/', (select count(*) from clinic_reception.outbox), (select count(*) from clinic_reception.commands), (select count(*) from clinic_reception.audit)) into n1;
-  insert into dry values ('K1 refused twice: the answer says so, with the reason', 'false true reason', (js->>'ended') || ' ' || (js->>'note_saved') || case when js->>'reason' is null then '' else ' reason' end, js->>'ended' = 'false' and js->>'note_saved' = 'true' and js->>'reason' is not null);
-  insert into dry select 'K2 the text is saved once', '1 revision 1', count(*) || ' revision ' || max(revision), count(*) = 1 and max(revision) = 1 and max(note) = 'نص تجربة تراجع' from clinic_reception.doctor_visit_notes where appointment_id = c.ap;
-  insert into dry select 'K3 the visit is still open and with the doctor', 'open arrived', v.status || ' ' || a.status, v.status = 'open' and a.status = 'arrived' from clinic_reception.visits v join clinic_reception.appointments a on a.id = v.appointment_id where v.id = c.vis;
-  insert into dry values ('K4 no message, command or audit of an ending', 'same', case when n0 = n1 then 'same' else 'differs' end, n0 = n1);
-  select count(*) into f0 from clinic_reception.follow_ups where source_appointment_id = c.ap; insert into dry select 'K5 the date and the plan are saved once, no automatic consultation', '1 4 0', x1 || ' ' || x2 || ' ' || x3, x1 = 1 and x2 in (3, 4) and x3 = 0 from (select count(*) filter (where kind = 'date') x1, count(*) filter (where kind = 'series' and plan_id = (select id from clinic_reception.care_plans where token = tok)) x2, count(*) filter (where kind = 'consult') x3 from clinic_reception.follow_ups where source_appointment_id = c.ap) z;
-  select u.id into other from public.admins u join clinic_people.people pe on pe.admin_id = u.id where u.active and u.role = 'sono_doctor' and u.user_id is not null and u.id <> c.adm and pe.doctor_key is distinct from (select doctor_key from clinic_people.people where admin_id = c.adm limit 1)
-     and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = u.id) order by u.id limit 1;
-  if other is not null then perform pg_temp.act(other); set local role authenticated; x := pg_temp.no(format('select public.doctor_day(''done'', jsonb_build_object(''appointment_id'', %L, ''note'', ''x'', ''keep'', true))', c.ap)); reset role;
-    insert into dry select 'K6 another doctor: refused, nothing saved', '42501 same', left(x, 5) || case when max(note) = 'نص تجربة تراجع' then ' same' else ' changed' end, x like '42501%' and max(note) = 'نص تجربة تراجع' from clinic_reception.doctor_visit_notes where appointment_id = c.ap; perform pg_temp.act(c.who); end if;
-  x := pg_temp.no(format('update clinic_reception.orders set status = ''cancelled'' where visit_id = %L and status = ''ordered''', c.vis));
-  if x <> 'ALLOWED' then insert into dry values ('K7 pressed again when nothing is left to execute', 'INFO', 'the test could not clear the service: not run', null); return; end if;
-  set local role authenticated; js := public.doctor_day('done', jsonb_build_object('appointment_id', c.ap, 'note', 'نص تجربة تراجع', 'diagnosis', '', 'keep', true, 'missing_ack', true, 'token', gen_random_uuid()) || more); reset role;
-  insert into dry select 'K7 pressed again when nothing is left to execute: ended, no second note', 'completed 1 revision 1', v.status || ' ' || (select count(*) || ' revision ' || max(revision) from clinic_reception.doctor_visit_notes where appointment_id = c.ap), v.status = 'completed' and js->>'ended' is null and (select count(*) = 1 and max(revision) = 1 from clinic_reception.doctor_visit_notes where appointment_id = c.ap) from clinic_reception.visits v where v.id = c.vis;
-  insert into dry select 'K8 … and no second date or plan', f0::text, count(*)::text, count(*) = f0 from clinic_reception.follow_ups where source_appointment_id = c.ap;
-  perform pg_temp.act(null);
+  perform pg_temp.kact(p_adm); set local role authenticated; js := public.doctor_day('done', pay || jsonb_build_object('token', gen_random_uuid())); reset role; n2 := pg_temp.kleft(p_ap, p_adm);
+  insert into dry select 'K7 pressed again when nothing is left to execute: ended, no second note' || p_on, 'completed 1 revision 1', v.status || ' ' || z.t || how || coalesce(' ' || (js->>'reason'), ''), v.status = 'completed' and js->>'ended' is null and z.t = '1 revision 1'
+    from clinic_reception.visits v, (select count(*) || ' revision ' || coalesce(max(revision), 0) t from clinic_reception.doctor_visit_notes where appointment_id = p_ap) z where v.id = p_vis;
+  insert into dry select 'K8 … and no second date or plan' || p_on, f0::text, count(*)::text, count(*) = f0 from clinic_reception.follow_ups where source_appointment_id = p_ap;
+  set local role authenticated; js := public.doctor_day('done', pay || jsonb_build_object('token', gen_random_uuid())); reset role; n3 := pg_temp.kleft(p_ap, p_adm);
+  insert into dry select 'K9 pressed once more after the end: it ended once, nothing is doubled' || p_on, 'ended before, 1 revision 1, ' || n2, case when js->>'closed' = 'true' then 'ended before' else 'not closed' end || ', ' || count(*) || ' revision ' || coalesce(max(revision), 0) || ', ' || n3,
+    coalesce(js->>'ended' = 'false' and js->>'closed' = 'true' and n3 = n2 and n2 <> n1 and count(*) = 1 and max(revision) = 1, false) and (select count(*) = f0 from clinic_reception.follow_ups where source_appointment_id = p_ap) from clinic_reception.doctor_visit_notes where appointment_id = p_ap;
+  perform pg_temp.kact(null);
+end $$;
+do $$
+declare c record; s record; ws uuid; desk uuid; da uuid; dbb uuid; key text := 'ZZ-KEEP-' || left(gen_random_uuid()::text, 8); ph text; fl uuid; pt uuid; pv uuid; ap uuid; vis uuid; r jsonb; why text; ok boolean := false; tries int := 0;
+begin
+  perform pg_temp.kact(null);   -- whoever the steps above were signed in as
+  begin
+    select w.id into ws from clinic_reception.workspaces w where w.mode = 'live' order by w.id limit 1;
+    desk := pg_temp.kaccount('reception', 'استقبال تجربة تراجع', ws, null); da := pg_temp.kaccount('sono_doctor', 'طبيب تجربة تراجع', ws, key); dbb := pg_temp.kaccount('sono_doctor', 'طبيب تجربة آخر', ws, key || '-B');
+    loop ph := '019' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'); exit when not exists (select 1 from public.patients p where p.phone = ph); end loop;
+    perform pg_temp.kact(desk);
+    insert into public.patients(full_name, phone, age, branch_id, created_by) select 'مريض تجربة تراجع', ph, 30, (to_jsonb(w)->>'branch_id')::uuid, desk from clinic_reception.workspaces w where w.id = ws returning id into fl;
+    insert into clinic_reception.patients(workspace_id, patient_id, file_no, name, phone, created_by) values (ws, fl, 'ZZ-KEEP-' || left(gen_random_uuid()::text, 8), 'مريض تجربة تراجع', '', desk) returning id into pt;
+    -- one real service at a time: the plain ones first. The doctor's key is put on his card after the arrival, so an invented doctor without a contract changes no setting
+    for s in select x.id, x.department from clinic_reception.services x where x.workspace_id = ws and x.active and x.price > 0 and coalesce(to_jsonb(x)->>'placeholder', '') <> 'true' and coalesce(to_jsonb(x)->>'nursing', '') <> 'true' and coalesce(to_jsonb(x)->>'is_home', '') <> 'true'
+       and not x.requires_device order by (to_jsonb(x)->>'pricing_service_id' is not null) desc, (x.name ~ 'كشف') desc, (x.bom = '[]'::jsonb) desc, x.minutes, x.id limit 12 loop
+      begin
+        tries := tries + 1; vis := null;
+        insert into clinic_reception.providers(workspace_id, name, department, branch) values (ws, 'طبيب تجربة تراجع ' || left(gen_random_uuid()::text, 8), s.department, coalesce((select p.branch from clinic_reception.providers p where p.workspace_id = ws and p.department = s.department limit 1), 'تجربة')) returning id into pv;
+        perform pg_temp.kact(desk); set local role authenticated;
+        r := public.clinic_reception_command(ws, 'walk_in', jsonb_build_object('patient_id', pt, 'provider_id', pv, 'service_id', s.id, 'same_day_ok', true, 'source', 'phone', 'source_evidence', 'patient'), gen_random_uuid()); ap := (r->>'id')::uuid;
+        r := public.clinic_reception_command(ws, 'arrive', jsonb_build_object('id', ap, 'encounter_type', 'checkup'), gen_random_uuid()); vis := (r->>'id')::uuid; reset role;
+        if not exists (select 1 from clinic_reception.orders q where q.visit_id = vis and q.status = 'ordered') then raise exception 'the arrival left no service to execute'; end if;
+        update clinic_reception.providers set doctor_key = key where id = pv;
+        update clinic_reception.appointments set starts_at = now() where id = ap and starts_at > now();   -- «walk_in» rounds up to five minutes: never across the cut-off of 04:00
+        perform pg_temp.kact(da); if not clinic_reception.doctor_day_own(ap) then raise exception 'the visit is not of the business day of now'; end if;
+        ok := true; exit;
+      exception when others then why := sqlstate || ' ' || left(sqlerrm, 150); vis := null; end;
+    end loop;
+    insert into dry values ('K0 a throwaway visit, booked and opened by the real functions', 'opened', case when ok then 'opened' else 'blocked after ' || tries || ' services: ' || coalesce(why, 'no service') end, ok);
+    if ok then perform pg_temp.keep_rows('', ap, vis, da, dbb, desk); end if;
+  exception when others then insert into dry values ('K0 the refused end on a throwaway visit', 'tried', 'stopped: ' || sqlstate || ' ' || left(sqlerrm, 200), false); desk := null; end;
+  if desk is null then return; end if;
+  ok := false;
+  begin
+    for c in select a.id ap, v.id vis, u.id adm from clinic_reception.visits v join clinic_reception.appointments a on a.id = v.appointment_id join clinic_reception.workspaces w on w.id = a.workspace_id and w.mode = 'live'
+        join clinic_reception.providers pr on pr.id = a.provider_id join clinic_people.people pe on pe.doctor_key = pr.doctor_key join public.admins u on u.id = pe.admin_id
+       where v.status = 'open' and a.status = 'arrived' and coalesce(a.source, '') <> 'sandbox' and u.active and u.role = 'sono_doctor' and u.user_id is not null and u.id not in (da, dbb) and exists (select 1 from clinic_reception.orders o where o.visit_id = v.id and o.status = 'ordered')
+         and not exists (select 1 from clinic_reception.doctor_visit_notes n where n.appointment_id = a.id)
+         and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = u.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner','reception','customer_service')) order by a.starts_at desc, a.id limit 60 loop
+      perform pg_temp.kact(c.adm); ok := clinic_reception.doctor_day_own(c.ap);
+      if not ok then perform pg_temp.no(format('update clinic_reception.appointments set starts_at = now(), ends_at = now() + interval ''10 minutes'' where id = %L', c.ap)); ok := clinic_reception.doctor_day_own(c.ap); end if;
+      exit when ok;
+    end loop;
+    if ok then perform pg_temp.keep_rows(' [also: a real open visit]', c.ap, c.vis, c.adm, dbb, desk); end if;
+  exception when others then insert into dry values ('K0 the refused end on a real open visit', 'tried', 'stopped: ' || sqlstate || ' ' || left(sqlerrm, 200), false); end;
+  insert into dry values ('K0 also on a real open visit of a plain doctor', 'INFO', case when ok then 'one found: its rows are marked' else 'none now: the throwaway visit is enough' end, null);
+  perform pg_temp.kact(null);
 end $$;
 -- >>> BEGIN rollback body (verbatim, without begin/commit) <<<
 set local lock_timeout = '5s';
@@ -1043,6 +1106,6 @@ notify pgrst, 'reload schema';
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- >>> END rollback body <<<
 insert into dry select 'Z1 rollback: the six functions of «مواعيد المتابعة» are the previous ones', 'same', case when f = md5(pg_get_functiondef('public.doctor_day(text,jsonb)'::regprocedure)) || md5(pg_get_functiondef('public.clinic_reception_follow_ups(uuid,text,jsonb)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.follow_up_link_booking()'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.follow_up_link(uuid,uuid,uuid)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.doctor_follow_ups(uuid)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.doctor_follow_ups_save(uuid,jsonb,uuid)'::regprocedure)) then 'same' else 'differs' end, f = md5(pg_get_functiondef('public.doctor_day(text,jsonb)'::regprocedure)) || md5(pg_get_functiondef('public.clinic_reception_follow_ups(uuid,text,jsonb)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.follow_up_link_booking()'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.follow_up_link(uuid,uuid,uuid)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.doctor_follow_ups(uuid)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.doctor_follow_ups_save(uuid,jsonb,uuid)'::regprocedure)) from was;
-insert into dry select 'Z2 the reminders and the bookings of before are all there', n || ' ' || a, c || ' ' || b, c = n and b = a from was, (select count(*) c from clinic_reception.follow_ups where kind = 'date' and note is distinct from 'تجربة تراجع') y, (select count(*) b from clinic_reception.appointments) z;
+insert into dry select 'Z2 the reminders and the bookings of before are all there', n || ' ' || a, c || ' ' || b, c = n and b = a from was, (select count(*) c from clinic_reception.follow_ups where kind = 'date' and note is distinct from 'تجربة تراجع') y, (select count(*) b from clinic_reception.appointments q join public.admins g on g.id = q.created_by where coalesce(g.email, '') not like 'keep-%@invalid.test') z;
 select step, expected, actual, case when ok then 'PASS' when ok is null and expected = 'INFO' then 'INFO' else 'FAIL' end result from dry order by case when ok then 2 when ok is null and expected = 'INFO' then 1 else 0 end, step;
 rollback;
