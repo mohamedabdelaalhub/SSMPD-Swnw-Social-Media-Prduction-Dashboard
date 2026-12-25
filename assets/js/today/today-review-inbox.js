@@ -82,6 +82,7 @@
       case 'cash_voucher': return it.kind === 'receive' ? 'سند قبض' : 'سند صرف';
       case 'cash_case_settle': return 'تسوية فرق خزينة — ' + (CASE_SETTLE[it.kind] || 'تسوية');
       case 'cash_case': return 'فرق خزينة — ' + (it.by || '');
+      case 'platform_repair': return 'رجوع فلوس المنصات';
       case 'asset_classification': return (it.kind === 'asset' ? 'أصل ثابت' : 'مصروف') + ' — ' + (it.name || '') + ' (' + (ASSET_FUND[it.funding] || it.funding || '') + ')';
       case 'late_handover': return 'تسليم مستني استلام' + (it.hours ? ' من ' + Math.floor(it.hours) + ' ساعة' : '');
       default: return it.kind || 'طلب';
@@ -131,7 +132,7 @@
     instapay_deposit: 'اتأكد إن المبلغ نزل فعلاً في كشف الحساب ده الأول. «اتأكد» = بيتقيّد في حساب الشركة (أو جاري الشريك لو حساب مالك). «ما وصلش» = المبلغ يفضل عهدة على الموظف لحد ما يتحل.'
   };
   /* finance audit 2026-12-18 item 10 (mig 20261218280000): pending month-end settlements, cash vouchers and cash-case settlements */
-  var STUCK = { month_end_settlement: 1, cash_voucher: 1, cash_case_settle: 1 };
+  var STUCK = { month_end_settlement: 1, cash_voucher: 1, cash_case_settle: 1, platform_repair: 1 };
   var METHOD = { cash: 'كاش من الخزينة', bank: 'تحويل بنكي', wallet: 'محفظة' };
   var CASE_SETTLE = { surplus_income: 'الزيادة إيراد', shortage_expense: 'العجز مصروف', shortage_employee: 'العجز على الموظف' };
   EFFECT.month_end_settlement = 'السداد / التحصيل يتقيّد في حساب المنصة أو الشريك لشهره. لو كاش: المبلغ يطلع من (أو يدخل) الخزينة اللي اتعمل عليها الطلب، ولازم ورديتها تكون لسه مفتوحة. اللي عمل الطلب ما يعتمدهوش.';
@@ -143,13 +144,14 @@
   /* P5 «للمراجعة اليوم» (cashier-flow plan 2026-12-18 §P5, mockup screens 12–13): a cash case waiting for its decision (source 'cash_case',
      Finance 6 #1582) gets «قرّر» → the cash-case sheet (today-cash-case.js, lazy); the chips filter the requests by kind. */
   EFFECT.cash_case_settle_todo = 'الفرق ده اتقرر خلاص، وفاضل قيد التسوية اللي يرجّع رصيد الخزنة: «اطلب التسوية»، وبعدها يعتمدها شخص تاني من نفس الصندوق. القرار نفسه ما بيتغيّرش من هنا.';
+  EFFECT.platform_repair = 'فلوس منصات اتعدّت مع الدرج: بعد الموافقة ترجع من الخزنة الرئيسية لظرف المنصات ومش بتتسجّل إيراد. يوافق اللي ماسك الخزنة الرئيسية أو صاحب المركز، ومش اللي طلب ولا كاشير الوردية ولا مسؤول عهدة المنصات.';
   EFFECT.cash_case = 'فرق خزينة لسه ما اتقررش: «قرّر» تختار فيه مصروف على المركز أو على الموظف (دَين يظهر في المرتب) أو إيراد للزيادة، وبعدها يعتمده شخص تاني من نفس الصندوق.';
   var CHIPS = [['all', 'الكل'], ['diff', 'فروق'], ['pay', 'صرف'], ['ret', 'مرتجعات'], ['vouch', 'سندات'], ['other', 'أخرى']];
   var CASE_DECISION = { correct_records: 'طلب تصحيح السجلات', further_investigation: 'استكمال التحقيق', refer_management: 'إحالة للإدارة', no_employee_charge: 'عدم تحميل الموظف' };
   var RET_KINDS = ['refund', 'credit_note', 'service_void', 'package_cancel', 'supplier_refund', 'supplier_return', 'patient_return'];
   var PAY_SOURCES = ['doctor_payout', 'desk_payout', 'drawer', 'pharmacy', 'business', 'supplier', 'month_end_settlement', 'booking_advance'];
   function chipOf(it) {
-    if (it.source === 'cash_case' || it.source === 'cash_case_settle') return 'diff';
+    if (it.source === 'cash_case' || it.source === 'cash_case_settle' || it.source === 'platform_repair') return 'diff';
     if (it.source === 'cash_voucher') return 'vouch';
     if (it.source === 'late_handover') return 'other';
     if ((it.source === 'rx_request' || it.source === 'supplier') && RET_KINDS.indexOf(it.kind) >= 0) return 'ret';
@@ -227,6 +229,7 @@
       case 'drawer': return rpc('clinic_finance_drawer_request', { p_action: 'review', p: Object.assign({ id: it.id, ok: approve, note: note }, it.invoices ? { invoices: it.invoices } : {}) });
       case 'month_end_settlement': return rpc('clinic_finance_month_end', { p_action: 'settle_review', p: { id: it.id, ok: approve, note: note } });
       case 'cash_voucher': return rpc('clinic_finance_cash_voucher_command', { p_action: 'review', p_payload: { id: it.id, approve: approve, note: note }, p_token: tok });
+      case 'platform_repair': return rpc('clinic_finance_platform_repair', { p_action: 'review', p: { id: it.id, approve: approve, note: note, shortage: Number(it.shortage || 0) }, p_token: tok });
       case 'cash_case_settle': return rpc('clinic_finance_case_settle', { p_action: 'review', p_payload: { id: it.id, approve: approve, note: note }, p_token: tok });
       case 'asset_classification': return rpc('clinic_finance_asset_choice', { p_action: 'review', p: { id: it.id, approve: approve, note: note } });
       /* «رفض» on a reception error report = the accounts' EXISTING «مفيش غلطة» (clinic_finance_corrections 'close', mig 20261206700000);
@@ -670,7 +673,17 @@
       }, function (e) { toast((e && e.message) || 'تعذّر التحميل', true); });
     }; });
   }
-  wire = (function (base) { return function (h) { base(h); abandonWire(h); mdpWire(h); }; })(wire);
+  wire = (function (base) { return function (h) { base(h); abandonWire(h); mdpWire(h); pprWire(h); }; })(wire);
+  /* «رجوع فلوس المنصات»: the approver reads the figures and says the cash left the safe (lazy window) */
+  function pprWire(h) {
+    h.querySelectorAll('[data-tri-ppr]').forEach(function (b) { b.onclick = function () {
+      var it = find(b.getAttribute('data-tri-ppr')), L = w.SSMPDLazy; if (!it) return; if (!L) return toast('حدّث الصفحة', true);
+      L.css(['assets/css/platform-repair.css?v=1']);
+      L.script(['assets/js/finance/finance-platform-repair.js?v=1']).then(function () {
+        w.SSMPDPlatformRepair.review(it, { onDone: function (ok) { state.hidden[key(it)] = Date.now(); paint(); decided('inbox', 'platform_repair'); toast(ok ? 'اتوافق عليها. حطّ الفلوس في ظرف المنصات.' : 'اترفض الطلب.'); load(true); }, onStale: function () { load(true); } });
+      }, function (e) { toast((e && e.message) || 'تعذّر التحميل', true); });
+    }; });
+  }
   function mdpWire(h) {
     h.querySelectorAll('[data-tri-mdp]').forEach(function (b) { b.onclick = function () {
       var id = b.getAttribute('data-tri-mdp'), L = w.SSMPDLazy; if (!L) return toast('حدّث الصفحة', true);
@@ -711,6 +724,7 @@
     else if (sfDone(it)) acts = (it.mine ? '<span class="tri-mine">تصليحك — يراجعه غيرك</span>' : '<button type="button" class="btn tri-ok" data-tri-sf-reviewed="' + esc(k) + '">راجعت</button>') +
       (it.detail && it.detail.proof ? '<button type="button" class="btn" data-tri-proof="' + esc(it.detail.proof) + '">شوف صورة التحويل</button>' : '');
     else if (it.source === 'month_depreciation') acts = it.mine ? '<span class="tri-mine">طلبك — لازم حد تاني يعتمده</span>' : '<button type="button" class="btn tri-ok" data-tri-mdp="' + esc(it.id) + '">افتح وراجع</button>';
+    else if (it.source === 'platform_repair') acts = it.mine ? '<span class="tri-mine">لازم حد تاني يوافق</span>' : '<button type="button" class="btn tri-ok" data-tri-ppr="' + esc(k) + '">افتح وراجع</button>';
     else if (it.source === 'late_handover') acts = '<span class="tri-mine" data-tri-late>للمتابعة — يستلمه المستلِم بالعدّ من شاشته</span>';
     else if (it.source === 'cash_case') acts = it.mine ? '<span class="tri-mine">فرق ورديتك — لازم حد تاني ' + (it.todo === 'settle' ? 'يطلب تسويته' : 'يقرّر') + '</span>' : '<button type="button" class="btn tri-ok" data-tri-case="' + esc(k) + '">' + (it.todo === 'settle' ? 'اطلب التسوية' : 'قرّر') + '</button>';
     else acts = (it.mine ? '<span class="tri-mine">' + (it.source === 'rx_cross_payment' ? 'تحصيلك — لازم حد تاني يراجعه' : 'طلبك — لازم حد تاني يعتمده') + '</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">' + verbOf(it, true) + '</button><button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">' + verbOf(it, false) + '</button>');
@@ -1055,7 +1069,7 @@
     return L.script(['assets/js/today/today-cash-case.js?v=h-a391a102cc84']).then(function () {
       w.SSMPDCashCase.open(it, { onDone: function (kind) {
         state.hidden[key(it)] = Date.now(); paint(); decided('inbox', 'cash_case');
-        toast(it.todo === 'settle' ? 'اتطلبت التسوية — مستنية اعتماد شخص تاني.' : kind === 'needs_review' ? 'اتسجّل السبب — الحالة فاضلة مفتوحة للمراجعة.' : 'اتسجّل القرار — مستني اعتماد شخص تاني.'); load(true);
+        toast(kind === 'platform' ? 'اتطلب رجوع فلوس المنصات. مستنية موافقة شخص تاني.' : it.todo === 'settle' ? 'اتطلبت التسوية — مستنية اعتماد شخص تاني.' : kind === 'needs_review' ? 'اتسجّل السبب — الحالة فاضلة مفتوحة للمراجعة.' : 'اتسجّل القرار — مستني اعتماد شخص تاني.'); load(true);
       }, onStale: function () { load(true); } });
     }, function (e) { toast((e && e.message) || 'تعذّر التحميل', true); });
   }
