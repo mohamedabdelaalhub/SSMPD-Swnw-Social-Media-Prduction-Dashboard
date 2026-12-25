@@ -16,7 +16,9 @@
 -- 3. public.doctor_day: a wrapper; the previous body becomes clinic_reception.doctor_day_before_notes, unchanged.
 --      patient        + past_notes: the notes of the patient's earlier visits TO THIS DOCTOR (his own notes, as today: another doctor's note text was never readable), with their addenda
 --      note_addendum  a dated addition to such a note (new table clinic_reception.doctor_visit_note_addenda); the old note itself is never edited
---      done           when it carries the note, the note is saved in the same transaction: both, or neither
+--      done           when it carries the note, the note is saved first, in the same transaction; a note that is refused ends nothing.
+--                     keep = true (the doctor's sheet; owner 2026-12-25): when only the ENDING is refused (the service is not executed yet, a missing supply, …) what was saved stays saved, the visit
+--                     stays open, nothing of the ending is kept (no event, message or audit), and the answer is {ended: false, reason, closed}. Without keep it is refused as a whole, as before.
 -- Nothing removed. Rollback: supabase/rollbacks/20261224320000_allergy_notes_safety.rollback.sql (the two new tables are kept when they hold rows).
 -- PGlite: tests/allergy-notes-sql.cjs   Live dry-run (rolled back): tests/allergy-notes-live-rollback.sql
 begin;
@@ -190,11 +192,27 @@ revoke all on function clinic_reception.doctor_past_notes(uuid) from public, ano
 
 create function public.doctor_day(p_action text, p_payload jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
-declare p jsonb := coalesce(p_payload, '{}'); r jsonb; me uuid; appt uuid; old_id uuid; tok uuid; txt text; saved boolean := false;
+declare p jsonb := coalesce(p_payload, '{}'); r jsonb; me uuid; appt uuid; old_id uuid; tok uuid; txt text; saved boolean := false; own boolean := false;
 begin
+  if p_action = 'done' then
+    begin appt := nullif(p->>'appointment_id', '')::uuid; exception when others then appt := null; end;
+    own := public.my_admin_id() is not null and coalesce(clinic_reception.doctor_day_own(appt), false);
+  end if;
   if p_action = 'done' and btrim(coalesce(p->>'note', '') || coalesce(p->>'diagnosis', '')) <> '' then
-    perform clinic_reception.doctor_day_before_notes('note_save', p);   -- same transaction: if ending the visit is refused, the note is not half-saved either
+    -- pressed again after a refused end: the same text is not a new revision
+    if not (own and exists (select 1 from clinic_reception.doctor_visit_notes n where n.appointment_id = appt and n.note = left(btrim(coalesce(p->>'note', '')), 2000) and n.diagnosis = left(btrim(coalesce(p->>'diagnosis', '')), 500)
+         and coalesce(n.diagnosis_icd_code, '') = case when btrim(coalesce(p->>'diagnosis', '')) = '' then '' else upper(btrim(coalesce(p->>'diagnosis_icd_code', ''))) end)) then
+      perform clinic_reception.doctor_day_before_notes('note_save', p);   -- refused here = nothing is saved and nothing ends
+    end if;
     saved := true;
+  end if;
+  if p_action = 'done' and own and coalesce(p->>'keep', '') = 'true' then
+    begin r := clinic_reception.doctor_day_before_notes('done', p);
+    exception when others then   -- only the ending is undone; what the doctor wrote stays
+      r := jsonb_build_object('ok', false, 'ended', false, 'reason', case when sqlerrm ~ '[ء-ي]' then sqlerrm end, 'closed', exists (select 1 from clinic_reception.visits v where v.appointment_id = appt and v.status = 'completed'));
+    end;
+    if saved then r := coalesce(r, '{}') || jsonb_build_object('note_saved', true); end if;
+    return r;
   end if;
   if p_action is distinct from 'note_addendum' then
     r := clinic_reception.doctor_day_before_notes(p_action, p);   -- every check of the previous body comes first
