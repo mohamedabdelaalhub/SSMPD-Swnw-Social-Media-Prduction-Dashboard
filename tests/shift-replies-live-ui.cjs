@@ -44,13 +44,13 @@ const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=requir
  // the card in «درجي», with today's shift close (the simple-shifts switch is off): the hand-over tile is there and untouched
  await w.SSMPDReceptionDrawer.mountHome($('#home'));await wait(()=>$('[data-sr-card]'),'card');
  assert.equal($('[data-sr-count]').textContent,'3 مرضى');assert.match($('[data-sr-card]').textContent,/ميعادهم عدّى ومحدش سجّل جم ولا لأ[\s\S]*التسليم شغّال عادي حتى لو القايمة لسه فيها أسماء/);assert($('[data-rd="end"]')&&!$('[data-rd="end"]').disabled);
- press('[data-sr-open]');await wait(()=>row(a3),'rows');assert.equal(title(),'مرضى محتاجين رد (3)');assert.deepEqual([...row(a1).querySelectorAll('.sr-a button')].map(b=>b.textContent),['جه','ماجاش','اتأجل']);
+ press('[data-sr-open]');await wait(()=>row(a3),'rows');assert.equal(title(),'مرضى محتاجين رد (3)');assert.deepEqual([...row(a1).querySelectorAll('.calm-acts button')].map(b=>b.textContent),['جه','ماجاش','اتأجل']);
 
  // «جه»: a lost connection first, then the same token again → one visit; the amount is the server's
  fail='clinic_reception_shift_replies';press('[data-sr-came]',row(a1));await wait(()=>!row(a1).querySelector('[data-sr-err]').hidden,'error shown');assert.equal((await st(a1)).status,'booked');
  press('[data-sr-came]',row(a1));await wait(()=>row(a1).querySelector('[data-sr-collect]'),'collect button');
  const came=calls.filter(c=>c[1]==='came');assert.equal(came.length,2);assert.equal(came[0][2],came[1][2],'the retry sends the same token');
- assert.equal((await st(a1)).status,'arrived');assert.equal(row(a1).querySelector('.ss-tag').textContent,'جه');assert.equal(title(),'مرضى محتاجين رد (2)');
+ assert.equal((await st(a1)).status,'arrived');assert.equal(row(a1).querySelector('.calm-word').textContent,'جه');assert.equal(title(),'مرضى محتاجين رد (2)');
  const amt=price.toLocaleString('en-US');assert(row(a1).textContent.includes('لسه متحصّلش منه '+amt)&&row(a1).querySelector('[data-sr-collect]').textContent==='حصّل '+amt+' ج.م',row(a1).textContent);
 
  // «ماجاش» → «رجّعها، دوست غلط»
@@ -61,11 +61,11 @@ const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=requir
  await wait(()=>$('[data-sr-count]')&&$('[data-sr-count]').textContent==='مريض واحد','card follows');press('[data-sr-open]');await wait(()=>row(a2)&&row(a2).querySelector('[data-sr-undo]'),'still listed');assert.match(row(a2).textContent,/اتسجّل في ورديتك/);assert.equal(row(a1),null);
 
  // «اتأجل»: رجوع, a day without times, then a day with times
- press('[data-sr-move]',row(a3));const f=()=>row(a3).querySelector('[data-sr-day]'),t=()=>row(a3).querySelector('[data-sr-time]');assert.equal(f().value,day);press('[data-sr-back]',row(a3));assert(row(a3).querySelector('[data-sr-came]'));
- press('[data-sr-move]',row(a3));await wait(()=>/مفيش مواعيد فاضية/.test(row(a3).textContent),'no free time today');assert(row(a3).querySelector('[data-sr-save]').disabled);
- f().value=tomorrow;f().dispatchEvent(new w.Event('change'));await wait(()=>t().options.length>1,'free times');t().value=t().options[1].value;t().dispatchEvent(new w.Event('change'));press('[data-sr-save]',row(a3));
+ press('[data-sr-move]',row(a3));const f=()=>$('[data-sr-day]'),t=()=>$('[data-sr-time]');assert.equal(f().value,day);press('[data-sr-back]');assert(!f()&&!$('[data-sr-body]').hidden);press('[data-sr-move]',row(a3));press('[data-sr-home]');assert(!f()&&$('[data-sr-sheet]'),'the arrow goes back to the list');assert(row(a3).querySelector('[data-sr-came]'));
+ press('[data-sr-move]',row(a3));await wait(()=>/مفيش مواعيد فاضية/.test($('[data-sr-new]').textContent),'no free time today');assert($('[data-sr-save]').disabled);
+ f().value=tomorrow;f().dispatchEvent(new w.Event('change'));await wait(()=>t().options.length>1,'free times');t().value=t().options[1].value;t().dispatchEvent(new w.Event('change'));press('[data-sr-save]');
  await wait(()=>/الميعاد الجديد:/.test(row(a3).textContent),'moved');const m=await st(a3);assert.equal(m.status,'booked');assert.equal(new Date(m.starts_at).toISOString(),tomorrow+'T08:00:00.000Z');
- assert.match(row(a3).textContent,/اتأجل[\s\S]*الميعاد الجديد: \S+ \d{1,2}:\d{2}/);assert(!/[٠-٩]/.test(row(a3).querySelector('.ss-mut').textContent),'digits 0-9');assert.equal(title(),'مرضى محتاجين رد (0)');
+ assert.match(row(a3).textContent,/اتأجل[\s\S]*الميعاد الجديد: \S+ \d{1,2}:\d{2}/);assert(!/[٠-٩]/.test(row(a3).querySelector('p').textContent),'digits 0-9');assert.equal(title(),'مرضى محتاجين رد (0)');
  w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}));assert(!$('[data-sr-sheet]'),'Esc closes');await wait(()=>!$('[data-sr-card]'),'nobody left → no card');
 
  // «حصّل»: the booking opens on its day and the usual collect window comes with this patient and this amount
