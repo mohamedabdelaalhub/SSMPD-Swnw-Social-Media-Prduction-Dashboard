@@ -17,6 +17,10 @@ async function upload(file){var c=client();if(!c||!c.storage)throw new Error('ت
  var u=c.auth&&c.auth.getUser?await c.auth.getUser():null,uid=u&&u.data&&u.data.user&&u.data.user.id;if(!uid)throw new Error('سجل الدخول تاني');
  var ext=(String(file.name||'').split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||'jpg',path=uid+'/drw-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
  var r=await c.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type||undefined});if(r&&r.error)throw r.error;return path;}
+/* the invoice(s) a supplier payment settles (owner 2026-12-24, finance-drawer-invoices.js): loaded when first needed */
+function invoices(){if(w.SSMPDDrawerInvoices)return Promise.resolve(w.SSMPDDrawerInvoices);if(!w.SSMPDLazy)return Promise.reject(new Error('حدّث الصفحة وجرّب تاني'));
+ return w.SSMPDLazy.script(['assets/js/finance/finance-drawer-invoices.js?v=h-b18d7f65217d']).then(function(){return w.SSMPDDrawerInvoices;});}
+function invText(x){return (x.invoices||[]).map(function(i){return (i.kind==='opening'?'رصيد افتتاحي':(i.title?i.title+' — ':'')+'فاتورة '+(i.reference||'من غير رقم'))+' ('+money(i.amount)+' ج.م)';}).join('، ');}
 function who(x){return x.kind==='supplier'?(x.supplier||''):(x.subject_name||x.subject||'');}
 function lessNote(x){return x&&x.approved_amount!=null?'<small data-rdr-less>اتصرف '+money(x.amount)+' من '+money(x.approved_amount)+' المعتمد — الباقي اتلغى'+(x.pay_less_note?': '+esc(x.pay_less_note):'')+'</small>':'';}
 function badge(s){var b=ST[s]||[s,'wait'];return '<em class="rdr-st '+b[1]+'">'+esc(b[0])+'</em>';}
@@ -34,18 +38,24 @@ function newModal(c,s,done){
  var body='<fieldset class="rse-items" data-wide><legend>نوع الصرف</legend>'+['advance','incentive','supplier'].map(function(k,i){return '<label class="rse-chip"><input type="radio" name="kind" value="'+k+'"'+(i===0?' checked required':'')+'> '+esc(KIND[k])+'</label>';}).join('')+'</fieldset>'+
   '<div data-rdr-emp data-wide>'+c.select('subject','الموظف',emp)+'</div>'+
   '<div data-rdr-sup data-wide hidden>'+c.select('supplier_id','المورد / الصيدلية',sup)+'<label class="rse-up">📷 صورة فاتورة المورد (إجباري)<input type="file" name="invoice" accept="image/*,application/pdf" capture="environment" required></label>'+
-  '<p class="rse-note">الحاجة بتدخل المخزن: المحاسب بيسجل الفاتورة بأصنافها الأول وبعدين يوافق.</p></div>'+
+  '<p class="rse-note">المحاسب بيسجل الفاتورة الأول وبعدين يوافق: الأصناف في المخزن، والصيانة أو الجهاز على حساب المورد.</p></div>'+
   c.field('amount','المبلغ (جنيه)','number','','required min="1" max="100000" step="0.01" inputmode="decimal"')+
+  '<div data-rdr-invbox data-wide hidden></div>'+
   '<label data-wide>السبب<input name="reason" required minlength="3" maxlength="300" placeholder="مثلاً: سلفة شخصية — تتخصم من مرتب الشهر"></label>'+
   '<p class="rse-note" data-wide data-rdr-flow>السلفة والحافز: د. دينا أو محمد عبدالعال يوافق الأول، وبعدها أ/محمود. فاتورة المورد: المحاسب. كاش درجك دلوقتي <b dir="ltr">'+money(s.cash)+'</b> جنيه.</p>';
- var root=c.modal('طلب صرف من الدرج',body,async function(v,key){var amt=+v.amount;if(!(amt>0))throw new Error('اكتب المبلغ');
+ var pick=null,root=c.modal('طلب صرف من الدرج',body,async function(v,key){var amt=+v.amount;if(!(amt>0))throw new Error('اكتب المبلغ');
    var p={kind:v.kind,amount:amt,reason:v.reason,token:key};
-   if(v.kind==='supplier'){p.supplier_id=v.supplier_id;p.evidence=await upload(root.querySelector('[name=invoice]').files[0]);}else p.subject=v.subject;
+   if(v.kind==='supplier'){p.supplier_id=v.supplier_id;var inv=pick?pick.value():null;if(inv)p.invoices=inv;p.evidence=await upload(root.querySelector('[name=invoice]').files[0]);}else p.subject=v.subject;
    return rpc('request',p);},function(){toast('الطلب اتبعت للموافقة');if(done)done();},{ok:'ابعت للموافقة'});
  if(!root)return null;
  var sync=function(){var k=(root.querySelector('[name=kind]:checked')||{}).value,isSup=k==='supplier';
   var e=root.querySelector('[data-rdr-emp]'),u=root.querySelector('[data-rdr-sup]');e.hidden=isSup;u.hidden=!isSup;
-  e.querySelectorAll('select,input').forEach(function(x){x.disabled=isSup;});u.querySelectorAll('select,input').forEach(function(x){x.disabled=!isSup;});};
+  e.querySelectorAll('select,input').forEach(function(x){x.disabled=isSup;});u.querySelectorAll('select,input').forEach(function(x){x.disabled=!isSup;});setPick();};
+ /* «الفاتورة»: the open invoices of the chosen supplier; optional here, «لسه ما اتسجلتش» is the default */
+ var ib=root.querySelector('[data-rdr-invbox]'),ss=root.querySelector('[name=supplier_id]'),am=root.querySelector('[name=amount]'),turn=0;
+ function setPick(){var id=!ss.disabled&&ss.value||'',my=++turn;if(id&&pick&&pick._for===id){ib.hidden=false;return;}if(pick){pick.destroy();pick=null;}ib.hidden=!id;if(!id)return;
+  invoices().then(function(I){if(my!==turn||!root.isConnected)return;pick=I.box(ib,{supplier_id:id,later:true,amount:function(){return am.value;}});pick._for=id;},function(){if(my===turn)ib.hidden=true;});}
+ ss.addEventListener('change',setPick);am.addEventListener('input',function(){if(pick)pick.refresh();});
  root.querySelectorAll('[name=kind]').forEach(function(r){r.onchange=sync;});sync();return root;}
 /* «اتصرف» → «راجع قبل ما تصرف» (owner 2026-11-27, mig 20261127140000, help 329): the whole request before the money leaves the drawer,
    and «اصرف أقل» with a reason — the rest is cancelled (owner Q2); never more than approved. Falls back to the old confirm without c.modal. */
@@ -53,7 +63,7 @@ function payModal(c,s,x,done){
  var amt=+x.amount||0,cash=s.cash!=null?+s.cash:null;
  if(!c||typeof c.modal!=='function'){if(!w.confirm('هتصرف '+money(amt)+' جنيه من درجك ('+(KIND[x.kind]||'')+' — '+who(x)+'). سلّم الفلوس بعد التأكيد.'))return null;
   rpc('pay',{id:x.id}).then(function(){toast('اتصرف '+money(amt)+' جنيه واتخصم من ورديتك');done();},function(e){toast(e.message||'تعذر','error');});return null;}
- var kv=[['النوع',KIND[x.kind]||x.kind],['لمين',who(x)],['المبلغ المعتمد',money(amt)+' جنيه'],['السبب',x.reason],['طلبه',(x.by||'')+(x.at?' · '+dt(x.at):'')]];
+ var kv=[['النوع',KIND[x.kind]||x.kind],['لمين',who(x)],['المبلغ المعتمد',money(amt)+' جنيه'],['السبب',x.reason]].concat(invText(x)?[['بيسدد',invText(x)]]:[],[['طلبه',(x.by||'')+(x.at?' · '+dt(x.at):'')]]);
  if(x.kind==='advance'&&x.employee_advance!=null)kv.push(['رصيد سلفه دلوقتي (قبل الصرف ده)',money(x.employee_advance)+' جنيه']);
  var flow=[x.first_by?'✓ وافق: '+x.first_by+(x.first_at?' '+dt(x.first_at):''):null,x.approved_by?'✓ وافق: '+x.approved_by+(x.approved_at?' '+dt(x.approved_at):''):null].filter(Boolean);
  var body='<section class="rbm-box" data-wide data-rdr-review><h4>تفاصيل الطلب</h4><div class="rdr-kv">'+kv.map(function(k){return '<span>'+esc(k[0])+'</span><b>'+esc(k[1])+'</b>';}).join('')+'</div>'+
@@ -102,11 +112,11 @@ function inboxHtml(s){var inbox=s.inbox||[];
   inbox.map(function(x){var sup=x.kind==='supplier',bal=sup?'<div class="rdr-adv"><span>رصيد المورد</span><b dir="ltr">'+money(x.supplier_balance)+'</b></div>':x.kind==='advance'?'<div class="rdr-adv"><span>رصيد سلفه دلوقتي (قبل الصرف ده)</span><b dir="ltr">'+money(x.employee_advance)+'</b></div>':'';
    var steps=sup?'':'<div class="rdr-steps">'+flow.map(function(n,i){var on=(x.step==='first'&&i===0)||(x.step==='final'&&i===1);var dn=(x.step==='final'&&i===0);return '<i class="'+(on?'on':dn?'dn':'')+'">'+n+(dn&&x.first_by?' ✓ '+esc(x.first_by):'')+'</i>';}).join(' ← ')+'</div>';
    return '<article class="rdr-c rdr-k-'+esc(x.kind)+'" data-rdr-card data-rdr-kind="'+esc(x.kind)+'" data-rdr-q="'+esc(cardKey(x))+'"><div class="rdr-top"><span class="rdr-av">'+ini(who(x))+'</span><div class="rdr-nm"><b>'+esc(who(x))+'</b><small>'+esc(KIND[x.kind]||x.kind)+' · طلبها '+esc(x.by||'')+' · <span dir="ltr">'+esc(dt(x.at))+'</span></small></div><div class="rdr-amt" dir="ltr">'+money(x.amount)+'<small> جنيه</small></div></div>'+
-    '<div class="rdr-why">'+esc(x.reason)+'</div><div class="rdr-chips"><span class="rdr-chip k-'+esc(x.kind)+'">'+esc(KIND[x.kind]||x.kind)+'</span>'+(step[x.step]?'<span class="rdr-chip">'+esc(step[x.step])+'</span>':'')+'</div>'+steps+bal+
+    '<div class="rdr-why">'+esc(x.reason)+(invText(x)?'<br><small data-rdr-invs>الفاتورة: '+esc(invText(x))+'</small>':'')+'</div><div class="rdr-chips"><span class="rdr-chip k-'+esc(x.kind)+'">'+esc(KIND[x.kind]||x.kind)+'</span>'+(step[x.step]?'<span class="rdr-chip">'+esc(step[x.step])+'</span>':'')+'</div>'+steps+bal+
     (x.evidence?'<button type="button" class="btn ghost rdr-inv" data-rdr-file="'+esc(x.evidence)+'">📷 الفاتورة</button>':'')+
     '<div class="rdr-act"><button type="button" class="btn rdr-ok" data-rdr-ok="'+esc(x.id)+'">موافقة</button><button type="button" class="btn rdr-no" data-rdr-no="'+esc(x.id)+'">رفض</button></div></article>';}).join('')+'</div>':'<p class="fc-note">مفيش طلبات مستنياك.</p>')+'</section>';}
 function listHtml(items){return '<section class="rdr-grp"><div class="rdr-sec"><h4 class="fc-st-h">كل الطلبات في الفترة ('+items.length+')</h4></div>'+(items.length?'<div class="rdr-rows">'+
-  items.map(function(x){return '<div class="rdr-row" data-rdr-row data-rdr-kind="'+esc(x.kind)+'" data-rdr-q="'+esc(cardKey(x))+'"><span dir="ltr">'+esc(dt(x.at))+'</span><span><b>'+esc(who(x))+'</b><small>'+esc(KIND[x.kind]||x.kind)+' · طلبه '+esc(x.by||'')+'</small></span><b dir="ltr">'+money(x.amount)+'</b><span>'+badge(x.status)+(x.note?'<small>'+esc(x.note)+'</small>':'')+(x.approved_amount!=null?lessNote(x):'')+'</span></div>';}).join('')+'</div>':'<p class="fc-note">مفيش طلبات في الفترة دي.</p>')+'</section>';}
+  items.map(function(x){return '<div class="rdr-row" data-rdr-row data-rdr-kind="'+esc(x.kind)+'" data-rdr-q="'+esc(cardKey(x))+'"><span dir="ltr">'+esc(dt(x.at))+'</span><span><b>'+esc(who(x))+'</b><small>'+esc(KIND[x.kind]||x.kind)+' · طلبه '+esc(x.by||'')+'</small></span><b dir="ltr">'+money(x.amount)+'</b><span>'+badge(x.status)+(invText(x)?'<small>'+esc(invText(x))+'</small>':'')+(x.note?'<small>'+esc(x.note)+'</small>':'')+(x.approved_amount!=null?lessNote(x):'')+'</span></div>';}).join('')+'</div>':'<p class="fc-note">مفيش طلبات في الفترة دي.</p>')+'</section>';}
 function tilesHtml(s,l){var items=(l&&l.items)||[],n=function(st){return items.filter(function(x){return st.indexOf(x.status)>=0;}).length;};
  function tile(c,lab,v){return '<div class="rdr-tile"><span class="rdr-ti '+c+'"></span><small>'+lab+'</small><b dir="ltr">'+v+'</b></div>';}
  return '<div class="rdr-sum">'+tile('t-wait','مستني موافقتك',(s.inbox||[]).length)+(l?tile('t-ok','اتوافق — مستني الصرف',n(['approved']))+tile('t-done','اتصرف في الفترة',n(['paid']))+tile('t-bad','اترفض / اتلغى',n(['rejected','cancelled'])):'')+'</div>';}
@@ -116,13 +126,19 @@ function applyFilter(box){var q=norm((box.querySelector('[data-rdr-search]')||{}
  box.querySelectorAll('[data-rdr-card],[data-rdr-row]').forEach(function(el){var ok=(!k||el.getAttribute('data-rdr-kind')===k)&&(!q||norm(el.getAttribute('data-rdr-q')).indexOf(q)>=0);el.hidden=!ok;});}
 function load(box){box.setAttribute('aria-busy','true');
  return rpc('status',{}).then(function(s){return rpc('list',{from:state.from||null,to:state.to||null}).then(function(l){return [s,l];},function(){return [s,null];});}).then(function(r){var s=r[0]||{},l=r[1];
-   box.removeAttribute('aria-busy');box.innerHTML='<p class="fc-note">طلبات الاستقبال للصرف من الدرج: السلفة والحافز (موافقة أولى للمدير العام أو السوبر أدمن، وتانية للمدير المالي)، وفاتورة المورد (المحاسب أو المدير المالي — سجّل الفاتورة بأصنافها في المخزن قبل الموافقة). الفلوس بتطلع من درج الموظف اللي طلب بعد الموافقة بس.</p>'+tilesHtml(s,l)+toolsHtml()+inboxHtml(s)+(l?listHtml(l.items||[]):'');wire(box);},
+   box.removeAttribute('aria-busy');box.innerHTML='<p class="fc-note">طلبات الاستقبال للصرف من الدرج: السلفة والحافز (موافقة أولى للمدير العام أو السوبر أدمن، وتانية للمدير المالي)، وفاتورة المورد (المحاسب أو المدير المالي — سجّل الفاتورة بأصنافها في المخزن قبل الموافقة). الفلوس بتطلع من درج الموظف اللي طلب بعد الموافقة بس.</p>'+tilesHtml(s,l)+toolsHtml()+'<div data-rdr-old-slot></div>'+inboxHtml(s)+(l?listHtml(l.items||[]):'');box._s=s;wire(box);oldSlot(box);},
   function(e){box.removeAttribute('aria-busy');box.innerHTML='<p class="fc-note">'+esc(e.message||'تعذر التحميل')+'</p>';});}
+/* «سداد من الدرج مش مربوط بفاتورة»: the button shows only while there is something to link (accounts only: others get nothing) */
+function oldSlot(box){var slot=box.querySelector('[data-rdr-old-slot]');rpc('unlinked',{}).then(function(r){var n=((r&&r.items)||[]).length;if(!n||!slot.isConnected)return;
+ slot.innerHTML='<button type="button" class="dri-go rdr-old" data-rdr-old>سداد من الدرج مش مربوط بفاتورة <b>('+n+')</b> ←</button>';
+ slot.firstChild.onclick=function(){invoices().then(function(I){I.old({linked:function(){load(box);}});},function(e){toast(e.message,'error');});};},function(){});}
 function wire(box){
  var sb=box.querySelector('[data-rdr-search]');if(sb)sb.oninput=function(){applyFilter(box);};
  box.querySelectorAll('[data-rdr-kindf]').forEach(function(b){b.onclick=function(){box.querySelectorAll('[data-rdr-kindf]').forEach(function(x){x.classList.remove('on');});b.classList.add('on');applyFilter(box);};});
  var bk=box.querySelector('[data-rdr-back]');if(bk)bk.onclick=function(){if(w.SSMPDBackNav)w.SSMPDBackNav.back();};
- box.querySelectorAll('[data-rdr-ok]').forEach(function(b){b.onclick=function(){b.disabled=true;rpc('review',{id:b.getAttribute('data-rdr-ok'),ok:true}).then(function(){toast('اتوافق ✓');load(box);decided();},function(e){b.disabled=false;toast(e.message||'تعذر','error');});};});
+ box.querySelectorAll('[data-rdr-ok]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-rdr-ok'),x=((box._s||{}).inbox||[]).find(function(y){return y.id===id;});
+  if(x&&x.kind==='supplier'){invoices().then(function(I){I.approve(x,{done:function(){toast('اتوافق ✓');load(box);decided();},reject:function(){var no=box.querySelector('[data-rdr-no="'+id+'"]');if(no)no.click();}});},function(e){toast(e.message,'error');});return;}
+  b.disabled=true;rpc('review',{id:id,ok:true}).then(function(){toast('اتوافق ✓');load(box);decided();},function(e){b.disabled=false;toast(e.message||'تعذر','error');});};});
  box.querySelectorAll('[data-rdr-no]').forEach(function(b){b.onclick=function(){var n=w.prompt('سبب الرفض؟');if(!n||n.trim().length<3)return;b.disabled=true;rpc('review',{id:b.getAttribute('data-rdr-no'),ok:false,note:n.trim()}).then(function(){toast('اترفض');load(box);decided();},function(e){b.disabled=false;toast(e.message||'تعذر','error');});};});
  box.querySelectorAll('[data-rdr-file]').forEach(function(b){b.onclick=function(){var c=client();if(!c||!c.storage)return;Promise.resolve(c.storage.from(BUCKET).createSignedUrl(b.getAttribute('data-rdr-file'),300)).then(function(r){if(r&&r.data&&r.data.signedUrl)w.open(r.data.signedUrl,'_blank','noopener');else toast('تعذر فتح الفاتورة','error');});};});}
 function fill(){var box=d.querySelector('[data-drawer-requests]');if(box)load(box);}
