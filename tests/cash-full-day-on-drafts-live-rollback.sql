@@ -177,7 +177,7 @@ begin
   v := pg_temp.rpc(who[1], desk, 'collect', jsonb_build_object('patient_id', a.pt, 'invoice_id', a.inv, 'method', 'cash', 'amount', '60', 'reference', 'FDD-2', 'shift_id', ra), gen_random_uuid(), ws);
   bad := pg_temp.books(who, regs, '{660,0,0}', '{660,0,0}'); c := 'not installed here';
   if exists (select 1 from information_schema.columns where table_schema = 'clinic_finance' and table_name = 'insurance_claims' and column_name = 'desk_claim_id') then
-    execute 'select concat(count(*), '' claim, due '', max(clinic_finance.claim_due(k.id))) from clinic_finance.insurance_claims k where k.desk_claim_id = $1' into c using a.cl; if c <> '1 claim, due 240.00' then bad := bad || ' ' || c; end if; end if;
+    execute 'select concat(count(*), '' claim, due '', round(max(clinic_finance.claim_due(k.id)), 2)) from clinic_finance.insurance_claims k where k.desk_claim_id = $1' into c using a.cl; if c <> '1 claim, due 240.00' then bad := bad || ' ' || c; end if; end if;
   res := res || jsonb_build_array(jsonb_build_array('04 a 300 service, 240 on the entity: the patient pays 60 and owes nothing; 240 stays on the entity, once', not v ? 'error' and clinic_reception.due(a.inv) = 0 and bad = ''
     and (select sum(l.debit - l.credit) = 240 from clinic_finance.lines l join clinic_finance.entries e on e.id = l.entry_id where l.account = '1121' and e.created_by = who[1]), concat_ws(' ', v->>'error', bad, 'accounts: ' || c)));
 
