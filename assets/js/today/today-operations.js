@@ -148,7 +148,7 @@ function payPill(a){
 /* «إلغاء واسترداد» on the card of a patient who arrived (owner 2026-12-21, mig 20261222110000): the button stays hidden until the server
    says this person may use it on this visit; the file loads with the first such card (reception-cancel-refund.js). */
 function crCard(a,c){return !!(c&&!c.sandbox&&a.visit_id);}
-function crScan(root){if(window.SSMPDLazy&&root&&root.querySelector('[data-cr-status]'))Promise.all([window.SSMPDLazy.css('assets/css/reception-cancel-refund.css?v=h-16fae80bdd6c'),window.SSMPDLazy.script(['assets/js/reception/reception-cancel-refund.js?v=h-a40fe9f19942'])]).then(function(){window.SSMPDCancelRefund.scan(root);}).catch(function(){});}
+function crScan(root){if(window.SSMPDLazy&&root&&root.querySelector('[data-cr-status]'))Promise.all([window.SSMPDLazy.css('assets/css/reception-cancel-refund.css?v=h-16fae80bdd6c'),window.SSMPDLazy.script(['assets/js/reception/reception-cancel-refund.js?v=h-2bb616fa12ae'])]).then(function(){window.SSMPDCancelRefund.scan(root);}).catch(function(){});}
 /* Owner 2026-11-22 (SPEC A): the chip shows time + name (+ channel) + a short status; the opened card shows the name once (on the chip), a status badge, one line «time · doctor · service · رقم الملف N» and one main button. */
 function shortTime(v){if(!v)return '';var t=new Date(v).toLocaleTimeString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'});return t.replace(/\s*[صم]$/,'');}
 function chipStatus(a){

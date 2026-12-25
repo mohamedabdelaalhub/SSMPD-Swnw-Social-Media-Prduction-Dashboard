@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2788,
-    "labels": 2050,
-    "files": 267,
-    "groups": 2152
+    "definitions": 2802,
+    "labels": 2058,
+    "files": 270,
+    "groups": 2160
   },
   "fields": [
     {
@@ -3308,6 +3308,46 @@
       "tab": "production",
       "article": "doctor-contracts-look",
       "text_sha256": "b973324f22ec7bc9c1e8f1a000b71cce04c9f377a742d1c856a59fb53d803d5a"
+    },
+    {
+      "file": "doctor-day-followups.js",
+      "label": "تاريخ المتابعة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "patient-records",
+      "text_sha256": "5a9a14dfbd1a97f44d0d6b7480e2736c4bb5b0ce84492a0c79a7dd99b90c9fb6"
+    },
+    {
+      "file": "doctor-day-followups.js",
+      "label": "سبب المتابعة أو تعليمات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "doctor-followup-dates",
+      "text_sha256": "4dd5ba692e98ca349e2e60c7e3fa095be5308bca49844d8d1c97162e2d32df46"
+    },
+    {
+      "file": "doctor-day-followups.js",
+      "label": "سبب المتابعة أو تعليمات (اختياري)",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "doctor-followup-dates",
+      "text_sha256": "4dd5ba692e98ca349e2e60c7e3fa095be5308bca49844d8d1c97162e2d32df46"
+    },
+    {
+      "file": "doctor-day.js",
+      "label": "الملحق (يُضاف بتاريخ اليوم، والملاحظة القديمة لا تتغيّر)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "doctor-day-cards",
+      "text_sha256": "8400c7689efe02a112f00d117bb452a5da39b798179fabe4e1c03a35faa4c858"
     },
     {
       "file": "doctor-day.js",
@@ -7462,6 +7502,36 @@
       "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
     },
     {
+      "file": "finance-drawer-invoices.js",
+      "label": "ابحث برقم الفاتورة أو التاريخ",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "drawer-supplier-invoice",
+      "text_sha256": "ae5a04ae8d06674851939473e5c82e0118ad7002a9a429e5848582e0cc868e0b"
+    },
+    {
+      "file": "finance-drawer-invoices.js",
+      "label": "المبلغ من الفاتورة دي",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "drawer-supplier-invoice",
+      "text_sha256": "a453d5bd02448463de5cc5d70207a57126f661333b4fe8da93f99ea123c34628"
+    },
+    {
+      "file": "finance-drawer-invoices.js",
+      "label": "ابحث باسم المورد أو التاريخ",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "drawer-supplier-invoice",
+      "text_sha256": "ae5a04ae8d06674851939473e5c82e0118ad7002a9a429e5848582e0cc868e0b"
+    },
+    {
       "file": "finance-expenses-claims.js",
       "label": "شهر السحوبات",
       "name": "",
@@ -8386,6 +8456,46 @@
       "text_sha256": "acb0768df183c202303007c17628ea1019aefb69057912086d50dc619ccd0fd3"
     },
     {
+      "file": "finance-self-fix.js",
+      "label": "رقم العملية",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-shift-deposit",
+      "text_sha256": "e2758e4aec8b48cb081d1f67676fdcddabc2cf35c601f3c73a8b345ba5a04fc5"
+    },
+    {
+      "file": "finance-self-fix.js",
+      "label": "مثلاً: المريض حوّل، وأنا كتبتها كاش",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "fix-visit-money",
+      "text_sha256": "1605e1bc6079f21f9695ce83cca6132a9118a7766bc4f1e3c72d497d04af5188"
+    },
+    {
+      "file": "finance-self-fix.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "finance-self-fix.js",
+      "label": "مثلاً: اتسجل مرتين",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "shift-expenses",
+      "text_sha256": "27d1d19097a8396e5335df3eb44a6f7ba1f65941927f54dc57e28bb050f57754"
+    },
+    {
       "file": "finance-shift-movements.js",
       "label": "من",
       "name": "",
@@ -8858,8 +8968,8 @@
       "kind": "aria",
       "forms": [],
       "tab": "accounting",
-      "article": "supplier-pay-by-invoice",
-      "text_sha256": "4e6222b18a1cd0363083fddde9db8df6087572b49c59fda08554214c139eecf8"
+      "article": "drawer-supplier-invoice",
+      "text_sha256": "a453d5bd02448463de5cc5d70207a57126f661333b4fe8da93f99ea123c34628"
     },
     {
       "file": "finance-supplier-pay.js",
@@ -14801,6 +14911,26 @@
       "text_sha256": "0f8f05e27642b7aec6745795509a9170b988423641a906ab2a6eb9f3976269f3"
     },
     {
+      "file": "patient-rx-form.js",
+      "label": "اكتب اسم الدواء",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "01f564a8d09624d32f644f6aada5eb956bd2398eaedc697751f60653c5733590"
+    },
+    {
+      "file": "patient-rx-form.js",
+      "label": "اسم الدواء",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "0b60739d3e248040405b710604845f43fc7e8d66d539bb32e914906acd5a1274"
+    },
+    {
       "file": "patient360.js",
       "label": "اكتب المعلومة، ولا تفترض سببًا غير مؤكد.",
       "name": "",
@@ -16140,16 +16270,6 @@
     },
     {
       "file": "reception-cancel-refund.js",
-      "label": "اكتب سبب الإلغاء *",
-      "name": "",
-      "kind": "html",
-      "forms": [],
-      "tab": "reception_services",
-      "article": "cancel-refund",
-      "text_sha256": "1229d40e10197ee43d49449e135ebde307e6d6551f90900c4c45f95ec14548ac"
-    },
-    {
-      "file": "reception-cancel-refund.js",
       "label": "سبب إنها تفضل رصيد *",
       "name": "",
       "kind": "html",
@@ -17257,6 +17377,30 @@
       "tab": "reception_services",
       "article": "follow-up-visits",
       "text_sha256": "8bfa5a537a00a79bff916fa9b9cb1315260211cbad432f01e2b88c431ca44f77"
+    },
+    {
+      "file": "reception-follow-ups.js",
+      "label": "مثلاً: هيتابع في مكان تاني",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [
+        "المريض مش عايز المتابعة"
+      ],
+      "tab": "reception_services",
+      "article": "doctor-followup-dates",
+      "text_sha256": "78a8b99dc3a79ac1bd06ee88ace28a88ab4929efc16f291c87f953b3ad9308ef"
+    },
+    {
+      "file": "reception-follow-ups.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "المريض مش عايز المتابعة"
+      ],
+      "tab": "reception_services",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "reception-follow-ups.js",

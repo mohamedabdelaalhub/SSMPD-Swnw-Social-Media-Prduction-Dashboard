@@ -1,0 +1,44 @@
+// Near-instant «كلود بيسألك» (owner 2026-12-24, mig 20261224310000) on the REAL page at 390 and 1440 with a stand-in server + realtime: a question asked while the
+// dashboard is open shows the card (on whatever screen he is on) and one toast without its words; nothing is said twice; what he is writing is kept; a closed
+// question leaves by itself; the owner's open list follows an answer; realtime down → one number a minute and at once on returning, the list only when it
+// changed; signing out or changing the person closes the channel. SHOTS=<dir> writes PNGs.
+const assert=require('node:assert/strict'),path=require('path'),{chromium}=require('./helpers/page-playwright.cjs'),{openRealHome}=require('./helpers/real-home.cjs');
+const SHOTS=process.env.SHOTS,Q=(n,o)=>({id:'q'+n,number:n,body:'كلام سؤال تجربة '+n,why:'',choices:['أيوه','لأ'],allow_photo:false,status:'new',created_at:new Date().toISOString(),answered_at:null,answer_choice:null,answer_text:'',photo_path:null,name:'موظفة تجربة',...o});
+async function go(browser,width,{role='reception',owner=false,mine=[],mute=false}={}){const h=await openRealHome(browser,{width,role,approvals:0,notif:'0',scale:1}),p=h.page;
+ await p.evaluate(({mine,owner,mute})=>{const c=window.__fake,old=c.rpc,S=window.__s={mine,all:[],n:0,calls:[],ch:[],closed:[],toasts:[],ticks:[]};
+  const si=window.setInterval;window.setInterval=(f,t)=>{if(t===60000){S.ticks.push(f);return 0;}return si(f,t);};const T=window.SSMPDToast,show=T.show;T.show=function(m){S.toasts.push(m);return show.apply(T,arguments);};
+  c.rpc=(n,a)=>{if(!/^claude_/.test(n))return old.call(c,n,a);S.calls.push(n);const v=n==='claude_questions'?{me:'me',is_owner:owner,pulse:S.n,open:S.mine.filter(q=>q.status==='new'),answered:S.mine.filter(q=>q.answered_at)}:n==='claude_questions_pulse'?S.n:n==='claude_questions_all'?{waiting:1,items:S.all}:null;return Promise.resolve({data:JSON.parse(JSON.stringify(v)),error:null});};
+  c.channel=name=>{const o={name,on(e,f,cb){if(/^claude-ask-/.test(name)){o.f=f;o.cb=cb;}return o;},subscribe(st){o.st=st;if(/^claude-ask-/.test(name)){S.ch.push(o);if(!mute&&st)setTimeout(()=>st('SUBSCRIBED'),5);}return o;}};return o;};SSMPDDb.unsubscribe=o=>S.closed.push(o&&o.name);
+  window.__sig=()=>{S.n++;const o=S.ch[S.ch.length-1];o.cb({eventType:'UPDATE',new:{recipient_admin_id:'admin-9',n:S.n,at:''}});};window.__n=k=>S.calls.filter(x=>x===k).length;window.__hide=v=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>v});document.dispatchEvent(new Event('visibilitychange'));};
+  const bar=document.getElementById('tabs-bar');if(bar&&bar.querySelectorAll('.tab-btn').length<2)bar.innerHTML='<button class="tab-btn active" data-tab="home">الرئيسية</button><button class="tab-btn" data-tab="stand-in">شاشة تانية</button>';
+  SSMPDAuth.currentAdmin.id='admin-9';SSMPDModRequest.place();},{mine,owner,mute});await p.waitForFunction(()=>__s.ticks.length===1);await p.waitForTimeout(80);h.n=k=>p.evaluate(k=>__n(k),k);h.toasts=()=>p.evaluate(()=>__s.toasts.filter(t=>/كلود/.test(t)));return h;}
+(async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{
+ await Promise.all([390,1440].map(async width=>{
+  const h=await go(browser,width,{mine:[Q(1)]}),p=h.page,card=p.locator('[data-ask-card]');await card.waitFor();assert.deepEqual(await h.toasts(),[],'a question that was already there: the card only');
+  const f=await p.evaluate(()=>__s.ch.map(c=>[c.name,c.f.table,c.f.filter,c.f.event]));assert.deepEqual(f,[['claude-ask-admin-9','claude_ask_signals','recipient_admin_id=eq.admin-9','*']]);
+  // he is on another screen: the card and the toast come there, within a second, without the words of the question
+  await p.evaluate(()=>{const b=[...document.querySelectorAll('#tabs-bar .tab-btn')].find(b=>!b.classList.contains('active'));document.querySelectorAll('#tabs-bar .tab-btn.active').forEach(x=>x.classList.remove('active'));b.classList.add('active');});await card.waitFor({state:'detached'});
+  const l0=await h.n('claude_questions');await p.evaluate(q=>{__s.mine.push(q);__sig();},Q(2));await card.waitFor({timeout:1000});assert.match(await card.innerText(),/سؤالين/);assert.deepEqual(await h.toasts(),['كلود بيسألك سؤال جديد']);assert.equal(await h.n('claude_questions'),l0+1);assert(!(await p.locator('body').innerText()).includes('كلام سؤال تجربة'),'never the question itself');
+  if(SHOTS)await p.screenshot({path:path.join(SHOTS,'live-1-new-'+width+'.png')});
+  // the same number again: nothing. Two quick ones: one more toast at the end, no storm
+  await p.evaluate(()=>__s.ch[0].cb({new:{n:__s.n}}));await p.waitForTimeout(60);assert.equal(await h.n('claude_questions'),l0+1);
+  // writing an answer while another question comes: the words stay
+  await card.locator('[data-ask-open]').click();const t=p.locator('[data-ask-q="q1"] textarea');await t.fill('كلام لسه بكتبه');await p.evaluate(q=>{__s.mine.push(q);__sig();},Q(3));await p.waitForFunction(()=>/3 أسئلة/.test((document.querySelector('[data-ask-card]')||{}).textContent||''));assert.equal(await t.inputValue(),'كلام لسه بكتبه');assert.equal((await h.toasts()).length,2);
+  // closed by us: it leaves the open window; no toast for that
+  await p.locator('[data-ask-q="q1"] [data-ask-choice="0"]').click();await p.evaluate(()=>{__s.mine=__s.mine.filter(q=>q.id!=='q2');__sig();});await p.locator('[data-ask-q="q2"]').waitFor({state:'detached'});assert.equal(await p.locator('[data-ask-q="q1"] textarea').inputValue(),'كلام لسه بكتبه');assert.equal((await h.toasts()).length,2);
+  // the page is in the background: nothing is read until he returns, then at once
+  await p.evaluate(()=>__hide(true));const l1=await h.n('claude_questions');await p.evaluate(q=>{__s.mine.push(q);__sig();},Q(4));await p.waitForTimeout(80);assert.equal(await h.n('claude_questions'),l1);await p.evaluate(()=>__hide(false));await p.waitForFunction(()=>__s.toasts.filter(t=>/كلود/.test(t)).length===3,null,{timeout:1000});
+  // realtime is fine: the minute asks nothing
+  const p1=await h.n('claude_questions_pulse');await p.evaluate(()=>__s.ticks[0]());await p.waitForTimeout(40);assert.equal(await h.n('claude_questions_pulse'),p1);
+  // realtime drops: one number a minute, the list only when it changed; back: checked at once
+  await p.evaluate(()=>__s.ch[0].st('CHANNEL_ERROR'));const l2=await h.n('claude_questions');await p.evaluate(()=>__s.ticks[0]());await p.waitForTimeout(40);assert.deepEqual([await h.n('claude_questions_pulse'),await h.n('claude_questions')],[p1+1,l2]);
+  await p.evaluate(q=>{__s.mine.push(q);__s.n++;__s.ticks[0]();},Q(5));await p.waitForFunction(()=>__s.toasts.filter(t=>/كلود/.test(t)).length===4,null,{timeout:1000});await p.evaluate(q=>{__s.mine.push(q);__s.n++;__s.ch[0].st('SUBSCRIBED');},Q(6));await p.waitForFunction(()=>__s.toasts.filter(t=>/كلود/.test(t)).length===5,null,{timeout:1000});
+  await p.evaluate(()=>__hide(true));const p2=await h.n('claude_questions_pulse');await p.evaluate(()=>{__s.ch[0].st('CLOSED');__s.ticks[0]();});await p.waitForTimeout(30);assert.equal(await h.n('claude_questions_pulse'),p2,'a hidden page asks nothing');
+  // another person on the same device, then signed out
+  await p.evaluate(()=>{__hide(false);SSMPDAuth.currentAdmin.id='admin-10';SSMPDModRequest.place();});await p.waitForFunction(()=>__s.ch.length===2);assert.deepEqual(await p.evaluate(()=>[__s.closed.filter(x=>/claude/.test(x)),__s.ch[1].f.filter]),[['claude-ask-admin-9'],'recipient_admin_id=eq.admin-10']);await p.waitForTimeout(80);assert.equal((await h.toasts()).length,5,'his first look: no toast');
+  await p.evaluate(()=>{SSMPDAuth.currentAdmin=null;SSMPDModRequest.place();});assert.equal(await p.evaluate(()=>__s.closed.filter(x=>/claude/.test(x)).length),2);assert.deepEqual(h.errors.filter(e=>/ask|claude/i.test(e)),[]);await h.ctx.close();
+  // the owner's open list follows the answer
+  const o=await go(browser,width,{role:'super_admin',owner:true}),P=o.page;await P.evaluate(q=>{__s.all=[q];},Q(8));await P.evaluate(()=>SSMPDModRequest.ask('all'));await P.locator('[data-ask-row="q8"]').getByText(/^مستني/).waitFor();await P.evaluate(()=>{Object.assign(__s.all[0],{status:'answered',answered_at:new Date().toISOString(),answer_choice:'لأ'});__sig();});await P.locator('[data-ask-row="q8"]').getByText(/الرد: لأ/).waitFor({timeout:1000});assert.deepEqual(await o.toasts(),[]);if(SHOTS)await P.screenshot({path:path.join(SHOTS,'live-2-owner-'+width+'.png')});assert.deepEqual(o.errors,[]);await o.ctx.close();
+ }));
+ console.log('PASS claude asks signals UI: 390 + 1440, new question anywhere, toast, kept text, background, realtime down, owner list');
+}finally{await browser.close();}process.exit(0);})().catch(e=>{console.error(e);process.exit(1);});

@@ -64,7 +64,7 @@
     }
     else if (x.status === 'rejected') { tone = 'r'; t = 'المدير المالي رفض'; s = esc(x.note || '') + ' · كل حاجة زي ما هي'; }
     else if (x.status === 'kept_credit') { tone = 'g'; t = 'اتلغت'; s = money(x.amount) + ' رصيد للمريض'; }
-    else if (x.status === 'done') { tone = 'g'; t = x.performed ? 'المدير المالي اعتمد' : 'اتلغت'; s = esc(x.services) + (paid ? ' · رجع للمريض ' + money(x.amount) + ' ' + esc(WAY[x.settle]) + (x.payer ? ' من درج ' + esc(x.payer) : '') : +x.amount > 0 ? ' · ' + money(x.amount) + ' رصيد للمريض' : '') + (x.done_at ? ' · ' + esc(when(x.done_at)) : ''); }
+    else if (x.status === 'done') { tone = 'g'; t = x.performed && !x.direct ? 'المدير المالي اعتمد' : 'اتلغت'; s = esc(x.services) + (paid ? ' · رجع للمريض ' + money(x.amount) + ' ' + esc(WAY[x.settle]) + (x.payer ? ' من درج ' + esc(x.payer) : '') : +x.amount > 0 ? ' · ' + money(x.amount) + ' رصيد للمريض' : '') + (x.done_at ? ' · ' + esc(when(x.done_at)) : ''); }
     else return '';
     return '<div class="cxr-st ' + tone + ' calm" data-cr-item="' + esc(x.status) + '"><span><b>' + t + '</b><small>' + s + '</small></span>' + act + '</div>';
   }
@@ -119,15 +119,18 @@
     function q() { return data && data.quote || null; }
     function ofPack() { return (data.services || []).some(function (s) { return s.package && sel.indexOf(s.order_id) >= 0; }); }
     function label() {
-      var x = q(); if (!x) return 'الغي الخدمة'; if (x.performed) return 'ابعت الطلب';
+      var x = q(); if (!x || x.direct) return 'الغي الخدمة'; if (x.performed) return 'ابعت الطلب';
       if (+x.amount > 0 && settle === 'credit') return 'الغي وخلّيها رصيد';
       return (+x.amount > 0 && settle === 'cash') || +x.hold_return > 0 ? 'الغي ورجّع الفلوس' : sel.length > 1 ? 'الغي الخدمات' : 'الغي الخدمة';
     }
+    /* performed and nothing collected (server: quote.direct, mig 20261224160000): cancelled now with a written reason, no approval */
+    function wrote() { var x = q(), n = x && x.direct ? 5 : reason === 'other' ? 3 : 0; return text.trim().length >= n; }
     function line() {
       var x = q(); if (!x || busy) return ''; if (!x.ok) return '<div class="cxr-line r" data-cr-line><b>' + esc(x.why) + '</b></div>';
       var a = +x.amount, t;
       if (a > 0 && !settle) return '';
-      if (x.performed) t = 'هيتبعت طلب واحد للمدير المالي: إلغاء الخدمة' + (a > 0 ? (settle === 'credit' ? ' و' + money(a) + ' رصيد للمريض' : ' ورجوع ' + money(a) + ' ' + esc(back({ settle: settle }))) : '') + (ofPack() ? '، والجلسة ترجع للباكج.' : '. ما تدفعش حاجة قبل الاعتماد.');
+      if (x.direct) t = 'هتتلغي دلوقتي من غير اعتماد، وأتعاب الدكتور' + (+x.payer_amount > 0 ? ' و' + money(x.payer_amount) + ' اللي على الجهة' : '') + ' يتلغوا معاها. المدير المالي هيراجعها بعدين.';
+      else if (x.performed) t = 'هيتبعت طلب واحد للمدير المالي: إلغاء الخدمة' + (a > 0 ? (settle === 'credit' ? ' و' + money(a) + ' رصيد للمريض' : ' ورجوع ' + money(a) + ' ' + esc(back({ settle: settle }))) : '') + (ofPack() ? '، والجلسة ترجع للباكج.' : '. ما تدفعش حاجة قبل الاعتماد.');
       else if (+x.hold_return > 0) t = 'هتتلغي دلوقتي، ورجّع ' + money(+x.hold_return + (settle === 'cash' ? a : 0)) + ' كاش للمريض على طول.';
       else if (a <= 0) t = ofPack() ? 'هتتلغي دلوقتي، والجلسة تفضل في الباكج.' : 'هتتلغي دلوقتي.';
       else if (settle === 'credit') t = 'هتتلغي دلوقتي، و' + money(a) + ' تبقى رصيد للمريض.';
@@ -135,7 +138,7 @@
       else t = 'هتتلغي دلوقتي، وبعدها رجّع ' + money(a) + ' ' + esc(back({ settle: settle })) + ' واكتب رقم العملية الجديد.';
       if (+x.keeps_for_rest > 0) t += ' الباقي من المدفوع لحاجات تانية في الزيارة.';
       if (+x.hold_stays > 0) t += ' كاش قبل الخدمة (' + money(x.hold_stays) + ') فاضل للخدمة الباقية.';
-      return '<div class="cxr-line ' + (x.performed ? 'w' : 'g') + '" data-cr-line><b>' + t + '</b></div>';
+      return '<div class="cxr-line ' + (x.performed && !x.direct ? 'w' : 'g') + '" data-cr-line><b>' + t + '</b></div>';
     }
     function draw() {
       var x = q(), free = (data.services || []).filter(function (s) { return s.state === 'free'; }), all = free.length > 1 && free.every(function (s) { return sel.indexOf(s.order_id) >= 0; }), focus = d.activeElement && S.el.contains(d.activeElement) && d.activeElement.getAttribute('data-k');
@@ -148,19 +151,19 @@
         return pick(settle === o.settle, 'radio', 'data-k="w-' + o.settle + '" data-cr-way="' + o.settle + '"', o.settle === 'credit' ? 'تفضل رصيد للمريض' : o.settle === 'cash' ? 'ترجع كاش' : 'ترجع بنفس طريقة الدفع (' + esc(WAY[o.settle] || '') + ')', o.ok ? '' : esc(o.why), '', !o.ok);
       }).join('') + '</div>' + (x.other_money && x.performed && ofPack() ? '<p class="cxr-note">دي فلوس المستلزمات الزيادة — بتفضل رصيد للمريض. قيمة الجلسة نفسها بترجع للباكج.</p>' : x.other_money ? '<p class="cxr-note">المبلغ مدفوع بأكتر من طريقة أو من قبل الزيارة — خليه رصيد، أو كلّم الحسابات.</p>' : '') + (settle === 'pos' ? how('cancel-refund-card-machine', 'طريقة الإلغاء من ماكينة الفيزا') : '') + '</section>';
       if (sel.length) h += '<section class="cxr-q"><p class="cxr-l" id="cxr-l3">السبب <i>*</i></p><div class="cxr-chips" role="radiogroup" aria-labelledby="cxr-l3">' + REASONS.map(function (r) { return '<button type="button" class="cxr-chip' + (reason === r[0] ? ' on' : '') + '" role="radio" aria-checked="' + (reason === r[0]) + '" data-k="r-' + r[0] + '" data-cr-reason="' + r[0] + '">' + r[1] + '</button>'; }).join('') + '</div>' +
-        (reason === 'other' ? '<label class="cxr-f"><span>اكتب سبب الإلغاء <i>*</i></span><input class="calm-input" name="cr_reason" data-k="text" data-cr-text maxlength="300" value="' + esc(text) + '" autocomplete="off"></label>' : '') + '</section>';
+        (reason === 'other' || (x && x.direct) ? '<label class="cxr-f"><span>' + (x && x.direct ? 'إيه الغلطة اللي بتصلّحها؟' : 'اكتب سبب الإلغاء') + ' <i>*</i></span><input class="calm-input" name="cr_reason" data-k="text" data-cr-text maxlength="300" value="' + esc(text) + '" autocomplete="off"></label>' : '') + '</section>';
       h += '<div data-cr-result aria-live="polite">' + line() + '</div><p class="cxr-err" role="alert" data-cr-err>' + esc(err) + '</p><footer class="cxr-foot">' + how('cancel-refund', 'إزاي؟') + '<span class="cxr-sp"></span><button type="button" class="calm-btn outline" data-cr-close>رجوع</button>' +
         '<button type="button" class="calm-btn danger" data-k="go" data-cr-go' + (ready() ? '' : ' disabled') + '>' + (busy === 'send' ? 'جاري التنفيذ…' : label()) + '</button></footer>';
       S.body.innerHTML = h; var f = focus && S.body.querySelector('[data-k="' + focus + '"]'); if (f) f.focus();
     }
-    function ready() { var x = q(); return !busy && !!x && x.ok && sel.length > 0 && !!reason && (reason !== 'other' || text.trim().length >= 3) && (+x.amount <= 0 || !!settle); }
+    function ready() { var x = q(); return !busy && !!x && x.ok && sel.length > 0 && !!reason && wrote() && (+x.amount <= 0 || !!settle); }
     function changed() { token = uuid(); err = ''; }
     S.body.addEventListener('input', function (e) { if (e.target.hasAttribute('data-cr-text')) { text = e.target.value; changed(); S.body.querySelector('[data-cr-go]').disabled = !ready(); } });
     S.body.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b || b.disabled || busy === 'send' || !data) return; var v;
       if ((v = b.getAttribute('data-cr-svc'))) {
         var svc = data.services.find(function (s) { return s.order_id === v; }), on = sel.indexOf(v) >= 0;
-        /* a performed service goes alone: one request, one approval */
+        /* a performed service goes alone */
         sel = on ? sel.filter(function (z) { return z !== v; }) : svc.state === 'performed' ? [v] : sel.filter(function (z) { return data.services.some(function (s) { return s.order_id === z && s.state === 'free'; }); }).concat(v);
         changed(); again();
       } else if (b.hasAttribute('data-cr-all')) {
@@ -173,7 +176,7 @@
     function again() { if (sel.length) load(false); else { seq++; busy = false; data.quote = null; settle = ''; draw(); } }
     function send() {
       if (!ready()) return; var x = q(); busy = 'send'; err = ''; draw();
-      rpc('submit', { visit_id: data.visit_id, order_ids: sel, settle: +x.amount > 0 ? settle : 'none', reason_code: reason, reason_text: reason === 'other' ? text.trim() : null, expect_amount: x.amount }, token).then(function (r) {
+      rpc('submit', { visit_id: data.visit_id, order_ids: sel, settle: +x.amount > 0 ? settle : 'none', reason_code: reason, reason_text: reason === 'other' || x.direct ? text.trim() : null, expect_amount: x.amount }, token).then(function (r) {
         S.close(); refresh();
         if (r.status === 'waiting_approval') toast('الطلب اتبعت للمدير المالي');
         else if (r.status === 'awaiting_machine') { r.act = true; finish(r); }

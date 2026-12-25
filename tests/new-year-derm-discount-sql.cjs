@@ -8,6 +8,7 @@
 // swaps to the base price + % (never both) while the offer price alone stays when nothing is chosen; «نفس خصم الزيارة» and services
 // added later do not copy it; the doctor fee is computed on the net; audit; snapshot campaigns; invoice campaign_lines; the report
 // (super admin yes, reception no); the exact rollback; the live dry-run body == the migration body. Fake names / numbers only.
+process.env.FIXED_DAY_NOW=process.env.FIXED_DAY_NOW||'2026-12-23T10:00:00Z';require('./helpers/fixed-day.cjs'); // the offer runs 2026-12-19 to 2027-01-15
 const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception.cjs'),{randomUUID}=require('crypto');
 const MIG=fs.readFileSync('supabase/migrations/20261219500000_new_year_derm_discount.sql','utf8');
 const RB=fs.readFileSync('supabase/rollbacks/20261219500000_new_year_derm_discount.rollback.sql','utf8');
