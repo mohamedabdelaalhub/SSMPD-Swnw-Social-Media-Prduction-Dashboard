@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2788,
-    "labels": 2050,
-    "files": 267,
-    "groups": 2152
+    "definitions": 2792,
+    "labels": 2052,
+    "files": 269,
+    "groups": 2154
   },
   "fields": [
     {
@@ -645,6 +645,16 @@
       "tab": "production",
       "article": "collect-at-arrival",
       "text_sha256": "1700b2aef4fd97919b45b0c98a74cbbcfda8810323ee3da411fca7a7907ab39f"
+    },
+    {
+      "file": "ask-staff.js",
+      "label": "صوّر / اختار ملف",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "claude-asks",
+      "text_sha256": "80b44f2fe6ca7a7a2c761ad2048ba1ea5871805a83735555b14ecc4710d10649"
     },
     {
       "file": "before-after-content.js",
@@ -8384,6 +8394,46 @@
       "tab": "accounting",
       "article": "weekly-safe-count",
       "text_sha256": "acb0768df183c202303007c17628ea1019aefb69057912086d50dc619ccd0fd3"
+    },
+    {
+      "file": "finance-self-fix.js",
+      "label": "رقم العملية",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "instapay-shift-deposit",
+      "text_sha256": "e2758e4aec8b48cb081d1f67676fdcddabc2cf35c601f3c73a8b345ba5a04fc5"
+    },
+    {
+      "file": "finance-self-fix.js",
+      "label": "مثلاً: المريض حوّل، وأنا كتبتها كاش",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "fix-visit-money",
+      "text_sha256": "1605e1bc6079f21f9695ce83cca6132a9118a7766bc4f1e3c72d497d04af5188"
+    },
+    {
+      "file": "finance-self-fix.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "finance-self-fix.js",
+      "label": "مثلاً: اتسجل مرتين",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "shift-expenses",
+      "text_sha256": "27d1d19097a8396e5335df3eb44a6f7ba1f65941927f54dc57e28bb050f57754"
     },
     {
       "file": "finance-shift-movements.js",
@@ -16137,16 +16187,6 @@
       "tab": "reception_services",
       "article": "indicators",
       "text_sha256": "aea187b927b7f8d4b158411ccb5af13398db3a8160fea3a74e2ea285ae2b0b57"
-    },
-    {
-      "file": "reception-cancel-refund.js",
-      "label": "اكتب سبب الإلغاء *",
-      "name": "",
-      "kind": "html",
-      "forms": [],
-      "tab": "reception_services",
-      "article": "cancel-refund",
-      "text_sha256": "1229d40e10197ee43d49449e135ebde307e6d6551f90900c4c45f95ec14548ac"
     },
     {
       "file": "reception-cancel-refund.js",
