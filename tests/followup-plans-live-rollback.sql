@@ -440,7 +440,7 @@ declare p jsonb := coalesce(p_payload, '{}'); r jsonb; appt uuid; me uuid := pub
 begin
   begin appt := nullif(p->>'appointment_id', '')::uuid; exception when others then appt := null; end;
   if p_action = 'care' and not has_c then raise exception 'إجراء غير معروف'; end if;
-  if has_c then perform clinic_reception.doctor_care_save(appt, p->'care', me); end if;   -- one transaction with what follows: all or nothing
+  if has_c then perform clinic_reception.doctor_care_save(appt, p->'care', me); end if;   -- first: a plan that is refused saves nothing and ends nothing
   if p_action = 'care' or (has_c and p_action = 'note_save' and not p ? 'follow_ups' and btrim(coalesce(p->>'note', '') || coalesce(p->>'diagnosis', '')) = ''
        and not exists (select 1 from clinic_reception.doctor_visit_notes n where n.appointment_id = appt)) then r := '{"ok": true}';   -- the plan only, no note written
   else r := clinic_reception.doctor_day_before_care(p_action, p - 'care'); end if;
@@ -450,7 +450,8 @@ begin
          and exists (select 1 from clinic_reception.follow_ups o where o.source_appointment_id = appt and o.kind in ('date', 'series', 'surgery') and o.status in ('open', 'booked')) returning id)
       insert into clinic_reception.follow_up_events(follow_up_id, kind, note, actor_id) select id, 'closed', clinic_reception.doctor_follow_up_removed(), me from x;
   end if;
-  if p_action = 'done' then
+  -- {ended: false} = only the end of the visit was refused (20261224320000, owner 2026-12-25): what he wrote stays, and nothing is proposed for a visit that did not end
+  if p_action = 'done' and r->>'ended' is distinct from 'false' then
     begin perform clinic_reception.care_requests_sync(appt, me); perform clinic_reception.care_after_done(appt, me);
     exception when others then raise warning 'care proposal skipped: %', sqlerrm; end;   -- never blocks the end of a visit
   end if;
@@ -782,6 +783,42 @@ begin
   insert into dry select 'D7 no booking was made', n0::text, count(*)::text, count(*) = n0 from clinic_reception.appointments;
   perform pg_temp.act(null);
 end $$;
+-- «إنهاء الكشف» refused because the service is not executed (owner 2026-12-25): on ONE open visit of a plain doctor account with a service still to execute, chosen inside and never printed. When it is not
+-- of today its hour is moved to now inside this transaction. Everything goes with the ROLLBACK; the messages table is only counted. No such visit → the INFO row says so.
+do $$
+declare c record; js jsonb; x text; other uuid; ok boolean := false; n0 text; n1 text; more jsonb; tok uuid := gen_random_uuid(); f0 int;
+begin
+  if to_regclass('clinic_reception.outbox') is null or to_regclass('clinic_people.people') is null then insert into dry values ('K0 a refused end of a visit', 'INFO', 'tables missing: not run', null); return; end if;
+  for c in select a.id ap, v.id vis, u.id who, u.id adm from clinic_reception.visits v join clinic_reception.appointments a on a.id = v.appointment_id join clinic_reception.workspaces w on w.id = a.workspace_id and w.mode = 'live'
+      join clinic_reception.providers pr on pr.id = a.provider_id join clinic_people.people pe on pe.doctor_key = pr.doctor_key join public.admins u on u.id = pe.admin_id
+     where v.status = 'open' and a.status = 'arrived' and coalesce(a.source, '') <> 'sandbox' and u.active and u.role = 'sono_doctor' and u.user_id is not null and exists (select 1 from clinic_reception.orders o where o.visit_id = v.id and o.status = 'ordered')
+       and not exists (select 1 from clinic_reception.doctor_visit_notes n where n.appointment_id = a.id)
+       and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = u.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner','reception','customer_service')) order by a.starts_at desc, a.id limit 60 loop
+    perform pg_temp.act(c.who); ok := clinic_reception.doctor_day_own(c.ap);
+    if not ok then x := pg_temp.no(format('update clinic_reception.appointments set starts_at = now(), ends_at = now() + interval ''10 minutes'' where id = %L', c.ap)); ok := clinic_reception.doctor_day_own(c.ap); end if;
+    exit when ok;
+  end loop;
+  if not ok then insert into dry values ('K0 a refused end of a visit', 'INFO', 'no open visit of a plain doctor account to try: not run', null); return; end if;
+  more := jsonb_build_object('follow_ups', jsonb_build_object('items', jsonb_build_array(jsonb_build_object('date', (now() at time zone 'Africa/Cairo')::date + 9)), 'reason', 'تجربة تراجع'), 'care', jsonb_build_object('plans', jsonb_build_array(jsonb_build_object('token', tok, 'kind', 'series', 'every', 14, 'months', 2))));
+  select concat_ws('/', (select count(*) from clinic_reception.outbox), (select count(*) from clinic_reception.commands), (select count(*) from clinic_reception.audit)) into n0;
+  for i in 1..2 loop set local role authenticated; js := public.doctor_day('done', jsonb_build_object('appointment_id', c.ap, 'note', 'نص تجربة تراجع', 'diagnosis', '', 'keep', true, 'missing_ack', true, 'token', gen_random_uuid()) || more); reset role; end loop;
+  select concat_ws('/', (select count(*) from clinic_reception.outbox), (select count(*) from clinic_reception.commands), (select count(*) from clinic_reception.audit)) into n1;
+  insert into dry values ('K1 refused twice: the answer says so, with the reason', 'false true reason', (js->>'ended') || ' ' || (js->>'note_saved') || case when js->>'reason' is null then '' else ' reason' end, js->>'ended' = 'false' and js->>'note_saved' = 'true' and js->>'reason' is not null);
+  insert into dry select 'K2 the text is saved once', '1 revision 1', count(*) || ' revision ' || max(revision), count(*) = 1 and max(revision) = 1 and max(note) = 'نص تجربة تراجع' from clinic_reception.doctor_visit_notes where appointment_id = c.ap;
+  insert into dry select 'K3 the visit is still open and with the doctor', 'open arrived', v.status || ' ' || a.status, v.status = 'open' and a.status = 'arrived' from clinic_reception.visits v join clinic_reception.appointments a on a.id = v.appointment_id where v.id = c.vis;
+  insert into dry values ('K4 no message, command or audit of an ending', 'same', case when n0 = n1 then 'same' else 'differs' end, n0 = n1);
+  select count(*) into f0 from clinic_reception.follow_ups where source_appointment_id = c.ap; insert into dry select 'K5 the date and the plan are saved once, no automatic consultation', '1 4 0', x1 || ' ' || x2 || ' ' || x3, x1 = 1 and x2 in (3, 4) and x3 = 0 from (select count(*) filter (where kind = 'date') x1, count(*) filter (where kind = 'series' and plan_id = (select id from clinic_reception.care_plans where token = tok)) x2, count(*) filter (where kind = 'consult') x3 from clinic_reception.follow_ups where source_appointment_id = c.ap) z;
+  select u.id into other from public.admins u join clinic_people.people pe on pe.admin_id = u.id where u.active and u.role = 'sono_doctor' and u.user_id is not null and u.id <> c.adm and pe.doctor_key is distinct from (select doctor_key from clinic_people.people where admin_id = c.adm limit 1)
+     and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = u.id) order by u.id limit 1;
+  if other is not null then perform pg_temp.act(other); set local role authenticated; x := pg_temp.no(format('select public.doctor_day(''done'', jsonb_build_object(''appointment_id'', %L, ''note'', ''x'', ''keep'', true))', c.ap)); reset role;
+    insert into dry select 'K6 another doctor: refused, nothing saved', '42501 same', left(x, 5) || case when max(note) = 'نص تجربة تراجع' then ' same' else ' changed' end, x like '42501%' and max(note) = 'نص تجربة تراجع' from clinic_reception.doctor_visit_notes where appointment_id = c.ap; perform pg_temp.act(c.who); end if;
+  x := pg_temp.no(format('update clinic_reception.orders set status = ''cancelled'' where visit_id = %L and status = ''ordered''', c.vis));
+  if x <> 'ALLOWED' then insert into dry values ('K7 pressed again when nothing is left to execute', 'INFO', 'the test could not clear the service: not run', null); return; end if;
+  set local role authenticated; js := public.doctor_day('done', jsonb_build_object('appointment_id', c.ap, 'note', 'نص تجربة تراجع', 'diagnosis', '', 'keep', true, 'missing_ack', true, 'token', gen_random_uuid()) || more); reset role;
+  insert into dry select 'K7 pressed again when nothing is left to execute: ended, no second note', 'completed 1 revision 1', v.status || ' ' || (select count(*) || ' revision ' || max(revision) from clinic_reception.doctor_visit_notes where appointment_id = c.ap), v.status = 'completed' and js->>'ended' is null and (select count(*) = 1 and max(revision) = 1 from clinic_reception.doctor_visit_notes where appointment_id = c.ap) from clinic_reception.visits v where v.id = c.vis;
+  insert into dry select 'K8 … and no second date or plan', f0::text, count(*)::text, count(*) = f0 from clinic_reception.follow_ups where source_appointment_id = c.ap;
+  perform pg_temp.act(null);
+end $$;
 -- >>> BEGIN rollback body (verbatim, without begin/commit) <<<
 set local lock_timeout = '5s';
 do $$ begin
@@ -1006,6 +1043,6 @@ notify pgrst, 'reload schema';
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- >>> END rollback body <<<
 insert into dry select 'Z1 rollback: the six functions of «مواعيد المتابعة» are the previous ones', 'same', case when f = md5(pg_get_functiondef('public.doctor_day(text,jsonb)'::regprocedure)) || md5(pg_get_functiondef('public.clinic_reception_follow_ups(uuid,text,jsonb)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.follow_up_link_booking()'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.follow_up_link(uuid,uuid,uuid)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.doctor_follow_ups(uuid)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.doctor_follow_ups_save(uuid,jsonb,uuid)'::regprocedure)) then 'same' else 'differs' end, f = md5(pg_get_functiondef('public.doctor_day(text,jsonb)'::regprocedure)) || md5(pg_get_functiondef('public.clinic_reception_follow_ups(uuid,text,jsonb)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.follow_up_link_booking()'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.follow_up_link(uuid,uuid,uuid)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.doctor_follow_ups(uuid)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.doctor_follow_ups_save(uuid,jsonb,uuid)'::regprocedure)) from was;
-insert into dry select 'Z2 the reminders and the bookings of before are all there', n || ' ' || a, c || ' ' || b, c = n and b = a from was, (select count(*) c from clinic_reception.follow_ups where kind = 'date') y, (select count(*) b from clinic_reception.appointments) z;
+insert into dry select 'Z2 the reminders and the bookings of before are all there', n || ' ' || a, c || ' ' || b, c = n and b = a from was, (select count(*) c from clinic_reception.follow_ups where kind = 'date' and note is distinct from 'تجربة تراجع') y, (select count(*) b from clinic_reception.appointments) z;
 select step, expected, actual, case when ok then 'PASS' when ok is null and expected = 'INFO' then 'INFO' else 'FAIL' end result from dry order by case when ok then 2 when ok is null and expected = 'INFO' then 1 else 0 end, step;
 rollback;

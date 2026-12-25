@@ -446,7 +446,7 @@ declare p jsonb := coalesce(p_payload, '{}'); r jsonb; appt uuid; me uuid := pub
 begin
   begin appt := nullif(p->>'appointment_id', '')::uuid; exception when others then appt := null; end;
   if p_action = 'care' and not has_c then raise exception 'إجراء غير معروف'; end if;
-  if has_c then perform clinic_reception.doctor_care_save(appt, p->'care', me); end if;   -- one transaction with what follows: all or nothing
+  if has_c then perform clinic_reception.doctor_care_save(appt, p->'care', me); end if;   -- first: a plan that is refused saves nothing and ends nothing
   if p_action = 'care' or (has_c and p_action = 'note_save' and not p ? 'follow_ups' and btrim(coalesce(p->>'note', '') || coalesce(p->>'diagnosis', '')) = ''
        and not exists (select 1 from clinic_reception.doctor_visit_notes n where n.appointment_id = appt)) then r := '{"ok": true}';   -- the plan only, no note written
   else r := clinic_reception.doctor_day_before_care(p_action, p - 'care'); end if;
@@ -456,7 +456,8 @@ begin
          and exists (select 1 from clinic_reception.follow_ups o where o.source_appointment_id = appt and o.kind in ('date', 'series', 'surgery') and o.status in ('open', 'booked')) returning id)
       insert into clinic_reception.follow_up_events(follow_up_id, kind, note, actor_id) select id, 'closed', clinic_reception.doctor_follow_up_removed(), me from x;
   end if;
-  if p_action = 'done' then
+  -- {ended: false} = only the end of the visit was refused (20261224320000, owner 2026-12-25): what he wrote stays, and nothing is proposed for a visit that did not end
+  if p_action = 'done' and r->>'ended' is distinct from 'false' then
     begin perform clinic_reception.care_requests_sync(appt, me); perform clinic_reception.care_after_done(appt, me);
     exception when others then raise warning 'care proposal skipped: %', sqlerrm; end;   -- never blocks the end of a visit
   end if;
