@@ -51,4 +51,9 @@ const mig = n => R(MG + n + '.sql');
 const CHAIN = [SCHEMA, DATA, FIN, COMMAND, mig('20261216410000_supplier_invoices_view'), mig('20261216420000_supplier_pay_by_invoice_cheques'), mig('20261216430000_supplier_return_by_invoice'), EXTRA, mig('20261217010000_asset_or_expense'), MORE,
   mig('20261217020000_supplier_pay_opening'), mig('20261220050000_supplier_pay_amount_wht'), DRAWER, mig('20261224150000_supplier_pay_review_window'), mig('20261224380000_supplier_pay_earlier_requests'), mig('20261224390000_drawer_supplier_invoice')];
 const stand = async db => { for (const [i, s] of CHAIN.entries()) try { await db.exec(s); } catch (e) { e.message = 'step ' + i + ': ' + e.message; throw e; } return db; };
-module.exports = { stand, U };
+// what «صفحة المورد» (20261224400000) asks for on top
+const PAGE = `create function public.is_supervisor() returns boolean language sql stable as $$ select false $$; create function clinic_finance.sees_default_branch() returns boolean language sql stable as $$ select true $$;
+  create function public.inventory_can_manage() returns boolean language sql stable as $$ select true $$; create function public.inventory_save_supplier(uuid, text, text, text, boolean) returns uuid language sql as $$ select null::uuid $$;
+  alter table public.inventory_suppliers add column if not exists phone text not null default '', add column if not exists notes text not null default '';
+  create table storage.buckets(id text primary key, name text, public boolean); insert into storage.buckets values ('payment-proofs', 'payment-proofs', false); alter table storage.objects enable row level security;`;
+module.exports = { stand, U, PAGE };

@@ -125,7 +125,8 @@
     }
 
     /* ---------- one supplier ---------- */
-    function invoiceName(x) { return x.kind === 'opening' ? '<b>رصيد افتتاحي</b>' : '<button type="button" class="sp-link" data-sp="invoice" data-id="' + esc(x.id) + '"><b>فاتورة ' + n(x.reference) + '</b></button>'; }
+    // asset / expense = a device or a maintenance invoice «آجل على المورد» (mig 20261224480000): a name, no store document behind it
+    function invoiceName(x) { return x.kind === 'opening' ? '<b>رصيد افتتاحي</b>' : x.kind !== 'invoice' ? '<b><bdi>' + esc(x.reference) + '</bdi></b>' : '<button type="button" class="sp-link" data-sp="invoice" data-id="' + esc(x.id) + '"><b>فاتورة ' + n(x.reference) + '</b></button>'; }
     function openRow(x) {
       var late = x.due && Number(x.late) > 0;
       return row(invoiceName(x) + ' ' + (late ? tag('w', 'متأخرة ' + n(x.late) + ' يوم') : '') + ' ' + tag(!late && x.age > 30 ? 'w' : 'mu', 'عمرها ' + n(x.age) + ' يوم'),
