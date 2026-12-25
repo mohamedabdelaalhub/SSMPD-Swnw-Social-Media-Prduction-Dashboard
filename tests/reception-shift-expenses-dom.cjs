@@ -32,7 +32,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./h
  const up=m.querySelector('[data-rse-up]'),tipR=m.querySelector('[name=item][value=tips]');tipR.checked=true;m.querySelector('form').dispatchEvent(new w.Event('change',{bubbles:true}));
  assert.equal(up.hidden,true);assert.equal(m.querySelector('[name=receipt]').required,false);assert.equal(m.querySelector('[data-rse-noreceipt]').hidden,false);
  m.querySelector('[name=item][value=cleaning]').checked=true;m.querySelector('form').dispatchEvent(new w.Event('change',{bubbles:true}));assert.equal(up.hidden,false);assert.ok(m.querySelector('[name=receipt]').required);
- await assert.rejects(()=>saveFn({item:'tips',amount:'20',reason:'عامل'},'k2'),/سبب الإكرامية/);
+ await assert.rejects(()=>saveFn({item:'tips',amount:'20',reason:'عامل'},'k2'),/اكتب السبب بالتفصيل/);
  const nUp=ups.length;await saveFn({item:'tips',amount:'20',reason:'عامل توصيل المياه'},'k3');assert.equal(ups.length,nUp,'no upload for tips');
  const tp=calls.filter(c=>c[1].p_action==='spend').pop()[1].p;assert.equal(tp.item,'tips');assert.equal(tp.receipt_path,'');
  // finance tab
