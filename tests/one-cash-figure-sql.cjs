@@ -37,13 +37,13 @@ const shape=async db=>{await db.exec('reset role');return JSON.stringify((await 
 async function days(x,seed,steps){
  const {db,as,key,id,owner,call,open,collect,treasury,main}=x,r=rng(seed),pick=a=>a[Math.floor(r()*a.length)],amt=()=>Math.ceil(r()*60)*5;
  const one=async(q,a=[])=>(await owner(q,a))[0],N=Number,ph=(a,p)=>call('clinic_finance_peer_handover',[a,p,key()]),ok=async f=>{try{return [true,await f()];}catch(e){await db.exec('rollback').catch(()=>{});assert.match(e.message,/المتاح|أقل|أكبر|يتجاوز|لا يكفي|حسب الدفاتر/,e.message);return [false];}};
- const D=[{who:4,r:x.r1},{who:5,r:x.r2},{who:7,r:x.r3}],way=[],bad=[],odd=[];let safe,book=0;
+ let safeLim=()=>Math.min(book,phys==null?book:phys),phys=null;const D=[{who:4,r:x.r1},{who:5,r:x.r2},{who:7,r:x.r3}],way=[],bad=[],odd=[];let safe,book=0;
  const safeOpen=async()=>{await as(3);safe=(await one("insert into clinic_finance.shifts(register_id,cashier_id,token,opening_book,is_main) select $1,$2,$3,clinic_finance.treasury_balance($1),true returning id",[main.id,id(3),key()])).id;};
  const post=async(who,shift,src,a,credit)=>{await as(who);await db.exec('reset role');return db.query('select clinic_finance.post($1,$2,$3,$4,$5,$6,$7)',[src,key(),'تجربة',shift,credit==='1111'?(src==='deposit'?'1112':'5216'):'1111',credit,a]);};
  for(const d of D){d.s=(await open(d.who,d.r)).id||(await one("select id from clinic_finance.shifts where register_id=$1 and status='open' and ended_at is null",[d.r.id])).id;d.has=0;}
  await safeOpen();
  const check=async why=>{for(const d of [...D,{s:safe,has:book,safe:true}]){
-   const v=await one('select clinic_finance.cash_limit($1)::float l,clinic_finance.shift_available($1)::float a',[d.s]);if(v.l!==d.has)bad.push([why,d.safe?'safe':d.who,'limit',v.l,d.has]);if(v.a!==d.has)bad.push([why,d.safe?'safe':d.who,'available',v.a,d.has]);
+   const v=await one('select clinic_finance.cash_limit($1)::float l,clinic_finance.shift_available($1)::float a',[d.s]);const lim=d.safe?Math.max(0,safeLim()):d.has;if(v.l!==lim)bad.push([why,d.safe?'safe':d.who,'limit',v.l,lim]);if(v.a!==d.has)bad.push([why,d.safe?'safe':d.who,'available',v.a,d.has]);
    if(!d.safe){await as(d.who);const o=(await ph('options',{})).shift;if(N(o.available)!==d.has||N(o.cash)!==d.has)bad.push([why,d.who,'screen',N(o.available),d.has]);}}};
  const answer=(did,should,why)=>{if(did!==should)odd.push([why,did?'allowed':'refused']);};
  for(let i=0;i<steps;i++){const d=pick(D),k=r();let why;
@@ -52,13 +52,13 @@ async function days(x,seed,steps){
   else if(k<.63){const to=pick(D.filter(z=>z!==d)),a=r()<.3?Math.max(5,d.has):amt();if(way.some(w=>w.d===d&&w.t))continue;await as(d.who);const [did,h]=await ok(()=>ph('request',{from_shift:d.s,to_shift:to.s,amount:a}));answer(did,a<=d.has,'send');if(did){d.has-=a;way.push({d,to,id:h.id,a});}why='send';}
   else if(k<.70){if(way.some(w=>w.d===d))continue;const a=r()<.4?Math.max(5,d.has):amt();await as(d.who);const [did,t]=await ok(()=>treasury('transfer_request',{from_shift:d.s,to_register:main.id,amount:a,reason:'تسليم للخزنة',reference:'T-'+i}));answer(did,a<=d.has,'to the safe');if(did){d.has-=a;way.push({d,t:true,id:t.id,a});}why='to the safe';}
   else if(k<.88){if(!way.length)continue;const w=way.splice(Math.floor(r()*way.length),1)[0],yes=r()<.7;
-   if(w.t){await as(3);const [did]=await ok(()=>treasury('transfer_review',{id:w.id,approve:yes,note:'استلام'}));answer(did,true,'safe receives');if(!did)way.push(w);else if(yes)book+=w.a;else w.d.has+=w.a;}
+   if(w.t){await as(3);const [did]=await ok(()=>treasury('transfer_review',{id:w.id,approve:yes,note:'استلام'}));answer(did,true,'safe receives');if(!did)way.push(w);else if(yes){book+=w.a;if(phys!=null)phys+=w.a;}else w.d.has+=w.a;}
    else{await as(yes?w.to.who:r()<.5?w.to.who:w.d.who);const me=yes?'accept':null;let got=w.a;const [did]=await ok(async()=>{if(me){got=w.a>10?w.a+pick([0,0,0,10,-10]):w.a;return ph('accept',{id:w.id,counted:got,note:'العد مختلف'});}try{return await ph('reject',{id:w.id,note:'مش وقته'});}catch(e){await as(w.d.who);return ph('cancel',{id:w.id});}});answer(did,true,'colleague receives');if(!did)way.push(w);else if(yes)w.to.has+=got;else w.d.has+=w.a;}why=(yes?'receive':'refuse')+(w.t?' safe':'');}
   else if(k<.95){   // count, 10 over, 10 short or exact, end, and the same drawer opens again
    if(way.some(w=>w.d===d||w.to===d))continue;const to=pick(D.filter(z=>z!==d)),c=d.has+pick([0,10,-10]);if(c<=0||way.some(w=>w.d===to&&w.t))continue;await as(d.who);const h=await ph('request',{from_shift:d.s,to_shift:to.s,end_shift:true,counts:{'5':c/5},note:'فرق في العد'});await as(to.who);await ph('accept',{id:h.id,counted:c});to.has+=c;
    d.s=(await open(d.who,d.r)).id||(await one("select id from clinic_finance.shifts where register_id=$1 and status='open' and ended_at is null",[d.r.id])).id;d.has=0;why='end';}
-  else if(k<.98){const a=Math.max(5,r()<.5?book:amt());const [did]=await ok(()=>post(3,safe,'deposit',a,'1111'));answer(did,a<=book,'safe pays');if(did)book-=a;why='safe pays';}
-  else{const over=pick([0,10,-10]);if(book+over<0)continue;await owner("update clinic_finance.shifts set status='submitted',closed_at=clock_timestamp(),counted=$2,close_event_no=(select max(event_no) from clinic_finance.entries) where id=$1",[safe,book+over]);await safeOpen();why='safe counted';}
+  else if(k<.98){const a=Math.max(5,r()<.5?book:amt());const [did]=await ok(()=>post(3,safe,'deposit',a,'1111'));answer(did,a<=safeLim(),'safe pays');if(did){book-=a;if(phys!=null)phys-=a;}why='safe pays';}
+  else{const over=pick([0,10,-10]);if(book+over<0)continue;await owner("update clinic_finance.shifts set status='submitted',closed_at=clock_timestamp(),counted=$2,close_event_no=(select max(event_no) from clinic_finance.entries) where id=$1",[safe,book+over]);phys=book+over;await safeOpen();why='safe counted';}
   await check(i+' '+why);}
  return {bad,odd};
 }

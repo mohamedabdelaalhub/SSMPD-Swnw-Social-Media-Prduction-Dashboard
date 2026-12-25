@@ -6,6 +6,9 @@
 --   figure and never below 0. post(), event_post() and every spend, refund, payout, hand-over and screen that asked one of the three reads it.
 --   * money sent and not yet received or refused cannot be spent, refunded, or changed to card. The message says what to do.
 --   * a hand-over is not counted twice: the callers that subtracted it themselves no longer do, and receiving one is refused only if it is no longer covered.
+--   * one exception, for a safe that carries its cash from shift to shift (the main safe, the intermediate one): while its last count is below its book and
+--     that difference is still open, the limit stays the counted cash plus what moved since. Money that was counted as not there cannot be spent. The figure
+--     itself stays the book, nothing is hidden, and the refusal says both. A recount or the settlement of the difference ends it.
 --   * shift_cash stays: it is the book of the shift, used for counting and closing.
 -- No entry, count, case, limit setting or right is touched. Nothing is posted.
 -- Rollback: supabase/rollbacks/20261224300000_one_cash_figure.rollback.sql - live dry-run: tests/one-cash-figure-live-rollback.sql
@@ -28,8 +31,16 @@ insert into clinic_finance.one_figure_saved_defs(sig, def)
 -- the one figure. Below zero it shows as below zero in shift_available; nobody can spend from it.
 create or replace function clinic_finance.shift_available(p_shift uuid) returns numeric
 language sql stable security definer set search_path = pg_catalog, public as $$ select (clinic_finance.drawer_now(p_shift)).amount $$;
+-- the body of today under another name: the last count of the place plus what moved since, never above its book
+do $$ declare d text := pg_get_functiondef('clinic_finance.cash_limit(uuid)'::regprocedure); begin
+  if (length(d) - length(replace(d, 'clinic_finance.cash_limit(', ''))) / length('clinic_finance.cash_limit(') <> 1 then raise exception 'cash_limit changed (md5 %): nothing applied', md5(d); end if;
+  execute replace(d, 'clinic_finance.cash_limit(', 'clinic_finance.cash_limit_counted('); end $$;
+revoke all on function clinic_finance.cash_limit_counted(uuid) from public, anon, authenticated;
 create or replace function clinic_finance.cash_limit(p_shift uuid) returns numeric
-language sql stable security definer set search_path = pg_catalog, public as $$ select greatest(0, coalesce(clinic_finance.shift_available(p_shift), 0)) $$;
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select greatest(0, coalesce((select case when clinic_finance.carries_cash(s.register_id)
+           then least(clinic_finance.shift_available(s.id), clinic_finance.cash_limit_counted(s.id) - n.on_its_way + n.differences) else clinic_finance.shift_available(s.id) end
+    from clinic_finance.shifts s cross join lateral clinic_finance.drawer_now(s.id) n where s.id = p_shift), 0)) $$;
 -- both keep the rights they have (create or replace)
 -- grant-decision: clinic_finance.shift_available
 -- grant-decision: clinic_finance.cash_limit
@@ -50,12 +61,11 @@ do $one$
 declare r record; f regprocedure; d text; n int; hits regprocedure[]; stem text; args text;
 begin
   for r in select v.*, array_agg(v.a) over (partition by v.sig) anchors from (values
-    ('clinic_finance.cash_short_text(uuid,numeric)', 1, $a$declare r clinic_finance.registers%rowtype; av numeric; book numeric; counted_at timestamptz;$a$, $b$declare r clinic_finance.registers%rowtype; av numeric; way numeric := clinic_finance.shift_in_transit(p_shift);$b$),
+    ('clinic_finance.cash_short_text(uuid,numeric)', 1, $a$declare r clinic_finance.registers%rowtype; av numeric; book numeric; counted_at timestamptz;$a$, $b$declare r clinic_finance.registers%rowtype; av numeric; book numeric; counted_at timestamptz; way numeric := clinic_finance.shift_in_transit(p_shift);$b$),
     ('clinic_finance.cash_short_text(uuid,numeric)', 2, $a$return 'الكاش المتاح لا يكفي للصرف؛ الخزينة لا تقبل رصيدا سالبا'; end if;$a$, $b$return 'الكاش المتاح لا يكفي للصرف؛ الخزينة لا تقبل رصيدا سالبا' || case when way > 0 then clinic_finance.in_transit_text() else '' end; end if;$b$),
-    ('clinic_finance.cash_short_text(uuid,numeric)', 3, $a$av := clinic_finance.cash_limit(p_shift); book := clinic_finance.treasury_balance(r.id);
-  select s.closed_at into counted_at from clinic_finance.shifts s where s.register_id = r.id and s.closed_at is not null order by s.closed_at desc, s.id desc limit 1;$a$, $b$av := clinic_finance.cash_limit(p_shift);$b$),
-    ('clinic_finance.cash_short_text(uuid,numeric)', 4, $a$case when av < book and counted_at is not null then ' الرصيد الدفتري ' || clinic_finance.money_text(book) || '، بس المتاح محسوب من آخر جرد يوم '
-         || to_char(counted_at at time zone 'Africa/Cairo', 'DD/MM/YYYY') || '.' else '' end$a$, $b$case when way > 0 then clinic_finance.in_transit_text() else '' end$b$),
+    ('clinic_finance.cash_short_text(uuid,numeric)', 3, $a$case when av < book and counted_at is not null then$a$, $b$case when way > 0 then clinic_finance.in_transit_text() else '' end
+    || case when av < book - way and counted_at is not null and clinic_finance.carries_cash(r.id) then$b$),
+    ('clinic_finance.cash_check()', 1, $a$o.f_limit is distinct from greatest(0, o.amount)$a$, $b$(o.f_limit > greatest(0, o.amount) or (o.f_limit < greatest(0, o.amount) and not o.keeps))$b$),
     ('clinic_reception.event_post(uuid,text,uuid,text,text,text,numeric,jsonb)', 1, $a$if p_credit='1111' and p_amount>clinic_finance.cash_limit(sh.finance_shift_id) then raise exception 'الكاش الفعلي لا يكفي؛ لا يسمح برصيد سالب';end if;$a$, $b$if p_credit='1111' and p_amount>clinic_finance.cash_limit(sh.finance_shift_id) then
    if clinic_finance.shift_in_transit(sh.finance_shift_id)>0 then raise exception 'الكاش الفعلي لا يكفي؛ لا يسمح برصيد سالب.%',clinic_finance.in_transit_text() using hint='in_transit';end if;
    raise exception 'الكاش الفعلي لا يكفي؛ لا يسمح برصيد سالب';end if;$b$),

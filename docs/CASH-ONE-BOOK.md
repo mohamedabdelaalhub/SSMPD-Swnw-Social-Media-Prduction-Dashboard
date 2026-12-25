@@ -8,7 +8,7 @@ Owner decision: `docs/owner-decisions/02-work-and-accounts/2026-12-23-one-cash-b
 | How far off was the count? | `clinic_finance.shift_difference(shift)` | counted − the book at the moment of the count. Nothing posted later changes it. `null` = nobody counted. |
 | What does the case wait for, and how much is left? | `clinic_finance.case_state(case)` | its difference − what was posted later on that same shift, never past zero. |
 
-`shift_available(shift)` is `drawer_now(shift).amount`, and `cash_limit(shift)` is the same figure, never below 0. A caller must not subtract pending hand-overs again. `shift_cash(shift)` is only the shift's book, for counting and closing.
+`shift_available(shift)` is `drawer_now(shift).amount`, and `cash_limit(shift)` is the same figure, never below 0. One exception: for a safe that carries its cash (the main and the intermediate one), while the last count is below the book and the difference is open, the limit is the counted cash plus what moved since (`cash_limit_counted`). A caller must not subtract pending hand-overs again. `shift_cash(shift)` is only the shift's book, for counting and closing.
 
 New cash code must use these and must not add another formula. `opening_book` and "the smaller of the book and the last count" are what they replace.
 

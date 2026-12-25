@@ -40,7 +40,7 @@ declare svc uuid; ap uuid; vi uuid; t0 timestamptz := ((current_date - 40)::time
   perform pg_temp.fee(p_by, p_ws, 'doctor_fee', '5111', '2120', p_fee, p_prov, inv);
 end $f$;
 
-create temp table _open on commit drop as select s.id, clinic_finance.cash_limit(s.id) lim, clinic_finance.shift_available(s.id) av from clinic_finance.shifts s where s.status = 'open';
+create temp table _open on commit drop as select s.id, s.register_id reg, clinic_finance.cash_limit(s.id) lim, clinic_finance.shift_available(s.id) av from clinic_finance.shifts s where s.status = 'open';
 
 -- >>> body >>>
 do $$ begin
@@ -58,8 +58,16 @@ insert into clinic_finance.one_figure_saved_defs(sig, def)
 -- the one figure. Below zero it shows as below zero in shift_available; nobody can spend from it.
 create or replace function clinic_finance.shift_available(p_shift uuid) returns numeric
 language sql stable security definer set search_path = pg_catalog, public as $$ select (clinic_finance.drawer_now(p_shift)).amount $$;
+-- the body of today under another name: the last count of the place plus what moved since, never above its book
+do $$ declare d text := pg_get_functiondef('clinic_finance.cash_limit(uuid)'::regprocedure); begin
+  if (length(d) - length(replace(d, 'clinic_finance.cash_limit(', ''))) / length('clinic_finance.cash_limit(') <> 1 then raise exception 'cash_limit changed (md5 %): nothing applied', md5(d); end if;
+  execute replace(d, 'clinic_finance.cash_limit(', 'clinic_finance.cash_limit_counted('); end $$;
+revoke all on function clinic_finance.cash_limit_counted(uuid) from public, anon, authenticated;
 create or replace function clinic_finance.cash_limit(p_shift uuid) returns numeric
-language sql stable security definer set search_path = pg_catalog, public as $$ select greatest(0, coalesce(clinic_finance.shift_available(p_shift), 0)) $$;
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select greatest(0, coalesce((select case when clinic_finance.carries_cash(s.register_id)
+           then least(clinic_finance.shift_available(s.id), clinic_finance.cash_limit_counted(s.id) - n.on_its_way + n.differences) else clinic_finance.shift_available(s.id) end
+    from clinic_finance.shifts s cross join lateral clinic_finance.drawer_now(s.id) n where s.id = p_shift), 0)) $$;
 -- both keep the rights they have (create or replace)
 -- grant-decision: clinic_finance.shift_available
 -- grant-decision: clinic_finance.cash_limit
@@ -80,12 +88,11 @@ do $one$
 declare r record; f regprocedure; d text; n int; hits regprocedure[]; stem text; args text;
 begin
   for r in select v.*, array_agg(v.a) over (partition by v.sig) anchors from (values
-    ('clinic_finance.cash_short_text(uuid,numeric)', 1, $a$declare r clinic_finance.registers%rowtype; av numeric; book numeric; counted_at timestamptz;$a$, $b$declare r clinic_finance.registers%rowtype; av numeric; way numeric := clinic_finance.shift_in_transit(p_shift);$b$),
+    ('clinic_finance.cash_short_text(uuid,numeric)', 1, $a$declare r clinic_finance.registers%rowtype; av numeric; book numeric; counted_at timestamptz;$a$, $b$declare r clinic_finance.registers%rowtype; av numeric; book numeric; counted_at timestamptz; way numeric := clinic_finance.shift_in_transit(p_shift);$b$),
     ('clinic_finance.cash_short_text(uuid,numeric)', 2, $a$return 'الكاش المتاح لا يكفي للصرف؛ الخزينة لا تقبل رصيدا سالبا'; end if;$a$, $b$return 'الكاش المتاح لا يكفي للصرف؛ الخزينة لا تقبل رصيدا سالبا' || case when way > 0 then clinic_finance.in_transit_text() else '' end; end if;$b$),
-    ('clinic_finance.cash_short_text(uuid,numeric)', 3, $a$av := clinic_finance.cash_limit(p_shift); book := clinic_finance.treasury_balance(r.id);
-  select s.closed_at into counted_at from clinic_finance.shifts s where s.register_id = r.id and s.closed_at is not null order by s.closed_at desc, s.id desc limit 1;$a$, $b$av := clinic_finance.cash_limit(p_shift);$b$),
-    ('clinic_finance.cash_short_text(uuid,numeric)', 4, $a$case when av < book and counted_at is not null then ' الرصيد الدفتري ' || clinic_finance.money_text(book) || '، بس المتاح محسوب من آخر جرد يوم '
-         || to_char(counted_at at time zone 'Africa/Cairo', 'DD/MM/YYYY') || '.' else '' end$a$, $b$case when way > 0 then clinic_finance.in_transit_text() else '' end$b$),
+    ('clinic_finance.cash_short_text(uuid,numeric)', 3, $a$case when av < book and counted_at is not null then$a$, $b$case when way > 0 then clinic_finance.in_transit_text() else '' end
+    || case when av < book - way and counted_at is not null and clinic_finance.carries_cash(r.id) then$b$),
+    ('clinic_finance.cash_check()', 1, $a$o.f_limit is distinct from greatest(0, o.amount)$a$, $b$(o.f_limit > greatest(0, o.amount) or (o.f_limit < greatest(0, o.amount) and not o.keeps))$b$),
     ('clinic_reception.event_post(uuid,text,uuid,text,text,text,numeric,jsonb)', 1, $a$if p_credit='1111' and p_amount>clinic_finance.cash_limit(sh.finance_shift_id) then raise exception 'الكاش الفعلي لا يكفي؛ لا يسمح برصيد سالب';end if;$a$, $b$if p_credit='1111' and p_amount>clinic_finance.cash_limit(sh.finance_shift_id) then
    if clinic_finance.shift_in_transit(sh.finance_shift_id)>0 then raise exception 'الكاش الفعلي لا يكفي؛ لا يسمح برصيد سالب.%',clinic_finance.in_transit_text() using hint='in_transit';end if;
    raise exception 'الكاش الفعلي لا يكفي؛ لا يسمح برصيد سالب';end if;$b$),
@@ -143,11 +150,11 @@ notify pgrst, 'reload schema';
 -- <<< body <<<
 
 insert into _r(step, ok, detail) select '1 only the listed functions changed, and nobody''s rights',
-    count(*) = 18 and count(*) = (select count(*) from clinic_finance.one_figure_saved_defs) and bool_and(right(pg_temp.fh(b.oid), -32) = right(b.h, -32)), count(*)::text
+    count(*) = 19 and count(*) = (select count(*) from clinic_finance.one_figure_saved_defs) and bool_and(right(pg_temp.fh(b.oid), -32) = right(b.h, -32)), count(*)::text
   from _before b join pg_proc p on p.oid = b.oid where pg_temp.fh(p.oid) <> b.h;
-insert into _r(step, ok, detail) select '2 the real open shifts now: limit = figure on every one (counts only)',
-    coalesce(bool_and(clinic_finance.cash_limit(o.id) = greatest(0, clinic_finance.shift_available(o.id)) and clinic_finance.shift_available(o.id) = d.amount), true),
-    concat_ws(' ', 'open', count(*), '/ limit changes on', count(*) filter (where clinic_finance.cash_limit(o.id) <> o.lim), '/ figure changes on', count(*) filter (where clinic_finance.shift_available(o.id) <> o.av),
+insert into _r(step, ok, detail) select '2 the real open shifts now: limit = figure on every drawer; a safe with an open short count keeps its counted cash, and no safe may spend more than today (counts only)',
+    coalesce(bool_and((clinic_finance.cash_limit(o.id) = greatest(0, clinic_finance.shift_available(o.id)) or (clinic_finance.carries_cash(o.reg) and clinic_finance.cash_limit(o.id) < clinic_finance.shift_available(o.id))) and (clinic_finance.cash_limit(o.id) <= o.lim or not clinic_finance.carries_cash(o.reg)) and clinic_finance.shift_available(o.id) = d.amount), true),
+    concat_ws(' ', 'open', count(*), '/ held by an open short count', count(*) filter (where clinic_finance.cash_limit(o.id) < greatest(0, clinic_finance.shift_available(o.id))), '/ limit higher on', count(*) filter (where clinic_finance.cash_limit(o.id) > o.lim), '/ limit changes on', count(*) filter (where clinic_finance.cash_limit(o.id) <> o.lim), '/ figure changes on', count(*) filter (where clinic_finance.shift_available(o.id) <> o.av),
       '/ below zero', count(*) filter (where d.amount < 0), '/ money on its way', count(*) filter (where d.on_its_way > 0))
   from _open o cross join lateral clinic_finance.drawer_now(o.id) d;
 
@@ -308,6 +315,7 @@ do $$ declare r record; begin
   if to_regclass('clinic_finance.one_figure_saved_defs') is null then raise exception 'الملف مش مطبق'; end if;
   for r in select def from clinic_finance.one_figure_saved_defs order by sig loop execute r.def; end loop;
 end $$;
+drop function clinic_finance.cash_limit_counted(uuid);
 drop function clinic_finance.promised_is_there(uuid);
 drop function clinic_finance.in_transit_text();
 drop table clinic_finance.one_figure_saved_defs;
