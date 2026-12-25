@@ -15,8 +15,6 @@
 .pcu-list{display:grid;gap:8px}
 .pcu-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid #E9ECF1;border-radius:14px;padding:10px 12px;font-size:13px}
 .pcu-row span{display:grid;gap:2px}.pcu-row small{color:#8A919C;font-size:12px}
-.pcu-banner{display:grid;gap:4px;background:#FEF1EB;border-radius:14px;padding:10px 12px;margin:0 0 10px;color:#16212E;font-size:13px;line-height:1.7}
-.pcu-banner small{color:#B8410F}
 .pcu-modal{position:fixed;inset:0;z-index:1200;background:rgba(22,33,46,.32);display:flex;align-items:center;justify-content:center;padding:16px}
 .pcu-box{background:#fff;border-radius:20px;box-shadow:0 18px 40px rgba(22,33,46,.12);width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px;display:grid;gap:12px}
 .pcu-mh{display:flex;justify-content:space-between;align-items:center;gap:12px}.pcu-mh b{font-size:16px}
@@ -25,3 +23,8 @@
 .pcu-in{width:100%;box-sizing:border-box;border:1px solid #E9ECF1;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px}
 .pcu-way{border:1px solid #E9ECF1;border-radius:14px;padding:10px 12px;display:grid;gap:8px;margin:0}.pcu-way legend{font-size:13px;font-weight:700;padding:0 6px}.pcu-way label{font-size:13px;display:flex;gap:8px;align-items:center}
 .pcu-err{margin:0;color:#D0402A;font-size:13px}.pcu-foot{display:flex;gap:8px;flex-wrap:wrap}
+/* «الظرف قبل العدّ» (2026-12-25): the step before the count (calm look) and its line above the count */
+.calm-one.pcu-env{display:contents}.pcu-env [hidden]{display:none!important}.pcu-env .calm-dlg-h h3{padding-inline-start:10px}
+.pcu-env .pcu-env-n small{display:block;font-size:13px;color:var(--calm-mut)}.pcu-env .pcu-env-n>b{font-size:28px;font-weight:800;line-height:1.35}
+.pcu-env .pcu-env-l p{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 0;border-top:1px solid var(--calm-line)}.pcu-env .pcu-env-l b{font-size:16px;white-space:nowrap}
+.pcu-aside{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 12px;padding:10px 0;border-block:1px solid #E9ECF1;font-size:14px;color:#16212E}.pcu-aside b{white-space:nowrap}
