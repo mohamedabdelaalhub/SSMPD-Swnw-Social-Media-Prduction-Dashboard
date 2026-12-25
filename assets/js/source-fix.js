@@ -94,14 +94,17 @@
 
   /* ---------- the request (card 3) ---------- */
   function closeReq() { var r = d.querySelector('[data-sf-req]'); if (r) r.remove(); }
-  function request(appointmentId, suggest) {
+  /* own = {label}: a reception-only login correcting the visit it opened in its own open shift (owner 2026-12-24, mig 20261224170000), opened from
+     «في غلطة» ← «مصدر غلط». Corrected at once when the doctor's fee stays the same; a fee that would change goes to المدير المالي first. */
+  function direct(appointmentId) { return rpc('direct_check', { appointment_id: appointmentId }).then(function (x) { return !!(x && x.direct); }, function () { return false; }); }
+  function request(appointmentId, suggest, own) {
     closeReq();
-    var row = st.data && (st.data.rows || []).find(function (x) { return x.appointment_id === appointmentId; }) || {};
+    var row = own ? {} : st.data && (st.data.rows || []).find(function (x) { return x.appointment_id === appointmentId; }) || {};
     var el = d.createElement('div'); el.className = 'sf-backdrop sf-req-back'; el.setAttribute('data-sf-req', '');
     el.innerHTML = '<form class="sf-modal sf-req" role="dialog" aria-modal="true" aria-labelledby="sf-req-title"><div class="sf-head"><h3 id="sf-req-title">تصحيح المصدر</h3>' +
       '<button type="button" class="sf-x" data-sf-req-close aria-label="قفل">✕</button></div>' +
-      '<div class="sf-row"><span class="sf-no">#' + esc(row.visit_no) + '</span><div class="sf-main"><b>' + esc(row.patient || '') + '</b>' + (row.service ? ' · ' + esc(row.service) : '') +
-      '<small>' + esc(day(row.starts_at)) + ' · ' + num(row.amount) + ' جنيه · المصدر دلوقتي: <span class="sf-t">' + esc(row.source_label || (row.source ? label(row.source) : 'غير معروف')) + '</span></small></div></div>' +
+      (own ? '<div class="sf-row"><div class="sf-main"><b>' + esc(own.label || '') + '</b></div></div>' : '<div class="sf-row"><span class="sf-no">#' + esc(row.visit_no) + '</span><div class="sf-main"><b>' + esc(row.patient || '') + '</b>' + (row.service ? ' · ' + esc(row.service) : '') +
+      '<small>' + esc(day(row.starts_at)) + ' · ' + num(row.amount) + ' جنيه · المصدر دلوقتي: <span class="sf-t">' + esc(row.source_label || (row.source ? label(row.source) : 'غير معروف')) + '</span></small></div></div>') +
       (row.void_pending ? '<p class="sf-warn">على الزيارة دي طلب إلغاء مفتوح. لو السبب إن المريض جه من منصة، صحّح المصدر هنا واطلب من المدير المالي يرفض طلب الإلغاء.</p>' : '') +
       '<fieldset class="sf-src"><legend>المصدر الصح <b class="sf-req-star">*</b></legend><input type="hidden" name="source" value="' + esc(suggest) + '"><div class="sf-grid">' +
       SOURCES.map(function (o) { return '<button type="button" class="sf-sb' + (o[2] ? ' is-plat' : '') + '" data-sf-src="' + o[0] + '" aria-pressed="false">' + esc(o[1]) + '</button>'; }).join('') + '</div></fieldset>' +
@@ -109,9 +112,9 @@
       '<label class="sf-lab" data-sf-case hidden><span>الدكتور صاحب الحالة <b class="sf-req-star">*</b></span><select name="case_provider_id" data-sf-case-doc data-searchable aria-label="الدكتور صاحب الحالة"><option value="">اختار الدكتور</option></select>' +
       '<small class="sf-case-hint">لو هو نفس الدكتور اللي عمل الخدمة، أتعابه بتتحسب بنسبة «مريض الدكتور نفسه» اللي في عقده.</small></label>' +
       '<label class="sf-lab"><span>السبب <b class="sf-req-star">*</b></span><textarea name="reason" rows="2" maxlength="300" placeholder="مثلاً: المريض قال إنه حجز من كلينيدو، والحجز اتسجل غلط"></textarea></label>' +
-      '<p class="sf-safe">✓ الفاتورة والتحصيل زي ما هم — مش محتاج تلغي الزيارة. لو الخدمة اتنفذت، أتعاب الدكتور هتتحسب تاني على المصدر الجديد لما المدير المالي يعتمد (قيد تصحيح لوحده، من غير تعديل بالإيد).</p>' +
+      '<p class="sf-safe">' + (own ? '✓ الفاتورة والتحصيل زي ما هم. المصدر بيتصلّح فورًا والمدير المالي يراجعه بعدين. لو التصليح هيغيّر أتعاب الدكتور، بيتبعت للمدير المالي يوافق الأول.' : '✓ الفاتورة والتحصيل زي ما هم — مش محتاج تلغي الزيارة. لو الخدمة اتنفذت، أتعاب الدكتور هتتحسب تاني على المصدر الجديد لما المدير المالي يعتمد (قيد تصحيح لوحده، من غير تعديل بالإيد).') + '</p>' +
       '<p class="sf-err" data-sf-req-err role="alert" hidden></p>' +
-      '<div class="sf-acts"><button type="button" class="btn" data-sf-req-back>رجوع</button><button type="submit" class="btn btn-primary" data-sf-send>ابعت للمدير المالي</button></div></form>';
+      '<div class="sf-acts"><button type="button" class="btn" data-sf-req-back>رجوع</button><button type="submit" class="btn btn-primary" data-sf-send>' + (own ? 'صلّح دلوقتي' : 'ابعت للمدير المالي') + '</button></div></form>';
     var f = el.querySelector('form'), src = f.elements.source, err = el.querySelector('[data-sf-req-err]');
     var caseBox = f.querySelector('[data-sf-case]'), caseSel = f.querySelector('[data-sf-case-doc]'), docsLoaded = false;
     function loadDocs() {
@@ -131,13 +134,16 @@
       e.preventDefault(); err.hidden = true;
       var reason = String(f.elements.reason.value || '').trim();
       if (!src.value) { err.textContent = 'اختار المصدر الصح'; err.hidden = false; return; }
-      if (reason.length < 3) { err.textContent = 'اكتب السبب (٣ حروف على الأقل)'; err.hidden = false; return; }
+      if (reason.length < (own ? 5 : 3)) { err.textContent = own ? 'اكتب السبب (5 حروف على الأقل)' : 'اكتب السبب (٣ حروف على الأقل)'; err.hidden = false; return; }
       if (src.value === 'doctor_referral' && !caseSel.value) { err.textContent = 'اختار الدكتور صاحب الحالة'; err.hidden = false; return; }
       var sb = f.querySelector('[data-sf-send]'); sb.disabled = true;
       var pl = { appointment_id: appointmentId, source: src.value, reason: reason, token: uuid() };
       if (src.value === 'doctor_referral') pl.case_provider_id = caseSel.value;
       rpc('request', pl)
-        .then(function () { closeReq(); toast('اتبعت طلب التصحيح للمدير المالي'); return load(); },
+        .then(function (r) {
+          closeReq();
+          if (own) { toast(r && r.direct ? 'المصدر اتصلّح ✓' : 'أتعاب الدكتور هتتغيّر' + (r && r.new_fee != null ? ' من ' + num(r.old_fee) + ' لـ ' + num(r.new_fee) + ' جنيه' : '') + '، فالتصليح اتبعت للمدير المالي يوافق عليه'); return null; }
+          toast('اتبعت طلب التصحيح للمدير المالي'); return load(); },
           function (x) { err.textContent = x && x.message || 'حصل خطأ'; err.hidden = false; sb.disabled = false; });
     };
     d.body.appendChild(el); try { el.querySelector('[data-sf-src]').focus(); } catch (e) {}
@@ -158,5 +164,5 @@
   var obs = null;
   function start() { decorate(); if (obs || !w.MutationObserver) return; obs = new MutationObserver(function () { decorate(); }); obs.observe(d.documentElement, { childList: true, subtree: true }); }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
-  w.SSMPDSourceFix = { open: open, close: close, request: request, decorate: decorate, sources: SOURCES };
+  w.SSMPDSourceFix = { open: open, close: close, request: request, direct: direct, decorate: decorate, sources: SOURCES };
 })(window, document);

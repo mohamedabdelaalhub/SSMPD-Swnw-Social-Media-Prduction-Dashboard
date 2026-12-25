@@ -37,7 +37,7 @@ const u=n=>'30000000-0000-4000-8000-0000000000'+String(n).padStart(2,'0');
  assert.equal((await q("select count(*)::int n from public.shift_checklist_tasks where title like '%التجميل%' and title not like 'حساب الأطباء%'"))[0].n,0,'no separate beauty/laser task');
  assert.equal((await q("select to_char(evening_from,'HH24:MI') r from public.shift_checklist_settings"))[0].r,'16:00','cutoff 16:00');
  // fixtures: u1 opened a shift 1 h ago, registered one visit; one booking today not confirmed; doctor P1 booked and arrived, P2 booked not arrived
- await db.exec(`insert into clinic_reception.shifts(workspace_id,cashier_id,status,opened_at) values('${u(50)}','${u(1)}','open',now()-interval '1 hour');
+ await db.exec(`insert into clinic_reception.shifts(workspace_id,cashier_id,status,opened_at) values('${u(50)}','${u(1)}','open',greatest(now()-interval '1 hour',(clinic_reception.business_day(now())+interval '4 hours') at time zone 'Africa/Cairo'));
   insert into clinic_reception.visits values('${u(20)}','${u(50)}','${u(1)}',now()),('${u(21)}','${u(50)}','${u(2)}',now()),('${u(22)}','${u(51)}','${u(1)}',now());
   insert into clinic_reception.appointments(workspace_id,provider_id,status,starts_at,created_at,confirmed_at) values
    ('${u(50)}','${u(60)}','booked',now()-interval '1 minute',now()-interval '2 days',null),
