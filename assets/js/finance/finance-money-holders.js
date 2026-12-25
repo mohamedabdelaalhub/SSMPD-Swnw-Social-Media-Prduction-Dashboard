@@ -1,7 +1,7 @@
 /* «مين لسه عنده فلوس» + «إعداد الورديات البسيطة» (owner 2026-12-23; mockup docs/ui-references/mockups/2026-12-23-simple-shifts/, screen owner).
    Server: public.clinic_finance_money_holders(list | remind | options) — 20261223180000; saving goes through clinic_finance_hand_in('settings_save').
    Lazy: finance-today.js (card) and app.js (🔔 types money_late / money_ask) load it after simple-shifts.css + reception-simple-shifts.js.
-   Amounts and the total are always shown (owner 2026-12-23, 20261224000000). «—» = an older server that sent none, never a zero. */
+   Amounts and the total are always shown (owner 2026-12-23, 20261226010000). «—» = an older server that sent none, never a zero. */
 (function (w, d) {
   'use strict';
   if (w.SSMPDMoneyHolders) return;

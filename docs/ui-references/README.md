@@ -5,6 +5,8 @@ References inspire layout, density and motion. They never replace the Swnw
 identity: local WOFF2 fonts only, colours `#0F369D` / `#F15A22` / `#16212E` /
 `#00B0BD` / `#D0402A`, the name «Swnw», Arabic RTL first.
 
+**Owner 2026-12-25: new screens (and drafts not yet live) follow only `docs/SWNW-CALM-STYLE.md` for their look.**
+
 Status: **Motion & sound foundations APPROVED by the owner (2026-11-17).** Employee performance profile mockup approved; home mockup to be revised with the motion/sound/chart additions.
 
 ## Saved kits (use these first)

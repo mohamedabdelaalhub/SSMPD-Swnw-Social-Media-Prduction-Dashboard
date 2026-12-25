@@ -1,5 +1,5 @@
 // ci:fast
-// 20261224000000 (owner 2026-12-23 «موضوع المبلغ اللي بيختفي دا قلتلك كذا مرة ما تعملوش»): nobody's amount is hidden: the cashier, the receiver, the deputy, the holder of a safe.
+// 20261226010000 (owner 2026-12-23 «موضوع المبلغ اللي بيختفي دا قلتلك كذا مرة ما تعملوش»): nobody's amount is hidden: the cashier, the receiver, the deputy, the holder of a safe.
 // The REAL reception ↔ finance bridge, on top of 20261223220000.
 const fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const src=fs.readFileSync(path.join(__dirname,'reception-bridge.cjs'),'utf8'),cut=src.indexOf('// A legacy inventory use');assert(cut>0,'reception-bridge.cjs setup markers moved');
@@ -39,9 +39,9 @@ const body=async(b,v)=>{const {db,as,owner,key,id,call}=b,{live,cmd,snap,provide
  await db.exec(`create table clinic_finance.platform_handover_lines(handover_id uuid,platform text,month date,amount numeric);alter table clinic_finance.platform_handovers add column if not exists out_entry uuid;create table public.t_due(register_id uuid,due numeric);
   create function clinic_finance.platform_share_due(p_register uuid) returns table(platform text,month date,share numeric,handed numeric,due numeric) language sql stable security definer set search_path=pg_catalog,public as $$ select 'منصة',date '2026-12-01',d.due,0::numeric,d.due-coalesce((select sum(h.total) from clinic_finance.platform_handovers h where h.register_id=p_register),0) from public.t_due d where d.register_id=p_register $$;`);
  for(const n of ['clinic_finance.platform_custody_register','clinic_finance.platform_share_out'])await db.exec(fnText('20261207100000',n).replace("post('platform_share_out'","post('treasury_transfer_out'"));   // the drawer guard of this fixture knows the older source only
- const M=mig('20261224000000'),RB=fs.readFileSync('supabase/rollbacks/20261224000000_simple_shifts_amounts_visible.rollback.sql','utf8');
+ const M=mig('20261226010000'),RB=fs.readFileSync('supabase/rollbacks/20261226010000_simple_shifts_amounts_visible.rollback.sql','utf8');
  await assert.rejects(()=>db.exec(M),/20261223233000/);await db.exec('rollback');await db.exec(mig('20261223233000'));
- {const T=fs.readFileSync('tests/simple-shifts-show-expected-live-rollback.sql','utf8');assert.equal(T.split('-- >>> body 20261224000000 >>>\n')[1].split('\n-- <<< body 20261224000000')[0],M.split('\nbegin;\n')[1].split('\ncommit;')[0],'live dry-run body == migration body');
+ {const T=fs.readFileSync('tests/simple-shifts-show-expected-live-rollback.sql','utf8');assert.equal(T.split('-- >>> body 20261226010000 >>>\n')[1].split('\n-- <<< body 20261226010000')[0],M.split('\nbegin;\n')[1].split('\ncommit;')[0],'live dry-run body == migration body');
   await db.exec('reset role;create table if not exists public.admin_extra_roles(admin_id uuid,role text);create table if not exists public.admin_branches(admin_id uuid,branch_id uuid,primary key(admin_id,branch_id));update public.admins set user_id=id');
   const my=(await Q("select pg_get_functiondef('public.my_admin_id()'::regprocedure) d"))[0].d;
   await db.exec("create or replace function public.my_admin_id() returns uuid language sql stable security definer as $$select id from public.admins where user_id=nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$");const rows=(await db.exec(T)).flatMap(r=>r.rows||[]).filter(r=>r.result);await db.exec(my);assert.deepEqual(rows.filter(r=>r.result!=='PASS'),[]);assert.equal(rows.length,14,JSON.stringify(rows));}
@@ -72,6 +72,9 @@ const body=async(b,v)=>{const {db,as,owner,key,id,call}=b,{live,cmd,snap,provide
  await as(4);{const i=await ph('inbox');assert.equal(n(i.outgoing[0].expected_amount),60);}
  // old window, end of shift: what is left after the share
  await as(4);{const o=(await ph('options')).shift;assert.equal(n(o.expected),415);assert.ok('available' in o);}
+ // «الظرف قبل العدّ» (2026-12-25): the screen reads the figure, then the envelope leaves the drawer: the figure must not move
+ {await db.exec('begin');await owner("select clinic_finance.platform_share_out($1)",[s4]);const h=await one('select coalesce(sum(total),0) t from clinic_finance.platform_handovers where register_id=$1',[r1.id]);assert.equal(n(h.t),25,'the envelope left');
+  assert.equal(await seen(4),415,'the same after the envelope');assert.equal(n((await ph('options')).shift.expected),415);await db.exec('rollback');await as(4);}
  // 2) asked again, nothing recorded
  const c0=await cash();await as(4);
  for(const [p,want] of [[{amount:415,seen:500},'changed'],[{amount:415,seen:null},'changed'],[{amount:415,seen:'abc'},'changed'],[{amount:410,seen:415},'differs'],[{amount:410,seen:415,sure:'no'},'differs']]){const r=await hi('send',{shift_id:s4,...p});assert.deepEqual(r,{status:want,expected:415});}

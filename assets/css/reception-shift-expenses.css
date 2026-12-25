@@ -39,3 +39,4 @@
 .rse-kpis[data-n="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:640px){.rse-kpis[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.rse-chips{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}.rse-chips .rse-chip{flex:0 0 auto}}
+.rse-why{display:block;color:#5b6577;font-size:12px}

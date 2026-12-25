@@ -1,7 +1,7 @@
 /* «الخزن»: the main and branch safes, counted once a week (owner 2026-12-23; the branch safe card of mockup 2026-12-23-simple-shifts/).
    Server: public.clinic_finance_safes(list | count | decide | book) — 20261223190000. Lazy: loaded with finance-money-holders.js, which shows the
    card; the 🔔 lines money_count / money_diff open one safe directly. Whoever counts sees the book balance first, with the live difference
-   (owner 2026-12-23, 20261224000000); an older server sends no «expected», and then the count asks once more as before. */
+   (owner 2026-12-23, 20261226010000); an older server sends no «expected», and then the count asks once more as before. */
 (function (w, d) {
   'use strict';
   if (w.SSMPDSafes) return;

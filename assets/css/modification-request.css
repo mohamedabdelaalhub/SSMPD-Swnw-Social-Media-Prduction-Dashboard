@@ -54,3 +54,14 @@
 .mr-fc strong{display:block;font-size:20px}.mr-fc span{font-size:12px}.mr-fc.on{border-color:#0F369D;box-shadow:inset 0 0 0 2px #0F369D}
 .mr-fc-solved strong{color:#00737C}.mr-fc-still strong{color:#B8410F}.mr-fc-unconfirmed strong{color:#55657A}
 .mr-how{font-size:12px;color:#55657A;margin-top:8px;line-height:1.8}.mr-how summary{cursor:pointer;font-weight:700;color:#0F369D;min-height:32px;line-height:32px}
+/* files with a request or an answer (assets/js/request-files.js) — values from docs/SWNW-CALM-STYLE.md (owner 2026-12-25): one card, thin lines, line icon in a white circle, states as words */
+.rf{margin-top:14px;background:#fff;border:1px solid #E9ECF1;border-radius:20px;overflow:hidden;color:#16212E;line-height:1.6}
+.rf-row,.rf-bad,.rf-line,.rf-add,.rf-get{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;padding:12px 16px}
+.rf>*+*,.rf-err>*+*{border-top:1px solid #E9ECF1}
+.rf-ic{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#fff;color:#16212E;box-shadow:0 2px 8px rgba(22,33,46,.12)}
+.rf-tx{flex:1;min-width:0;text-align:start;overflow-wrap:anywhere}.rf-tx bdi{display:block;font-size:13px;font-weight:700;color:#16212E}.rf-tx b{display:block;font-size:14px;color:#16212E}.rf-tx small{display:block;font-size:12px;font-weight:400;color:#6B7480}
+.rf-st{font-size:13px;font-weight:700;color:#B8410F}.rf-st.ok{color:var(--c-positive)}.rf-st.bad{color:#D0402A}
+.rf-x{flex:none;width:44px;height:44px;margin-inline-end:-10px;border:0;background:none;font:inherit;font-size:16px;color:#16212E;cursor:pointer}.rf-x:disabled{opacity:.4;cursor:default}
+.rf-line{font-size:13px;padding-block:6px;min-height:44px}.rf-line span{flex:1}.rf-go{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:#16212E;cursor:pointer}.rf-go::after{content:"←"}
+.rf-up progress{flex:3;height:6px;appearance:none;border:0;border-radius:3px;overflow:hidden;background:#E9ECF1}.rf-up progress::-webkit-progress-bar{background:#E9ECF1}.rf-up progress::-webkit-progress-value{background:#16212E}.rf-up progress::-moz-progress-bar{background:#16212E}
+.rf-add{cursor:pointer}.rf-add input{display:none}.rf-get{border:0 solid #E9ECF1;background:none;font:inherit;cursor:pointer}.rf-get+.rf-get{border-top-width:1px}.rf-add:focus-visible,.rf-get:focus-visible,.rf-x:focus-visible,.rf-go:focus-visible{outline:2px solid #F15A22;outline-offset:-2px}

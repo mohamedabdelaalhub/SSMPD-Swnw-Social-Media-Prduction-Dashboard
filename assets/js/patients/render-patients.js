@@ -482,6 +482,14 @@
     backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
 
     wirePhoneOwner(backdrop);
+    function readDetails() {
+      var val = function (id) { return document.getElementById(id).value.trim(); };
+      var age = val("ep-age"), po = readPhoneOwner(backdrop);
+      return { full_name: cleanPatientName(val("ep-name")), phone: val("ep-phone") || null, email: val("ep-email").toLowerCase() || null,
+        age: age ? Number(age) : null, gender: document.getElementById("ep-gender").value || null, medical_record_no: val("ep-mrn") || null,
+        last_visit_date: document.getElementById("ep-visit").value || null, phone_owner: po.phone_owner, phone_owner_note: po.phone_owner_note };
+    }
+    var opened = readDetails();
     document.getElementById("ep-save").onclick = function () {
       var full_name = cleanPatientName(document.getElementById("ep-name").value);
       var phone = document.getElementById("ep-phone").value.trim();
@@ -503,6 +511,10 @@
       var epo = readPhoneOwner(backdrop);
       if (epo.phone_owner === "other" && !epo.phone_owner_note) { T.show("اكتب صاحب الرقم مين (مثلاً: الأخ)", "error"); return; }
       patch.phone_owner = epo.phone_owner; patch.phone_owner_note = epo.phone_owner_note;
+      var now = readDetails();
+      Object.keys(patch).forEach(function (k) { if (now[k] === opened[k]) delete patch[k]; });
+      if ("phone" in patch || "phone_owner" in patch || "phone_owner_note" in patch) { patch.phone_owner = epo.phone_owner; patch.phone_owner_note = epo.phone_owner_note; }
+      if (!Object.keys(patch).length) { T.show("مفيش تعديل يتحفظ"); backdrop.remove(); return; }
       window.SSMPDDb.updatePatientRecord(patient.id, patch)
         .then(function () {
           T.show("اتحدثت بيانات المريض");
@@ -513,26 +525,53 @@
   }
 
   // ---------- تعديل التاريخ الصحي الثابت (الأمراض المزمنة/العمليات/تاريخ العائلة) ----------
-  function openEditMedicalProfileModal(patient, profile, onSaved) {
-    profile = profile || {};
-    var chronicByKey = {};
-    (profile.chronic_conditions || []).forEach(function (c) { chronicByKey[c.name] = c; });
-    var surgeries = (profile.surgeries || []).filter(function (s) { return s.has; }).map(function (s) { return { name: s.name || "", notes: s.notes || "" }; });
-    var family = (profile.family_history || []).filter(function (f) { return f.has; }).map(function (f) { return { disease: f.disease || "" }; });
+  /* Patient safety (2026-12-23): the form is built on a FRESH read of the file — a failed read shows an error with «إعادة المحاولة», never an
+     empty form that would erase the record. A box is ticked only for has === true; what the person did not touch is written back as it was,
+     and rows the form does not show (other names, e.g. the nurse's) are kept. */
+  function openEditMedicalProfileModal(patient, _shown, onSaved) {
+    var wait = document.createElement("div");
+    wait.className = "modal-backdrop";
+    wait.innerHTML = '<div class="modal"><div class="modal-head"><h3>تعديل التاريخ الصحي</h3><button class="modal-close" aria-label="إغلاق">×</button></div><div data-mp-state></div></div>';
+    document.body.appendChild(wait);
+    wait.querySelector(".modal-close").onclick = function () { wait.remove(); };
+    var box = wait.querySelector("[data-mp-state]");
+    (function load() {
+      box.innerHTML = '<p class="loading" role="status">بيحمّل التاريخ الصحي…</p>';
+      new Promise(function (ok) { ok(window.SSMPDDb.getPatientMedicalProfile(patient.id)); }).then(function (profile) {
+        if (!wait.isConnected) return;
+        wait.remove();
+        medicalProfileForm(patient, profile, onSaved);
+      }).catch(function () {
+        if (!wait.isConnected) return;
+        box.innerHTML = '<div class="err-msg" role="alert">تعذّر تحميل التاريخ الصحي. لم يتغيّر شيء في ملف المريض.</div><button type="button" class="btn block" data-mp-retry>إعادة المحاولة</button>';
+        box.querySelector("[data-mp-retry]").onclick = load;
+      });
+    })();
+  }
 
+  function medicalProfileForm(patient, profile, onSaved) {
+    profile = profile || {};
+    var list = function (v) { return Array.isArray(v) ? v : []; };
+    var chronicWas = list(profile.chronic_conditions), surgeriesWas = list(profile.surgeries), familyWas = list(profile.family_history);
+    var chronicByKey = {};
+    chronicWas.forEach(function (c) { if (c && (!chronicByKey[c.name] || c.has === true)) chronicByKey[c.name] = c; });
+    var known = CHRONIC_CONDITIONS.map(function (cc) { return cc.key; });
+    var others = chronicWas.filter(function (c) { return c && c.has === true && known.indexOf(c.name) < 0; }).map(function (c) { return c.name; });
+    var shownSurgery = function (x) { return !!(x && x.has); };
     var backdrop = document.createElement("div");
     backdrop.className = "modal-backdrop";
     var html = '<div class="modal"><div class="modal-head"><h3>تعديل التاريخ الصحي</h3><button class="modal-close">×</button></div>';
     html += '<p style="font-size:12px;color:var(--c-muted);margin:0 0 12px;">الطبيب والتخصص والقياسات تُسجّل داخل كل زيارة حتى يظل تاريخها دقيقًا.</p>';
     html += '<div class="field"><label>الأمراض المزمنة</label>';
     CHRONIC_CONDITIONS.forEach(function (cc) {
-      var existing = chronicByKey[cc.key];
+      var existing = chronicByKey[cc.key], has = !!existing && existing.has === true;
       html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">' +
         '<label style="display:flex;align-items:center;gap:4px;min-width:130px;font-size:12px;">' +
-        '<input type="checkbox" data-chronic-check="' + cc.key + '" ' + (existing ? "checked" : "") + '> ' + cc.label + '</label>' +
-        '<input data-chronic-med="' + cc.key + '" placeholder="الدواء (اختياري)" style="flex:1;" value="' + escapeHtml(existing ? existing.medication || "" : "") + '">' +
+        '<input type="checkbox" data-chronic-check="' + cc.key + '" ' + (has ? "checked" : "") + '> ' + cc.label + '</label>' +
+        '<input data-chronic-med="' + cc.key + '" placeholder="الدواء (اختياري)" style="flex:1;" value="' + escapeHtml(has ? existing.medication || "" : "") + '">' +
         '</div>';
     });
+    if (others.length) html += '<p style="font-size:12px;color:var(--c-muted);margin:6px 0 0;" data-mp-others>مسجّل أيضًا (يبقى كما هو): ' + escapeHtml(others.join("، ")) + '</p>';
     html += '</div>';
 
     html += '<div class="field"><label>العمليات الجراحية</label><div data-surgeries-list></div>' +
@@ -550,50 +589,71 @@
     var surgeriesList = backdrop.querySelector("[data-surgeries-list]");
     var familyList = backdrop.querySelector("[data-family-list]");
 
-    function addSurgeryRow(name, notes) {
+    function addSurgeryRow(name, notes, was) {
       var row = document.createElement("div");
+      row.__was = was || null;
       row.style.cssText = "display:flex;gap:6px;margin-bottom:4px;";
       row.innerHTML = '<input data-surgery-name placeholder="اسم العملية" style="flex:1;" value="' + escapeHtml(name || "") + '">' +
         "<input data-surgery-notes placeholder=\"ملاحظات\" data-i18n-placeholder=\"%D9%85%D9%84%D8%A7%D8%AD%D8%B8%D8%A7%D8%AA\" data-i18n-placeholder=\"%D9%85%D9%84%D8%A7%D8%AD%D8%B8%D8%A7%D8%AA\" style=\"flex:1;\" value=\"" + escapeHtml(notes || "") + '">' +
         "<button type=\"button\" class=\"btn danger sm\" data-remove-row=\"1\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button>";
       row.querySelector("[data-remove-row]").onclick = function () { row.remove(); };
       surgeriesList.appendChild(row);
+      row.__start = rowValues(row);
     }
-    function addFamilyRow(disease) {
+    function addFamilyRow(disease, was) {
       var row = document.createElement("div");
+      row.__was = was || null;
       row.style.cssText = "display:flex;gap:6px;margin-bottom:4px;";
       row.innerHTML = '<input data-family-disease placeholder="المرض" style="flex:1;" value="' + escapeHtml(disease || "") + '">' +
         "<button type=\"button\" class=\"btn danger sm\" data-remove-row=\"1\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button>";
       row.querySelector("[data-remove-row]").onclick = function () { row.remove(); };
       familyList.appendChild(row);
+      row.__start = rowValues(row);
     }
-    surgeries.forEach(function (s) { addSurgeryRow(s.name, s.notes); });
-    family.forEach(function (f) { addFamilyRow(f.disease); });
+    function rowValues(row) { return JSON.stringify([].map.call(row.querySelectorAll("input"), function (i) { return i.value; })); }
+    surgeriesWas.filter(shownSurgery).forEach(function (x) { addSurgeryRow(x.name, x.notes, x); });
+    familyWas.filter(shownSurgery).forEach(function (x) { addFamilyRow(x.disease, x); });
+    /* the saved list in its own order: hidden items as they were, shown ones as edited (or as they were when untouched), removed ones gone, new ones last */
+    function merged(was, container, read) {
+      var rows = [].slice.call(container.children), out = [];
+      var value = function (row) { if (row.__was && rowValues(row) === row.__start) return row.__was; var v = read(row); return v ? Object.assign({}, row.__was || {}, v) : null; };
+      was.forEach(function (x) {
+        if (!shownSurgery(x)) { out.push(x); return; }
+        var row = rows.filter(function (r) { return r.__was === x; })[0], v = row && value(row);
+        if (v) out.push(v);
+      });
+      rows.forEach(function (r) { if (!r.__was) { var v = value(r); if (v) out.push(v); } });
+      return out;
+    }
     backdrop.querySelector("[data-add-surgery-row]").onclick = function () { addSurgeryRow("", ""); };
     backdrop.querySelector("[data-add-family-row]").onclick = function () { addFamilyRow(""); };
 
     document.getElementById("mp-save").onclick = function () {
-      var chronic_conditions = CHRONIC_CONDITIONS.map(function (cc) {
-        var checked = backdrop.querySelector('[data-chronic-check="' + cc.key + '"]').checked;
-        var med = backdrop.querySelector('[data-chronic-med="' + cc.key + '"]').value.trim();
-        return { name: cc.key, has: checked, medication: checked ? med : "" };
+      var state = function (key) {
+        var on = backdrop.querySelector('[data-chronic-check="' + key + '"]').checked;
+        return { has: on, medication: on ? backdrop.querySelector('[data-chronic-med="' + key + '"]').value.trim() : "" };
+      };
+      var chronic_conditions = chronicWas.map(function (c) {
+        if (!c || known.indexOf(c.name) < 0 || chronicByKey[c.name] !== c) return c;
+        var now = state(c.name), was = c.has === true;
+        if (now.has === was && (!was || now.medication === String(c.medication || "").trim())) return c;
+        return Object.assign({}, c, now);
       });
-      var surgeriesOut = [];
-      surgeriesList.querySelectorAll("div").forEach(function (row) {
+      known.forEach(function (key) { if (!chronicByKey[key]) { var now = state(key); if (now.has) chronic_conditions.push({ name: key, has: true, medication: now.medication }); } });
+      var surgeriesOut = merged(surgeriesWas, surgeriesList, function (row) {
         var name = row.querySelector("[data-surgery-name]").value.trim();
-        var notes = row.querySelector("[data-surgery-notes]").value.trim();
-        if (name) surgeriesOut.push({ name: name, notes: notes, has: true });
+        return name ? { name: name, notes: row.querySelector("[data-surgery-notes]").value.trim(), has: true } : null;
       });
-      var familyOut = [];
-      familyList.querySelectorAll("div").forEach(function (row) {
+      var familyOut = merged(familyWas, familyList, function (row) {
         var disease = row.querySelector("[data-family-disease]").value.trim();
-        if (disease) familyOut.push({ disease: disease, has: true });
+        return disease ? { disease: disease, has: true } : null;
       });
       var patch = {
         chronic_conditions: chronic_conditions,
         surgeries: surgeriesOut,
         family_history: familyOut
       };
+      if (JSON.stringify([chronic_conditions, surgeriesOut, familyOut]) === JSON.stringify([chronicWas, surgeriesWas, familyWas])) { T.show("مفيش تعديل يتحفظ"); backdrop.remove(); return; }
       window.SSMPDDb.savePatientMedicalProfile(patient.id, patch, me && me.id).then(function () {
         T.show("اتحدثت البيانات الطبية");
         backdrop.remove();
@@ -648,13 +708,16 @@
     backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
 
     var contractSelect = backdrop.querySelector("#vs-contract");
+    if (v.contract_id) { var kept = document.createElement("option"); kept.value = v.contract_id; kept.textContent = "جهة التعاقد المسجّلة على الزيارة"; contractSelect.appendChild(kept); contractSelect.value = v.contract_id; }
     window.SSMPDDb.listContractsForPatientVisit(patient.id).then(function (contracts) {
       (contracts || []).forEach(function (contract) {
         var opt = document.createElement("option");
         opt.value = contract.contract_id;
         opt.textContent = contract.entity_name + " — حتى " + (contract.end_date || "مفتوح");
-        contractSelect.appendChild(opt);
+        var same = Array.from(contractSelect.options).filter(function (o) { return o.value === String(contract.contract_id); })[0];
+        if (same) same.textContent = opt.textContent; else contractSelect.appendChild(opt);
       });
+      if (isEdit) return;   // an old visit keeps what it has: never give it today's contract by itself
       var preferred = v.contract_id || ((contracts || []).filter(function (c) { return c.is_current_patient_contract; })[0] || {}).contract_id;
       if (preferred) contractSelect.value = preferred;
     }).catch(function () { /* عدم تعطيل الزيارة لو تحديث القاعدة لم يُشغّل بعد */ });
@@ -683,8 +746,27 @@
       }); return { medications:out, invalid:invalid };
     }
     backdrop.querySelector("#vs-add-medication").onclick = function () { addMedicationRow(); };
+    /* medicines of an existing visit: until they are on the screen, saving is refused (saving an empty list would erase them) */
+    var medsOpened = null, medsFailed = false;
+    function loadMedications() {
+      medsFailed = false;
+      var addMed = backdrop.querySelector("#vs-add-medication"); addMed.disabled = true;
+      var note = document.createElement("p"); note.setAttribute("data-med-load", ""); note.setAttribute("role", "status"); note.style.cssText = "font-size:12px;color:var(--c-muted);margin:0 0 8px;"; note.textContent = "بيحمّل أدوية الزيارة…"; medicationList.prepend(note);
+      new Promise(function (ok) { ok(window.SSMPDDb.listVisitMedications(v.id)); }).then(function (rows) {
+        note.remove();
+        (rows || []).filter(function (m) { return !m.dose_until; }).forEach(addMedicationRow);   // a stopped one stays on the server with its records
+        medsOpened = JSON.stringify(collectMedications());
+        addMed.disabled = false;
+      }).catch(function () {
+        medsFailed = true;
+        note.className = "err-msg"; note.setAttribute("role", "alert"); note.style.cssText = ""; note.textContent = "تعذّر تحميل أدوية الزيارة. لا يمكن الحفظ قبل تحميلها. ";
+        var retry = document.createElement("button"); retry.type = "button"; retry.className = "btn ghost sm"; retry.textContent = "إعادة المحاولة"; retry.setAttribute("data-med-retry", "");
+        retry.onclick = function () { note.remove(); loadMedications(); };
+        note.appendChild(retry);
+      });
+    }
     if (isEdit) {
-      window.SSMPDDb.listVisitMedications(v.id).then(function (rows) { (rows || []).filter(function (m) { return !m.dose_until; }).forEach(addMedicationRow); });   // a stopped one stays on the server with its records
+      loadMedications();
       window.SSMPDDb.listVisitMedicationDoseCompletions(v.id).then(function (rows) { var taken=(rows||[]).filter(function(x){return x.status==="taken";}).length, missed=(rows||[]).filter(function(x){return x.status==="missed";}).length, report=document.createElement("p"); report.style.cssText="font-size:12px;color:var(--c-muted);margin:0 0 10px;"; report.textContent="التزام المريض المسجل: "+taken+" جرعة تم أخذها، "+missed+" جرعة لم تُؤخذ."; medicationList.parentNode.insertBefore(report,medicationList); }).catch(function(){});
     }
 
@@ -712,7 +794,19 @@
     rescheduleReason.onchange = updateRescheduleUi;
     rescheduleNote.oninput = updateRescheduleUi;
 
+    var VISIT_INPUTS = { visit_date: "vs-date", visit_number: "vs-number", contract_id: "vs-contract", complaint: "vs-complaint", doctor_name: "vs-doctor", specialty: "vs-specialty",
+      blood_pressure: "vs-bp", blood_sugar: "vs-sugar", pulse: "vs-pulse", weight: "vs-weight", oxygen_percent: "vs-oxygen", medications: "vs-meds", xrays: "vs-xrays", labs: "vs-labs", other_recommendations: "vs-other" };
+    function visitInputs() {
+      var out = {};
+      Object.keys(VISIT_INPUTS).forEach(function (k) { out[k] = backdrop.querySelector("#" + VISIT_INPUTS[k]).value.trim(); });
+      out.follow_up_date = followUpDate.value; out.follow_up_time = followUpTime.value;
+      out.referred = referredBox.checked; out.referred_doctor_name = referredDoctorInput.value.trim();
+      return out;
+    }
+    var visitOpened = visitInputs();
+
     document.getElementById("vs-save").onclick = function () {
+      if (isEdit && medsOpened === null) { T.show(medsFailed ? "أدوية الزيارة ما اتحمّلتش. دوس «إعادة المحاولة» الأول." : "استنى تحميل أدوية الزيارة", "error"); return; }
       var medicationResult = collectMedications();
       var referred = referredBox.checked;
       var referredDoctorName = referredDoctorInput.value.trim();
@@ -768,10 +862,19 @@
       // العملاء يحجزوا معاد جديد. لو الزيارة كانت أصلاً محوّلة (تعديل)، مش
       // بنكرر إنشاء الليد تاني.
       var shouldCreateReferralLead = referred && !(isEdit && v.referred_to_other_doctor);
-      var req = isEdit ?
-        window.SSMPDDb.updatePatientVisit(existingVisit.id, patch) :
-        window.SSMPDDb.addPatientVisit(patient.id, patch, me && me.id);
+      /* editing: write only what the person changed, so saving without a change leaves the record exactly as it was */
+      var medsSame = isEdit && JSON.stringify(medicationResult) === medsOpened;
+      if (isEdit) {
+        var now = visitInputs(), same = function (k) { return now[k] === visitOpened[k]; };
+        Object.keys(VISIT_INPUTS).forEach(function (k) { if (same(k)) delete patch[k]; });
+        if (same("follow_up_date") && same("follow_up_time")) Object.keys(patch).forEach(function (k) { if (k.indexOf("follow_up_") === 0) delete patch[k]; });
+        if (same("referred") && same("referred_doctor_name")) { delete patch.referred_to_other_doctor; delete patch.referred_doctor_name; }
+        if (medsSame && !Object.keys(patch).length) { T.show("مفيش تعديل يتحفظ"); backdrop.remove(); return; }
+      }
+      var req = !isEdit ? window.SSMPDDb.addPatientVisit(patient.id, patch, me && me.id) :
+        Object.keys(patch).length ? window.SSMPDDb.updatePatientVisit(existingVisit.id, patch) : Promise.resolve(existingVisit);
       req.then(function (savedVisit) {
+        if (medsSame) return savedVisit;
         return window.SSMPDDb.setVisitMedications(savedVisit.id, medicationResult.medications).then(function () { return savedVisit; });
       }).then(function () {
         if (shouldCreateReferralLead) {
@@ -845,8 +948,8 @@
   // «الروشتة» (owner 2026-12-22): the new form, saved screen and print live in patient-rx-form.js, loaded when opened. The old form below stays as the fallback
   // while the server has no rx_form_context yet (patient-rx-form.js calls it by itself then).
   function withRxForm() {
-    window.SSMPDLazy.css("assets/css/rx-form.css?v=h-1de49e17c23d").catch(function () { /* the form works without its styles */ });
-    return window.SSMPDLazy.script(["assets/js/patients/patient-rx-form.js?v=h-1a54b01a4438"]).then(function () { return window.SSMPDRxForm; });
+    window.SSMPDLazy.css("assets/css/rx-form.css?v=h-0500b6695bbb").catch(function () { /* the form works without its styles */ });
+    return window.SSMPDLazy.script(["assets/js/patients/patient-rx-form.js?v=h-cb32d7a8e01b"]).then(function () { return window.SSMPDRxForm; });
   }
   function rxKit(fallback) { return { bg: PRINT_RX_FULL_URL, css: PRINT_FONT_FACE_CSS, wait: waitForImagesThenPrint, icd: attachIcd11, me: me, fallback: fallback }; }
   function openPrescriptionFormModal(patient, existingRx, onSaved) {
@@ -857,7 +960,7 @@
   }
   // «التزام المريض بالروشتة» (owner 2026-12-22): the doses the patient recorded in the portal
   function openRxAdherence(patient, rxId, onSaved) {
-    window.SSMPDLazy.css("assets/css/rx-form.css?v=h-1de49e17c23d").catch(function () { /* works without its styles */ });
+    window.SSMPDLazy.css("assets/css/rx-form.css?v=h-0500b6695bbb").catch(function () { /* works without its styles */ });
     return window.SSMPDLazy.script(["assets/js/patients/patient-rx-adherence.js?v=h-9b596799689d"]).then(function () { window.SSMPDRxAdherence.open(patient, { rx: rxId, onSaved: onSaved }); })
       .catch(function (e) { T.show(e && e.message || "تعذّر فتح الالتزام", "error"); });
   }
