@@ -1,11 +1,11 @@
--- Live dry-run of 20261224440000_followup_plans.sql (needs 20261224360000 applied). ONE transaction ending in ROLLBACK, run as postgres; nothing is kept. The only booking is the
--- throwaway one of the K rows, nothing is sent, and no patient, phone, note or doctor is read out: the INFO rows are COUNTS only. The doctor's saves are tried on ONE booking of today that belongs to a plain doctor account, chosen inside
+-- Live dry-run of 20261224440000_followup_plans.sql (needs 20261224360000 applied). ONE transaction ending in ROLLBACK, run as postgres; nothing is kept. The only bookings are the
+-- throwaway ones of the V and K rows, nothing is sent, and no patient, phone, note or doctor is read out: the INFO rows are COUNTS only. The doctor's saves are tried on ONE booking of today that belongs to a plain doctor account, chosen inside
 -- and never printed (its rows vanish with the ROLLBACK); when there is none today, those steps say so. The old patients' function is run as a dry-run only.
 -- Output: ONE table, FAILURES FIRST. tests/followup-plans-live-sql.cjs fails if the two bodies differ from the files, and runs this file on PGlite.
 begin;
 savepoint followup_plans_live_guard;   -- fails outside an explicit transaction: then nothing below runs and nothing is kept
 create temp table dry(step text, expected text, actual text, ok boolean); grant all on dry to public;
-create temp table was as select md5(pg_get_functiondef('public.doctor_day(text,jsonb)'::regprocedure)) || md5(pg_get_functiondef('public.clinic_reception_follow_ups(uuid,text,jsonb)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.follow_up_link_booking()'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.follow_up_link(uuid,uuid,uuid)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.doctor_follow_ups(uuid)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.doctor_follow_ups_save(uuid,jsonb,uuid)'::regprocedure)) f, (select count(*) from clinic_reception.follow_ups) n, (select count(*) from clinic_reception.appointments) a;
+create temp table was as select md5(pg_get_functiondef('public.doctor_day(text,jsonb)'::regprocedure)) || md5(pg_get_functiondef('public.clinic_reception_follow_ups(uuid,text,jsonb)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.follow_up_link_booking()'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.follow_up_link(uuid,uuid,uuid)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.doctor_follow_ups(uuid)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.doctor_follow_ups_save(uuid,jsonb,uuid)'::regprocedure)) f, md5(pg_get_functiondef('public.clinic_reception_follow_ups(uuid,text,jsonb)'::regprocedure)) || ' ' || coalesce(md5(pg_get_functiondef(to_regprocedure('ro_inner.clinic_reception_follow_ups(uuid,text,jsonb)'))), 'no wall') fw, (select count(*) from clinic_reception.follow_ups) n, (select count(*) from clinic_reception.appointments) a;
 -- >>> BEGIN migration body (verbatim, without begin/commit) <<<
 set local lock_timeout = '5s';
 
@@ -101,7 +101,7 @@ language sql stable security definer set search_path = pg_catalog, public as $$
       and not (f.kind in ('physio', 'series') and f.due_date < p_today and exists (select 1 from clinic_reception.follow_ups o where o.plan_id = f.plan_id and o.status in ('open', 'booked') and o.due_date > f.due_date and o.due_date < p_today)) end $$;
 create function clinic_reception.care_row(p_id uuid) returns jsonb
 language sql stable security definer set search_path = pg_catalog, public as $$
-  select jsonb_build_object('kind', f.kind, 'title', f.title, 'seq', f.seq, 'total', (select p.total from clinic_reception.care_plans p where p.id = f.plan_id), 'undated', f.undated, 'auto', f.auto, 'moves', f.moves,
+  select jsonb_build_object('kind', f.kind, 'title', case when f.title is not null and clinic_reception.follow_up_text_hidden() then '••••' else f.title end, 'seq', f.seq, 'total', (select p.total from clinic_reception.care_plans p where p.id = f.plan_id), 'undated', f.undated, 'auto', f.auto, 'moves', f.moves,
     'needs_call', f.needs_call, 'in_plan', f.plan_id is not null, 'plan_id', f.plan_id, 'movable', f.doctor_request and f.kind not in ('date', 'surgery') and not f.undated)
     from clinic_reception.follow_ups f where f.id = p_id $$;
 
@@ -576,17 +576,22 @@ exception when others then
 end $$;
 
 -- ---------------------------------------------------------------- 8. reception and customer service
-create or replace function public.clinic_reception_follow_ups(p_workspace uuid, p_action text, p_payload jsonb default '{}')
+-- Behind the read-only wall (20261218610000) the body lives in ro_inner and public.clinic_reception_follow_ups is only the masking wrapper of «مشرف النظام»: then the body is written
+-- THERE and the public wrapper, its rights and the rights of the body are not touched. Without the wall (a local database) the public function itself is written.
+do $wall$
+declare sch text := case when to_regprocedure('ro_inner.clinic_reception_follow_ups(uuid,text,jsonb)') is not null then 'ro_inner' else 'public' end;
+begin
+  execute replace($def$create or replace function public.clinic_reception_follow_ups(p_workspace uuid, p_action text, p_payload jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid; f clinic_reception.follow_ups%rowtype; v_id uuid; d date; today date := (now() at time zone 'Africa/Cairo')::date;
-  sc text := coalesce(nullif(p_payload->>'scope', ''), 'due');
+  sc text := coalesce(nullif(p_payload->>'scope', ''), 'due'); hide boolean := clinic_reception.follow_up_text_hidden();
 begin
   if p_action = 'list' then
     me := clinic_reception.access(p_workspace, 'view');
     return jsonb_build_object('today', today, 'rows', coalesce((
       select jsonb_agg(jsonb_build_object('id', x.id, 'patient_id', x.patient_id, 'patient_name', p.name, 'phone', p.phone, 'file_no', p.file_no,
         'provider_id', x.provider_id, 'doctor_name', pr.name, 'service_id', x.service_id, 'service_name', s.name, 'due_date', x.due_date,
-        'days', x.due_date - today, 'note', x.note, 'status', x.status, 'close_reason', x.close_reason, 'attempts', x.attempts,
+        'days', x.due_date - today, 'note', case when hide and x.note is not null then '••••' else x.note end, 'status', x.status, 'close_reason', case when hide and x.close_reason is not null then '••••' else x.close_reason end, 'attempts', x.attempts,
         'last_attempt_at', x.last_attempt_at, 'booked_appointment_id', x.booked_appointment_id, 'created_at', x.created_at,
         'doctor_request', x.doctor_request, 'visit_id', v.id) || clinic_reception.care_row(x.id)
         order by case when sc = 'waiting' then x.first_late end, case when sc = 'waiting' then x.first_due end, case when sc = 'waiting' then x.patient_id end, x.due_date, p.name, x.seq)
@@ -613,7 +618,7 @@ begin
     d := coalesce(nullif(p_payload->>'day', '')::date, today);
     return coalesce((select jsonb_object_agg(z.ap, z.l) from (
       select a.id ap, jsonb_agg(jsonb_build_object('id', x.id, 'patient_id', x.patient_id, 'patient_name', p.name, 'file_no', p.file_no, 'phone', p.phone, 'provider_id', x.provider_id,
-          'doctor_name', pr.name, 'visit_id', v.id, 'due_date', x.due_date, 'days', x.due_date - today, 'note', x.note, 'status', x.status, 'close_reason', x.close_reason, 'doctor_request', true, 'care', clinic_reception.care_row(x.id),
+          'doctor_name', pr.name, 'visit_id', v.id, 'due_date', x.due_date, 'days', x.due_date - today, 'note', case when hide and x.note is not null then '••••' else x.note end, 'status', x.status, 'close_reason', case when hide and x.close_reason is not null then '••••' else x.close_reason end, 'doctor_request', true, 'care', clinic_reception.care_row(x.id),
           'booked_at', (select b.starts_at from clinic_reception.appointments b where b.id = x.booked_appointment_id)) order by x.due_date) l
         from clinic_reception.follow_ups x join clinic_reception.appointments a on a.id = x.source_appointment_id join clinic_reception.patients p on p.id = x.patient_id
         join clinic_reception.providers pr on pr.id = x.provider_id left join clinic_reception.visits v on v.appointment_id = a.id
@@ -668,7 +673,12 @@ begin
     raise exception 'إجراء غير معروف';
   end if;
   return jsonb_build_object('id', f.id, 'ok', true);
-end $$;
+end $$;$def$, 'create or replace function public.clinic_reception_follow_ups(', 'create or replace function ' || sch || '.clinic_reception_follow_ups(');
+  if sch = 'public' then
+    revoke all on function public.clinic_reception_follow_ups(uuid, text, jsonb) from public, anon;
+    grant execute on function public.clinic_reception_follow_ups(uuid, text, jsonb) to authenticated;
+  end if;
+end $wall$;
 
 -- ---------------------------------------------------------------- 9. the patients from before (NOT called by anything): proposals in batches, super admin only, dry-run unless p_write = true
 -- who: a laser / cosmetic or physiotherapy session done in the last 90 days, or an active package with sessions left; no coming booking of that kind and no plan of that kind yet.
@@ -730,8 +740,6 @@ revoke all on function clinic_reception.doctor_follow_ups_save(uuid, jsonb, uuid
 revoke all on function clinic_reception.follow_up_link_booking() from public, anon, authenticated;
 revoke all on function public.care_old_patients_propose(uuid, text, int, boolean) from public, anon;
 grant execute on function public.care_old_patients_propose(uuid, text, int, boolean) to authenticated;   -- super admin checked inside
-revoke all on function public.clinic_reception_follow_ups(uuid, text, jsonb) from public, anon;
-grant execute on function public.clinic_reception_follow_ups(uuid, text, jsonb) to authenticated;
 
 notify pgrst, 'reload schema';
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
@@ -741,6 +749,46 @@ insert into dry select 'I1 active session services read as: physiotherapy / lase
   from (select clinic_reception.care_session(s.department, s.name) g from clinic_reception.services s join clinic_reception.workspaces w on w.id = s.workspace_id where w.mode = 'live' and s.active) z;
 insert into dry select 'I2 departments read as laser and cosmetic', 'INFO', coalesce(string_agg(distinct s.department, '، '), '-'), null from clinic_reception.services s join clinic_reception.workspaces w on w.id = s.workspace_id where w.mode = 'live' and s.active and clinic_reception.care_dept(s.department) = 'laser';
 insert into dry select 'I3 departments read as physiotherapy', 'INFO', coalesce(string_agg(distinct s.department, '، '), '-'), null from clinic_reception.services s join clinic_reception.workspaces w on w.id = s.workspace_id where w.mode = 'live' and s.active and clinic_reception.care_dept(s.department) = 'physio';
+-- the read-only wall (20261218610000). The role is only given to an account invented here, and the row it reads is invented too; whatever it can read is counted, never printed
+create temp table vis(who text, body jsonb);
+insert into dry select 'V1 public is still the masking wrapper, word for word, and the new body is behind it', 'wrapper same new', case when to_regprocedure('ro_inner.clinic_reception_follow_ups(uuid,text,jsonb)') is null then 'NO WALL HERE' else x end, case when to_regprocedure('ro_inner.clinic_reception_follow_ups(uuid,text,jsonb)') is null then null else x = 'wrapper same new' end
+  from (select case when pg_get_functiondef('public.clinic_reception_follow_ups(uuid,text,jsonb)'::regprocedure) like '%ro_shape(''patients'', ro_inner.clinic_reception_follow_ups(%' then 'wrapper' else 'NOT the wrapper' end || case when split_part(fw, ' ', 1) = md5(pg_get_functiondef('public.clinic_reception_follow_ups(uuid,text,jsonb)'::regprocedure)) then ' same' else ' differs' end
+    || case when pg_get_functiondef(to_regprocedure('ro_inner.clinic_reception_follow_ups(uuid,text,jsonb)')) like '%care_row%' and split_part(fw, ' ', 2) <> md5(pg_get_functiondef(to_regprocedure('ro_inner.clinic_reception_follow_ups(uuid,text,jsonb)'))) then ' new' else ' OLD BODY' end x from was) z;
+insert into dry select 'V2 the body behind the wall is closed to staff, the wrapper is not', 'false false true', x, x = 'false false true' from (select has_function_privilege('anon', f, 'execute') || ' ' || (case when f = 'public.clinic_reception_follow_ups(uuid,text,jsonb)' then false else has_function_privilege('authenticated', f, 'execute') end) || ' ' || has_function_privilege('authenticated', 'public.clinic_reception_follow_ups(uuid,text,jsonb)', 'execute') x
+  from (select case when to_regprocedure('ro_inner.clinic_reception_follow_ups(uuid,text,jsonb)') is null then 'public.clinic_reception_follow_ups(uuid,text,jsonb)' else 'ro_inner.clinic_reception_follow_ups(uuid,text,jsonb)' end f) y) z;
+do $$
+declare ws uuid; sup uuid; desk uuid; su uuid := gen_random_uuid(); du uuid := gen_random_uuid(); pt uuid; pv uuid; sv uuid; ap uuid; fid uuid; js jsonb; bad int; n int; t date := (now() at time zone 'Africa/Cairo')::date; who text;
+begin
+  if to_regprocedure('public.ro_is_sup_user()') is null or to_regprocedure('ro_inner.clinic_reception_follow_ups(uuid,text,jsonb)') is null then return; end if;
+  perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+  select w.id into ws from clinic_reception.workspaces w where w.mode = 'live' order by w.id limit 1; select s.id into sv from clinic_reception.services s where s.workspace_id = ws and s.active order by s.id limit 1;
+  insert into auth.users(id, aud, role, email, created_at, updated_at) select z.u, 'authenticated', 'authenticated', 'wall-' || left(z.u::text, 8) || '@invalid.test', now(), now() from (values (su), (du)) z(u);
+  insert into public.admins(user_id, email, name, role, active) values (du, 'wall-' || left(du::text, 8) || '@invalid.test', 'استقبال تجربة الحائط', 'reception', true) returning id into desk;
+  insert into public.admins(user_id, email, name, role, active) values (su, 'wall-' || left(su::text, 8) || '@invalid.test', 'مشرف تجربة الحائط', 'system_supervisor', true) returning id into sup;
+  insert into clinic_reception.members(workspace_id, admin_id, capabilities) values (ws, desk, array['view','book']) on conflict do nothing;
+  insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by) values (ws, 'ZZ-WALL-' || left(gen_random_uuid()::text, 8), 'سر الاسم', '01900000000', desk) returning id into pt;
+  insert into clinic_reception.providers(workspace_id, name, department, branch) values (ws, 'طبيب تجربة ' || left(gen_random_uuid()::text, 8), 'تجربة', 'تجربة') returning id into pv;
+  insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, created_by) values (ws, pt, pv, sv, now(), now() + interval '10 minutes', 'completed', desk) returning id into ap;
+  insert into clinic_reception.follow_ups(workspace_id, patient_id, provider_id, due_date, note, close_reason, source_appointment_id, created_by, doctor_request, kind, title) values (ws, pt, pv, t + 1, 'سر الكلام', 'سر السبب', ap, desk, true, 'service', 'سر العنوان') returning id into fid;
+  foreach who in array array['sup', 'desk'] loop
+    perform set_config('request.jwt.claims', json_build_object('sub', case who when 'sup' then su else du end, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', (case who when 'sup' then su else du end)::text, true);
+    set local role authenticated;
+    js := jsonb_build_array(public.clinic_reception_follow_ups(ws, 'list', '{"scope":"waiting"}'), public.clinic_reception_follow_ups(ws, 'list', '{"scope":"all"}'), public.clinic_reception_follow_ups(ws, 'board', '{}'));
+    reset role; insert into vis values (who, js);
+  end loop;
+  perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+  select body into js from vis b where b.who = 'sup';
+  select count(*), count(*) filter (where (e.k in ('patient_name', 'phone', 'note', 'close_reason', 'title') and e.x not in ('null'::jsonb, to_jsonb('••••'::text))) or (e.k like '%سر %')) into n, bad
+    from (select r.key k, r.value x from jsonb_path_query(js, 'strict $.** ? (@.type() == "object")') o, jsonb_each(o) r where jsonb_typeof(r.value) not in ('object', 'array')) e;
+  insert into dry values ('V3 the read-only supervisor: no name, phone, reason, note or title in the list and the board', '0 open, own row seen 3 times, no secret', bad || ' open, own row seen ' || (select count(*) from jsonb_path_query(js, 'strict $.** ? (@.type() == "object")') i where i->>'id' = fid::text) || ' times, ' || case when js::text ~ 'سر (الاسم|الكلام|السبب|العنوان)|01900000000' then 'SECRET SEEN' else 'no secret' end,
+    n > 0 and bad = 0 and js::text !~ 'سر (الاسم|الكلام|السبب|العنوان)|01900000000' and (select count(*) from jsonb_path_query(js, 'strict $.** ? (@.type() == "object")') i where i->>'id' = fid::text) = 3);
+  select body into js from vis b where b.who = 'desk';
+  insert into dry values ('V4 reception still reads them', 'all', case when js::text like '%سر الاسم%' and js::text like '%سر الكلام%' and js::text like '%سر السبب%' and js::text like '%01900000000%' and js::text like '%سر العنوان%' then 'all' else 'something is missing' end,
+    js::text like '%سر الاسم%' and js::text like '%سر الكلام%' and js::text like '%سر السبب%' and js::text like '%01900000000%' and js::text like '%سر العنوان%');
+exception when others then reset role; perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+  insert into dry values ('V3 the read-only supervisor: no name, phone, reason, note or title in the list and the board', 'tried', 'stopped: ' || sqlstate || ' ' || left(sqlerrm, 200), false);
+end $$;
+-- >>> v end
 create function pg_temp.act(p_admin uuid) returns void language plpgsql as $$ declare u uuid; begin select user_id into u from public.admins where id = p_admin;
   perform set_config('request.jwt.claims', coalesce(json_build_object('sub', u, 'role', 'authenticated')::text, ''), true); perform set_config('request.jwt.claim.sub', coalesce(u::text, ''), true); end $$;
 create function pg_temp.no(p_sql text) returns text language plpgsql as $$ begin execute p_sql; return 'ALLOWED'; exception when others then return sqlstate || ' ' || sqlerrm; end $$;
@@ -984,17 +1032,22 @@ exception when others then
   return new;
 end $$;
 
-create or replace function public.clinic_reception_follow_ups(p_workspace uuid, p_action text, p_payload jsonb default '{}')
+-- Behind the read-only wall (20261218610000) the body lives in ro_inner and public.clinic_reception_follow_ups is only the masking wrapper of «مشرف النظام»: then the body is written
+-- THERE and the public wrapper, its rights and the rights of the body are not touched. Without the wall (a local database) the public function itself is written.
+do $wall$
+declare sch text := case when to_regprocedure('ro_inner.clinic_reception_follow_ups(uuid,text,jsonb)') is not null then 'ro_inner' else 'public' end;
+begin
+  execute replace($def$create or replace function public.clinic_reception_follow_ups(p_workspace uuid, p_action text, p_payload jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid; f clinic_reception.follow_ups%rowtype; v_id uuid; d date; today date := (now() at time zone 'Africa/Cairo')::date;
-  sc text := coalesce(nullif(p_payload->>'scope', ''), 'due');
+  sc text := coalesce(nullif(p_payload->>'scope', ''), 'due'); hide boolean := clinic_reception.follow_up_text_hidden();
 begin
   if p_action = 'list' then
     me := clinic_reception.access(p_workspace, 'view');
     return jsonb_build_object('today', today, 'rows', coalesce((
       select jsonb_agg(jsonb_build_object('id', x.id, 'patient_id', x.patient_id, 'patient_name', p.name, 'phone', p.phone, 'file_no', p.file_no,
         'provider_id', x.provider_id, 'doctor_name', pr.name, 'service_id', x.service_id, 'service_name', s.name, 'due_date', x.due_date,
-        'days', x.due_date - today, 'note', x.note, 'status', x.status, 'close_reason', x.close_reason, 'attempts', x.attempts,
+        'days', x.due_date - today, 'note', case when hide and x.note is not null then '••••' else x.note end, 'status', x.status, 'close_reason', case when hide and x.close_reason is not null then '••••' else x.close_reason end, 'attempts', x.attempts,
         'last_attempt_at', x.last_attempt_at, 'booked_appointment_id', x.booked_appointment_id, 'created_at', x.created_at,
         'doctor_request', x.doctor_request, 'visit_id', v.id)
         order by x.due_date, p.name)
@@ -1020,7 +1073,7 @@ begin
     d := coalesce(nullif(p_payload->>'day', '')::date, today);
     return coalesce((select jsonb_object_agg(z.ap, z.l) from (
       select a.id ap, jsonb_agg(jsonb_build_object('id', x.id, 'patient_id', x.patient_id, 'patient_name', p.name, 'file_no', p.file_no, 'phone', p.phone, 'provider_id', x.provider_id,
-          'doctor_name', pr.name, 'visit_id', v.id, 'due_date', x.due_date, 'days', x.due_date - today, 'note', x.note, 'status', x.status, 'close_reason', x.close_reason, 'doctor_request', true,
+          'doctor_name', pr.name, 'visit_id', v.id, 'due_date', x.due_date, 'days', x.due_date - today, 'note', case when hide and x.note is not null then '••••' else x.note end, 'status', x.status, 'close_reason', case when hide and x.close_reason is not null then '••••' else x.close_reason end, 'doctor_request', true,
           'booked_at', (select b.starts_at from clinic_reception.appointments b where b.id = x.booked_appointment_id)) order by x.due_date) l
         from clinic_reception.follow_ups x join clinic_reception.appointments a on a.id = x.source_appointment_id join clinic_reception.patients p on p.id = x.patient_id
         join clinic_reception.providers pr on pr.id = x.provider_id left join clinic_reception.visits v on v.appointment_id = a.id
@@ -1073,7 +1126,8 @@ begin
     raise exception 'إجراء غير معروف';
   end if;
   return jsonb_build_object('id', f.id, 'ok', true);
-end $$;
+end $$;$def$, 'create or replace function public.clinic_reception_follow_ups(', 'create or replace function ' || sch || '.clinic_reception_follow_ups(');
+end $wall$;
 
 drop function public.care_old_patients_propose(uuid, text, int, boolean);
 drop function clinic_reception.care_old_candidates(uuid, text);
@@ -1105,7 +1159,7 @@ update clinic_reception.follow_ups set status = 'closed', close_reason = 'متو
 notify pgrst, 'reload schema';
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- >>> END rollback body <<<
-insert into dry select 'Z1 rollback: the six functions of «مواعيد المتابعة» are the previous ones', 'same', case when f = md5(pg_get_functiondef('public.doctor_day(text,jsonb)'::regprocedure)) || md5(pg_get_functiondef('public.clinic_reception_follow_ups(uuid,text,jsonb)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.follow_up_link_booking()'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.follow_up_link(uuid,uuid,uuid)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.doctor_follow_ups(uuid)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.doctor_follow_ups_save(uuid,jsonb,uuid)'::regprocedure)) then 'same' else 'differs' end, f = md5(pg_get_functiondef('public.doctor_day(text,jsonb)'::regprocedure)) || md5(pg_get_functiondef('public.clinic_reception_follow_ups(uuid,text,jsonb)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.follow_up_link_booking()'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.follow_up_link(uuid,uuid,uuid)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.doctor_follow_ups(uuid)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.doctor_follow_ups_save(uuid,jsonb,uuid)'::regprocedure)) from was;
-insert into dry select 'Z2 the reminders and the bookings of before are all there', n || ' ' || a, c || ' ' || b, c = n and b = a from was, (select count(*) c from clinic_reception.follow_ups where kind = 'date' and note is distinct from 'تجربة تراجع') y, (select count(*) b from clinic_reception.appointments q join public.admins g on g.id = q.created_by where coalesce(g.email, '') not like 'keep-%@invalid.test') z;
+insert into dry select 'Z1 rollback: the six functions of «مواعيد المتابعة» are the previous ones, the public wrapper AND the body behind it', 'same same', x, x = 'same same' from (select case when f = md5(pg_get_functiondef('public.doctor_day(text,jsonb)'::regprocedure)) || md5(pg_get_functiondef('public.clinic_reception_follow_ups(uuid,text,jsonb)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.follow_up_link_booking()'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.follow_up_link(uuid,uuid,uuid)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.doctor_follow_ups(uuid)'::regprocedure)) || md5(pg_get_functiondef('clinic_reception.doctor_follow_ups_save(uuid,jsonb,uuid)'::regprocedure)) then 'same' else 'differs' end || ' ' || case when fw = md5(pg_get_functiondef('public.clinic_reception_follow_ups(uuid,text,jsonb)'::regprocedure)) || ' ' || coalesce(md5(pg_get_functiondef(to_regprocedure('ro_inner.clinic_reception_follow_ups(uuid,text,jsonb)'))), 'no wall') then 'same' else 'differs' end x from was) z;
+insert into dry select 'Z2 the reminders and the bookings of before are all there', n || ' ' || a, c || ' ' || b, c = n and b = a from was, (select count(*) c from clinic_reception.follow_ups where kind = 'date' and note is distinct from 'تجربة تراجع') y, (select count(*) b from clinic_reception.appointments q join public.admins g on g.id = q.created_by where coalesce(g.email, '') !~ '^(keep|wall)-.*@invalid\.test$') z;
 select step, expected, actual, case when ok then 'PASS' when ok is null and expected = 'INFO' then 'INFO' else 'FAIL' end result from dry order by case when ok then 2 when ok is null and expected = 'INFO' then 1 else 0 end, step;
 rollback;

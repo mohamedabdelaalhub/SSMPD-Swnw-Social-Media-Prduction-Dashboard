@@ -107,7 +107,7 @@ language sql stable security definer set search_path = pg_catalog, public as $$
       and not (f.kind in ('physio', 'series') and f.due_date < p_today and exists (select 1 from clinic_reception.follow_ups o where o.plan_id = f.plan_id and o.status in ('open', 'booked') and o.due_date > f.due_date and o.due_date < p_today)) end $$;
 create function clinic_reception.care_row(p_id uuid) returns jsonb
 language sql stable security definer set search_path = pg_catalog, public as $$
-  select jsonb_build_object('kind', f.kind, 'title', f.title, 'seq', f.seq, 'total', (select p.total from clinic_reception.care_plans p where p.id = f.plan_id), 'undated', f.undated, 'auto', f.auto, 'moves', f.moves,
+  select jsonb_build_object('kind', f.kind, 'title', case when f.title is not null and clinic_reception.follow_up_text_hidden() then '••••' else f.title end, 'seq', f.seq, 'total', (select p.total from clinic_reception.care_plans p where p.id = f.plan_id), 'undated', f.undated, 'auto', f.auto, 'moves', f.moves,
     'needs_call', f.needs_call, 'in_plan', f.plan_id is not null, 'plan_id', f.plan_id, 'movable', f.doctor_request and f.kind not in ('date', 'surgery') and not f.undated)
     from clinic_reception.follow_ups f where f.id = p_id $$;
 
@@ -582,17 +582,22 @@ exception when others then
 end $$;
 
 -- ---------------------------------------------------------------- 8. reception and customer service
-create or replace function public.clinic_reception_follow_ups(p_workspace uuid, p_action text, p_payload jsonb default '{}')
+-- Behind the read-only wall (20261218610000) the body lives in ro_inner and public.clinic_reception_follow_ups is only the masking wrapper of «مشرف النظام»: then the body is written
+-- THERE and the public wrapper, its rights and the rights of the body are not touched. Without the wall (a local database) the public function itself is written.
+do $wall$
+declare sch text := case when to_regprocedure('ro_inner.clinic_reception_follow_ups(uuid,text,jsonb)') is not null then 'ro_inner' else 'public' end;
+begin
+  execute replace($def$create or replace function public.clinic_reception_follow_ups(p_workspace uuid, p_action text, p_payload jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid; f clinic_reception.follow_ups%rowtype; v_id uuid; d date; today date := (now() at time zone 'Africa/Cairo')::date;
-  sc text := coalesce(nullif(p_payload->>'scope', ''), 'due');
+  sc text := coalesce(nullif(p_payload->>'scope', ''), 'due'); hide boolean := clinic_reception.follow_up_text_hidden();
 begin
   if p_action = 'list' then
     me := clinic_reception.access(p_workspace, 'view');
     return jsonb_build_object('today', today, 'rows', coalesce((
       select jsonb_agg(jsonb_build_object('id', x.id, 'patient_id', x.patient_id, 'patient_name', p.name, 'phone', p.phone, 'file_no', p.file_no,
         'provider_id', x.provider_id, 'doctor_name', pr.name, 'service_id', x.service_id, 'service_name', s.name, 'due_date', x.due_date,
-        'days', x.due_date - today, 'note', x.note, 'status', x.status, 'close_reason', x.close_reason, 'attempts', x.attempts,
+        'days', x.due_date - today, 'note', case when hide and x.note is not null then '••••' else x.note end, 'status', x.status, 'close_reason', case when hide and x.close_reason is not null then '••••' else x.close_reason end, 'attempts', x.attempts,
         'last_attempt_at', x.last_attempt_at, 'booked_appointment_id', x.booked_appointment_id, 'created_at', x.created_at,
         'doctor_request', x.doctor_request, 'visit_id', v.id) || clinic_reception.care_row(x.id)
         order by case when sc = 'waiting' then x.first_late end, case when sc = 'waiting' then x.first_due end, case when sc = 'waiting' then x.patient_id end, x.due_date, p.name, x.seq)
@@ -619,7 +624,7 @@ begin
     d := coalesce(nullif(p_payload->>'day', '')::date, today);
     return coalesce((select jsonb_object_agg(z.ap, z.l) from (
       select a.id ap, jsonb_agg(jsonb_build_object('id', x.id, 'patient_id', x.patient_id, 'patient_name', p.name, 'file_no', p.file_no, 'phone', p.phone, 'provider_id', x.provider_id,
-          'doctor_name', pr.name, 'visit_id', v.id, 'due_date', x.due_date, 'days', x.due_date - today, 'note', x.note, 'status', x.status, 'close_reason', x.close_reason, 'doctor_request', true, 'care', clinic_reception.care_row(x.id),
+          'doctor_name', pr.name, 'visit_id', v.id, 'due_date', x.due_date, 'days', x.due_date - today, 'note', case when hide and x.note is not null then '••••' else x.note end, 'status', x.status, 'close_reason', case when hide and x.close_reason is not null then '••••' else x.close_reason end, 'doctor_request', true, 'care', clinic_reception.care_row(x.id),
           'booked_at', (select b.starts_at from clinic_reception.appointments b where b.id = x.booked_appointment_id)) order by x.due_date) l
         from clinic_reception.follow_ups x join clinic_reception.appointments a on a.id = x.source_appointment_id join clinic_reception.patients p on p.id = x.patient_id
         join clinic_reception.providers pr on pr.id = x.provider_id left join clinic_reception.visits v on v.appointment_id = a.id
@@ -674,7 +679,12 @@ begin
     raise exception 'إجراء غير معروف';
   end if;
   return jsonb_build_object('id', f.id, 'ok', true);
-end $$;
+end $$;$def$, 'create or replace function public.clinic_reception_follow_ups(', 'create or replace function ' || sch || '.clinic_reception_follow_ups(');
+  if sch = 'public' then
+    revoke all on function public.clinic_reception_follow_ups(uuid, text, jsonb) from public, anon;
+    grant execute on function public.clinic_reception_follow_ups(uuid, text, jsonb) to authenticated;
+  end if;
+end $wall$;
 
 -- ---------------------------------------------------------------- 9. the patients from before (NOT called by anything): proposals in batches, super admin only, dry-run unless p_write = true
 -- who: a laser / cosmetic or physiotherapy session done in the last 90 days, or an active package with sessions left; no coming booking of that kind and no plan of that kind yet.
@@ -736,8 +746,6 @@ revoke all on function clinic_reception.doctor_follow_ups_save(uuid, jsonb, uuid
 revoke all on function clinic_reception.follow_up_link_booking() from public, anon, authenticated;
 revoke all on function public.care_old_patients_propose(uuid, text, int, boolean) from public, anon;
 grant execute on function public.care_old_patients_propose(uuid, text, int, boolean) to authenticated;   -- super admin checked inside
-revoke all on function public.clinic_reception_follow_ups(uuid, text, jsonb) from public, anon;
-grant execute on function public.clinic_reception_follow_ups(uuid, text, jsonb) to authenticated;
 
 notify pgrst, 'reload schema';
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
