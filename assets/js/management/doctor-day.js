@@ -70,6 +70,7 @@
       '.dd-box{border:1px solid #D5DEEE;border-radius:14px;padding:10px 12px;margin-top:10px}.dd-box h3{font-size:14px;margin:0 0 6px}' +
       '.dd-box ul{margin:0;padding-inline-start:18px;font-size:13.5px;line-height:1.8}' +
       '.dd-flag{border-radius:12px;padding:8px 12px;font-size:13.5px;font-weight:700;margin-top:10px;background:#FDECE9;color:var(--c-negative,#D0402A)}.dd-flag.c{background:#FFF6E5;color:#8A5A00}.dd-flag.ok{background:var(--c-positive-tint,#E0F6F8);color:#00727B}' +
+      '.dd-refused{margin-top:14px;font-size:14px;line-height:1.7}.dd-refused b{color:#B8410F}.dd-refused p{margin:2px 0 0}' +
       '.dd-past{border-top:1px solid #E3E9F4;padding:8px 0;font-size:13.5px;line-height:1.8}.dd-past p{margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere}.dd-past .dd-adn{border-inline-start:3px solid #BFCBE3;padding-inline-start:8px}.dd-adn small{display:block;color:#5b6577}.dd-past .dd-acts{margin-top:8px}' +
       '.dd-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}' +
       '.dd-tile{background:#F6F8FC;border:1px solid #D5DEEE;border-radius:12px;padding:7px;text-align:center}.dd-tile small{display:block;color:#5b6577;font-size:11px}.dd-tile b{display:block;font-size:16px;color:var(--c-primary,#0F369D)}.dd-tile em{font-style:normal;font-size:11px;color:#5b6577}' +
@@ -122,24 +123,33 @@
   }
   function rowOf(id) { return ((S.data && S.data.rows) || []).filter(function (r) { return r.appointment_id === id; })[0]; }
 
-  function act(kind, id, extra) {
+  // onRefused(v): the sheet's «إنهاء الكشف». The server saved what was written and refused only the end of the visit (v.ended === false, v.reason)
+  function act(kind, id, extra, onRefused) {
     if (S.busy[id]) return Promise.resolve();
     S.busy[id] = true;
-    return rpc(kind, Object.assign({ appointment_id: id, token: uuid() }, extra || {})).then(function (v) {
+    return rpc(kind, Object.assign({ appointment_id: id, token: uuid() }, extra || {}, onRefused ? { keep: true } : {})).then(function (v) {
+      if (v && v.ended === false) throw { message: v.reason, refused: v };
       // «إنهاء الكشف» with a note: the server saves both together; an older server ends the visit only, so the note is then saved on its own
       return kind === 'done' && extra && (extra.note || extra.diagnosis) && !(v && v.note_saved) ? rpc('note_save', Object.assign({ appointment_id: id }, extra)) : v;
     }).then(function () {
       toast(kind === 'call' ? 'تم نداء المريض على شاشة الانتظار' : kind === 'start' ? 'بدأ الكشف' : 'انتهى الكشف وتم إبلاغ الاستقبال');
       return load().then(function () { return true; });
     }).catch(function (e) {
-      var m = errText(e);
+      var m = errText(e), no = onRefused && e && e.refused;
       if (kind === 'done' && /مستلزم/.test(m) && !(extra && extra.missing_ack)) {
-        return confirmBox('يوجد مستلزم ناقص على الزيارة', m + ' — إذا كنت متأكدًا من انتهاء الكشف، سيرى الاستقبال هذا التنبيه على الزيارة.', 'نعم، إنهاء الكشف').then(function (ok) {
-          S.busy[id] = false; if (ok) return act('done', id, Object.assign({}, extra, { missing_ack: true }));
+        return confirmBox('يوجد مستلزم ناقص على الزيارة', (no ? keptText(no) : '') + m + ' — إذا كنت متأكدًا من انتهاء الكشف، سيرى الاستقبال هذا التنبيه على الزيارة.', 'نعم، إنهاء الكشف').then(function (ok) {
+          S.busy[id] = false; if (ok) return act('done', id, Object.assign({}, extra, { missing_ack: true }), onRefused); if (no) onRefused(no);
         });
       }
-      toast(m, 'error');
+      if (no) onRefused(no); else toast(m, 'error');
     }).then(function (ok) { S.busy[id] = false; return ok === true; });   // true only when the server confirmed it
+  }
+  // the end of the visit was refused and the text is saved (owner 2026-12-25): said in the sheet, beside the button, until it is pressed again
+  function keptText(v) { return v.follow_ups || v.care ? 'حُفظ ما كتبته. ' : v.note_saved ? 'حُفظت ملاحظاتك. ' : ''; }
+  function refusedHtml(v) {
+    var service = !v.closed && /نفذ الخدمات/.test(v.reason || '');
+    return '<div class="dd-refused" role="alert" data-dd-refused><b>' + keptText(v) + 'لم يُنهَ الكشف' + (v.closed ? ' لأن الزيارة أُنهيت من قبل.' : service ? ' لأن الخدمة لم تُنفَّذ بعد.' : '.') + '</b>' +
+      (v.closed ? '' : '<p>' + (v.reason ? 'السبب: ' + esc(v.reason) + (/[.!؟]$/.test(v.reason) ? '' : '.') : 'حدث عطل مؤقت.') + ' ' + (service ? 'بعد تنفيذ الخدمة' : 'بعد حل السبب') + ' اضغط «إنهاء الكشف» مرة أخرى.</p>') + '</div>';
   }
   function confirmBox(title, text, okLabel) {
     return new Promise(function (resolve) {
@@ -318,9 +328,12 @@
         confirmBox('إنهاء الكشف', 'سيتم إبلاغ الاستقبال بأن الزيارة جاهزة للتحصيل والإغلاق.', '✓ إنهاء الكشف').then(function (ok) {
           if (!ok) return;
           var note = sh.querySelector('[data-dd-note]').value, diag = sh.querySelector('[data-dd-diag]').value;
-          // one call: the note and the end of the visit are saved together, or neither is and the text stays here
+          // one call: what was written is saved, then the visit ends; when only the end is refused the text stays saved and the visit stays open
           fin.disabled = true;
-          return act('done', id, (note.trim() || diag.trim()) ? notePayload() : null).then(function (done) { fin.disabled = false; if (done) close(); });
+          var was = sh.querySelector('[data-dd-refused]'); if (was) was.remove();
+          return act('done', id, (note.trim() || diag.trim()) ? notePayload() : null, function (v) {
+            if (!sh.isConnected) return; var g = fin.closest('.dd-grid2'); g.insertAdjacentHTML('beforebegin', refusedHtml(v)); g.previousElementSibling.scrollIntoView({ block: 'center' });
+          }).then(function (done) { fin.disabled = false; if (done) close(); });
         });
       };
     }).catch(function (e) {
