@@ -287,13 +287,13 @@
   // the doctor's own latest prescription and the patient's adherence to it (owner 2026-12-22, 2026-12-23): hidden when there is nothing to show, or the server has no rx_adherence yet
   function adherence(box, patient) {
     if (!box || !patient.id || !w.SSMPDLazy || !w.SSMPDDb.rxAdherence) return;
-    w.SSMPDLazy.css('assets/css/rx-form.css?v=h-1de49e17c23d').catch(function () {});
+    w.SSMPDLazy.css('assets/css/rx-form.css?v=h-0500b6695bbb').catch(function () {});
     w.SSMPDLazy.script(['assets/js/patients/patient-rx-adherence.js?v=h-9b596799689d']).then(function () { w.SSMPDRxAdherence.box(box, patient); }).catch(function () {});
   }
   // «مواعيد المتابعة» (doctor-day-followups.js); an older server sends no follow_ups → no box
   function followUps(host, id, f) {
     if (!host || !f || !w.SSMPDLazy) return;
-    w.SSMPDLazy.script(['assets/js/management/doctor-day-followups.js?v=1']).then(function () { if (host.isConnected) w.SSMPDDoctorFollowUps.attach(host, id, f); }).catch(function () {
+    w.SSMPDLazy.script(['assets/js/management/doctor-day-followups.js?v=h-a5f5e2d825f6']).then(function () { if (host.isConnected) w.SSMPDDoctorFollowUps.attach(host, id, f); }).catch(function () {
       host.innerHTML = '<div class="dd-box" role="alert">تعذّر تحميل مواعيد المتابعة. <button type="button" class="dd-b" data-dd-fu-again>إعادة المحاولة</button></div>';
       host.querySelector('[data-dd-fu-again]').onclick = function () { host.innerHTML = ''; followUps(host, id, f); };
     });
