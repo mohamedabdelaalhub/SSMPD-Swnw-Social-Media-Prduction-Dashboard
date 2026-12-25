@@ -10,7 +10,7 @@
 -- 3. public.clinic_reception_follow_ups: scope 'waiting' = «يحتاج متابعة» (due within 14 days or late, late first, one patient together); a proposal can be moved by reception, a date the doctor wrote cannot
 -- 4. triggers, each of which never blocks the work it follows: a session done → the next laser proposal / the physiotherapy plan; a missed laser session → moved; a surgery booked on another day → its follow-ups move
 -- Adherence = items done ÷ items due, of what this doctor asked for. Due = its confirmed day passed, it was missed, or the patient declined it. Not due yet, not confirmed by reception, or done outside
--- with no result on file: shown with their counts and never lower the number. Medicines taken at home are not in it (they have their own percentage, rx_adherence).
+-- with no result on file: shown with their counts and never lower the number; a day that passed with nobody confirming it is a warning beside the number. Medicines taken at home are not in it (they have their own percentage, rx_adherence).
 -- Rollback: supabase/rollbacks/20261224440000_followup_plans.rollback.sql   PGlite: tests/followup-plans-sql.cjs   Live dry-run: tests/followup-plans-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
@@ -344,7 +344,9 @@ begin
         'removable', min(f.kind) = 'service' and not bool_or(f.status = 'booked')) o
       from clinic_reception.follow_ups f where f.source_appointment_id = a.id and f.kind in ('lab', 'radiology', 'service') and f.close_reason is distinct from clinic_reception.doctor_follow_up_removed() group by coalesce(f.plan_id, f.id)) z;
   select jsonb_build_object('done', count(*) filter (where i.state = 'done'), 'due', count(*) filter (where i.state in ('done', 'missed', 'declined')), 'declined', count(*) filter (where i.state = 'declined'),
-      'later', count(*) filter (where i.state = 'later'), 'unconfirmed', count(*) filter (where i.state = 'unconfirmed'), 'outside', count(*) filter (where i.state = 'outside'), 'all', count(*) filter (where i.state <> 'off'),
+      'later', count(*) filter (where i.state = 'later'), 'unconfirmed', count(*) filter (where i.state = 'unconfirmed'),
+      -- of the unconfirmed: a day was proposed and it passed (lab, radiology and a requested service have no day yet); the doctor is warned with this number (Dr. Dina 2026-12-25)
+      'past', count(*) filter (where i.state = 'unconfirmed' and i.kind not in ('lab', 'radiology', 'service')), 'past_sessions', count(*) filter (where i.state = 'unconfirmed' and i.kind in ('physio', 'laser')), 'outside', count(*) filter (where i.state = 'outside'), 'all', count(*) filter (where i.state <> 'off'),
       'groups', jsonb_build_object('sessions', jsonb_build_array(count(*) filter (where i.grp = 'sessions' and i.state = 'done'), count(*) filter (where i.grp = 'sessions' and i.state in ('done', 'missed', 'declined'))),
         'tests', jsonb_build_array(count(*) filter (where i.grp = 'tests' and i.state = 'done'), count(*) filter (where i.grp = 'tests' and i.state in ('done', 'missed', 'declined'))),
         'visits', jsonb_build_array(count(*) filter (where i.grp = 'visits' and i.state = 'done'), count(*) filter (where i.grp = 'visits' and i.state in ('done', 'missed', 'declined')))),
