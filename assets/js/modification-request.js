@@ -77,7 +77,7 @@
     paint();
     var p = rpc('modification_request_mine').then(function (m) { S.me = m; }, function (e) { S.err = e.message; });
     if (S.view === 'all') p = p.then(function () {
-      if (!S.me || !S.me.is_manager) { S.view = 'form'; return; }
+      if (!S.me || !(S.me.is_manager || S.me.can_read_all)) { S.view = 'form'; return; }
       return rpc('modification_request_list', { p_status: S.filter || null }).then(function (r) { S.all = r; }, function (e) { S.all = null; S.err = e.message; });
     });
     return p.then(followups).then(files).then(paint);
@@ -151,7 +151,7 @@
   function head(title) {
     return '<div class="mr-head">' + (S.hist.length ? '<button type="button" class="mr-x" data-mr-back aria-label="رجوع" title="رجوع">→</button>' : '') +
       '<h3>' + esc(title) + '</h3><button type="button" class="mr-x" data-mr-close aria-label="إغلاق" title="إغلاق">✕</button></div>' +
-      '<div class="mr-tabs">' + tab('form', 'طلب جديد') + tab('mine', 'طلباتي') + (S.me && S.me.is_manager ? tab('all', 'كل الطلبات') : '') + '</div>' +
+      '<div class="mr-tabs">' + tab('form', 'طلب جديد') + tab('mine', 'طلباتي') + (S.me && (S.me.is_manager || S.me.can_read_all) ? tab('all', 'كل الطلبات') : '') + '</div>' +
       (S.err ? '<p class="mr-err" role="alert">' + esc(S.err) + '</p>' : '') + (S.note ? '<p class="mr-ok" role="status">' + esc(S.note) + '</p>' : '');
   }
   function tab(v, t) { return '<button type="button" class="mr-tab' + (S.view === v || (v === 'form' && S.view === 'sent') ? ' on' : '') + '" data-mr-go="' + v + '">' + t + '</button>'; }
@@ -262,11 +262,15 @@
         '<div class="mr-meta">' + esc(r.screen_label || r.screen || '—') + (r.branch_name ? ' · ' + esc(r.branch_name) : '') + '</div>' +
         '<p class="mr-text">' + esc(r.body) + '</p>' + sentFiles(r.id) + thread(S.fu[r.id], false) +
         (r.image_path ? '<button type="button" class="mr-link" data-mr-act="img" data-id="' + esc(r.id) + '">شوف السكرين شوت</button>' : '') +
+        /* «مشرف النظام (اطّلاع فقط)» (owner 2026-12-18): the server lets him READ every request (can_read_all) but never change one —
+           so the status / note / resend controls are drawn only for is_manager, and he gets the reason instead (rule 9). */
+        (!(S.me && S.me.is_manager) ? (r.status_note ? '<p class="mr-meta">رد الإدارة: ' + esc(r.status_note) + '</p>' : '') +
+          '<p class="mr-hint" data-mr-ro>🔒 تغيير الحالة والرد على الموظف للمالك والمدير العام فقط.</p></li>' :
         '<div class="mr-edit"><select data-mr-status="' + esc(r.id) + '" aria-label="حالة الطلب">' + Object.keys(ST).map(function (k) { return '<option value="' + k + '"' + (k === r.status ? ' selected' : '') + '>' + ST[k] + '</option>'; }).join('') + '</select>' +
         '<input type="text" maxlength="500" data-mr-note="' + esc(r.id) + '" placeholder="ملاحظة للموظف (إجباري مع الرفض)" aria-label="ملاحظة" value="' + esc(r.status_note) + '">' +
         '<button type="button" class="btn sm btn-primary" data-mr-act="save" data-id="' + esc(r.id) + '">احفظ الحالة</button></div>' +
         '<div class="mr-mail mr-mail-' + esc(r.mail_status) + '">' + esc(MAIL[r.mail_status] || r.mail_status) + (r.mail_status === 'failed' && r.mail_error ? ' (' + esc(r.mail_error) + ')' : '') +
-        (r.mail_status !== 'sent' && r.mail_status !== 'sending' ? ' <button type="button" class="btn sm ghost" data-mr-act="resend" data-id="' + esc(r.id) + '">أعد الإرسال</button>' : '') + '</div></li>';
+        (r.mail_status !== 'sent' && r.mail_status !== 'sending' ? ' <button type="button" class="btn sm ghost" data-mr-act="resend" data-id="' + esc(r.id) + '">أعد الإرسال</button>' : '') + '</div></li>');
     }).join('') + '</ul>';
   }
   var FU = { solved: 'اتحلت', still: 'لسه فيها مشكلة', unconfirmed: 'من غير تأكيد' };
