@@ -72,9 +72,15 @@ language sql stable security definer set search_path = pg_catalog, public as $$
 -- grant-decision: clinic_finance.shift_available
 -- grant-decision: clinic_finance.cash_limit
 
--- receiving a hand-over that already left the figure: refused only when what was promised is no longer covered
+-- receiving a hand-over that already left the figure: refused only when what was promised is no longer covered.
+-- While a hand-over to the main safe is being received, its row still has the amount that was SENT and already has the difference the receiver counted (the
+-- correction pair comes after the approval), so what the receiver added to
+-- it is not taken off a second time here (amount - expected_amount = the sender's own difference: that one stays). A hand-over to a colleague has the counted amount and
+-- the difference together, and the two make the sent amount: it stays as it is. Only this test changes; the figure and the limit do not.
 create function clinic_finance.promised_is_there(p_shift uuid) returns boolean
-language sql stable security definer set search_path = pg_catalog, public as $$ select coalesce(clinic_finance.shift_available(p_shift), -1) >= 0 $$;
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select coalesce(clinic_finance.shift_available(p_shift), -1)
+       - coalesce((select sum(t.difference - (t.amount - coalesce(t.expected_amount, t.amount))) from clinic_finance.treasury_transfers t where t.from_shift = p_shift and t.status = 'pending'), 0) >= 0 $$;
 revoke all on function clinic_finance.promised_is_there(uuid) from public, anon, authenticated;
 
 create function clinic_finance.in_transit_text() returns text
@@ -303,6 +309,113 @@ begin
   res := res || jsonb_build_array(jsonb_build_array('13 the float pays 30 only when the drawer cannot: refused with 50 free, paid with 40 of it on its way; 170 in the float; every entry balances',
     v->>'hint' = 'use_shift' and not w ? 'error' and not x ? 'error' and not coalesce((x->>'pending')::boolean, false) and clinic_finance.float_balance(fl) = 170 and clinic_finance.cash_limit(sb) = 10 and n = 0,
     concat_ws(' / ', v->>'error', w->>'error', x->>'error', x->>'pending', clinic_finance.float_balance(fl), clinic_finance.cash_limit(sb), 'took ' || round(extract(epoch from clock_timestamp() - now())::numeric, 1) || ' s')));
+exception when others then
+  perform set_config('role', home, true);
+  res := res || jsonb_build_array(jsonb_build_array('XX stopped at: ' || at, false, sqlstate || ' ' || sqlerrm));
+end;
+  insert into _r(step, ok, detail) select z.x->>0, coalesce((z.x->>1)::boolean, false), z.x->>2 from jsonb_array_elements(res) with ordinality z(x, o) order by o;
+end $$;
+
+-- a whole drawer sent and counted differently on arrival (its own branch, main safe and people, all invented): the receipt is taken, the drawer shows what is right,
+-- and the same cash is never promised twice
+do $$
+declare res jsonb := '[]'; at text := 'people'; home text := current_user; ws uuid; br uuid := gen_random_uuid(); m uuid := gen_random_uuid(); d uuid[] := '{}'; ac text[] := '{}'; who uuid[] := '{}'; us uuid[] := '{}';
+  u uuid; g uuid; code text; i int; sm uuid := gen_random_uuid(); s1 uuid := gen_random_uuid(); s2 uuid := gen_random_uuid(); en uuid; v jsonb; w jsonb; x jsonb; y jsonb; z jsonb; z2 jsonb; z3 jsonb; c record; got numeric; fm numeric; f2 numeric; mid1 numeric; n int; out_ text;
+  cash constant text := 'select public.clinic_finance_treasury_command($1, $2, $3) where $4 is null';
+  peer constant text := 'select public.clinic_finance_peer_handover($1, $2, $3) where $4 is null';
+begin
+begin
+  select id into ws from clinic_reception.workspaces where mode = 'live' order by created_at limit 1;
+  insert into public.inventory_branches(id, name) values (br, 'OCF ' || br);
+  for i in 1..3 loop
+    u := gen_random_uuid(); us := us || u;
+    insert into auth.users(id, aud, role, email, created_at, updated_at) values (u, 'authenticated', 'authenticated', 'ocs-' || left(u::text, 8) || '@invalid.test', now(), now());
+    insert into public.admins(user_id, email, name, role, active) values (u, 'ocs-' || left(u::text, 8) || '@invalid.test', 'تجربة تسليم ' || i || ' (rollback)', (array['reception', 'reception', 'financial_manager'])[i], true) returning id into g;
+    who := who || g;
+    insert into public.admin_branches(admin_id, branch_id) values (g, br) on conflict do nothing;
+    insert into clinic_reception.members(workspace_id, admin_id, capabilities) values (ws, g, case when i < 3 then array['view', 'book', 'execute', 'collect'] else array['view'] end) on conflict do nothing;
+    insert into public.admin_active_branch(admin_id, branch_id) values (g, br) on conflict (admin_id) do update set branch_id = excluded.branch_id;
+  end loop;
+  insert into public.admin_module_permissions(admin_id, module_key, can_view, can_create, can_update, can_delete) values (who[3], 'accounting', true, true, true, false) on conflict do nothing;
+  at := 'places';
+  for i in 1..3 loop
+    code := 'OCS' || i || left(replace(gen_random_uuid()::text, '-', ''), 6); ac := ac || code; d := d || gen_random_uuid();
+    insert into clinic_finance.accounts(code, name, kind) values (code, 'OCF dry-run (rollback) ' || i, 'asset');
+    insert into clinic_finance.account_config(code, is_system, is_postable) values (code, false, true);
+  end loop;
+  insert into clinic_finance.registers(id, name, petty_limit, created_by, treasury_kind, account_code, branch_id) values (m, 'OCF main ' || m, 0, who[3], 'main', ac[3], br);
+  for i in 1..2 loop
+    insert into clinic_finance.registers(id, name, petty_limit, created_by, treasury_kind, account_code, assigned_to, parent_register_id, branch_id) values (d[i], 'OCF drawer ' || d[i], 0, who[3], 'collection', ac[i], who[i], m, br);
+    insert into clinic_finance.shifts(id, register_id, cashier_id, token, status, opening_book, branch_id) values (case i when 1 then s1 else s2 end, d[i], who[i], gen_random_uuid(), 'open', 0, br);
+  end loop;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', us[3], 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', us[3]::text, true);
+  insert into clinic_finance.shifts(id, register_id, cashier_id, token, status, opening_book, is_main, branch_id) values (sm, m, who[3], gen_random_uuid(), 'open', 0, true, br);
+  perform set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+
+  for c in select * from (values
+      (1, 'main', 400, 400, 300, null::jsonb, 0), (2, 'main', 400, 400, 399, null, 0), (3, 'main', 400, 400, 400, null, 0), (4, 'main', 400, 400, 500, null, 0), (5, 'main', 600, 400, 300, null, 200),
+      (6, 'main', 400, 300, 250, '{"100": 3}'::jsonb, 0),
+      (7, 'colleague', 400, 400, 300, null, 0), (8, 'colleague', 400, 400, 399, null, 0), (9, 'colleague', 400, 400, 400, null, 0), (10, 'colleague', 400, 400, 500, null, 0), (11, 'colleague', 600, 400, 300, null, 200)
+    ) q(k, to_, has, sent, cnt, counts, stays) order by k loop
+    at := 'case ' || c.k;
+    got := c.has - clinic_finance.shift_available(s1);
+    if got <> 0 then
+      insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('manual', gen_random_uuid(), 'OCF dry-run (rollback)', s1, who[3]) returning id into en;
+      insert into clinic_finance.lines(entry_id, account, debit, credit) values (en, ac[1], got, 0), (en, '4110', 0, got);
+    end if;
+    fm := clinic_finance.shift_cash(sm); f2 := clinic_finance.shift_cash(s2);
+    if c.to_ = 'main' then
+      v := pg_temp.rpc(who[1], cash, 'transfer_request', jsonb_strip_nulls(jsonb_build_object('from_shift', s1, 'to_register', m, 'amount', c.sent, 'reference', 'OCS-' || c.k, 'reason', 'تجربة تسليم', 'counts', c.counts)), gen_random_uuid());
+    else v := pg_temp.rpc(who[1], peer, 'request', jsonb_build_object('from_shift', s1, 'to_shift', s2, 'amount', c.sent), gen_random_uuid()); end if;
+    mid1 := clinic_finance.cash_limit(s1);
+    -- the same cash again, to the main safe and to the colleague
+    x := pg_temp.rpc(who[1], cash, 'transfer_request', jsonb_build_object('from_shift', s1, 'to_register', m, 'amount', c.stays + 1, 'reference', 'OCS-2-' || c.k, 'reason', 'تجربة تسليم'), gen_random_uuid());
+    y := pg_temp.rpc(who[1], peer, 'request', jsonb_build_object('from_shift', s1, 'to_shift', s2, 'amount', c.stays + 1), gen_random_uuid());
+    if c.to_ = 'main' then w := pg_temp.rpc(who[3], cash, 'transfer_review', jsonb_build_object('id', v->>'id', 'approve', true, 'counted', c.cnt), gen_random_uuid());
+    else w := pg_temp.rpc(who[2], peer, 'accept', jsonb_build_object('id', v->>'id', 'counted', c.cnt), null); end if;
+    got := case when c.to_ = 'main' then clinic_finance.shift_cash(sm) - fm else clinic_finance.shift_cash(s2) - f2 end;
+    -- and once more after the receipt: what is missing cannot be sent as if it were there
+    out_ := pg_temp.rpc(who[1], peer, 'request', jsonb_build_object('from_shift', s1, 'to_shift', s2, 'amount', c.stays + 1), gen_random_uuid())->>'error';
+    res := res || jsonb_build_array(jsonb_build_array('15.' || c.k || ' ' || c.has || ' in the drawer, ' || c.sent || ' sent to the ' || case c.to_ when 'main' then 'main safe' else 'colleague' end || case when c.counts is not null then ' with the sender''s own count' else '' end
+        || ', ' || c.cnt || ' counted: taken, ' || c.stays || ' left to spend, a second hand-over of the same cash refused',
+      not v ? 'error' and not w ? 'error' and mid1 = c.stays and x ? 'error' and y ? 'error' and out_ is not null and got = c.cnt and clinic_finance.shift_available(s1) = c.stays and clinic_finance.cash_limit(s1) = c.stays,
+      concat_ws(' / ', v->>'error', w->>'error', mid1, case when not x ? 'error' then 'SENT TWICE' end, case when not y ? 'error' then 'SENT TWICE' end, got, clinic_finance.shift_available(s1))));
+  end loop;
+
+  at := 'two at once';   -- 100 and 300 on their way to the colleague, both counted less (a drawer cannot have one to the main safe and one to a colleague together)
+  got := 400 - clinic_finance.shift_available(s1); fm := clinic_finance.shift_cash(sm); f2 := clinic_finance.shift_cash(s2);
+  insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('manual', gen_random_uuid(), 'OCF dry-run (rollback)', s1, who[3]) returning id into en;
+  insert into clinic_finance.lines(entry_id, account, debit, credit) values (en, ac[1], got, 0), (en, '4110', 0, got);
+  v := pg_temp.rpc(who[1], peer, 'request', jsonb_build_object('from_shift', s1, 'to_shift', s2, 'amount', 100), gen_random_uuid());
+  w := pg_temp.rpc(who[1], peer, 'request', jsonb_build_object('from_shift', s1, 'to_shift', s2, 'amount', 300), gen_random_uuid());
+  x := pg_temp.rpc(who[2], peer, 'accept', jsonb_build_object('id', w->>'id', 'counted', 200), null);
+  y := pg_temp.rpc(who[2], peer, 'accept', jsonb_build_object('id', v->>'id', 'counted', 90), null);
+  res := res || jsonb_build_array(jsonb_build_array('15.12 two on their way from one drawer, both counted less: both taken, 290 arrives, 0 left to spend',
+    not v ? 'error' and not w ? 'error' and not x ? 'error' and not y ? 'error' and clinic_finance.shift_cash(sm) = fm and clinic_finance.shift_cash(s2) - f2 = 290 and clinic_finance.shift_available(s1) = 0 and clinic_finance.cash_limit(s1) = 0,
+    concat_ws(' / ', v->>'error', w->>'error', x->>'error', y->>'error', clinic_finance.shift_cash(s2) - f2, clinic_finance.shift_available(s1))));
+
+  at := 'not covered';   -- 50 of the promised 400 leaves the book by a line written straight in it: no count, higher or lower, may take the 400
+  got := 400 - clinic_finance.shift_available(s1);
+  insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('manual', gen_random_uuid(), 'OCF dry-run (rollback)', s1, who[3]) returning id into en;
+  insert into clinic_finance.lines(entry_id, account, debit, credit) values (en, ac[1], got, 0), (en, '4110', 0, got);
+  v := pg_temp.rpc(who[1], cash, 'transfer_request', jsonb_build_object('from_shift', s1, 'to_register', m, 'amount', 400, 'reference', 'OCS-N', 'reason', 'تجربة تسليم'), gen_random_uuid());
+  insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('treasury_transfer_out', gen_random_uuid(), 'OCF dry-run (rollback)', s1, who[3]) returning id into en;
+  insert into clinic_finance.lines(entry_id, account, debit, credit) values (en, ac[1], 0, 50), (en, '4110', 50, 0);
+  w := pg_temp.rpc(who[3], cash, 'transfer_review', jsonb_build_object('id', v->>'id', 'approve', true, 'counted', 400), gen_random_uuid());
+  x := pg_temp.rpc(who[3], cash, 'transfer_review', jsonb_build_object('id', v->>'id', 'approve', true, 'counted', 350), gen_random_uuid());
+  y := pg_temp.rpc(who[3], cash, 'transfer_review', jsonb_build_object('id', v->>'id', 'approve', true, 'counted', 450), gen_random_uuid());
+  -- the same when the sender's own count was already 100 short: that shortage stays counted, only what the receiver added is left out
+  z := pg_temp.rpc(who[3], cash, 'transfer_review', jsonb_build_object('id', v->>'id', 'approve', false, 'note', 'رجوع'), gen_random_uuid());
+  insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('manual', gen_random_uuid(), 'OCF dry-run (rollback)', s1, who[3]) returning id into en;
+  insert into clinic_finance.lines(entry_id, account, debit, credit) values (en, ac[1], 50, 0), (en, '4110', 0, 50);
+  z2 := pg_temp.rpc(who[1], cash, 'transfer_request', jsonb_build_object('from_shift', s1, 'to_register', m, 'amount', 300, 'counts', '{"100": 3}'::jsonb, 'reference', 'OCS-N2', 'reason', 'تجربة تسليم'), gen_random_uuid());
+  insert into clinic_finance.entries(source, source_id, description, shift_id, created_by) values ('treasury_transfer_out', gen_random_uuid(), 'OCF dry-run (rollback)', s1, who[3]) returning id into en;
+  insert into clinic_finance.lines(entry_id, account, debit, credit) values (en, ac[1], 0, 50), (en, '4110', 50, 0);
+  z3 := pg_temp.rpc(who[3], cash, 'transfer_review', jsonb_build_object('id', z2->>'id', 'approve', true, 'counted', 250), gen_random_uuid());
+  select count(*) into n from (select e.id from clinic_finance.entries e join clinic_finance.lines l on l.entry_id = e.id where e.created_by = any(who) group by 1 having sum(l.debit) <> sum(l.credit)) q;
+  select coalesce(sum(l.debit - l.credit), 0) into got from clinic_finance.entries e join clinic_finance.lines l on l.entry_id = e.id where e.created_by = any(who) and l.account = '1119' and e.shift_id in (s1, s2, sm);
+  res := res || jsonb_build_array(jsonb_build_array('16 a promise the drawer no longer covers is refused whatever is counted (400, 350, 450), also when the sender''s own count was already short; nothing stays in transit in the books and every entry balances',
+    not v ? 'error' and w->>'error' like '%النقد المتاح تغير%' and x->>'error' like '%النقد المتاح تغير%' and y->>'error' like '%النقد المتاح تغير%' and not z ? 'error' and not z2 ? 'error' and z3->>'error' like '%النقد المتاح تغير%' and n = 0 and got = 0, concat_ws(' / ', v->>'error', w->>'error', x->>'error', y->>'error', z->>'error', z2->>'error', coalesce(z3->>'error', 'TAKEN'), n, got)));
 exception when others then
   perform set_config('role', home, true);
   res := res || jsonb_build_array(jsonb_build_array('XX stopped at: ' || at, false, sqlstate || ' ' || sqlerrm));

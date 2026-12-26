@@ -11,7 +11,8 @@ const rng=seed=>()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
 async function setup(){
  const x=await boot(),{db,mig}=x;
  await db.exec("reset role;create table if not exists public.admin_extra_roles(admin_id uuid,role text);create or replace function clinic_reception.shift_guard_state() returns jsonb language sql stable security definer set search_path=pg_catalog,public as $$ select null::jsonb $$;");
- await db.exec(mig('20261218180000'));   // the receiver may count a different amount
+ await db.exec(mig('20261218180000'));   // the receiver may count a different amount: a colleague …
+ {const f=mig('20261218220000'),a=f.indexOf('create table clinic_finance.main_receive_saved'),g='grant execute on function public.clinic_finance_treasury_command(text, jsonb, uuid) to authenticated;',e=f.indexOf(g,a);assert.ok(a>0&&e>a);await db.exec(f.slice(a,e+g.length));}   // … and the main safe: the real receipt
  for(const n of ['20261223120000','20261223140000','20261223150000','20261223160000','20261223170000'])await db.exec(mig(n));
  await db.exec("alter table clinic_finance.cash_cases add column if not exists carried_duplicate boolean not null default false, add column if not exists original_difference numeric(14,2);create table clinic_finance.platform_custody(register_id uuid primary key, active boolean default true);");
  for(const n of ['20261124190000','20261125050000','20261208920000','20261223234000'])await db.exec(mig(n));
@@ -36,7 +37,7 @@ const shape=async db=>{await db.exec('reset role');return JSON.stringify((await 
 // one set of random days; returns how many figures were wrong and how many times a button answered wrongly
 async function days(x,seed,steps){
  const {db,as,key,id,owner,call,open,collect,treasury,main}=x,r=rng(seed),pick=a=>a[Math.floor(r()*a.length)],amt=()=>Math.ceil(r()*60)*5;
- const one=async(q,a=[])=>(await owner(q,a))[0],N=Number,ph=(a,p)=>call('clinic_finance_peer_handover',[a,p,key()]),ok=async f=>{try{return [true,await f()];}catch(e){await db.exec('rollback').catch(()=>{});assert.match(e.message,/المتاح|أقل|أكبر|يتجاوز|لا يكفي|حسب الدفاتر/,e.message);return [false];}};
+ const one=async(q,a=[])=>(await owner(q,a))[0],N=Number,ph=(a,p)=>call('clinic_finance_peer_handover',[a,p,key()]),ok=async f=>{try{return [true,await f()];}catch(e){await db.exec('rollback').catch(()=>{});assert.match(e.message,/النقد المتاح تغير|المتاح|أقل|أكبر|يتجاوز|لا يكفي|حسب الدفاتر/,e.message);return [false];}};
  let safeLim=()=>Math.min(book,phys==null?book:phys),phys=null;const D=[{who:4,r:x.r1},{who:5,r:x.r2},{who:7,r:x.r3}],way=[],bad=[],odd=[];let safe,book=0;
  const safeOpen=async()=>{await as(3);safe=(await one("insert into clinic_finance.shifts(register_id,cashier_id,token,opening_book,is_main) select $1,$2,$3,clinic_finance.treasury_balance($1),true returning id",[main.id,id(3),key()])).id;};
  const post=async(who,shift,src,a,credit)=>{await as(who);await db.exec('reset role');return db.query('select clinic_finance.post($1,$2,$3,$4,$5,$6,$7)',[src,key(),'تجربة',shift,credit==='1111'?(src==='deposit'?'1112':'5216'):'1111',credit,a]);};
@@ -46,13 +47,18 @@ async function days(x,seed,steps){
    const v=await one('select clinic_finance.cash_limit($1)::float l,clinic_finance.shift_available($1)::float a',[d.s]);const lim=d.safe?Math.max(0,safeLim()):d.has;if(v.l!==lim)bad.push([why,d.safe?'safe':d.who,'limit',v.l,lim]);if(v.a!==d.has)bad.push([why,d.safe?'safe':d.who,'available',v.a,d.has]);
    if(!d.safe){await as(d.who);const o=(await ph('options',{})).shift;if(N(o.available)!==d.has||N(o.cash)!==d.has)bad.push([why,d.who,'screen',N(o.available),d.has]);}}};
  const answer=(did,should,why)=>{if(did!==should)odd.push([why,did?'allowed':'refused']);};
+ // the whole drawer sent and counted less, equal or more on arrival, at the main safe and by a colleague (the first random days did not meet «all of it» and «less» together)
+ for(const [t,cnt] of [[1,300],[1,395],[1,400],[1,500],[0,300],[0,395],[0,400],[0,500]]){const d=D[0],to=D[1],why=(t?'safe':'colleague')+' counts '+cnt+' of 400';if(d.has<400)await collect(d.s,400-d.has,d.who);d.has=400;await as(d.who);
+  const h=t?await treasury('transfer_request',{from_shift:d.s,to_register:main.id,amount:400,reason:'تسليم للخزنة',reference:'ALL-'+cnt}):await ph('request',{from_shift:d.s,to_shift:to.s,amount:400});d.has=0;await check(why+', sent');
+  await as(t?3:to.who);const [did]=await ok(()=>t?treasury('transfer_review',{id:h.id,approve:true,note:'استلام',counted:cnt}):ph('accept',{id:h.id,counted:cnt,note:'العد مختلف'}));answer(did,true,why);
+  if(!did){if(t){await as(3);await treasury('transfer_review',{id:h.id,approve:false,note:'رجوع'});}else{await as(d.who);await ph('cancel',{id:h.id});}d.has=400;}else if(t)book+=cnt;else to.has+=cnt;await check(why);}
  for(let i=0;i<steps;i++){const d=pick(D),k=r();let why;
   if(k<.27){const a=amt();await collect(d.s,a,d.who);d.has+=a;why='collect';}
   else if(k<.45){const a=Math.max(5,r()<.5?d.has:amt());const [did]=await ok(()=>post(d.who,d.s,'deposit',a,'1111'));answer(did,a<=d.has,'spend');if(did)d.has-=a;why='spend';}
   else if(k<.63){const to=pick(D.filter(z=>z!==d)),a=r()<.3?Math.max(5,d.has):amt();if(way.some(w=>w.d===d&&w.t))continue;await as(d.who);const [did,h]=await ok(()=>ph('request',{from_shift:d.s,to_shift:to.s,amount:a}));answer(did,a<=d.has,'send');if(did){d.has-=a;way.push({d,to,id:h.id,a});}why='send';}
   else if(k<.70){if(way.some(w=>w.d===d))continue;const a=r()<.4?Math.max(5,d.has):amt();await as(d.who);const [did,t]=await ok(()=>treasury('transfer_request',{from_shift:d.s,to_register:main.id,amount:a,reason:'تسليم للخزنة',reference:'T-'+i}));answer(did,a<=d.has,'to the safe');if(did){d.has-=a;way.push({d,t:true,id:t.id,a});}why='to the safe';}
   else if(k<.88){if(!way.length)continue;const w=way.splice(Math.floor(r()*way.length),1)[0],yes=r()<.7;
-   if(w.t){await as(3);const [did]=await ok(()=>treasury('transfer_review',{id:w.id,approve:yes,note:'استلام'}));answer(did,true,'safe receives');if(!did)way.push(w);else if(yes){book+=w.a;if(phys!=null)phys+=w.a;}else w.d.has+=w.a;}
+   if(w.t){await as(3);const got=yes&&w.a>10?w.a+pick([0,0,10,-10]):w.a;const [did]=await ok(()=>treasury('transfer_review',yes?{id:w.id,approve:true,note:'استلام',counted:got}:{id:w.id,approve:false,note:'استلام'}));answer(did,true,'safe receives');if(!did)way.push(w);else if(yes){book+=got;if(phys!=null)phys+=got;}else w.d.has+=w.a;}
    else{await as(yes?w.to.who:r()<.5?w.to.who:w.d.who);const me=yes?'accept':null;let got=w.a;const [did]=await ok(async()=>{if(me){got=w.a>10?w.a+pick([0,0,0,10,-10]):w.a;return ph('accept',{id:w.id,counted:got,note:'العد مختلف'});}try{return await ph('reject',{id:w.id,note:'مش وقته'});}catch(e){await as(w.d.who);return ph('cancel',{id:w.id});}});answer(did,true,'colleague receives');if(!did)way.push(w);else if(yes)w.to.has+=got;else w.d.has+=w.a;}why=(yes?'receive':'refuse')+(w.t?' safe':'');}
   else if(k<.95){   // count, 10 over, 10 short or exact, end, and the same drawer opens again
    if(way.some(w=>w.d===d||w.to===d))continue;const to=pick(D.filter(z=>z!==d)),c=d.has+pick([0,10,-10]);if(c<=0||way.some(w=>w.d===to&&w.t))continue;await as(d.who);const h=await ph('request',{from_shift:d.s,to_shift:to.s,end_shift:true,counts:{'5':c/5},note:'فرق في العد'});await as(to.who);await ph('accept',{id:h.id,counted:c});to.has+=c;

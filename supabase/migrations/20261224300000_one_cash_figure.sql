@@ -45,9 +45,15 @@ language sql stable security definer set search_path = pg_catalog, public as $$
 -- grant-decision: clinic_finance.shift_available
 -- grant-decision: clinic_finance.cash_limit
 
--- receiving a hand-over that already left the figure: refused only when what was promised is no longer covered
+-- receiving a hand-over that already left the figure: refused only when what was promised is no longer covered.
+-- While a hand-over to the main safe is being received, its row still has the amount that was SENT and already has the difference the receiver counted (the
+-- correction pair comes after the approval), so what the receiver added to
+-- it is not taken off a second time here (amount - expected_amount = the sender's own difference: that one stays). A hand-over to a colleague has the counted amount and
+-- the difference together, and the two make the sent amount: it stays as it is. Only this test changes; the figure and the limit do not.
 create function clinic_finance.promised_is_there(p_shift uuid) returns boolean
-language sql stable security definer set search_path = pg_catalog, public as $$ select coalesce(clinic_finance.shift_available(p_shift), -1) >= 0 $$;
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select coalesce(clinic_finance.shift_available(p_shift), -1)
+       - coalesce((select sum(t.difference - (t.amount - coalesce(t.expected_amount, t.amount))) from clinic_finance.treasury_transfers t where t.from_shift = p_shift and t.status = 'pending'), 0) >= 0 $$;
 revoke all on function clinic_finance.promised_is_there(uuid) from public, anon, authenticated;
 
 create function clinic_finance.in_transit_text() returns text
