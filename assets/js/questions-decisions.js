@@ -155,7 +155,7 @@
   var LOG = { asked: 'اتسأل', planned: 'كلود كتب هيعمل إيه', approved: 'اعتمدته من حسابك', rejected: 'رفضته من حسابك', asked_again: 'سألت تاني', begun: 'بدأ التنفيذ', finished: 'اتنفّذ' };
   function log(q) {
     return '<details class="qd-log"><summary>كل اللي حصل</summary><ul>' + q.log.map(function (e) {
-      var t = LOG[e.kind] || (e.kind === 'answered' ? (q.who.me ? 'رديت' : 'رد ' + q.who.name) + (e.via === 'chat' ? ' (في الشات)' : '') : e.kind === 'invalidated' ? (e.why === 'action' ? 'اللي هيتعمل اتغيّر، والقرار وقف' : 'الرد اتغيّر، والقرار وقف') : e.kind === 'undone' ? 'رجعت في قرارك' : e.kind === 'reopened_as' ? 'اتفتح سؤال تابع رقم ' + e.number : '');
+      var t = LOG[e.kind] || (e.kind === 'answered' ? (q.who.me ? 'رديت' : 'رد ' + q.who.name) + (e.via === 'chat' ? ' (في الشات)' : '') : e.kind === 'invalidated' ? (e.why === 'action' ? 'اللي هيتعمل اتغيّر، والقرار وقف' : 'الرد اتغيّر، والقرار وقف') : e.kind === 'undone' ? 'رجعت في قرارك' : e.kind === 'reopened_as' ? 'اتفتح سؤال تابع رقم ' + e.number : e.kind === 'person_added' ? 'ضفت شخص' : e.kind === 'person_removed' ? 'شيلت شخص' : '');
       return '<li>' + esc(t) + '<span>' + esc(at(e.at)) + '</span></li>';
     }).join('') + '</ul></details>';
   }
@@ -183,7 +183,13 @@
       if (s === 'run' && !q.started_at || s === 'no' || s === 'review' && own) f += '<button type="button" class="calm-btn outline" data-a="undo"' + busy + '>' + (s === 'no' ? 'ارجع في الرفض' : own && !q.decision ? 'غيّر ردك' : 'ارجع في الاعتماد') + '</button><p>متاح لحد ما كلود يبدأ التنفيذ.</p>';
       else if (!own && (s === 'info' || s === 'review')) f += '<button type="button" class="calm-btn outline" data-a="m-ask"' + busy + '>اسأل تاني</button>';
     }
-    shell('سؤال ' + q.number, b, f); buttons();
+    if (!S.mode && s !== 'ref' && q.people) b += '<div data-itk="question:' + esc(q.id) + '"></div>';
+    shell('سؤال ' + q.number, b, f); buttons(); if (q.people) people(q);
+  }
+  /* «ضيف شخص» on this question (item-talk.js); a server without 20261226130000 sends no people and shows nothing */
+  function people(q) {
+    if (!w.SSMPDTalk) { Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=1'), w.SSMPDLazy.script('assets/js/item-talk.js?v=1')]).then(function () { if (S.cur === q) people(q); }, function () {}); return; }
+    var x = {}; x['question:' + q.id] = { people: q.people, decider: true }; w.SSMPDTalk.fill(dlg, x, function () { return get(q.id, true); }, { only: 'people' });
   }
   function on(a, yes) { var b = dlg.querySelector('[data-a="' + a + '"]'); if (b) b.disabled = !yes || S.busy; }
   function buttons() { var t = !!S.text.trim(); on('reply', t || S.pick); on('clarify', t); on('com', S.com.trim()); if (S.mode === 'ask') on('ask', S.text.trim().length > 2); }
@@ -270,6 +276,6 @@
     var p = load(), id = w.SSMPDDecisions.pending; w.SSMPDDecisions.pending = ''; if (id) get(id); return p;
   }
   /* something new on the server (the same signal as «كلود بيسألك»): the lists always; the window only when nothing is being written in it */
-  function changed() { if (!root || !root.isConnected) return; load(); if (searching()) search(); if (dlg.open && S.cur && !S.busy && !S.mode && !S.text && !S.com && !S.pick) get(S.cur.id, true); }
+  function changed() { if (!root || !root.isConnected) return; load(); if (searching()) search(); if (dlg.open && S.cur && !S.busy && !S.mode && !S.text && !S.com && !S.pick && !(w.SSMPDTalk && w.SSMPDTalk.writing())) get(S.cur.id, true); }
   w.SSMPDDecisions = { render: render, changed: changed, open: function (id) { if (root && root.isConnected) get(id); else w.SSMPDDecisions.pending = id; }, pending: '' };
 })(window, document);
