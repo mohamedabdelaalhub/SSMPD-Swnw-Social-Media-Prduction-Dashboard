@@ -91,6 +91,8 @@
     });
     return out;
   }
+  // an opening balance, a device or a maintenance invoice carries words, not only a number
+  function refText(i) { return i.kind && i.kind !== 'invoice' ? esc(i.reference) : ltr(i.reference); }
   function linkBtn(c, u, invoice) {
     return c.can_create ? '<button type="button" class="btn ghost sm" data-link="' + esc(JSON.stringify({ kind: u.kind, id: u.id, amount: u.amount, label: u.label, invoice: invoice })) + '">اربط بالفواتير</button>' : '';
   }
@@ -109,7 +111,7 @@
     return (c.requests || []).filter(function (q) {
       if (q.status !== 'pending' || seen[q.invoice_id] || (c.invoices || []).some(function (i) { return i.id === q.invoice_id; })) return false;
       return (seen[q.invoice_id] = true);
-    }).map(function (q) { return '<div class="spay-flag" data-held="' + esc(q.invoice_id) + '"><b>' + (q.kind === 'opening' ? esc(q.reference) : ltr(q.reference)) + '</b>' + reqNotes(c, q.invoice_id) + '</div>'; }).join('');
+    }).map(function (q) { return '<div class="spay-flag" data-held="' + esc(q.invoice_id) + '"><b>' + refText(q) + '</b>' + reqNotes(c, q.invoice_id) + '</div>'; }).join('');
   }
   function alertPart(c, st) {
     if (!st || cents(st.open) <= 0 || cents(st.open) <= cents(st.free)) return '';
@@ -132,7 +134,7 @@
     function render(c) {
       var shifts = (data.active_shifts || []), me = (c.suppliers || []).filter(function (s) { return s.id === sup; })[0] || {};
       var st = sup ? standing(c, me) : null, g = guesses(c), heldRows = heldLines(c);
-      var flags = (c.invoices || []).map(function (i) { var n = lineNotes(c, i, g[i.id]); return n ? '<div class="spay-flag" data-flag="' + esc(i.id) + '"><b>' + (i.kind === 'opening' ? esc(i.reference) : ltr(i.reference)) + '</b> · الباقي عليها ' + money(i.open) + n + '</div>' : ''; }).join('') + heldRows;
+      var flags = (c.invoices || []).map(function (i) { var n = lineNotes(c, i, g[i.id]); return n ? '<div class="spay-flag" data-flag="' + esc(i.id) + '"><b>' + refText(i) + '</b> · الباقي عليها ' + money(i.open) + n + '</div>' : ''; }).join('') + heldRows;
       body.innerHTML = '<div class="spay-f"><label>المورد<select data-sup><option value="">اختار المورد</option>' + (c.suppliers || []).map(function (s) {
           return '<option value="' + esc(s.id) + '"' + (s.id === sup ? ' selected' : '') + '>' + esc(s.name) + ' — الباقي ' + money(s.balance) + '</option>'; }).join('') + '</select></label></div>' +
         (sup ? alertPart(c, st) + '<div class="spay-seg" role="group" aria-label="طريقة السداد"><b>طريقة السداد</b><button type="button" data-mode="amount" aria-pressed="true">مبلغ واحد على الحساب</button>' +
@@ -144,7 +146,7 @@
           '<div><small>الباقي بعد السداد</small><b data-t-after>' + money(c.open_total) + '</b></div></div>' +
           '<div class="sinv-scroll" data-preview><p class="empty">اكتب المبلغ وهيتوزّع على الأقدم الأول (الرصيد الافتتاحي ثم الفواتير بالتاريخ).</p></div></div>' +
         '<div data-part-pick hidden><b>اختار الفواتير اللي هتسددها</b>' + ((c.invoices || []).length ? (c.invoices || []).map(function (i) {
-          return '<label class="spay-pick" data-pick="' + esc(i.id) + '"><input type="checkbox" data-chk><span><b>' + ltr(i.reference) + '</b> · ' + ltr(day(i.invoice_date)) +
+          return '<label class="spay-pick" data-pick="' + esc(i.id) + '"><input type="checkbox" data-chk><span><b>' + refText(i) + '</b> · ' + ltr(day(i.invoice_date)) +
             '<br><small>الباقي عليها ' + money(i.open) + (Number(i.reserved) > 0 ? ' (منها ' + money(i.reserved) + ' في طلبات مستنية الاعتماد اتشالت)' : '') + '</small>' + lineNotes(c, i, g[i.id]) + '</span>' +
             '<input class="amt" data-amt inputmode="decimal" disabled aria-label="المبلغ من الفاتورة دي" data-max="' + esc(i.open) + '" value=""></label>'; }).join('')
           : '<p class="empty">مفيش فواتير عليها باقي للمورد ده</p>') + heldRows + '</div>' +
@@ -207,7 +209,7 @@
         if (!a || !(Number(a.amount) > 0)) { box.innerHTML = '<p class="empty">اكتب المبلغ وهيتوزّع على الأقدم الأول (الرصيد الافتتاحي ثم الفواتير بالتاريخ).</p>'; return; }
         box.innerHTML = '<table><thead><tr><th>الفاتورة</th><th>الباقي عليها</th><th>هيتسدد منها</th><th>الباقي بعد السداد</th></tr></thead><tbody>' + (a.lines || []).map(function (l) {
           var after = Number(l.after);
-          return '<tr data-line="' + esc(l.id) + '"><td class="r">' + (l.kind === 'opening' ? esc(l.reference) : ltr(l.reference)) + '<br><small>' + ltr(day(l.day)) + '</small></td><td>' + money(l.open) + '</td><td><b>' + money(l.take) +
+          return '<tr data-line="' + esc(l.id) + '"><td class="r">' + refText(l) + '<br><small>' + ltr(day(l.day)) + '</small></td><td>' + money(l.open) + '</td><td><b>' + money(l.take) +
             '</b></td><td>' + (after <= 0 ? '<span class="spay-ok">مسددة بالكامل</span>' : '<span class="spay-due-amt">' + money(after) + '</span>') + '</td></tr>'; }).join('') + '</tbody></table>' +
           (a.over ? '<p class="spay-err" role="alert">المبلغ (' + money(a.amount) + ') أكبر من الباقي كله للمورد (' + money(a.open_total) + ') — الطلب مش هيتسجل.</p>' : '');
       }
@@ -342,7 +344,7 @@
     var body = win('ربط سداد قديم بالفواتير');
     body.innerHTML = '<p>' + esc(u.label) + ' — <b>' + money(u.amount) + '</b>. الربط مرة واحدة بس، ومفيش فلوس بتتحرك.</p>' +
       (c.invoices || []).map(function (i) {
-        return '<label class="spay-pick" data-pick="' + esc(i.id) + '"><input type="checkbox" data-chk><span><b>' + ltr(i.reference) + '</b> · ' + ltr(day(i.invoice_date)) + '<br><small>الباقي عليها ' + money(i.open) +
+        return '<label class="spay-pick" data-pick="' + esc(i.id) + '"><input type="checkbox" data-chk><span><b>' + refText(i) + '</b> · ' + ltr(day(i.invoice_date)) + '<br><small>الباقي عليها ' + money(i.open) +
           '</small></span><input class="amt" data-amt inputmode="decimal" disabled data-max="' + esc(i.open) + '" aria-label="المبلغ من الفاتورة دي"></label>'; }).join('') +
       '<p class="spay-err" data-err role="alert"></p><div class="sinv-actions"><button type="button" class="btn ghost" data-back>رجوع</button><button type="button" class="btn btn-primary" data-save>اربط</button></div>';
     var left = Number(u.amount);

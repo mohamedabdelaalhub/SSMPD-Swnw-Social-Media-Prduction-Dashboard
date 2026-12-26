@@ -10,7 +10,7 @@ for(const [q,t] of [[335,167.5],[150,75],[999,499.5]])assert.equal(net(o(q,0.5))
 assert.equal(net(o(1,350,{discount:15})),297.5,'15% off 350 = 297.50 like the invoice');assert.equal(net(o(2,300)),600);
 assert.equal(net(o(335,0.45,{entitlement_id:'e'})),150.75,'a package line keeps its value');
 const owes=w.SSMPDGotMoney.owes({data:{visits:[{id:'v',patient_id:'p1'}],patients:[{id:'p1',credit:0}],invoices:[],orders:[o(335,0.5),o(151,0.5)]}},'v');
-assert.equal(owes.est,167.5+75.5,'exact lines, added');
+assert.deepEqual([owes.known,owes.total],[false,0],'the amount to collect is the server\'s (patient-pays-now-sql.cjs), never worked out here');
 const f=d.getElementById('f'),fire=(e,t)=>e.dispatchEvent(new w.Event(t,{bubbles:true}));
 w.SSMPDReceptionBookingPlus.enhance(f,{data:{services:[{id:'pulse',code:'T-P1',price:0.5}]},workspace:'w',mode:'live'});
 f.elements.service_id.value='pulse';fire(f.elements.service_id,'change');f.elements.quantity.value='335';fire(f.elements.quantity,'change');
