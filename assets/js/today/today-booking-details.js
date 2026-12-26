@@ -17,7 +17,7 @@ var SV={booked:'محجوزة (لسه موصلش)',ordered:'لسه متنفذتش
 var METHOD={cash:'نقدي',pos:'فيزا',bank:'تحويل بنكي',instapay:'إنستا باي',wallet:'محفظة'};
 var ALLOC={package:'من رصيد الباكج',credit:'من رصيد المريض'};
 var EV={'patient.on_the_way':'المريض في الطريق','patient.arrived':'وصل المريض','queue.called':'اتنادى','consultation.started':'بدأ الكشف','consultation.on_hold':'انتظار تحليل أو إجراء',
- 'consultation.review':'رجع للدكتور','visit.completed':'خلصت الزيارة','appointment.no_show':'لم يحضر','appointment.cancelled':'اتلغى الحجز','appointment.rescheduled':'اتغيّر الميعاد',
+ 'consultation.review':'رجع للدكتور','visit.completed':'خلصت الزيارة','appointment.no_show':'لم يحضر','appointment.no_show_undone':'رجع محجوز (ماجاش اتسجّلت بالغلط)','appointment.cancelled':'اتلغى الحجز','appointment.rescheduled':'اتغيّر الميعاد',
  'queue.priority_changed':'اتغيّرت الأولوية','patient.help_requested':'طلب مساعدة','lab.requested':'اتطلب تحليل','imaging.requested':'اتطلبت أشعة'};
 var EV_SRC={dashboard:'من الداشبورد',qr:'من كود QR',patient_portal:'من المريض (الموبايل)',whatsapp:'من الواتساب',system:'من النظام'};
 var MSG={confirmation:'تأكيد الحجز',reminder:'تذكير',cancellation:'إلغاء',reschedule:'تغيير الميعاد'};

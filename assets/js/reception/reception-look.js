@@ -37,11 +37,14 @@ function doctor(c,v){var o=ordersOf(c,v)[0];return o?c.lookup('providers',o.prov
 function pill(o,c){var k=o.status==='completed'?'done':o.status==='cancelled'?'cancel':'wait';return '<span class="rv-pill '+k+'">'+c.esc(o.snapshot&&o.snapshot.name||c.lookup('services',o.service_id))+'</span>';}
 /* «💰 استلمت فلوس» (owner 2026-12-17): any visit state while something is owed; «مدفوعة ✓ — استلمها …» once covered. The feature file
    loads with this screen (SSMPDLazy, owner rule 2026-12-16); until it is there the button still works (the click loads it). */
-function gmBlock(c,v,open,due){var O=w.SSMPDOwed,can=O&&O._t&&O._t.canCollect&&O._t.canCollect();/* same gate as «حصّل» (main 10: never offer what the server refuses) */if(!can||w.SSMPDMoneyHidden)return '';
+function gmBlock(c,v,open,due){var h=gmInner(c,v,open,due);return '<div data-gm-host="'+c.esc(v.id)+'" data-gm-due="'+(+due||0)+'">'+h+'</div>';}
+function gmInner(c,v,open,due){var O=w.SSMPDOwed,can=O&&O._t&&O._t.canCollect&&O._t.canCollect();/* same gate as «حصّل» (main 10: never offer what the server refuses) */if(!can||w.SSMPDMoneyHidden)return '';
  if(!w.SSMPDGotMoney&&w.SSMPDLazy)w.SSMPDLazy.script(['assets/js/reception/reception-got-money.js?v=h-43dbb30389b4']).catch(function(){});
  var G=w.SSMPDGotMoney,o=G?G.owes(c,v.id):null,lbl=G?G.paidLabel(c,v):'';
  var xl=G&&G.badgeFor?G.badgeFor(c,v):'';if(xl)return '<p class="rv-gm-paid" data-gm-paid>'+c.esc(xl)+'</p>';
  if(lbl)return '<p class="rv-gm-paid" data-gm-paid>'+c.esc(lbl)+'</p>';
+ /* nothing on the patient, all on the entity (owner 2026-12-24): one button → «مفيش حاجة تتحصّل من المريض» + «نفّذ» */
+ if(open&&G&&G.onEntity&&G.onEntity(c,v.id)>0)return '<div class="rv-gm"><button type="button" class="btn rv-btn rv-main rv-gm-btn" data-gm-entity data-rx-action="got_money" data-id="'+c.esc(v.id)+'">مفيش حاجة على المريض — نفّذ</button></div>';
  if(!open&&!(+due>0)&&!(o&&o.total>0))return '';
  return '<div class="rv-gm"><button type="button" class="btn rv-btn rv-main rv-gm-btn" data-rx-action="got_money" data-id="'+c.esc(v.id)+'">💰 استلمت فلوس</button><button type="button" class="btn rv-btn gm-alt" data-rx-action="got_money_other" data-id="'+c.esc(v.id)+'">الفلوس اتسلمت في وردية حد تاني</button></div>';}
 function moneyAct(a){return window.SSMPDMoneyHidden&&/^(collect|credit_apply)/.test(a);}
@@ -158,5 +161,5 @@ function bind(c,section){var host=c.host;if(!host)return;var shell=host.querySel
  if(section==='patients'){var pq=host.querySelector('[data-rv-pq]'),pl=host.querySelector('[data-rv-plist]');if(pq)pq.oninput=function(){st.pq=pq.value;pl.innerHTML=patientList(c);bindActions(pl,c);};}}
 document.addEventListener('click',function(ev){document.querySelectorAll('details.rv-menu[open]').forEach(function(m){if(!m.contains(ev.target))m.open=false;});});
 document.addEventListener('keydown',function(ev){if(ev.key!=='Escape')return;var m=document.querySelector('details.rv-menu[open]');if(m){ev.stopPropagation();m.open=false;var s=m.querySelector('summary');if(s)s.focus();}},true);
-w.SSMPDReceptionLook={orderNet:line,orderGross:gross,orderPct:pctShown,visits:visits,patients:patients,visitDetail:visitDetail,patientDetail:patientDetail,packages:pkgPanel,balances:balPanel,packageDetail:packageDetail,bind:bind,_state:st};
+w.SSMPDReceptionLook={gmBlock:gmBlock,orderNet:line,orderGross:gross,orderPct:pctShown,visits:visits,patients:patients,visitDetail:visitDetail,patientDetail:patientDetail,packages:pkgPanel,balances:balPanel,packageDetail:packageDetail,bind:bind,_state:st};
 })(window);

@@ -8,6 +8,10 @@
    - «شيكات تحت الصرف»: open cheques by due date (due today/overdue highlighted) with «اتصرف من البنك» (from the due date) and «ارتد»
      (financial manager only — the button is not shown to others).
    - A supplier_payment request sent from any older form without invoices opens this window instead (the server refuses it now).
+   - Once the supplier is chosen the screen says what the server knows (context: balance, held, unlinked, requests — 20261224380000): the
+     balance does not cover the open invoices (and the old payments no invoice knows), an invoice that an old payment of the same amount
+     probably covers, an invoice already asked for (waiting / refused and why). «ابعت للاعتماد» is off, with the reason, when the server
+     would refuse for the balance. Before that migration the keys are missing: the screen shows what it has.
    Every window has ✕ (Esc and the backdrop also close). */
 (function (w, d) {
   'use strict';
@@ -18,6 +22,9 @@
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function money(n) { return w.SSMPDMoney ? w.SSMPDMoney.format(Number(n) || 0, { fixed: true }) : (Number(n) || 0).toFixed(2); }
   function day(v) { if (!v) return '—'; var s = String(v).slice(0, 10).split('-'); return s.length === 3 ? s[2] + '/' + s[1] + '/' + s[0] : esc(v); }
+  // the Cairo day of a moment (day() is for plain dates)
+  function dayOf(v) { var t = v ? new Date(v) : null; return t && !isNaN(t) ? t.toLocaleDateString('en-GB', { timeZone: 'Africa/Cairo' }) : day(v); }
+  function cents(n) { return Math.round((Number(n) || 0) * 100); }
   function ltr(v) { return '<span class="ltr" dir="ltr">' + esc(v == null || v === '' ? '—' : v) + '</span>'; }
   function uuid() { return w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
   function cairoToday() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); }
@@ -42,6 +49,10 @@
       '.spay-tiles>div{border:1px solid #D5DEEE;border-radius:12px;padding:8px 10px;display:grid;gap:2px;min-width:0}.spay-tiles small{color:#5b6b82}.spay-tiles b{font-size:17px;color:#16212E}.spay-tiles b.red{color:#D0402A}' +
       '.spay-ok{color:var(--c-positive);font-weight:700}.spay-due-amt{color:#D0402A;font-weight:700}.spay-wht{border:1px solid #D5DEEE;border-radius:12px;padding:10px;display:grid;gap:8px}.spay-chk{display:flex;gap:8px;align-items:center;font-weight:700}' +
       '.spay-chk input{width:20px;height:20px;accent-color:#0F369D}.spay-wht small[data-wht-cheque]{color:#8a4b00}' +
+      '.spay-alert{margin:10px 0;border:1px solid #D0402A;border-inline-start-width:5px;background:#FDECEA;border-radius:12px;padding:10px;display:grid;gap:6px;color:#16212E;min-width:0}.spay-alert>b{color:#D0402A;font-size:16px}' +
+      '.spay-alert ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}.spay-alert li{overflow-wrap:anywhere}.spay-how{border:0;background:none;color:#0F369D;text-decoration:underline;font:inherit;cursor:pointer;min-height:44px;padding:0;justify-self:start}' +
+      '.spay-flags{display:grid;gap:8px;margin:8px 0}.spay-flag{border:1px solid #D5DEEE;border-radius:12px;padding:10px;min-width:0}.spay-pick>span,.spay-flag{overflow-wrap:anywhere}' +
+      '.spay-note{display:block;margin-top:4px;font-size:13px;color:#8a4b00}.spay-note.red{color:#D0402A}.spay-note .btn{display:block;margin-top:6px;min-height:44px}' +
       '@media(max-width:700px){.spay-tiles{grid-template-columns:1fr}.spay-pick{grid-template-columns:auto minmax(0,1fr)}.spay-pick .amt{grid-column:1/-1}.spay-g2{grid-template-columns:1fr}}';
     d.head.appendChild(s);
   }
@@ -61,6 +72,58 @@
   }
   function fail(el, e) { el.innerHTML = '<p class="spay-err" role="alert">' + esc(e && e.message || 'حصل خطأ') + '</p>'; }
 
+  /* ---------- what the server already knows about this supplier ---------- */
+  // null when the balance is not known. free = what a new request may take (balance − what waiting requests hold): the same sum the server refuses on
+  function standing(c, me) {
+    if (me.balance == null) return null;
+    var held = c.held != null ? Number(c.held) || 0 : (c.invoices || []).reduce(function (t, i) { return t + (Number(i.reserved) || 0); }, 0);
+    var open = c.open_total != null ? Number(c.open_total) || 0 : (c.invoices || []).reduce(function (t, i) { return t + (Number(i.open) || 0); }, 0);
+    var bal = Number(me.balance) || 0;
+    return { bal: bal, held: held, open: open, free: (cents(bal) - cents(held)) / 100 };
+  }
+  // an old payment of exactly what is left on an invoice. One invoice only → probably its payment; several → only «same amount»
+  function guesses(c) {
+    var out = {};
+    (c.unlinked || []).forEach(function (u) {
+      if (/^رصيد افتتاحي/.test(u.label || '')) return;
+      var hits = (c.invoices || []).filter(function (i) { return cents(i.open) > 0 && cents(i.open) === cents(u.amount); });
+      hits.forEach(function (i) { if (!out[i.id] || (hits.length === 1 && !out[i.id].one)) out[i.id] = { u: u, one: hits.length === 1 }; });
+    });
+    return out;
+  }
+  // an opening balance, a device or a maintenance invoice carries words, not only a number
+  function refText(i) { return i.kind && i.kind !== 'invoice' ? esc(i.reference) : ltr(i.reference); }
+  function linkBtn(c, u, invoice) {
+    return c.can_create ? '<button type="button" class="btn ghost sm" data-link="' + esc(JSON.stringify({ kind: u.kind, id: u.id, amount: u.amount, label: u.label, invoice: invoice })) + '">اربط بالفواتير</button>' : '';
+  }
+  function reqNotes(c, id) {
+    return (c.requests || []).filter(function (q) { return q.invoice_id === id; }).map(function (q) {
+      return q.status === 'pending' ? '<span class="spay-note" data-req="pending">فيه طلب مستني الاعتماد: ' + money(q.amount) + '، من يوم ' + ltr(dayOf(q.at)) + '</span>'
+        : '<span class="spay-note red" data-req="rejected">اتطلب سدادها يوم ' + ltr(dayOf(q.at)) + ' واترفض' + (q.reason ? ': ' + esc(q.reason) : '') + '</span>'; }).join('');
+  }
+  function lineNotes(c, i, g) {
+    return (g ? '<span class="spay-note red" data-guess="' + (g.one ? 'one' : 'many') + '">' + (g.one ? 'غالبًا اتسددت يوم ' + ltr(dayOf(g.u.at)) + ' — الدفعة مش مربوطة بالفاتورة' : 'فيه دفعة بنفس المبلغ يوم ' + ltr(dayOf(g.u.at)) + ' مش مربوطة بفاتورة') +
+      linkBtn(c, g.u, i.id) + '</span>' : '') + reqNotes(c, i.id);
+  }
+  // invoices wholly held by waiting requests: they are not in c.invoices, so nobody would know why
+  function heldLines(c) {
+    var seen = {};
+    return (c.requests || []).filter(function (q) {
+      if (q.status !== 'pending' || seen[q.invoice_id] || (c.invoices || []).some(function (i) { return i.id === q.invoice_id; })) return false;
+      return (seen[q.invoice_id] = true);
+    }).map(function (q) { return '<div class="spay-flag" data-held="' + esc(q.invoice_id) + '"><b>' + refText(q) + '</b>' + reqNotes(c, q.invoice_id) + '</div>'; }).join('');
+  }
+  function alertPart(c, st) {
+    if (!st || cents(st.open) <= 0 || cents(st.open) <= cents(st.free)) return '';
+    var un = (c.unlinked || []).slice().sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+    var head = cents(st.bal) <= 0 ? 'المورد ده مالوش حاجة عندنا دلوقتي' : cents(st.free) <= 0 ? 'رصيد المورد كله محجوز لطلبات مستنية الاعتماد' : 'المتاح من رصيد المورد ' + money(st.free) + ' بس';
+    return '<section class="spay-alert" data-paid-alert role="alert"><b>' + head + '</b><span>رصيده عندنا ' + money(st.bal) + (cents(st.held) > 0 ? ' (محجوز منه ' + money(st.held) + ')' : '') + '، والفواتير المفتوحة ' + money(st.open) + '</span>' +
+      (un.length ? '<span>' + (un.length === 1 ? 'فيه دفعة قديمة مش مربوطة بفاتورة:' : 'فيه ' + un.length + ' دفعات قديمة مش مربوطة بفواتير:') + '</span><ul>' + un.slice(0, 3).map(function (u) {
+        return '<li data-paid-old>' + ltr(dayOf(u.at)) + ' · <b>' + money(u.amount) + '</b> · ' + (u.method ? (METHOD[u.method] || esc(u.method)) + ' · ' : '') + esc(u.label) + '</li>'; }).join('') + '</ul>' +
+        (un.length > 3 ? '<span>والباقي تحت في «سداد قديم غير مربوط».</span>' : '') : '') +
+      (w.SSMPDDashboardHelp ? '<button type="button" class="spay-how" data-spay-how>إزاي؟</button>' : '') + '</section>';
+  }
+
   /* ---------- payment request by invoice ---------- */
   function openPay(pre) {
     pre = pre || {};
@@ -70,21 +133,23 @@
     }
     function render(c) {
       var shifts = (data.active_shifts || []), me = (c.suppliers || []).filter(function (s) { return s.id === sup; })[0] || {};
+      var st = sup ? standing(c, me) : null, g = guesses(c), heldRows = heldLines(c);
+      var flags = (c.invoices || []).map(function (i) { var n = lineNotes(c, i, g[i.id]); return n ? '<div class="spay-flag" data-flag="' + esc(i.id) + '"><b>' + refText(i) + '</b> · الباقي عليها ' + money(i.open) + n + '</div>' : ''; }).join('') + heldRows;
       body.innerHTML = '<div class="spay-f"><label>المورد<select data-sup><option value="">اختار المورد</option>' + (c.suppliers || []).map(function (s) {
           return '<option value="' + esc(s.id) + '"' + (s.id === sup ? ' selected' : '') + '>' + esc(s.name) + ' — الباقي ' + money(s.balance) + '</option>'; }).join('') + '</select></label></div>' +
-        (sup ? '<div class="spay-seg" role="group" aria-label="طريقة السداد"><b>طريقة السداد</b><button type="button" data-mode="amount" aria-pressed="true">مبلغ واحد على الحساب</button>' +
+        (sup ? alertPart(c, st) + '<div class="spay-seg" role="group" aria-label="طريقة السداد"><b>طريقة السداد</b><button type="button" data-mode="amount" aria-pressed="true">مبلغ واحد على الحساب</button>' +
           '<button type="button" data-mode="pick" aria-pressed="false">أختار فواتير بنفسي</button></div>' +
-        '<div data-part-amount><div class="spay-f"><label>المبلغ المدفوع<input data-pay-amt inputmode="decimal" autocomplete="off" placeholder="0.00"></label></div>' +
+        '<div data-part-amount>' + (flags ? '<div class="spay-flags" data-flags>' + flags + '</div>' : '') + '<div class="spay-f"><label>المبلغ المدفوع<input data-pay-amt inputmode="decimal" autocomplete="off" placeholder="0.00"></label></div>' +
           '<small class="spay-hint">الرقم ده لازم يطابق كشف حساب المورد. لو المبلغ أكبر من الباقي كله، الطلب مش هيتسجل.</small>' +
           ((c.unlinked || []).length ? '<p class="spay-err" data-unlinked-warn>فيه سداد قديم غير مربوط بالفواتير — اربطه الأول من «اربط بالفواتير» تحت، عشان الباقي هنا يطابق كشف الحساب.</p>' : '') +
           '<div class="spay-tiles"><div><small>الباقي للمورد قبل السداد</small><b data-t-before>' + money(c.open_total) + '</b></div><div><small>المدفوع</small><b data-t-paid>0.00</b></div>' +
           '<div><small>الباقي بعد السداد</small><b data-t-after>' + money(c.open_total) + '</b></div></div>' +
           '<div class="sinv-scroll" data-preview><p class="empty">اكتب المبلغ وهيتوزّع على الأقدم الأول (الرصيد الافتتاحي ثم الفواتير بالتاريخ).</p></div></div>' +
         '<div data-part-pick hidden><b>اختار الفواتير اللي هتسددها</b>' + ((c.invoices || []).length ? (c.invoices || []).map(function (i) {
-          return '<label class="spay-pick" data-pick="' + esc(i.id) + '"><input type="checkbox" data-chk><span><b>' + ltr(i.reference) + '</b> · ' + ltr(day(i.invoice_date)) +
-            '<br><small>الباقي عليها ' + money(i.open) + (Number(i.reserved) > 0 ? ' (منها ' + money(i.reserved) + ' في طلبات مستنية الاعتماد اتشالت)' : '') + '</small></span>' +
+          return '<label class="spay-pick" data-pick="' + esc(i.id) + '"><input type="checkbox" data-chk><span><b>' + refText(i) + '</b> · ' + ltr(day(i.invoice_date)) +
+            '<br><small>الباقي عليها ' + money(i.open) + (Number(i.reserved) > 0 ? ' (منها ' + money(i.reserved) + ' في طلبات مستنية الاعتماد اتشالت)' : '') + '</small>' + lineNotes(c, i, g[i.id]) + '</span>' +
             '<input class="amt" data-amt inputmode="decimal" disabled aria-label="المبلغ من الفاتورة دي" data-max="' + esc(i.open) + '" value=""></label>'; }).join('')
-          : '<p class="empty">مفيش فواتير عليها باقي للمورد ده</p>') + '</div>' +
+          : '<p class="empty">مفيش فواتير عليها باقي للمورد ده</p>') + heldRows + '</div>' +
         '<div class="spay-f"><label>طريقة الدفع<select data-method><option value="bank">تحويل بنكي</option><option value="cash">نقدي</option><option value="instapay">إنستاباي</option><option value="cheque">شيك</option></select></label>' +
         '<label data-shift-row hidden>الوردية النقدية<select data-shift>' + shifts.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.register_name || x.name || x.id) + '</option>'; }).join('') + '</select></label>' +
         '<div class="spay-chq" data-chq hidden><b>بيانات الشيك <small style="color:#5b6b82;font-weight:400">(كلها إجبارية)</small></b><div class="spay-g2">' +
@@ -101,15 +166,15 @@
             '<div class="spay-tiles"><div><small>المسدد للفواتير</small><b data-w-paid>0.00</b></div><div><small>الخصم من المنبع <span dir="ltr"><span data-w-rate>1</span>%</span></small><b data-w-amt>0.00</b></div>' +
             '<div><small>اللي هيخرج من الخزينة أو البنك</small><b data-w-net>0.00</b></div></div></div></div>' +
         '<div class="sinv-sum"><span>عدد الفواتير <b data-n>0</b></span><span>إجمالي الطلب <b data-total>0.00</b></span></div>' +
-        '<p class="spay-err" data-err role="alert"></p>' +
-        '<div class="sinv-actions"><button type="button" class="btn ghost" data-spay-cancel>إلغاء</button><button type="button" class="btn btn-primary" data-send>ابعت للاعتماد</button></div>' +
+        '<p class="spay-err" data-err id="spay-err" role="alert"></p>' +
+        '<div class="sinv-actions"><button type="button" class="btn ghost" data-spay-cancel>إلغاء</button><button type="button" class="btn btn-primary" data-send aria-describedby="spay-err">ابعت للاعتماد</button></div>' +
         '<div class="sinv-note">المدير المالي (حد غير اللي طلب) بيعتمد من «مراجعة». بعد الاعتماد يطلع «إذن صرف لمورد» بأرقام الفواتير، ولو فيه خصم من المنبع يطلع «إشعار الخصم» برقمه.</div>' +
         noticesPart(c.notices) + oldPart(c) : '');
       var sel = body.querySelector('[data-sup]');
       plusSupplier(sel, function (s) { keep = typed(body); sup = s.id; load(); });
       sel.onchange = function () { sup = sel.value; load(); };
       if (!sup) return;
-      var method = body.querySelector('[data-method]'), mode = 'amount', alloc = null, kind = 'supplies', baseTouched = false, seq = 0, timer = null;
+      var method = body.querySelector('[data-method]'), mode = 'amount', alloc = null, kind = 'supplies', baseTouched = false, seq = 0, timer = null, busy = false, blocked = false;
       var amtIn = body.querySelector('[data-pay-amt]'), whtChk = body.querySelector('[data-wht]'), baseIn = body.querySelector('[data-wbase]');
       if (pre.method && METHOD[pre.method]) method.value = pre.method;
       if (pre.reference) body.querySelector('[data-ref]').value = pre.reference;
@@ -119,6 +184,20 @@
         var n = 0, t = 0;
         body.querySelectorAll('[data-pick]').forEach(function (p) { if (p.querySelector('[data-chk]').checked) { n++; t += Number(p.querySelector('[data-amt]').value) || 0; } });
         return { n: n, t: Math.round(t * 100) / 100 };
+      }
+      // why the server would refuse for the balance, whatever else is filled ('' = it would not)
+      function refusal() {
+        if (!st) return '';
+        if (cents(st.open) <= 0) return 'مش هينفع يتبعت: ' + (heldRows ? 'الفواتير كلها في طلبات مستنية الاعتماد.' : 'مفيش فواتير مفتوحة للمورد ده.');
+        if (cents(st.free) <= 0) return 'مش هينفع يتبعت: ' + (cents(st.bal) <= 0 ? 'المورد ده مالوش حاجة عندنا دلوقتي.' : 'رصيد المورد كله محجوز لطلبات مستنية الاعتماد.');
+        var t = total();
+        if (mode === 'amount' && cents(t) > cents(st.open)) return 'المبلغ (' + money(t) + ') أكبر من الباقي كله للمورد (' + money(st.open) + ') — الطلب مش هيتسجل.';
+        return cents(t) > cents(st.free) ? 'مش هينفع يتبعت: المتاح من رصيد المورد ' + money(st.free) + ' بس.' : '';
+      }
+      function gate() {
+        var why = refusal(), err = body.querySelector('[data-err]');
+        if (why) err.textContent = why; else if (blocked) err.textContent = '';
+        blocked = !!why; body.querySelector('[data-send]').disabled = busy || blocked;
       }
       function total() { return mode === 'amount' ? (Number(amtIn.value) || 0) : picked().t; }
       function whtCalc() {
@@ -131,7 +210,7 @@
         if (!a || !(Number(a.amount) > 0)) { box.innerHTML = '<p class="empty">اكتب المبلغ وهيتوزّع على الأقدم الأول (الرصيد الافتتاحي ثم الفواتير بالتاريخ).</p>'; return; }
         box.innerHTML = '<table><thead><tr><th>الفاتورة</th><th>الباقي عليها</th><th>هيتسدد منها</th><th>الباقي بعد السداد</th></tr></thead><tbody>' + (a.lines || []).map(function (l) {
           var after = Number(l.after);
-          return '<tr data-line="' + esc(l.id) + '"><td class="r">' + (l.kind === 'opening' ? esc(l.reference) : ltr(l.reference)) + '<br><small>' + ltr(day(l.day)) + '</small></td><td>' + money(l.open) + '</td><td><b>' + money(l.take) +
+          return '<tr data-line="' + esc(l.id) + '"><td class="r">' + refText(l) + '<br><small>' + ltr(day(l.day)) + '</small></td><td>' + money(l.open) + '</td><td><b>' + money(l.take) +
             '</b></td><td>' + (after <= 0 ? '<span class="spay-ok">مسددة بالكامل</span>' : '<span class="spay-due-amt">' + money(after) + '</span>') + '</td></tr>'; }).join('') + '</tbody></table>' +
           (a.over ? '<p class="spay-err" role="alert">المبلغ (' + money(a.amount) + ') أكبر من الباقي كله للمورد (' + money(a.open_total) + ') — الطلب مش هيتسجل.</p>' : '');
       }
@@ -164,6 +243,7 @@
         if (!baseTouched) baseIn.value = t ? t.toFixed(2) : '';
         body.querySelector('[data-w-paid]').textContent = money(w8.paid); body.querySelector('[data-w-rate]').textContent = w8.rate;
         body.querySelector('[data-w-amt]').textContent = money(w8.amount); body.querySelector('[data-w-net]').textContent = money(w8.net);
+        gate();
       }
       body.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = function () { mode = b.getAttribute('data-mode'); sync(); }; });
       body.querySelectorAll('[data-wkind]').forEach(function (b) { b.onclick = function () { kind = b.getAttribute('data-wkind'); sync(); }; });
@@ -209,7 +289,7 @@
           p.wht = { kind: kind, base: wc.base, tax_no: tax };
         }
         if (bad) { err.textContent = bad; return; }
-        err.textContent = ''; this.disabled = true; var btn = this;
+        err.textContent = ''; busy = true; this.disabled = true;
         rpc('request', p).then(function (r) {
           var n = mode === 'amount' ? ((r.invoices || []).length || (alloc && alloc.lines || []).length) : inv.length;
           body.innerHTML = '<p class="empty" role="status">اتبعت للاعتماد — ' + money(r.amount) + ' على ' + n + (mode === 'amount' ? ' بند (الأقدم الأول)' : ' فاتورة') + '.</p>' +
@@ -218,8 +298,10 @@
             '<div class="sinv-actions"><button type="button" class="btn btn-primary" data-spay-done>تمام</button></div>';
           body.querySelector('[data-spay-done]').onclick = close;
           if (w.SSMPDFinanceCash && w.SSMPDFinanceCash.refresh) try { w.SSMPDFinanceCash.refresh(); } catch (x) { /* ignore */ }
-        }).catch(function (e) { btn.disabled = false; err.textContent = e.message; });
+        }).catch(function (e) { busy = false; gate(); err.textContent = e.message; });
       };
+      var how = body.querySelector('[data-spay-how]');
+      if (how) how.onclick = function () { w.SSMPDDashboardHelp.open('supplier-pay-by-invoice'); };
       bindNotices(body);
       body.querySelectorAll('[data-link]').forEach(function (b) { b.onclick = function () { openLink(sup, JSON.parse(b.getAttribute('data-link')), c); }; });
     }
@@ -255,15 +337,15 @@
   function oldPart(c) {
     if (!(c.unlinked || []).length) return '';
     return '<b>سداد قديم غير مربوط</b>' + c.unlinked.map(function (u) {
-      return '<div class="spay-old"><span style="flex:1;min-width:0">' + ltr(day(u.at)) + ' · ' + esc(u.label) + '</span><b>' + money(u.amount) + '</b>' +
-        (c.can_create ? '<button type="button" class="btn ghost sm" data-link="' + esc(JSON.stringify({ kind: u.kind, id: u.id, amount: u.amount, label: u.label })) + '">اربط بالفواتير</button>' : '') + '</div>';
+      return '<div class="spay-old"><span style="flex:1;min-width:0">' + ltr(dayOf(u.at)) + ' · ' + esc(u.label) + '</span><b>' + money(u.amount) + '</b>' +
+        linkBtn(c, u) + '</div>';
     }).join('');
   }
   function openLink(sup, u, c) {
     var body = win('ربط سداد قديم بالفواتير');
     body.innerHTML = '<p>' + esc(u.label) + ' — <b>' + money(u.amount) + '</b>. الربط مرة واحدة بس، ومفيش فلوس بتتحرك.</p>' +
       (c.invoices || []).map(function (i) {
-        return '<label class="spay-pick" data-pick="' + esc(i.id) + '"><input type="checkbox" data-chk><span><b>' + ltr(i.reference) + '</b> · ' + ltr(day(i.invoice_date)) + '<br><small>الباقي عليها ' + money(i.open) +
+        return '<label class="spay-pick" data-pick="' + esc(i.id) + '"><input type="checkbox" data-chk><span><b>' + refText(i) + '</b> · ' + ltr(day(i.invoice_date)) + '<br><small>الباقي عليها ' + money(i.open) +
           '</small></span><input class="amt" data-amt inputmode="decimal" disabled data-max="' + esc(i.open) + '" aria-label="المبلغ من الفاتورة دي"></label>'; }).join('') +
       '<p class="spay-err" data-err role="alert"></p><div class="sinv-actions"><button type="button" class="btn ghost" data-back>رجوع</button><button type="button" class="btn btn-primary" data-save>اربط</button></div>';
     var left = Number(u.amount);
@@ -272,6 +354,7 @@
       chk.onchange = function () { a.disabled = !chk.checked; p.classList.toggle('on', chk.checked);
         if (chk.checked && !a.value) { var used = 0; body.querySelectorAll('[data-pick]').forEach(function (q) { if (q !== p && q.querySelector('[data-chk]').checked) used += Number(q.querySelector('[data-amt]').value) || 0; });
           a.value = Math.max(0, Math.min(Number(a.getAttribute('data-max')), left - used)).toFixed(2); } };
+      if (u.invoice && p.getAttribute('data-pick') === u.invoice) { chk.checked = true; chk.onchange(); } // opened from that invoice's line
     });
     body.querySelector('[data-back]').onclick = function () { openPay({ supplier_id: sup }); };
     body.querySelector('[data-save]').onclick = function () {

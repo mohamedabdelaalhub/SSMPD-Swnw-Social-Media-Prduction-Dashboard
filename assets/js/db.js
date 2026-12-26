@@ -282,6 +282,7 @@
 
   var Db = {
     client: client,
+    uploadWithProgress: xhrStorageUpload,   // request-files.js: one private file, with a progress bar
 
     listModulePermissions: function (adminId) { return handle(client.from("admin_module_permissions").select("module_key,can_view,can_create,can_update,can_delete").eq("admin_id",adminId)); },
     saveModulePermissions: function (adminId,permissions) { return handle(client.rpc("set_admin_module_permissions",{p_admin_id:adminId,p_permissions:permissions})); },
@@ -1025,6 +1026,10 @@
     },
     rxFormContext: function (patientId, rxId) {
       return handle(client.rpc("rx_form_context", { p_patient: patientId, p_rx: rxId || null }));
+    },
+    patientAllergy: function (patientId) { return handle(client.rpc("patient_allergy_state", { p_patient: patientId })); },
+    recordPatientAllergy: function (patientId, state, drug, confirm) {
+      return handle(client.rpc("patient_allergy_record", { p_patient: patientId, p_state: state, p_drug: drug || null, p_confirm: !!confirm }));
     },
     rxAdherence: function (patientId, rxId, visitId) {
       return handle(client.rpc("rx_adherence", { p_patient: patientId, p_rx: rxId || null, p_visit: visitId || null }));
