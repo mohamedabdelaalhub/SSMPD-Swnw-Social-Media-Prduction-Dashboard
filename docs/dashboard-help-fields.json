@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2794,
-    "labels": 2053,
-    "files": 269,
-    "groups": 2154
+    "definitions": 2812,
+    "labels": 2065,
+    "files": 272,
+    "groups": 2166
   },
   "fields": [
     {
@@ -3308,6 +3308,66 @@
       "tab": "production",
       "article": "doctor-contracts-look",
       "text_sha256": "b973324f22ec7bc9c1e8f1a000b71cce04c9f377a742d1c856a59fb53d803d5a"
+    },
+    {
+      "file": "doctor-day-care.js",
+      "label": "تاريخ المتابعة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "patient-records",
+      "text_sha256": "5a9a14dfbd1a97f44d0d6b7480e2736c4bb5b0ce84492a0c79a7dd99b90c9fb6"
+    },
+    {
+      "file": "doctor-day-care.js",
+      "label": "مثال: جلسات تغذية علاجية",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "followup-plans",
+      "text_sha256": "33b05ea9ac947147d97641adfd9c11fa5da83188290c243cd46d3c4029a1502d"
+    },
+    {
+      "file": "doctor-day-followups.js",
+      "label": "تاريخ المتابعة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "patient-records",
+      "text_sha256": "5a9a14dfbd1a97f44d0d6b7480e2736c4bb5b0ce84492a0c79a7dd99b90c9fb6"
+    },
+    {
+      "file": "doctor-day-followups.js",
+      "label": "سبب المتابعة أو تعليمات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "doctor-followup-dates",
+      "text_sha256": "4dd5ba692e98ca349e2e60c7e3fa095be5308bca49844d8d1c97162e2d32df46"
+    },
+    {
+      "file": "doctor-day-followups.js",
+      "label": "سبب المتابعة أو تعليمات (اختياري)",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "doctor-followup-dates",
+      "text_sha256": "4dd5ba692e98ca349e2e60c7e3fa095be5308bca49844d8d1c97162e2d32df46"
+    },
+    {
+      "file": "doctor-day.js",
+      "label": "الملحق (يُضاف بتاريخ اليوم، والملاحظة القديمة لا تتغيّر)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "doctor-day-cards",
+      "text_sha256": "8400c7689efe02a112f00d117bb452a5da39b798179fabe4e1c03a35faa4c858"
     },
     {
       "file": "doctor-day.js",
@@ -8145,7 +8205,7 @@
       "forms": [],
       "tab": "accounting",
       "article": "accounting-platform-custody",
-      "text_sha256": "ff6d14c1ef6c8496e35cc5486d7a639d7d84767cf1a84007da29788c139b9774"
+      "text_sha256": "dac33b6adbc4a2132626bb61ce55fdb13905221fccdaa72e9b46c35ba0e0b823"
     },
     {
       "file": "finance-platform-custody.js",
@@ -8155,7 +8215,7 @@
       "forms": [],
       "tab": "accounting",
       "article": "accounting-platform-custody",
-      "text_sha256": "c5a95572498bdf24ae5d1ae8b3f0ea2da56441ae2a6abe0ff0da062200e46e56"
+      "text_sha256": "8915ebdbd395d374e4d8952dbd777485ce731483b090b7c13aefef7a71265de9"
     },
     {
       "file": "finance-platform-custody.js",
@@ -8215,7 +8275,7 @@
       "forms": [],
       "tab": "accounting",
       "article": "accounting-platform-custody",
-      "text_sha256": "bd39e83fbbd759e60f3bf33eed2e31a87eeeda2251b4e26df7908ee570b20ddd"
+      "text_sha256": "22bf53364a6bfc698ec3917c78f5fa5b1413c86578a51a44acc8404cf5f67912"
     },
     {
       "file": "finance-platform-custody.js",
@@ -14871,6 +14931,26 @@
       "text_sha256": "0f8f05e27642b7aec6745795509a9170b988423641a906ab2a6eb9f3976269f3"
     },
     {
+      "file": "patient-rx-form.js",
+      "label": "اكتب اسم الدواء",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "01f564a8d09624d32f644f6aada5eb956bd2398eaedc697751f60653c5733590"
+    },
+    {
+      "file": "patient-rx-form.js",
+      "label": "اسم الدواء",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "0b60739d3e248040405b710604845f43fc7e8d66d539bb32e914906acd5a1274"
+    },
+    {
       "file": "patient360.js",
       "label": "اكتب المعلومة، ولا تفترض سببًا غير مؤكد.",
       "name": "",
@@ -17317,6 +17397,72 @@
       "tab": "reception_services",
       "article": "follow-up-visits",
       "text_sha256": "8bfa5a537a00a79bff916fa9b9cb1315260211cbad432f01e2b88c431ca44f77"
+    },
+    {
+      "file": "reception-follow-ups.js",
+      "label": "اليوم المقترح الجديد",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "followup-plans",
+      "text_sha256": "9de76e1f1e0148a1ec412f4d932bc4eddf2bbb1261d613162433bb8af66a9735"
+    },
+    {
+      "file": "reception-follow-ups.js",
+      "label": "بحث",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "personal",
+      "text_sha256": "fcfcf93d2d0bde74aa0a1934993d34ae9f117562d8c56a3a563761ba68e24990"
+    },
+    {
+      "file": "reception-follow-ups.js",
+      "label": "ابحث في المتابعات بالاسم أو الملف",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "followup-plans",
+      "text_sha256": "3d169bbd0c6fd38c894f865e0e3f1b869202b78db274481276d3cb3074fe9166"
+    },
+    {
+      "file": "reception-follow-ups.js",
+      "label": "ومش عايز باقي الخطة",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "المريض مش عايز المتابعة"
+      ],
+      "tab": "reception_services",
+      "article": "followup-plans",
+      "text_sha256": "82e911979439b56ab50a217e1cd3fe98e4febc90d06f86b5f7724cac99071b8f"
+    },
+    {
+      "file": "reception-follow-ups.js",
+      "label": "مثلاً: هيتابع في مكان تاني",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [
+        "المريض مش عايز المتابعة"
+      ],
+      "tab": "reception_services",
+      "article": "doctor-followup-dates",
+      "text_sha256": "78a8b99dc3a79ac1bd06ee88ace28a88ab4929efc16f291c87f953b3ad9308ef"
+    },
+    {
+      "file": "reception-follow-ups.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "المريض مش عايز المتابعة"
+      ],
+      "tab": "reception_services",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "reception-follow-ups.js",
@@ -20235,6 +20381,46 @@
       "tab": "reception_services",
       "article": "shift-expenses-review",
       "text_sha256": "7874f0f73a8de1334b8801d900f5617184950df9b3298a359ad5b06835da4a75"
+    },
+    {
+      "file": "reception-shift-replies.js",
+      "label": "دوّر في مرضى محتاجين رد",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "shift-patients-need-reply",
+      "text_sha256": "7992f9bbfabf86209df45f756d6bd78a8c0087ba6e25f4bc83a64eda23e5619f"
+    },
+    {
+      "file": "reception-shift-replies.js",
+      "label": "اكتب اسم من القايمة",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "shift-patients-need-reply",
+      "text_sha256": "7992f9bbfabf86209df45f756d6bd78a8c0087ba6e25f4bc83a64eda23e5619f"
+    },
+    {
+      "file": "reception-shift-replies.js",
+      "label": "يوم الميعاد الجديد",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "shift-patients-need-reply",
+      "text_sha256": "52eea8e9cbfd4a213506ff11809766d729fa3fb6a41df96d999bb85f1d1f54fd"
+    },
+    {
+      "file": "reception-shift-replies.js",
+      "label": "الساعة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "patient-records",
+      "text_sha256": "b6b7ef3304940f5231c6281a0431f4e3513369f3f55fbf8bc0e9499a249a0bbd"
     },
     {
       "file": "reception-shifts-view.js",
