@@ -65,7 +65,7 @@ function fixedPatient(f,info){visitField(f,info);var sel=f&&f.elements.patient_i
 /* «على المريض» / «على الجهة» (owner 2026-12-24, reception-collect-share.js): a visit an entity pays part of opens the collect sheet with both
    shares; every other visit, or a server without the shares, keeps the form below */
 function hasShare(info){return !!(info&&!info.money_hidden&&+info.payer_total>0);}
-function shareSheet(){return w.SSMPDCollectShare?Promise.resolve(w.SSMPDCollectShare):w.SSMPDLazy?w.SSMPDLazy.script(['assets/js/reception/reception-collect-share.js?v=1']).then(function(){return w.SSMPDCollectShare;}):Promise.reject(new Error(''));}
+function shareSheet(){return w.SSMPDCollectShare?Promise.resolve(w.SSMPDCollectShare):w.SSMPDLazy?w.SSMPDLazy.script(['assets/js/reception/reception-collect-share.js?v=h-8ba6693a19d3']).then(function(){return w.SSMPDCollectShare;}):Promise.reject(new Error(''));}
 function collectNow(c,info){if(!hasShare(info))return collectForm(c,info);
  return shareSheet().then(function(S){return S.open(c,info);}).then(function(r){return r||collectForm(c,info);},function(){return collectForm(c,info);});}
 /* «حصّل» for a visit: executed invoices still due → the normal visit «حصّل» (all of them, one receipt); otherwise → credit */

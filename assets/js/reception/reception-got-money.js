@@ -110,7 +110,7 @@
     if (!owes(c, visitId)) { toast('افتح الزيارة تاني وجرّب', 'error'); return false; }
     ask(c, visitId).then(function (info) {
       if (!(n(info.payer_total) > 0)) return openUsual(info, c);
-      var S = w.SSMPDCollectShare ? Promise.resolve() : w.SSMPDLazy.script(['assets/js/reception/reception-collect-share.js?v=1']);
+      var S = w.SSMPDCollectShare ? Promise.resolve() : w.SSMPDLazy.script(['assets/js/reception/reception-collect-share.js?v=h-8ba6693a19d3']);
       return S.then(function () { return w.SSMPDCollectShare.open(c, info); }).then(function (r) { if (r === 'collect') shiftNote(); if (!r) openUsual(info, c); });
     }).catch(noAmount);
     return true;
