@@ -70,9 +70,10 @@ function mount(container,opts){
    var th=[].map.call(rows[0].children,function(x){return x.textContent.trim();});t.setAttribute('data-acs-cards','');t.setAttribute('data-acs-flow','');
    t.querySelectorAll('tbody tr,tfoot tr').forEach(function(tr){var i=0;[].forEach.call(tr.children,function(td){if(th[i]&&!td.hasAttribute('data-th'))td.setAttribute('data-th',th[i]);i+=+td.getAttribute('colspan')||1;});});});}
  if(window.MutationObserver){var mo=new MutationObserver(function(){if(!root.isConnected){mo.disconnect();return;}labelTables();if(window.SSMPDFinanceLabels)window.SSMPDFinanceLabels.translate(api.view);});mo.observe(api.view,{childList:true,subtree:true});}
+ function inner(){var I=window.SSMPDInnerBack;return !!(I&&I.can());}
  /* back arrow (help 298): sections first, then the screen before accounting (SSMPDBackNav) */
  var sb=root.querySelector('[data-acs-back]');if(sb)sb.onclick=function(){if(window.SSMPDBackNav)window.SSMPDBackNav.back();};
- if(window.SSMPDBackNav)window.SSMPDBackNav.setLocal({canBack:function(){return hist.some(function(x){return opts.allowed(x);});},back:function(){var prev=hist.pop();while(prev&&!opts.allowed(prev))prev=hist.pop();if(prev){api.setActive(prev);opts.onSelect(prev);window.scrollTo(0,0);}}});
+ if(window.SSMPDBackNav)window.SSMPDBackNav.setLocal({canBack:function(){return inner()||hist.some(function(x){return opts.allowed(x);});},back:function(){/* a page open inside the section (a supplier's page) closes first */if(inner()){window.SSMPDInnerBack.back();return;}var prev=hist.pop();while(prev&&!opts.allowed(prev))prev=hist.pop();if(prev){api.setActive(prev);opts.onSelect(prev);window.scrollTo(0,0);}}});
  document.body.classList.remove('acs-drawer-open');root.setAttribute('data-acs-grp',groupOf(active));draw();return api;
 }
 /* floating help / assistant buttons (owner 2026-11-18): on phones they slide away while you scroll down and come

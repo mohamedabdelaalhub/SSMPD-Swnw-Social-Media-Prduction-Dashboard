@@ -21,7 +21,7 @@ function phCss(){if(d.getElementById('idi-ph-css'))return;var s=d.createElement(
   '.idi-ph-box{border:1px solid #F7C4AC;border-radius:10px;padding:10px 12px;background:#FDEEE7;font-size:13px;line-height:1.8;margin:10px 0}.idi-ph-box ul{margin:4px 0;padding-inline-start:18px}'+
   '.idi-ph-ok{color:var(--c-positive,#00B0BD);font-weight:700}.idi-ph-warn{color:#D0402A;font-weight:700}.idi-ph-calc{font-size:12px;color:#5B6573}.idi-tw{overflow-x:auto}';
  d.head.appendChild(s);}
-function open(onDone){var M=w.SSMPDMiniCards;if(!M){toast('تعذر فتح الفاتورة','error');return;}
+function open(onDone,o){/* o.supplier_id: opened from that supplier's page */var M=w.SSMPDMiniCards;if(!M){toast('تعذر فتح الفاتورة','error');return;}
  var st={ctx:null,lines:[],token:uuid(),busy:false,ph:false};
  function lineCost(l){return st.ph?r2(l.sale*(1-l.pct/100)):Number(l.package_cost);}
  function item(id){return ((st.ctx&&st.ctx.items)||[]).filter(function(i){return i.id===id;})[0];}
@@ -54,7 +54,7 @@ function open(onDone){var M=w.SSMPDMiniCards;if(!M){toast('تعذر فتح ال�
    '<li>سعر الصنف للمريض = سعر الصيدلية للقطعة (سعر ثابت). <span class="idi-ph-ok">المكسب = الخصم: '+money(r2(sale-total()))+' ج.م</span></li>'+
    '<li>حد أقصى: <span class="idi-ph-warn">لا يُباع الصنف للمريض بأعلى من سعر الصيدلية</span> — أي تعديل لسعر أعلى يُرفض.</li>'+
    '<li>آخر الشهر: «كشف حساب المورد» للصيدلية يعرض كل الفواتير والمدفوع والمتبقي، والتسوية من «سداد مورد».</li></ul></div>':'';}
- function show(){phCss();var box=d.createElement('div');box.innerHTML=html();var card=box.firstChild;M.sheet('idi','فاتورة مورد مباشرة',card,function(){});drawLines(card);wire(card);}
+ function show(){phCss();var box=d.createElement('div');box.innerHTML=html();var card=box.firstChild;M.sheet('idi','فاتورة مورد مباشرة',card,function(){});drawLines(card);wire(card);if(o&&o.supplier_id){var ss=card.querySelector('[name="supplier"]');ss.value=o.supplier_id;ss.dispatchEvent(new Event('change',{bubbles:true}));}}
  function wire(card){var v=function(n){return card.querySelector('[name="'+n+'"]').value;};
   var costIn=card.querySelector('[data-idi-cost]'),pctIn=card.querySelector('[data-idi-pct]'),tog=card.querySelector('[data-idi-pharmacy]');
   function hint(){var i=item(card.querySelector('[data-idi-item]').value),h=card.querySelector('[data-idi-hint]');if(!i){h.textContent='';return;}

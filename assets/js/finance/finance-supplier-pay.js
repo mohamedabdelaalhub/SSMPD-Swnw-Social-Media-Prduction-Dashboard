@@ -125,9 +125,9 @@
   /* ---------- payment request by invoice ---------- */
   function openPay(pre) {
     pre = pre || {};
-    var body = win('طلب سداد مورد'), sup = pre.supplier_id || '';
+    var body = win('طلب سداد مورد'), sup = pre.supplier_id || '', keep = null;
     function load() {
-      rpc('context', { supplier_id: sup || null }).then(function (c) { render(c); }).catch(function (e) { fail(body, e); });
+      rpc('context', { supplier_id: sup || null }).then(function (c) { render(c); if (keep) { putBack(body, keep); keep = null; } }).catch(function (e) { fail(body, e); });
     }
     function render(c) {
       var shifts = (data.active_shifts || []), me = (c.suppliers || []).filter(function (s) { return s.id === sup; })[0] || {};
@@ -169,6 +169,7 @@
         '<div class="sinv-note">المدير المالي (حد غير اللي طلب) بيعتمد من «مراجعة». بعد الاعتماد يطلع «إذن صرف لمورد» بأرقام الفواتير، ولو فيه خصم من المنبع يطلع «إشعار الخصم» برقمه.</div>' +
         noticesPart(c.notices) + oldPart(c) : '');
       var sel = body.querySelector('[data-sup]');
+      plusSupplier(sel, function (s) { keep = typed(body); sup = s.id; load(); });
       sel.onchange = function () { sup = sel.value; load(); };
       if (!sup) return;
       var method = body.querySelector('[data-method]'), mode = 'amount', alloc = null, kind = 'supplies', baseTouched = false, seq = 0, timer = null, busy = false, blocked = false;
@@ -417,5 +418,35 @@
     };
     db.__supplierPay = true;
   }
+  /* ---------- «+ مورد جديد» (staff request 30, 2026-12-24) ---------- */
+  // Drawn only for who may already add suppliers (the server's inventory_can_manage, read through 'rights'); the window and the save are the store's own (render-inventory.js)
+  var mayAdd = null;
+  function plusSupplier(sel, onSaved) {
+    var I = w.SSMPDRenderInventory;
+    if (!I || !I.newSupplier) return;
+    var me = ((w.SSMPDAuth || {}).currentAdmin || {}).id || '';
+    if (!mayAdd || mayAdd.me !== me) mayAdd = { me: me, ask: Promise.resolve(w.SSMPDDb.client.rpc('clinic_finance_supplier_page', { p_action: 'rights', p: {} })).then(function (r) { if (r && r.error) throw r.error; return r && r.data && r.data.can_add === true ? r.data.suppliers || [] : null; }).catch(function () { mayAdd = null; return null; }) };
+    mayAdd.ask.then(function (all) {
+      if (!all || !sel.isConnected) return;
+      var b = d.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.setAttribute('data-new-supplier', ''); b.style.justifySelf = 'start'; b.textContent = '+ مورد جديد';
+      b.onclick = function () { I.newSupplier({ direct: true, suppliers: all, z: 9100, onSaved: function (s, added) { if (added) all.push(s); onSaved(s); } }); };
+      sel.closest('.spay-f').appendChild(b);
+    });
+  }
+  // what was typed stays when the supplier changes this way; the invoices, the payee and the tax number belong to the supplier and do not
+  var KEEP = ['[data-method]', '[data-shift]', '[data-cno]', '[data-cbank]', '[data-cdue]', '[data-ref]', '[data-note]', '[data-pay-amt]'];
+  function typed(body) { return KEEP.map(function (k) { var e = body.querySelector(k); return e ? e.value : ''; }); }
+  function putBack(body, vals) {
+    KEEP.forEach(function (k, i) { var e = body.querySelector(k); if (!e || !vals[i]) return; e.value = vals[i]; e.dispatchEvent(new w.Event(e.tagName === 'SELECT' ? 'change' : 'input')); });
+  }
   w.SSMPDSupplierPay = { openPay: openPay, openCheques: openCheques, close: close, notices: notices, printNotice: printNotice };
+  // «اربطها» on the supplier's page: straight to the link window of one old payment
+  w.SSMPDSupplierPay.link = function (supplierId, kind, id) {
+    var body = win('ربط سداد قديم بالفواتير');
+    return rpc('context', { supplier_id: supplierId }).then(function (c) {
+      var u = (c.unlinked || []).filter(function (x) { return x.kind === kind && x.id === id; })[0];
+      if (!u) throw new Error('السداد ده اتربط بفواتير قبل كده');
+      openLink(supplierId, { kind: u.kind, id: u.id, amount: u.amount, label: u.label }, c);
+    }).catch(function (e) { fail(body, e); });
+  };
 })(window, document);
