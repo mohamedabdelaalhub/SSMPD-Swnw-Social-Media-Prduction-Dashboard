@@ -3,7 +3,8 @@
    - The card: under the tabs on the first screen the person lands on (and on «الرئيسية»), only while a question waits.
    - The window: ready answers, comments, a photo (made small on the phone first), files. SEVERAL comments on one question (20261226070000, picture approved
      2026-12-26): each is sent on its own, shown with its time and never edited or overwritten; the question stays open until «خلصت». A ready answer is chosen,
-     said clearly («هيتبعت: …») and sent like a comment. Over 1000 letters: the counter says by how much, nothing is cut.
+     said clearly («هيتبعت: …») and sent like a comment. No length limit (owner 2026-12-26): the box grows; no counter; nothing is cut.
+     Unsent words and the chosen answer stay after a refresh (sessionStorage, this tab only; a picture or file has to be chosen again).
    - The owner's list: everybody's questions, the answers and since when each waits. Read only.
    - Pictures we send with a question (up to 3, 20261224370000): under its text, as wide as the window; a press opens them full screen with zoom.
      A question may follow an earlier one: «بخصوص ردك على سؤال …».
@@ -47,9 +48,15 @@
   function open_() { return S.data && S.data.open || []; }
   function title(n) { return n === 1 ? 'سؤال' : n === 2 ? 'سؤالين' : n + (n <= 10 ? ' أسئلة' : ' سؤال'); }
   function find(id) { return open_().concat(S.data && S.data.answered || []).filter(function (q) { return q.id === id; })[0]; }
-  function draft(q) { return S.drafts[q.id] || (S.drafts[q.id] = { choice: '', text: '', path: '', file: null, more: false }); }
-  var MAXLEN = 1000;
-  function len(x) { return Array.from(x.text.trim()).length; }
+  /* what was written and not sent yet, per person and question */
+  function kept(q) { return 'ssmpd.ask.' + (S.data && S.data.me || '') + '.' + q.id; }
+  function keep(q) { var x = S.drafts[q.id]; try { if (x && (x.text || x.choice)) w.sessionStorage.setItem(kept(q), JSON.stringify([x.choice, x.text])); else w.sessionStorage.removeItem(kept(q)); } catch (e) { /* full or blocked: the words stay in memory */ } }
+  function draft(q) {
+    if (S.drafts[q.id]) return S.drafts[q.id];
+    var v = []; try { v = JSON.parse(w.sessionStorage.getItem(kept(q))) || []; } catch (e) { v = []; }
+    return (S.drafts[q.id] = { choice: (q.choices || []).indexOf(v[0]) >= 0 ? v[0] : '', text: typeof v[1] === 'string' ? v[1] : '', path: '', file: null, more: false });
+  }
+  function forget(q) { delete S.drafts[q.id]; keep(q); }
 
   /* ---------- the card on the first screen ---------- */
   function tabNow() { var b = d.querySelector('#tabs-bar .tab-btn.active'); return b ? b.getAttribute('data-tab') : ''; }
@@ -79,7 +86,7 @@
     p.addEventListener('click', function (e) { if (e.target === p) close(); });
     p.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.ask-file')) { e.preventDefault(); e.target.querySelector('input').click(); } });
     var x = p.firstChild; x.addEventListener('click', onClick);
-    x.addEventListener('input', function (e) { if (e.target.hasAttribute('data-ask-text')) { var q = find(e.target.getAttribute('data-ask-text')); if (q) { draft(q).text = e.target.value; delete S.done[q.id]; sendState(q); } } });
+    x.addEventListener('input', function (e) { if (e.target.hasAttribute('data-ask-text')) { var q = find(e.target.getAttribute('data-ask-text')); if (q) { draft(q).text = e.target.value; delete S.done[q.id]; keep(q); sendState(q); } } });
     x.addEventListener('change', function (e) { var t = e.target; if (t.hasAttribute('data-ask-file')) { var q = find(t.getAttribute('data-ask-file')); if (q && t.files && t.files[0]) take(q, [].slice.call(t.files)); } if (t.hasAttribute('data-rf-file')) { var k = find(t.getAttribute('data-rf-file')); if (k) w.SSMPDFiles.pick(chosen(k), t.files, w.SSMPDFiles.COUNT - had(k).length, paint); } });
     x.addEventListener('fdp-other', function (e) { var q = find(e.target.getAttribute('data-ask-file')); if (q) take(q, e.detail); });
     d.body.appendChild(p); return p;
@@ -194,7 +201,7 @@
     var h = '<article class="ask-q ask-live" data-ask-q="' + id + '"><span class="ask-pill wait">مستني ردك</span>' + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + (q.why ? '<p class="ask-s">' + esc(q.why) + '</p>' : '') + pics(q) + docRows(q) + thread(q);
     if (S.done[q.id]) h += '<p class="ask-got" role="status">وصل، شكرًا ✓</p>';
     if (q.choices.length) h += '<div class="ask-ch" role="group" aria-label="ردود جاهزة">' + q.choices.map(function (c, i) { var on = x.choice === c; return '<button type="button" class="ask-c' + (on ? ' on' : '') + '" data-ask-choice="' + i + '" data-id="' + id + '" aria-pressed="' + on + '"' + (busy ? ' disabled' : '') + '>' + (on ? '✓ ' : '') + esc(c) + '</button>'; }).join('') + '</div>';
-    if (more) h += '<textarea class="ask-in" data-ask-text="' + id + '" rows="3" aria-label="' + hint + '" placeholder="' + hint + '"' + (busy ? ' disabled' : '') + '>' + esc(x.text) + '</textarea><div class="ask-cnt" data-ask-cnt><span></span><span></span></div>';
+    if (more) h += '<textarea class="ask-in" data-ask-text="' + id + '" rows="3" aria-label="' + hint + '" placeholder="' + hint + '"' + (busy ? ' disabled' : '') + '>' + esc(x.text) + '</textarea><div class="ask-cnt" data-ask-cnt></div>';
     else h += '<button type="button" class="mr-link" data-ask-more data-id="' + id + '">' + (q.allow_photo ? 'اكتب تفاصيل أو ضيف صورة' : 'اكتب تفاصيل') + '</button>';
     if (more && q.allow_photo && (x.file || x.path)) h += '<div class="mr-chip">📎 ' + (x.file ? 'الصورة جاهزة' : 'صورتك المتسجّلة') + ' <button type="button" class="mr-link" data-ask-nofile data-id="' + id + '">شيل الصورة</button></div>';
     if (more && adding(q)) h += w.SSMPDFiles.html(chosen(q), q.id, w.SSMPDFiles.COUNT - had(q).length, { busy: busy });
@@ -206,15 +213,23 @@
   }
   /* something written or chosen that was not sent yet */
   function drafted(x) { return !!(x.choice || x.text.trim() || x.file || x.path || count(x)); }
-  function ready(q) { var x = draft(q); return !(x.files && x.files.wait) && len(x) <= MAXLEN && drafted(x); }
+  function ready(q) { var x = draft(q); return !(x.files && x.files.wait) && drafted(x); }
+  /* the box is as tall as its words; the window keeps its place */
+  function grow(t) {
+    if (!t || !t.scrollHeight) return;
+    var p = t.closest('.mr-panel'), at = p ? p.scrollTop : 0;
+    t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px';
+    if (p) p.scrollTop = at;
+  }
   function sendState(q) {
     var el = panel().querySelector('[data-ask-q="' + q.id + '"]'); if (!el) return;
-    var b = el.querySelector('[data-ask-send]'), s = el.querySelector('[data-ask-sure]'), x = draft(q), ok = ready(q), n = len(x), has = drafted(x), cs = comments(q).length;
+    var b = el.querySelector('[data-ask-send]'), s = el.querySelector('[data-ask-sure]'), x = draft(q), ok = ready(q), has = drafted(x), cs = comments(q).length;
     b.disabled = !ok || !!S.busy; b.hidden = cs ? !has && !S.busy : !ok && !el.querySelector('textarea');
     var done = el.querySelector('[data-ask-finish]');
     if (done) { done.className = 'btn ' + (has || S.busy ? 'ghost' : 'btn-primary'); el.querySelector('[data-ask-note]').hidden = has; }
     var c = el.querySelector('[data-ask-cnt]');
-    if (c) { c.classList.toggle('over', n > MAXLEN); c.firstChild.textContent = n > MAXLEN ? 'زيادة ' + (n - MAXLEN) + ' حرف: قسّمه على تعليقين' : n && cs ? 'ينفع تبعت أكتر من تعليق' : ''; c.lastChild.textContent = n + ' من ' + MAXLEN; }
+    if (c) c.textContent = x.text.trim() && cs ? 'ينفع تبعت أكتر من تعليق' : '';
+    grow(el.querySelector('textarea'));
     var got = el.querySelector('.ask-got'); if (got) got.hidden = has;
     s.textContent = !ok || !(x.choice || x.file || x.path || count(x)) ? '' : 'هيتبعت: ' + [x.choice ? '«' + x.choice + '»' : '', x.text.trim() ? 'كلامك' : '', x.file || x.path ? 'الصورة' : '', count(x) === 1 ? 'ملف' : count(x) === 2 ? 'ملفين' : count(x) ? '3 ملفات' : ''].filter(Boolean).join(' + ');
   }
@@ -269,17 +284,16 @@
     if (x.file) { var path = 'ask/' + S.data.me + '/' + uuid() + '.jpg'; up = c.storage.from(BUCKET).upload(path, x.file, { upsert: false, contentType: 'image/jpeg' }).then(function (r) { if (r.error) throw new Error('الصورة ما اترفعتش — جرّب تاني'); x.path = path; x.file = null; x.sig = ''; keyOf(x); x.key = key; }); }
     return up.then(function () { return count(x) ? w.SSMPDFiles.send(x.files, S.data.me, panel().querySelector('[data-ask-q="' + q.id + '"]')) : []; })
       .then(function (fs) { return rpc('claude_question_comment', { p_id: q.id, p_key: key, p_choice: x.choice || null, p_text: x.text.trim(), p_photo: x.path || null, p_files: fs }); })
-      .then(function () { S.busy = ''; delete S.drafts[q.id]; S.done[q.id] = true; return load().then(function () { return true; }); }, function (e) { S.busy = ''; fail(q, e.shown ? '' : e.message || 'التعليق ما اتبعتش — جرّب تاني'); return false; });
+      .then(function () { S.busy = ''; forget(q); S.done[q.id] = true; return load().then(function () { return true; }); }, function (e) { S.busy = ''; fail(q, e.shown ? '' : e.message || 'التعليق ما اتبعتش — جرّب تاني'); return false; });
   }
-  /* «خلصت»: what is still in the box is sent first; over the limit → nothing happens to it */
+  /* «خلصت»: what is still in the box is sent first */
   function finish(q) {
     if (S.busy) return Promise.resolve();
     var x = draft(q);
-    if (len(x) > MAXLEN) return fail(q, 'فيه كلام لسه ما اتبعتش: قسّمه على تعليقين الأول');
     return (drafted(x) ? send(q) : Promise.resolve(true)).then(function (ok) {
       if (!ok) return;
       S.busy = q.id; S.err = ''; S.errId = ''; paint();
-      return rpc('claude_question_done', { p_id: q.id }).then(function () { S.busy = ''; delete S.drafts[q.id]; S.done[q.id] = true; return load(); }, function (e) { S.busy = ''; fail(q, e.message || 'ما اتسجلتش — جرّب تاني'); });
+      return rpc('claude_question_done', { p_id: q.id }).then(function () { S.busy = ''; forget(q); S.done[q.id] = true; return load(); }, function (e) { S.busy = ''; fail(q, e.message || 'ما اتسجلتش — جرّب تاني'); });
     });
   }
   function photo(path) {
@@ -298,7 +312,7 @@
     if (t.hasAttribute('data-ask-photo')) return photo(t.getAttribute('data-ask-photo'));
     if (t.hasAttribute('data-ask-pic')) { var g = t.getAttribute('data-ask-pic'); if ((P[g] || {}).url) openPic(t.getAttribute('data-ask-pics').split('|'), g, t); else fetchPic(g); return; }
     var q = find(t.getAttribute('data-id')); if (!q || S.busy) return; var x = draft(q);
-    if (t.hasAttribute('data-ask-choice')) { var c = q.choices[+t.getAttribute('data-ask-choice')]; x.choice = x.choice === c ? '' : c; delete S.done[q.id]; }
+    if (t.hasAttribute('data-ask-choice')) { var c = q.choices[+t.getAttribute('data-ask-choice')]; x.choice = x.choice === c ? '' : c; delete S.done[q.id]; keep(q); }
     else if (t.hasAttribute('data-ask-more')) x.more = true;
     else if (t.hasAttribute('data-ask-nofile')) { x.file = null; x.path = ''; }
     else if (t.hasAttribute('data-ask-send')) return send(q);
