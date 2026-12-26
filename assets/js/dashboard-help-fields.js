@@ -15346,6 +15346,34 @@
       "reviewed": true
     },
     {
+      "title": "اسم الشخص",
+      "labels": [
+        "اسم الشخص",
+        "اكتب اسم الشخص"
+      ],
+      "text": "اكتب اسم الموظف اللي عايزه يشوف الحاجة دي بس ويعلّق عليها.",
+      "article": "item-comments",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تعليق",
+      "labels": [
+        "تعليق",
+        "اكتب تعليق…"
+      ],
+      "text": "كلام على الطلب أو السؤال يشوفه اللي معاك فيه. مش بيغيّر الحالة، وما بيتعدّلش بعد ما يتبعت. ممنوع بيانات مرضى.",
+      "article": "item-comments",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "بحث",
       "labels": [
         "بحث"
@@ -17587,6 +17615,47 @@
         "patients",
         "leads",
         "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ردك",
+      "labels": [
+        "ردك",
+        "ردّك"
+      ],
+      "text": "اكتب اللي عملته في المهمة أو اللي محتاجه. مفيش حاجة بتتسجّل غير بعد «كمّل» ثم «سجّل».",
+      "article": "sia-genie-bird",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اتسأل لمين",
+      "labels": [
+        "اتسأل لمين"
+      ],
+      "text": "اختار شخص علشان تشوف أسئلته بس.",
+      "article": "questions-decisions",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "بحث في الأسئلة والردود والقرارات",
+      "labels": [
+        "بحث في الأسئلة والردود والقرارات",
+        "بحث في الأسئلة"
+      ],
+      "text": "كلمة من السؤال أو الرد أو المحادثة أو اللي هيتعمل أو سبب الرفض، أو رقم السؤال.",
+      "article": "questions-decisions",
+      "tabs": [
+        "production"
       ],
       "forms": [],
       "reviewed": true
@@ -28207,19 +28276,6 @@
       "reviewed": true
     },
     {
-      "title": "ردّك",
-      "labels": [
-        "ردّك"
-      ],
-      "text": "اكتب اللي عملته في المهمة أو اللي محتاجه. مفيش حاجة بتتسجّل غير بعد «كمّل» ثم «سجّل».",
-      "article": "sia-genie-bird",
-      "tabs": [
-        "production"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
       "title": "أو ردّ بكلامك",
       "labels": [
         "أو ردّ بكلامك"
@@ -31391,9 +31447,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2817,
-    "labels": 2069,
-    "files": 273,
-    "groups": 2170
+    "definitions": 2827,
+    "labels": 2077,
+    "files": 275,
+    "groups": 2174
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

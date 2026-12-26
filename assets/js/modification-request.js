@@ -80,7 +80,7 @@
       if (!S.me || !S.me.is_manager) { S.view = 'form'; return; }
       return rpc('modification_request_list', { p_status: S.filter || null }).then(function (r) { S.all = r; }, function (e) { S.all = null; S.err = e.message; });
     });
-    return p.then(followups).then(files).then(paint);
+    return p.then(followups).then(files).then(talks).then(paint).then(toAt);
   }
 
   /* ---------- «مشكلتك اتحلت؟» (due is computed by the server; a server without the RPC just shows nothing) ---------- */
@@ -92,6 +92,24 @@
       if (!all) dot_(S.fc && S.fc.due);
     }, function () { S.fu = {}; S.fc = null; });
   }
+  /* ---------- the conversation of each request (item-talk.js; a server without 20261226130000 → nothing is shown) ---------- */
+  function talks() {
+    var all = S.view === 'all'; if (S.view !== 'mine' && !all) return;
+    return rpc('modification_request_talks', { p_all: all }).then(function (r) {
+      if (!r || !r.items || (S.view === 'all') !== all) return; var m = {}; r.items.forEach(function (i) { m[i.id] = i; }); S.talk = { m: m, decider: r.decider, can: r.can_write };
+      return w.SSMPDTalk || Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-768ecc74b77c')]);
+    }).catch(function () { S.talk = null; });
+  }
+  function talkBox(id) { return S.talk && w.SSMPDTalk ? '<div data-itk="request:' + esc(id) + '"></div>' : ''; }
+  function fillTalks(P) {
+    if (!S.talk || !w.SSMPDTalk) return; var x = {};
+    [].forEach.call(P.querySelectorAll('[data-itk]'), function (el) { var k = el.getAttribute('data-itk'), i = S.talk.m[k.slice(8)] || {}; x[k] = { talk: i.talk, people: i.people, decider: S.talk.decider, can: S.talk.can }; });
+    w.SSMPDTalk.fill(P, x, talks);
+  }
+  /* opened from the bell: that request, in «طلباتي» or in the managers' list */
+  function toAt() { var id = S.at, el = id && S.pop && S.pop.querySelector('[data-itk="request:' + id + '"]'); if (!id) return; if (!el && S.view === 'mine' && S.me && S.me.is_manager) { S.view = 'all'; return load(); } S.at = ''; if (el) el.closest('li').scrollIntoView({ block: 'center' }); }
+  function openAt(id) { S.at = String(id || ''); S.filter = ''; return open('mine'); }
+  function talkHeard() { if (S.pop && !S.pop.hidden && (S.view === 'mine' || S.view === 'all') && !S.busy && !S.ask && S.talk && !(w.SSMPDTalk && w.SSMPDTalk.writing())) { var f = d.activeElement; if (f && S.pop.contains(f) && /^(TEXTAREA|INPUT|SELECT)$/.test(f.tagName)) return; Promise.resolve(talks()).then(function () { fillTalks(panel()); }); } }
   /* ---------- files (request-files.js loads with the window; without it or without the server's list there is no button) ---------- */
   function files() {
     var all = S.view === 'all';
@@ -164,7 +182,7 @@
     P.innerHTML = h;
     var t = P.querySelector('[data-mr-body]'); if (t) t.value = S.text;
     var s = P.querySelector('[data-mr-still]'); if (s) s.value = S.askText;
-    applyFilter();
+    applyFilter(); fillTalks(P);
   }
 
   /* ---------- form ---------- */
@@ -237,7 +255,7 @@
     return '<ul class="mr-list">' + items.map(function (r) {
       return '<li class="mr-item"><div class="mr-row"><b>#' + esc(r.number) + '</b>' + badge(r.status) + '<span class="mr-when">' + esc(when(r.created_at)) + '</span></div>' +
         '<div class="mr-meta">' + esc(r.screen_label || r.screen || '—') + '</div><p class="mr-text">' + esc(r.body) + '</p>' + sentFiles(r.id) +
-        (r.status_note ? '<p class="mr-reply"><b>رد الإدارة:</b> ' + esc(r.status_note) + '</p>' : '') + askHtml(r) + '</li>';
+        (r.status_note ? '<p class="mr-reply"><b>رد الإدارة:</b> ' + esc(r.status_note) + '</p>' : '') + askHtml(r) + talkBox(r.id) + '</li>';
     }).join('') + '</ul><details class="mr-how"><summary>إزاي؟</summary>بعد رد الإدارة بـ10 دقايق هيظهر لك سؤال على نفس الطلب. «أيوه، اتحلت» بيقفل المتابعة. «لسه فيه مشكلة» بيرجّع نفس الطلب (نفس الرقم) للإدارة ومعاه كلامك. ولو ما رديتش، الطلب بيفضل «من غير تأكيد» ومش بيتحسب محلول.</details>';
   }
 
@@ -266,7 +284,7 @@
         '<input type="text" maxlength="500" data-mr-note="' + esc(r.id) + '" placeholder="ملاحظة للموظف (إجباري مع الرفض)" aria-label="ملاحظة" value="' + esc(r.status_note) + '">' +
         '<button type="button" class="btn sm btn-primary" data-mr-act="save" data-id="' + esc(r.id) + '">احفظ الحالة</button></div>' +
         '<div class="mr-mail mr-mail-' + esc(r.mail_status) + '">' + esc(MAIL[r.mail_status] || r.mail_status) + (r.mail_status === 'failed' && r.mail_error ? ' (' + esc(r.mail_error) + ')' : '') +
-        (r.mail_status !== 'sent' && r.mail_status !== 'sending' ? ' <button type="button" class="btn sm ghost" data-mr-act="resend" data-id="' + esc(r.id) + '">أعد الإرسال</button>' : '') + '</div></li>';
+        (r.mail_status !== 'sent' && r.mail_status !== 'sending' ? ' <button type="button" class="btn sm ghost" data-mr-act="resend" data-id="' + esc(r.id) + '">أعد الإرسال</button>' : '') + '</div>' + talkBox(r.id) + '</li>';
     }).join('') + '</ul>';
   }
   var FU = { solved: 'اتحلت', still: 'لسه فيها مشكلة', unconfirmed: 'من غير تأكيد' };
@@ -296,7 +314,7 @@
     }, function (e) { S.busy = false; S.err = e.message; paint(); });
   }
   function reloadAll() {
-    return rpc('modification_request_list', { p_status: S.filter || null }).then(function (r) { S.all = r; return followups().then(files).then(paint); }, function (e) { S.err = e.message; paint(); });
+    return rpc('modification_request_list', { p_status: S.filter || null }).then(function (r) { S.all = r; return followups().then(files).then(talks).then(paint); }, function (e) { S.err = e.message; paint(); });
   }
   function image(id) {
     var r = find(id), c = client();
@@ -355,30 +373,33 @@
   /* ---------- «كلود بيسألك» (ask-staff.js, owner 2026-12-24): one small read; its files load only when there is something to show.
      The hidden button is the one the menu row clicks (header-layout.js). ---------- */
   var askAt = 0, askFor = '', askTimer = 0;
-  function askLoad() { return w.SSMPDAsk ? Promise.resolve(w.SSMPDAsk) : Promise.all([w.SSMPDLazy.css('assets/css/ask-staff.css?v=h-eb2d3f85f196'), w.SSMPDLazy.script('assets/js/ask-staff.js?v=h-ef3d9c92915a')]).then(function () { return w.SSMPDAsk; }); }
+  function askLoad() { return w.SSMPDAsk ? Promise.resolve(w.SSMPDAsk) : Promise.all([w.SSMPDLazy.css('assets/css/ask-staff.css?v=h-90b831eff109'), w.SSMPDLazy.script('assets/js/ask-staff.js?v=h-8fafb070acf5')]).then(function () { return w.SSMPDAsk; }); }
   function askOpen(view) { return askLoad().then(function (A) { if (askData) A.show(askData); return A.open(view); }, function (e) { toast(e.message); }); }
   function askButton(data) {
     var tools = d.querySelector('.topbar .topbar-tools'), b = d.getElementById('askq-btn'), n = data.open.length;
-    if (!tools || !(n || data.answered.length || data.is_owner)) { if (b) b.remove(); return; }
+    if (!tools || !(n || data.answered.length || data.is_owner || (data.shared || []).length)) { if (b) b.remove(); return; }
     if (!b) { b = d.createElement('button'); b.type = 'button'; b.id = 'askq-btn'; b.style.display = 'none'; tools.appendChild(b); }
     b.title = data.is_owner ? 'أسئلة كلود' : 'كلود بيسألك'; b.setAttribute('data-note', n ? num(n) + ' مستني ردك' : '');
     b.onclick = function () { askOpen(data.is_owner && !n ? 'all' : 'mine'); };
   }
-  var askData = null, askMax = null, askN = null, askBusy = false, askAgain = false, askCh = null, askChFor = '', askLive = false;
+  var askData = null, askMsg = null, askMax = null, askN = null, askBusy = false, askAgain = false, askCh = null, askChFor = '', askLive = false;
   function askSet(r) { askData = r; askButton(r); if (r.pulse != null) askN = Number(r.pulse); r.open.forEach(function (q) { askMax = Math.max(askMax || 0, Number(q.number) || 0); }); if (askMax === null) askMax = 0; }
+  /* the latest message of somebody else (Claude, the owner) under my questions */
+  function askLastMsg(r) { var n = 0; r.open.concat(r.answered, r.shared || []).forEach(function (q) { (q.talk || []).forEach(function (m) { if (m.by !== 'me') n = Math.max(n, Number(m.id)); }); }); return n; }
   function askPeek(force) {
     var a = admin(); if (!a || !client() || !w.SSMPDLazy) return;
     askWire();
     if (!force && askFor === a.id && Date.now() - askAt < 300000) { if (askData) { askButton(askData); if (w.SSMPDAsk) w.SSMPDAsk.show(askData); } return; }
-    if (askFor !== a.id) { askData = null; askMax = null; askN = null; }
+    if (askFor !== a.id) { askData = null; askMax = null; askN = null; askMsg = null; }
     if (askBusy === a.id) { askAgain = true; return; }
     askFor = a.id; askAt = Date.now(); askBusy = a.id;
     rpc('claude_questions').then(function (r) {
       if (!r || !r.open || !r.answered || askFor !== a.id) return;
       var before = askMax, fresh = before !== null && r.open.some(function (q) { return Number(q.number) > before; });
-      askSet(r);
+      var msg = askLastMsg(r), told = askMsg !== null && msg > askMsg; askMsg = msg;
+      askSet(r); if (w.SSMPDDecisions) w.SSMPDDecisions.changed(); if (before !== null) talkHeard();
       if (!askTimer) askTimer = w.setInterval(askTick, 60000);
-      if (fresh) toast('كلود بيسألك سؤال جديد');   /* never the question itself */
+      if (fresh) toast('كلود بيسألك سؤال جديد'); else if (told) toast('فيه كلام جديد تحت سؤالك في «كلود بيسألك»');   /* never the words themselves */
       if (r.open.length || w.SSMPDAsk) return askLoad().then(function (A) { A.show(r, true, fresh); });
     }).catch(function () { if (askData && askFor === a.id) { askAt = 0; askN = -1; } /* it worked before: the next minute tries again */ }).then(function () { if (askBusy === a.id) askBusy = false; if (askAgain) { askAgain = false; askPeek(true); } });
   }
@@ -404,5 +425,5 @@
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mount); else mount();
 
   d.addEventListener('visibilitychange', function () { if (!d.hidden) { peek(); askPeek(); askPulse(); } });
-  w.SSMPDModRequest = { open: open, close: close, mount: mount, place: place, ask: askOpen, askSet: askSet, _state: S };
+  w.SSMPDModRequest = { open: open, close: close, mount: mount, place: place, ask: askOpen, askSet: askSet, openAt: openAt, _state: S };
 })(window);

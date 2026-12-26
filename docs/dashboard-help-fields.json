@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2817,
-    "labels": 2069,
-    "files": 273,
-    "groups": 2170
+    "definitions": 2827,
+    "labels": 2077,
+    "files": 275,
+    "groups": 2174
   },
   "fields": [
     {
@@ -13599,6 +13599,46 @@
       "text_sha256": "be41429224c552586e8122040cb276a530c9f520c39dde4fe414620df89ed7fe"
     },
     {
+      "file": "item-talk.js",
+      "label": "اسم الشخص",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "item-comments",
+      "text_sha256": "61df7be60e31b72a520e06b321d89e59eafef1139ec583ba78f50c4cc78a67e0"
+    },
+    {
+      "file": "item-talk.js",
+      "label": "اكتب اسم الشخص",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "item-comments",
+      "text_sha256": "61df7be60e31b72a520e06b321d89e59eafef1139ec583ba78f50c4cc78a67e0"
+    },
+    {
+      "file": "item-talk.js",
+      "label": "تعليق",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "item-comments",
+      "text_sha256": "c84fb73fe67a140106396a489fdeb48c98c1d066a5ccd8af548f31d30cdc8b9e"
+    },
+    {
+      "file": "item-talk.js",
+      "label": "اكتب تعليق…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "item-comments",
+      "text_sha256": "c84fb73fe67a140106396a489fdeb48c98c1d066a5ccd8af548f31d30cdc8b9e"
+    },
+    {
       "file": "lab-link-review.js",
       "label": "بحث",
       "name": "",
@@ -15581,6 +15621,66 @@
       "tab": "patients",
       "article": "patient-records",
       "text_sha256": "00135b5d6cd282bea537fb8658c57e3e41f428900b403396c1ff4fef0b2d6095"
+    },
+    {
+      "file": "questions-decisions.js",
+      "label": "تعليق",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "item-comments",
+      "text_sha256": "c84fb73fe67a140106396a489fdeb48c98c1d066a5ccd8af548f31d30cdc8b9e"
+    },
+    {
+      "file": "questions-decisions.js",
+      "label": "اكتب تعليق…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "item-comments",
+      "text_sha256": "c84fb73fe67a140106396a489fdeb48c98c1d066a5ccd8af548f31d30cdc8b9e"
+    },
+    {
+      "file": "questions-decisions.js",
+      "label": "ردك",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "sia-genie-bird",
+      "text_sha256": "d42606ef4d01f4316d042d43416243ed397179c354db5b139c28172d7436228c"
+    },
+    {
+      "file": "questions-decisions.js",
+      "label": "اتسأل لمين",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "questions-decisions",
+      "text_sha256": "c2b7a19eb7105daa878093973d9c8e3a7b42be4cb89dadef1d72d3eba9f5f8f3"
+    },
+    {
+      "file": "questions-decisions.js",
+      "label": "بحث في الأسئلة والردود والقرارات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "questions-decisions",
+      "text_sha256": "997100220e7ad49acfabfd674e1ed96c125d072cf1eb395721b0036bc74b6777"
+    },
+    {
+      "file": "questions-decisions.js",
+      "label": "بحث في الأسئلة",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "questions-decisions",
+      "text_sha256": "997100220e7ad49acfabfd674e1ed96c125d072cf1eb395721b0036bc74b6777"
     },
     {
       "file": "reception-activity-log.js",
