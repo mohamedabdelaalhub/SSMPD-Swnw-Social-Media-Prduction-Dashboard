@@ -113,7 +113,7 @@ begin
   begin perform modreq.ask_files(ana::uuid, 'سؤال تجربة بملف ناقص؟', f); exception when others then ok1 := sqlerrm like 'الملف ما اترفعش%'; end;
   perform pg_temp.say(1, 'a file that is not uploaded: refused, no question appears', ok1 and not exists (select 1 from modreq.questions where admin_id = ana::uuid));
   insert into storage.objects(bucket_id, name, metadata) values ('modification-request-files', p1, meta), ('modification-request-files', p2, meta), ('modification-request-files', px, meta);
-  perform pg_temp.say(1, 'an uploaded file without a question opens for nobody', (select bool_and(pg_temp.rpc(k, 'select to_jsonb(count(*)) from storage.objects where name like ''ask-q/%''')::text = '0') from unnest(array['ana', 'ben', 'gm', 'own', 'sup']) k));
+  perform pg_temp.say(1, 'an uploaded file without a question opens for nobody', (select bool_and(pg_temp.rpc(k, 'select to_jsonb(count(*)) from storage.objects where bucket_id = ''modification-request-files'' and name like ''ask-q/%''')::text = '0') from unnest(array['ana', 'ben', 'gm', 'own', 'sup']) k));
   begin perform modreq.ask_files(ana::uuid, 'ملف حد تاني تجربة؟', jsonb_build_array(jsonb_build_object('path', px, 'name', 'x'))); exception when others then ok2 := sqlerrm like 'مكان الملف%'; end;
   perform pg_temp.say(1, 'a file from another person''s folder: refused, no question', ok2 and not exists (select 1 from modreq.questions where admin_id = ana::uuid));
   a := modreq.ask_files(ana::uuid, 'راجع الكشف التجربة وابعته تاني؟', f); select q.id::text into qid from modreq.questions q where q.number = a;
@@ -122,8 +122,8 @@ begin
   perform pg_temp.say(2, 'refused: the second send with another file', ok3);
   v := pg_temp.rpc('ana', 'select public.claude_question_docs()');
   perform pg_temp.say(3, 'the person sees name and size; the question accepts files back', v->'items'->0->>'name' = 'كشف <تجربة>.pdf' and v->'items'->0->>'size' = '900' and v->'items'->0->>'question_id' = qid and (select allow_photo from modreq.questions where id = qid::uuid), v->>'error');
-  perform pg_temp.say(3, 'only the person asked and the super admin open the file', pg_temp.rpc('ana', 'select to_jsonb(count(*)) from storage.objects where name like ''ask-q/%''')::text = '1' and pg_temp.rpc('own', 'select to_jsonb(count(*)) from storage.objects where name like ''ask-q/%''')::text = '1'
-    and (select bool_and(pg_temp.rpc(k, 'select to_jsonb(count(*)) from storage.objects where name like ''ask-q/%''')::text = '0') from unnest(array['ben', 'gm', 'sup']) k));
+  perform pg_temp.say(3, 'only the person asked and the super admin open the file', pg_temp.rpc('ana', 'select to_jsonb(count(*)) from storage.objects where bucket_id = ''modification-request-files'' and name like ''ask-q/%''')::text = '1' and pg_temp.rpc('own', 'select to_jsonb(count(*)) from storage.objects where bucket_id = ''modification-request-files'' and name like ''ask-q/%''')::text = '1'
+    and (select bool_and(pg_temp.rpc(k, 'select to_jsonb(count(*)) from storage.objects where bucket_id = ''modification-request-files'' and name like ''ask-q/%''')::text = '0') from unnest(array['ben', 'gm', 'sup']) k));
   perform pg_temp.say(4, 'another person''s list is empty; only the owner reads all', jsonb_array_length(pg_temp.rpc('ben', 'select public.claude_question_docs()')->'items') = 0 and pg_temp.rpc('ben', 'select public.claude_question_docs(true)')->>'code' = '42501'
     and exists (select 1 from jsonb_array_elements(pg_temp.rpc('own', 'select public.claude_question_docs(true)')->'items') x where x->>'question_id' = qid));
   perform pg_temp.say(5, 'no browser writes in ask-q/', (select bool_and(pg_temp.rpc(k, 'with x as (insert into storage.objects(bucket_id, name) values (''modification-request-files'', ''ask-q/' || pg_temp.g(k) || '/' || gen_random_uuid() || '.pdf'') returning 1) select to_jsonb(count(*)) from x') ? 'error') from unnest(array['ana', 'own']) k));
