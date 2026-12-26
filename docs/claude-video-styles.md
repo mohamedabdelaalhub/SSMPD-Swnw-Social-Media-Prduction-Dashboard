@@ -5,7 +5,7 @@ Trusted instructions (repository file). Owner request, Mohamed 2026-11-17. The i
 ## 1. How the style reaches you
 - The style is a marker at the start of the item's `angle`: `[curiosity_loop]`, `[health_story]`, `[health_twist]`, `[egyptian_catchphrase]` or `[numbered_content]`. A combination of two markers is allowed (for example `[health_story][curiosity_loop]`). No marker = normal production. `video_template` stays as usual (normally `medical_educational` for voice-over + b-roll).
 - Brand (`sono` / `dr_dina`) decides voice and identity. `dr_dina` = brain and nerves content. Use the page's approved voice and look.
-- `script` is the full text sent to the narrator voice (Instinct `op=vo_submit`, fallback ElevenLabs `op=tts` — docs/claude-content-style.md «Reel narrator voice»). `hook` is the opening sentence of `script` and `cta_text` is already inside it when spoken: never add either of them a second time.
+- `script` is the full text sent to the narrator voice (Instinct `op=vo_submit` FIRST, fallback ElevenLabs `op=tts` only after Instinct refused / 60 min — docs/claude-content-style.md «Reel narrator voice»). `hook` is the opening sentence of `script` and `cta_text` is already inside it when spoken: never add either of them a second time.
 - If a style was asked for but the item holds only `script`, find the cut phrases yourself from the script (only when they are clear). If they are not, produce the normal edit and write the reason in the delivery notes.
 
 ## 2. `[curiosity_loop]` — graded suspense
