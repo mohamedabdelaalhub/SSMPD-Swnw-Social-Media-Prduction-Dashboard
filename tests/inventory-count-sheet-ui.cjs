@@ -15,11 +15,12 @@ var items=[{id:'g1',sku:'TS-001',name:'قفاز تجربة M',base_unit:'علب�
  {id:'z1',sku:'TS-020',name:'لاصق تجربة',base_unit:'قطعة',category:'مستلزمات',minimum_quantity:0}];
 var locs=[{id:'main',name:'مخزن تجربة الرئيسي',can_view:true},{id:'nurse',name:'مخزن تجربة التمريض',can_view:true},{id:'hidden',name:'مخزن غير مسموح',can_view:false}];
 if(WHO==='single')locs=[locs[1]];
+if(WHO==='manager')locs=locs.slice(0,2);
 var balances=[{location_id:'main',item_id:'g1',quantity:12},{location_id:'main',item_id:'s1',quantity:35},{location_id:'nurse',item_id:'g1',quantity:4},{location_id:'hidden',item_id:'z1',quantity:9}];
 if(WHO==='single')balances=balances.filter(function(b){return b.location_id==='nurse'});
 var lots={main:[{item_id:'s1',expiry_date:'2027-09-30',remaining:24,unit_cost:777.77},{item_id:'s1',expiry_date:'2027-01-31',remaining:8,unit_cost:777.77}],nurse:[]};
 window.broken=false;
-function snap(loc){var manage=WHO==='manager'||(WHO==='mixed'&&loc==='main');return {workspace_version:2,location_id:loc,me:'admin',can_manage:manage,can_see_cost:true,can_setup:false,can_request:false,can_receive:false,can_approve:false,items:items,lots:lots[loc]||[],suppliers:[],requests:[],movements:[],alerts:[],imports:[],schedules:[],audit:[],branches:[],locations:locs,staff:[],balances:balances,transit:[],transfers:[],counts:[]};}
+function snap(loc){var manage=WHO==='manager'||(WHO==='mixed'&&loc==='main');return {workspace_version:2,location_id:loc,me:'admin',can_manage:manage,can_see_cost:true,can_setup:WHO==='manager',can_request:false,can_receive:false,can_approve:false,items:items,lots:lots[loc]||[],suppliers:[],requests:[],movements:[],alerts:[],imports:[],schedules:[],audit:[],branches:[],locations:locs,staff:[],balances:balances,transit:[],transfers:[],counts:[]};}
 window.SSMPDAuth={currentAdmin:{id:'admin'}};window.SSMPDRoles={canModuleAction:function(){return true},canSeeTab:function(){return true}};
 window.SSMPDDb={taskPeople:function(){return Promise.resolve([])},client:{rpc:function(n,a){calls.push([n,a]);if(n==='inventory_people')return Promise.resolve({data:[{id:'admin',name:'تجربة'}]});if(n==='inventory_workspace_snapshot'){if(broken)return Promise.resolve({error:{message:'x'}});return Promise.resolve({data:JSON.parse(JSON.stringify(snap(a.p_location||locs[0].id)))});}return Promise.resolve({data:null});}}};
 </script><script src="/assets/js/lazy-load.js"></script><script src="/assets/js/swnw-print.js"></script><script src="/assets/js/inventory/inventory-workspace.js"></script><script src="/assets/js/inventory/inventory-batch-dates.js"></script><script src="/assets/js/inventory/inventory-tracking.js"></script><script src="/assets/js/inventory/render-inventory.js"></script><script>
@@ -53,7 +54,7 @@ SSMPDRenderInventory.render(document.getElementById('r'))</script></body></html>
 
       // every store, with balances
       await page.click('[data-ics-print]'); let html = await page.evaluate(() => window.printed);
-      assert.match(html, /ورقة جرد — كل المخازن/); assert.match(html, /رصيد السيستم/); assert.match(html, /31\/01\/2027/); assert.match(html, /30\/09\/2027/);
+      assert.match(html, /ورقة جرد — كل المخازن/); assert.match(html, /المخازن في هذه الورقة: مخزن تجربة الرئيسي، مخزن تجربة التمريض/); assert.match(html, /رصيد السيستم/); assert.match(html, /31\/01\/2027/); assert.match(html, /30\/09\/2027/);
       assert.match(html, /أصناف ليس لها رصيد في أي مخزن/); assert.match(html, /TS-020/); assert.doesNotMatch(html, /غير مسموح/); assert.doesNotMatch(html, /777\.77|888\.88|سعر|تكلفة/);
       assert.ok(html.includes('اسم القائم بالجرد') && html.includes('التوقيع'));
       const main = await page.evaluate(() => window.SSMPDInventoryCountSheet.storeRows(snap('main'), 'main').map(r => [r.code, r.expiry, r.quantity]));
@@ -63,6 +64,7 @@ SSMPDRenderInventory.render(document.getElementById('r'))</script></body></html>
       let xl = await page.evaluate(() => window.sheets[0]);
       assert.deepEqual(xl.names, ['مخزن تجربة الرئيسي', 'مخزن تجربة التمريض', 'بدون رصيد']); assert.doesNotMatch(JSON.stringify(xl), /777\.77|888\.88|سعر|تكلفة/); assert.match(JSON.stringify(xl), /رصيد السيستم/);
 
+      assert.doesNotMatch(html, /المسموح لك بها/);
       // balances off
       await page.uncheck('[data-ics-balance]'); await page.click('[data-ics-print]'); html = await page.evaluate(() => window.printed);
       assert.doesNotMatch(html, /رصيد السيستم/); await page.check('[data-ics-balance]');
@@ -94,6 +96,10 @@ SSMPDRenderInventory.render(document.getElementById('r'))</script></body></html>
       assert.equal(await page.$('[data-ics-balance]'), null);
       await page.click('[data-ics-print]'); html = await page.evaluate(() => window.printed); assert.doesNotMatch(html, /رصيد السيستم/);
       await page.click('[data-ics-excel]'); await page.waitForFunction(() => window.sheets.length === 1); assert.doesNotMatch(JSON.stringify(await page.evaluate(() => window.sheets[0])), /رصيد السيستم/);
+      // not the whole branch: the sheet and the file say so, and never claim «every store»
+      assert.match(await page.textContent('.ics-panel'), /كل المخازن المسموح لك بها/);
+      assert.match(html, /تشمل المخازن المسموح لك بها فقط/); assert.match(html, /أصناف ليس لها رصيد في المخازن المذكورة/); assert.doesNotMatch(html, /في أي مخزن/);
+      assert.match(JSON.stringify(await page.evaluate(() => window.sheets[0])), /تشمل المخازن المسموح لك بها فقط/);
       // manages one store only: the column appears for that store only
       await openItems(page, 'mixed'); await openSheet(page); await page.click('[data-ics-print]'); html = await page.evaluate(() => window.printed);
       assert.equal((html.match(/رصيد السيستم/g) || []).length, 1);

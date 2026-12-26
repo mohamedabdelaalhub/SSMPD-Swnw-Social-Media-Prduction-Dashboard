@@ -55,18 +55,22 @@
   function head(balance) { return ['م', 'الصنف', 'الكود', 'الوحدة', 'الصلاحية'].concat(balance ? ['رصيد السيستم'] : [], ['العدّ الفعلي', 'الفرق', 'ملاحظات']); }
   function cells(r, n, balance) { return [n + 1, r.name, r.code, r.unit, expiry(r.expiry)].concat(balance ? [qty(r.quantity)] : [], ['', '', '']); }
 
-  /* sheet = {title, stores:[{name,balance,rows}], empty:[]|null} */
+    var ONLY = 'تشمل المخازن المسموح لك بها فقط';
+  function included(sheet) { return 'المخازن في هذه الورقة: ' + sheet.stores.map(function (s) { return s.name; }).join('، ') + (sheet.limited ? ' — ' + ONLY : ''); }
+  function emptyTitle(sheet) { return sheet.limited ? 'أصناف ليس لها رصيد في المخازن المذكورة' : 'أصناف ليس لها رصيد في أي مخزن'; }
+
+  /* sheet = {title, limited, stores:[{name,balance,rows}], empty:[]|null} */
   function printHtml(sheet) {
     var P = w.SSMPDPrint, e = P.esc;
     var widths = function (balance) { return (balance ? [5, 22, 11, 9, 13, 11, 10, 7, 12] : [5, 31, 11, 9, 13, 12, 7, 12]).map(function (x) { return '<col style="width:' + x + '%">'; }).join(''); };
-    var body = P.title(sheet.title) + P.meta([['تاريخ الطباعة', P.stamp(new Date()), 1]]) + sheet.stores.map(function (s) {
+    var body = P.title(sheet.title) + P.meta([['تاريخ الطباعة', P.stamp(new Date()), 1]]) + '<p class="note">' + e(included(sheet)) + '</p>' + sheet.stores.map(function (s) {
       var h = head(s.balance);
       return '<table class="t" style="table-layout:fixed;overflow-wrap:anywhere"><colgroup>' + widths(s.balance) + '</colgroup><thead><tr><th colspan="' + h.length + '">' + e(s.name) + '</th></tr><tr>' +
         h.map(function (t) { return '<th>' + e(t) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         (s.rows.length ? s.rows.map(function (r, n) { return '<tr>' + cells(r, n, s.balance).map(function (c, k) { return '<td' + (k === 1 ? ' class="n"' : '') + '>' + (k === 2 || k === 4 ? '<bdi class="ltr">' + e(c) + '</bdi>' : e(c)) + '</td>'; }).join('') + '</tr>'; }).join('')
           : '<tr><td colspan="' + h.length + '">لا توجد أرصدة في هذا المخزن</td></tr>') + '</tbody></table>';
     }).join('') +
-      (sheet.empty && sheet.empty.length ? '<h3 class="sec">أصناف ليس لها رصيد في أي مخزن</h3>' + P.table(['م', 'الصنف', 'الكود', 'الوحدة', 'العدّ الفعلي', 'ملاحظات'],
+      (sheet.empty && sheet.empty.length ? '<h3 class="sec">' + e(emptyTitle(sheet)) + '</h3>' + P.table(['م', 'الصنف', 'الكود', 'الوحدة', 'العدّ الفعلي', 'ملاحظات'],
         sheet.empty.map(function (r, n) { return '<tr><td>' + (n + 1) + '</td><td class="n">' + e(r.name) + '</td><td><bdi class="ltr">' + e(r.code) + '</bdi></td><td>' + e(r.unit) + '</td><td></td><td></td></tr>'; })) : '') +
       P.sig([['اسم القائم بالجرد', ''], ['التاريخ', ''], ['التوقيع', '']]);
     return P.documentHtml(sheet.title, P.flow(body));
@@ -83,9 +87,9 @@
     }
     var stamp = w.SSMPDPrint ? w.SSMPDPrint.stamp(new Date()) : new Date().toLocaleDateString('en-GB');
     sheet.stores.forEach(function (s) {
-      add(s.name.split(' / ').pop(), [[sheet.title], [s.name], ['تاريخ التنزيل', stamp], head(s.balance)].concat(s.rows.map(function (r, n) { return cells(r, n, s.balance); })));
+      add(s.name.split(' / ').pop(), [[sheet.title], [s.name], ['تاريخ التنزيل', stamp]].concat(sheet.limited ? [[ONLY]] : [], [head(s.balance)], s.rows.map(function (r, n) { return cells(r, n, s.balance); })));
     });
-    if (sheet.empty && sheet.empty.length) add('بدون رصيد', [['أصناف ليس لها رصيد في أي مخزن'], ['م', 'الصنف', 'الكود', 'الوحدة', 'العدّ الفعلي', 'ملاحظات']].concat(sheet.empty.map(function (r, n) { return [n + 1, r.name, r.code, r.unit, '', '']; })));
+    if (sheet.empty && sheet.empty.length) add('بدون رصيد', [[emptyTitle(sheet)], ['م', 'الصنف', 'الكود', 'الوحدة', 'العدّ الفعلي', 'ملاحظات']].concat(sheet.empty.map(function (r, n) { return [n + 1, r.name, r.code, r.unit, '', '']; })));
     wb.Workbook = { Views: [{ RTL: true }] };
     return wb;
   }
@@ -94,6 +98,9 @@
     if (!styled) { styled = true; var st = document.createElement('style'); st.setAttribute('data-ics-style', ''); st.textContent = CSS; document.head.appendChild(st); }
     var old = document.querySelector('.ics-back'); if (old) old.remove();
     var stores = (c.state.data.locations || []).filter(function (l) { return l.can_view !== false; });
+    /* only store managers of the whole branch (can_setup) are sure to get every active store; others get their own stores */
+    var limited = !c.state.data.can_setup || stores.length < (c.state.data.locations || []).length;
+    var allText = limited ? 'كل المخازن المسموح لك بها' : 'كل المخازن';
     var chosen = '', showBalance = true, snaps = null, failed = '';
     var back = document.createElement('div'); back.className = 'ics-back';
     back.innerHTML = '<section class="ics-panel" role="dialog" aria-modal="true" aria-labelledby="ics-title" dir="rtl"><div class="ics-head">' +
@@ -106,7 +113,7 @@
     function sheet() {
       var list = picked();
       return {
-        title: 'ورقة جرد — ' + (chosen ? list[0].name : 'كل المخازن'),
+        title: 'ورقة جرد — ' + (chosen ? list[0].name : allText), limited: limited,
         stores: list.map(function (s) { var snap = snaps[s.id]; return { name: storeName(s), balance: showBalance && !!snap.can_manage, rows: storeRows(snap, s.id) }; }),
         empty: chosen ? null : emptyItems(stores.map(function (s) { return snaps[s.id]; }), stores)
       };
@@ -115,9 +122,9 @@
       var option = function (id, text) { return '<button type="button" class="ics-store" data-ics-store="' + c.esc(id) + '" aria-pressed="' + (chosen === id) + '">' + (chosen === id ? '✓ ' : '') + c.esc(text) + '</button>'; };
       var canBalance = !!snaps && picked().some(function (s) { return snaps[s.id].can_manage; });
       var lines = snaps ? sheet().stores.reduce(function (a, s) { return a + s.rows.length; }, 0) : 0, count = picked().length;
-      body.innerHTML = '<p class="ics-lb">المخزن</p><div class="ics-stores">' + (stores.length > 1 ? option('', 'كل المخازن') : '') + stores.map(function (s) { return option(s.id, storeName(s)); }).join('') + '</div>' +
+      body.innerHTML = '<p class="ics-lb">المخزن</p><div class="ics-stores">' + (stores.length > 1 ? option('', allText) : '') + stores.map(function (s) { return option(s.id, storeName(s)); }).join('') + '</div>' +
         (canBalance ? '<label class="ics-check"><input type="checkbox" data-ics-balance' + (showBalance ? ' checked' : '') + '>إظهار رصيد السيستم في الورقة</label>' : '') +
-        '<p class="ics-note" role="status">' + c.esc(failed || (snaps ? (count === 1 ? 'مخزن واحد' : 'عدد المخازن ' + count) + ' · عدد السطور ' + lines + ' · من غير أسعار' : 'جارٍ تجهيز الأرصدة…')) + '</p>' +
+        '<p class="ics-note" role="status">' + c.esc(failed || (snaps ? (count === 1 ? 'مخزن واحد' : 'عدد المخازن ' + count) + ' · عدد السطور ' + lines + ' · من غير أسعار' + (limited ? ' · ' + ONLY : '') : 'جارٍ تجهيز الأرصدة…')) + '</p>' +
         (failed ? '<button type="button" class="ics-go" data-ics-retry>إعادة المحاولة</button>' : '') +
         '<button type="button" class="ics-go ics-main" data-ics-print' + (snaps ? '' : ' disabled') + '>طباعة / PDF</button>' +
         '<button type="button" class="ics-go" data-ics-excel' + (snaps ? '' : ' disabled') + '>تنزيل Excel</button>';
