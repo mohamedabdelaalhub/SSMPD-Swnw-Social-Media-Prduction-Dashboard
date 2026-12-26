@@ -29,6 +29,16 @@
     var all = S.view === 'all';
     return Promise.resolve().then(function () { return w.SSMPDFiles || w.SSMPDLazy.script('assets/js/request-files.js?v=h-7bc0286cc8b2'); }).then(function () { return w.SSMPDFiles.read(all); }).then(function (r) { if ((S.view === 'all') === all) att = r; }, function () { att = null; });
   }
+  var docs = [];   /* files we sent with a question (20261226080000); an older server: none */
+  function ourDocs() { var all = S.view === 'all'; return rpc('claude_question_docs', { p_all: all }).then(function (r) { if ((S.view === 'all') === all) docs = r && r.items || []; }, function () { docs = []; }); }
+  function kb(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  function docRows(q) {
+    var f = docs.filter(function (x) { return x.question_id === q.id; });
+    if (!f.length || !w.SSMPDFiles) return '';   // the download needs request-files.js
+    return '<div class="ask-docs">' + f.map(function (x) {
+      return '<button type="button" class="ask-doc" data-rf-open="' + esc(x.path) + '" data-rf-name="' + esc(x.name) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/></svg><span><b dir="auto">' + esc(x.name) + '</b><small><span dir="ltr">' + kb(Number(x.size) || 0) + '</span><span class="rf-st bad" role="alert"></span></small></span><em>نزّل الملف</em></button>';
+    }).join('') + '</div>';
+  }
   function had(q) { return att ? att.items.filter(function (f) { return f.question_id === q.id; }) : []; }
   function sentFiles(list) { return att && list.length ? w.SSMPDFiles.sent(list) : ''; }
   function chosen(q) { var x = draft(q); return x.files || (x.files = w.SSMPDFiles.list()); }
@@ -89,7 +99,7 @@
   }
   function load() {
     var go = S.view === 'all' ? rpc('claude_questions_all').then(function (r) { S.all = r; }) : rpc('claude_questions').then(function (r) { S.data = r; if (w.SSMPDModRequest && w.SSMPDModRequest.askSet) w.SSMPDModRequest.askSet(r); if (open_().length) rpc('claude_questions_seen').catch(function () {}); });
-    return Promise.all([go, files()]).then(function () { S.err = ''; }, function (e) { S.err = e.message; S.errId = ''; }).then(function () { paint(); paintCard(); });
+    return Promise.all([go, files(), ourDocs()]).then(function () { S.err = ''; }, function (e) { S.err = e.message; S.errId = ''; }).then(function () { paint(); paintCard(); });
   }
   function head() {
     var own = S.view === 'all' || S.data && S.data.is_owner;
@@ -181,7 +191,7 @@
   function form(q, big) {
     var x = draft(q), id = esc(q.id), busy = S.busy === q.id, cs = comments(q), more = big || x.more || !q.choices.length || cs.length || x.text || x.file || x.path || count(x);
     var photo_ = adding(q) ? 'ضيف صورة أو ملف' : 'ضيف صورة', hint = cs.length ? 'ضيف تعليق كمان…' : q.choices.length ? 'اكتب تفاصيل لو تحب…' : 'اكتب ردك هنا…';
-    var h = '<article class="ask-q ask-live" data-ask-q="' + id + '"><span class="ask-pill wait">مستني ردك</span>' + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + (q.why ? '<p class="ask-s">' + esc(q.why) + '</p>' : '') + pics(q) + thread(q);
+    var h = '<article class="ask-q ask-live" data-ask-q="' + id + '"><span class="ask-pill wait">مستني ردك</span>' + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + (q.why ? '<p class="ask-s">' + esc(q.why) + '</p>' : '') + pics(q) + docRows(q) + thread(q);
     if (S.done[q.id]) h += '<p class="ask-got" role="status">وصل، شكرًا ✓</p>';
     if (q.choices.length) h += '<div class="ask-ch" role="group" aria-label="ردود جاهزة">' + q.choices.map(function (c, i) { var on = x.choice === c; return '<button type="button" class="ask-c' + (on ? ' on' : '') + '" data-ask-choice="' + i + '" data-id="' + id + '" aria-pressed="' + on + '"' + (busy ? ' disabled' : '') + '>' + (on ? '✓ ' : '') + esc(c) + '</button>'; }).join('') + '</div>';
     if (more) h += '<textarea class="ask-in" data-ask-text="' + id + '" rows="3" aria-label="' + hint + '" placeholder="' + hint + '"' + (busy ? ' disabled' : '') + '>' + esc(x.text) + '</textarea><div class="ask-cnt" data-ask-cnt><span></span><span></span></div>';
@@ -213,7 +223,7 @@
     if (!S.data) return S.err ? '' : '<p class="mr-hint">بيحمّل…</p>';
     var h = qs.length ? qs.map(function (q, i) { return form(q, i === 0); }).join('') : '<p class="mr-empty">مفيش أسئلة مستنياك دلوقتي ✓</p>';
     if (done.length) h += '<h4 class="ask-h">ردودك الأخيرة</h4>' + done.map(function (q) {
-      return '<article class="ask-q" data-ask-done="' + esc(q.id) + '"><span class="ask-pill ok">' + (q.status === 'closed' ? 'اتقفل' : S.done[q.id] ? 'وصل، شكرًا ✓' : 'خلصت') + '</span>' + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + pics(q, true) + thread(q) + '</article>';
+      return '<article class="ask-q" data-ask-done="' + esc(q.id) + '"><span class="ask-pill ok">' + (q.status === 'closed' ? 'اتقفل' : S.done[q.id] ? 'وصل، شكرًا ✓' : 'خلصت') + '</span>' + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + pics(q, true) + docRows(q) + thread(q) + '</article>';
     }).join('');
     return h;
   }
@@ -222,7 +232,7 @@
     var note = '<article class="ask-q"><p class="ask-t">القرارات والفلوس بكلمتك أنت بس</p><p class="ask-s">ردودهم معلومات، ومفيش حاجة بتتنفذ منها من غير موافقتك.</p></article>', it = S.all.items || [];
     return (it.length ? it.map(function (q) {
       var a = q.answered_at, open = q.status === 'new', said = comments(q).length;
-      return '<article class="ask-q" data-ask-row="' + esc(q.id) + '"><span class="ask-pill ' + (!open ? 'ok">' + (a ? 'اترد' : 'اتقفل') : 'wait">' + (said ? 'لسه بيكتب' : 'مستني ' + esc(ago(q.created_at)))) + '</span>' + about(q, true) + '<p class="ask-t">' + esc(q.name) + ': ' + esc(q.body) + '</p>' + pics(q) +
+      return '<article class="ask-q" data-ask-row="' + esc(q.id) + '"><span class="ask-pill ' + (!open ? 'ok">' + (a ? 'اترد' : 'اتقفل') : 'wait">' + (said ? 'لسه بيكتب' : 'مستني ' + esc(ago(q.created_at)))) + '</span>' + about(q, true) + '<p class="ask-t">' + esc(q.name) + ': ' + esc(q.body) + '</p>' + pics(q) + docRows(q) +
         (said ? thread(q) : q.status === 'closed' ? '<p class="ask-s">اتقفل من غير رد</p>' : '<p class="ask-s">' + (q.seen_at ? 'السؤال اتشاف' : 'السؤال لسه ما اتفتحش') + (q.reminders ? ' · اتبعت تذكير مرة' : '') + '</p>') + (said ? '' : sentFiles(had(q))) + '</article>';
     }).join('') : '<p class="mr-empty">كلود لسه ما سألش حد.</p>') + note;
   }
