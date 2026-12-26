@@ -44,6 +44,27 @@ class VoFailed(Exception):
 CHAR_GENDER = {"narrator": "auto", "doctor_male": "male", "male_2": "male", "elder_man": "male", "woman_1": "female", "woman_2": "female", "elder_woman": "female"}
 CHAR_NOTE = {"doctor_male": "دكتور", "male_2": "رجل بالغ", "elder_man": "راجل كبير في السن", "woman_1": "سيدة", "woman_2": "سيدة", "elder_woman": "ست كبيرة في السن"}
 
+# Owner 2026-12-22 («نطلب من انستنكت صوت بوصف واضح للشخصية وعمرها ونوعيتها وكمان التون حماسي ولا هادي ولا عادي. نحط وصف دقيق وشامل للصوت المطلوب دايما»):
+# EVERY Instinct request carries a precise voice description — who the character is, age, type of voice and the tone. DB limit for notes = 300 chars.
+CHAR_PROFILE = {  # voice -> (الشخصية, العمر, نوع الصوت)
+    "narrator":    ("راوي/معلّق الريل", "حوالي 30 سنة", "صوت واضح ودافي ومريح للسمع، لهجة مصرية بسيطة"),
+    "doctor_male": ("دكتور", "حوالي 40 سنة", "صوت رجالي واثق ومطمئن، لهجة مصرية مهذبة"),
+    "male_2":      ("رجل بالغ عادي", "حوالي 35 سنة", "صوت رجالي طبيعي من الشارع المصري"),
+    "elder_man":   ("راجل كبير في السن", "حوالي 70 سنة", "صوت رجالي هادي فيه خبرة وحكمة، نفَس بطيء شوية"),
+    "woman_1":     ("سيدة", "حوالي 35 سنة", "صوت حريمي دافي وطبيعي، لهجة مصرية، القاف واضحة"),
+    "woman_2":     ("سيدة", "حوالي 35 سنة", "صوت حريمي دافي وطبيعي، لهجة مصرية، القاف واضحة"),
+    "elder_woman": ("ست كبيرة في السن", "حوالي 65 سنة", "صوت حريمي حنين ودافي، لهجة مصرية، القاف واضحة"),
+}
+TONE = {"calm": "هادي ورايق", "moderate": "عادي وطبيعي", "energetic": "حماسي ومتحمس"}
+
+def voice_brief(voice, energy, extra=""):
+    """The detailed voice description sent to Instinct as `notes` (<= 300 chars): character, age, voice type, tone (+ the reel's own notes)."""
+    who, age, kind = CHAR_PROFILE.get(voice) or (CHAR_NOTE.get(voice) or "المتكلم", "", "")
+    parts = ["الشخصية: " + who, ("العمر: " + age) if age else "", ("الصوت: " + kind) if kind else "", "النبرة: " + TONE.get(energy, TONE["moderate"])]
+    base = "، ".join(x for x in parts if x)
+    extra = (extra or "").strip()
+    return (base + ((" — " + extra) if extra else ""))[:300]
+
 def speak(voice, text, out_mp3):
     """returns dict(chars=[...], start=[...], end=[...]). The script is ALWAYS asked from Instinct first (owner 2026-12-19). Only when
     Instinct refused it / is unreachable / gave no mp3 within 60 min does ElevenLabs (direct, then the gateway op=tts) read it.
@@ -96,8 +117,8 @@ def submit_instinct(text, http=None, clock=None, voice="narrator"):
     http = http or _gw; clock = clock or __import__("time").time
     job, _ = job_entry(JOBS.get(_key(text, voice)))
     if job: return job
-    gender = CHAR_GENDER.get(voice, "auto"); who = CHAR_NOTE.get(voice)
-    notes = " — ".join(x for x in ((("الشخصية: " + who) if who else ""), VO["notes"]) if x)[:300] or None
+    gender = CHAR_GENDER.get(voice, "auto")
+    notes = voice_brief(voice, VO["energy"], VO["notes"])
     code, _, d = http("vo_submit", "", {"script": text, "voice": VO["voice"] if gender == "auto" else gender, "energy": VO["energy"], "notes": notes})
     if code != 200 or not d or not d.get("ok"):
         print("Instinct vo_submit refused:", (d or {}).get("error") or code); return None
