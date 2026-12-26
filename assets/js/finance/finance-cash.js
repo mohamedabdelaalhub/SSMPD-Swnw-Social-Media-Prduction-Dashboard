@@ -42,7 +42,7 @@ function fillDrawers(body){var db=window.SSMPDDb,box=body.querySelector('[data-f
    var s=document.createElement('small');s.className='fc-nudged';s.textContent=r&&r.data&&r.data.replayed?'التنبيه متبعت قبل كده — مستني يسلّم.':'اتبعتله التنبيه ✓';b.replaceWith(s);if(window.SSMPDToast)window.SSMPDToast.show('اتبعت التنبيه');})
    .catch(function(e){b.disabled=false;if(window.SSMPDToast)window.SSMPDToast.show((e&&e.message)||'تعذر إرسال التنبيه','error');});};});}}
 /* 20261224300000: «المتوقع» in «الورديات» is the book, and «خزن التحصيل المفتوحة» shows what is left after money sent and not received yet. Say the difference beside it. */
-function fillWay(body){var c=window.SSMPDDb&&window.SSMPDDb.client,els=Array.from(body.querySelectorAll('[data-fc-way]')).slice(0,60);if(!c||!els.length)return;
+function fillWay(body){var c=window.SSMPDDb&&window.SSMPDDb.client,els=Array.from(body.querySelectorAll('[data-fc-way]')).slice(0,60);if(!c||typeof c.rpc!=='function'||!els.length)return;
  Promise.resolve(c.rpc('clinic_reception_shift_handovers',{p_shifts:els.map(function(e){return e.dataset.fcWay;})})).then(function(r){if(!r||r.error)return;(Array.isArray(r.data)?r.data:[]).forEach(function(x){
   var el=els.find(function(e){return e.dataset.fcWay===x.shift_id;});if(!el||!el.isConnected||!(Number(x.pending)>0))return;var s=document.createElement('small');s.className='fc-sub';s.setAttribute('data-fc-way-note','');s.textContent='منه '+money(x.pending)+' في الطريق — اتبعت ولسه ما اتستلمش';el.insertAdjacentElement('afterend',s);});}).catch(function(){});}
 // «رصيد الخزينة الرئيسية الآن» (20261122120000, owner «طبق رصيد الخزينة الرئيسية» 2026-11-22): the main treasury's live book balance for
