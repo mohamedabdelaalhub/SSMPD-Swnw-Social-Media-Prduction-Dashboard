@@ -1,0 +1,45 @@
+// ci:fast
+// 20261226120000 «الأسئلة والقرارات»: on the real files before it the live dry-run file runs here, then: applying twice, paging, bounded lists, the filters, the bell read per person,
+// the client key, an own answer by the old window, rollback (refused while decisions exist).
+const {open,mig,U}=require('./helpers/questions-db.cjs'),fs=require('fs'),assert=require('node:assert/strict');
+const N='20261226120000_questions_decisions',rd=p=>fs.readFileSync(p,'utf8'),MIG=mig(N),RB=rd(`supabase/rollbacks/${N}.rollback.sql`),LIVE=rd('tests/questions-decisions-live-rollback.sql');
+const part=(s,k)=>s.split(`-- >>> ${k} >>>\n`)[1].split(`\n-- <<< ${k} <<<`)[0];assert.equal(part(LIVE,'body'),part(MIG,'body'));assert.equal(part(LIVE,'rollback'),part(RB,'rollback'));assert.match(LIVE.trim(),/rollback;$/);
+const key=()=>require('crypto').randomUUID();
+(async()=>{const {db,q,one,as}=await open();try{
+ const sigs=()=>q("select p.oid::regprocedure::text||md5(pg_get_functiondef(p.oid))||coalesce(p.proacl::text,'') f from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname in ('modreq','public') and p.prokind='f' order by 1"),shape=()=>q("select table_name||'.'||column_name||data_type||coalesce(column_default,'') c from information_schema.columns where table_schema='modreq' order by 1"),before=await sigs(),cols=await shape();
+ const lr=(await db.exec(LIVE)).filter(r=>r.fields&&r.fields.some(f=>f.name==='chk')).pop().rows;if(process.env.SHOW)console.table(lr.map(r=>({...r,chk:r.chk.slice(0,90)})));for(const r of lr)assert.equal(r.ok,true,r.chk+' / '+r.detail);assert.equal(lr.length,Number(LIVE.match(/Expect (\d+) rows/)[1]));assert.deepEqual(await sigs(),before,'the dry run left nothing');
+ for(const [n,r] of [[1,'reception'],[2,'super_admin'],[3,'super_admin']])await q('insert into public.admins(id,user_id,email,name,role) values($1,$1,$2,$3,$4)',[U(n),n+'@invalid.test','تجربة '+n,r]);
+ await db.exec(MIG);await assert.rejects(()=>db.exec(MIG),/من قبل/);await db.exec('rollback');await one('select modreq.set_decider($1)',[U(2)]);
+ const ask=(n,b)=>one('select modreq.ask($1,$2)',[U(n),b]),id=n=>one('select id from modreq.questions where number=$1',[n]),get=async n=>as(2,'select public.claude_decision_get($1)',[await id(n)]),search=(...a)=>as(2,'select public.claude_decisions_search($1,$2,$3,$4)',a);
+ // a full day: 30 a page, nothing twice, nothing missing; a list of the board has 50 at most and the real count
+ for(let i=0;i<65;i++)await one("select modreq.import_old($1,$2,$3,'رد',timestamptz '2026-11-02 21:30:00+00')",['day:'+i,U(1),'سؤال اليوم '+i]);
+ const pages=[];for(const s of [0,30,60])pages.push(await as(2,"select public.claude_decisions_day('2026-11-02',$1)",[s]));assert.deepEqual(pages.map(p=>[p.items.length,p.more]),[[30,true],[30,true],[5,false]]);assert.equal(new Set(pages.flatMap(p=>p.items.map(x=>x.id))).size,65);
+ assert.equal((await as(2,"select public.claude_decisions_day('2026-11-03')")).items.length,0);await one("select modreq.import_old('late',$1,'سؤال بعد نص الليل','رد',timestamptz '2026-11-02 22:30:00+00')",[U(1)]);assert.equal((await as(2,"select public.claude_decisions_day('2026-11-03')")).items.length,1,'the day is Cairo');
+ for(const s of [0,30,60]){const r=await search('سؤال اليوم',U(1),'info',s);assert.equal(r.items.length,s===60?5:30);}
+ for(let i=0;i<12;i++)await one("select modreq.import_old($1,$2,'سؤال يوم لوحده','رد',$3::timestamptz)",['d:'+i,U(1),`2026-10-${String(10+i)} 10:00:00+00`]);let b=await as(2,'select public.claude_decisions_board()');assert.equal(b.archive.days.length,10);assert.equal(b.archive.more,true);
+ const next=await as(2,'select public.claude_decisions_days($1)',[b.archive.days[9].day]);assert.equal(next.more,false);assert.equal(next.days.length+10,14);
+ for(let i=0;i<55;i++)await ask(1,'سؤال مفتوح رقم '+i+'؟');b=await as(2,'select public.claude_decisions_board()');assert.equal(b.lists.team.length,50);assert.equal(b.counts.team,55);assert.deepEqual(b.people.map(p=>p.id),[U(1)]);
+ await assert.rejects(()=>search('x',null,'kaza',0),/الفلتر/);assert.deepEqual(await search('',null,'',0),{items:[],more:false});assert.equal((await search('سؤال',U(3),'',0)).items.length,0,'the person filter');
+ // his own question answered in the old window: the same place
+ const mine=await ask(2,'سؤال للمالك؟');await as(2,'select public.claude_question_comment($1,$2,null,$3)',[await id(mine),key(),'رد من النافذة']);assert.equal((await get(mine)).state,'me','until «خلصت»');await as(2,'select public.claude_question_done($1)',[await id(mine)]);assert.equal((await get(mine)).state,'review');
+ // a plan that needs an approval on his own answer waits for him like any other
+ const ans=n=>one('select last_answer_id from modreq.questions where number=$1',[n]);await one('select modreq.plan($1,$2,true,$3)',[mine,await ans(mine),'حاجة أكبر من رده']);assert.equal((await get(mine)).state,'ok');
+ // files are part of what he approves
+ const w=await ask(1,'سؤال بملف؟');await q('update modreq.questions set allow_photo=true where number=$1',[w]);const p=U(1)+'/'+U(77)+'.pdf';await q("insert into storage.objects(bucket_id,name,metadata) values('modification-request-files',$1,$2)",[p,'{"mimetype":"application/pdf","size":50}']);
+ await as(1,'select public.claude_question_comment($1,$2,null,$3,null,$4)',[await id(w),key(),'مع ملف',JSON.stringify([{path:p,name:'ورقة.pdf'}])]);await one('select modreq.plan($1,$2,true,$3)',[w,await ans(w),'خطة']);let g=await get(w);assert.equal(g.answers[0].files.length,1);
+ await as(2,"select public.claude_decision_set($1,'approve',$2,$3)",[g.id,g.answer_id,g.hash]);assert.match(await one('select decision_seen::text from modreq.questions where number=$1',[w]),/ورقة\.pdf/);
+ const seen=n=>as(n,"select count(*)::int from storage.objects where bucket_id='modification-request-files' and name=$1",[p]);assert.deepEqual([await seen(1),await seen(2),await seen(3)],[1,1,0],'a file of a question: not another super admin');
+ assert.equal((await as(2,'select public.modification_request_files(true)')).items.length,1);assert.equal((await as(3,'select public.modification_request_files(true)')).items.length,0);
+ // the bell is read per person; a new message is a new line; no limit on the text; a key is one message
+ const k=key(),long='كلام '.repeat(9000);await as(1,"select public.claude_question_message($1,$2,'comment',$3)",[await id(w),k,long]);await as(1,"select public.claude_question_message($1,$2,'comment',$3)",[await id(w),k,long]);g=await get(w);assert.equal(g.talk.length,1);assert.equal(g.talk[0].text,long.trim());assert.equal(g.state,'run');
+ const bell=async n=>(await as(n,'select public.personal_home_inbox()')).notices.filter(x=>x.key.startsWith('claude_msg:'));let bl=await bell(2);assert.equal(bl.length,1);assert.deepEqual([bl[0].type,bl[0].id,bl[0].read],['claude_decisions',g.id,false]);await q('insert into public.personal_notice_reads values($1,$2)',[U(2),bl[0].key]);assert.equal((await bell(2))[0].read,true);
+ await as(1,"select public.claude_question_message($1,$2,'comment','تاني')",[await id(w),key()]);assert.equal((await bell(2))[0].read,false);assert.equal((await bell(1)).length,0);await as(2,"select public.claude_question_message($1,$2,'comment','شفته')",[await id(w),key()]);assert.equal((await bell(2)).length,0);assert.equal((await bell(1))[0].type,'claude_ask');
+ await assert.rejects(()=>as(1,"select public.claude_question_message($1,$2,'reply','x')",[g.id,key()]),/مش مفهومة/);await assert.rejects(()=>as(1,"select public.claude_question_message($1,$2,'comment','  ')",[g.id,key()]),/اكتب كلامك/);
+ // after «اسأل تاني» a new answer is needed before «خلصت»
+ const r2=await ask(1,'سؤال هيتسأل تاني؟'),r2id=await id(r2);await as(1,'select public.claude_question_comment($1,$2,null,$3)',[r2id,key(),'رد']);await as(1,'select public.claude_question_done($1)',[r2id]);g=await get(r2);await as(2,"select public.claude_decision_set($1,'ask',$2,$3,'وضّح؟')",[r2id,g.answer_id,g.hash]);
+ await assert.rejects(()=>as(1,'select public.claude_question_done($1)',[r2id]),/اكتب تعليق/);await as(1,'select public.claude_question_comment($1,$2,null,$3)',[r2id,key(),'التوضيح']);assert.equal((await as(1,'select public.claude_question_done($1)',[r2id])).status,'answered');
+ // a person's account cannot be erased with its questions
+ await assert.rejects(()=>q('delete from public.admins where id=$1',[U(1)]));
+ await assert.rejects(()=>db.exec(RB),/خد نسخة/);await db.exec('rollback');await db.exec("set swnw.questions_decisions_drop='yes'");await db.exec(RB);assert.deepEqual(await sigs(),before);assert.deepEqual(await shape(),cols);await assert.rejects(()=>db.exec(RB),/مش مطبق/);await db.exec('rollback');
+ console.log('PASS questions + decisions SQL: dry-run '+lr.length+' rows, paging, filters, files, bell, rollback.');
+}catch(e){console.error('FAIL',e.message,(e.where||'').slice(0,600),(e.stack||'').split('\n').filter(x=>x.includes('questions-decisions')).join(' '));process.exitCode=1;}finally{await db.close();}})();
