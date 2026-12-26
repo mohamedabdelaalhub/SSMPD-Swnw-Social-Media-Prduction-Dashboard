@@ -1,8 +1,8 @@
 /* «عهدة المنصات — شروق شلتوت» (owner 2026-12-07 «نفذ كل ده»; mockup docs/ui-references/mockups/platform-custody.html; server
    public.clinic_finance_platform_custody, mig 20261207100000).
-   1) SSMPDPlatformShare — on the drawer's end-of-day screen («سلّم آخر الوردية» / «إنهاء الوردية» / «جرد وإغلاق الوردية»): a banner with the
-      platform share of the drawer's cash («نسبة المنصات من درجك X — هتطلع لعهدة شروق، عدّ الدرج من غيرها»); hand(shift) takes it out of the
-      drawer BEFORE the count (the server also does it on the end paths, so nothing is ever missed).
+   1) SSMPDPlatformShare — on the drawer's end-of-day screen («سلّم آخر الوردية» / «إنهاء الوردية» / «جرد وإغلاق الوردية»): one step
+      BEFORE the count: the platform share is shown, «حطّيت الظرف على جنب» takes it out of the drawer (hand), then the count opens without it
+      (the server also does it on the end paths, so nothing is ever missed).
    2) Accounting tab 'platform-custody' «عهدة المنصات»: held per platform (received / in transit / paid / excess), «استلمت» on each
       handover in transit (the holder, or the FM / super admin in her place), «ادفع للمنصة» from the custody (كاش لمندوب / تحويل بنكي +
       reference → the existing «طلب سداد», approved by the FM or a super admin, never by her), «رجّع الزيادة للرئيسية», and the setup
@@ -24,21 +24,90 @@
   function rpc(a, p, t) { return call('clinic_finance_platform_custody', { p_action: a, p: p || {}, p_token: t || null }); }
   function pname(k) { return LABEL[k] || k; }
 
-  /* ---------------- 1) the drawer's end-of-day banner ---------------- */
+  /* ---------------- 1) the envelope, before the drawer's end-of-day count ---------------- */
+  var moved = new WeakMap(), asking = null;
+  function quiet(e) { if (!(e && e.cancelled)) toast((e && e.message) || 'حصل خطأ', 'error'); }
+  /* what «hand» will take: the server's own order and cap (never more than the cash in the drawer) */
+  function takes(x) {
+    var out = { total: 0, lines: [], holder: x && x.holder }; if (!x || !x.configured || !x.shift_id) return out;
+    var left = x.cash == null ? Infinity : num(x.cash);
+    (x.lines || []).forEach(function (l) { var t = Math.min(num(l.due), left - out.total); if (t > 0) { out.total = Math.round((out.total + t) * 100) / 100; var k = l.label || pname(l.platform), had = out.lines.filter(function (y) { return y.name === k; })[0]; if (had) had.amount += t; else out.lines.push({ name: k, amount: t }); } });
+    return out;
+  }
+  function ask(shiftId) { return Share.preview(shiftId); }
+  /* one window (the calm look): the amount, its platforms, one button. ✕, «رجوع» and Esc leave everything as it was */
+  function envelope(shiftId, due) {
+    if (asking) return asking;
+    asking = new Promise(function (ok, no) {
+      var root = d.createElement('div'); root.className = 'calm calm-one pcu-env'; root.setAttribute('dir', 'rtl'); root.setAttribute('data-pcu-env', '');
+      root.innerHTML = '<dialog class="calm-dlg" aria-labelledby="pcu-env-t"><div class="calm-dlg-h"><h3 id="pcu-env-t">قبل ما تعدّ الكاش</h3><button type="button" class="calm-icon-btn" data-pcu-env-x aria-label="إغلاق">✕</button></div><div class="calm-dlg-b" data-pcu-env-b></div>' +
+        '<div class="calm-dlg-f"><button type="button" class="calm-btn primary" data-pcu-env-ok></button><button type="button" class="calm-btn quiet" data-pcu-env-back>رجوع</button></div></dialog>';
+      d.body.appendChild(root);
+      var dlg = root.querySelector('dialog'), go = root.querySelector('[data-pcu-env-ok]'), back = root.querySelector('[data-pcu-env-back]'), body = root.querySelector('[data-pcu-env-b]'), before = d.activeElement, busy = false, taken = null;
+      function draw(v, text, label) {
+        body.innerHTML = '<div class="pcu-env-n"><small>طلّع من الدرج فلوس المنصات</small><b>' + money(v.total) + ' <span class="calm-u">ج.م</span></b></div>' +
+          (v.lines.length ? '<div class="pcu-env-l">' + v.lines.map(function (l) { return '<p><span>' + esc(l.name) + '</span><b>' + money(l.amount) + ' <span class="calm-u">ج.م</span></b></p>'; }).join('') + '</div>' : '') +
+          '<p>' + esc(text) + '</p><p class="calm-word no" role="alert" data-pcu-env-err hidden></p>';
+        go.textContent = label;
+      }
+      function end(fn, v) { if (dlg.open && dlg.close) dlg.close(); root.remove(); asking = null; if (before && before.isConnected && before.focus) before.focus(); fn(v); }
+      function leave() { if (busy) return; if (taken != null) return end(ok, taken); var e = new Error('رجعت من غير ما تطلّع فلوس المنصات'); e.cancelled = true; end(no, e); }
+      root.querySelector('[data-pcu-env-x]').onclick = leave; back.onclick = leave;
+      dlg.addEventListener('cancel', function (e) { e.preventDefault(); leave(); });
+      dlg.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); leave(); } });
+      go.onclick = function () {
+        if (busy) return; if (taken != null) return end(ok, taken);
+        busy = true; go.disabled = true; back.disabled = true;
+        Share.hand(shiftId).then(function (x) {
+          busy = false; go.disabled = false; back.disabled = false;
+          var h = x && x.handover, got = h ? num(h.total) : 0;
+          if (Math.abs(got - due.total) < 0.005) { toast('ظرف المنصات اتسجّل: ' + money(got) + ' ج.م'); return end(ok, got); }
+          /* the figure moved between showing it and pressing (a visit was finished or corrected): what left the drawer is what the envelope must hold */
+          taken = got; back.hidden = true;
+          draw({ total: got, lines: h && h.lines ? h.lines.map(function (l) { return { name: pname(l.platform), amount: num(l.amount) }; }) : [] }, got ? 'المبلغ اتغيّر وانت بتطلّعه. خلّي اللي في الظرف ' + money(got) + ' ج.م بالظبط.' : 'مفيش فلوس منصات على الدرج دلوقتي. رجّع اللي طلّعته للدرج.', got ? 'ظبطت الظرف' : 'رجّعتها للدرج');
+        }, function (e) { busy = false; go.disabled = false; back.disabled = false; var el = body.querySelector('[data-pcu-env-err]'); el.hidden = false; el.textContent = (e && e.message) || 'ما اتسجّلش. جرّب تاني.'; });
+      };
+      draw(due, 'حطّها في ظرف لوحدها، واكتب عليه «منصات». بعدها هتعدّ الباقي في الدرج.', 'حطّيت الظرف على جنب');
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); go.focus();
+    });
+    return asking;
+  }
   var Share = {
     preview: function (shiftId) { return rpc('preview', shiftId ? { shift_id: shiftId } : {}); },
     hand: function (shiftId) { return rpc('hand', { shift_id: shiftId }); },
-    /* fills host with the banner; resolves the preview (null when nothing is due / not configured) */
-    banner: function (host, shiftId) {
-      if (!host) return Promise.resolve(null);
-      return Share.preview(shiftId).then(function (x) {
-        if (!host.isConnected || !x || !x.configured || !(num(x.total) > 0)) { host.hidden = true; host.innerHTML = ''; return null; }
-        host.hidden = false;
-        host.innerHTML = '<div class="pcu-banner" data-pcu-banner><b>نسبة المنصات من درجك النهارده: <bdi dir="ltr">' + money(x.total) + '</bdi> ج.م</b>' +
-          '<small>' + (x.lines || []).map(function (l) { return esc(l.label || pname(l.platform)) + ' ' + money(l.due); }).join(' · ') + '</small>' +
-          '<span>المبلغ ده بيطلع من درجك لعهدة ' + esc(x.holder || 'شروق') + ' أوتوماتيك وما بيتحسبش عليك. حطّه في ظرف المنصات، وعدّ الدرج من غيره.</span></div>';
-        return x;
-      }, function () { host.hidden = true; host.innerHTML = ''; return null; });
+    /* «الظرف قبل العدّ» (owner's rule via the main chat, 2026-12-25): the platform share is shown, set aside and taken out of the drawer BEFORE any cash is
+       counted. The old text above the count was read after counting, so the envelope was counted with the drawer and came out as a surplus.
+       before(shiftId, row) → {total: in the envelope from this shift, handed: taken out just now} · {total: 0} when nothing is due · rejects with
+       .cancelled when the person went back. «row» = the shift of the snapshot the count window reads its expected cash from: that figure was
+       taken before the share left, so net(row) gives it without the envelope. */
+    before: function (shiftId, row) {
+      return ask(shiftId).then(function (x) {
+        var due = takes(x), sh = x && x.shift_id, aside = ((x && x.mine_today) || []).reduce(function (n, h) { return n + (h.status === 'in_transit' ? num(h.total) : 0); }, 0);
+        if (!due.total) return { total: aside, handed: 0 };
+        return envelope(sh, due).then(function (got) {
+          if (row) moved.set(row, num(moved.get(row)) + got);
+          return { total: aside + got, handed: got };
+        });
+      });
+    },
+    net: function (row) { return Math.round((num(row && row.expected) - num(row && moved.get(row))) * 100) / 100; },
+    line: function (total) { return num(total) > 0 ? '<p class="pcu-aside" data-pcu-aside><span>ظرف المنصات، على جنب. ما تعدّوش مع الدرج</span><b>' + money(total) + ' ج.م</b></p>' : ''; },
+    /* the count windows of the accounts (h.modal): the envelope first, then the window, with its line above the count */
+    modal: function (shiftId, row, open) {
+      return Share.before(shiftId, row).then(function (env) { open(); Share.paint(d.querySelector('.fc-modal'), row, env); }, quiet);
+    },
+    paint: function (root, row, env) {
+      if (!root) return;
+      var old = root.querySelector('[data-pcu-aside]'), at = root.querySelector('.fc-counts'), ex = root.querySelector('[data-fc-expect] b'); if (old) old.remove();
+      if (at && env && num(env.total) > 0) at.insertAdjacentHTML('beforebegin', Share.line(env.total));
+      if (ex && row && num(moved.get(row))) ex.textContent = Share.net(row).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ج.م';
+    },
+    /* on «سلّم»: a visit finished while the cashier was counting can make a new share due. It is set aside too, and the drawer is counted again without it */
+    again: function (shiftId, row, root) {
+      return Share.before(shiftId, row).then(function (env) {
+        if (!env.handed) return env;
+        Share.paint(root, row, env); var e = new Error('طلعت فلوس منصات جديدة من الدرج. عدّ الدرج تاني من غير الظرف.'); e.env = env; throw e;
+      }, function (e) { if (e && e.cancelled) e.message = 'طلّع فلوس المنصات في ظرف الأول، وبعدها كمّل.'; throw e; });
     }
   };
   w.SSMPDPlatformShare = Share;
