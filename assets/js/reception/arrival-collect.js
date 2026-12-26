@@ -51,9 +51,11 @@ function openCredit(c,info,title){var M=w.SSMPDReceptionModules;if(!M||!M.act||!
  var p=d.createElement('p');p.className='ac-note';p.setAttribute('data-ac-credit','');p.setAttribute('data-wide','');
  p.innerHTML='المبلغ ده بيتسجل <b>مدفوع مقدّم</b> للمريض، وبيتخصم لوحده من كل خدمة أول ما تتنفذ. مفيش خدمة بتتنفذ دلوقتي.';
  f.insertBefore(p,f.firstChild);return true;}
+/* the visit goes with the payment (20261224340000): the server keeps the money for this visit; another patient chosen in the form → it ignores it */
+function visitField(f,info){if(!f||!info||!info.visit_id||f.elements.visit_id)return;var i=d.createElement('input');i.type='hidden';i.name='visit_id';i.value=info.visit_id;f.appendChild(i);}
 /* owner 2026-12-05 «دا يلخبط»: the patient is known from the visit → one fixed line «الفلوس دي هتتسجّل على ملف: الاسم · الكود» instead of the
    empty «اكتب للبحث…» box + list; «تغيير المريض» opens the same list (with its search) again. The field and its value stay in the form. */
-function fixedPatient(f,info){var sel=f&&f.elements.patient_id;if(!sel||!sel.value)return;var lab=sel.closest('label');if(!lab||lab.querySelector('[data-ac-who]'))return;
+function fixedPatient(f,info){visitField(f,info);var sel=f&&f.elements.patient_id;if(!sel||!sel.value)return;var lab=sel.closest('label');if(!lab||lab.querySelector('[data-ac-who]'))return;
  var opt=sel.options[sel.selectedIndex],txt=opt?String(opt.text||''):'',name=info.patient_name||txt.split(' — ').slice(1).join(' — ')||txt,code=info.file_no||txt.split(' — ')[0]||'';
  var row=d.createElement('div');row.className='ac-who';row.setAttribute('data-ac-who','');row.setAttribute('data-wide','');
  row.innerHTML='<span>الفلوس دي هتتسجّل على ملف:</span><b>'+esc(name)+(code?' · <span dir="ltr">'+esc(code)+'</span>':'')+'</b><button type="button" class="ac-link" data-ac-who-change>تغيير المريض</button>';
