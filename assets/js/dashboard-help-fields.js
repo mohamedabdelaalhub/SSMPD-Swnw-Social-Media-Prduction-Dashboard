@@ -18401,14 +18401,66 @@
       "reviewed": true
     },
     {
-      "title": "اسم الجهة",
+      "title": "الجهة",
       "labels": [
-        "اسم الجهة",
         "الجهة",
+        "اسم الجهة",
         "الجهة *"
       ],
       "text": "اختار الجهة صاحبة الاتفاق أو اكتب اسمها عند تعريفها، مع مطابقة المستند وبيانات التواصل. لا تخلط موردًا بجهة تأمين أو جهة تعاقد أخرى.",
       "article": "entities",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "رقم الجواب",
+      "labels": [
+        "رقم الجواب"
+      ],
+      "text": "اكتب الرقم المطبوع في جواب الجهة. الرقم الواحد لخدمة واحدة ولا يُقبل مرة أخرى.",
+      "article": "collect-patient-entity-share",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ساري لحد",
+      "labels": [
+        "ساري لحد"
+      ],
+      "text": "آخر يوم يسري فيه الجواب. الجواب المنتهي لا يُقبل.",
+      "article": "collect-patient-entity-share",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "إجمالي الجواب",
+      "labels": [
+        "إجمالي الجواب"
+      ],
+      "text": "المبلغ الكلي المكتوب في جواب الموافقة للخدمة دي.",
+      "article": "reception-entity-three-ways",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "على الجهة",
+      "labels": [
+        "على الجهة"
+      ],
+      "text": "المبلغ الذي تدفعه الجهة من إجمالي الجواب، والباقي على المريض.",
+      "article": "collect-patient-entity-share",
       "tabs": [
         "reception_services"
       ],
@@ -31339,9 +31391,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2812,
-    "labels": 2065,
-    "files": 272,
-    "groups": 2166
+    "definitions": 2817,
+    "labels": 2069,
+    "files": 273,
+    "groups": 2170
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
