@@ -40,10 +40,13 @@ function newForm(body,data,done){
  var f=body.querySelector('form'),sum=f.querySelector('[data-cpk-sum]'),err=f.querySelector('[data-cpk-err]'),token=uuid();
  f.querySelector('[data-cpk-cancel]').onclick=close;
  function list(){var o=f.elements.service_id.selectedOptions[0];return o?+o.getAttribute('data-price')||0:0;}
+ var quoted={key:'',total:null},qt=0;
+ function askTotal(key,ppv,n,ud){clearTimeout(qt);qt=setTimeout(function(){rpc('quote',{price_per_visit:ppv,visits:n,upfront_discount:ud}).then(function(r){quoted={key:key,total:r&&r.total!=null?+r.total:null};if(f.isConnected&&quoted.total!=null)sync();},function(){/* the next change asks again; the saved request is priced by the server anyway */});},250);}
  function sync(){var lp=list(),ppv=+f.elements.price_per_visit.value||0,n=+f.elements.visits.value||0;if(!lp){sum.textContent='اختار الخدمة علشان يظهر السعر المسموح.';return;}
   f.elements.price_per_visit.min=String(Math.round(lp*50)/100);f.elements.price_per_visit.max=String(lp);if(!f.elements.price_per_visit.value)f.elements.price_per_visit.value=String(lp);ppv=+f.elements.price_per_visit.value||0;
-  var off=lp?Math.round(1000-1000*ppv/lp)/10:0,ud=+f.elements.upfront_discount.value||0,fp=+f.elements.first_percent.value||0,tot=Math.round(ppv*n*(1-ud/100)*100)/100;
-  sum.innerHTML='سعر الخدمة '+money(lp)+' · المسموح للزيارة من '+money(Math.round(lp*50)/100)+' لحد '+money(lp)+'<br><b>الإجمالي '+money(tot)+'</b> · خصم الزيارة '+off+'٪'+(ud>0?' · خصم الدفع المقدّم '+ud+'٪ (بشرط دفعة مقدّمة '+(fp||'—')+'٪)':'')+(fp&&!ud?' · دفعة مقدّمة '+fp+'٪':'');}
+  var off=lp?Math.round(1000-1000*ppv/lp)/10:0,ud=+f.elements.upfront_discount.value||0,fp=+f.elements.first_percent.value||0,key=[ppv,n,ud].join('|');
+  if(ppv>0&&n>0&&key!==quoted.key)askTotal(key,ppv,n,ud);var tot=quoted.key===key?quoted.total:null;   // the total is the server's (custom_package_total)
+  sum.innerHTML='سعر الخدمة '+money(lp)+' · المسموح للزيارة من '+money(Math.round(lp*50)/100)+' لحد '+money(lp)+'<br><b data-cpk-total>الإجمالي '+(tot==null?'…':money(tot))+'</b> · خصم الزيارة '+off+'٪'+(ud>0?' · خصم الدفع المقدّم '+ud+'٪ (بشرط دفعة مقدّمة '+(fp||'—')+'٪)':'')+(fp&&!ud?' · دفعة مقدّمة '+fp+'٪':'');}
  f.addEventListener('input',sync);f.addEventListener('change',sync);
  f.onsubmit=function(e){e.preventDefault();err.hidden=true;var v={};new FormData(f).forEach(function(x,k){v[k]=x;});
   var b=f.querySelector('[type=submit]');b.disabled=true;

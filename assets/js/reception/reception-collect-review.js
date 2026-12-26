@@ -25,7 +25,7 @@ function edits(v){var t=T();if(!t||!v.appointment_id||typeof t.actions!=='functi
 function discountCell(s){if(s.pending)return '<span class="rbm-tag wait">خصم '+num(s.pending.percent)+'% مستني موافقة</span>'+(s.pending.reason?'<small>'+esc(s.pending.reason)+'</small>':'');
  if(+s.discount>0)return '<span class="rbm-neg" dir="ltr">−'+num(s.discount)+' ('+num(s.discount_percent)+'%)</span>'+(s.approved?'<small>'+esc(s.approved.reason||'')+(s.approved.approved_by?' · وافق: '+esc(s.approved.approved_by):'')+'</small>':'');
  return '—';}
-function owedCell(s){if(s.owed==null)return '<b>'+num(s.amount)+'</b><small>لسه ما اتنفذتش</small>';
+function owedCell(s){if(s.owed==null)return '<b>'+num(s.patient_due!=null?s.patient_due:s.amount)+'</b><small>لسه ما اتنفذتش</small>'+(+s.payer_amount>0?'<small>'+esc(s.payer||'الجهة')+' '+num(s.payer_amount)+'</small>':'');
  return '<b>'+num(s.owed)+'</b>'+(+s.paid>0?'<small>اتدفع '+num(s.paid)+'</small>':'')+(+s.payer_amount>0?'<small>'+esc(s.payer||'الجهة')+' '+num(s.payer_amount)+'</small>':'');}
 /* owner 2026-11-29 (photo of this window: «عايز زرار استخدام الرصيد جنب رصيد المريض في الشاشة دي»): the first invoice still owed on
    the reviewed visits → «استخدام رصيد سابق للمريض» for it, amount = min(credit, owed). One invoice per save; repeat for the next. */
