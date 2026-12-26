@@ -18,7 +18,7 @@ const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=requir
  const card=d.querySelector('[data-rfu]');assert.ok(card,'card mounted');
  assert.deepEqual([...card.querySelectorAll('.rfu-row')].map(r=>r.className.split(' ')[1]),['late','today','soon']);
  assert.match(card.querySelector('.rfu-count').textContent,/1 متأخرة · 1 النهارده · 1 خلال أسبوعين/);
- assert.match(card.querySelector('.rfu-row.late .rfu-due').textContent,/متأخرة5 أيام/);
+ assert.match(card.querySelector('.rfu-row.late .rfu-due').textContent,/متأخرة\s*5 أيام/);
  const wa=card.querySelector('[data-fu="wa"]');assert.match(wa.href,/^https:\/\/wa\.me\/201000000000\?text=/,'wa.me opens only');
  card.querySelector('.rfu-row.today [data-fu="attempt"]').click();await tick();await tick();
  assert.deepEqual(calls.find(c=>c[1].p_action==='attempt')[1].p_payload,{id:'f2',note:'مردش'});

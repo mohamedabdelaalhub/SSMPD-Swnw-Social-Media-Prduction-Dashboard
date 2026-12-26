@@ -58,11 +58,15 @@ function simple(force){if(!force&&Date.now()<ss.at)return Promise.resolve(ss.v);
  return ss.flight=new Promise(function(ok){ok(c.rpc('clinic_finance_hand_in',{p_action:'state',p:{},p_token:null}));}).then(function(r){return r&&!r.error&&r.data?live(r.data):null;},function(){return null;})
   .then(function(v){ss={at:Date.now()+(v?CACHE_MS:300000),v:v,flight:null};return v;});}
 function ssLoad(){if(w.SSMPDSimpleShifts)return Promise.resolve(w.SSMPDSimpleShifts);if(!w.SSMPDLazy)return Promise.reject(new Error('الشاشة ما اتحمّلتش. جرّب تاني.'));
- w.SSMPDLazy.css('assets/css/simple-shifts.css?v=h-e38a7da63bed').catch(function(){});return w.SSMPDLazy.script(['assets/js/reception/reception-simple-shifts.js?v=h-bb81f7051824']).then(function(){return w.SSMPDSimpleShifts;});}
-function redraw(){cache=null;ss.at=0;if(w.SSMPDShiftReminder&&w.SSMPDShiftReminder.refresh)w.SSMPDShiftReminder.refresh();
+ w.SSMPDLazy.css('assets/css/simple-shifts.css?v=h-e38a7da63bed').catch(function(){});return w.SSMPDLazy.script(['assets/js/reception/reception-simple-shifts.js?v=h-42d72b61cc8d']).then(function(){return w.SSMPDSimpleShifts;});}
+function redraw(){cache=null;ss.at=0;if(w.SSMPDShiftReplies)w.SSMPDShiftReplies.reset();if(w.SSMPDShiftReminder&&w.SSMPDShiftReminder.refresh)w.SSMPDShiftReminder.refresh();
  [['[data-rd-home-slot]',mountHome],['[data-rd-bar-slot]',mountBar]].forEach(function(x){var h=d.querySelector(x[0]);if(h)x[1](h);});}
-function ssCard(host){simple().then(function(v){if(!v||!(v.shift||(v.on_way||[]).length||(v.uncounted||[]).length||(v.advance&&Number(v.advance.carried)>0)||(v.mine||[]).some(function(h){return h.status==='waiting';})))return;return ssLoad().then(function(S){var box=host.isConnected&&host.querySelector('[data-rd-home]');if(!box)return;
+function ssCard(host){return simple().then(function(v){if(!v||!(v.shift||(v.on_way||[]).length||(v.uncounted||[]).length||(v.advance&&Number(v.advance.carried)>0)||(v.mine||[]).some(function(h){return h.status==='waiting';})))return;return ssLoad().then(function(S){var box=host.isConnected&&host.querySelector('[data-rd-home]');if(!box)return;
   S.card(box,v,function(){run('end');},redraw);var st=box.querySelector('.rd-st:not([data-rd-transit])');if(v.shift&&st&&!st.querySelector('.rd-due'))st.hidden=true;});}).catch(function(){});}
+
+/* «مرضى محتاجين رد» (owner 2026-12-24, reception-shift-replies.js — lazy, only while my shift is open): after the «ورديتك» card, so it can sit
+   above «سلّمت الفلوس». Any failure → no card; the hand-over never waits for it. */
+function replies(host,s){if(!isOpen(s)||!w.SSMPDLazy)return;(w.SSMPDShiftReplies?Promise.resolve():w.SSMPDLazy.script(['assets/js/reception/reception-shift-replies.js?v=h-215c4fea5bb8'])).then(function(){if(w.SSMPDShiftReplies)return w.SSMPDShiftReplies.mount(host);}).catch(function(){});}
 
 /* ---------- navigation helpers ---------- */
 function gotoTab(t){if(w.SSMPDGotoTab)w.SSMPDGotoTab(t);else{var n=d.querySelector('[data-goto="'+t+'"]');if(n)n.click();}}
@@ -160,7 +164,7 @@ function autoText(s,draw){return s&&s.state==='need_open'&&!ss.v?simple().then(f
 /* home hero strip */
 function mountHome(host){var a=me();if(!host)return Promise.resolve();if(!eligible(a)){host.hidden=true;host.innerHTML='';return Promise.resolve();}
  var serial=(host.__rd=(host.__rd||0)+1);host.hidden=false;
- function draw(s){if(host.__rd!==serial||!host.isConnected)return;host.innerHTML='<section class="rd-card" data-rd-home aria-label="درجي"><div class="rd-h"><b>درجي</b><button type="button" class="rd-want" data-rd="want">إجراءات سريعة</button></div>'+strip(s)+'</section>';wire(host);handovers(host,s);ssCard(host);}
+ function draw(s){if(host.__rd!==serial||!host.isConnected)return;host.innerHTML='<section class="rd-card" data-rd-home aria-label="درجي"><div class="rd-h"><b>درجي</b><button type="button" class="rd-want" data-rd="want">إجراءات سريعة</button></div>'+strip(s)+'</section>';wire(host);handovers(host,s);ssCard(host).then(function(){replies(host,s);});}
  draw(cache&&cache.v);return shiftState().then(function(s){draw(s);return autoText(s,draw);});}
 
 /* «تشغيل اليوم» bar */
