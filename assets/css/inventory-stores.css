@@ -1,0 +1,19 @@
+/* «المخازن»: what the screens need on top of swnw-calm.css. Everything is under .sto */
+.calm-one.sto{display:contents}.sto [hidden]{display:none!important}
+.sto .sto-page{border:0;padding:0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;background:#EEF0F3;color:var(--calm-ink);overflow:auto}
+.sto .sto-in{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);max-width:980px;margin:auto;padding:14px 16px 40px;font-family:var(--font);font-size:14px;line-height:1.6}
+.sto .sto-b{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.sto .sto-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.sto .sto-tools .calm-btn{padding:0 18px}.sto .sto-t3{grid-template-columns:minmax(0,1fr) auto auto}
+.sto .sto-hx{margin-top:-12px;padding-bottom:6px}
+.sto .sto-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 20px 4px;border-top:1px solid var(--calm-line)}.sto .sto-row h4{font-size:16px}.sto .sto-row p{grid-column:1/-1;font-size:13px;color:var(--calm-mut);overflow-wrap:anywhere}.sto .sto-row .calm-acts{grid-column:1/-1;display:flex;gap:8px}
+.sto .sto-m{font-size:13px;color:var(--calm-mut);margin:0}.sto .sto-c{text-align:center}.sto .sto-none{padding:20px}
+.sto .sto-tb{width:100%;border-collapse:collapse}.sto .sto-tb :is(th,td){padding:13px 20px;text-align:start;font-size:14px;border-top:1px solid var(--calm-line)}.sto .sto-tb th{font-size:13px;font-weight:400;color:var(--calm-mut);border-top:0}
+.sto .sto-tb :is(td:first-child,td:last-child,tfoot td){font-weight:700}.sto .sto-tb :is(th,td):last-child{text-align:end;white-space:nowrap}.sto .sto-tb tfoot td{border-top-color:var(--calm-ink-4)}.sto .sto-w{display:none}
+.sto .calm-dlg-b{display:grid;gap:12px}.sto .calm-dlg-b label{display:grid;gap:6px;font-size:13px}.sto .sto-more{border-top:1px solid var(--calm-line);padding-top:4px}.sto .sto-more summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer}.sto .sto-more label{margin-top:8px}
+.sto .calm-dlg-b label.sto-chk{display:flex;align-items:center;gap:10px;font-size:14px;min-height:44px}.sto .sto-chk input{width:20px;height:20px;accent-color:#0F369D}
+@media(max-width:699px){.sto .sto-t3{grid-template-columns:1fr 1fr}.sto .sto-t3 .calm-search{grid-column:1/-1}.sto .sto-w{display:inline}.sto .sto-d{display:none}
+.sto .sto-tb,.sto .sto-tb :is(tbody,tfoot){display:block}.sto .sto-tb thead{display:none}
+.sto .sto-tb tbody tr{display:flex;flex-wrap:wrap;gap:0 4px;padding:12px 20px;border-top:1px solid var(--calm-line)}.sto .sto-tb tbody tr:first-child{border-top:0}.sto .sto-tb tbody td{border:0;padding:0;font-size:13px;color:var(--calm-mut)}
+.sto .sto-tb tbody td:nth-child(1){order:1;flex:1 1 55%;font-size:16px;color:var(--calm-ink)}.sto .sto-tb tbody td:nth-child(6){order:2;font-size:16px;color:var(--calm-ink)}.sto .sto-tb tbody td:nth-child(4){order:4}.sto .sto-tb tbody td:nth-child(2){order:5}.sto .sto-tb tbody td:nth-child(5){order:6}.sto .sto-tb tbody td:nth-child(3){order:7}
+.sto .sto-tb tbody tr::after{content:"";order:3;flex-basis:100%}.sto .sto-tb tbody td:nth-child(5)::before{content:"× "}.sto .sto-tb tbody td:nth-child(5)::after{content:" ج.م ·"}
+.sto .sto-tb tfoot tr{display:flex;justify-content:space-between;padding:12px 20px;border-top:1px solid var(--calm-ink-4)}.sto .sto-tb tfoot td{border:0;padding:0;font-size:16px}}
