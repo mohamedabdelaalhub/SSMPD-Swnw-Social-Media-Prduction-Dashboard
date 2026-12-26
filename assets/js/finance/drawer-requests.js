@@ -20,7 +20,7 @@ async function upload(file){var c=client();if(!c||!c.storage)throw new Error('ت
 /* the invoice(s) a supplier payment settles (owner 2026-12-24, finance-drawer-invoices.js): loaded when first needed */
 function invoices(){if(w.SSMPDDrawerInvoices)return Promise.resolve(w.SSMPDDrawerInvoices);if(!w.SSMPDLazy)return Promise.reject(new Error('حدّث الصفحة وجرّب تاني'));
  return w.SSMPDLazy.script(['assets/js/finance/finance-drawer-invoices.js?v=h-b18d7f65217d']).then(function(){return w.SSMPDDrawerInvoices;});}
-function invText(x){return (x.invoices||[]).map(function(i){return (i.kind==='opening'?'رصيد افتتاحي':'فاتورة '+(i.reference||'من غير رقم'))+' ('+money(i.amount)+' ج.م)';}).join('، ');}
+function invText(x){return (x.invoices||[]).map(function(i){return (i.kind==='opening'?'رصيد افتتاحي':(i.title?i.title+' — ':'')+'فاتورة '+(i.reference||'من غير رقم'))+' ('+money(i.amount)+' ج.م)';}).join('، ');}
 function who(x){return x.kind==='supplier'?(x.supplier||''):(x.subject_name||x.subject||'');}
 function lessNote(x){return x&&x.approved_amount!=null?'<small data-rdr-less>اتصرف '+money(x.amount)+' من '+money(x.approved_amount)+' المعتمد — الباقي اتلغى'+(x.pay_less_note?': '+esc(x.pay_less_note):'')+'</small>':'';}
 function badge(s){var b=ST[s]||[s,'wait'];return '<em class="rdr-st '+b[1]+'">'+esc(b[0])+'</em>';}
@@ -38,7 +38,7 @@ function newModal(c,s,done){
  var body='<fieldset class="rse-items" data-wide><legend>نوع الصرف</legend>'+['advance','incentive','supplier'].map(function(k,i){return '<label class="rse-chip"><input type="radio" name="kind" value="'+k+'"'+(i===0?' checked required':'')+'> '+esc(KIND[k])+'</label>';}).join('')+'</fieldset>'+
   '<div data-rdr-emp data-wide>'+c.select('subject','الموظف',emp)+'</div>'+
   '<div data-rdr-sup data-wide hidden>'+c.select('supplier_id','المورد / الصيدلية',sup)+'<label class="rse-up">📷 صورة فاتورة المورد (إجباري)<input type="file" name="invoice" accept="image/*,application/pdf" capture="environment" required></label>'+
-  '<p class="rse-note">الحاجة بتدخل المخزن: المحاسب بيسجل الفاتورة بأصنافها الأول وبعدين يوافق.</p></div>'+
+  '<p class="rse-note">المحاسب بيسجل الفاتورة الأول وبعدين يوافق: الأصناف في المخزن، والصيانة أو الجهاز على حساب المورد.</p></div>'+
   c.field('amount','المبلغ (جنيه)','number','','required min="1" max="100000" step="0.01" inputmode="decimal"')+
   '<div data-rdr-invbox data-wide hidden></div>'+
   '<label data-wide>السبب<input name="reason" required minlength="3" maxlength="300" placeholder="مثلاً: سلفة شخصية — تتخصم من مرتب الشهر"></label>'+
@@ -126,7 +126,7 @@ function applyFilter(box){var q=norm((box.querySelector('[data-rdr-search]')||{}
  box.querySelectorAll('[data-rdr-card],[data-rdr-row]').forEach(function(el){var ok=(!k||el.getAttribute('data-rdr-kind')===k)&&(!q||norm(el.getAttribute('data-rdr-q')).indexOf(q)>=0);el.hidden=!ok;});}
 function load(box){box.setAttribute('aria-busy','true');
  return rpc('status',{}).then(function(s){return rpc('list',{from:state.from||null,to:state.to||null}).then(function(l){return [s,l];},function(){return [s,null];});}).then(function(r){var s=r[0]||{},l=r[1];
-   box.removeAttribute('aria-busy');box.innerHTML='<p class="fc-note">طلبات الاستقبال للصرف من الدرج: السلفة والحافز (موافقة أولى للمدير العام أو السوبر أدمن، وتانية للمدير المالي)، وفاتورة المورد (المحاسب أو المدير المالي — سجّل الفاتورة بأصنافها في المخزن قبل الموافقة). الفلوس بتطلع من درج الموظف اللي طلب بعد الموافقة بس.</p>'+tilesHtml(s,l)+toolsHtml()+'<div data-rdr-old-slot></div>'+inboxHtml(s)+(l?listHtml(l.items||[]):'');box._s=s;wire(box);oldSlot(box);},
+   box.removeAttribute('aria-busy');box.innerHTML='<p class="fc-note">طلبات الاستقبال للصرف من الدرج: السلفة والحافز (موافقة أولى للمدير العام أو السوبر أدمن، وتانية للمدير المالي)، وفاتورة المورد (المحاسب أو المدير المالي — قبل الموافقة سجّل البضاعة بأصنافها في المخزن، والصيانة أو الجهاز من «مصروف أو أصل ثابت» آجل على المورد واعتمده من شخص تاني). الفلوس بتطلع من درج الموظف اللي طلب بعد الموافقة بس.</p>'+tilesHtml(s,l)+toolsHtml()+'<div data-rdr-old-slot></div>'+inboxHtml(s)+(l?listHtml(l.items||[]):'');box._s=s;wire(box);oldSlot(box);},
   function(e){box.removeAttribute('aria-busy');box.innerHTML='<p class="fc-note">'+esc(e.message||'تعذر التحميل')+'</p>';});}
 /* «سداد من الدرج مش مربوط بفاتورة»: the button shows only while there is something to link (accounts only: others get nothing) */
 function oldSlot(box){var slot=box.querySelector('[data-rdr-old-slot]');rpc('unlinked',{}).then(function(r){var n=((r&&r.items)||[]).length;if(!n||!slot.isConnected)return;

@@ -38,7 +38,7 @@
 .dri-i>label>input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;margin:0;accent-color:var(--calm-blue)}
 .dri-i small{display:block;font-size:12px;font-weight:400;color:var(--calm-ink-2)}
 .dri-i input.dri-amt{flex:none;width:96px;height:44px;border:1px solid var(--calm-line);border-radius:var(--calm-r-ctl);padding:0 10px;background:#fff;color:var(--calm-ink);font:inherit;font-size:16px;font-weight:700;text-align:center;direction:ltr}
-.dri-sum{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--calm-line);padding-top:12px;font-size:14px}.dri-sum .ok{color:var(--c-positive)}.dri-sum .no{color:var(--calm-orange-ink)}
+.dri-sum{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--calm-line);padding-top:12px;font-size:14px}.dri-sum>span,.rx-modal .dri-sum>span{color:var(--calm-ink-2)}.dri-sum .ok{color:var(--c-positive)}.dri-sum .no{color:var(--calm-orange-ink)}
 .dri-find{width:100%;box-sizing:border-box;height:44px;border:0;border-radius:var(--calm-r-ctl);background:var(--calm-sunk);color:var(--calm-ink);font:inherit;font-size:16px;padding:0 14px;margin-top:8px}
 .dri-note{margin:0;font-size:13px;line-height:1.7;color:var(--calm-ink-2)}.dri-err{margin:0;font-size:13px;line-height:1.7;color:var(--calm-red)}
 .dri-go{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0;border:0;background:none;color:var(--calm-ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-align:start}.rdr-old{margin-bottom:12px}.rdr-old b{color:var(--calm-orange-ink)}
