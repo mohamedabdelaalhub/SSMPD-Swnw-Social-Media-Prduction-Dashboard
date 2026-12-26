@@ -57,7 +57,8 @@ begin
     insert into clinic_finance.shifts(id, register_id, cashier_id, token, status, opening_book, branch_id, opened_at) values (new, d, who[i], gen_random_uuid(), 'open', 0, br, now());
     insert into clinic_finance.entries(source, source_id, description, shift_id, created_by, created_at) values ('manual', gen_random_uuid(), 'DPS dry-run (rollback)', new, who[4], now() - interval '2 hours') returning id into en;
     insert into clinic_finance.lines(entry_id, account, debit, credit) values (en, code, 600, 0), (en, '4110', 0, 600);
-    insert into clinic_finance.drawer_requests(kind, subject, subject_name, amount, reason, requested_by, token, status, approved_by, approved_at) values ('advance', 'dps-' || i || '-a', 'تجربة', 500, 'تجربة سلفة', who[i], gen_random_uuid(), 'approved', who[4], now()) returning id into r1;
+    -- what is really paid is an «incentive»: an advance also needs an employee of the drawer's branch. The one that must be refused is an advance: the cash check comes first.
+    insert into clinic_finance.drawer_requests(kind, subject, subject_name, amount, reason, requested_by, token, status, approved_by, approved_at) values ('incentive', 'dps-' || i || '-a', 'تجربة', 500, 'تجربة حافز', who[i], gen_random_uuid(), 'approved', who[4], now()) returning id into r1;
     insert into clinic_finance.drawer_requests(kind, subject, subject_name, amount, reason, requested_by, token, status, approved_by, approved_at) values ('advance', 'dps-' || i || '-b', 'تجربة', 600, 'تجربة سلفة', who[i], gen_random_uuid(), 'approved', who[4], now()) returning id into r2;
 
     if i = 1 then
@@ -74,7 +75,7 @@ begin
       exception when others then e_ := sqlerrm; end;
       perform set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
       res := res || jsonb_build_array(jsonb_build_array('3 the posting itself refuses it too', e_ like 'الكاش المتاح لا يكفي للصرف%', e_));
-      update clinic_finance.drawer_requests set amount = 100 where id = r2;
+      update clinic_finance.drawer_requests set amount = 100, kind = 'incentive' where id = r2;
       w := pg_temp.rpc(who[1], req, 'pay', jsonb_build_object('id', r2), null);
       res := res || jsonb_build_array(jsonb_build_array('4 the last 100 is paid: the drawer is at 0, never below', w->>'status' = 'paid' and clinic_finance.shift_cash(new) = 0, concat_ws(' / ', w->>'error', clinic_finance.shift_cash(new))));
       continue;
