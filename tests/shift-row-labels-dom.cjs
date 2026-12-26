@@ -9,12 +9,13 @@ const shifts=[
   counted:0,expected:-2280,difference:2280,opening_book:-1090,end_counted:1190,end_expected:-1090,cashier_id:'mariam'},
  {id:'c25',register_name:'خزينة مريم',cashier_name:'مريم',opened_at:'2026-11-25T15:00:00Z',status:'reviewed',is_main:false,ended_at:'2026-11-25T20:00:00Z',
   counted:0,expected:0,difference:0,opening_book:-2280,end_counted:920,end_expected:920,review_note:'تم استلام الخزينة 920 ج',cashier_id:'mariam'},
- {id:'z0',register_name:'خزينة صفر',cashier_name:'سارة',opened_at:'2026-11-26T15:00:00Z',status:'submitted',is_main:false,ended_at:null,counted:0,expected:0,difference:0,opening_book:0,cashier_id:'s'}];
-const snap={can_create:true,can_review:true,me:'me',shifts,invoices:[],payments:[],requests:[],trial:[],entries:[],audit:[],registers:[],cases:[],cash_cases:[],claims:[],insurance:[]};
-w.SSMPDDb={financeSnapshot:async()=>JSON.parse(JSON.stringify(snap)),client:{rpc:async()=>({error:{message:'no'}})}};w.SSMPDToast={show(){}};
+ {id:'z0',register_name:'خزينة صفر',cashier_name:'سارة',opened_at:'2026-11-26T15:00:00Z',status:'submitted',is_main:false,ended_at:null,counted:0,expected:0,difference:0,opening_book:0,cashier_id:'s'},
+ {id:'way',register_name:'خزينة الطريق',cashier_name:'هبة',opened_at:'2026-11-26T14:00:00Z',status:'open',is_main:false,ended_at:null,counted:null,expected:600,difference:null,opening_book:0,cashier_id:'h'}];
+const asked=[],snap={can_create:true,can_review:true,me:'me',shifts,invoices:[],payments:[],requests:[],trial:[],entries:[],audit:[],registers:[],cases:[],cash_cases:[],claims:[],insurance:[]};
+w.SSMPDDb={financeSnapshot:async()=>JSON.parse(JSON.stringify(snap)),client:{rpc:async(n,a)=>n==='clinic_reception_shift_handovers'?(asked.push(a.p_shifts),{data:[{shift_id:'way',pending:400},{shift_id:'m1',pending:0}]}):({error:{message:'no'}})}};w.SSMPDToast={show(){}};
 w.eval(fs.readFileSync('assets/js/finance/finance-cash.js','utf8'));
 const F=w.SSMPDFinanceCash,root=w.document.getElementById('root');F.render(root);await new Promise(r=>setTimeout(r,30));F.navigate('shifts');await new Promise(r=>setTimeout(r,60));
-const rows=[...root.querySelectorAll('tbody tr')];assert.equal(rows.length,4,'4 shift rows');
+const rows=[...root.querySelectorAll('tbody tr')];assert.equal(rows.length,5,'5 shift rows');
 const cell=(r,i)=>rows[r].querySelectorAll('td')[i];
 // every label in the count / difference cells is its own block (no «لسه ماتعدّتشالمتوقع»)
 for(const r of rows)for(const i of [2,3]){const td=r.querySelectorAll('td')[i];for(const n of td.childNodes)assert.ok(n.nodeType!==3||!n.textContent.trim(),'no loose text in a cell: '+td.innerHTML);
@@ -28,6 +29,9 @@ assert.equal([...cell(2,2).children].map(x=>x.textContent).join('|'),'920|الم
 assert.equal(cell(2,3).textContent,'مطابق ✓');
 // not-ended shift: old fields as before
 assert.equal(cell(3,3).textContent,'مطابق ✓');
+// money sent and not received yet (20261224300000): the book stays, and the row says how much of it is on its way; only running shifts are asked about
+assert.equal([...cell(4,2).children].map(x=>x.textContent).join('|'),'لسه ماتعدّتش|المتوقع 600|منه 400 في الطريق — اتبعت ولسه ما اتستلمش');
+assert.deepEqual(JSON.parse(JSON.stringify(asked.at(-1))),['m1','way']);
 // reviewer buttons still there
 assert.ok(rows[1].querySelector('[data-fin-action="review-shift"]'),'«راجع الوردية» on the submitted shift');
 assert.ok(rows[1].querySelector('[data-fin-action="shift-movements"]'),'«الحركات»');
