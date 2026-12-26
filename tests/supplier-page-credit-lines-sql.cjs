@@ -9,7 +9,7 @@ assert.equal(between(L, 'body'), between(M, 'body'), 'live file body == migratio
   const db = await stand(new PGlite()), q = async s => (await db.query(s)).rows; await db.exec(PAGE); await db.exec(R(MG + '20261224400000_supplier_page.sql'));
   await assert.rejects(db.exec(M), /20261224470000 الأول/); await db.exec('rollback'); await db.exec(R(MG + '20261224470000_pay_credit_choice.sql'));
   const all = `select p.oid::regprocedure::text f, md5(pg_get_functiondef(p.oid)) d, p.proacl::text a from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prokind = 'f' and n.nspname in ('public', 'clinic_finance') order by 1`, before = await q(all);
-  const rows = (await db.exec(L)).find(x => x.fields.some(f => f.name === 'chk')).rows; for (const x of rows) assert.equal(x.ok, true, x.chk + ' — ' + x.detail); assert.equal(rows.length, 9); assert.deepEqual(await q(all), before, 'nothing is kept');
+  const rows = (await db.exec(L)).find(x => x.fields.some(f => f.name === 'chk')).rows; for (const x of rows) assert.equal(x.ok, true, x.chk + ' — ' + x.detail); assert.equal(rows.length, 10); assert.deepEqual(await q(all), before, 'nothing is kept');
   await db.exec(M); await assert.rejects(db.exec(M), /تم تطبيق هذا الملف من قبل/); await db.exec('rollback'); await db.exec(RB); assert.deepEqual(await q(all), before, 'rollback: byte for byte'); await assert.rejects(db.exec(RB), /مش متطبق/); await db.exec('rollback');
-  console.log('PASS supplier-page-credit-lines-sql: live file 8/8, order of the files, twice refused, exact rollback'); process.exit(0);
+  console.log('PASS supplier-page-credit-lines-sql: live file 9/9, order of the files, twice refused, exact rollback'); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });
