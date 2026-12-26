@@ -18,7 +18,8 @@ function page(role, srv) {
   return { w, d: w.document, calls, loaded, $, ev, check, type, of: a => calls.filter(c => c[1] === a) };
 }
 const inv = (id, reference, day, open, kind) => ({ id, kind: kind || 'invoice', reference, day, open });
-const LINES = { s1: [inv('i1', '1042', '2026-12-20', 300), inv('i2', '1057', '2026-12-22', 1200), inv('op', 'رصيد افتتاحي', '2026-11-30', 80, 'opening')], s2: [] };
+const LINES = { s1: [inv('i1', '1042', '2026-12-20', 300), inv('i2', '1057', '2026-12-22', 1200), inv('op', 'رصيد افتتاحي', '2026-11-30', 80, 'opening')], s2: [],
+  s4: [{ ...inv('fx', 'T-310', '2026-12-18', 900, 'expense'), title: 'صيانة جهاز تجربة' }, { ...inv('dv', 'T-77', '2026-12-19', 600, 'asset'), title: 'جهاز <b>تجربة</b>' }, inv('i4', '2001', '2026-12-20', 50)] };
 
 (async () => {
   // ---------- 1) the desk ----------
@@ -78,8 +79,14 @@ const LINES = { s1: [inv('i1', '1042', '2026-12-20', 300), inv('i2', '1057', '20
     row = req({ invoices: [{ id: 'i2', kind: 'invoice', reference: '1057', amount: 450 }] }); await tab(); assert.match($('[data-rdr-card]').textContent, /الفاتورة: فاتورة 1057/);
     $('[data-rdr-ok]').click(); await tick(); await tick(); m = $('[data-dri-win]'); assert.equal($('[data-dri-line="i2"] [data-dri-amt]', m).value, '450.00');
     w.prompt = () => 'الفاتورة مش واضحة'; $('[data-dri-no]', m).click(); await tick(); await tick(); assert.deepEqual(of('review').pop()[2], { id: 'q1', ok: false, note: 'الفاتورة مش واضحة' });
+    // a maintenance invoice and a device on credit (mig 20261224470000): named by what they are, a part of one may be paid
+    row = req({ supplier_id: 's4', amount: 700, invoices: [{ id: 'fx', kind: 'expense', title: 'صيانة جهاز تجربة', reference: 'T-310', amount: 500 }, { id: 'dv', kind: 'asset', title: 'جهاز <b>تجربة</b>', reference: 'T-77', amount: 200 }] }); await tab();
+    assert.match($('[data-rdr-card]').textContent, /الفاتورة: صيانة جهاز تجربة — فاتورة T-310 \(500(\.00)? ج\.م\)، جهاز <b>تجربة<\/b> — فاتورة T-77/, 'escaped');
+    $('[data-rdr-ok]').click(); await tick(); await tick(); m = $('[data-dri-win]'); assert.match($('[data-dri-line="fx"]', m).textContent, /صيانة جهاز تجربة — فاتورة T-310.*مصروف · 18\/12\/2026 · الباقي عليها 900/); assert.match($('[data-dri-line="dv"]', m).textContent, /جهاز <b>تجربة<\/b> — فاتورة T-77.*أصل ثابت/);
+    assert.deepEqual(['fx', 'dv'].map(id => $('[data-dri-line="' + id + '"] [data-dri-amt]', m).value), ['500.00', '200.00'], "the desk's choice arrives ticked"); type($('[data-dri-line="fx"] [data-dri-amt]', m), '901'); $('[data-dri-ok]', m).click(); assert.match($('[data-dri-err]', m).textContent, /أكبر من/);
+    type($('[data-dri-line="fx"] [data-dri-amt]', m), '100'); type($('[data-dri-line="dv"] [data-dri-amt]', m), '600'); $('[data-dri-ok]', m).click(); await tick(); await tick(); assert.deepEqual(of('review').pop()[2].invoices, [{ id: 'fx', amount: 100 }, { id: 'dv', amount: 600 }]);
     // nothing recorded yet, then recorded; and a long list has a search by typing
-    row = req({ supplier_id: 's2' }); await tab(); $('[data-rdr-ok]').click(); await tick(); await tick(); m = $('[data-dri-win]'); assert.match(m.textContent, /سجّل الفاتورة بأصنافها/);
+    row = req({ supplier_id: 's2' }); await tab(); $('[data-rdr-ok]').click(); await tick(); await tick(); m = $('[data-dri-win]'); assert.match(m.textContent, /فاتورة أصناف: سجّلها في المخزن الأول/); assert.match(m.textContent, /صيانة أو جهاز: سجّلها من «مصروف أو أصل ثابت»/);
     $('[data-dri-ok]', m).click(); assert.match($('[data-dri-err]', m).textContent, /سجّل فاتورة المورد/); many = 12; $('[data-dri-retry]', m).click(); await tick(); type($('[data-dri-find]', m), '105');
     assert.equal([...m.querySelectorAll('[data-dri-line]')].filter(x => !x.hidden).length, 1); w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' })); assert.equal($('[data-dri-win]'), null, 'Esc'); many = 0;
 
