@@ -232,7 +232,7 @@ declare x text[]; f regprocedure; d text; n int; cur text := ''; acc text; k tex
    if i.package_id is not null and pkg.id is null then select * into pkg$b$],
     array['clinic_reception.payment_operation(uuid,text,jsonb,uuid)', $a$trim(p_payload->>'reference'),p_me) returning id into v;$a$, $b$trim(p_payload->>'reference'),p_me) returning id into v;perform clinic_reception.payment_tie(v,i.id,p_payload->>'visit_id');$b$],
     array['clinic_reception.payment_operation(uuid,text,jsonb,uuid)', $a$if amount>credit or amount>clinic_reception.due(i.id) then$a$,
-      $b$if amount<=credit and amount>credit-clinic_reception.credit_kept(p_workspace,i.patient_id,i.visit_id) then raise exception 'المتاح من رصيد المريض للزيارة دي % ج.م بس — الباقي مدفوع لزيارة تانية لسه مفتوحة',to_char(greatest(credit-clinic_reception.credit_kept(p_workspace,i.patient_id,i.visit_id),0),'FM999999990.##') using hint='credit_kept';end if;
+      $b$if amount<=credit and amount>credit-clinic_reception.credit_kept(p_workspace,i.patient_id,i.visit_id) then raise exception 'المتاح من رصيد المريض للزيارة دي % ج.م بس — الباقي مدفوع لزيارة تانية لسه مفتوحة',to_char(greatest(credit-clinic_reception.credit_kept(p_workspace,i.patient_id,i.visit_id),0),'FM999999990.00') using hint='credit_kept';end if;
   if amount>credit or amount>clinic_reception.due(i.id) then$b$],
     array['clinic_reception.collect_multi(uuid,jsonb,uuid)', $a$update clinic_reception.payments set credit_amount = leftover where id = v;$a$,
       $b$update clinic_reception.payments set credit_amount = leftover where id = v;
