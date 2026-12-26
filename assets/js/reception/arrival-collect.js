@@ -60,8 +60,14 @@ function fixedPatient(f,info){var sel=f&&f.elements.patient_id;if(!sel||!sel.val
  lab.parentNode.insertBefore(row,lab);lab.hidden=true;
  var t=Array.prototype.filter.call(lab.childNodes,function(n){return n.nodeType===3&&String(n.nodeValue).trim();})[0];if(t)t.nodeValue='الفلوس دي هتتسجّل على ملف:';
  row.querySelector('[data-ac-who-change]').onclick=function(){row.hidden=true;lab.hidden=false;var q=lab.querySelector('[data-ss-q]');(q||sel).focus();};}
+/* «على المريض» / «على الجهة» (owner 2026-12-24, reception-collect-share.js): a visit an entity pays part of opens the collect sheet with both
+   shares; every other visit, or a server without the shares, keeps the form below */
+function hasShare(info){return !!(info&&!info.money_hidden&&+info.payer_total>0);}
+function shareSheet(){return w.SSMPDCollectShare?Promise.resolve(w.SSMPDCollectShare):w.SSMPDLazy?w.SSMPDLazy.script(['assets/js/reception/reception-collect-share.js?v=1']).then(function(){return w.SSMPDCollectShare;}):Promise.reject(new Error(''));}
+function collectNow(c,info){if(!hasShare(info))return collectForm(c,info);
+ return shareSheet().then(function(S){return S.open(c,info);}).then(function(r){return r||collectForm(c,info);},function(){return collectForm(c,info);});}
 /* «حصّل» for a visit: executed invoices still due → the normal visit «حصّل» (all of them, one receipt); otherwise → credit */
-function collectNow(c,info){var ids=(info.invoice_ids||[]).filter(Boolean),M=w.SSMPDReceptionModules;
+function collectForm(c,info){var ids=(info.invoice_ids||[]).filter(Boolean),M=w.SSMPDReceptionModules;
  var known=ids.length&&(c.data&&c.data.invoices||[]).some(function(x){return x.id===ids[0];});
  if(known&&M&&M.act){if(w.SSMPDCollectVisit)w.SSMPDCollectVisit.pending=ids.length>1?{fixed:ids[0],ids:ids}:null;if(M.act('collect-invoice',ids[0],c))return 'collect';}
  if(w.SSMPDCollectVisit)w.SSMPDCollectVisit.pending=null;
@@ -71,7 +77,7 @@ function collectNow(c,info){var ids=(info.invoice_ids||[]).filter(Boolean),M=w.S
 function linesHtml(info){var rows=(info.lines||[]).map(function(l){return '<span>'+esc(l.name||'خدمة')+(+l.discount>0?' (خصم '+money(l.discount)+'%)':'')+(l.covered?' — جهة / باكج':'')+'</span><span>'+money(l.patient)+'</span>';}).join('');
  var paid=+info.paid>0?'<span>اتدفع قبل كده</span><span class="ok">'+money(info.paid)+' ✓</span>':'';
  var credit=+info.credit>0?'<span>مدفوع مقدّم (رصيد)</span><span class="ok">'+money(info.credit)+' ✓</span>':'';
- return '<div class="ac-sum" data-wide><span>'+esc(info.patient_name||'المريض')+(info.file_no?' · '+esc(info.file_no):'')+'</span><span></span>'+rows+paid+credit+'<hr><span>المطلوب دلوقتي</span><b>'+money(info.to_collect)+' ج.م</b></div>';}
+ return '<div class="ac-sum" data-wide><span>'+esc(info.patient_name||'المريض')+(info.file_no?' · '+esc(info.file_no):'')+'</span><span></span>'+rows+(hasShare(info)?'<span data-ac-payer>على الجهة</span><span>'+money(info.payer_total)+'</span>':'')+paid+credit+'<hr><span>المطلوب دلوقتي</span><b>'+money(info.to_collect)+' ج.م</b></div>';}
 function reasonHtml(){return '<fieldset class="ac-reason" data-ac-reason hidden data-wide><legend>ليه مش هيدفع دلوقتي؟ (إجباري)</legend><div class="ac-chips">'+
  REASONS.map(function(r){return '<label><input type="radio" name="reason_code" value="'+r[0]+'">'+r[1]+'</label>';}).join('')+'</div>'+
  '<label>اكتب السبب (لو «سبب تاني»)<input name="reason_text" maxlength="300" placeholder="مثلاً: هيحوّل من موبايل ابنه"></label></fieldset>';}
@@ -110,6 +116,7 @@ var MCSS='.ac-m-sum{display:grid;grid-template-columns:1fr auto;gap:0;font-size:
  '.ac-merged[data-ac-mode=later] footer [type=submit],.ac-merged[data-ac-mode=later] [data-ac-pay]{display:none}.ac-reason .ac-later-save{justify-self:start}';
 function mcss(){css();if(d.getElementById('ac-m-css'))return;var s=d.createElement('style');s.id='ac-m-css';s.textContent=MCSS;(d.head||d.documentElement).appendChild(s);}
 function mergedSum(info){var rows=(info.lines||[]).map(function(l){return '<span>'+esc(l.name||'خدمة')+(+l.discount>0?' (خصم '+money(l.discount)+'%)':'')+(l.covered?' — جهة / باقة':'')+'</span><span class="num">'+money(l.patient)+' ج.م</span>';}).join('');
+ if(hasShare(info))rows+='<span data-ac-payer>على الجهة</span><span class="num">'+money(info.payer_total)+' ج.م</span>';
  if(+info.paid>0)rows+='<span>مدفوع سابقاً</span><span class="ok">'+money(info.paid)+' ج.م ✓</span>';
  if(+info.credit>0)rows+='<span>رصيد مدفوع مقدّماً</span><span class="ok">'+money(info.credit)+' ج.م ✓</span>';
  return '<div class="ac-m-sum" data-ac-merged-sum data-wide>'+rows+'<span class="tot">المطلوب الآن</span><span class="tot num" data-ac-due>'+money(info.to_collect)+' ج.م</span></div>';}
@@ -158,7 +165,7 @@ function afterArrive(o){o=o||{};var c=o.c,ws=o.workspace||wsOf(c);
 
 /* the old «تحصيل» button on the arrived card — money only, no «تنفيذ» (owner: «خلّي زرار التحصيل ياخد الفلوس بس من غير تنفيذ») */
 function collectVisit(c,visitId){var ws=wsOf(c);if(!ws)return Promise.resolve('none');
- return rpc(ws,'due',{visit_id:visitId}).then(function(info){if(!info||!(+info.to_collect>0)){toast('الزيارة دي مسدّدة بالكامل ✓','success');return 'paid';}return collectNow(c,info);});}
+ return rpc(ws,'due',{visit_id:visitId}).then(function(info){if(!info||!(+info.to_collect>0)&&!(hasShare(info)&&(info.lines||[]).some(function(l){return l.status==='ordered';}))){toast('الزيارة دي مسدّدة بالكامل ✓','success');return 'paid';}return collectNow(c,info);});}
 
 /* one combined receipt at the end */
 function printOffer(c,ws,visitId){if(!c||typeof c.modal!=='function'||!w.SSMPDPatientInvoicePrint)return null;
@@ -201,5 +208,5 @@ function decorateBoard(root,c){if(!root||!c||!canCollect()||!live(c))return;var 
  root.__acCtx=c;}
 
 w.SSMPDArrivalCollect={afterArrive:afterArrive,canOffer:canOffer,openMerged:openMerged,onCommand:onCommand,decorateBoard:decorateBoard,collectVisit:collectVisit,printOffer:printOffer,expectPrint:expectPrint,state:state,
- _t:{REASONS:REASONS,reasonText:reasonText,collectNow:collectNow,openArrival:openArrival,canCollect:canCollect}};
+ _t:{REASONS:REASONS,reasonText:reasonText,collectNow:collectNow,collectForm:collectForm,openArrival:openArrival,canCollect:canCollect}};
 })(window,document);

@@ -28,18 +28,53 @@
   function me() { var a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; return a && a.id; }
   function data(c) { return (c && c.data) || {}; }
 
+  /* the patient's share of a waiting service, from the server's own coverage (owner 2026-12-24: a covered service was taken at its full price here).
+     xq.map = order → share; asked once per snapshot for its open visits, then the visit card is painted again. A package service is 0. */
+  var xq = { map: {}, data: null, job: null };
+  function shareOf(o) { return o.entitlement_id ? { patient: 0, payer: 0 } : xq.map[o.id] || null; }
+  function gross(o) { return r2(n(o.price) * (n(o.quantity) || 1) * (1 - n(o.discount) / 100)); }   /* exact, like the invoice (owner 2026-12-23) */
+  function shares(c) {
+    var D = data(c); if (xq.data === D && xq.job) return xq.job;
+    var ids = {}; (D.orders || []).forEach(function (o) { if (o.status === 'ordered' && !o.entitlement_id) ids[o.visit_id] = 1; });
+    ids = Object.keys(ids).slice(-200); xq.data = D;
+    return (xq.job = !ids.length || w.SSMPDMoneyHidden ? Promise.resolve(false) : rpcArrival(c, 'shares', { visit_ids: ids }).then(function (r) {
+      ((r && r.rows) || []).forEach(function (x) { xq.map[x.order_id] = { patient: n(x.patient), payer: n(x.payer) }; });
+      repaint(c); return true;
+    }, function () { return false; }));   /* an older server: the amounts stay as they were */
+  }
+  function rpcArrival(c, a, p) {
+    var k = w.SSMPDDb && w.SSMPDDb.client; if (!k || typeof k.rpc !== 'function') return Promise.reject(new Error('تعذر الاتصال'));
+    return Promise.resolve(k.rpc('clinic_reception_arrival', { p_workspace: c.workspace, p_action: a, p_payload: p })).then(function (r) { if (r && r.error) throw r.error; return r && r.data; });
+  }
+  function repaint(c) {
+    var L = w.SSMPDReceptionLook; if (!L || !L.gmBlock) return;
+    d.querySelectorAll('[data-gm-host]').forEach(function (h) {
+      var v = (data(c).visits || []).filter(function (x) { return x.id === h.getAttribute('data-gm-host'); })[0], html = v && L.gmBlock(c, v, v.status === 'open', h.getAttribute('data-gm-due'));
+      if (v && html !== h.outerHTML) h.outerHTML = html || '';
+    });
+  }
+  /* an entity pays part of this visit */
+  function entityVisit(c, visitId) {
+    var D = data(c), v = (D.visits || []).filter(function (x) { return x.id === visitId; })[0], a = v && (D.appointments || []).filter(function (x) { return x.id === v.appointment_id; })[0];
+    return !!(a && a.payer_kind === 'contract') || (D.orders || []).some(function (o) { return o.visit_id === visitId && o.status === 'ordered' && n((shareOf(o) || {}).payer) > 0; });
+  }
+  /* waiting services that are all on the entity (the patient pays nothing) → what the entity pays, otherwise 0 */
+  function onEntity(c, visitId) { var o = owes(c, visitId); return o && o.known && o.pending.length && o.est <= 0 && !(o.dueAmt > 0) && !o.due.length ? o.payer : 0; }
+
   /* what the visit still owes and how */
   function owes(c, visitId) {
+    shares(c);
     var D = data(c), v = (D.visits || []).filter(function (x) { return x.id === visitId; })[0];
     if (!v) return null;
     var due = (D.invoices || []).filter(function (i) { return i.visit_id === visitId && (i.due != null ? n(i.due) > 0 : !!i.unpaid); });
     var pending = (D.orders || []).filter(function (o) { return o.visit_id === visitId && o.status === 'ordered'; });
-    var est = r2(pending.reduce(function (a, o) { var x = r2(n(o.price) * (n(o.quantity) || 1) * (1 - n(o.discount) / 100)); return a + x; }, 0));   /* exact, like the invoice (owner 2026-12-23) */
+    var known = pending.every(shareOf), est = r2(pending.reduce(function (a, o) { var s = shareOf(o); return a + (s ? s.patient : gross(o)); }, 0));
+    var payer = r2(pending.reduce(function (a, o) { return a + n((shareOf(o) || {}).payer); }, 0));
     var pt = (D.patients || []).filter(function (p) { return p.id === v.patient_id; })[0] || {};
     var credit = Math.max(0, n(pt.credit));
     var dueAmt = r2(due.reduce(function (a, i) { return a + (i.due != null ? n(i.due) : 0); }, 0));
     var advanceNeeded = r2(Math.max(0, est - credit));
-    return { visit: v, due: due, dueAmt: dueAmt, pending: pending, est: est, credit: credit, advance: advanceNeeded, total: r2(dueAmt + advanceNeeded) };
+    return { visit: v, due: due, dueAmt: dueAmt, pending: pending, known: known, payer: payer, est: est, credit: credit, advance: advanceNeeded, total: r2(dueAmt + advanceNeeded) };
   }
 
   /* the latest payment of this patient today (who took it, how, when) — for «مدفوعة ✓ — استلمتها …» */
@@ -51,7 +86,7 @@
   var METHOD = { cash: 'كاش', pos: 'فيزا', instapay: 'إنستا باي', wallet: 'محفظة', bank: 'تحويل بنكي' };
   function paidLabel(c, v) {
     var o = owes(c, v && v.id); if (!o) return '';
-    if (o.total > 0 || (!o.pending.length && !(data(c).invoices || []).some(function (i) { return i.visit_id === v.id; }))) return '';
+    if (o.total > 0 || onEntity(c, v.id) > 0 || (!o.pending.length && !(data(c).invoices || []).some(function (i) { return i.visit_id === v.id; }))) return '';
     var p = lastPayment(c, v.patient_id), who = p && c.lookup ? c.lookup('people', p.created_by) : '';
     return 'مدفوعة ✓' + (p ? ' — استلمها ' + (who && who !== p.created_by ? who : 'زميل') + ' (' + (METHOD[p.method] || p.method || '') + ')' : '');
   }
@@ -61,10 +96,18 @@
     if (!f || f.querySelector('[data-gm-note]')) return;
     var p = d.createElement('p'); p.setAttribute('data-gm-note', ''); p.setAttribute('data-wide', ''); p.className = 'gm-note';
     p.innerHTML = 'الفلوس دي هتتحسب على <b>ورديتك إنت</b> — حتى لو حد تاني قفل الخدمة بعدين.';
-    f.insertBefore(p, f.firstChild);
+    var more = root._csMore || f; more.insertBefore(p, more.firstChild);   /* the collect sheet keeps it under «تفاصيل أكتر» */
   }
 
+  /* an entity's visit: the sheet with «على المريض» / «على الجهة», amounts fresh from the server; anything missing → the usual window */
   function open(visitId, c) {
+    if (!entityVisit(c, visitId) || !w.SSMPDLazy && !w.SSMPDCollectShare) return openUsual(visitId, c);
+    var S = w.SSMPDCollectShare ? Promise.resolve() : w.SSMPDLazy.script(['assets/js/reception/reception-collect-share.js?v=1']);
+    S.then(function () { return w.SSMPDCollectShare.open(c, visitId); }).then(function (r) { if (r === 'collect') shiftNote(); if (!r) return shares(c).then(function () { openUsual(visitId, c); }); },
+      function () { return shares(c).then(function () { openUsual(visitId, c); }); });
+    return true;
+  }
+  function openUsual(visitId, c) {
     var o = owes(c, visitId);
     if (!o) { toast('افتح الزيارة تاني وجرّب', 'error'); return false; }
     if (o.total <= 0) { toast('مدفوعة ✓ — مفيش فلوس مطلوبة على الزيارة دي', 'success'); return true; }
@@ -74,7 +117,7 @@
       shiftNote(); return true;
     }
     if (o.advance > 0 && O && O.prepay) {
-      if (!O.prepay(visitId, c)) return false;
+      if (!O.prepay(visitId, c, true)) return false;
       var f = d.querySelector('.rx-modal form'), a = f && f.elements.amount;
       if (a) { a.value = String(o.advance); a.dispatchEvent(new Event('input', { bubbles: true })); }
       var h = d.querySelector('.rx-modal #rx-title'); if (h) h.textContent = 'استلمت فلوس';
@@ -93,6 +136,10 @@
   }
   function close(box) { if (box && box.parentNode) box.parentNode.removeChild(box); }
   function beforeHandover(next, c) {
+    var wait = (data(c).orders || []).some(function (o) { return o.status === 'ordered' && !shareOf(o) && entityVisit(c, o.visit_id); });
+    if (wait) shares(c).then(function () { handoverList(next, c); }); else handoverList(next, c);
+  }
+  function handoverList(next, c) {
     c = c || (w.SSMPDReception && w.SSMPDReception.ctx ? w.SSMPDReception.ctx() : null);
     var rows = c ? myRows(c) : [];
     if (!rows.length) { next(); return; }
@@ -227,5 +274,5 @@
     if (!xs.at || Date.now() - xs.at > 60000) load(c, host); else inbox(c, host);
   }
 
-  w.SSMPDGotMoney = { open: open, owes: owes, paidLabel: paidLabel, beforeHandover: beforeHandover, other: other, decorate: decorate, badgeFor: badgeFor, _t: { myRows: myRows, xs: xs, load: load, inbox: inbox } };
+  w.SSMPDGotMoney = { open: open, owes: owes, shares: shares, entityVisit: entityVisit, onEntity: onEntity, paidLabel: paidLabel, beforeHandover: beforeHandover, other: other, decorate: decorate, badgeFor: badgeFor, _t: { myRows: myRows, xs: xs, load: load, inbox: inbox } };
 })(window, document);
