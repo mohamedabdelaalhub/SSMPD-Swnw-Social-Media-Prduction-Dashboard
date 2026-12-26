@@ -51,5 +51,5 @@
   function fill(root, data, after, opts) { [].forEach.call(root.querySelectorAll('[data-itk]'), function (el) { var k = el.getAttribute('data-itk'); if (data[k]) mount(el, k, data[k], opts || {}, after); }); }
   /* something is being written or chosen in this window: do not redraw it under his hands */
   function writing() { var a = d.activeElement; return !!(a && a.closest && a.closest('.itk') && /^(TEXTAREA|INPUT)$/.test(a.tagName)); }
-  w.SSMPDTalk = { fill: fill, writing: writing, css: function () { return w.SSMPDLazy.css('assets/css/item-talk.css?v=1'); } };
+  w.SSMPDTalk = { fill: fill, writing: writing, css: function () { return w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'); } };
 })(window, document);

@@ -188,7 +188,7 @@
   }
   /* «ضيف شخص» on this question (item-talk.js); a server without 20261226130000 sends no people and shows nothing */
   function people(q) {
-    if (!w.SSMPDTalk) { Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=1'), w.SSMPDLazy.script('assets/js/item-talk.js?v=1')]).then(function () { if (S.cur === q) people(q); }, function () {}); return; }
+    if (!w.SSMPDTalk) { Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-768ecc74b77c')]).then(function () { if (S.cur === q) people(q); }, function () {}); return; }
     var x = {}; x['question:' + q.id] = { people: q.people, decider: true }; w.SSMPDTalk.fill(dlg, x, function () { return get(q.id, true); }, { only: 'people' });
   }
   function on(a, yes) { var b = dlg.querySelector('[data-a="' + a + '"]'); if (b) b.disabled = !yes || S.busy; }
@@ -266,7 +266,7 @@
     if (S.cur) buttons();
   }
   function render(host) {
-    S = fresh(); if (w.SSMPDLazy) w.SSMPDLazy.css('assets/css/questions-decisions.css?v=1').catch(function () {});
+    S = fresh(); if (w.SSMPDLazy) w.SSMPDLazy.css('assets/css/questions-decisions.css?v=h-687d8f58db50').catch(function () {});
     host.innerHTML = '<div class="calm calm-one qd"><header class="calm-top"><button type="button" class="calm-icon-btn" data-a="back" aria-label="رجوع" title="رجوع">' + I.back + '</button><h2>الأسئلة والقرارات</h2><button type="button" class="calm-btn quiet" data-a="how">إزاي؟</button></header>' +
       '<div class="qd-find"><label class="calm-search">' + I.find + '<input type="search" data-q placeholder="بحث في الأسئلة" aria-label="بحث في الأسئلة والردود والقرارات"></label><button type="button" class="calm-btn outline" data-a="filter">' + I.filter + 'فلترة</button></div><div class="qd-body" data-body></div><dialog class="calm-dlg" aria-labelledby="qd-t"></dialog><div class="qd-dock" data-dock aria-live="polite"></div></div>';
     root = host.firstChild; dlg = root.querySelector('dialog'); paint();

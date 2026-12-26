@@ -108,7 +108,7 @@
   }
   function load() {
     var go = S.view === 'all' ? rpc('claude_questions_all').then(function (r) { S.all = r; }) : rpc('claude_questions').then(function (r) { S.data = r; if (w.SSMPDModRequest && w.SSMPDModRequest.askSet) w.SSMPDModRequest.askSet(r); if (open_().length) rpc('claude_questions_seen').catch(function () {}); });
-    return Promise.all([go, files(), ourDocs()]).then(function () { return S.view === 'mine' && S.data && S.data.shared && S.data.shared.length && !w.SSMPDTalk ? Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=1'), w.SSMPDLazy.script('assets/js/item-talk.js?v=1')]) : null; }).then(function () { S.err = ''; }, function (e) { S.err = e.message; S.errId = ''; }).then(function () { paint(); paintCard(); });
+    return Promise.all([go, files(), ourDocs()]).then(function () { return S.view === 'mine' && S.data && S.data.shared && S.data.shared.length && !w.SSMPDTalk ? Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-768ecc74b77c')]) : null; }).then(function () { S.err = ''; }, function (e) { S.err = e.message; S.errId = ''; }).then(function () { paint(); paintCard(); });
   }
   function head() {
     var own = S.view === 'all' || S.data && S.data.is_owner;

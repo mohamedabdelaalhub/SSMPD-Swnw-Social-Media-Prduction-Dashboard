@@ -97,7 +97,7 @@
     var all = S.view === 'all'; if (S.view !== 'mine' && !all) return;
     return rpc('modification_request_talks', { p_all: all }).then(function (r) {
       if (!r || !r.items || (S.view === 'all') !== all) return; var m = {}; r.items.forEach(function (i) { m[i.id] = i; }); S.talk = { m: m, decider: r.decider, can: r.can_write };
-      return w.SSMPDTalk || Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=1'), w.SSMPDLazy.script('assets/js/item-talk.js?v=1')]);
+      return w.SSMPDTalk || Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-768ecc74b77c')]);
     }).catch(function () { S.talk = null; });
   }
   function talkBox(id) { return S.talk && w.SSMPDTalk ? '<div data-itk="request:' + esc(id) + '"></div>' : ''; }
@@ -373,7 +373,7 @@
   /* ---------- «كلود بيسألك» (ask-staff.js, owner 2026-12-24): one small read; its files load only when there is something to show.
      The hidden button is the one the menu row clicks (header-layout.js). ---------- */
   var askAt = 0, askFor = '', askTimer = 0;
-  function askLoad() { return w.SSMPDAsk ? Promise.resolve(w.SSMPDAsk) : Promise.all([w.SSMPDLazy.css('assets/css/ask-staff.css?v=h-eb2d3f85f196'), w.SSMPDLazy.script('assets/js/ask-staff.js?v=h-ef3d9c92915a')]).then(function () { return w.SSMPDAsk; }); }
+  function askLoad() { return w.SSMPDAsk ? Promise.resolve(w.SSMPDAsk) : Promise.all([w.SSMPDLazy.css('assets/css/ask-staff.css?v=h-90b831eff109'), w.SSMPDLazy.script('assets/js/ask-staff.js?v=h-8fafb070acf5')]).then(function () { return w.SSMPDAsk; }); }
   function askOpen(view) { return askLoad().then(function (A) { if (askData) A.show(askData); return A.open(view); }, function (e) { toast(e.message); }); }
   function askButton(data) {
     var tools = d.querySelector('.topbar .topbar-tools'), b = d.getElementById('askq-btn'), n = data.open.length;
