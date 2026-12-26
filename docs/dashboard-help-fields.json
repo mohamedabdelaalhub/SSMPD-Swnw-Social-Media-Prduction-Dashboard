@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2812,
-    "labels": 2065,
-    "files": 272,
-    "groups": 2166
+    "definitions": 2827,
+    "labels": 2077,
+    "files": 275,
+    "groups": 2174
   },
   "fields": [
     {
@@ -13599,6 +13599,46 @@
       "text_sha256": "be41429224c552586e8122040cb276a530c9f520c39dde4fe414620df89ed7fe"
     },
     {
+      "file": "item-talk.js",
+      "label": "اسم الشخص",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "item-comments",
+      "text_sha256": "61df7be60e31b72a520e06b321d89e59eafef1139ec583ba78f50c4cc78a67e0"
+    },
+    {
+      "file": "item-talk.js",
+      "label": "اكتب اسم الشخص",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "item-comments",
+      "text_sha256": "61df7be60e31b72a520e06b321d89e59eafef1139ec583ba78f50c4cc78a67e0"
+    },
+    {
+      "file": "item-talk.js",
+      "label": "تعليق",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "item-comments",
+      "text_sha256": "c84fb73fe67a140106396a489fdeb48c98c1d066a5ccd8af548f31d30cdc8b9e"
+    },
+    {
+      "file": "item-talk.js",
+      "label": "اكتب تعليق…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "item-comments",
+      "text_sha256": "c84fb73fe67a140106396a489fdeb48c98c1d066a5ccd8af548f31d30cdc8b9e"
+    },
+    {
       "file": "lab-link-review.js",
       "label": "بحث",
       "name": "",
@@ -15583,6 +15623,66 @@
       "text_sha256": "00135b5d6cd282bea537fb8658c57e3e41f428900b403396c1ff4fef0b2d6095"
     },
     {
+      "file": "questions-decisions.js",
+      "label": "تعليق",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "item-comments",
+      "text_sha256": "c84fb73fe67a140106396a489fdeb48c98c1d066a5ccd8af548f31d30cdc8b9e"
+    },
+    {
+      "file": "questions-decisions.js",
+      "label": "اكتب تعليق…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "item-comments",
+      "text_sha256": "c84fb73fe67a140106396a489fdeb48c98c1d066a5ccd8af548f31d30cdc8b9e"
+    },
+    {
+      "file": "questions-decisions.js",
+      "label": "ردك",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "sia-genie-bird",
+      "text_sha256": "d42606ef4d01f4316d042d43416243ed397179c354db5b139c28172d7436228c"
+    },
+    {
+      "file": "questions-decisions.js",
+      "label": "اتسأل لمين",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "questions-decisions",
+      "text_sha256": "c2b7a19eb7105daa878093973d9c8e3a7b42be4cb89dadef1d72d3eba9f5f8f3"
+    },
+    {
+      "file": "questions-decisions.js",
+      "label": "بحث في الأسئلة والردود والقرارات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "questions-decisions",
+      "text_sha256": "997100220e7ad49acfabfd674e1ed96c125d072cf1eb395721b0036bc74b6777"
+    },
+    {
+      "file": "questions-decisions.js",
+      "label": "بحث في الأسئلة",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "questions-decisions",
+      "text_sha256": "997100220e7ad49acfabfd674e1ed96c125d072cf1eb395721b0036bc74b6777"
+    },
+    {
       "file": "reception-activity-log.js",
       "label": "الموظف",
       "name": "",
@@ -16317,6 +16417,56 @@
       "tab": "reception_services",
       "article": "booking-timeline",
       "text_sha256": "12e0e78d9221f6699027baf2e9d09740be681093f13341d7f927741b26b21e44"
+    },
+    {
+      "file": "reception-collect-share.js",
+      "label": "الجهة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "entities",
+      "text_sha256": "0c8e704082c2882c4b56cdf9d09ac275fd9c54607c48aa2c20b77bf3d05490d4"
+    },
+    {
+      "file": "reception-collect-share.js",
+      "label": "رقم الجواب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "collect-patient-entity-share",
+      "text_sha256": "38932e4a63526c0f3d6be3649d686a0111891a3c6d77918b587bb6899d527268"
+    },
+    {
+      "file": "reception-collect-share.js",
+      "label": "ساري لحد",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "collect-patient-entity-share",
+      "text_sha256": "d5b573b21bb5869c0c30ce3cd8556633c396a994c1a1981f2c5a245d67f69e98"
+    },
+    {
+      "file": "reception-collect-share.js",
+      "label": "إجمالي الجواب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "reception-entity-three-ways",
+      "text_sha256": "26e39b31b914b2d16c8d896eda5083fd764672951e0a9e1d208122cc90657bed"
+    },
+    {
+      "file": "reception-collect-share.js",
+      "label": "على الجهة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "collect-patient-entity-share",
+      "text_sha256": "ce5fc67c44a7cc93e9fa12f7974ab49cf8e0ef3e86be885f10f6c3716e55653d"
     },
     {
       "file": "reception-controls.js",

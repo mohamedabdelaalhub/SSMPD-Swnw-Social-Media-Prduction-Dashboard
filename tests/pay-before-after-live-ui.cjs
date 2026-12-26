@@ -30,7 +30,7 @@ const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=requir
  w.SSMPDAuth={};Object.defineProperty(w.SSMPDAuth,'currentAdmin',{get:()=>({id:id(me),role:roleOf[me]})});
  w.SSMPDRoles={canSeeTab:()=>true,rolesOf:()=>[roleOf[me]],hasRole:(a,r)=>r===roleOf[me],hasAnyRole:(a,l)=>l.indexOf(roleOf[me])>=0};
  const calls=[],wrap=p=>p.catch(e=>{const x=new Error(e.message);x.hint=e.hint;throw x;});
- const R=(n,a)=>{calls.push([n,a&&a.p_action]);if(n==='clinic_reception_finish_check')return Promise.resolve({missing:[]});return wrap(rpc(n,a));};
+ const R=(n,a)=>{calls.push([n,a&&a.p_action]);if(n==='clinic_reception_finish_check')return Promise.resolve({missing:[]});if(n==='clinic_reception_arrival')return snapshot().then(s=>require('./helpers/pays-now.cjs')(s)(a));return wrap(rpc(n,a));};
  w.SSMPDDb={receptionWorkspaces:()=>rpc('clinic_reception_workspaces'),receptionBootstrap:()=>rpc('clinic_reception_bootstrap'),receptionSnapshot:(p_workspace,p_from,p_to)=>rpc('clinic_reception_snapshot',{p_workspace,p_from,p_to}),receptionReport:(p_workspace,p_from,p_to)=>rpc('clinic_reception_report',{p_workspace,p_from,p_to}),
   receptionCommand:(p_workspace,p_action,p_payload,p_token)=>{calls.push(['cmd',p_action,JSON.parse(JSON.stringify(p_payload))]);return wrap(rpc('clinic_reception_command',{p_workspace,p_action,p_payload,p_token}));},
   client:{rpc:(n,a)=>R(n,a).then(d=>({data:d,error:null}),e=>({data:null,error:{message:e.message}}))}};

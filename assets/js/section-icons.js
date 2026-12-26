@@ -7,9 +7,10 @@
   ICONS.system_guides = '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>';
   ICONS.doctor_account = '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>';
   ICONS.doctor_day = '<path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v3a4 4 0 0 0 8 0v-2"/><circle cx="18" cy="12" r="2"/>';
+  ICONS.questions_decisions = '<path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5l2.5 2.5 4.5-4.5"/>';
   ICONS.home = '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>';
   var GROUPS = [
-    { name: 'الرئيسية', col: '#0F369D', tint: '#E8EEFB', tabs: ['doctor_day', 'doctor_account', 'home', 'my_kpi', 'summary'] },
+    { name: 'الرئيسية', col: '#0F369D', tint: '#E8EEFB', tabs: ['doctor_day', 'doctor_account', 'home', 'questions_decisions', 'my_kpi', 'summary'] },
     { name: 'الاستقبال والمرضى', col: '#2563EB', tint: '#E5ECFD', tabs: ['reception_services', 'inpatient_services', 'leads', 'patients', 'booking_cash', 'clinic_info'] },
     { name: 'المالية والتعاقدات', col: '#2F7D5C', tint: '#E7F3EE', tabs: ['accounting', 'contracting_entities', 'price_lists', 'inventory', 'org_legal', 'reports'] },
     { name: 'المحتوى والتسويق', col: '#D4087F', tint: '#FBE6F2', tabs: ['production', 'review', 'design', 'publish', 'comments', 'archive', 'performance', 'metaads', 'mediabuyer'] },

@@ -15346,6 +15346,34 @@
       "reviewed": true
     },
     {
+      "title": "اسم الشخص",
+      "labels": [
+        "اسم الشخص",
+        "اكتب اسم الشخص"
+      ],
+      "text": "اكتب اسم الموظف اللي عايزه يشوف الحاجة دي بس ويعلّق عليها.",
+      "article": "item-comments",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تعليق",
+      "labels": [
+        "تعليق",
+        "اكتب تعليق…"
+      ],
+      "text": "كلام على الطلب أو السؤال يشوفه اللي معاك فيه. مش بيغيّر الحالة، وما بيتعدّلش بعد ما يتبعت. ممنوع بيانات مرضى.",
+      "article": "item-comments",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "بحث",
       "labels": [
         "بحث"
@@ -17592,6 +17620,47 @@
       "reviewed": true
     },
     {
+      "title": "ردك",
+      "labels": [
+        "ردك",
+        "ردّك"
+      ],
+      "text": "اكتب اللي عملته في المهمة أو اللي محتاجه. مفيش حاجة بتتسجّل غير بعد «كمّل» ثم «سجّل».",
+      "article": "sia-genie-bird",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اتسأل لمين",
+      "labels": [
+        "اتسأل لمين"
+      ],
+      "text": "اختار شخص علشان تشوف أسئلته بس.",
+      "article": "questions-decisions",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "بحث في الأسئلة والردود والقرارات",
+      "labels": [
+        "بحث في الأسئلة والردود والقرارات",
+        "بحث في الأسئلة"
+      ],
+      "text": "كلمة من السؤال أو الرد أو المحادثة أو اللي هيتعمل أو سبب الرفض، أو رقم السؤال.",
+      "article": "questions-decisions",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "الموظف",
       "labels": [
         "الموظف"
@@ -18401,14 +18470,66 @@
       "reviewed": true
     },
     {
-      "title": "اسم الجهة",
+      "title": "الجهة",
       "labels": [
-        "اسم الجهة",
         "الجهة",
+        "اسم الجهة",
         "الجهة *"
       ],
       "text": "اختار الجهة صاحبة الاتفاق أو اكتب اسمها عند تعريفها، مع مطابقة المستند وبيانات التواصل. لا تخلط موردًا بجهة تأمين أو جهة تعاقد أخرى.",
       "article": "entities",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "رقم الجواب",
+      "labels": [
+        "رقم الجواب"
+      ],
+      "text": "اكتب الرقم المطبوع في جواب الجهة. الرقم الواحد لخدمة واحدة ولا يُقبل مرة أخرى.",
+      "article": "collect-patient-entity-share",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ساري لحد",
+      "labels": [
+        "ساري لحد"
+      ],
+      "text": "آخر يوم يسري فيه الجواب. الجواب المنتهي لا يُقبل.",
+      "article": "collect-patient-entity-share",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "إجمالي الجواب",
+      "labels": [
+        "إجمالي الجواب"
+      ],
+      "text": "المبلغ الكلي المكتوب في جواب الموافقة للخدمة دي.",
+      "article": "reception-entity-three-ways",
+      "tabs": [
+        "reception_services"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "على الجهة",
+      "labels": [
+        "على الجهة"
+      ],
+      "text": "المبلغ الذي تدفعه الجهة من إجمالي الجواب، والباقي على المريض.",
+      "article": "collect-patient-entity-share",
       "tabs": [
         "reception_services"
       ],
@@ -28155,19 +28276,6 @@
       "reviewed": true
     },
     {
-      "title": "ردّك",
-      "labels": [
-        "ردّك"
-      ],
-      "text": "اكتب اللي عملته في المهمة أو اللي محتاجه. مفيش حاجة بتتسجّل غير بعد «كمّل» ثم «سجّل».",
-      "article": "sia-genie-bird",
-      "tabs": [
-        "production"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
       "title": "أو ردّ بكلامك",
       "labels": [
         "أو ردّ بكلامك"
@@ -31339,9 +31447,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2812,
-    "labels": 2065,
-    "files": 272,
-    "groups": 2166
+    "definitions": 2827,
+    "labels": 2077,
+    "files": 275,
+    "groups": 2174
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
