@@ -17,6 +17,8 @@ var GROUPS=[
  {id:'inventory',name:'المخازن',c:'#4D7C0F',t:'#EAEFE2',items:[['inv:overview','نظرة على المخزن'],['inv:stock','المخزون'],['inv:operations','العمليات'],['inv:stocktakes','الجرد'],['inv:reporting','تقارير المخزن']]},
  {id:'settings',name:'الإعدادات',c:'#475569',t:'#EEF1F5',items:[['settings','الخزن والإقفال'],['instapay-accounts','حسابات التحويل']]}
 ];
+/* sections that show the calm header (accounts-header.js) — trial, look only. Add a section = add its key. */
+var CALM_HEAD=['cases','bank'];
 var PRICING=['supplies','services','packages'];
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function kind(id){if(id==='overview')return 'overview';return PRICING.indexOf(id)>=0?'pricing':/^inv:/.test(id)?'inventory':'cash';}
@@ -53,7 +55,7 @@ function mount(container,opts){
   var b=e.target.closest('[data-acs-go]');if(!b)return;open(false);if(b.dataset.acsGo===active&&!opts.reselect)return;if(active!==b.dataset.acsGo)hist.push(active);api.setActive(b.dataset.acsGo);opts.onSelect(b.dataset.acsGo);if(window.SSMPDBackNav)window.SSMPDBackNav.repaint();});
  q.addEventListener('input',filter);
  root.querySelector('[data-acs-open]').onclick=function(){open(true);};root.querySelector('[data-acs-close]').onclick=function(){open(false);};root.querySelector('[data-acs-scrim]').onclick=function(){open(false);};
- railEl.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.body.classList.contains('acs-drawer-open')){open(false);root.querySelector('[data-acs-open]').focus();}});
+ railEl.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.body.classList.contains('acs-drawer-open')){open(false);(root.querySelector('[data-ach-menu]')||root.querySelector('[data-acs-open]')).focus();}});
  var api={view:root.querySelector('#acc-sub-view'),setActive:function(id){active=id;rail.querySelectorAll('.acs-i').forEach(function(b){if(b.dataset.acsGo===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});var g=rail.querySelector('[data-acs-go="'+id+'"]');g=g&&g.closest('.acs-g');if(g&&g.classList.contains('closed')){g.classList.remove('closed');g.querySelector('.acs-gh').setAttribute('aria-expanded','true');}root.querySelector('[data-acs-current]').textContent=label(id);root.setAttribute('data-acs-grp',groupOf(id));},
   setBadges:function(map){badges=map||{};draw();},refresh:draw};
  /* phones (owner 2026-11-18): every treasury table turns into one card per row. Each cell gets its column title
@@ -79,5 +81,5 @@ function mount(container,opts){
    back when you scroll up, so they never sit on an amount or a button you are reading */
 var lastY=0;window.addEventListener('scroll',function(){var b=document.body,y=window.scrollY||0;if(!document.querySelector('.acs')){b.classList.remove('acs-fab-hide');lastY=y;return;}
  if(y>lastY+8&&y>160)b.classList.add('acs-fab-hide');else if(y<lastY-8||y<60)b.classList.remove('acs-fab-hide');if(Math.abs(y-lastY)>8)lastY=y;},{passive:true});
-window.SSMPDAccountingShell={mount:mount,groups:GROUPS,kind:kind,label:label,pricing:PRICING};
+window.SSMPDAccountingShell={mount:mount,groups:GROUPS,kind:kind,label:label,pricing:PRICING,calmHead:CALM_HEAD};
 })();
