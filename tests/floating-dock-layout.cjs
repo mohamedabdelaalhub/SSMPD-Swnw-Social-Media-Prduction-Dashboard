@@ -53,7 +53,9 @@ const SAFE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M
         await page.keyboard.press('Escape'); await page.waitForTimeout(250);
       }
       /* ↑ appears only while scrolling down and never moves the others */
-      const before = (await boxes()).sort((p, q) => q.y - p.y); await page.mouse.wheel(0, 600); await page.waitForTimeout(150);
+      const before = (await boxes()).sort((p, q) => q.y - p.y); await page.mouse.wheel(0, 600);
+      /* the wheel lands a few frames later, and later still on a busy runner: wait for the button itself, not for a fixed 150 ms (it must still come within 5 s) */
+      await page.waitForFunction(() => { const e = document.getElementById('ssmpd-scroll-top'); return e && !e.hidden; }, null, { timeout: 5000, polling: 'raf' }).catch(() => {});
       const up = await page.evaluate(() => { const e = document.getElementById('ssmpd-scroll-top'); return !e.hidden && e.getBoundingClientRect().toJSON(); });
       assert.ok(up, tag + ': ↑ shows while scrolling down'); const after = await boxes();
       for (const x of before) { const y2 = after.find(a => a.n === x.n); assert.ok(Math.abs(y2.y - x.y) < 1, tag + ': ' + x.n + ' did not jump when ↑ appeared'); }
