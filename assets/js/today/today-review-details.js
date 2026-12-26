@@ -77,7 +77,7 @@
     var out = kv(name, 'مفتوحة' + (s.cashier ? ' · مع ' + esc(s.cashier) : ''), 'data-rvd-main="open"');
     if (av != null) out += kv('المتاح للصرف دلوقتي', num(av, 'اللي ينفع يتصرف من «' + name + '» دلوقتي ' + money(av) + '.'), 'data-rvd-cash-now');
     if (book != null && (av == null || av < book)) out += kv('الرصيد الدفتري', num(book, 'رصيد «' + name + '» حسب الحسابات ' + money(book) + '.'), 'data-rvd-cash-book');
-    if (av != null && book != null && av < book && s.counted_at) out += line('المتاح أقل من الرصيد الدفتري عشان محسوب من آخر جرد (' + esc(when(s.counted_at)) + ').', '', 'data-rvd-cash-count');
+    if (av != null && book != null && av < book) out += line('المتاح أقل من الرصيد الدفتري: مش محسوب فيه الفلوس اللي اتبعتت ولسه ما اتستلمتش، ولا اللي طلع ناقص في آخر جرد' + (s.counted_at ? ' (' + esc(when(s.counted_at)) + ')' : '') + ' ولسه ما اتسوّاش.', '', 'data-rvd-cash-count');   /* one cash figure, 20261224300000 */
     if (av == null) out += muted('المتاح للصرف مش ظاهر هنا.');
     if (incoming) return out;
     out += kv('المبلغ المطلوب', num(amt, 'الطلب ده عايز يصرف ' + money(amt) + ' من الكاش.'));

@@ -32,7 +32,7 @@ async function boot(role, o) {
     let t = await open('supplier:s1');
     assert(!t.q('[data-rvd-cash="closed"]'), 'main treasury shift open → no red alert'); assert(!/ارفض الطلب/.test(t.text), 'no advice to reject');
     assert(t.q('[data-rvd-main="open"]').textContent.includes('مفتوحة · مع أمين تجربة')); assert(/750/.test(t.q('[data-rvd-cash-now]').textContent), 'what can be spent now'); assert(/1,050/.test(t.q('[data-rvd-cash-book]').textContent), 'and the book balance when it is higher');
-    assert(/آخر جرد \(20 ديسمبر/.test(t.text), 'and the count date'); assert(/350/.test(t.q('[data-rvd-cash="ok"]').textContent)); assert(!t.ok.disabled && !t.q('[data-tri-block]') && !t.q('[data-rvd-supplier-short]'));
+    assert(/مش محسوب فيه الفلوس اللي اتبعتت ولسه ما اتستلمتش، ولا اللي طلع ناقص في آخر جرد/.test(t.text), 'and why it is less than the book'); assert(/350/.test(t.q('[data-rvd-cash="ok"]').textContent)); assert(!t.ok.disabled && !t.q('[data-tri-block]') && !t.q('[data-rvd-supplier-short]'));
     await t.send(); assert(t.calls.some(c => c[0] === 'clinic_finance_supplier_command'), 'approve still calls the same RPC');
     // main treasury open, not enough, measured on what is available and not on the book
     t = await open('supplier:s2'); assert(/ناقص 150/.test(t.q('[data-rvd-cash="short"]').textContent)); assert(!t.ok.disabled, 'the supplier is covered: cash alone does not stop the button');
