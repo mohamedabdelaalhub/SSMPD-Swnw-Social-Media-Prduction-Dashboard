@@ -364,21 +364,24 @@
     b.title = data.is_owner ? 'أسئلة كلود' : 'كلود بيسألك'; b.setAttribute('data-note', n ? num(n) + ' مستني ردك' : '');
     b.onclick = function () { askOpen(data.is_owner && !n ? 'all' : 'mine'); };
   }
-  var askData = null, askMax = null, askN = null, askBusy = false, askAgain = false, askCh = null, askChFor = '', askLive = false;
+  var askData = null, askMsg = null, askMax = null, askN = null, askBusy = false, askAgain = false, askCh = null, askChFor = '', askLive = false;
   function askSet(r) { askData = r; askButton(r); if (r.pulse != null) askN = Number(r.pulse); r.open.forEach(function (q) { askMax = Math.max(askMax || 0, Number(q.number) || 0); }); if (askMax === null) askMax = 0; }
+  /* the latest message of somebody else (Claude, the owner) under my questions */
+  function askLastMsg(r) { var n = 0; r.open.concat(r.answered).forEach(function (q) { (q.talk || []).forEach(function (m) { if (m.by !== 'me') n = Math.max(n, Number(m.id)); }); }); return n; }
   function askPeek(force) {
     var a = admin(); if (!a || !client() || !w.SSMPDLazy) return;
     askWire();
     if (!force && askFor === a.id && Date.now() - askAt < 300000) { if (askData) { askButton(askData); if (w.SSMPDAsk) w.SSMPDAsk.show(askData); } return; }
-    if (askFor !== a.id) { askData = null; askMax = null; askN = null; }
+    if (askFor !== a.id) { askData = null; askMax = null; askN = null; askMsg = null; }
     if (askBusy === a.id) { askAgain = true; return; }
     askFor = a.id; askAt = Date.now(); askBusy = a.id;
     rpc('claude_questions').then(function (r) {
       if (!r || !r.open || !r.answered || askFor !== a.id) return;
       var before = askMax, fresh = before !== null && r.open.some(function (q) { return Number(q.number) > before; });
-      askSet(r);
+      var msg = askLastMsg(r), told = askMsg !== null && msg > askMsg; askMsg = msg;
+      askSet(r); if (w.SSMPDDecisions) w.SSMPDDecisions.changed();
       if (!askTimer) askTimer = w.setInterval(askTick, 60000);
-      if (fresh) toast('كلود بيسألك سؤال جديد');   /* never the question itself */
+      if (fresh) toast('كلود بيسألك سؤال جديد'); else if (told) toast('فيه كلام جديد تحت سؤالك في «كلود بيسألك»');   /* never the words themselves */
       if (r.open.length || w.SSMPDAsk) return askLoad().then(function (A) { A.show(r, true, fresh); });
     }).catch(function () { if (askData && askFor === a.id) { askAt = 0; askN = -1; } /* it worked before: the next minute tries again */ }).then(function () { if (askBusy === a.id) askBusy = false; if (askAgain) { askAgain = false; askPeek(true); } });
   }
