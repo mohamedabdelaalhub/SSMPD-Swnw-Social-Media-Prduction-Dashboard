@@ -108,7 +108,7 @@
   }
   function load() {
     var go = S.view === 'all' ? rpc('claude_questions_all').then(function (r) { S.all = r; }) : rpc('claude_questions').then(function (r) { S.data = r; if (w.SSMPDModRequest && w.SSMPDModRequest.askSet) w.SSMPDModRequest.askSet(r); if (open_().length) rpc('claude_questions_seen').catch(function () {}); });
-    return Promise.all([go, files(), ourDocs()]).then(function () { S.err = ''; }, function (e) { S.err = e.message; S.errId = ''; }).then(function () { paint(); paintCard(); });
+    return Promise.all([go, files(), ourDocs()]).then(function () { return S.view === 'mine' && S.data && S.data.shared && S.data.shared.length && !w.SSMPDTalk ? Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=1'), w.SSMPDLazy.script('assets/js/item-talk.js?v=1')]) : null; }).then(function () { S.err = ''; }, function (e) { S.err = e.message; S.errId = ''; }).then(function () { paint(); paintCard(); });
   }
   function head() {
     var own = S.view === 'all' || S.data && S.data.is_owner;
@@ -203,7 +203,7 @@
   function form(q, big) {
     var x = draft(q), id = esc(q.id), busy = S.busy === q.id, cs = comments(q), more = big || x.more || !q.choices.length || cs.length || (q.talk || []).length || x.text || x.file || x.path || count(x);
     var photo_ = adding(q) ? 'ضيف صورة أو ملف' : 'ضيف صورة', hint = cs.length ? 'ضيف رد كمان…' : q.choices.length ? 'اكتب تفاصيل لو تحب…' : 'اكتب ردك هنا…';
-    var h = '<article class="ask-q ask-live" data-ask-q="' + id + '"><span class="ask-pill wait">مستني ردك</span>' + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + (q.why ? '<p class="ask-s">' + esc(q.why) + '</p>' : '') + pics(q) + docRows(q) + thread(q);
+    var h = '<article class="ask-q ask-live" data-ask-q="' + id + '"><span class="ask-pill wait">مستني ردك</span>' + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + (q.why ? '<p class="ask-s">' + esc(q.why) + '</p>' : '') + pics(q) + docRows(q) + thread(q) + (q.people && q.people.length ? '<p class="ask-s">مضاف للتعليق: ' + q.people.map(function (p) { return esc(p.name); }).join('، ') + '</p>' : '');
     if (S.done[q.id]) h += '<p class="ask-got" role="status">وصل، شكرًا ✓</p>';
     if (q.choices.length) h += '<div class="ask-ch" role="group" aria-label="ردود جاهزة">' + q.choices.map(function (c, i) { var on = x.choice === c; return '<button type="button" class="ask-c' + (on ? ' on' : '') + '" data-ask-choice="' + i + '" data-id="' + id + '" aria-pressed="' + on + '"' + (busy ? ' disabled' : '') + '>' + (on ? '✓ ' : '') + esc(c) + '</button>'; }).join('') + '</div>';
     if (more) h += '<textarea class="ask-in" data-ask-text="' + id + '" rows="3" aria-label="' + hint + '" placeholder="' + hint + '"' + (busy ? ' disabled' : '') + '>' + esc(x.text) + '</textarea><div class="ask-cnt" data-ask-cnt></div>';
@@ -256,11 +256,23 @@
     var qs = open_(), done = S.data && S.data.answered || [];
     if (!S.data) return S.err ? '' : '<p class="mr-hint">بيحمّل…</p>';
     var h = qs.length ? qs.map(function (q, i) { return form(q, i === 0); }).join('') : '<p class="mr-empty">مفيش أسئلة مستنياك دلوقتي ✓</p>';
+    h += shared();
     if (done.length) h += '<h4 class="ask-h">ردودك الأخيرة</h4>' + done.map(function (q) {
-      return '<article class="ask-q" data-ask-done="' + esc(q.id) + '">' + fate(q) + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + pics(q, true) + docRows(q) + thread(q) + remark(q) + '</article>';
+      return '<article class="ask-q" data-ask-done="' + esc(q.id) + '">' + fate(q) + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + pics(q, true) + docRows(q) + thread(q) + (q.people && q.people.length ? '<p class="ask-s">مضاف للتعليق: ' + q.people.map(function (p) { return esc(p.name); }).join('، ') + '</p>' : '') + remark(q) + '</article>';
     }).join('');
     return h;
   }
+  /* one question or request the owner added me to: what it says, its answers, its attachments, its conversation. Reading and commenting only. */
+  function shared() {
+    var l = S.data && S.data.shared || []; if (!l.length) return '';
+    return '<section class="ask-shared"><h4 class="ask-h">المدير ضافك للتعليق</h4>' + l.map(function (i) {
+      return '<article class="ask-q" data-ask-shared="' + esc(i.id) + '"><p class="ask-s">' + (i.type === 'request' ? 'طلب تعديل ' + esc(i.number) + ' من ' : 'سؤال ' + esc(i.number) + ' لـ') + esc(i.who) + ' · ' + esc(stamp(i.at)) + '</p><p class="ask-t">' + esc(i.body) + '</p>' + (i.why ? '<p class="ask-s">' + esc(i.why) + '</p>' : '') + pics({ pictures: i.pictures }, true) +
+        (i.image_path ? '<button type="button" class="mr-link" data-ask-photo="' + esc(i.image_path) + '">شوف السكرين شوت</button>' : '') + (w.SSMPDFiles ? w.SSMPDFiles.sent((i.docs || []).concat(i.files || [])) : '') +
+        ((i.answers || []).length ? '<div class="ask-thread">' + i.answers.map(function (a) { return '<div class="ask-cm"><small><b>رد ' + esc(i.who) + '</b> · ' + esc(stamp(a.at)) + '</small><p>' + esc(a.text || 'صورة') + '</p>' + (a.photo_path ? '<button type="button" class="mr-link" data-ask-photo="' + esc(a.photo_path) + '">شوف الصورة</button>' : '') + '</div>'; }).join('') + '</div>' : '') +
+        '<div data-itk="' + (i.type === 'request' ? 'request' : 'question') + ':' + esc(i.id) + '"></div></article>';
+    }).join('') + '</section>';
+  }
+  function fillShared(P) { if (!w.SSMPDTalk || !S.data) return; var x = {}; (S.data.shared || []).forEach(function (i) { x[(i.type === 'request' ? 'request' : 'question') + ':' + i.id] = { talk: i.talk, people: i.people, can: i.can !== false }; }); w.SSMPDTalk.fill(P, x, load); }
   function everyone() {
     if (!S.all) return S.err ? '' : '<p class="mr-hint">بيحمّل…</p>';
     var note = '<article class="ask-q"><p class="ask-t">القرارات والفلوس بكلمتك أنت بس</p><p class="ask-s">ردودهم معلومات، ومفيش حاجة بتتنفذ منها من غير موافقتك.</p></article>', it = S.all.items || [];
@@ -273,7 +285,7 @@
   function paint() {
     if (!S.pop || S.pop.hidden) return;
     var P = panel(), y = S.pop.scrollTop; P.innerHTML = head() + (S.view === 'all' ? everyone() : mine());
-    P.querySelectorAll('[data-ask-q]').forEach(function (el) { var q = find(el.getAttribute('data-ask-q')); if (q) sendState(q); }); S.pop.scrollTop = y; nearPics();
+    P.querySelectorAll('[data-ask-q]').forEach(function (el) { var q = find(el.getAttribute('data-ask-q')); if (q) sendState(q); }); S.pop.scrollTop = y; nearPics(); if (S.view === 'mine') fillShared(P);
   }
 
   /* ---------- the photo: any phone photo → a JPG of 1600 at most, under the bucket's 2 MB ---------- */
