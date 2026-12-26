@@ -1,7 +1,7 @@
 /* «مين لسه عنده فلوس» + «إعداد الورديات البسيطة» (owner 2026-12-23; mockup docs/ui-references/mockups/2026-12-23-simple-shifts/, screen owner).
    Server: public.clinic_finance_money_holders(list | remind | options) — 20261223180000; saving goes through clinic_finance_hand_in('settings_save').
    Lazy: finance-today.js (card) and app.js (🔔 types money_late / money_ask) load it after simple-shifts.css + reception-simple-shifts.js.
-   Whoever counts the money gets no amounts from the server; the screen says so instead of showing a zero. */
+   Amounts and the total are always shown (owner 2026-12-23, 20261226010000). «—» = an older server that sent none, never a zero. */
 (function (w, d) {
   'use strict';
   if (w.SSMPDMoneyHolders) return;
@@ -11,7 +11,7 @@
     return Promise.resolve(c.rpc(fn, args)).then(function (r) { if (r && r.error) throw new Error(r.error.message || 'حصلت مشكلة، جرّب تاني'); return r ? r.data : null; });
   }
   function call(action, p) { return rpc('clinic_finance_money_holders', { p_action: action, p: p || {} }); }
-  function amt(v) { return v === null || v === undefined ? '<span class="ss-mut ss-nw">مخفي</span>' : '<b class="ss-nw ss-amt">' + U.money(v) + '</b>'; }
+  function amt(v) { return v === null || v === undefined ? '<span class="ss-mut ss-nw">—</span>' : '<b class="ss-nw ss-amt">' + U.money(v) + '</b>'; }
   function line(i) {
     var at = esc(U.when(i.at)), to = esc(i.to_name || 'المستلم');
     if (i.kind === 'uncounted') return 'وردية ' + at + ' اتقفلت من غير عدّ.' + (i.amount === null ? '' : ' المبلغ من الإيصالات.');
@@ -28,12 +28,12 @@
   function stale(v) { return v.enabled && v.can_setup && (!v.auto_close_ran_at || Date.now() - new Date(v.auto_close_ran_at) > 27 * 3600e3); }
 
   function paint(s, v) {
-    var ask = v.items.filter(function (i) { return i.kind !== 'remainder'; }), hid = v.items.concat(v.working).some(function (i) { return i.amount === null; });
+    var ask = v.items.filter(function (i) { return i.kind !== 'remainder'; });
     s.body.innerHTML = (v.enabled ? '' : '<div class="ss-sure" data-mh-off><p>' + (v.items.length ? 'الورديات البسيطة مقفولة. الفلوس دي من قبل ما تتقفل، ولسه مستنية.' : 'الورديات البسيطة لسه مقفولة. الشاشة دي هتتملي بعد ما تتشغّل.') + '</p></div>') +
       (stale(v) ? '<div class="ss-sure" data-mh-stale><p>قفل الساعة 4 الفجر ' + (v.auto_close_ran_at ? 'آخر مرة اشتغل ' + esc(U.when(v.auto_close_ran_at)) : 'لسه ما اشتغلش') + '. الورديات المنسية هتفضل مفتوحة لحد ما يشتغل.</p></div>' : '') +
       '<div class="ss-card" data-mh-total><span class="ss-mut">كاش لسه ما وصلش خزنة الفرع</span><div class="ss-row">' +
-        (v.total === null ? '<span data-mh-hidden>المجموع مخفي</span>' : '<b class="ss-big">' + U.money(v.total) + '</b>') + (v.late ? '<span class="ss-tag o" data-mh-late>' + esc(v.late) + ' متأخر</span>' : '') + '</div>' +
-        (v.people ? '<span class="ss-mut">مع ' + esc(v.people) + '</span>' : '') + (hid ? '<p class="ss-mut">المبالغ اللي إنت بتعدّها مخفية عنك لحد ما تعدّها.</p>' : '') + '</div>' +
+        '<b class="ss-big">' + (v.total == null ? '—' : U.money(v.total)) + '</b>' + (v.late ? '<span class="ss-tag o" data-mh-late>' + esc(v.late) + ' متأخر</span>' : '') + '</div>' +
+        (v.people ? '<span class="ss-mut">مع ' + esc(v.people) + '</span>' : '') + '</div>' +
       '<div class="ss-card"><h3>محتاج متابعة</h3>' + (v.items.length ? v.items.map(row).join('') : '<p class="ss-mut" data-mh-empty>مفيش فلوس مستنية حد.</p>') +
         (ask.length ? '<button type="button" class="ss-btn lt" data-mh-remind>فكّرهم</button><p class="ss-err" data-ss-err role="alert" hidden></p>' : '') + '</div>' +
       (v.working.length ? '<div class="ss-card"><h3>شغّالين دلوقتي</h3>' + v.working.map(function (i) { return '<div class="ss-row" data-mh-work><b>' + esc(i.name) + '</b>' + amt(i.amount) + '</div>'; }).join('') + '</div>' : '') +

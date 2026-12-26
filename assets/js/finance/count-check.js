@@ -36,7 +36,7 @@
   }
   function mismatch(left) {
     return new Promise(function (resolve) {
-      var box = dialog('العد مش مطابق', '<div class="cc-alert"><b>العد ده مش مطابق للتحصيل المسجّل على ورديتك.</b><span>عدّ الفلوس تاني بهدوء فئة فئة. لو متأكد من العد، سلّم واكتب السبب لو تعرفه.</span>' + (left > 0 ? '' : '<span>دي آخر مرة السيستم بيراجع فيها العد.</span>') + '</div><div class="fc-actions"><button type="button" class="btn btn-primary" data-cc-recount>أعدّ تاني</button><button type="button" class="btn cc-warn" data-cc-anyway>متأكد من العد — سلّم</button></div><label class="fc-field">السبب لو تعرفه (اختياري)<input data-cc-reason maxlength="300" placeholder="مثلًا: مريض دفع ولسه ما اتسجّلش"></label><p class="fc-note">مفيش مبلغ متوقع بيظهر — علشان الجرد يفضل حقيقي.</p>');
+      var box = dialog('العد مش مطابق', '<div class="cc-alert"><b>العد ده مش مطابق للتحصيل المسجّل على ورديتك.</b><span>عدّ الفلوس تاني بهدوء فئة فئة. لو متأكد من العد، سلّم واكتب السبب لو تعرفه.</span>' + (left > 0 ? '' : '<span>دي آخر مرة السيستم بيراجع فيها العد.</span>') + '</div><div class="fc-actions"><button type="button" class="btn btn-primary" data-cc-recount>أعدّ تاني</button><button type="button" class="btn cc-warn" data-cc-anyway>متأكد من العد — سلّم</button></div><label class="fc-field">السبب لو تعرفه (اختياري)<input data-cc-reason maxlength="300" placeholder="مثلًا: مريض دفع ولسه ما اتسجّلش"></label><p class="fc-note">لو العدّ مختلف، الفرق بيتسجّل والإدارة بتراجعه.</p>');
       box.querySelector('[data-cc-recount]').onclick = function () { box.remove(); resolve(null); };
       box.querySelector('[data-cc-anyway]').onclick = function () { var r = box.querySelector('[data-cc-reason]').value.trim(); box.remove(); resolve({ reason: r }); };
     });

@@ -2,7 +2,8 @@
    الورديات»; mockup docs/ui-references/mockups/2026-12-23-simple-shifts/, screens home / count / done / receive).
    Server: public.clinic_finance_hand_in(action, payload, token) — 20261223120000. Lazy: reception-drawer.js loads it only when the switch
    is ON and the cashier has something to show; peer-handover.js loads it only when money waits for the signed-in person.
-   Blind: the server never sends an expected amount or a difference, so nothing here can show one. */
+   No amount is hidden (owner 2026-12-23, 20261226010000): the cashier sees «المفروض في الدرج» of their own drawer, the receiver sees what the giver
+   counted («سلّم») before counting it, both with the live difference. A figure an older server doesn't send is simply not shown. */
 (function (w, d) {
   'use strict';
   if (w.SSMPDSimpleShifts) return;
@@ -49,8 +50,21 @@
     s.body.innerHTML = '<ol class="ss-how">' + lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ol><button type="button" class="ss-btn lt" data-ss-ok>تمام</button>';
     s.body.querySelector('[data-ss-ok]').onclick = s.close; s.body.querySelector('[data-ss-ok]').focus();
   }
-  var HOW = ['دوس «سلّمت الفلوس» وعدّ الكاش اللي معاك. الفيزا والمحافظ مش بتتعدّ.', 'اكتب المجموع ودوس «أكّد التسليم». ورديتك بتتقفل في ساعتها.', 'إدّي الفلوس للمستلم. هو بيعدّ ويأكد من عنده، ومش محتاج تستناه.', 'لو عدّيت غلط، صلّح العدّ طول ما المستلم لسه ما أكّدش.'];
+  var HOW = ['دوس «سلّمت الفلوس» وعدّ الكاش اللي معاك. الفيزا والمحافظ مش بتتعدّ.', 'فوق الخانة مكتوب «المفروض في الدرج». اكتب اللي عدّيته إنت، والفرق بيظهر تحته.', 'دوس «أكّد التسليم». ورديتك بتتقفل في ساعتها. لو فيه فرق بيسألك مرة واحدة، والإدارة تراجعه.', 'إدّي الفلوس للمستلم. هو بيعدّ ويأكد من عنده، ومش محتاج تستناه.', 'لو عدّيت غلط، صلّح العدّ طول ما المستلم لسه ما أكّدش.'];
 
+  /* «المفروض في الدرج» above the empty field, and the difference under it while typing. x = null (an older server): nothing is shown */
+  function r2(v) { return Math.round(v * 100) / 100; }
+  function gap(v) { return v < 0 ? 'ناقص ' + money(-v) : 'زيادة ' + money(v); }
+  function known(v) { return v == null || v === '' || isNaN(Number(v)) ? null : r2(Number(v)); }
+  function target(host, c, x, label) {
+    var top = d.createElement('div'), live = d.createElement('p'); x = known(x);
+    top.className = 'ss-exp'; top.setAttribute('data-ss-expected', ''); live.className = 'ss-gap'; live.setAttribute('data-ss-gap', ''); live.setAttribute('role', 'status');
+    host.insertBefore(top, host.firstChild); host.querySelector('.ss-f').insertAdjacentElement('afterend', live);
+    var api = { value: function () { return x; }, diff: function (a) { return x === null || a === null ? 0 : r2(a - x); },
+      set: function (v) { x = known(v); top.hidden = x === null; top.innerHTML = x === null ? '' : '<span>' + (label || 'المفروض في الدرج') + '</span><b>' + money(x) + '</b>'; api.paint(); },
+      paint: function () { var v = c.value(), g = v ? api.diff(v.amount) : 0; live.hidden = x === null || !v; live.className = 'ss-gap' + (g ? ' no' : ' ok'); live.innerHTML = live.hidden ? '' : g ? gap(g) : 'مظبوط ✓'; } };
+    host.addEventListener('input', api.paint); host.addEventListener('click', api.paint); api.set(x); return api;
+  }
   /* one amount field + «عدّ بالفئات»; value() → {amount, counts} or null */
   function counter(host, label) {
     host.innerHTML = '<label class="ss-f">' + esc(label) + '<input type="text" inputmode="decimal" autocomplete="off" data-ss-amount></label>' +
@@ -66,14 +80,14 @@
 
   /* ---------- the cashier: count → close ---------- */
   /* a handover nobody confirmed yet (20261223160000): it no longer blocks, but the cashier must know what not to count.
-     «sent» shows the cashier's own figure; what waits for them shows a name only, because they will count it blind */
+     both ways with the amount; an older server sends the names only of what waits for them */
   function notes(st) {
     var out = (st.unconfirmed_out || []).map(function (h) { return money(h.amount) + ' سلّمتها لـ' + esc(h.to_name) + ' ولسه ما أكّدش: ما تعدّهاش. هتفضل «في الطريق» لحد ما يستلمها.'; })
-      .concat((st.unconfirmed_in || []).map(function (n) { return 'فلوس ' + esc(n) + ' اللي مستنية تأكيدك: ما تعدّهاش مع درجك. هتستلمها لوحدها بعدين.'; }));
+      .concat((st.unconfirmed_in_rows || (st.unconfirmed_in || []).map(function (n) { return { name: n }; })).map(function (h) { return (h.amount == null ? 'فلوس ' + esc(h.name) + ' اللي' : money(h.amount) + ' من ' + esc(h.name)) + ' مستنية تأكيدك: ما تعدّهاش مع درجك. هتستلمها لوحدها بعدين.'; }));
     return out.length ? '<div class="ss-sure" data-ss-notes>' + out.map(function (t) { return '<p>' + t + '</p>'; }).join('') + '</div>' : '';
   }
   /* a shift that ended by itself at 04:00 without a count (20261223170000): the same sheet for its money only. It comes before today's money */
-  function openLate(st, u, onDone) { return openSend({ shift: { id: u.id }, late: u, receiver: { name: u.to_name }, advance: st.advance }, onDone); }
+  function openLate(st, u, onDone) { return openSend({ shift: { id: u.id, expected: u.expected }, late: u, receiver: { name: u.to_name }, advance: st.advance }, onDone); }
   /* pre-service cash on the cashier's name, today's or left by an earlier close (20261223220000, 20261223233000): in no drawer, so it is never counted here and the receiver never gets it */
   function advanceNote(a) { return a && Number(a.amount) > 0 ? '<p data-ss-advance-note>معاك كمان ' + money(a.amount) + ' كاش قبل الخدمة: ما تعدّهاش. دي بتفضل باسمك.</p>' : ''; }
   function carried(st) { return st.advance && Number(st.advance.carried) > 0 ? st.advance : null; }
@@ -88,8 +102,12 @@
     s.body.innerHTML = '<form novalidate>' + (st.late ? '<div class="ss-sure" data-ss-late-note><p>عدّ كاش الوردية دي بس، ومعاه فلوس المنصات لو فيه. فلوس النهارده ما تتعدّش هنا.</p>' + advanceNote(st.advance) + '</div>' : notes(st) + (advanceNote(st.advance) ? '<div class="ss-sure">' + advanceNote(st.advance) + '</div>' : '')) + '<div data-ss-pcu>' + (PS ? PS.line(env.total) : '') + '</div><div data-ss-counter></div>' +
       '<div class="ss-row"><span>هتسلّم لـ <b data-ss-to></b></span>' + (people.length ? '<button type="button" class="ss-link" data-ss-other aria-expanded="false">حد تاني؟</button>' : '') + '</div>' +
       '<div class="ss-people" data-ss-people hidden>' + (people.length >= 9 ? '<input type="search" class="ss-q" placeholder="اكتب الاسم" aria-label="دوّر على زميل" data-ss-q>' : '') + '<div data-ss-list></div></div>' +
-      '<p class="ss-err" role="alert" data-ss-err hidden></p><button type="submit" class="ss-btn" data-ss-confirm>أكّد التسليم</button></form>';
-    var f = s.body.querySelector('form'), c = counter(f.querySelector('[data-ss-counter]'), advanceNote(st.advance) ? 'كاش الدرج بالجنيه' : 'الكاش كله بالجنيه'), btn = f.querySelector('[data-ss-confirm]'), pp = f.querySelector('[data-ss-people]'), other = f.querySelector('[data-ss-other]'), list = f.querySelector('[data-ss-list]');
+      '<p class="ss-err" role="alert" data-ss-err hidden></p><div class="ss-sure" data-ss-differs-sure hidden><p data-ss-differs-text></p><button type="button" class="ss-btn" data-ss-differs-go>أيوه، ده اللي معايا</button><button type="button" class="ss-link" data-ss-differs-no>أعدّ تاني</button></div><button type="submit" class="ss-btn" data-ss-confirm>أكّد التسليم</button></form>';
+    var f = s.body.querySelector('form'), c = counter(f.querySelector('[data-ss-counter]'), advanceNote(st.advance) ? 'كاش الدرج بالجنيه' : 'الكاش كله بالجنيه'), btn = f.querySelector('[data-ss-confirm]'), pp = f.querySelector('[data-ss-people]'), other = f.querySelector('[data-ss-other]'), list = f.querySelector('[data-ss-list]'), exp = target(f.querySelector('[data-ss-counter]'), c, st.shift.expected), ask = f.querySelector('[data-ss-differs-sure]');
+    function unask() { ask.hidden = true; btn.hidden = false; }
+    c.input.form.addEventListener('input', unask);
+    ask.querySelector('[data-ss-differs-no]').onclick = function () { unask(); c.clear(); exp.paint(); };
+    ask.querySelector('[data-ss-differs-go]').onclick = function () { unask(); send(true); };
     function paint() {
       f.querySelector('[data-ss-to]').textContent = to ? to.name : st.receiver && st.receiver.name || 'لسه محدش متحدد';
       list.innerHTML = (st.receiver && st.receiver.name ? [{ id: '', name: st.receiver.name }] : []).concat(people).map(function (p) { var on = (to ? to.id : '') === p.id; return '<button type="button" data-ss-p="' + esc(p.id) + '" aria-pressed="' + on + '">' + esc(p.name) + '</button>'; }).join('');
@@ -98,19 +116,25 @@
     paint();
     if (other) other.onclick = function () { pp.hidden = !pp.hidden; other.setAttribute('aria-expanded', String(!pp.hidden)); };
     var q = f.querySelector('[data-ss-q]'); if (q) q.oninput = function () { var v = q.value.trim(); list.querySelectorAll('[data-ss-p]').forEach(function (b) { b.hidden = !!v && b.textContent.indexOf(v) < 0; }); };
-    f.onsubmit = function (e) {
-      e.preventDefault(); err(f, '');
+    f.onsubmit = function (e) { e.preventDefault(); send(false); };
+    /* a count that differs from «المفروض» is confirmed once; the difference is recorded for the management, never accepted by itself */
+    function send(sure) {
+      err(f, '');
       var v = c.value(); if (!v) { err(f, 'اكتب المبلغ اللي عدّيته. لو مفيش كاش اكتب 0.'); c.input.focus(); return; }
+      var g = exp.diff(v.amount), x = exp.value();
+      if (g && !sure) { ask.querySelector('[data-ss-differs-text]').innerHTML = 'العدّ ' + gap(g) + '. لو متأكد هيتسجّل كده، والإدارة تراجعه.'; ask.hidden = false; btn.hidden = true; ask.querySelector('[data-ss-differs-go]').focus(); return; }
       btn.disabled = true; btn.textContent = 'بنسجّل…';
-      var p = { shift_id: st.shift.id, amount: v.amount }; if (v.counts) p.counts = v.counts; if (to) p.to_admin = to.id;
+      var p = { shift_id: st.shift.id, amount: v.amount }; if (v.counts) p.counts = v.counts; if (to) p.to_admin = to.id; if (x !== null) { p.seen = x; if (g) p.sure = true; }
       /* a share that became due while counting: aside too, then count again */
-      (PS ? PS.again(st.shift.id).catch(function (e) { if (e.env) { f.querySelector('[data-ss-pcu]').innerHTML = PS.line(e.env.total); c.clear(); } throw e; }) : Promise.resolve())
+      (PS ? PS.again(st.shift.id).catch(function (e) { if (e.env) { f.querySelector('[data-ss-pcu]').innerHTML = PS.line(e.env.total); c.clear(); exp.paint(); } throw e; }) : Promise.resolve())
       .then(function () { return rpc('send', p, token); }).then(function (r) {   // the same token on a retry after a lost connection: the server returns the first hand-in
         btn.disabled = false; btn.textContent = 'أكّد التسليم';
         if (r && r.status === 'recount') { token = uuid(); c.clear(); err(f, 'الرقم مش مظبوط. عدّ الكاش تاني واكتب المجموع.'); return; }
+        /* money moved on the shift while it was being counted: the new figure, and nothing was recorded */
+        if (r && (r.status === 'changed' || r.status === 'differs')) { exp.set(r.expected); err(f, 'اتسجّلت حركة على درجك وإنت بتعدّ. المفروض دلوقتي ' + w.SSMPDMoney.format(r.expected) + ' ج.م. راجع العدّ وأكّد تاني.'); return; }
         sent = true; done(s, r.hand_in, st.late);
       }, function (x) { btn.disabled = false; btn.textContent = 'أكّد التسليم'; err(f, x.message); });
-    };
+    }
     c.input.focus(); return s;
   }
   function done(s, h, late) {
@@ -124,7 +148,7 @@
   function fixIn(s, h) {
     s.title('صلّح العدّ');
     s.body.innerHTML = '<form novalidate><p class="ss-mut">كتبت ' + money(h.amount) + '. اكتب المبلغ الصح اللي سلّمته لـ' + esc(h.to_name) + '.</p><div data-ss-counter></div><p class="ss-err" role="alert" data-ss-err hidden></p><button type="submit" class="ss-btn" data-ss-fix-go>احفظ العدّ</button></form>';
-    var f = s.body.querySelector('form'), c = counter(f.querySelector('[data-ss-counter]'), 'المبلغ الصح بالجنيه'), btn = f.querySelector('[data-ss-fix-go]');
+    var f = s.body.querySelector('form'), c = counter(f.querySelector('[data-ss-counter]'), 'المبلغ الصح بالجنيه'), btn = f.querySelector('[data-ss-fix-go]'); target(f.querySelector('[data-ss-counter]'), c, h.expected);
     f.onsubmit = function (e) {
       e.preventDefault(); err(f, ''); var v = c.value(); if (!v) { err(f, 'اكتب المبلغ اللي عدّيته'); c.input.focus(); return; }
       var p = { id: h.id, amount: v.amount }; if (v.counts) p.counts = v.counts; btn.disabled = true;
@@ -170,14 +194,15 @@
     var cur = incoming.some(function (h) { return h.id === openId; }) ? openId : incoming[0].id;
     b.innerHTML = incoming.map(function (h) {
       var top = '<div class="ss-row"><h3>من ' + esc(h.from_name) + '</h3><span class="ss-tag ' + (h.late ? 'o' : 'b') + '">' + (h.late ? 'متأخر · ' : '') + esc(when(h.sent_at)) + '</span></div>';
-      if (h.id !== cur) return '<div class="ss-card" data-ss-in="' + esc(h.id) + '">' + top + '<button type="button" class="ss-btn lt" data-ss-expand>عدّ واستلم</button></div>';
-      return '<form class="ss-card" novalidate data-ss-in="' + esc(h.id) + '">' + top + '<label class="ss-f">عدّيت كام؟<input type="text" inputmode="decimal" autocomplete="off" data-ss-amount></label><p class="ss-err" role="alert" data-ss-err hidden></p><button type="submit" class="ss-btn" data-ss-got>استلمت</button>' +
+      if (h.id !== cur) return '<div class="ss-card" data-ss-in="' + esc(h.id) + '">' + top + (known(h.amount) === null ? '' : '<p class="ss-mut" data-ss-gave>سلّم ' + money(h.amount) + '</p>') + '<button type="button" class="ss-btn lt" data-ss-expand>عدّ واستلم</button></div>';
+      return '<form class="ss-card" novalidate data-ss-in="' + esc(h.id) + '">' + top + '<div class="ss-in" data-ss-target><label class="ss-f">عدّيت كام؟<input type="text" inputmode="decimal" autocomplete="off" data-ss-amount></label></div><p class="ss-err" role="alert" data-ss-err hidden></p><button type="submit" class="ss-btn" data-ss-got>استلمت</button>' +
         '<div class="ss-row"><span class="ss-mut">آخر ميعاد: ' + esc(when(h.due_at)) + '</span><button type="button" class="ss-link" data-ss-none>ما وصلنيش حاجة</button></div>' +
         '<div class="ss-sure" data-ss-sure hidden><p>هنسجّل إن ' + esc(h.from_name) + ' ما سلّمكش حاجة، والمبلغ يفضل عليه لحد ما الإدارة تراجع.</p><button type="button" class="ss-btn lt" data-ss-none-go>أيوه، ما وصلنيش حاجة</button><button type="button" class="ss-link" data-ss-none-no>رجوع</button></div></form>';
     }).join('') + '<button type="button" class="ss-link" data-ss-how-open>إزاي؟</button>';
-    b.querySelector('[data-ss-how-open]').onclick = function () { how('إزاي تستلم الفلوس؟', ['عدّ الفلوس اللي وصلتك بنفسك، واكتب المبلغ.', 'دوس «استلمت». المبلغ بيدخل خزنتك زي ما عدّيته.', 'لو ما وصلكش حاجة، دوس «ما وصلنيش حاجة».', 'لو فيه فرق، الإدارة بتراجعه بعدين. مش مطلوب منك سبب.']); };
+    b.querySelector('[data-ss-how-open]').onclick = function () { how('إزاي تستلم الفلوس؟', ['فوق الخانة مكتوب المبلغ اللي زميلك سلّمه.', 'عدّ الفلوس اللي وصلتك بنفسك، واكتب اللي عدّيته. الفرق بيظهر تحته.', 'دوس «استلمت». المبلغ بيدخل خزنتك زي ما عدّيته.', 'لو ما وصلكش حاجة، دوس «ما وصلنيش حاجة».', 'لو فيه فرق، الإدارة بتراجعه بعدين. مش مطلوب منك سبب.']); };
     b.querySelectorAll('[data-ss-expand]').forEach(function (x) { x.onclick = function () { paintInbox(x.closest('[data-ss-in]').getAttribute('data-ss-in')); }; });
     var f = b.querySelector('form'), inp = f.querySelector('[data-ss-amount]'), sure = f.querySelector('[data-ss-sure]'), none = f.querySelector('[data-ss-none]');
+    inboxEl.exp = target(f.querySelector('[data-ss-target]'), { value: function () { var a = amount(inp.value); return a === null ? null : { amount: a }; } }, incoming.filter(function (h) { return h.id === cur; })[0].amount, 'سلّم'); inboxEl.cur = cur;
     function go(v) {
       err(f, ''); f.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
       rpc('receive', { id: cur, amount: v }).then(function () { toast(v ? 'اتسجّل الاستلام' : 'اتسجّل إن ما وصلكش حاجة'); incoming = incoming.filter(function (h) { return h.id !== cur; }); paintPill(); if (w.SSMPDShiftReminder && w.SSMPDShiftReminder.refresh) w.SSMPDShiftReminder.refresh(); if (inboxEl) { if (incoming.length) paintInbox(); else inboxEl.close(); } },
@@ -193,11 +218,12 @@
     inboxEl = sheet('فلوس مستنية استلامك', 'data-ss-inbox'); inboxEl.onclose = function () { inboxEl = null; }; paintInbox(); return inboxEl;
   }
   /* every poll result of peer-handover.js. A hand-in opens the window by itself once, and never over another open window;
-     after ✕ the count next to 🔔 stays until it is received. An open window is not redrawn, so nothing typed is lost. */
+     after ✕ the count next to 🔔 stays until it is received. An open window is not redrawn, so nothing typed is lost; only «سلّم» follows a corrected count. */
   function feed(list) {
     incoming = list || []; paintPill();
+    if (inboxEl && inboxEl.exp) incoming.forEach(function (h) { if (h.id === inboxEl.cur && known(h.amount) !== inboxEl.exp.value()) inboxEl.exp.set(h.amount); });
     if (!inboxEl && incoming.some(function (h) { return !seen[h.id]; }) && !d.querySelector('[role="dialog"],[aria-modal="true"]')) openInbox();
   }
   w.SSMPDSimpleShifts = { card: card, openSend: openSend, openFix: openFix, feed: feed, openInbox: openInbox, openLate: openLate, _t: { amount: amount },
-    ui: { esc: esc, money: money, uuid: uuid, toast: toast, when: when, sheet: sheet, err: err, how: how, counter: counter } };
+    ui: { esc: esc, money: money, uuid: uuid, toast: toast, when: when, sheet: sheet, err: err, how: how, counter: counter, target: target, gap: gap } };
 })(window, document);

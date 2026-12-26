@@ -43,8 +43,10 @@ await page.evaluate(()=>{FAIL='النت قطع';});await page.click('[data-mh-re
 await page.click('[data-mh-how]');await page.waitForSelector('[data-ss-how]');await page.click('[data-ss-how] [data-ss-x]');await page.click('[data-mh-setup]');await page.waitForSelector('[data-mh-branch]');await page.click('[data-mh-set] [data-ss-x]');await page.click('[data-mh] [data-ss-x]');assert.equal(await has('[data-mh]'),0);
 // pre-service cash after its shift closed (20261223220000): by name, apart from the total; no section when there is none
 assert.doesNotMatch(t,/كاش قبل الخدمة/);await go(()=>{DATA.advances=[{name:'سلمى',amount:250,count:2,at:ago(9)}];});await page.click('[data-ft-money]');await page.waitForSelector('[data-mh-advances]');assert.match(await text('[data-mh-advances]'),/مش داخلة في المجموع[\s\S]*سلمى[\s\S]*250/);assert.match(await text('[data-mh-total]'),/9,950/);assert.ok(await flat());await shot('31-owner-advances',1300);
-// the receiver: amounts and total hidden, no settings; the owner is told when the 04:00 close did not run
-await go(()=>{DATA.can_setup=false;DATA.total=null;DATA.items.forEach(i=>{if(i.kind!=='platform')i.amount=null;});DATA.working[0].amount=null;});await page.click('[data-ft-money]');await page.waitForSelector('[data-mh-total]');t=await text('[data-mh]');assert.match(t,/المجموع مخفي/);assert.doesNotMatch(t,/3,200|4,750|1,850|9,950|من الإيصالات/);assert.match(t,/150/);assert.equal(await has('[data-mh-setup]'),0);await shot('19-receiver-who-holds',1120);
+// the receiver (20261226010000): the same amounts and total as everybody, no settings; the owner is told when the 04:00 close did not run
+await go(()=>{DATA.can_setup=false;});await page.click('[data-ft-money]');await page.waitForSelector('[data-mh-total]');t=await text('[data-mh]');for(const x of [/9,950/,/3,200/,/4,750/,/1,850/,/150/])assert.match(t,x);assert.doesNotMatch(t,/مخفي/);assert.equal(await has('[data-mh-setup]'),0);assert.ok(await flat());await shot('44-receiver-who-holds-visible',1120);
+// an older server that sent no figure: «—», never a zero
+await go(()=>{DATA.can_setup=false;DATA.total=null;DATA.items.forEach(i=>{i.amount=null;});});await page.click('[data-ft-money]');await page.waitForSelector('[data-mh-total]');assert.match(await text('[data-mh-total]'),/—/);assert.doesNotMatch(await text('[data-mh]'),/مخفي|null|NaN/);
 await go(()=>{DATA.auto_close_ran_at=ago(40);DATA.items=[];DATA.working=[];DATA.late=0;DATA.people=0;DATA.total=0;DATA.differences=0;});await page.click('[data-ft-money]');await page.waitForSelector('[data-mh-stale]');assert.equal(await has('[data-mh-empty]'),1);assert.equal(await has('[data-mh-remind]'),0);
 // the 🔔
 const bell=async(type,id,fn)=>{await go(fn);await page.evaluate(([a,b])=>openHomeTarget(a,b),[type,id]);};
@@ -54,5 +56,5 @@ await bell('money_ask','hand_in',()=>{HIN.inbox={incoming:[{id:'h1',from_name:'�
 await bell('money_ask','part');await page.waitForFunction(()=>hits.some(h=>/خلصت خلاص/.test(h)));
 for(const k of ['money_count','money_diff']){await bell(k,'x1');await page.waitForSelector('[data-sf]');}
 await bell('money_ask','platform');await page.waitForFunction(()=>hits.includes('tab:accounting'));await bell('money_ask','blocked');await page.waitForFunction(()=>hits.includes('tab:home'));
-assert.deepEqual(errors,[]);console.log('PASS who holds money: OFF hidden, setup, list, remind, hidden amounts, late 04:00 close, bell routing');
+assert.deepEqual(errors,[]);console.log('PASS who holds money: OFF hidden, setup, list, remind, amounts for everybody, late 04:00 close, bell routing');
 }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exit(1);});
