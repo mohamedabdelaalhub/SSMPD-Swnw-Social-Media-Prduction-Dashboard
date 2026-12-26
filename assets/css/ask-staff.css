@@ -16,3 +16,16 @@
 .ask-view{position:fixed;inset:0;z-index:1300;background:#0E1722;display:flex;flex-direction:column;outline:none}.ask-view[hidden]{display:none}.ask-bar{display:flex;align-items:center;gap:8px;padding:8px;padding-top:max(8px,env(safe-area-inset-top))}.ask-bar b{flex:1;color:#fff;font-size:15px}
 .ask-bar button{width:44px;height:44px;border:0;border-radius:12px;background:#fff;color:#16212E;font-size:20px;font-weight:700;line-height:1;cursor:pointer}.ask-bar button:disabled{opacity:.4;cursor:default}.ask-bar button[hidden]{display:none}
 .ask-room{flex:1;min-height:0;overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain}.ask-hold{display:flex;min-width:100%;min-height:100%;width:max-content}.ask-hold img{display:block;margin:auto;max-width:none;flex:none;user-select:none}.ask-hold span{margin:auto;color:#fff;padding:16px}
+/* several comments on one question (picture approved 2026-12-26, «سونو الهادي»): only this window */
+.ask-pop .mr-panel{width:min(520px,100%);border:0;border-radius:24px;padding:16px;box-shadow:0 18px 40px rgba(22,33,46,.16)}.ask-pop .mr-head h3{color:#16212E;font-size:16px}.ask-pop .mr-head .mr-x{width:44px;height:44px;border:0;color:#4A5261;font-size:20px}
+.ask-q.ask-live{border:0;border-radius:0;padding:0;margin-top:12px}.ask-live+.ask-live{border-top:1px solid #E9ECF1;padding-top:14px}
+.ask-live .ask-pill{float:none;display:block;background:none;padding:0;margin:0;font-size:13px;color:#B8410F}.ask-live .ask-s{color:#6B7480;font-size:13px}
+.ask-thread{margin-top:14px;border-top:1px solid #E9ECF1;clear:both}.ask-cm{padding:10px 0;border-bottom:1px solid #E9ECF1}.ask-cm small{display:block;font-size:12px;color:#6B7480}.ask-cm p{margin:0;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.ask-cm .mr-link{min-height:44px}
+.ask-got{margin:10px 0 0;font-size:13px;font-weight:700;color:var(--c-positive)}.ask-got[hidden],.ask-note[hidden]{display:none}
+.mr-panel .ask-live textarea.ask-in{min-height:84px;margin-top:12px;font-size:16px;background:#F6F7F9;border-color:#E9ECF1;border-radius:12px}.mr-panel .ask-live textarea.ask-in:focus{background:#fff;border-color:#0F369D}
+.ask-cnt{display:flex;justify-content:space-between;gap:8px;margin-top:4px;font-size:12px;color:#6B7480}.ask-cnt span:last-child{margin-inline-start:auto;white-space:nowrap}.ask-cnt.over{color:#B8410F;font-weight:700}
+.ask-live .rf-add{display:none}
+.ask-live .ask-do{flex-direction:column;align-items:stretch;gap:10px}.ask-live .ask-do .btn{width:100%;min-height:48px;border-radius:12px;justify-content:center}.ask-live .ask-do .btn[hidden]{display:none}
+.ask-live .ask-do .btn.ghost{background:#fff;border:1px solid #E9ECF1;color:#16212E}.ask-live .ask-do .btn:disabled{background:#E9ECF1;color:#8A919C;border-color:#E9ECF1;opacity:1}
+.ask-live .ask-file{display:flex;align-items:center;align-self:flex-start;min-height:44px;font-size:14px;font-weight:700;color:#16212E}
+.ask-note{margin:0;text-align:center;font-size:12px;color:#6B7480}
