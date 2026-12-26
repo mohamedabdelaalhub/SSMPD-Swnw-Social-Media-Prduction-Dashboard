@@ -353,7 +353,9 @@ begin
     if (select coalesce(sum((x->>'amount')::numeric), 0) from jsonb_array_elements(p->'other_rows') x) is distinct from (p->>'other')::numeric then bad_other := bad_other + 1; end if;
     if exists (select 1 from jsonb_array_elements(p->'other_rows') x where x->>'label' = 'فرق مالوش تفصيل') then unexplained := unexplained + 1; end if;
     -- what is free on the page's lines (left − held) = what «طلب سداد مورد» offers
-    if (select coalesce(sum(greatest((x->>'left')::numeric - (x->>'reserved')::numeric, 0)), 0) from jsonb_array_elements(p->'open') x) is distinct from (select coalesce(sum(o.open), 0) from clinic_finance.supplier_open_lines(s.id) o where not exists (select 1 from clinic_finance.supplier_offset_rows() f where f.receipt_id = o.id)) then bad_held := bad_held + 1; end if;
+    -- (devices and maintenance on credit, 20261224470000, reach the page with 20261224480000: its own live file checks them)
+    if (select coalesce(sum(greatest((x->>'left')::numeric - (x->>'reserved')::numeric, 0)), 0) from jsonb_array_elements(p->'open') x) is distinct from (select coalesce(sum(o.open), 0) from clinic_finance.supplier_open_lines(s.id) o where not exists (select 1 from clinic_finance.supplier_offset_rows() f where f.receipt_id = o.id)
+         and not exists (select 1 from clinic_finance.supplier_credit_rows() k where k.id = o.id)) then bad_held := bad_held + 1; end if;
     if not exists (select 1 from jsonb_array_elements(l->'suppliers') x where x->>'id' = s.id::text and (x->>'balance')::numeric = s.b and (x->>'lines')::numeric - (x->>'free')::numeric + (x->>'other')::numeric = s.b
          and (x->>'a30')::numeric + (x->>'a45')::numeric + (x->>'a99')::numeric = (x->>'lines')::numeric) and s.b <> 0 then bad_row := bad_row + 1; end if;
   end loop;
