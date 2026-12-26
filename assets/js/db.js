@@ -1728,6 +1728,8 @@
     receptionBootstrap: function(){return handle(client.rpc("clinic_reception_bootstrap",{}));},
     receptionCatalogIssues: function(){return handle(client.rpc("clinic_reception_catalog_issues",{}));},
     receptionSnapshot: function(workspace,from,to){return handle(client.rpc("clinic_reception_snapshot",{p_workspace:workspace,p_from:from,p_to:to}));},
+    /* «شاشة الاستقبال الخفيفة»: the same period without the price list, the other patients and the old messages (mig 20261223300000) */
+    receptionDay: function(workspace,from,to){return handle(client.rpc("clinic_reception_day",{p_workspace:workspace,p_from:from,p_to:to}));},
     receptionExternalEnabled: function(){return handle(client.rpc('clinic_reception_external_enabled',{}));},
     receptionPatientBasic: function(workspace,action,payload){return handle(client.rpc("clinic_reception_patient_basic",{p_workspace:workspace,p_action:action,p_payload:payload}));},
     /* «ملف أرشيف من غير تليفون» (2026-12-08): the mobile the member typed for that file (reception-patient-search.js / patient-actions.js)

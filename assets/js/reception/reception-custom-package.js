@@ -17,7 +17,7 @@ function rpc(a,p){var c=w.SSMPDDb&&w.SSMPDDb.client,ws=wsId();if(!c)return Promi
 function close(){var b=d.querySelector('[data-cpk]');if(b)b.remove();d.removeEventListener('keydown',onKey);}
 function onKey(e){if(e.key==='Escape')close();}
 var ST={pending:'مستني موافقة',approved:'اتوافق — يتباع من «تعاقد باكج»',rejected:'اترفض',withdrawn:'اتسحب'};
-function open(tab){close();var c=ctx(),data=(c&&c.data)||{};
+function open(tab){close();var c=ctx(),data=(c&&c.data)||{};if(window.SSMPDReceptionNeed&&window.SSMPDReceptionNeed.gate(c,function(){open(tab);}))return;
  var box=d.createElement('div');box.className='cpk-backdrop';box.setAttribute('data-cpk','');
  box.innerHTML='<section class="cpk" role="dialog" aria-modal="true" aria-labelledby="cpk-t"><header class="cpk-h"><h3 id="cpk-t">باكج مخصوص لمريض</h3><button type="button" class="cpk-x" data-cpk-close aria-label="إغلاق">✕</button></header>'+
   '<div class="cpk-tabs" role="tablist"><button type="button" role="tab" data-cpk-tab="new">طلب جديد</button><button type="button" role="tab" data-cpk-tab="list">الطلبات</button></div><div data-cpk-body></div></section>';

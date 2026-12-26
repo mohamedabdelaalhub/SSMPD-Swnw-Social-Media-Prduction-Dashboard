@@ -92,6 +92,7 @@ function wsOf(c){return (c&&c.data&&c.data.workspace&&c.data.workspace.id)||(c&&
 
 // «احجز دلوقتي»: the normal booking form, prefilled with the patient + doctor (+ service); the trigger links the booking.
 function bookNow(r,cx){if(request(r)||r.kind==='surgery')r=Object.assign({},r,{provider_id:null,service_id:null,visit_id:null,due_date:r.undated?'':r.due_date});var c=cx||state.ctx;if(!c||typeof c.book!=='function'){toast('افتح «حجز موعد» واختار المريض والدكتور','error');return;}
+  if(w.SSMPDReceptionNeed&&w.SSMPDReceptionNeed.gate(c,function(){bookNow(r,cx);watch();}))return;/* light screen: the form is filled right after it opens, so the lists have to be there first */
  var D=c.data||{},today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  if(D.patients&&!D.patients.some(function(p){return p.id===r.patient_id;}))D.patients.push({id:r.patient_id,name:r.patient_name,file_no:r.file_no,phone:r.phone});
  c.book(r.patient_id);var f=d.querySelector('.rx-modal form');if(!f)return;
@@ -137,7 +138,7 @@ function again(){board.at=0;scan();if(state.ctx)load();}
 function watch(){var n=0;(function go(){if(!d.querySelector('.rx-modal'))return again();if(++n<3600)setTimeout(go,500);})();}
 if(w.MutationObserver&&d.body){var pend=false;new MutationObserver(function(){if(pend)return;pend=true;setTimeout(function(){pend=false;scan();},300);}).observe(d.body,{childList:true,subtree:true});}
 
-function newModal(){var c=state.ctx,data=c&&c.data;if(!data||typeof c.modal!=='function')return;
+function newModal(){var c=state.ctx,data=c&&c.data;if(!data||typeof c.modal!=='function')return;if(window.SSMPDReceptionNeed&&window.SSMPDReceptionNeed.gate(c,function(){newModal();}))return;
  var today=(data.appointments||[]).filter(function(a){return a.status!=='cancelled';}).slice(0,200);
  var body='<label>من مواعيد النهارده (اختياري)<select name="from_appt"><option value="">—</option>'+today.map(function(a){var p=(data.patients||[]).find(function(x){return x.id===a.patient_id;}),pr=(data.providers||[]).find(function(x){return x.id===a.provider_id;});return '<option value="'+esc(a.id)+'">'+esc((p&&p.name)||'مريض')+' — '+esc((pr&&pr.name)||'')+'</option>';}).join('')+'</select></label>'+
   c.select('patient_id','المريض',(data.patients||[]).map(function(p){return [p.id,(p.name||'')+(p.file_no?' — '+p.file_no:'')];}))+
