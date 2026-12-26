@@ -1,7 +1,7 @@
 // ci:fast
 // «عهدة المنصات — شروق شلتوت» (mig 20261207100000) — rules 9/10 with the real roles and the data the server returns:
-//  reception drawer, «سلّم آخر الوردية» to the main treasury: the platform-share banner on the count; on «سلّم» the share is taken out FIRST
-//    (clinic_finance_platform_custody 'hand') and only then the existing end_shift; nothing due → no banner, no 'hand'.
+//  reception drawer, every way of ending a shift: the envelope window before the count; «حطّيت الظرف على جنب» takes the share out
+//    (clinic_finance_platform_custody 'hand'), then the count opens without it; nothing due → no extra step, no 'hand'.
 //  Shorouk (holder, open custody shift): held per platform, «استلمت» → 'receive'; «ادفع للمنصة» → the existing month-end «طلب سداد» from her
 //    custody shift (method cash, «كاش لمندوب — …» / «تحويل بنكي من العهدة — …»); «رجّع الزيادة للرئيسية» → 'return'.
 //  FM: «الإعداد» → 'settings'. Accountant: read-only (no buttons). Every window has ✕ and «رجوع»; the page has «← رجوع».
@@ -10,26 +10,55 @@ const R=f=>fs.readFileSync(f,'utf8'),J=x=>JSON.parse(JSON.stringify(x)),tick=(ms
 async function wait(fn){for(let n=0;n<200;n++){if(fn())return;await tick(10);}throw Error('wait failed');}
 (async()=>{
  // ------------------------------------------------------------------ 1) the reception drawer's end of day
- for(const due of [450,0]){
+ // «الظرف قبل العدّ» (2026-12-25): the envelope window comes BEFORE the count, takes the share out ('hand'), and the count opens without it — all windows
+ function desk({due=450,cash=5200,more=0,handTotal=null}={}){
   const dom=new JSDOM('<body></body>',{url:'https://x.test/',runScripts:'outside-only'}),w=dom.window,q=s=>w.document.querySelector(s);Object.defineProperty(w,'crypto',{value:webcrypto});
-  const order=[],toasts=[];w.SSMPDToast={show:m=>toasts.push(m)};w.SSMPDAuth={currentAdmin:{id:'me',role:'reception'}};
-  w.SSMPDDb={financeTreasuryCommand:async(a,p)=>{order.push('end_shift');return {id:'t1'};},client:{rpc:async(fn,a)=>{
-   if(fn==='clinic_finance_platform_custody'){order.push(a.p_action);
-    if(a.p_action==='preview')return {data:{configured:true,shift_id:'s1',holder:'شروق شلتوت',total:due,lines:due?[{platform:'vezeeta',label:'فيزيتا',due:300},{platform:'akshef',label:'اكشف',due:150}]:[]}};
-    if(a.p_action==='hand')return {data:{handover:{id:'h1',total:due},holder:'شروق شلتوت'}};}
+  const st={due,aside:0,cash,order:[],toasts:[],ended:null,failHand:false,handTotal};w.SSMPDToast={show:m=>st.toasts.push(m)};w.SSMPDAuth={currentAdmin:{id:'me',role:'reception'}};
+  w.SSMPDDb={financeTreasuryCommand:async(a,p)=>{st.order.push(a);st.ended=J(p);return {id:'t1'};},financeCloseShift:async(id,c)=>{st.order.push('close_shift');},bookingShift:async a=>{st.order.push('booking_'+a);},client:{rpc:async(fn,a)=>{
+   if(fn==='clinic_finance_platform_custody'){
+    if(a.p_action==='preview')return {data:{configured:true,shift_id:'s1',holder:'مسؤول تجريبي',cash:st.cash,total:st.due,lines:st.due?[{platform:'vezeeta',label:'فيزيتا',due:st.due-150},{platform:'akshef',label:'اكشف',due:150}]:[],mine_today:st.aside?[{id:'h0',total:st.aside,status:'in_transit'}]:[]}};
+    if(a.p_action==='hand'){st.order.push('hand');if(st.failHand)return {error:{message:'النت اتقطع'}};const t=st.handTotal!=null?st.handTotal:Math.min(st.due,st.cash);st.aside+=t;st.cash-=t;st.due=0;st.handTotal=null;return {data:{handover:t?{id:'h1',total:t,lines:[{platform:'vezeeta',amount:t}]}:null}};}}
    if(a.p_action==='inbox')return {data:{incoming:[],outgoing:[]}};
-   if(a.p_action==='options')return {data:{shift:{id:'s1',register:'خزينة زينة',cash:5200,available:5200},colleagues:[],main:{shift_id:'m1',register_id:'R-main',register:'الخزينة الرئيسية',name:'محمود'}}};
-   return {data:{}};}}};
+   if(a.p_action==='options'){st.order.push('options');return {data:{shift:{id:'s1',register:'خزينة تجربة',cash:st.cash,available:st.cash},colleagues:[],main:{shift_id:'m1',register_id:'R-main',register:'الخزينة الرئيسية',name:'أمين تجربة'}}};}
+   return {data:null};}}};
   w.eval(R('assets/js/finance/finance-platform-custody.js'));w.eval(R('assets/js/reception/peer-handover.js'));
-  await w.SSMPDPeerHandover.openSend();await wait(()=>q('[data-peer-form]'));const f=q('[data-peer-form]');
-  f.elements.to.value='main';f.querySelector('input[value=end]').checked=true;f.dispatchEvent(new w.Event('change'));await tick(30);
-  const host=f.querySelector('[data-pcu-host]');
-  if(due){assert.equal(host.hidden,false,'banner shown');assert.match(host.textContent,/نسبة المنصات من درجك النهارده: 450/);assert.match(host.textContent,/فيزيتا 300 · اكشف 150/);assert.match(host.textContent,/شروق شلتوت/);}
-  else assert.equal(host.hidden,true,'no banner when nothing is due');
-  f.elements.c200.value='24';f.dispatchEvent(new w.Event('input'));f.dispatchEvent(new w.Event('submit',{cancelable:true}));await wait(()=>order.includes('end_shift'));
-  if(due){assert.deepEqual(order.filter(x=>x!=='preview'),['hand','end_shift'],'the share leaves BEFORE the end-of-shift count');assert.ok(toasts.some(t=>/اتسلّم لعهدة شروق شلتوت 450/.test(t)),toasts.join('|'));}
-  else assert.deepEqual(order.filter(x=>x!=='preview'),['end_shift'],'no hand when nothing is due');
- }
+  return {w,q,st,env:()=>q('[data-pcu-env]')};}
+ const end=(e,v)=>{const f=e.q('[data-peer-form]');f.elements.to.value='main';f.elements.c200.value=v;f.dispatchEvent(new e.w.Event('input'));f.dispatchEvent(new e.w.Event('submit',{cancelable:true}));return f;};
+ // a) «إنهاء ورديتي» picked inside the window: the envelope first, the count hidden until it is set aside; going back returns to «جزء من التحصيل»
+ {const e=desk(),{w,q,st}=e;await w.SSMPDPeerHandover.openSend();await wait(()=>q('[data-peer-form]'));const f=q('[data-peer-form]'),radio=v=>f.querySelector('input[value='+v+']');
+  radio('end').checked=true;f.dispatchEvent(new w.Event('change'));await wait(e.env);
+  assert.equal(q('[data-peer-counts]').hidden,true,'no counting before the envelope');assert.match(e.env().textContent,/450/);assert.match(e.env().textContent,/فيزيتا300/);assert.match(e.env().textContent,/اكشف150/);
+  assert.ok(q('[data-pcu-env-x]'),'✕');q('[data-pcu-env-x]').click();await tick();assert.equal(e.env(),null);assert.equal(radio('part').checked,true,'back to a part');assert.ok(!st.order.includes('hand'),'nothing left the drawer');
+  radio('end').checked=true;f.dispatchEvent(new w.Event('change'));await wait(e.env);q('[data-pcu-env-back]').click();await tick();assert.equal(e.env(),null,'رجوع');
+  radio('end').checked=true;f.dispatchEvent(new w.Event('change'));await wait(e.env);q('[data-pcu-env-ok]').click();await wait(()=>!q('[data-peer-counts]').hidden);await tick(30);
+  assert.match(q('[data-pcu-aside]').textContent,/على جنب.*450/);assert.match(q('[data-peer-avail]').textContent,/4,750/,'the figure is without the envelope');
+  end(e,'23');await wait(()=>st.order.includes('end_shift'));assert.equal(st.order.filter(x=>x==='hand').length,1);assert.ok(st.order.indexOf('hand')<st.order.indexOf('end_shift'));}
+ // b) nothing due: no extra step
+ {const e=desk({due:0}),{w,q,st}=e;await w.SSMPDPeerHandover.openSend({mode:'end',only:'main'});await wait(()=>q('[data-peer-form]'));assert.equal(e.env(),null);assert.equal(q('[data-peer-counts]').hidden,false);assert.equal(q('[data-pcu-aside]'),null);
+  end(e,'26');await wait(()=>st.order.includes('end_shift'));assert.ok(!st.order.includes('hand'));}
+ // c) «اقفل ورديتي»: the envelope before the chooser, whose figure is already without it; once only
+ {const e=desk(),{w,q,st}=e;w.SSMPDPeerHandover.openChoice({end:true,shiftId:'s1'});await wait(e.env);assert.equal(q('[data-peer-choice]'),null);q('[data-pcu-env-ok]').click();await wait(()=>q('[data-peer-choice]'));
+  assert.match(q('[data-peer-choice]').textContent,/4,750/);q('[data-peer-choice-main]').click();await wait(()=>q('[data-peer-form]'));assert.equal(e.env(),null,'not asked twice');assert.match(q('[data-pcu-aside]').textContent,/450/);
+  // a visit finished while counting: the new share is set aside, and nothing is sent until the drawer is counted again
+  st.due=200;end(e,'23');await wait(e.env);assert.ok(!st.order.includes('end_shift'));q('[data-pcu-env-ok]').click();await wait(()=>/عدّ الدرج تاني/.test(q('.peer-status').textContent));await tick(30);
+  assert.ok(!st.order.includes('end_shift'),'not sent with the old count');assert.match(q('[data-pcu-aside]').textContent,/650/);assert.match(q('[data-peer-avail]').textContent,/4,550/);
+  end(e,'22');await wait(()=>st.order.includes('end_shift'));assert.equal(st.ended.counts['200'],22);}
+ // d) reopened after the envelope was set aside: its line is still there
+ {const e=desk({due:0}),{w,q,st}=e;st.aside=450;await w.SSMPDPeerHandover.openSend({mode:'end',only:'main'});await wait(()=>q('[data-pcu-aside]'));assert.match(q('[data-pcu-aside]').textContent,/450/);}
+ // e) never more than the cash in the drawer; an error keeps the window; a figure that moved is said before going on
+ {const e=desk({due:450,cash:300}),{w,q,st}=e;let r=null;st.failHand=true;w.SSMPDPlatformShare.before('s1').then(x=>r=x);await wait(e.env);assert.match(q('.pcu-env-n').textContent,/300/);assert.ok(!/450/.test(e.env().textContent));
+  q('[data-pcu-env-ok]').click();await wait(()=>!q('[data-pcu-env-err]').hidden);assert.match(q('[data-pcu-env-err]').textContent,/النت اتقطع/);assert.equal(r,null);
+  st.failHand=false;st.handTotal=250;q('[data-pcu-env-ok]').click();await wait(()=>/المبلغ اتغيّر/.test(e.env().textContent));assert.match(q('.pcu-env-n').textContent,/250/);assert.equal(r,null);
+  q('[data-pcu-env-ok]').click();await wait(()=>r);assert.deepEqual(J(r),{total:250,handed:250});assert.equal(st.order.filter(x=>x==='hand').length,2,'the last press takes nothing more');}
+ // f) the accounts' count windows: «إنهاء الوردية وتسليم النقد» (had no line at all) and «جرد وتسليم الوردية» — expected cash without the envelope
+ for(const [file,action,done] of [['accountant-workspace','treasury-end','end_shift'],['finance-advances','booking-close','booking_close']]){
+  const e=desk(),{w,q,st}=e;w.SSMPDLedger={};w.SSMPDFinanceControls=w.SSMPDFinanceControls||{panel:()=>'',act:()=>false};let save=null;
+  const h={field:(n,l)=>'<label>'+l+'<input name="'+n+'" value="0"></label>',select:()=>'',esc:x=>x,btn:()=>'',modal:(t,b,s)=>{save=s;const m=w.document.createElement('div');m.className='fc-modal';m.innerHTML='<form>'+b+'</form>';w.document.body.append(m);}};
+  const row={id:'s1',status:'open',blind_off:true,expected:5200,cashier_id:'me'},d={me:'me',shifts:[row],registers:[]};w.SSMPDPeerHandover=null;w.eval(R('assets/js/finance/'+file+'.js'));
+  w.SSMPDFinanceControls.act(action,'s1',d,h,true);await wait(e.env);assert.equal(q('.fc-modal'),null,file+': the envelope first');q('[data-pcu-env-back]').click();await tick();assert.equal(q('.fc-modal'),null,'رجوع opens nothing');
+  w.SSMPDFinanceControls.act(action,'s1',d,h,true);await wait(e.env);q('[data-pcu-env-ok]').click();await wait(()=>q('.fc-modal'));await tick();
+  assert.match(q('[data-fc-expect]').textContent,/4,750/,file+': expected without the envelope');assert.match(q('[data-pcu-aside]').textContent,/450/);assert.equal(row.expected,5200,'the snapshot itself is untouched');
+  await save({c200:'23',note:''},'k');assert.ok(st.order.includes(done),st.order.join());assert.ok(st.order.indexOf('hand')<st.order.indexOf(done));}
 
  // ------------------------------------------------------------------ 2) the custody screen
  const held=[{platform:'vezeeta',label:'فيزيتا',received:2100,in_transit:600,paid:0,pending_pay:0,returned:0,returning:0,held:2100,free:2100,due_after_audit:2000,computed:2000,handed:2100,excess:100},

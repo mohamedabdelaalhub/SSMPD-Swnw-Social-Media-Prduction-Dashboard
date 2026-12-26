@@ -15,6 +15,7 @@
     center_short: { choice: 'center', label: 'مصروف على المركز', hint: 'يتسجّل العجز مصروفًا على المركز («مصروف عجز الخزينة»).' },
     employee: { choice: 'employee', label: 'على الموظف — دَين يظهر في المرتب', hint: 'يُسجَّل العجز دَينًا على كاشير الوردية، ويظهر في شاشة المرتب ويُخصم منه.' },
     center_surplus: { choice: 'center', label: 'إيراد فروق زيادة الخزينة', hint: 'تتسجّل الزيادة إيرادًا («إيراد فروق زيادة الخزينة»).' },
+    platform: { choice: 'platform', label: 'فلوس المنصات اتعدّت مع الدرج' },
     needs_review: { choice: 'needs_review', label: 'يحتاج مراجعة (اكتب السبب)', hint: 'تفضل الحالة مفتوحة، ويتسجّل السبب لحد ما تتراجع.' }
   };
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -30,10 +31,14 @@
   /* todo 'settle' (owner 2026-12-23): the decision was taken; only its settlement is missing — no new decision, only the kinds the server accepts */
   function settleOnly(it) { return it.todo === 'settle'; }
   function choices(it) {
-    if (settleOnly(it)) return Number(it.difference) > 0 ? ['center_surplus'] : ['center_short'].concat((it.kinds || []).indexOf('shortage_employee') >= 0 ? ['employee'] : []);
-    if (Number(it.difference) > 0) return ['center_surplus', 'needs_review'];
+    if (settleOnly(it)) return Number(it.difference) > 0 ? (it.platform ? ['platform'] : []).concat(['center_surplus']) : ['center_short'].concat((it.kinds || []).indexOf('shortage_employee') >= 0 ? ['employee'] : []);
+    if (Number(it.difference) > 0) return (it.platform ? ['platform'] : []).concat(['center_surplus', 'needs_review']);   /* platform (20261224460000): part of this surplus is the platforms' money, still in no one's hands */
     var emp = !Array.isArray(it.kinds) || it.kinds.indexOf('shortage_employee') >= 0;
     return ['center_short'].concat(emp ? ['employee'] : [], ['needs_review']);
+  }
+  function platformHint(p) {
+    var rest = Number(p.remainder) > 0 ? '، والباقي ' + money(p.remainder) + ' يفضل لقرار لوحده' : '';
+    return money(p.share) + ' ترجع لظرف المنصات ومش هتتسجّل إيراد' + rest + '.' + (Number(p.shortage) > 0 ? ' وهيظهر عجز قديم في نفس الدرج ' + money(p.shortage) + '.' : '');
   }
   function open(it, o) {
     o = o || {};
@@ -42,6 +47,7 @@
     if (it.sent != null) facts += '<div class="tcc-row"><span>المُسلَّم</span>' + '<bdi dir="ltr">' + money(it.sent) + '</bdi></div>';
     if (it.counted != null) facts += '<div class="tcc-row"><span>المستلَم فعلًا' + (it.receiver ? ' (' + esc(it.receiver) + ')' : '') + '</span><bdi dir="ltr">' + money(it.counted) + '</bdi></div>';
     facts += '<div class="tcc-row tcc-diff"><span>' + (it.sent != null ? 'فرق هذا التسليم' : 'الفرق') + '</span>' + signed(diff) + '</div>';
+    if (it.platform) facts += '<div class="tcc-row" data-tcc-platform><span>منها فلوس منصات محدش استلمها</span><bdi dir="ltr">' + money(it.platform.share) + '</bdi></div>';
     var picks = ks.map(function (k) { return '<button type="button" class="btn tcc-pick' + (k === 'needs_review' ? ' tcc-hold' : '') + '" data-tcc-kind="' + k + '" aria-pressed="false">' + esc(CHOICE[k].label) + '</button>'; }).join('');
     var st = settleOnly(it);
     var prev = (st ? '<div class="tri-note tcc-prev" data-tcc-decided><b>اتقرر قبل كده: ' + esc(DECISION[it.decision] || 'صدر قرار') + '</b>' + (it.decision_note ? '<br>«' + esc(it.decision_note) + '»' : '') + (it.decided_by ? '<br>صاحب القرار: ' + esc(it.decided_by) : '') +
@@ -62,12 +68,12 @@
     d.body.appendChild(m);
     m.querySelector('[data-tcc-x]').onclick = close;
     Array.prototype.forEach.call(m.querySelectorAll('[data-tcc-back]'), function (b) { b.onclick = close; });
-    var f = m.querySelector('[data-tcc-form]'), hint = m.querySelector('[data-tcc-hint]'), err = m.querySelector('[data-tcc-err]'), foot = m.querySelector('[data-tcc-foot]'), pick = null;
+    var f = m.querySelector('[data-tcc-form]'), hint = m.querySelector('[data-tcc-hint]'), err = m.querySelector('[data-tcc-err]'), foot = m.querySelector('[data-tcc-foot]'), pick = null, ptok = uuid();
     Array.prototype.forEach.call(m.querySelectorAll('[data-tcc-kind]'), function (b) {
       b.onclick = function () {
         pick = b.getAttribute('data-tcc-kind');
         Array.prototype.forEach.call(m.querySelectorAll('[data-tcc-kind]'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
-        hint.hidden = false; hint.textContent = CHOICE[pick].hint + (pick === 'needs_review' ? '' : ' بعد «تأكيد» يعتمدها شخص تاني من نفس الصندوق.');
+        hint.hidden = false; hint.textContent = (pick === 'platform' ? platformHint(it.platform) : CHOICE[pick].hint) + (pick === 'needs_review' ? '' : pick === 'platform' ? ' بعد «تأكيد» يعتمدها شخص تاني.' : ' بعد «تأكيد» يعتمدها شخص تاني من نفس الصندوق.');
         f.hidden = false; foot.hidden = true; err.hidden = true; f.elements.note.focus();
       };
     });
@@ -76,7 +82,7 @@
       var note = String(f.elements.note.value || '').trim();
       if (note.length < 3) { err.hidden = false; err.textContent = 'اكتب ' + (st ? 'سبب التسوية' : 'سبب القرار') + ' (3 حروف على الأقل)'; return; }
       var go = f.querySelector('[data-tcc-go]'); go.disabled = true; err.hidden = true;
-      var call = rpc('clinic_finance_case_decide', { p_id: it.id, p_choice: CHOICE[pick].choice, p_note: note, p_token: uuid() });
+      var call = pick === 'platform' ? rpc('clinic_finance_platform_repair', { p_action: 'request', p: { id: it.id, note: note }, p_token: ptok }) : rpc('clinic_finance_case_decide', { p_id: it.id, p_choice: CHOICE[pick].choice, p_note: note, p_token: uuid() });
       call.then(function (r) { m.remove(); if (o.onDone) o.onDone(CHOICE[pick].choice, r); }, function (er) {
         go.disabled = false; err.hidden = false; err.textContent = er.message || 'تعذّر تنفيذ الطلب';
         if (er.hint === 'case_settled' || er.hint === 'case_choice') { if (o.onStale) o.onStale(); } /* the case moved: show the message, then reload the inbox */

@@ -9,6 +9,7 @@ fixture=fixture.replace("const patient={id:'patient-1',full_name:'مريض <تج
  .replace("const visit={id:'v1',visit_date:date,complaint:'متابعة',session_number:1};","const visit={id:'v1',visit_date:'2026-10-17T12:00:00',complaint:'متابعة <b>x</b>',doctor_name:'د. سارة',visit_number:'V-104',medications:'مسكن',follow_up_date:'2026-11-29',follow_up_time:'17:30:00',follow_up_status:'pending'};const visits=[visit].concat([2,3,4,5,6].map(i=>({id:'v'+i,visit_date:'2026-0'+(9-i)+'-1'+i+'T10:00:00',complaint:'زيارة '+i,follow_up_date:i===2?'2026-07-20':null,follow_up_status:i===2?'no_show':null})));")
  .replace("listPatientVisits:async()=>[visit]","listPatientVisits:async()=>visits")
  .replace("getPatientMedicalProfile:async()=>({chronic_conditions:[],surgeries:[],family_history:[]})","getPatientMedicalProfile:async()=>({chronic_conditions:[{name:'drug_allergies',has:true,medication:'بنسلين'},{name:'diabetes',has:true}],surgeries:[],family_history:[{has:true,disease:'سكر'}]})");
+fixture=fixture.replace("getPatientMedicalProfile:async()","patientAllergy:async()=>({state:'known',text_file:'مسجَّل: بنسلين',items:[{text:'بنسلين',from:'file'}],file_names:['drug_allergies'],review:false,none:null}),getPatientMedicalProfile:async()");/* the states: tests/allergy-notes-ui.cjs */
 (async()=>{const browser=await chromium.launch({args:['--no-sandbox']});try{for(const width of [1280,390,360]){
  const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setContent('<!doctype html><html lang="ar" dir="rtl"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body><main id="view-container" style="padding:16px"></main></body></html>');
@@ -35,7 +36,7 @@ fixture=fixture.replace("const patient={id:'patient-1',full_name:'مريض <تج
  const kv=await page.locator('.pf-kv').innerText();assert.match(kv.replace(/\s+/g," "),/الرقم الطبي ناقص · كمّله/);assert.match(kv,/12 يونيو 2026/);
  await page.locator('[data-pf-fill]').click();assert.equal(await page.evaluate(()=>clicks.pop()),'data-edit-personal','«كمّله» opens the existing edit form');
  await page.evaluate(()=>document.querySelectorAll('.modal-backdrop').forEach(x=>x.remove()));
- assert.equal(await page.locator('.pf-hrow.flag').innerText().then(t=>t.replace(/\s+/g,' ').trim()),'حساسية من الأدوية بنسلين');assert.match(await page.locator('.pf-hist').innerText(),/السكر/);
+ assert.equal(await page.locator('.pf-hrow.flag').innerText().then(t=>t.replace(/\s+/g,' ').trim()),'حساسية من الأدوية مسجَّل: بنسلين');assert.match(await page.locator('.pf-hist').innerText(),/السكر/);
  // visits
  await page.locator('[data-pp-tab="visits"]').click();
  assert.equal(await page.locator('.pf-visit').count(),6);assert.equal(await page.locator('.pf-visit:visible').count(),5,'last 5 shown');

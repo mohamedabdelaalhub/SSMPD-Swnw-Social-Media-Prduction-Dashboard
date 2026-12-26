@@ -35,7 +35,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), shots = {};
 
   // ---- the header fills itself; nothing else does
   await open(); assert.equal(title(), 'روشتة جديدة'); assert.match($('.rxf-auto').textContent, /مريض تجربة.*طبيب تجربة أ، تخصص تجريبي أ.*22\/12\/2026.*تُملأ تلقائيًا/);
-  assert.match($('[data-rxf-allergy]').textContent, /المسجَّل في الملف: «دواء تجريبي د»/); assert.match(text(), /خطة تغذية تجريبية، من زيارة 15\/12\/2026/); assert.match($('.rxf-food').textContent, /الفطور.*صنف تجريبي 1، صنف تجريبي 2/);
+  await until(() => $('[data-rxf-allergy="failed"]'), 'an older server: said, never «no allergy» (the states: tests/allergy-notes-ui.cjs)'); assert.match($('[data-rxf-allergy]').textContent, /تعذّر تحميل حالة الحساسية.*اسأل المريض/); assert.doesNotMatch($('[data-rxf-allergy]').textContent, /لا توجد|لا حساسية/); assert.match(text(), /خطة تغذية تجريبية، من زيارة 15\/12\/2026/); assert.match($('.rxf-food').textContent, /الفطور.*صنف تجريبي 1، صنف تجريبي 2/);
   assert.equal($('#rx-diagnosis').value, ''); assert.equal($('[data-q]'), null, 'no medicine list → no search box');
   btn('حفظ').click(); assert.match(toasts.at(-1)[0], /أضف دواءً أو تمرينًا/); assert.ok(!calls.some(c => /insert/.test(c)));
 
@@ -96,7 +96,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), shots = {};
   { const F2 = w.SSMPDRxForm; void F2; await as(U.today); const c = (await q(`select public.rx_form_context($1,$2) v`, [P.one, r2.id]))[0].v; assert.equal(c.rx.can_edit, false); }
 
   // ---- nobody to fill in: the doctor is chosen; changing the header by hand still works
-  ctl.user = U.arch; patient.id = P.two; await open(); assert.ok($('#rx-doctor-pick')); assert.equal($('#rx-doctor-pick').value, ''); assert.match($('[data-rxf-allergy]').textContent, /لا يعني عدم وجودها/); btn('إضافة دواء').click(); type(k(0, 'name'), 'Demo'); btn('حفظ').click(); assert.match(toasts.at(-1)[0], /اختر الطبيب/);
+  ctl.user = U.arch; patient.id = P.two; await open(); assert.ok($('#rx-doctor-pick')); assert.equal($('#rx-doctor-pick').value, ''); btn('إضافة دواء').click(); type(k(0, 'name'), 'Demo'); btn('حفظ').click(); assert.match(toasts.at(-1)[0], /اختر الطبيب/);
   type($('#rx-doctor-pick'), '1'); assert.equal($('#rx-specialty').value, 'تخصص تجريبي ب'); type($('#rx-doctor-pick'), 'other'); type($('#rx-doctor'), 'طبيب زائر'); type($('#rx-date'), '2026-12-20'); btn('حفظ').click(); await until(() => title() === 'حُفظت الروشتة', 'saved'); { const l = (await rows()).at(-1); assert.deepEqual([l.doctor_name, l.report_date], ['طبيب زائر', '2026-12-20']); } x().click(); patient.id = P.one; ctl.user = U.today;
 
   // ---- a medicine list loaded later: the search appears by itself
