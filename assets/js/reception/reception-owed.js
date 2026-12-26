@@ -154,9 +154,12 @@ function openOwed(c,ws,v,followers){css();var today=cairoToday(),fu=v.follow_up|
 
 /* ── «💵 دفع مقدّم» on an open visit ── */
 function pending(c,visitId){return ((c&&c.data&&c.data.orders)||[]).filter(function(o){return o.visit_id===visitId&&o.status==='ordered';});}
-function prepayAmount(c,visitId){return r2(pending(c,visitId).reduce(function(a,o){return a+(Number(o.price)||0)*(Number(o.quantity)||1)*(1-(Number(o.discount)||0)/100);},0));}
+/* owner 2026-12-24: the patient's share (reception-got-money.js, from the server), not the full price of a covered service */
+function prepayAmount(c,visitId){var G=w.SSMPDGotMoney,o=G&&G.owes?G.owes(c,visitId):null;if(o)return o.est;return r2(pending(c,visitId).reduce(function(a,o){return a+(Number(o.price)||0)*(Number(o.quantity)||1)*(1-(Number(o.discount)||0)/100);},0));}
 function canPrepay(c,v){return !!(v&&v.status==='open'&&canCollect()&&pending(c,v.id).length);}
-function prepay(visitId,c){var v=((c&&c.data&&c.data.visits)||[]).filter(function(x){return x.id===visitId;})[0],M=w.SSMPDReceptionModules;
+/* usual: the window below, asked for by SSMPDGotMoney itself; an entity's visit opens the sheet with both shares (owner 2026-12-24) */
+function prepay(visitId,c,usual){var G=w.SSMPDGotMoney;if(!usual&&G&&G.entityVisit&&G.entityVisit(c,visitId))return G.open(visitId,c);
+ var v=((c&&c.data&&c.data.visits)||[]).filter(function(x){return x.id===visitId;})[0],M=w.SSMPDReceptionModules;
  if(!v||!M||!M.act){toast('افتح الزيارة تاني وجرّب','error');return false;}
  var amt=prepayAmount(c,visitId);if(!M.act('collect','',c))return false;
  var root=d.querySelector('.rx-modal'),f=root&&root.querySelector('form');if(!f)return true;css();

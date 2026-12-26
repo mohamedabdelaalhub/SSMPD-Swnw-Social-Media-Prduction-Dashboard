@@ -1,0 +1,9 @@
+{
+  "match": "رقم الجواب",
+  "title": "رقم جواب الموافقة",
+  "text": "اكتب الرقم المطبوع في جواب الجهة. الرقم الواحد لخدمة واحدة ولا يُقبل مرة أخرى.",
+  "article": "collect-patient-entity-share",
+  "tabs": [
+    "reception_services"
+  ]
+}
