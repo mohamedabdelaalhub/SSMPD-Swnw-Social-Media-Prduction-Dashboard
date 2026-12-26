@@ -29,3 +29,8 @@
 .ask-live .ask-do .btn.ghost{background:#fff;border:1px solid #E9ECF1;color:#16212E}.ask-live .ask-do .btn:disabled{background:#E9ECF1;color:#8A919C;border-color:#E9ECF1;opacity:1}
 .ask-live .ask-file{display:flex;align-items:center;align-self:flex-start;min-height:44px;font-size:14px;font-weight:700;color:#16212E}
 .ask-note{margin:0;text-align:center;font-size:12px;color:#6B7480}
+/* files we send with a question (staff request #46) */
+.ask-docs{clear:both;display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.ask-doc{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;background:#F6F7F9;border:1px solid #E9ECF1;border-radius:12px;font:inherit;text-align:start;color:#16212E;cursor:pointer}
+.ask-doc svg{flex:none;width:22px;height:22px;fill:none;stroke:#4A5261;stroke-width:1.6;stroke-linejoin:round}.ask-doc>span{flex:1;min-width:0}.ask-doc b{display:block;font-size:14px;overflow-wrap:anywhere}.ask-doc small{display:block;font-size:12px;color:#6B7480}
+.ask-doc em{flex:none;font-style:normal;font-size:13px;font-weight:700;color:#0F369D}
