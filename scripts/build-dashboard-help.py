@@ -1435,6 +1435,13 @@ frule('finance-money-holders.js','خزنة النايب','الخزنة اللي 
 frule('finance-money-holders.js','آخر ميعاد للاستلام تاني يوم','الساعة اللي بعدها الفلوس اللي ما اتأكدتش بتبقى «متأخر» ويوصل تنبيه للمالك.','money-holders')
 frule('finance-safes.js','الكاش اللي في الخزنة','مجموع الكاش اللي عدّيته بإيدك في الخزنة. لو فاضية اكتب 0.','weekly-safe-count')
 frule('finance-safes.js','سبب القرار في العدّ','ليه بتسجّل الفرق أو بتطلب عدّ تاني. بيتحفظ مع العدّ.','weekly-safe-count')
+frule('item-talk.js|questions-decisions.js','تعليق','كلام على الطلب أو السؤال يشوفه اللي معاك فيه. مش بيغيّر الحالة، وما بيتعدّلش بعد ما يتبعت. ممنوع بيانات مرضى.','item-comments')
+frule('item-talk.js|questions-decisions.js','اكتب تعليق…','كلام على الطلب أو السؤال يشوفه اللي معاك فيه. مش بيغيّر الحالة، وما بيتعدّلش بعد ما يتبعت. ممنوع بيانات مرضى.','item-comments')
+frule('item-talk.js','اسم الشخص','اكتب اسم الموظف اللي عايزه يشوف الحاجة دي بس ويعلّق عليها.','item-comments')
+frule('item-talk.js','اكتب اسم الشخص','اكتب اسم الموظف اللي عايزه يشوف الحاجة دي بس ويعلّق عليها.','item-comments')
+frule('questions-decisions.js','اتسأل لمين','اختار شخص علشان تشوف أسئلته بس.','questions-decisions')
+frule('questions-decisions.js','بحث في الأسئلة','كلمة من السؤال أو الرد أو المحادثة أو اللي هيتعمل أو سبب الرفض، أو رقم السؤال.','questions-decisions')
+frule('questions-decisions.js','بحث في الأسئلة والردود والقرارات','كلمة من السؤال أو الرد أو المحادثة أو اللي هيتعمل أو سبب الرفض، أو رقم السؤال.','questions-decisions')
 def explain(row):
  label=row['label'];tab=domain(row['file'])
  if row['file']=='contract-marketing.js' and label in contract_help:return contract_help[label],'entities'

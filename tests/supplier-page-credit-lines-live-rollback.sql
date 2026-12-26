@@ -140,8 +140,13 @@ do $$ declare q jsonb; r jsonb; p jsonb; x jsonb; begin
   begin perform public.clinic_finance_supplier_command('review', jsonb_build_object('id', r->>'id', 'approve', true, 'note', 'تجربة اعتماد'), gen_random_uuid()); q := '{}'; exception when others then q := jsonb_build_object('error', sqlerrm); end;
   perform set_config('request.jwt.claim.sub', '', true); p := pg_temp.page(); x := pg_temp.row_(p, 'settled', 'fix');
   insert into spc_res values ('06 settled: moved to the settled list with its two payments', (x->>'payments')::int = 2 and x->>'no' is not null and pg_temp.row_(p, 'open', 'fix') is null and (p->>'balance')::numeric = 300, coalesce(q->>'error', x::text));
-  insert into spc_res select '07 every supplier: lines − free + other = the balance (the list and the ledger agree)', not exists (select 1 from jsonb_array_elements(clinic_finance.supplier_list_rows()->'suppliers') z
+  insert into spc_res select '07 every supplier: lines − free + other = the balance (the list and the ledger agree)', not exists (select 1 from jsonb_array_elements(clinic_finance.supplier_list_rows()) z
     where abs((z->>'balance')::numeric - clinic_finance.supplier_balance((z->>'id')::uuid)) > 0.005 or abs((z->>'lines')::numeric - (z->>'free')::numeric + (z->>'other')::numeric - (z->>'balance')::numeric) > 0.005), '';
+  -- what is free on the page's lines (left − held) = what «طلب سداد مورد» offers, now with the devices and maintenance on credit
+  insert into spc_res select '07b every real supplier: the page and the payment request offer the same open amount', count(*) filter (where z.page is distinct from z.ask) = 0, count(*) filter (where z.page is distinct from z.ask) || ' of ' || count(*) || ' differ' from (
+    select (select coalesce(sum(greatest(l.left_ - l.reserved, 0)), 0) from clinic_finance.supplier_line_rows() l where l.supplier_id = v.id and l.left_ <> 0) page,
+           (select coalesce(sum(o.open), 0) from clinic_finance.supplier_open_lines(v.id) o where not exists (select 1 from clinic_finance.supplier_offset_rows() f where f.receipt_id = o.id)) ask
+      from public.inventory_suppliers v) z;
 end $$;
 -- >>> rollback >>>
 set local lock_timeout = '5s';
