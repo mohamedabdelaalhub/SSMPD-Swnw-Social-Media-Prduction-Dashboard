@@ -1,6 +1,6 @@
 // «كلود بيسألك» (owner approved the picture 2026-12-24) on the REAL page (index.html with every script) at 390 and 1440, with a server stand-in that keeps the
 // questions: nothing extra is downloaded or shown without a question; the card on the landing screen only; the window: ready answers with a clear «هيتبعت», one
-// press = one comment, details, photo (made a small JPG in the person's own folder), several comments each with its time, «خلصت», the 1000 counter with nothing
+// press = one comment, details, photo (made a small JPG in the person's own folder), several comments each with its time, «خلصت», no length limit and nothing
 // cut, a refusal in the server's words; ✕ / Esc / outside / back;
 // the menu row and the bell's reminder open it; the owner's list is read only; nothing scrolls sideways. SHOTS=<dir> writes PNGs.
 const assert=require('node:assert/strict'),path=require('path'),fs=require('fs'),{chromium}=require('./helpers/page-playwright.cjs'),{openRealHome}=require('./helpers/real-home.cjs');
@@ -44,11 +44,9 @@ async function go(browser,width,{role='reception',mine=[],all=null}={}){const h=
   await p.evaluate(()=>{const f=()=>document.querySelector('[data-ask-q="q2"] [data-ask-send]');const a=f();a.click();a.click();const b=f();if(b)b.click();});await q(2).locator('[data-ask-comment]').waitFor();
   assert.deepEqual(await h.answers(),[{p_id:'q2',p_choice:'لسه',p_text:'',p_photo:null}]);assert.match(await q(2).innerText(),/وصل، شكرًا ✓/);assert.match(await q(2).locator('[data-ask-comment]').innerText(),/النهارده [\s\S]*لسه/);assert.match(await card.innerText(),/3 أسئلة/,'a comment does not close the question');
   assert.equal(await q(2).locator('textarea').count(),1,'the box of the next comment');assert.equal(await p.locator('[data-ask-edit]').count(),0,'a sent comment cannot be edited');
-  // a second comment, nothing overwritten; no counter in normal use, the box grows, a line near the 20,000 guard; past it all is kept and nothing is sent
-  const box=q(2).locator('textarea'),low=(await box.boundingBox()).height;await box.fill('كلام طويل في سطر\n'.repeat(30));assert((await box.boundingBox()).height>low+200,'the box grows');assert.equal((await q(2).locator('[data-ask-cnt] span').last().innerText()).trim(),'','no counter');assert.equal(await box.getAttribute('maxlength'),null);
-  await box.fill('س'.repeat(19500));assert.match(await q(2).locator('[data-ask-cnt]').innerText(),/باقي 500 حرف/);
-  await box.fill('س'.repeat(20120));assert.equal((await box.inputValue()).length,20120,'nothing is cut');assert.match(await q(2).locator('[data-ask-cnt]').innerText(),/زيادة 120 حرف: قسّمه على تعليقين/);assert.equal(await q(2).locator('[data-ask-send]').isDisabled(),true);
-  await q(2).locator('[data-ask-finish]').click();await q(2).getByText('قسّمه على تعليقين الأول').waitFor();assert.deepEqual(await h.done(),[],'«خلصت» does not drop what is over the limit');await h.shot('4a-over');
+  // a second comment, nothing overwritten; no limit and no counter: the box grows and 100,000 letters stay whole and can be sent
+  const box=q(2).locator('textarea'),low=(await box.boundingBox()).height;await box.fill('كلام طويل في سطر\n'.repeat(30));assert((await box.boundingBox()).height>low+200,'the box grows');assert.equal(await box.getAttribute('maxlength'),null);
+  await box.fill('توضيح كامل '.repeat(9091).slice(0,100000),{timeout:120000});assert.equal((await box.inputValue()).length,100000,'nothing is cut');assert.equal((await q(2).locator('[data-ask-cnt]').innerText()).trim(),'ينفع تبعت أكتر من تعليق');assert.equal(await q(2).locator('[data-ask-send]').isDisabled(),false);assert.doesNotMatch(await q(2).innerText(),/قسّمه|من 1000|باقي/);
   await q(2).locator('textarea').fill('محتاج توضيح كمان');assert.match(await q(2).locator('[data-ask-cnt]').innerText(),/ينفع تبعت أكتر من تعليق/);await q(2).locator('[data-ask-send]').click();await q(2).locator('[data-ask-comment]').nth(1).waitFor();await h.shot('4b-two');
   assert.match(await q(2).locator('[data-ask-comment]').first().innerText(),/لسه/);assert.match(await q(2).locator('[data-ask-note]').innerText(),/بعد «خلصت» السؤال يتقفل/);
   await q(2).locator('[data-ask-finish]').click();await p.locator('[data-ask-done="q2"]').waitFor();assert.deepEqual(await h.done(),['q2']);assert.match(await p.locator('[data-ask-done="q2"]').innerText(),/وصل، شكرًا ✓[\s\S]*لسه[\s\S]*محتاج توضيح كمان/);assert.match(await card.innerText(),/سؤالين/);

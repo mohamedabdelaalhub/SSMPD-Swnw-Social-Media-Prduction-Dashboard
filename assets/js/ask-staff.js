@@ -3,7 +3,7 @@
    - The card: under the tabs on the first screen the person lands on (and on «الرئيسية»), only while a question waits.
    - The window: ready answers, comments, a photo (made small on the phone first), files. SEVERAL comments on one question (20261226070000, picture approved
      2026-12-26): each is sent on its own, shown with its time and never edited or overwritten; the question stays open until «خلصت». A ready answer is chosen,
-     said clearly («هيتبعت: …») and sent like a comment. No limit a person meets (owner 2026-12-26): the box grows; a line appears only near the 20,000 guard; nothing is cut.
+     said clearly («هيتبعت: …») and sent like a comment. No length limit (owner 2026-12-26): the box grows; no counter; nothing is cut.
      Unsent words and the chosen answer stay after a refresh (sessionStorage, this tab only; a picture or file has to be chosen again).
    - The owner's list: everybody's questions, the answers and since when each waits. Read only.
    - Pictures we send with a question (up to 3, 20261224370000): under its text, as wide as the window; a press opens them full screen with zoom.
@@ -57,8 +57,6 @@
     return (S.drafts[q.id] = { choice: (q.choices || []).indexOf(v[0]) >= 0 ? v[0] : '', text: typeof v[1] === 'string' ? v[1] : '', path: '', file: null, more: false });
   }
   function forget(q) { delete S.drafts[q.id]; keep(q); }
-  var MAXLEN = 20000, NEAR = 19000;   /* a guard against a runaway paste, same as the server */
-  function len(x) { return Array.from(x.text.trim()).length; }
 
   /* ---------- the card on the first screen ---------- */
   function tabNow() { var b = d.querySelector('#tabs-bar .tab-btn.active'); return b ? b.getAttribute('data-tab') : ''; }
@@ -203,7 +201,7 @@
     var h = '<article class="ask-q ask-live" data-ask-q="' + id + '"><span class="ask-pill wait">مستني ردك</span>' + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + (q.why ? '<p class="ask-s">' + esc(q.why) + '</p>' : '') + pics(q) + docRows(q) + thread(q);
     if (S.done[q.id]) h += '<p class="ask-got" role="status">وصل، شكرًا ✓</p>';
     if (q.choices.length) h += '<div class="ask-ch" role="group" aria-label="ردود جاهزة">' + q.choices.map(function (c, i) { var on = x.choice === c; return '<button type="button" class="ask-c' + (on ? ' on' : '') + '" data-ask-choice="' + i + '" data-id="' + id + '" aria-pressed="' + on + '"' + (busy ? ' disabled' : '') + '>' + (on ? '✓ ' : '') + esc(c) + '</button>'; }).join('') + '</div>';
-    if (more) h += '<textarea class="ask-in" data-ask-text="' + id + '" rows="3" aria-label="' + hint + '" placeholder="' + hint + '"' + (busy ? ' disabled' : '') + '>' + esc(x.text) + '</textarea><div class="ask-cnt" data-ask-cnt><span></span><span></span></div>';
+    if (more) h += '<textarea class="ask-in" data-ask-text="' + id + '" rows="3" aria-label="' + hint + '" placeholder="' + hint + '"' + (busy ? ' disabled' : '') + '>' + esc(x.text) + '</textarea><div class="ask-cnt" data-ask-cnt></div>';
     else h += '<button type="button" class="mr-link" data-ask-more data-id="' + id + '">' + (q.allow_photo ? 'اكتب تفاصيل أو ضيف صورة' : 'اكتب تفاصيل') + '</button>';
     if (more && q.allow_photo && (x.file || x.path)) h += '<div class="mr-chip">📎 ' + (x.file ? 'الصورة جاهزة' : 'صورتك المتسجّلة') + ' <button type="button" class="mr-link" data-ask-nofile data-id="' + id + '">شيل الصورة</button></div>';
     if (more && adding(q)) h += w.SSMPDFiles.html(chosen(q), q.id, w.SSMPDFiles.COUNT - had(q).length, { busy: busy });
@@ -215,7 +213,7 @@
   }
   /* something written or chosen that was not sent yet */
   function drafted(x) { return !!(x.choice || x.text.trim() || x.file || x.path || count(x)); }
-  function ready(q) { var x = draft(q); return !(x.files && x.files.wait) && len(x) <= MAXLEN && drafted(x); }
+  function ready(q) { var x = draft(q); return !(x.files && x.files.wait) && drafted(x); }
   /* the box is as tall as its words; the window keeps its place */
   function grow(t) {
     if (!t || !t.scrollHeight) return;
@@ -225,12 +223,12 @@
   }
   function sendState(q) {
     var el = panel().querySelector('[data-ask-q="' + q.id + '"]'); if (!el) return;
-    var b = el.querySelector('[data-ask-send]'), s = el.querySelector('[data-ask-sure]'), x = draft(q), ok = ready(q), n = len(x), has = drafted(x), cs = comments(q).length;
+    var b = el.querySelector('[data-ask-send]'), s = el.querySelector('[data-ask-sure]'), x = draft(q), ok = ready(q), has = drafted(x), cs = comments(q).length;
     b.disabled = !ok || !!S.busy; b.hidden = cs ? !has && !S.busy : !ok && !el.querySelector('textarea');
     var done = el.querySelector('[data-ask-finish]');
     if (done) { done.className = 'btn ' + (has || S.busy ? 'ghost' : 'btn-primary'); el.querySelector('[data-ask-note]').hidden = has; }
     var c = el.querySelector('[data-ask-cnt]');
-    if (c) { c.classList.toggle('over', n > MAXLEN); c.firstChild.textContent = n > MAXLEN ? 'زيادة ' + (n - MAXLEN) + ' حرف: قسّمه على تعليقين' : n && cs ? 'ينفع تبعت أكتر من تعليق' : ''; c.lastChild.textContent = n > NEAR && n <= MAXLEN ? 'باقي ' + (MAXLEN - n) + ' حرف' : ''; }
+    if (c) c.textContent = x.text.trim() && cs ? 'ينفع تبعت أكتر من تعليق' : '';
     grow(el.querySelector('textarea'));
     var got = el.querySelector('.ask-got'); if (got) got.hidden = has;
     s.textContent = !ok || !(x.choice || x.file || x.path || count(x)) ? '' : 'هيتبعت: ' + [x.choice ? '«' + x.choice + '»' : '', x.text.trim() ? 'كلامك' : '', x.file || x.path ? 'الصورة' : '', count(x) === 1 ? 'ملف' : count(x) === 2 ? 'ملفين' : count(x) ? '3 ملفات' : ''].filter(Boolean).join(' + ');
@@ -288,11 +286,10 @@
       .then(function (fs) { return rpc('claude_question_comment', { p_id: q.id, p_key: key, p_choice: x.choice || null, p_text: x.text.trim(), p_photo: x.path || null, p_files: fs }); })
       .then(function () { S.busy = ''; forget(q); S.done[q.id] = true; return load().then(function () { return true; }); }, function (e) { S.busy = ''; fail(q, e.shown ? '' : e.message || 'التعليق ما اتبعتش — جرّب تاني'); return false; });
   }
-  /* «خلصت»: what is still in the box is sent first; over the limit → nothing happens to it */
+  /* «خلصت»: what is still in the box is sent first */
   function finish(q) {
     if (S.busy) return Promise.resolve();
     var x = draft(q);
-    if (len(x) > MAXLEN) return fail(q, 'فيه كلام لسه ما اتبعتش: قسّمه على تعليقين الأول');
     return (drafted(x) ? send(q) : Promise.resolve(true)).then(function (ok) {
       if (!ok) return;
       S.busy = q.id; S.err = ''; S.errId = ''; paint();

@@ -1,5 +1,5 @@
 // ci:fast
-// 20261226100000_claude_asks_long_answers a long answer (up to 20,000 letters) in «كلود بيسألك»: on the real files before it the live dry-run file runs here (8 rows), then applying twice and rollback.
+// 20261226100000_claude_asks_long_answers an answer / comment of any length in «كلود بيسألك»: on the real files before it the live dry-run file runs here (8 rows), then applying twice and rollback.
 const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('node:assert/strict');
 const N='20261226100000_claude_asks_long_answers',rd=p=>fs.readFileSync(p,'utf8'),mig=n=>rd(`supabase/migrations/${n}.sql`),MIG=mig(N),RB=rd(`supabase/rollbacks/${N}.rollback.sql`),LIVE=rd('tests/claude-asks-long-live-rollback.sql');
 const part=(s,k)=>s.split(`-- >>> ${k} >>>\n`)[1].split(`\n-- <<< ${k} <<<`)[0];assert.equal(part(LIVE,'body'),part(MIG,'body'));assert.equal(part(LIVE,'rollback'),part(RB,'rollback'));assert.match(LIVE.trim(),/rollback;$/);

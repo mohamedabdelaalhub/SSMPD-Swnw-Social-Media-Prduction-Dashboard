@@ -33,60 +33,59 @@ set local lock_timeout = '3s';
 
 do $$ begin
   if to_regprocedure('public.claude_question_done(uuid)') is null then raise exception 'طبّق 20261226070000 الأول'; end if;
-  if exists (select 1 from pg_constraint where conrelid = 'modreq.questions'::regclass and conname = 'questions_answer_text_check' and pg_get_constraintdef(oid) like '%20000%') then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if position('-- no length limit (owner 2026-12-26)' in pg_get_functiondef('public.claude_question_answer(uuid,text,text,text)'::regprocedure)) > 0 then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
 end $$;
 
-alter table modreq.questions drop constraint questions_answer_text_check;
-alter table modreq.questions add constraint questions_answer_text_check check (length(answer_text) <= 20000);
+alter table modreq.questions drop constraint if exists questions_answer_text_check;
 
-do $p$ declare f text; d text; a text := 'length(t) > 1000'; b text := 'length(t) > 20000'; am text := 'الرد طويل (1000 حرف بالكتير)'; bm text := 'الرد طويل (20000 حرف بالكتير)'; begin
+do $p$ declare f text; line text; d text; a text; b text; begin
   foreach f in array array['public.claude_question_answer(uuid,text,text,text)', 'public.claude_question_comment(uuid,uuid,text,text,text,jsonb)'] loop
+    line := case when f like '%comment%' then 'if length(t) > 1000 then raise exception ''التعليق طويل (1000 حرف بالكتير)''; end if;' else 'if length(t) > 1000 then raise exception ''الرد طويل (1000 حرف بالكتير)''; end if;' end;
+    a := line; b := '-- no length limit (owner 2026-12-26)';
     d := pg_get_functiondef(f::regprocedure);
-    if f like '%comment%' then am := replace(am, 'الرد طويل', 'التعليق طويل'); bm := replace(bm, 'الرد طويل', 'التعليق طويل'); end if;
-    if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 or position(am in d) = 0 then raise exception 'الدالة % مش زي المتوقع', f; end if;
-    execute replace(replace(d, a, b), am, bm);
+    if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 then raise exception 'الدالة % مش زي المتوقع', f; end if;
+    execute replace(d, a, b);
   end loop;
 end $p$;
 
 notify pgrst, 'reload schema';
 -- <<< body <<<
-do $do$ declare ana text := pg_temp.g('ana'); qid text; oid_ text; v jsonb; long text := repeat('توضيح كامل ', 1364); too text := repeat('س', 20001); n bigint;
+do $do$ declare ana text := pg_temp.g('ana'); qid text; oid_ text; v jsonb; long text := left(repeat('توضيح كامل ', 9100), 99999) || '.'; n bigint;
 begin
-  long := left(long, 15000);
   n := modreq.ask(ana::uuid, 'سؤال تجربة للرد الطويل؟'); select q.id::text into qid from modreq.questions q where q.number = n;
   n := modreq.ask(ana::uuid, 'سؤال تجربة للنداء القديم؟'); select q.id::text into oid_ from modreq.questions q where q.number = n;
   v := pg_temp.rpc('ana', 'select public.claude_question_comment(($1->>''id'')::uuid, gen_random_uuid(), null, $1->>''t'')', jsonb_build_object('id', qid, 't', long));
-  perform pg_temp.say(1, 'a 15,000-letter Arabic comment is saved and read back whole', v->'comments'->0->>'text' = btrim(long) and v->>'answer_text' = btrim(long)
-    and (select a.body from modreq.question_answers a where a.question_id = qid::uuid) = btrim(long) and length(btrim(long)) > 14900, v->>'error');
+  perform pg_temp.say(1, 'a 100,000-letter Arabic comment is saved and read back whole (md5)', length(long) = 100000 and md5(v->'comments'->0->>'text') = md5(long) and md5(v->>'answer_text') = md5(long)
+    and (select md5(a.body) from modreq.question_answers a where a.question_id = qid::uuid) = md5(long), v->>'error');
   v := pg_temp.rpc('ana', 'select public.claude_questions()');
-  perform pg_temp.say(1, 'the window reads it whole', exists (select 1 from jsonb_array_elements(v->'open') x where x->>'id' = qid and x->'comments'->0->>'text' = btrim(long)), v->>'error');
-  v := pg_temp.rpc('ana', 'select public.claude_question_comment(($1->>''id'')::uuid, gen_random_uuid(), null, $1->>''t'')', jsonb_build_object('id', qid, 't', too));
-  perform pg_temp.say(2, '20,001 letters: refused, nothing saved', v->>'error' like 'التعليق طويل (20000%' and (select count(*) from modreq.question_answers a where a.question_id = qid::uuid) = 1, v->>'error');
+  perform pg_temp.say(1, 'the window reads it whole', exists (select 1 from jsonb_array_elements(v->'open') x where x->>'id' = qid and md5(x->'comments'->0->>'text') = md5(long)), v->>'error');
+  v := pg_temp.ans('ana', oid_, null, 'رد قصير');
+  perform pg_temp.say(2, 'an old short answer still works', v->>'answer_text' = 'رد قصير' and v->>'status' = 'answered', v->>'error');
   v := pg_temp.ans('ana', oid_, null, long);
-  perform pg_temp.say(3, 'the old call takes the long answer too', v->>'answer_text' = btrim(long), v->>'error');
-  v := pg_temp.ans('ana', oid_, null, too);
-  perform pg_temp.say(3, 'and refuses 20,001', v->>'error' like 'الرد طويل (20000%', v->>'error');
+  perform pg_temp.say(2, 'the old call takes the long answer too', md5(v->>'answer_text') = md5(long), v->>'error');
+  v := pg_temp.rpc('ana', 'select public.claude_question_comment(($1->>''id'')::uuid, gen_random_uuid(), null, ''  '')', jsonb_build_object('id', qid));
+  perform pg_temp.say(3, 'an empty comment is still refused', v->>'error' like 'اختار رد%', v->>'error');
   v := pg_temp.rpc('ana', 'select public.claude_question_done(($1->>''id'')::uuid)', jsonb_build_object('id', qid));
   perform pg_temp.say(4, '«خلصت» works on a question with a long comment', v->>'status' = 'answered', v->>'error');
-  perform pg_temp.say(5, 'rights unchanged', not exists (select 1 from ca_defs b join pg_proc p on p.oid::regprocedure::text = b.sig where b.a is distinct from coalesce((select string_agg(x::text, ' ' order by x::text) from unnest(p.proacl) x), '')));
+  perform pg_temp.say(5, 'rights unchanged', not exists (select 1 from ca_defs b join pg_proc p on p.oid = to_regprocedure(b.sig) where b.a is distinct from coalesce((select string_agg(x::text, ' ' order by x::text) from unnest(p.proacl) x), '')));
 end $do$;
 -- >>> rollback >>>
 set local lock_timeout = '3s';
 do $$ begin
-  if not exists (select 1 from pg_constraint where conrelid = 'modreq.questions'::regclass and conname = 'questions_answer_text_check' and pg_get_constraintdef(oid) like '%20000%') then raise exception 'الملف مش مطبق'; end if;
+  if not position('-- no length limit (owner 2026-12-26)' in pg_get_functiondef('public.claude_question_answer(uuid,text,text,text)'::regprocedure)) > 0 then raise exception 'الملف مش مطبق'; end if;
 end $$;
-do $p$ declare f text; d text; a text := 'length(t) > 20000'; b text := 'length(t) > 1000'; am text := 'الرد طويل (20000 حرف بالكتير)'; bm text := 'الرد طويل (1000 حرف بالكتير)'; begin
+do $p$ declare f text; line text; d text; a text; b text; begin
   foreach f in array array['public.claude_question_answer(uuid,text,text,text)', 'public.claude_question_comment(uuid,uuid,text,text,text,jsonb)'] loop
+    line := case when f like '%comment%' then 'if length(t) > 1000 then raise exception ''التعليق طويل (1000 حرف بالكتير)''; end if;' else 'if length(t) > 1000 then raise exception ''الرد طويل (1000 حرف بالكتير)''; end if;' end;
+    a := '-- no length limit (owner 2026-12-26)'; b := line;
     d := pg_get_functiondef(f::regprocedure);
-    if f like '%comment%' then am := replace(am, 'الرد طويل', 'التعليق طويل'); bm := replace(bm, 'الرد طويل', 'التعليق طويل'); end if;
-    if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 or position(am in d) = 0 then raise exception 'الدالة % مش زي المتوقع', f; end if;
-    execute replace(replace(d, a, b), am, bm);
+    if (length(d) - length(replace(d, a, ''))) / length(a) <> 1 then raise exception 'الدالة % مش زي المتوقع', f; end if;
+    execute replace(d, a, b);
   end loop;
 end $p$;
--- saved long answers stay; while one exists the column keeps its wider guard (else «خلصت» on that question would fail)
+-- saved long answers stay; the column check returns only if none is longer (else «خلصت» on that question would fail)
 do $$ begin
   if not exists (select 1 from modreq.questions where length(answer_text) > 1000) then
-    alter table modreq.questions drop constraint questions_answer_text_check;
     alter table modreq.questions add constraint questions_answer_text_check check (length(answer_text) <= 1000);
   end if;
 end $$;
