@@ -29,7 +29,14 @@ function owedCell(s){if(s.owed==null)return '<b>'+num(s.amount)+'</b><small>لس
  return '<b>'+num(s.owed)+'</b>'+(+s.paid>0?'<small>اتدفع '+num(s.paid)+'</small>':'')+(+s.payer_amount>0?'<small>'+esc(s.payer||'الجهة')+' '+num(s.payer_amount)+'</small>':'');}
 /* owner 2026-11-29 (photo of this window: «عايز زرار استخدام الرصيد جنب رصيد المريض في الشاشة دي»): the first invoice still owed on
    the reviewed visits → «استخدام رصيد سابق للمريض» for it, amount = min(credit, owed). One invoice per save; repeat for the next. */
-function firstOwed(r){var out=null;((r&&r.visits)||[]).some(function(v){return (v.services||[]).some(function(s){if(s.invoice_id&&+s.owed>0){out={invoice:s.invoice_id,owed:+s.owed};return true;}return false;});});return out;}
+function owedList(r){var out=[];((r&&r.visits)||[]).forEach(function(v){(v.services||[]).some(function(s){if(s.invoice_id&&+s.owed>0){out.push({visit:v.id,visit_no:v.visit_no,invoice:s.invoice_id,owed:+s.owed});return true;}return false;});});return out;}
+function firstOwed(r){return owedList(r)[0]||null;}
+/* the server keeps money paid for another open visit, or waiting for a refund (20261224340000): ask how much of the credit each owed visit may use,
+   and offer the first visit that may use any. No answer from the server → the old offer; the server still has the last word when it is saved. */
+function usable(ws,r){var list=owedList(r);if(!(+(r&&r.credit)>0)||!list.length||!w.SSMPDReceptionModules||!w.SSMPDReceptionModules.visitCredit)return Promise.resolve(list[0]?{pick:list[0]}:{});
+ return Promise.all(list.map(function(x){return w.SSMPDReceptionModules.visitCredit(ws,x.visit);})).then(function(a){
+  if(a.some(function(n){return n==null;}))return {pick:list[0]};
+  for(var i=0;i<list.length;i++)if(a[i]>0)return {pick:list[i],free:a[i]};return {none:true};});}
 function html(r){var vis=(r&&r.visits)||[],tot=(r&&r.totals)||{},rc=(r&&r.my_receipts)||[],pend=false;
  var body=vis.length?vis.map(function(v){var ed=edits(v),payer=PAYER[v.payer_kind]||'';
   return '<div class="rbm-lines" data-rbm-visit="'+esc(v.id)+'"><div class="rbm-v">زيارة '+esc(v.visit_no)+(v.provider?' · '+esc(v.provider):'')+' · '+esc(day(v.at))+' '+esc(hhmm(v.at))+(payer?' · <span class="rbm-tag'+(v.payer_kind==='contract'?' ins':'')+'">'+esc(payer)+'</span>':'')+
@@ -57,9 +64,13 @@ function attach(root,c,opts){opts=opts||{};if(!root||!c||!c.workspace)return nul
  var serial=0;
  function show(patient){var my=++serial;opts.patient=patient;if(!patient){box.hidden=true;box.innerHTML='';return Promise.resolve();}
   box.hidden=false;box.innerHTML='<h4>راجع قبل ما تحصّل</h4><p class="rbm-hint">بيحمّل تفاصيل الزيارة…</p>';
-  return load(c.workspace,patient).then(function(r){if(my!==serial||!box.isConnected)return;box.innerHTML=html(r);
-    var cb=box.querySelector('[data-rbm-credit]');if(cb)cb.onclick=function(){var f=firstOwed(r),act=(c&&typeof c.act==='function')?c:(T()&&T().context&&T().context());if(!f||!act||typeof act.act!=='function'){toast('افتح «استخدام رصيد المريض» من «الحساب والفواتير»','error');return;}
-      root.remove();act.act('credit_apply',f.invoice);var cf=d.querySelector('.rx-modal form');if(cf){var amt=Math.round(Math.min(+r.credit||0,f.owed)*100)/100;
+  return load(c.workspace,patient).then(function(r){return usable(c.workspace,r).then(function(u){return [r,u];});}).then(function(ru){var r=ru[0],u=ru[1];if(my!==serial||!box.isConnected)return;box.innerHTML=html(r);
+    var cb=box.querySelector('[data-rbm-credit]'),most=u.free==null?+r.credit||0:Math.min(+r.credit||0,u.free);
+    if(cb&&(u.none||u.free!=null&&u.free<+r.credit)){var why=d.createElement('p');why.className='rbm-hint';why.setAttribute('data-rbm-credit-kept','');
+     why.textContent=u.none?'رصيد المريض مدفوع لزيارة تانية لسه مفتوحة أو محجوز لاسترداد، فمش هينفع يتخصم من الزيارات دي.':'المتاح من الرصيد لزيارة '+u.pick.visit_no+': '+num(u.free)+'. الباقي مدفوع لزيارة تانية لسه مفتوحة أو محجوز لاسترداد.';
+     box.querySelector('.rbm-tot').insertAdjacentElement('afterend',why);if(u.none){cb.remove();cb=null;}}
+    if(cb)cb.onclick=function(){var f=u.pick,act=(c&&typeof c.act==='function')?c:(T()&&T().context&&T().context());if(!f||!act||typeof act.act!=='function'){toast('افتح «استخدام رصيد المريض» من «الحساب والفواتير»','error');return;}
+      root.remove();act.act('credit_apply',f.invoice);var cf=d.querySelector('.rx-modal form');if(cf){var amt=Math.round(Math.min(most,f.owed)*100)/100;
        if(cf.elements.invoice_id&&cf.elements.invoice_id.value!==f.invoice){cf.elements.invoice_id.value=f.invoice;cf.elements.invoice_id.dispatchEvent(new Event('change',{bubbles:true}));}
        if(cf.elements.amount&&amt>0)cf.elements.amount.value=String(amt);}};
     box.querySelectorAll('[data-rbm-edit]').forEach(function(b){b.onclick=function(){var t=T();if(!t||typeof t.press!=='function')return;
