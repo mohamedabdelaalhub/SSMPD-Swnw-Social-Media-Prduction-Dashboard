@@ -10,7 +10,7 @@
     plus: '<path d="M12 5v14M5 12h14"/>', more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
     chev: '<path d="M6 9l6 6 6-6"/>', refresh: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>',
     link: '<path d="M9 15l6-6M10 6l1-1a4 4 0 0 1 6 6l-1 1M14 18l-1 1a4 4 0 0 1-6-6l1-1"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
-    upload: '<path d="M12 16V4m-5 5 5-5 5 5M4 17v4h16v-4"/>'
+    upload: '<path d="M12 16V4m-5 5 5-5 5 5M4 17v4h16v-4"/>', history: '<path d="M4 12a8 8 0 1 0 3-6.2L4 8M4 4v4h4M12 8v4l3 2"/>'
   };
   function svg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ICON[k] + '</svg>'; }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -82,6 +82,7 @@
     var menuItems = [];
     if (refresh) menuItems.push([refresh, 'refresh']);
     if (copy) menuItems.push([copy, 'link']);
+    var hist = head.querySelector('[data-pp-history]'); if (hist) menuItems.push([hist, 'history']);
     var editPersonal = api.panels.overview.querySelector('[data-edit-personal]');
     if (menuItems.length || editPersonal) {
       var wrap = el('div', 'pf-menu');

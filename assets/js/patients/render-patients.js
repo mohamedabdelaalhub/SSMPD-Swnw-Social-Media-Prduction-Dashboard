@@ -303,9 +303,10 @@
       };
 
       document.getElementById("np-delete-btn").onclick = function () {
-        if (!window.confirm("متأكد إنك عايز تمسح ملف " + patient.full_name + "؟ الإجراء ده مش هيترجع.")) return;
+        askVoid("ملف المريض كله", patient.full_name).then(function (reason) {
+        if (!reason) return;
         statusEl.textContent = "بيتمسح…";
-        window.SSMPDDb.deletePatientRecord(patient.id).then(function () {
+        return window.SSMPDDb.deletePatientRecord(patient.id, reason).then(function () {
           T.show("اتمسح الملف بنجاح");
           state.uploadPatient = null;
           wrap.innerHTML = "";
@@ -316,6 +317,7 @@
           } else {
             statusEl.textContent = "خطأ: " + msg;
           }
+        });
         });
       };
     }
@@ -1401,18 +1403,14 @@
     });
     container.querySelectorAll("[data-echo-img-del]").forEach(function (btn) {
       btn.onclick = function () {
-        if (btn.classList.contains("confirm-pending")) {
-          var fileId = btn.getAttribute("data-echo-img-del");
+        askVoid("الصورة", "").then(function (reason) {
+          if (!reason) return;
           btn.disabled = true;
-          window.SSMPDDb.deletePatientFile(fileId).then(function () {
+          return window.SSMPDDb.deletePatientFile(btn.getAttribute("data-echo-img-del"), reason).then(function () {
             T.show("اتحذفت الصورة");
             btn.closest("div[style*='justify-content:space-between']").remove();
-          }).catch(function (e) { T.show("خطأ: " + e.message, "error"); btn.disabled = false; btn.classList.remove("confirm-pending"); btn.textContent = "حذف"; });
-          return;
-        }
-        btn.classList.add("confirm-pending");
-        btn.textContent = "تأكيد الحذف؟";
-        setTimeout(function () { btn.classList.remove("confirm-pending"); btn.textContent = "حذف"; }, 3000);
+          }).catch(function (e) { T.show("خطأ: " + e.message, "error"); btn.disabled = false; });
+        });
       };
     });
   }
@@ -1608,18 +1606,14 @@
     });
     container.querySelectorAll("[data-dental-img-del]").forEach(function (btn) {
       btn.onclick = function () {
-        if (btn.classList.contains("confirm-pending")) {
-          var fileId = btn.getAttribute("data-dental-img-del");
+        askVoid("الصورة", "").then(function (reason) {
+          if (!reason) return;
           btn.disabled = true;
-          window.SSMPDDb.deletePatientFile(fileId).then(function () {
+          return window.SSMPDDb.deletePatientFile(btn.getAttribute("data-dental-img-del"), reason).then(function () {
             T.show("اتحذفت الصورة");
             btn.closest("div[style*='justify-content:space-between']").remove();
-          }).catch(function (e) { T.show("خطأ: " + e.message, "error"); btn.disabled = false; btn.classList.remove("confirm-pending"); btn.textContent = "حذف"; });
-          return;
-        }
-        btn.classList.add("confirm-pending");
-        btn.textContent = "تأكيد الحذف؟";
-        setTimeout(function () { btn.classList.remove("confirm-pending"); btn.textContent = "حذف"; }, 3000);
+          }).catch(function (e) { T.show("خطأ: " + e.message, "error"); btn.disabled = false; });
+        });
       };
     });
   }
@@ -1683,18 +1677,14 @@
     });
     container.querySelectorAll("[data-physio-img-del]").forEach(function (btn) {
       btn.onclick = function () {
-        if (btn.classList.contains("confirm-pending")) {
-          var fileId = btn.getAttribute("data-physio-img-del");
+        askVoid("الصورة", "").then(function (reason) {
+          if (!reason) return;
           btn.disabled = true;
-          window.SSMPDDb.deletePatientFile(fileId).then(function () {
+          return window.SSMPDDb.deletePatientFile(btn.getAttribute("data-physio-img-del"), reason).then(function () {
             T.show("اتحذفت الصورة");
             btn.closest("div[style*='justify-content:space-between']").remove();
-          }).catch(function (e) { T.show("خطأ: " + e.message, "error"); btn.disabled = false; btn.classList.remove("confirm-pending"); btn.textContent = "حذف"; });
-          return;
-        }
-        btn.classList.add("confirm-pending");
-        btn.textContent = "تأكيد الحذف؟";
-        setTimeout(function () { btn.classList.remove("confirm-pending"); btn.textContent = "حذف"; }, 3000);
+          }).catch(function (e) { T.show("خطأ: " + e.message, "error"); btn.disabled = false; });
+        });
       };
     });
   }
@@ -3334,7 +3324,7 @@
             var pname = btn.getAttribute("data-delete-name");
             if (!btn.dataset.ppDeleteApproved && !window.confirm("متأكد إنك عايز تمسح ملف \"" + pname + "\" نهائياً؟ الإجراء ده مش هيترجع.")) return;
             btn.disabled = true;
-            window.SSMPDDb.deletePatientRecord(pid).then(function () {
+            window.SSMPDDb.deletePatientRecord(pid, btn.dataset.ppDeleteReason).then(function () {
               T.show("اتمسح الملف بنجاح");
               renderBrowseScreen(view, container);
             }).catch(function (e) {
@@ -3566,6 +3556,12 @@
       var req = existing ? window.SSMPDDb.updatePatientPsychologySession(row.id, patch, me && me.id) : saveNew ? saveNew(patch) : window.SSMPDDb.addPatientPsychologySession(patient.id, patch, me && me.id);
       req.then(function () { T.show("تم حفظ الجلسة النفسية"); backdrop.remove(); onSaved(); }).catch(function (e) { T.show("خطأ: " + e.message, "error"); });
     };
+  }
+
+  // the one «delete» window with its reason (patient-profile-ui.js); resolves to the reason, or '' when cancelled
+  function askVoid(label, patientName) {
+    if (window.SSMPDPatientUI && window.SSMPDPatientUI.askReason) return window.SSMPDPatientUI.askReason(label, patientName);
+    return Promise.resolve(String(window.prompt("اكتب سبب الحذف") || "").trim());
   }
 
   function openPatientModal(view, container, patientId) {
@@ -4109,7 +4105,7 @@
       btn.onclick = function () {
         var visitId = btn.getAttribute("data-del-visit");
         if (!btn.dataset.ppDeleteApproved && !confirm("حذف الزيارة من ملف " + patient.full_name + "؟")) return;
-        return window.SSMPDDb.deletePatientVisit(visitId).then(function () {
+        return window.SSMPDDb.deletePatientVisit(visitId, btn.dataset.ppDeleteReason).then(function () {
           T.show("اتحذفت الزيارة");
           reloadModal();
         }).catch(function (e) { T.show("خطأ: " + e.message, "error"); });
@@ -4199,7 +4195,7 @@
       btn.onclick = function () { var row = psychologySessions.filter(function (x) { return String(x.id) === btn.getAttribute("data-edit-psychology-session"); })[0]; if (row) openPsychologySessionFormModal(patient, psychologySessions, row, reloadModal); };
     });
     backdrop.querySelectorAll("[data-del-psychology-session]").forEach(function (btn) {
-      btn.onclick = function () { if (!btn.dataset.ppDeleteApproved && !confirm("حذف الجلسة النفسية دي؟")) return; return window.SSMPDDb.deletePatientPsychologySession(btn.getAttribute("data-del-psychology-session")).then(function () { T.show("تم حذف الجلسة"); reloadModal(); }).catch(function (e) { T.show("خطأ: " + e.message, "error"); }); };
+      btn.onclick = function () { if (!btn.dataset.ppDeleteApproved && !confirm("حذف الجلسة النفسية دي؟")) return; return window.SSMPDDb.deletePatientPsychologySession(btn.getAttribute("data-del-psychology-session"), btn.dataset.ppDeleteReason).then(function () { T.show("تم حذف الجلسة"); reloadModal(); }).catch(function (e) { T.show("خطأ: " + e.message, "error"); }); };
     });
 
     var editSpeechProfileBtn = backdrop.querySelector("[data-edit-speech-profile]");
@@ -4210,7 +4206,7 @@
       btn.onclick = function () { var row = speechSessions.filter(function (x) { return String(x.id) === btn.getAttribute("data-edit-speech-session"); })[0]; if (row) openSpeechSessionFormModal(patient, speechSessions, row, reloadModal); };
     });
     backdrop.querySelectorAll("[data-del-speech-session]").forEach(function (btn) {
-      btn.onclick = function () { if (!btn.dataset.ppDeleteApproved && !confirm("حذف جلسة التخاطب دي؟")) return; return window.SSMPDDb.deletePatientSpeechSession(btn.getAttribute("data-del-speech-session")).then(function () { T.show("تم حذف الجلسة"); reloadModal(); }).catch(function (e) { T.show("خطأ: " + e.message, "error"); }); };
+      btn.onclick = function () { if (!btn.dataset.ppDeleteApproved && !confirm("حذف جلسة التخاطب دي؟")) return; return window.SSMPDDb.deletePatientSpeechSession(btn.getAttribute("data-del-speech-session"), btn.dataset.ppDeleteReason).then(function () { T.show("تم حذف الجلسة"); reloadModal(); }).catch(function (e) { T.show("خطأ: " + e.message, "error"); }); };
     });
 
     var printAllBtn = backdrop.querySelector("[data-print-all]");
@@ -4254,7 +4250,7 @@
     backdrop.querySelectorAll("[data-del-medical-report]").forEach(function (btn) {
       btn.onclick = function () {
         if (!btn.dataset.ppDeleteApproved && !confirm("حذف التقرير الطبي ده؟")) return;
-        return window.SSMPDDb.deleteMedicalReport(btn.getAttribute("data-del-medical-report")).then(function () {
+        return window.SSMPDDb.deleteMedicalReport(btn.getAttribute("data-del-medical-report"), btn.dataset.ppDeleteReason).then(function () {
           T.show("اتحذف التقرير");
           reloadModal();
         }).catch(function (e) { T.show("خطأ: " + e.message, "error"); });
@@ -4290,7 +4286,7 @@
     backdrop.querySelectorAll("[data-del-prescription]").forEach(function (btn) {
       btn.onclick = function () {
         if (!btn.dataset.ppDeleteApproved && !confirm("حذف الروشتة دي؟")) return;
-        return window.SSMPDDb.deletePrescription(btn.getAttribute("data-del-prescription")).then(function () {
+        return window.SSMPDDb.deletePrescription(btn.getAttribute("data-del-prescription"), btn.dataset.ppDeleteReason).then(function () {
           T.show("اتحذفت الروشتة");
           reloadModal();
         }).catch(function (e) { T.show("خطأ: " + e.message, "error"); });
@@ -4317,7 +4313,7 @@
     backdrop.querySelectorAll("[data-del-lab-request]").forEach(function (btn) {
       btn.onclick = function () {
         if (!btn.dataset.ppDeleteApproved && !confirm("حذف طلب التحاليل ده؟")) return;
-        return window.SSMPDDb.deleteLabRequest(btn.getAttribute("data-del-lab-request")).then(function () {
+        return window.SSMPDDb.deleteLabRequest(btn.getAttribute("data-del-lab-request"), btn.dataset.ppDeleteReason).then(function () {
           T.show("اتحذف طلب التحاليل");
           reloadModal();
         }).catch(function (e) { T.show("خطأ: " + e.message, "error"); });
@@ -4344,7 +4340,7 @@
     backdrop.querySelectorAll("[data-del-radiology-request]").forEach(function (btn) {
       btn.onclick = function () {
         if (!btn.dataset.ppDeleteApproved && !confirm("حذف طلب الأشعة ده؟")) return;
-        return window.SSMPDDb.deleteRadiologyRequest(btn.getAttribute("data-del-radiology-request")).then(function () {
+        return window.SSMPDDb.deleteRadiologyRequest(btn.getAttribute("data-del-radiology-request"), btn.dataset.ppDeleteReason).then(function () {
           T.show("اتحذف طلب الأشعة");
           reloadModal();
         }).catch(function (e) { T.show("خطأ: " + e.message, "error"); });
@@ -4371,7 +4367,7 @@
     backdrop.querySelectorAll("[data-del-echo-report]").forEach(function (btn) {
       btn.onclick = function () {
         if (!btn.dataset.ppDeleteApproved && !confirm("حذف تقرير الـEcho ده؟")) return;
-        return window.SSMPDDb.deleteEchoReport(btn.getAttribute("data-del-echo-report")).then(function () {
+        return window.SSMPDDb.deleteEchoReport(btn.getAttribute("data-del-echo-report"), btn.dataset.ppDeleteReason).then(function () {
           T.show("اتحذف التقرير");
           reloadModal();
         }).catch(function (e) { T.show("خطأ: " + e.message, "error"); });
@@ -4398,7 +4394,7 @@
     backdrop.querySelectorAll("[data-del-dental-report]").forEach(function (btn) {
       btn.onclick = function () {
         if (!btn.dataset.ppDeleteApproved && !confirm("حذف تقرير الأسنان ده؟")) return;
-        return window.SSMPDDb.deleteDentalReport(btn.getAttribute("data-del-dental-report")).then(function () {
+        return window.SSMPDDb.deleteDentalReport(btn.getAttribute("data-del-dental-report"), btn.dataset.ppDeleteReason).then(function () {
           T.show("اتحذف التقرير");
           reloadModal();
         }).catch(function (e) { T.show("خطأ: " + e.message, "error"); });
@@ -4425,7 +4421,7 @@
     backdrop.querySelectorAll("[data-del-physio-report]").forEach(function (btn) {
       btn.onclick = function () {
         if (!btn.dataset.ppDeleteApproved && !confirm("حذف تقرير العلاج الطبيعي ده؟")) return;
-        return window.SSMPDDb.deletePhysioReport(btn.getAttribute("data-del-physio-report")).then(function () {
+        return window.SSMPDDb.deletePhysioReport(btn.getAttribute("data-del-physio-report"), btn.dataset.ppDeleteReason).then(function () {
           T.show("اتحذف التقرير");
           reloadModal();
         }).catch(function (e) { T.show("خطأ: " + e.message, "error"); });
@@ -4455,7 +4451,7 @@
     backdrop.querySelectorAll("[data-del-nutrition-visit]").forEach(function (btn) {
       btn.onclick = function () {
         if (!btn.dataset.ppDeleteApproved && !confirm("حذف زيارة التغذية دي؟")) return;
-        return window.SSMPDDb.deleteNutritionVisit(btn.getAttribute("data-del-nutrition-visit")).then(function () {
+        return window.SSMPDDb.deleteNutritionVisit(btn.getAttribute("data-del-nutrition-visit"), btn.dataset.ppDeleteReason).then(function () {
           T.show("اتحذفت الزيارة");
           reloadModal();
         }).catch(function (e) { T.show("خطأ: " + e.message, "error"); });
@@ -4509,7 +4505,7 @@
       btn.onclick = function () {
         var fileId = btn.getAttribute("data-del-file");
         if (!btn.dataset.ppDeleteApproved && !confirm("حذف المستند من ملف " + patient.full_name + "؟")) return;
-        return window.SSMPDDb.deletePatientFile(fileId).then(function () {
+        return window.SSMPDDb.deletePatientFile(fileId, btn.dataset.ppDeleteReason).then(function () {
           T.show("اتحذف الملف"); return reloadModal();
         }).catch(function (e) { T.show("خطأ: " + e.message, "error"); });
       };
