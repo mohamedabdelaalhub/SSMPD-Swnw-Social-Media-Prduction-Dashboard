@@ -60,6 +60,12 @@ function isNursing(caller: { role: string; extra_roles?: string[] }): boolean {
   return caller.role === "nursing" || (caller.extra_roles ?? []).includes("nursing");
 }
 
+// «الدكتور المعالج يقراه» (owner 2026-12-27, migration 20261227160000): asked as the caller; any error or an older database = no
+async function treatsPatient(req: Request, patientId: string): Promise<boolean> {
+  const c = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+  const { data, error } = await c.rpc("patient_file_access", { p_patient: patientId });
+  return !error && !!data && (data as { treating?: boolean }).treating === true;
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
@@ -75,7 +81,10 @@ Deno.serve(async (req) => {
   // Owner 2026-11-19: reception / customer service archive scope (view the whole file; edits limited elsewhere)
   const reception = !!caller.has_archive_reception_access;
   const allowed = caller.has_archive_access || canReview || caller.has_archive_view_only || nursing || reception;
-  if (!allowed) return json({ error: "مفيش صلاحية أرشيف المرضى" }, 403);
+  const patientParam = new URL(req.url).searchParams.get("patient_id");
+  // a doctor's account without any archive flag opens one thing here: the file of a patient he treats
+  const treatingOnly = !allowed && !!patientParam && [caller.role, ...(caller.extra_roles ?? [])].includes("sono_doctor") && await treatsPatient(req, patientParam);
+  if (!allowed && !treatingOnly) return json({ error: "مفيش صلاحية أرشيف المرضى" }, 403);
   let scope: string[] | null;
   try { scope = await patientBranchScope(req); } catch (e) { return json({ error: (e as Error).message }, 500); }
   if (scope && scope.length === 0) return json({ error: "مفيش صلاحية أرشيف المرضى" }, 403);
@@ -127,6 +136,7 @@ Deno.serve(async (req) => {
 
   // لو patient_id متبعت، رجّع بيانات المريض + كل ملفاته مصنّفة
   if (patientId) {
+    let treating = treatingOnly; // reads because he treats the patient: no phone, no identity / insurance documents
     if (doctorOnly) {
       const { data: assignment } = await admin
         .from("patient_doctor_assignments")
@@ -135,7 +145,10 @@ Deno.serve(async (req) => {
         .eq("doctor_id", caller.id)
         .eq("status", "pending")
         .maybeSingle();
-      if (!assignment) return json({ error: "المريض ده مش محال لك" }, 403);
+      if (!assignment) {
+        treating = await treatsPatient(req, patientId);
+        if (!treating) return json({ error: "يُفتح هذا الملف للطبيب المعالج فقط: المريض غير محال إليك، وليست له زيارة معك." }, 403);
+      }
     }
     const { data: patient, error: pErr } = await admin
       .from("patients")
@@ -150,6 +163,7 @@ Deno.serve(async (req) => {
       .eq("patient_id", patientId)
       .order("uploaded_at", { ascending: false });
     if (reviewStatus) filesQuery = filesQuery.eq("review_status", reviewStatus);
+    if (treating) filesQuery = filesQuery.not("category", "in", "(id_document,insurance)");
     const { data: rawFiles, error: fErr } = await filesQuery;
     if (fErr) return json({ error: fErr.message }, 500);
     const files = (rawFiles ?? []).map((f: any) => ({
@@ -160,7 +174,7 @@ Deno.serve(async (req) => {
       reviewer: undefined,
     }));
 
-    if (caller.has_archive_access || caller.has_archive_view_only || reception) {
+    if (caller.has_archive_access || caller.has_archive_view_only || reception || treating) {
       await admin.from("archive_access_log").insert({
         patient_id: patientId,
         employee_id: caller.id,
@@ -168,7 +182,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    return json({ patient, files: files });
+    if (treating) for (const k of ["phone", "email", "phone_owner", "phone_owner_note"]) delete (patient as Record<string, unknown>)[k];
+    return json(treating ? { patient, files, treating: true } : { patient, files: files });
   }
 
   // وضع المراجعة: كل الملفات المعلّقة عبر كل المرضى (مش مربوطة بمريض واحد)

@@ -3094,6 +3094,12 @@
   }
 
   // ============ شاشة "طبيب سونو" — طابور الحالات المحالة له بس ============
+  // «مرضاي» (owner 2026-12-27): the files of the patients this doctor treats, read only — patients/patient-my-files.js, loaded with this screen
+  function myPatientFiles(container) {
+    var host = container.querySelector('[data-my-files]');
+    if (!host || !window.SSMPDLazy || typeof window.SSMPDDb.myPatientFiles !== 'function') return;
+    window.SSMPDLazy.script(['assets/js/patients/patient-my-files.js?v=1']).then(function () { if (host.isConnected) window.SSMPDMyPatientFiles.mount(host, function (id) { openPatientModal(container, container, id); }); }).catch(function () {});
+  }
   function renderDoctorQueue(container) {
     container.innerHTML = "<div class=\"loading\"> <!--ssmpd-i18n:%D8%A8%D9%8A%D8%AD%D9%85%D9%91%D9%84%E2%80%A6-->بيحمّل…</div>";
     window.SSMPDDb.listMyDoctorAssignments(me.id).then(function (rows) {
@@ -3114,8 +3120,9 @@
         });
         html += '</tbody></table>';
       }
-      html += '</div>';
+      html += '</div><div data-my-files></div>';
       container.innerHTML = html;
+      myPatientFiles(container);
 
       container.querySelectorAll("[data-open]").forEach(function (btn) {
         btn.onclick = function () { openPatientModal(container, container, btn.getAttribute("data-open")); };
@@ -3568,6 +3575,19 @@
     };
   }
 
+  // «الملف الطبي» (owner 2026-12-27): what this account may read here (public.patient_file_access); null = a server without it, and the screen stays as it was
+  function fileAccess(patientId) {
+    var f = window.SSMPDDb.patientFileAccess; if (typeof f !== "function") return Promise.resolve(null);
+    return Promise.resolve(f(patientId)).then(function (a) { return a && typeof a.psychology === "boolean" ? a : null; }, function () { return null; });
+  }
+  function ownRow(rows, id) { return !!(me && rows.some(function (r) { return String(r.id) === id && r.created_by === me.id; })); }
+  // a part this account may not read says so: never «مفيش», which would mean nothing is recorded
+  function noAccessHtml(what, doctor) {
+    return '<div class="calm calm-one" data-no-access style="padding:0;max-width:none"><p><b>' + (doctor ? 'لا يملك حسابك صلاحية الاطلاع على ' + what + '.' : 'حسابك مالوش صلاحية يشوف ' + what + '.') + '</b></p>' +
+      '<details><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">' + (doctor ? 'لماذا؟' : 'إزاي؟') + '</summary><p>' + (doctor ? 'يطّلع عليها الطبيب أو الأخصائي المعالج في القسم نفسه والإدارة ومسؤولو الأرشيف. عدم ظهورها هنا لا يعني أنه لا يوجد شيء مسجَّل.'
+        : 'بيشوفها الدكتور أو الأخصائي المعالج في نفس القسم والإدارة ومسؤول الأرشيف. مش معنى كده إن مفيش حاجة مسجلة. مواعيد المريض وأسعاره ومدفوعاته زي ما هي في شاشة الاستقبال.') + '</p></details></div>';
+  }
+
   function openPatientModal(view, container, patientId) {
     if(window.SSMPDRoles.isPsychologySpecialist&&window.SSMPDRoles.isPsychologySpecialist(window.SSMPDAuth.currentAdmin)){window.SSMPDPsychology.openPatient(patientId);return;}
     me = window.SSMPDAuth.currentAdmin;
@@ -3603,10 +3623,12 @@
         window.SSMPDDb.listPatientSpeechSessions(patientId).catch(function () { return []; }),
         window.SSMPDDb.getPatientPsychologyProfile(patientId).catch(function () { return null; }),
         window.SSMPDDb.listPatientPsychologySessions(patientId).catch(function () { return []; }),
+        fileAccess(patientId),
       ]).then(function (results) {
         if (!backdrop.isConnected) return;
         delete backdrop.dataset.ppLoadingPatient;
         var res = results[0], profile = results[1], visits = results[2] || [];
+        res.patient._access = results[16];
         renderPatientModal(backdrop, view, container, res.patient, res.files || [], profile, visits, results[3] || [], results[4] || [], results[5] || [], results[6] || [], results[7] || [], results[8] || [], results[9] || [], results[10] || [], results[11] || [], results[12] || null, results[13] || [], results[14] || null, results[15] || []);
       }).catch(function (e) {
         if (!backdrop.isConnected) return;
@@ -3702,21 +3724,24 @@
     var canEditMedical = canUp; // البروفايل الطبي وبيانات المريض الأساسية — أرشيف كامل بس، الطبيب معاينة فقط
     // "طبيب سونو" (isDoctorOnly) بقى يقدر يضيف/يعدّل زيارة ويضيف روشتة (طلب المستخدم)،
     // لكن من غير حذف زيارة ومن غير لمس البيانات الأساسية/البروفايل الطبي — دول فاضلين canUp بس
-    var canDoctor = isDoctorOnly();
+    var access = patient._access || null, readOnlyFile = !!(access && access.read_only);   // the treating doctor reads; the server refuses his writes, so no write button shows
+    var isDoctor = isDoctorOnly() || readOnlyFile;
+    var canDoctor = isDoctorOnly() && !readOnlyFile;
+    var canToday = readOnlyFile && access.requests === true;   // his case of today: prescription and requests, as before
     var canVisitWrite = canUp || canDoctor;   // إضافة/تعديل زيارة
     var canVisitDelete = canUp;               // حذف زيارة — أرشيف كامل بس
     var canDeleteNutrition = !!(me && (me.role === "super_admin" || me.can_delete_nutrition_visits));
-    var canRxWrite = canUp || canDoctor;      // إضافة روشتة (تعديل/حذف روشتة فاضلين أرشيف كامل بس تحت)
+    var canRxWrite = canUp || canDoctor || canToday;      // إضافة روشتة (تعديل/حذف روشتة فاضلين أرشيف كامل بس تحت)
     // المالك 2026-12-04 «عايز الدكتور يكتب لمرضاه هو بس»: الطبيب المحال يكتب طلب تحاليل / طلب أشعة كمان
     // (السيرفر بيسمح لمريض عليه إحالة pending للطبيب ده بس — 20261204235000). من غير حذف ولا رفع مستند.
-    var canRequestWrite = canUp || canDoctor;
+    var canRequestWrite = canUp || canDoctor || canToday;
     html += '<div class="section" style="padding:12px 14px;">' +
       '<h3 style="font-size:13px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
       '<span>البيانات الشخصية</span>' +
       (canBasicEdit() ? "<button class=\"btn ghost sm\" data-edit-personal=\"1\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button>" : '') +
       '</h3>' +
       '<p style="font-size:12px;color:var(--c-muted);line-height:1.9;">' +
-      'الهاتف: ' + escapeHtml(patient.phone || "—") + phoneOwnerTag(patient) + '<br>' +
+      (readOnlyFile ? '' : 'الهاتف: ' + escapeHtml(patient.phone || "—") + phoneOwnerTag(patient) + '<br>') +
       'السن: ' + escapeHtml(patient.age != null ? String(patient.age) : "—") + '<br>' +
       'النوع: ' + (patient.gender === "male" ? "ذكر" : patient.gender === "female" ? "أنثى" : "—") + '<br>' +
       'الرقم الطبي: ' + escapeHtml(patient.medical_record_no || "—") + '<br>' +
@@ -3779,6 +3804,9 @@
     html += '<div data-rx-history="' + escapeHtml(String(patient.id)) + '"></div>';
     html += '</div>';
 
+    var psychologyHidden = !!(access && !access.psychology);
+    if (psychologyHidden) html += '<div class="section" data-psychology-hidden style="padding:12px 14px;"><h3 style="font-size:14px;margin-bottom:10px;"><span>الصحة النفسية</span>' + (canUp || canReview() ? '<button class="btn ghost sm" data-specialist-history>جلسات وتقييمات الأخصائيين</button>' : '') + '</h3>' + noAccessHtml('الجلسات النفسية', isDoctor) + '</div>';
+    else {
     var psychologyIssueLabels = { anxiety:"قلق", depression:"اكتئاب", panic:"نوبات هلع", relationships:"علاقات", self_esteem:"تقدير ذات", behavior:"سلوك", other:"أخرى" };
     var psychologyAttendance = { attended:"حضر", absent:"غاب", excused:"اعتذر" };
     var psychologyImprovement = { none:"لا يوجد", slight:"بسيط", moderate:"متوسط", good:"جيد", major:"كبير" };
@@ -3792,6 +3820,7 @@
       html += '</tbody></table>';
     }
     html += '</div>';
+    }
 
     var speechIssueLabels = { speech_delay:"تأخر كلام", language_delay:"تأخر لغة", pronunciation:"نطق", stuttering:"تلعثم", communication:"اضطراب تواصل", other:"أخرى" };
     var speechAttendance = { attended:"حضر", absent:"غاب", excused:"اعتذر" };
@@ -4057,10 +4086,15 @@
     html += '</div>';
 
     backdrop.innerHTML = html;
+    if (readOnlyFile) {   // read only: what he may not change has no button (rule 9)
+      backdrop.dataset.ppReadOnly = '1';
+      backdrop.querySelectorAll('[data-edit-prescription],[data-edit-lab-request],[data-edit-radiology-request],[data-edit-echo-report],[data-edit-dental-report],[data-edit-physio-report],[data-edit-nutrition-visit]').forEach(function (b) { if (!(canToday && b.hasAttribute('data-edit-prescription') && ownRow(prescriptions, b.getAttribute('data-edit-prescription')))) b.remove(); });
+    }
     if(window.SSMPDSharedReception)window.SSMPDSharedReception.append(backdrop.querySelector('.modal'),{context:'patient',id:patient.id});
     var history=backdrop.querySelector("[data-specialist-history]");if(history)history.onclick=function(){window.SSMPDPsychology.openPatient(patient.id);};
     if (window.SSMPDChildAssessments) {
-      window.SSMPDChildAssessments.mount(backdrop.querySelector('[data-development-assessments]'), patient, canEditMedical, (speechProfile || {}).assessment_details || {});
+      window.SSMPDChildAssessments.mount(backdrop.querySelector('[data-development-assessments]'), patient, canEditMedical, (speechProfile || {}).assessment_details || {},
+        access ? { behavior: access.behavior ? '' : noAccessHtml('استمارات تعديل السلوك', isDoctor), skills: access.skills ? '' : noAccessHtml('استمارات تنمية المهارات', isDoctor) } : null);
       backdrop.querySelector('[data-view-speech-assessment]').onclick = function () { window.SSMPDChildAssessments.showSpeech(patient, speechProfile || {}); };
     }
     backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
@@ -4088,7 +4122,9 @@
         window.SSMPDDb.listPatientSpeechSessions(patient.id).catch(function () { return []; }),
         window.SSMPDDb.getPatientPsychologyProfile(patient.id).catch(function () { return null; }),
         window.SSMPDDb.listPatientPsychologySessions(patient.id).catch(function () { return []; }),
+        fileAccess(patient.id),
       ]); }).then(function (results) {
+        results[0].patient._access = results[16];
         renderPatientModal(backdrop, view, container, results[0].patient, results[0].files || [], results[1], results[2] || [], results[3] || [], results[4] || [], results[5] || [], results[6] || [], results[7] || [], results[8] || [], results[9] || [], results[10] || [], results[11] || [], results[12] || null, results[13] || [], results[14] || null, results[15] || []);
       }).catch(function (e) { T.show("تعذر تحديث الملف: " + e.message, "error"); });
     }
@@ -4515,7 +4551,7 @@
       };
     });
     if (window.SSMPDPatientUI) window.SSMPDPatientUI.mountPage(backdrop, container, {
-      patient:patient, profile:profile, files:files, visits:visits, reports:reports,
+      psychologyHidden:psychologyHidden, readOnly:readOnlyFile, patient:patient, profile:profile, files:files, visits:visits, reports:reports,
       speechProfile:speechProfile, speechSessions:speechSessions, psychologyProfile:psychologyProfile, psychologySessions:psychologySessions,
       echoReports:echoReports, dentalReports:dentalReports, physioReports:physioReports, nutritionVisits:nutritionVisits,
       prescriptions:prescriptions, labRequests:labRequests, radiologyRequests:radiologyRequests, reload:reloadModal

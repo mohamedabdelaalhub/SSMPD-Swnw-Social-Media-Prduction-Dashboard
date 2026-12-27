@@ -181,12 +181,12 @@
     var owner = para && para.querySelector('[data-phone-owner-tag]');
     function missing() { return '<span class="pf-missing">ناقص' + (edit ? ' · <button type="button" class="pf-fill" data-pf-fill>كمّله</button>' : '') + '</span>'; }
     var rows = [
-      ['التليفون', p.phone ? '<span dir="ltr">' + esc(p.phone) + '</span>' + (owner ? ' ' + owner.outerHTML : '') : missing()],
+      meta.readOnly ? null : ['التليفون', p.phone ? '<span dir="ltr">' + esc(p.phone) + '</span>' + (owner ? ' ' + owner.outerHTML : '') : missing()],
       ['السن', p.age != null && p.age !== '' ? esc(years(p.age)) : missing()],
       ['النوع', p.gender === 'male' ? 'ذكر' : p.gender === 'female' ? 'أنثى' : missing()],
       ['الرقم الطبي', p.medical_record_no ? esc(p.medical_record_no) : missing()],
       ['آخر زيارة', p.last_visit_date ? esc(day(p.last_visit_date)) : 'لسه مفيش']
-    ];
+    ].filter(Boolean);
     if (p.created_at) rows.push(['اتفتح الملف', esc(day(p.created_at, { weekday: false, year: true }))]);
     if (p.created_by_name) rows.push(['فتحه', esc(p.created_by_name)]);
     var dl = el('dl', 'pf-kv', rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''));
@@ -363,7 +363,7 @@
   }
 
   function specialtiesCount(panel) {
-    return Array.from(panel.querySelectorAll(':scope > .pp-specialty-grid > .pp-specialty')).length;
+    return Array.from(panel.querySelectorAll(':scope > .pp-specialty-grid > .pp-specialty:not([data-pp-denied])')).length;
   }
 
   function enhance(page, meta, api) {

@@ -285,6 +285,7 @@
       '<div class="dd-box"><h3>آخر الزيارات</h3>' + ((p.visits || []).length ? '<ul>' + p.visits.map(function (v) {
         return '<li>' + esc(v.day) + ' — ' + esc(v.service || '') + (v.doctor ? ' · ' + esc(v.doctor) : '') + (v.diagnosis ? ' · التشخيص: ' + esc(v.diagnosis) + (v.diagnosis_icd_code ? ' <bdi class="dd-icd">' + esc(v.diagnosis_icd_code) + '</bdi>' : '') : '') + '</li>';
       }).join('') + '</ul>' : '<div class="dd-note">أول زيارة.</div>') + '</div>' + pastHtml(p) +
+      (p.archive_patient_id && w.SSMPDRenderPatients && w.SSMPDRenderPatients.openPatientById ? '<button type="button" class="dd-b" style="width:100%;margin-top:10px" data-dd-file>فتح الملف الطبي</button>' : '') +
       '<div class="dd-box"><h3>الملاحظات / التشخيص</h3><label class="dd-lbl" for="dd-note">الملاحظات</label><textarea class="dd-ta" id="dd-note" data-dd-note maxlength="2000" placeholder="اكتب الملاحظات…">' + esc(n.note || '') + '</textarea>' +
       '<label class="dd-lbl" for="dd-diag">التشخيص</label><input class="dd-in" id="dd-diag" data-dd-diag maxlength="500" placeholder="التشخيص" value="' + esc(n.diagnosis || '') + '">' +
       '<div class="dd-note">تُحفظ على زيارة اليوم وتظهر في «آخر الزيارات» في المرة القادمة.</div></div>' +
@@ -328,6 +329,13 @@
       var patient = { id: p.archive_patient_id, full_name: p.full_name || p.patient };
       adherence(sh.querySelector('[data-dd-adherence]'), patient);
       allergyLoad(sh, p || {}); wirePast(sh, id);
+      // the whole file, read only (owner 2026-12-27 «الدكتور المعالج يقراه»); what was typed and not saved keeps the sheet open
+      var file = sh.querySelector('[data-dd-file]');
+      if (file) file.onclick = function () {
+        var n0 = p.note || {}, typed = sh.querySelector('[data-dd-note]').value !== (n0.note || '') || sh.querySelector('[data-dd-diag]').value !== (n0.diagnosis || '');
+        if (typed) { toast('احفظ الملاحظات أولًا، ثم افتح الملف الطبي', 'error'); return; }
+        close(); w.SSMPDRenderPatients.openPatientById(p.archive_patient_id);
+      };
       d.addEventListener('swnw:allergy-saved', function again(e) { if (!sh.isConnected) { d.removeEventListener('swnw:allergy-saved', again); return; } if (e.detail && e.detail.patient === p.archive_patient_id) allergyLoad(sh, p); });
       var icd = w.SSMPDIcd11 ? w.SSMPDIcd11.attach(sh.querySelector('[data-dd-diag]'), { code: (p.note && p.note.diagnosis_icd_code) || null, texts: ICD_TX }) : null;
       function notePayload() {

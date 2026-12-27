@@ -71,6 +71,7 @@
       (root.querySelectorAll ? root.querySelectorAll("[" + t[0] + "]") : []).forEach(function (btn) {
         var id = btn.getAttribute(t[0]);
         if (!/^[0-9a-f-]{36}$/i.test(id || "")) return;
+        if (btn.closest && btn.closest("[data-pp-read-only]")) return;   // the treating doctor reads the file; the server refuses this change from him
         var parent = btn.parentNode;
         if (!parent || parent.querySelector('[data-portal-vis="' + key(t[1], id) + '"]')) return;
         if (found.some(function (f) { return f.btn.parentNode === parent && f.type === t[1] && f.id === id; })) return;
