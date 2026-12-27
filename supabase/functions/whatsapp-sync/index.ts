@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { restClient } from "./rest.ts";
 import { handle } from "./sync.ts";
 
 // swnw-agent <-> dashboard WhatsApp inbox (owner 2026-11-22: «عايز الرد على الواتساب من الداشبورد»).
@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
   if (!key) return json({ ok: false, error: "MISCONFIGURED" }, 500);
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object") return json({ ok: false, error: "bad body" }, 400);
-  const db = createClient(Deno.env.get("SUPABASE_URL")!, key, { auth: { persistSession: false } });
+  const db = restClient(Deno.env.get("SUPABASE_URL")!, key); // plain fetch, no supabase-js (worker memory, 2026-12-16)
   const r = await handle(db, body);
   return json(r.body, r.status);
 });
