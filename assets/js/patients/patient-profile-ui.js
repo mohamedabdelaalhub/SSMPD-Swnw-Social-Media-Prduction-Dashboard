@@ -67,6 +67,7 @@ function mountPage(page,container,meta){
   if(title.indexOf('البيانات الشخصية')===0||title.indexOf('التاريخ الصحي الثابت')===0){panels.overview.appendChild(section);return;}
   if(title.indexOf('الصحة النفسية')===0&&meta.psychologyHidden){wrapSpecialty(section,'الصحة النفسية',0,'',true);return;}
   if(title.indexOf('الصحة النفسية')===0){wrapSpecialty(section,'الصحة النفسية',meta.psychologySessions.length+(meta.psychologyProfile?1:0),latest(meta.psychologySessions,'session_at')||(meta.psychologyProfile||{}).first_session_date);return;}
+  if(title.indexOf('التخاطب')===0&&meta.speechHidden){wrapSpecialty(section,'التخاطب',0,'',true);return;}
   if(title.indexOf('التخاطب')===0){wrapSpecialty(section,'التخاطب',meta.speechSessions.length+(meta.speechProfile?1:0),latest(meta.speechSessions,'session_at')||(meta.speechProfile||{}).first_session_date);return;}
   if(title.indexOf('التغذية')===0){wrapSpecialty(section,'التغذية',meta.nutritionVisits.length,latest(meta.nutritionVisits,'visit_date'));return;}
   if(title.indexOf('تقرير أسنان')===0){wrapSpecialty(section,'الأسنان',meta.dentalReports.length,latest(meta.dentalReports,'report_date'));return;}

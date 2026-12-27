@@ -1,8 +1,11 @@
 -- «الملف الطبي: الدكتور المعالج يقراه، والاستقبال وخدمة العملاء ما يوصلوش للجلسات النفسية» (owner 2026-12-27). RIGHTS CHANGE — a draft until the owner's separate word.
--- 1) Psychology content (patient_psychology_profiles, patient_psychology_sessions, psychcare.records of the psychology specialty):
---      LOSES : accounts of reception / customer service — also when the account holds an archive flag — unless the account is also a manager or head nursing.
---      KEEPS : super admin, general manager, head nursing, archive accounts that are not reception / customer service, a specialist on his own records or with an approved request.
---      GAINS : the treating psychiatrist / psychology specialist of that patient — read only.
+--    Proposed on top of it, agreed by the medical reviewer 2026-12-27 and not yet by the owner: the same closing for speech therapy and behaviour modification, and for nursing accounts.
+-- 1) The content of psychology (patient_psychology_profiles, patient_psychology_sessions), speech therapy (patient_speech_profiles, patient_speech_sessions), behaviour modification
+--    (patient_development_assessments of the kind «behavior») and psychcare.records of the three specialties:
+--      LOSES : accounts of reception / customer service / nursing — also when the account holds an archive flag — unless the account is also a manager or head nursing.
+--      KEEPS : super admin, general manager, head nursing, archive accounts that are none of the three, a specialist on his own records or with an approved request.
+--      GAINS : psychology and behaviour — the treating psychiatrist / psychology specialist of that patient; speech — the treating doctor (2 below). Read only.
+--    The skills forms (the kind «skills») and uploaded files stay as they are.
 --    Appointments, times, statuses, prices and payments are other tables and do not change.
 -- 2) The treating doctor READS the medical file of his patient (one «treating doctor read» SELECT policy per table). Nothing gives him a new write.
 --    Treating = the signed-in, active doctor account (doctor role or the doctor flag; a psychology specialist counts for psychology and behaviour records only), linked to a provider by the doctor key, in a live workspace, with that patient having
@@ -22,19 +25,19 @@ do $$ begin
      or to_regprocedure('public.doctor_day_case_patient(uuid)') is null or to_regprocedure('psychcare.full_access(uuid)') is null then raise exception 'مكونات ناقصة — راجع الترتيب'; end if;
 end $$;
 
--- what the rollback puts back: the four bodies patched below and the four psychology policies, exactly as found
+-- what the rollback puts back: the bodies patched below and the policies replaced below (psychology, speech, development assessments), exactly as found
 create table public.medical_file_access_saved(kind text not null, name text not null, def text not null, primary key(kind, name));
 alter table public.medical_file_access_saved enable row level security;
 revoke all on public.medical_file_access_saved from public, anon, authenticated;
 insert into public.medical_file_access_saved select 'function', f, pg_get_functiondef(f::regprocedure) from unnest(array['public.psychology_snapshot(uuid)', 'public.psychology_lookup(text)',
   'public.psychology_command(text,jsonb,uuid)', 'public.patient_allergy_can(uuid,text)', 'public.rx_adherence(uuid,uuid,uuid)']) f;
 insert into public.medical_file_access_saved select 'policy', tablename || ' / ' || policyname, format('create policy %I on public.%I as %s for %s to %s%s%s', policyname, tablename, permissive, cmd,
-    array_to_string(roles, ', '), ' using (' || qual || ')', ' with check (' || with_check || ')')
-  from (select tablename, policyname, permissive, cmd, roles, qual, with_check from pg_policies where schemaname = 'public'
-     and (tablename, policyname) in (('patient_psychology_profiles', 'psychology profiles write'), ('patient_psychology_sessions', 'psychology sessions write'))) p;
-insert into public.medical_file_access_saved select 'policy', tablename || ' / ' || policyname, format('create policy %I on public.%I as %s for %s to %s using (%s)', policyname, tablename, permissive, cmd, array_to_string(roles, ', '), qual)
-  from pg_policies where schemaname = 'public' and (tablename, policyname) in (('patient_psychology_profiles', 'psychology profiles read'), ('patient_psychology_sessions', 'psychology sessions read'));
-do $$ begin if (select count(*) from public.medical_file_access_saved where kind = 'policy' and def is not null) <> 4 then raise exception 'سياسات الجلسات النفسية مش زي المتوقع — راجع'; end if; end $$;
+    array_to_string(roles, ', '), ' using (' || qual || ')', ' with check (' || with_check || ')')   -- a part the policy does not have is null = nothing written
+  from pg_policies where schemaname = 'public' and (tablename, policyname) in (('patient_psychology_profiles', 'psychology profiles read'), ('patient_psychology_profiles', 'psychology profiles write'),
+     ('patient_psychology_sessions', 'psychology sessions read'), ('patient_psychology_sessions', 'psychology sessions write'), ('patient_speech_profiles', 'speech profiles read'), ('patient_speech_profiles', 'speech profiles write'),
+     ('patient_speech_sessions', 'speech sessions read'), ('patient_speech_sessions', 'speech sessions write'), ('patient_development_assessments', 'development assessments read'),
+     ('patient_development_assessments', 'development assessments insert'), ('patient_development_assessments', 'development assessments update'));
+do $$ begin if (select count(*) from public.medical_file_access_saved where kind = 'policy') <> 11 then raise exception 'سياسات الجلسات النفسية والتخاطب وتعديل السلوك مش زي المتوقع — راجع'; end if; end $$;
 
 -- ---------------------------------------------------------------- who is treating whom
 create function clinic_reception.psychology_department(p text) returns boolean language sql immutable set search_path = pg_catalog as $$
@@ -69,21 +72,23 @@ end $$;
 revoke all on function public.my_treated_patients(boolean) from public, anon;
 grant execute on function public.my_treated_patients(boolean) to authenticated;   -- grant-decision: public.my_treated_patients — answers only for the caller; the policies below run it
 
--- ---------------------------------------------------------------- psychology content
+-- ---------------------------------------------------------------- the content of psychology, speech therapy and behaviour modification: one rule for the three
 create function public.psychology_archive_ok() returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
   select public.can_manage_all_content() or ((public.has_archive_access() or public.has_archive_review_access())
-    and (public.has_role('head_nursing') or not (public.has_role('reception') or public.has_role('customer_service')))) $$;
+    and (public.has_role('head_nursing') or not (public.has_role('reception') or public.has_role('customer_service') or public.has_role('nursing')))) $$;
 revoke all on function public.psychology_archive_ok() from public, anon;
 grant execute on function public.psychology_archive_ok() to authenticated;   -- grant-decision: public.psychology_archive_ok — a yes / no about the caller
 
--- every psychology row of this patient / only the rows he wrote himself
-create function psychcare.psychology_view(p uuid) returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
+-- every speech / behaviour row of this patient in the specialists' window (psychcare.full_access without the closed accounts) / every psychology row / only the rows he wrote himself
+create function psychcare.specialty_view(p uuid) returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
   select p is not null and (public.psychology_archive_ok()
     or exists (select 1 from psychcare.requests where patient_id = p and requested_by = public.my_admin_id() and status = 'approved' and expires_at > now())
-    or (public.has_archive_view_only() and public.is_assigned_doctor_for_patient(p))
-    or p in (select public.my_treated_patients(true))) $$;
+    or (public.has_archive_view_only() and public.is_assigned_doctor_for_patient(p))) $$;
+create function psychcare.psychology_view(p uuid) returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
+  select p is not null and (psychcare.specialty_view(p) or p in (select public.my_treated_patients(true))) $$;
 create function psychcare.psychology_own() returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
-  select public.has_role('psychology_specialist') or not (public.has_role('reception') or public.has_role('customer_service')) or public.psychology_archive_ok() $$;
+  select public.has_role('psychology_specialist') or not (public.has_role('reception') or public.has_role('customer_service') or public.has_role('nursing')) or public.psychology_archive_ok() $$;
+revoke all on function psychcare.specialty_view(uuid) from public, anon, authenticated;
 revoke all on function psychcare.psychology_view(uuid) from public, anon, authenticated;
 revoke all on function psychcare.psychology_own() from public, anon, authenticated;
 
@@ -101,6 +106,31 @@ drop policy "psychology sessions write" on public.patient_psychology_sessions;
 create policy "psychology sessions write" on public.patient_psychology_sessions for all to authenticated
   using ((select public.psychology_archive_ok()) and (public.has_archive_access() or public.can_manage_all_content()))
   with check ((select public.psychology_archive_ok()) and (public.has_archive_access() or public.can_manage_all_content()));
+
+-- speech therapy: the same rule. Whoever passed the old check and is not of the closed accounts passes this one
+drop policy "speech profiles read" on public.patient_speech_profiles;
+create policy "speech profiles read" on public.patient_speech_profiles for select to authenticated using ((select public.psychology_archive_ok()));
+drop policy "speech sessions read" on public.patient_speech_sessions;
+create policy "speech sessions read" on public.patient_speech_sessions for select to authenticated using ((select public.psychology_archive_ok()));
+drop policy "speech profiles write" on public.patient_speech_profiles;
+create policy "speech profiles write" on public.patient_speech_profiles for all to authenticated
+  using ((select public.psychology_archive_ok()) and (public.has_archive_access() or public.can_manage_all_content()))
+  with check ((select public.psychology_archive_ok()) and (public.has_archive_access() or public.can_manage_all_content()));
+drop policy "speech sessions write" on public.patient_speech_sessions;
+create policy "speech sessions write" on public.patient_speech_sessions for all to authenticated
+  using ((select public.psychology_archive_ok()) and (public.has_archive_access() or public.can_manage_all_content()))
+  with check ((select public.psychology_archive_ok()) and (public.has_archive_access() or public.can_manage_all_content()));
+-- behaviour modification: only the rows of this kind; the skills forms keep the old check word for word
+drop policy "development assessments read" on public.patient_development_assessments;
+create policy "development assessments read" on public.patient_development_assessments for select to authenticated
+  using ((public.has_archive_access() or public.has_archive_review_access()) and (assessment_kind = 'skills' or (select public.psychology_archive_ok())));
+drop policy "development assessments insert" on public.patient_development_assessments;
+create policy "development assessments insert" on public.patient_development_assessments for insert to authenticated
+  with check (public.has_archive_access() and (assessment_kind = 'skills' or (select public.psychology_archive_ok())));
+drop policy "development assessments update" on public.patient_development_assessments;
+create policy "development assessments update" on public.patient_development_assessments for update to authenticated
+  using (public.has_archive_access() and (assessment_kind = 'skills' or (select public.psychology_archive_ok())))
+  with check (public.has_archive_access() and (assessment_kind = 'skills' or (select public.psychology_archive_ok())));
 
 -- ---------------------------------------------------------------- the treating doctor reads the file
 do $$ declare t text; begin
@@ -130,19 +160,24 @@ declare x text[]; d text; n int;
 begin
   foreach x slice 1 in array array[
     ['public.psychology_snapshot(uuid)', $a$full_view boolean:=psychcare.full_access(p_patient);begin$a$,
-      $b$full_view boolean:=psychcare.full_access(p_patient);psy_view boolean:=psychcare.psychology_view(p_patient);psy_own boolean:=psychcare.psychology_own();begin$b$],
+      $b$full_view boolean:=psychcare.full_access(p_patient);psy_view boolean:=psychcare.psychology_view(p_patient);spec_view boolean:=psychcare.specialty_view(p_patient);psy_own boolean:=psychcare.psychology_own();begin$b$],
     ['public.psychology_snapshot(uuid)', $a$if not(full_view or psychcare.own_patient(p_patient)) then$a$, $b$if not(full_view or psy_view or psychcare.own_patient(p_patient)) then$b$],
     ['public.psychology_snapshot(uuid)', $a$from psychcare.records r where patient_id=p_patient and(full_view or created_by=me))$a$,
-      $b$from psychcare.records r where patient_id=p_patient and case when specialty='psychology' then psy_view or(psy_own and created_by=me) else full_view or created_by=me end)$b$],
+      $b$from psychcare.records r where patient_id=p_patient and case when specialty='psychology' then psy_view or(psy_own and created_by=me) else spec_view or(psy_own and created_by=me) end)$b$],
     ['public.psychology_snapshot(uuid)', $a$from public.patient_psychology_profiles s where patient_id=p_patient and(full_view or created_by=me))$a$,
       $b$from public.patient_psychology_profiles s where patient_id=p_patient and(psy_view or(psy_own and created_by=me)))$b$],
     ['public.psychology_snapshot(uuid)', $a$from public.patient_psychology_sessions s where patient_id=p_patient and(full_view or created_by=me))$a$,
       $b$from public.patient_psychology_sessions s where patient_id=p_patient and(psy_view or(psy_own and created_by=me)))$b$],
+    ['public.psychology_snapshot(uuid)', $a$from public.patient_speech_profiles s where patient_id=p_patient and(full_view or created_by=me))$a$,
+      $b$from public.patient_speech_profiles s where patient_id=p_patient and(spec_view or(psy_own and created_by=me)))$b$],
+    ['public.psychology_snapshot(uuid)', $a$from public.patient_speech_sessions s where patient_id=p_patient and(full_view or created_by=me))$a$,
+      $b$from public.patient_speech_sessions s where patient_id=p_patient and(spec_view or(psy_own and created_by=me)))$b$],
+    ['public.psychology_snapshot(uuid)', $a$and assessment_kind='behavior' and(full_view or created_by=me))$a$, $b$and assessment_kind='behavior' and(spec_view or(psy_own and created_by=me)))$b$],
     ['public.psychology_snapshot(uuid)', $a$,'full_view',full_view,$a$,
-      $b$,'full_view',full_view,'psychology_view',psy_view,'psychology_hidden',not(psy_view or psy_own),'can_add',full_view or psychcare.own_patient(p_patient),$b$],
+      $b$,'full_view',full_view,'psychology_view',psy_view,'psychology_hidden',not(psy_view or psy_own),'specialties_hidden',not(spec_view or psy_own),'can_add',psy_own and(full_view or psychcare.own_patient(p_patient)),$b$],
     ['public.psychology_lookup(text)', $a$'can_open',psychcare.full_access(p.id) or$a$, $b$'can_open',psychcare.full_access(p.id) or psychcare.psychology_view(p.id) or$b$],
     ['public.psychology_command(text,jsonb,uuid)', $a$ if p_payload->>'record_kind'='session' then$a$,
-      $b$ if kind='psychology' and not psychcare.psychology_own() then raise exception 'حسابك مالوش صلاحية على الجلسات النفسية' using errcode='42501';end if;
+      $b$ if not psychcare.psychology_own() then raise exception 'حسابك مالوش صلاحية على سجلات النفسية والتخاطب وتعديل السلوك' using errcode='42501';end if;
  if p_payload->>'record_kind'='session' then$b$],
     ['public.patient_allergy_can(uuid,text)', $a$or public.can_access_leads() or public.can_manage_all_content() end$a$,
       $b$or public.can_access_leads() or public.can_manage_all_content() or p_patient in (select public.my_treated_patients()) end$b$],
@@ -160,20 +195,21 @@ end $$;
 -- read_only = he opens this file only because he treats the patient; requests = today's case, so he may still write a prescription / lab / radiology request as before
 create function public.patient_file_access(p_patient uuid) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare scoped boolean; treats boolean; wider boolean; psych boolean; arch boolean;
+declare scoped boolean; treats boolean; wider boolean; psych boolean; arch boolean; spec boolean;
 begin
-  if public.my_admin_id() is null or p_patient is null then return '{"treating": false, "read_only": false, "psychology": false, "behavior": false, "skills": false, "requests": false}'; end if;
+  if public.my_admin_id() is null or p_patient is null then return '{"treating": false, "read_only": false, "psychology": false, "speech": false, "behavior": false, "skills": false, "requests": false}'; end if;
   scoped := public.patient_branch_ids() is null or public.patient_in_scope(p_patient);
   treats := scoped and p_patient in (select public.my_treated_patients());
   psych := scoped and p_patient in (select public.my_treated_patients(true)); arch := scoped and (public.has_archive_access() or public.has_archive_review_access());
+  spec := scoped and public.psychology_archive_ok();
   wider := arch or public.can_access_leads() or public.is_assigned_doctor_for_patient(p_patient);
   return jsonb_build_object('treating', treats, 'read_only', treats and not wider,
-    'psychology', psych or (scoped and public.psychology_archive_ok()), 'behavior', arch or psych, 'skills', arch or treats, 'requests', scoped and public.doctor_day_case_patient(p_patient));
+    'psychology', psych or spec, 'speech', treats or spec, 'behavior', (arch and spec) or psych, 'skills', arch or treats, 'requests', scoped and public.doctor_day_case_patient(p_patient));
 end $$;
 revoke all on function public.patient_file_access(uuid) from public, anon;
 grant execute on function public.patient_file_access(uuid) to authenticated;   -- grant-decision: public.patient_file_access — yes / no answers about the caller, no patient data
 
--- «مرضاي»: the doctor's own patients, newest first; no phone
+-- «حالاتي»: the doctor's own patients, newest first; no phone
 create function public.my_patient_files(p_search text default null) returns jsonb
 language sql stable security definer set search_path = pg_catalog, public as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'name', x.full_name, 'code', x.patient_code, 'age', x.age, 'last', x.last) order by x.last desc nulls last, x.full_name), '[]')

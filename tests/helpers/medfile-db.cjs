@@ -55,7 +55,9 @@ async function base(until) {
 const PEOPLE = { boss2: ['super_admin'], gm: ['general_manager'], reception: ['reception'], reception_view: ['reception', { has_archive_reception_access: true }], reception_archive: ['reception', { has_archive_access: true }], cs: ['customer_service'],
   cs_review: ['customer_service', { has_archive_review_access: true }], archive: ['page_manager', { has_archive_access: true }], head_nursing: ['head_nursing'], nursing: ['nursing'], assistant: ['doctor_assistant'],
   doctor: ['sono_doctor', { has_archive_view_only: true }], doctor_plain: ['sono_doctor'], doctor_other: ['sono_doctor', { has_archive_view_only: true }], doctor_ref: ['sono_doctor', { has_archive_view_only: true }], psychiatrist: ['sono_doctor', { has_archive_view_only: true }],
-  psychologist: ['psychology_specialist'], psychologist_other: ['psychology_specialist'], accountant: ['accountant'], fm: ['financial_manager'], designer: ['designer'], keyed_reception: ['reception'], left_doctor: ['sono_doctor', { active: false }] };
+  psychologist: ['psychology_specialist'], psychologist_other: ['psychology_specialist'], accountant: ['accountant'], fm: ['financial_manager'], designer: ['designer'], keyed_reception: ['reception'], left_doctor: ['sono_doctor', { active: false }],
+  nursing_archive: ['nursing', { has_archive_access: true }], nursing_review: ['nursing', { has_archive_review_access: true }], nursing_head: ['nursing', { has_archive_access: true }] };
+const EXTRA = { nursing_head: 'head_nursing' };   // a second role on the same account
 const KEYS = { doctor: 'TD1', doctor_plain: 'TD2', doctor_other: 'TD3', psychiatrist: 'TD4', psychologist: 'TD5', psychologist_other: 'TD6', left_doctor: 'TD8', keyed_reception: 'TD7' };
 const names = Object.keys(PEOPLE), uid = k => id('a', names.indexOf(k) + 1), aid = k => id('b', names.indexOf(k) + 1);
 const P = { one: id('c', 1), two: id('c', 2) }, WS = id('d', 1);
@@ -65,6 +67,7 @@ async function seed(db) {
   await db.exec("set session_replication_role = replica");
   for (const k of names) { const [role, f = {}] = PEOPLE[k], fl = { active: true, ...f }, c = Object.keys(fl);
     await db.exec(`insert into auth.users(id, email) values ('${uid(k)}', '${k}@example.invalid'); insert into public.admins(id, user_id, email, name, role${c.map(x => ', ' + x).join('')}) values ('${aid(k)}', '${uid(k)}', '${k}@example.invalid', 'حساب تجربة ${names.indexOf(k) + 1}', '${role}'${c.map(x => ', ' + fl[x]).join('')});`); }
+  for (const [k, r] of Object.entries(EXTRA)) await db.exec(`insert into public.admin_extra_roles(admin_id, role) values ('${aid(k)}', '${r}')`);
   const br = '(select public.default_branch_id())';
   await db.exec(Object.entries(KEYS).map(([k, v], i) => `insert into clinic_people.people(id, admin_id, full_name, doctor_key, kind, status, created_by, branch_id) select '${id('e', i + 1)}', '${aid(k)}', 'طبيب تجربة', '${v}', kind, st, '${aid('boss2')}', ${br} from (select 'doctor' kind, 'active' st) q;`).join('\n'));
   for (const n of [1, 2]) await db.exec(`insert into public.patients(id, patient_code, full_name, phone, age, branch_id) values ('${id('c', n)}', 'P-T-${n}', 'مريض تجربة', '0190000000${n}', 30, ${br})`);

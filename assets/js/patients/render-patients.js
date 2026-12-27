@@ -3808,8 +3808,9 @@
     html += '<div data-rx-history="' + escapeHtml(String(patient.id)) + '"></div>';
     html += '</div>';
 
-    var psychologyHidden = !!(access && !access.psychology);
-    if (psychologyHidden) html += '<div class="section" data-psychology-hidden style="padding:12px 14px;"><h3 style="font-size:14px;margin-bottom:10px;"><span>الصحة النفسية</span>' + (canUp || canReview() ? '<button class="btn ghost sm" data-specialist-history>جلسات وتقييمات الأخصائيين</button>' : '') + '</h3>' + noAccessHtml('الجلسات النفسية', 'الجلسات النفسية') + '</div>';
+    // psychology, speech therapy and behaviour modification close together for reception, customer service and nursing (20261227160000)
+    var psychologyHidden = !!(access && !access.psychology), speechHidden = !!(access && access.speech === false);
+    if (psychologyHidden) html += '<div class="section" data-psychology-hidden style="padding:12px 14px;"><h3 style="font-size:14px;margin-bottom:10px;"><span>الصحة النفسية</span>' + ((canUp || canReview()) && !(speechHidden && !access.behavior) ? '<button class="btn ghost sm" data-specialist-history>جلسات وتقييمات الأخصائيين</button>' : '') + '</h3>' + noAccessHtml('الجلسات النفسية', 'الجلسات النفسية') + '</div>';
     else {
     var psychologyIssueLabels = { anxiety:"قلق", depression:"اكتئاب", panic:"نوبات هلع", relationships:"علاقات", self_esteem:"تقدير ذات", behavior:"سلوك", other:"أخرى" };
     var psychologyAttendance = { attended:"حضر", absent:"غاب", excused:"اعتذر" };
@@ -3826,6 +3827,8 @@
     html += '</div>';
     }
 
+    if (speechHidden) html += '<div class="section" data-speech-hidden style="padding:12px 14px;"><h3 style="font-size:14px;margin-bottom:10px;"><span>التخاطب</span></h3>' + noAccessHtml('جلسات التخاطب', 'جلسات التخاطب') + '</div>';
+    else {
     var speechIssueLabels = { speech_delay:"تأخر كلام", language_delay:"تأخر لغة", pronunciation:"نطق", stuttering:"تلعثم", communication:"اضطراب تواصل", other:"أخرى" };
     var speechAttendance = { attended:"حضر", absent:"غاب", excused:"اعتذر" };
     var speechResponse = { excellent:"ممتاز", good:"جيد", average:"متوسط", weak:"ضعيف" };
@@ -3839,6 +3842,7 @@
       html += '</tbody></table>';
     }
     html += '</div>';
+    }
 
     html += '<div data-development-assessments></div>';
 
@@ -4109,7 +4113,7 @@
     if (window.SSMPDChildAssessments) {
       window.SSMPDChildAssessments.mount(backdrop.querySelector('[data-development-assessments]'), patient, canEditMedical, (speechProfile || {}).assessment_details || {},
         access ? { behavior: access.behavior ? '' : noAccessHtml('استمارات تعديل السلوك', 'استمارات تعديل السلوك'), skills: access.skills ? '' : noAccessHtml('استمارات تنمية المهارات', 'استمارات تنمية المهارات') } : null);
-      backdrop.querySelector('[data-view-speech-assessment]').onclick = function () { window.SSMPDChildAssessments.showSpeech(patient, speechProfile || {}); };
+      var viewSpeech = backdrop.querySelector('[data-view-speech-assessment]'); if (viewSpeech) viewSpeech.onclick = function () { window.SSMPDChildAssessments.showSpeech(patient, speechProfile || {}); };
     }
     backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
     backdrop.querySelectorAll("[data-nutrition-status]").forEach(function (el) {
@@ -4565,7 +4569,7 @@
       };
     });
     if (window.SSMPDPatientUI) window.SSMPDPatientUI.mountPage(backdrop, container, {
-      psychologyHidden:psychologyHidden, readOnly:readOnlyFile, patient:patient, profile:profile, files:files, visits:visits, reports:reports,
+      psychologyHidden:psychologyHidden, speechHidden:speechHidden, readOnly:readOnlyFile, patient:patient, profile:profile, files:files, visits:visits, reports:reports,
       speechProfile:speechProfile, speechSessions:speechSessions, psychologyProfile:psychologyProfile, psychologySessions:psychologySessions,
       echoReports:echoReports, dentalReports:dentalReports, physioReports:physioReports, nutritionVisits:nutritionVisits,
       prescriptions:prescriptions, labRequests:labRequests, radiologyRequests:radiologyRequests, reload:reloadModal

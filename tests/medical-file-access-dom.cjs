@@ -1,6 +1,6 @@
 // ci:fast
 // «الملف الطبي» (owner 2026-12-27, 20261227160000) on the REAL screens in jsdom, one case per role:
-//   reception / customer service: the psychology part says «حسابك مالوش صلاحية» — never «مفيش», no count, no button; everything else of the file stays;
+//   reception / customer service / nursing: the psychology, speech and behaviour parts say «حسابك مالوش صلاحية» — never «مفيش», no count, no button; everything else of the file stays;
 //   the treating doctor: reads, no phone, no button the server would refuse; on the day of his case the prescription and request buttons are there as before;
 //   archive / management: exactly as before; a server without the function: exactly as before. «حالاتي» and «فتح الملف الطبي» are pressed.
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs'), { stripTypeScriptTypes } = require('node:module');
@@ -29,31 +29,36 @@ async function open(admin, access, opts = {}) {
   if (opts.screen) { w.SSMPDRenderPatients.render(root); await tick(60); } else { w.SSMPDRenderPatients.openPatientById(P.id); await tick(150); }
   return { w, calls, errors, toasts, root, $: s => w.document.querySelector(s), $$: s => [...w.document.querySelectorAll(s)], text: () => w.document.body.textContent };
 }
-const A = x => Object.assign({ treating: false, read_only: false, psychology: true, behavior: true, skills: true, requests: false }, x);
+const A = x => Object.assign({ treating: false, read_only: false, psychology: true, speech: true, behavior: true, skills: true, requests: false }, x);
 const WRITES = '[data-add-visit],[data-edit-visit],[data-edit-lab-request],[data-edit-radiology-request],[data-edit-medical],[data-edit-personal],[data-upload-cat],[data-add-psychology-session],[data-add-speech-session],[data-del-prescription],[data-portal-vis]';
 (async () => {
   let h;
-  for (const [role, flag] of [['reception', 'has_archive_reception_access'], ['customer_service', 'has_archive_reception_access'], ['reception', 'has_archive_access']]) {
-    h = await open({ role, roles: [role], [flag]: true }, A({ psychology: false, behavior: flag === 'has_archive_access', skills: flag === 'has_archive_access' }));
+  for (const [role, flag] of [['reception', 'has_archive_reception_access'], ['customer_service', 'has_archive_reception_access'], ['reception', 'has_archive_access'], ['nursing', 'has_archive_access'], ['nursing', 'has_archive_review_access']]) {
+    const flagged = flag !== 'has_archive_reception_access', full = flag === 'has_archive_access';
+    h = await open({ role, roles: [role], [flag]: true }, A({ psychology: false, speech: false, behavior: false, skills: flagged }));
     const psy = h.$('[data-psychology-hidden]'); assert(psy, role + ': the part is there'); assert.match(psy.textContent, /حسابك مالوش صلاحية يشوف الجلسات النفسية/); assert(psy.querySelector('details summary'), 'the long text is behind «إزاي؟»');
     assert.doesNotMatch(h.text(), /مفيش جلسات نفسية/); assert.equal(h.$$('[data-add-psychology-session],[data-edit-psychology-profile]').length, 0);
-    assert.equal(h.$$('[data-specialist-history]').length, flag === 'has_archive_access' ? 1 : 0, 'the specialists\' window (speech, behaviour) stays for who can open it');
+    assert.equal(h.$$('[data-specialist-history]').length, 0, 'the specialists\' window would hold nothing for him');
     const card = psy.closest('.pp-specialty'); assert.match(card.querySelector('summary').textContent, /مالوش صلاحية/); assert.doesNotMatch(card.querySelector('summary').textContent, /سجل/); assert(!card.closest('.pp-empty-specialties'), 'not under «لسه مفيهاش سجلات»');
-    assert.equal(h.$$('[data-ca-denied]').length, flag === 'has_archive_access' ? 0 : 2);
-    assert.match(h.text(), /01900000001/, 'the phone stays'); assert.equal(h.$$('[data-print-prescription]').length, 2, 'prescriptions stay'); assert(h.$('[data-view-speech-assessment]'), 'speech stays'); assert.deepEqual(h.errors, []); h.w.close();
+    assert.equal(h.$$('[data-ca-denied]').length, flagged ? 1 : 2); assert.match(h.$('[data-ca-section="behavior"]').textContent, /حسابك مالوش صلاحية يشوف استمارات تعديل السلوك/); assert.equal(h.$$('[data-ca-new="behavior"]').length, 0); assert.equal(h.$$('[data-ca-new="skills"]').length, full ? 1 : 0, 'skills as before');
+    const sp = h.$('[data-speech-hidden]'); assert(sp, role + ': the speech part is there'); assert.match(sp.textContent, /حسابك مالوش صلاحية يشوف جلسات التخاطب/); assert(sp.querySelector('details summary')); assert.doesNotMatch(h.text(), /مفيش جلسات تخاطب/);
+    assert.equal(h.$$('[data-view-speech-assessment],[data-edit-speech-profile],[data-add-speech-session]').length, 0);
+    const spCard = sp.closest('.pp-specialty'); assert.match(spCard.querySelector('summary').textContent, /التخاطب.*مالوش صلاحية/); assert(!spCard.closest('.pp-empty-specialties'));
+    assert.match(h.text(), /01900000001/, 'the phone stays'); assert.equal(h.$$('[data-print-prescription]').length, 2, 'prescriptions stay'); assert.equal(!!h.$('[data-add-visit]'), full, 'visits as before'); assert.deepEqual(h.errors, []); h.w.close();
   }
   // unchanged: archive, management, and a server without the function
   for (const acc of [A(), null, undefined]) {
     h = await open({ role: 'page_manager', roles: ['page_manager'], has_archive_access: true }, acc);
-    assert(!h.$('[data-psychology-hidden]')); assert.match(h.text(), /مفيش جلسات نفسية مسجلة/); assert(h.$('[data-specialist-history]') && h.$('[data-add-psychology-session]') && h.$('[data-edit-lab-request]') && h.$('[data-add-visit]')); assert.deepEqual(h.errors, []); h.w.close();
+    assert(!h.$('[data-psychology-hidden],[data-speech-hidden],[data-ca-denied]')); assert.match(h.text(), /مفيش جلسات نفسية مسجلة/); assert.match(h.text(), /مفيش جلسات تخاطب مسجلة/); assert(h.$('[data-specialist-history]') && h.$('[data-add-psychology-session]') && h.$('[data-view-speech-assessment]') && h.$('[data-add-speech-session]') && h.$('[data-ca-new="behavior"]') && h.$('[data-edit-lab-request]') && h.$('[data-add-visit]')); assert.deepEqual(h.errors, []); h.w.close();
   }
-  h = await open({ role: 'sono_doctor', roles: ['sono_doctor'], has_archive_view_only: true }, A({ psychology: false, behavior: false, skills: false }));
+  h = await open({ role: 'sono_doctor', roles: ['sono_doctor'], has_archive_view_only: true }, A({ psychology: false, speech: false, behavior: false, skills: false }));
+  assert.match(h.$('[data-speech-hidden]').textContent, /لا يملك حسابك صلاحية الاطلاع على جلسات التخاطب/);
   assert(h.$('[data-add-visit]') && h.$('[data-new-prescription]'), 'the referred doctor writes as before'); h.w.close();
   // the treating doctor, with and without the archive flag
   for (const flag of [true, false]) {
     h = await open({ role: 'sono_doctor', roles: ['sono_doctor'], has_archive_view_only: flag }, A({ treating: true, read_only: true, psychology: false, behavior: false }));
     assert.equal(h.$$(WRITES).length, 0, 'read only: ' + h.$$(WRITES).map(b => b.outerHTML.slice(0, 80))); assert.equal(h.$$('[data-new-prescription],[data-new-lab-request],[data-new-radiology-request],[data-edit-prescription]').length, 0);
-    assert.doesNotMatch(h.text(), /التليفون|الهاتف/); assert.match(h.$('[data-psychology-hidden]').textContent, /لا يملك حسابك صلاحية/); assert.equal(h.$$('[data-ca-denied]').length, 1, 'behaviour only');
+    assert.doesNotMatch(h.text(), /التليفون|الهاتف/); assert.match(h.$('[data-psychology-hidden]').textContent, /لا يملك حسابك صلاحية/); assert.equal(h.$$('[data-ca-denied]').length, 1, 'behaviour only'); assert(h.$('[data-view-speech-assessment]') && !h.$('[data-speech-hidden]'), 'he reads speech');
     assert.equal(h.$$('[data-print-prescription]').length, 2, 'he reads every prescription'); assert.deepEqual(h.errors, []); h.w.close();
     h = await open({ role: 'sono_doctor', roles: ['sono_doctor'], has_archive_view_only: flag }, A({ treating: true, read_only: true, psychology: false, behavior: false, requests: true }));
     assert(h.$('[data-new-prescription]') && h.$('[data-new-lab-request]') && h.$('[data-new-radiology-request]'), 'today\'s case'); assert.deepEqual(h.$$('[data-edit-prescription]').map(b => b.getAttribute('data-edit-prescription')), [ID(2)], 'his own prescription only'); assert.equal(h.$$(WRITES).length, 0); h.w.close();
@@ -96,7 +101,7 @@ const WRITES = '[data-add-visit],[data-edit-visit],[data-edit-lab-request],[data
     { const x = await open(plain, RO, { allergy: { state: 'review', items: [], file_names: [], text: 'تحتاج إلى مراجعة', text_file: 'محتاج مراجعة — اسأل المريض' } }); formal(x, 'the allergy line'); assert.match(x.$('[data-pf-allergy-row]').textContent, /تحتاج إلى مراجعة/); x.w.close(); }
     const PRESS = ['[data-pf-new-report]', '[data-add-visit]', '[data-new-prescription]', '[data-new-lab-request]', '[data-new-radiology-request]', '[data-edit-echo-report]', '[data-edit-dental-report]', '[data-edit-physio-report]', '[data-edit-nutrition-visit]', '[data-view-visit]', '[data-pf-create]'];
     let pressed = 0;
-    for (const [who, admin, acc] of [['referred', doc, A({ psychology: false, behavior: false, skills: false })], ['treating', doc, RO], ['treating today, no archive flag', plain, A({ ...RO, requests: true })], ['treating psychiatrist', plain, A({ treating: true, read_only: true })], ['an older server', doc, null]])
+    for (const [who, admin, acc] of [['referred', doc, A({ psychology: false, speech: false, behavior: false, skills: false })], ['treating', doc, RO], ['treating today, no archive flag', plain, A({ ...RO, requests: true })], ['treating psychiatrist', plain, A({ treating: true, read_only: true })], ['an older server', doc, null]])
       for (const empty of [true, false]) {
         const x = await open(admin, acc, { ctx, empty, reports: empty ? [] : REP }), at = p => `${who}, ${empty ? 'empty' : 'full'} file, ${p}`;
         const windows = () => x.$$('.modal-backdrop,dialog'); formal(x, at('the file'));
@@ -135,8 +140,12 @@ const WRITES = '[data-add-visit],[data-edit-visit],[data-edit-lab-request],[data
   h = await open({ role: 'reception', roles: ['reception'], has_archive_access: true }, A({ psychology: false }));
   const snap = x => Object.assign({ patient: P, me: 'me', full_view: true, can_write: true, can_add: true, requests: [], records: [{ id: 'r', specialty: 'psychology', record_kind: 'session', data: {}, created_at: '2026-12-01' }], speech_profiles: [], speech_sessions: [{ id: 's', session_at: '2026-12-01' }], psychology_profiles: [], psychology_sessions: [], behavior_assessments: [] }, x);
   h.w.SSMPDDb.psychologySnapshot; const setSnap = v => { h.w.SSMPDDb = Object.assign({}, { psychologySnapshot: async () => v }); };
-  setSnap(snap({ psychology_hidden: true, records: [] })); h.w.SSMPDPsychology.openPatient(P.id); await tick(); assert(h.$('[data-pc-no-access]')); assert.equal(h.$$('.pc-backdrop [data-pc="session"]').length, 0); h.$('[data-pc-kind="speech"]').click(); await tick(); assert(!h.$('[data-pc-no-access]') && h.$('.pc-backdrop [data-pc="session"]'), 'speech as before');
+  setSnap(snap({ psychology_hidden: true, records: [] })); h.w.SSMPDPsychology.openPatient(P.id); await tick(); assert(h.$('[data-pc-no-access]')); assert.equal(h.$$('.pc-backdrop [data-pc="session"]').length, 0); h.$('[data-pc-kind="speech"]').click(); await tick(); assert(!h.$('[data-pc-no-access]') && h.$('.pc-backdrop [data-pc="session"]'), 'only what the server says is hidden');
   h.$('.pc-backdrop .modal-close').click(); assert(!h.$('.pc-backdrop'));
+  setSnap(snap({ psychology_hidden: true, specialties_hidden: true, can_add: false, records: [], speech_sessions: [] })); h.w.SSMPDPsychology.openPatient(P.id); await tick();
+  for (const [k, re] of [['psychology', /يشوف الجلسات النفسية/], ['speech', /يشوف جلسات التخاطب/], ['behavior', /يشوف جلسات تعديل السلوك/]]) { h.$(`[data-pc-kind="${k}"]`).click(); await tick(); assert.match(h.$('[data-pc-no-access]').textContent, re);
+    assert.equal(h.$$('.pc-backdrop [data-pc="session"],.pc-backdrop [data-pc="view"]').length, 0); assert.doesNotMatch(h.$('.pc-backdrop').textContent, /لا توجد سجلات ظاهرة/); }
+  h.$('.pc-backdrop .modal-close').click();
   setSnap(snap({ full_view: false, psychology_view: true, can_add: false })); h.w.SSMPDPsychology.openPatient(P.id); await tick(); assert.equal(h.$$('.pc-backdrop [data-pc="view"]').length, 1); assert.equal(h.$$('.pc-backdrop [data-pc="session"]').length, 0); assert(h.$('.pc-backdrop [data-pc="request"]')); h.w.close();
 
   // «فتح الملف الطبي» in the doctor's sheet
