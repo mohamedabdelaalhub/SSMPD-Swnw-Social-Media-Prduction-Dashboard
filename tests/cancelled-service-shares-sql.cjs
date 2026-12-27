@@ -5,6 +5,7 @@ const fs = require('fs'), path = require('path'), assert = require('node:assert/
 const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), N = '20261227145000_cancelled_service_shares', between = (s, k) => s.split('-- >>> ' + k + ' >>>\n')[1].split('-- <<< ' + k + ' <<<')[0];
 const M = R('supabase/migrations/' + N + '.sql'), RB = R('supabase/rollbacks/' + N + '.rollback.sql'), L = R('tests/cancelled-service-shares-live-rollback.sql'), COUNT = R('supabase/ops/20261227_cancelled_shares_count.sql');
 assert.equal(between(L, 'body'), between(M, 'body'), 'live file body == migration body'); assert.equal(between(L, 'rollback'), between(RB, 'rollback'), 'live file rollback == rollback file'); assert.ok(/\nrollback;\s*$/.test(L) && !/^commit;/m.test(L));
+const L2 = R('tests/cancelled-service-shares-roles-live-rollback.sql'); assert.equal(between(L2, 'body'), between(M, 'body'), 'the roles file carries the same body'); assert.ok(/\nrollback;\s*$/.test(L2) && !/^commit;/m.test(L2));
 assert.ok(!/\b(insert|update|delete|alter|drop|create)\b/i.test(COUNT.replace(/--.*$/gm, '')), 'the count only reads');
 (async () => {
   const db = await stand(new PGlite()), q = async s => (await db.query(s)).rows;
