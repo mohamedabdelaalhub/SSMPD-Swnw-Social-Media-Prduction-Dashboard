@@ -77,6 +77,10 @@
       var nr = el('button', 'btn pf-main pf-report', svg('plus') + 'تقرير طبي جديد'); nr.type = 'button'; nr.dataset.pfNewReport = '1';
       nr.onclick = function () { MR.openForm(p, null, meta.reload, { fallback: function () { var old = api.panels.documents && api.panels.documents.querySelector('[data-new-medical-report]'); if (old) old.click(); } }); };
       acts.appendChild(nr);
+      if (meta.readOnly) {   // the treating doctor: drawn only once the server says he can write under his own name
+        nr.style.display = 'none';
+        MR.loadContext().then(function (c) { if (MR.canCreate(c, p)) nr.style.display = ''; }).catch(function () { /* unknown = no button */ });
+      }
     }
     if (print) acts.appendChild(print);
     var menuItems = [];

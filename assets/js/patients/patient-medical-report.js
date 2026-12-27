@@ -59,6 +59,11 @@
   }
   // a pending report goes out only to the people who could approve it (or the full archive) — with the «مسودة» watermark
   function canPrint(ctx, r) { return isApproved(r) || canApprove(ctx, r) || !!(ctx && ctx.full_archive); }
+  // the treating doctor's read-only file (20261227160000): the server takes a new report from him under his OWN doctor name only (RLS «medical reports write» →
+  // medical_report_is_my_doctor, 20261215900000), so only his name is offered, and without one there is no «new report» button
+  function ownOnly(patient) { return !!(patient && patient._access && patient._access.read_only); }
+  function docsFor(ctx, patient) { var d = (ctx && ctx.doctors) || []; return ownOnly(patient) ? d.filter(function (x) { return (ctx.my_doctor_keys || []).indexOf(x.key) >= 0; }) : d; }
+  function canCreate(ctx, patient) { return !!(ctx && ctx.can_write && (!ownOnly(patient) || docsFor(ctx, patient).length)); }
   function canDelete(ctx) { return !!(ctx && ctx.full_archive); }
   function statusLabel(r) { return isApproved(r) ? 'معتمد' : 'مستني اعتماد'; }
 
@@ -355,8 +360,8 @@
   function formWith(ctx, patient, existing, onSaved) {
     var r = existing || {}, me = me_(), isEdit = !!existing;
     if (isEdit && !canEdit(ctx, r, me)) { toast(isApproved(r) ? 'التقرير اتعتمد — التعديل للطبيب صاحب التقرير أو المدير أو السوبر أدمن بس' : 'تقدر تعدّل التقارير اللي انت كتبتها بس', 'error'); return; }
-    if (!isEdit && !ctx.can_write) { toast('مش مسموحلك تكتب تقارير طبية', 'error'); return; }
-    var docs = ctx.doctors || [], byKey = {};
+    if (!isEdit && !canCreate(ctx, patient)) { toast('مش مسموحلك تكتب تقارير طبية', 'error'); return; }
+    var docs = docsFor(ctx, patient), byKey = {};
     docs.forEach(function (d) { byKey[d.key] = d; });
     var key = isEdit ? (r.doctor_key || '') : ((ctx.my_doctor_keys || []).filter(function (k) { return byKey[k]; })[0] || '');
     var other = isEdit && !r.doctor_key && clean(r.doctor_name);
@@ -364,7 +369,7 @@
     var opt = '<option value="">— اختار الطبيب —</option>' + docs.map(function (d) {
       return '<option value="' + esc(d.key) + '"' + (d.key === key ? ' selected' : '') + '>' + esc(d.name) + (d.specialty ? ' — ' + esc(d.specialty) : '') + '</option>';
     }).join('') + (isEdit && r.doctor_key && !byKey[r.doctor_key] ? '<option value="' + esc(r.doctor_key) + '" selected>' + esc(r.doctor_name) + '</option>' : '') +
-      '<option value="__other"' + (other ? ' selected' : '') + '>طبيب تاني (اكتب الاسم)</option>';
+      (ownOnly(patient) && !other ? '' : '<option value="__other"' + (other ? ' selected' : '') + '>طبيب تاني (اكتب الاسم)</option>');
     var en0 = (key && ctx.en[key]) || {};
     var inner =
       '<p class="mr-sub">المريض: ' + esc(patient.full_name) + (patient.age != null && patient.age !== '' ? ' — ' + esc(ageAr(patient)) : '') + '</p>' +
@@ -480,7 +485,7 @@
     var anyLocked = list.some(function (x) { return !canPrint(ctx, x); });
     var inner = (list.length ? '<div class="mr-rows">' + rows + '</div>' : '<p class="mr-empty">لسه مفيش تقارير طبية للمريض ده.</p>') +
       (anyLocked ? '<p class="mr-note">التقارير اللي مستنية اعتماد مش بتتطبع غير بعد ما الطبيب صاحب التقرير أو المدير أو السوبر أدمن يعتمدها.</p>' : '') +
-      (ctx.can_write ? '<button type="button" class="btn block mr-new" data-act="new">+ تقرير طبي جديد</button>' : '');
+      (canCreate(ctx, patient) ? '<button type="button" class="btn block mr-new" data-act="new">+ تقرير طبي جديد</button>' : '');
     var m = modal('التقارير الطبية (' + list.length + ')', inner, 'mr-list'), root = m.el;
     function after(saved) { m.close(); if (reload) reload(saved); }
     root.querySelectorAll('[data-act]').forEach(function (btn) {
@@ -508,7 +513,7 @@
 
   window.SSMPDMedicalReport = {
     // pure helpers (tests/medical-report-ui.cjs)
-    canWriteClient: canWriteClient, clientCtx: clientCtx, isApproved: isApproved, canApprove: canApprove, createStatus: createStatus,
+    canWriteClient: canWriteClient, canCreate: canCreate, canEdit: canEdit, loadContext: loadContext, clientCtx: clientCtx, isApproved: isApproved, canApprove: canApprove, createStatus: createStatus,
     canEdit: canEdit, canPrint: canPrint, canDelete: canDelete, statusLabel: statusLabel, fileName: fileName, baseName: baseName,
     dateAr: dateAr, dateEn: dateEn, docHtml: docHtml, pageCss: pageCss, shellHtml: shellHtml, paginate: paginate, pagesHtml: pagesHtml,
     measure: measure, build: build, tileInfo: tileInfo, MM: MM, CAP_FIRST: CAP_FIRST, CAP_NEXT: CAP_NEXT,

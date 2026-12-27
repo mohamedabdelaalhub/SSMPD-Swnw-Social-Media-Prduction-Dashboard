@@ -21,8 +21,19 @@ const PSY = ['patient_psychology_profiles', 'patient_psychology_sessions'];
   for (const k of ['doctor', 'psychiatrist', 'psychologist']) for (const t of MED) assert.equal(was[k][t], 0, `before: ${k} reads nothing of ${t}`);
   for (const t of MED) assert.equal(was.doctor_plain[t], /prescriptions|_requests/.test(t) ? 1 : 0, `before: on the day itself, prescriptions and requests only (${t})`);
 
+  // a medical report: the doctor's present right (20261215900000), under his own doctor key only, before and after this migration
+  const report = (k, key) => err(k, `insert into public.patient_medical_reports(patient_id, report_date, body_text, doctor_name, doctor_key) values ('${P.one}', current_date, 'x', 'طبيب تجربة', ${key ? `'${key}'` : 'null'}) returning id`);
+  const reports = async when => {
+    for (const [k, key] of [['doctor', 'TD1'], ['doctor_plain', 'TD2'], ['psychiatrist', 'TD4']]) assert.match(await report(k, key), /^ok 1$/, `${when}: ${k} writes a report under his own name`);
+    for (const key of ['TD2', null]) assert.match(await report('doctor', key), /row-level security/, `${when}: not under ${key || 'no linked doctor'}`); };
+  await reports('before');
+
   await db.exec(read(MIG));
+  await reports('after');
   const now = await matrix();
+  for (const [status, key] of [['approved', 'TD2'], ['pending', 'TD2'], ['approved', null]]) {
+    await db.exec(`update public.patient_medical_reports set status = '${status}', doctor_key = ${key ? `'${key}'` : 'null'}, created_by = '${aid('boss2')}' where patient_id = '${P.one}'`);
+    assert.match(await err('doctor', `update public.patient_medical_reports set body_text = 'y' where patient_id = '${P.one}'`), /التقرير اتعتمد|انت كتبتها بس/, `he reads the ${status} report of someone else and cannot change it`); }
   // reception and customer service: psychology gone, nothing else moved
   for (const k of ['reception', 'cs', 'reception_view', 'reception_archive', 'cs_review', 'keyed_reception']) for (const t of MED)
     assert.equal(now[k][t], PSY.includes(t) ? 0 : was[k][t], `${k} ${t}`);

@@ -4089,6 +4089,16 @@
     if (readOnlyFile) {   // read only: what he may not change has no button (rule 9)
       backdrop.dataset.ppReadOnly = '1';
       backdrop.querySelectorAll('[data-edit-prescription],[data-edit-lab-request],[data-edit-radiology-request],[data-edit-echo-report],[data-edit-dental-report],[data-edit-physio-report],[data-edit-nutrition-visit]').forEach(function (b) { if (!(canToday && b.hasAttribute('data-edit-prescription') && ownRow(prescriptions, b.getAttribute('data-edit-prescription')))) b.remove(); });
+      // medical reports: «new» is the button at the top (only under his own name); «edit» only on a report the server lets him change
+      backdrop.querySelectorAll('[data-new-medical-report]').forEach(function (b) { b.remove(); });
+      var RM = window.SSMPDMedicalReport, reportEdits = Array.from(backdrop.querySelectorAll('[data-edit-medical-report]'));
+      reportEdits.forEach(function (b) { b.style.display = 'none'; });
+      if (RM && RM.loadContext && reportEdits.length) RM.loadContext().then(function (c) {
+        reportEdits.forEach(function (b) {
+          var r = reports.filter(function (x) { return String(x.id) === b.getAttribute('data-edit-medical-report'); })[0];
+          if (RM.canEdit(c, r, me)) b.style.display = '';
+        });
+      }).catch(function () { /* unknown = no button */ });
     }
     if(window.SSMPDSharedReception)window.SSMPDSharedReception.append(backdrop.querySelector('.modal'),{context:'patient',id:patient.id});
     var history=backdrop.querySelector("[data-specialist-history]");if(history)history.onclick=function(){window.SSMPDPsychology.openPatient(patient.id);};

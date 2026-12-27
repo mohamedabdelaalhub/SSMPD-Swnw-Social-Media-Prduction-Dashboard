@@ -13,14 +13,15 @@ async function open(admin, access, opts = {}) {
   w.SSMPDToast = { show(m, k) { if (k === 'error') errors.push(m); } }; w.SSMPDAuth = { currentAdmin: Object.assign({ id: 'me', active: true }, admin) };
   w.SSMPDLazy = { css: async () => {}, script: async l => { calls.push(['lazy', l[0]]); if (/patient-my-files/.test(l[0])) w.eval(read('assets/js/patients/patient-my-files.js')); } };
   const patient = Object.assign({}, P); if (access && access.read_only) delete patient.phone;
-  const db = { client: { from: () => ({ select: () => ({ in: async () => ({ data: [] }) }) }), rpc: async (n, a) => { calls.push(['rpc', n, a]); return { data: null }; } },
+  const db = { client: { from: () => ({ select: () => ({ in: async () => ({ data: [] }) }) }), rpc: async (n, a) => { calls.push(['rpc', n, a]); return n === 'medical_report_context' && opts.ctx !== undefined ? (opts.ctx ? { data: opts.ctx } : { error: { message: 'x' } }) : { data: null }; } },
+    listMedicalReports: async () => opts.reports || [], saveMedicalReport: async (...a) => { calls.push(['report', ...a]); return Object.assign({ id: 'new' }, a[1]); },
     getPatientArchiveStats: async () => ({}), getPatientFiles: async () => ({ patient, files: [] }), getPatientMedicalProfile: async () => null, getPatientSpeechProfile: async () => null, getPatientPsychologyProfile: async () => null,
     listPatientPsychologySessions: async () => opts.sessions || [], listPrescriptions: async () => [row(2, { rx_text: 'x', created_by: 'me' }), row(3, { rx_text: 'y' })], listLabRequests: async () => [row(4, { tests: ['CBC'] })],
     listRadiologyRequests: async () => [row(5, { items: ['x'] })], listPatientVisits: async () => [{ id: ID(6), visit_date: '2026-12-01' }], refreshOverdueFollowups: async () => 0,
     listMyDoctorAssignments: async () => [], myPatientFiles: async s => { calls.push(['mine', s]); if (opts.mine) return opts.mine(s); return [{ id: P.id, name: P.full_name, code: P.patient_code, age: 40, last: '2026-12-10' }]; } };
   if (access !== undefined) db.patientFileAccess = async () => access;
   w.SSMPDDb = new Proxy(db, { get: (o, k) => k === 'patientFileAccess' ? o[k] : o[k] || (() => Promise.resolve([])) });
-  for (const f of ['roles', 'patients/patient-file-look', 'patients/patient-profile-ui', 'patients/child-assessment-forms', 'patients/portal-visibility-controls', 'patients/psychology-workspace', 'patients/render-patients']) w.eval(read('assets/js/' + f + '.js'));
+  for (const f of ['roles', 'patients/patient-medical-report', 'patients/patient-file-look', 'patients/patient-profile-ui', 'patients/child-assessment-forms', 'patients/portal-visibility-controls', 'patients/psychology-workspace', 'patients/render-patients']) w.eval(read('assets/js/' + f + '.js'));
   const root = w.document.getElementById('view-container');
   if (opts.screen) { w.SSMPDRenderPatients.render(root); await tick(60); } else { w.SSMPDRenderPatients.openPatientById(P.id); await tick(150); }
   return { w, calls, errors, root, $: s => w.document.querySelector(s), $$: s => [...w.document.querySelectorAll(s)], text: () => w.document.body.textContent };
@@ -56,6 +57,21 @@ const WRITES = '[data-add-visit],[data-edit-visit],[data-edit-lab-request],[data
   }
   h = await open({ role: 'sono_doctor', roles: ['sono_doctor'], has_archive_view_only: true }, A({ treating: true, read_only: true }), { sessions: [{ id: ID(7), session_number: 1, session_at: '2026-12-01T10:00:00Z', next_session_plan: 'خطة تجربة' }] });
   assert.match(h.text(), /خطة تجربة/, 'the treating psychiatrist reads the session'); assert.equal(h.$$('[data-edit-psychology-session],[data-del-psychology-session]').length, 0); h.w.close();
+
+  // «تقرير طبي جديد»: the treating doctor may write one under his own name (20261215900000), so the button is drawn exactly when that save would pass
+  { const REP = [row(1, { doctor_key: 'K1', doctor_name: 'طبيب تجربة 1', status: 'approved', body_text: 'x' }), row(2, { doctor_key: 'K2', doctor_name: 'طبيب تجربة 2', status: 'approved', body_text: 'y' }), row(3, { doctor_key: 'K2', status: 'pending', body_text: 'z' })];
+    const D = [{ key: 'K1', name: 'طبيب تجربة 1', specialty: 'باطنة' }, { key: 'K2', name: 'طبيب تجربة 2', specialty: 'جلدية' }], RO = A({ treating: true, read_only: true, psychology: false, behavior: false }), dr = { role: 'sono_doctor', roles: ['sono_doctor'], has_archive_view_only: true };
+    const shown = b => !!b && b.style.display !== 'none', ctx = x => Object.assign({ can_write: true, approve_all: false, full_archive: false, my_doctor_keys: ['K1'], doctors: D, en: {} }, x);
+    let r = await open(dr, RO, { reports: REP, ctx: ctx() }); assert(shown(r.$('[data-pf-new-report]')), 'his own name is there: shown'); assert.equal(r.$$('[data-new-medical-report]').length, 0);
+    assert.deepEqual(r.$$('[data-edit-medical-report]').filter(shown).map(b => b.getAttribute('data-edit-medical-report')), [ID(1)], 'edit on his own report only'); assert.equal(r.$$('[data-print-medical-report]').length, 3, 'print as before');
+    r.$('[data-pf-new-report]').click(); await tick(); assert.deepEqual([...r.$('#mr-doctor').options].map(o => o.value), ['', 'K1'], 'no other doctor and no free name: the server would refuse both'); assert.equal(r.$('#mr-doctor').value, 'K1');
+    r.$('#mr-body').value = 'نص تجربة'; r.$('[data-mr-act="save"]').click(); await tick(); const sv = r.calls.find(c => c[0] === 'report'); assert.deepEqual([sv[1], sv[2].doctor_key, sv[2].status], [P.id, 'K1', 'approved']); r.w.close();
+    for (const [why, c] of [['no linked name', ctx({ my_doctor_keys: [] })], ['his name is not an active doctor', ctx({ doctors: [D[1]] })], ['may not write', ctx({ can_write: false })], ['the server did not answer', null]]) {
+      r = await open(dr, RO, { reports: REP, ctx: c }); assert(!shown(r.$('[data-pf-new-report]')), why + ': hidden'); assert.equal(r.$$('[data-new-medical-report]').length, 0, why);
+      r.$('[data-pf-tile="reports"]').click(); await tick(); assert(r.$('.mr-list')); assert(!r.$('.mr-list .mr-new'), why + ': not in the list window either'); r.w.close(); }
+    for (const [admin, acc] of [[dr, A({ psychology: false })], [{ role: 'reception', roles: ['reception'], has_archive_reception_access: true }, A({ psychology: false })], [{ role: 'page_manager', roles: ['page_manager'], has_archive_access: true }, A()]]) {
+      r = await open(admin, acc, { reports: REP, ctx: ctx({ my_doctor_keys: [] }) }); assert(shown(r.$('[data-pf-new-report]')), admin.role + ': as before'); assert.equal(r.$$('[data-edit-medical-report]').filter(shown).length, 3);
+      r.$('[data-pf-new-report]').click(); await tick(); assert.equal(r.$('#mr-doctor').options.length, 4, 'every doctor and a free name, as before'); r.w.close(); } }
 
   // «مرضاي»
   const doc = { role: 'sono_doctor', roles: ['sono_doctor'], has_archive_view_only: true };
