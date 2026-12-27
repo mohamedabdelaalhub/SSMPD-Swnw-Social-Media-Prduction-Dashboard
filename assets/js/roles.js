@@ -96,6 +96,21 @@
       return rolesList.some(function (r) { return mine.indexOf(r) !== -1; });
     },
 
+    // «خلي الكلام لغة عربية فصحى فيما يخص الأطباء» (owner 2026-12-21, again 2026-12-27): the ONE switch for wording. A doctor's account reads the formal text,
+    // everybody else the usual one. say(egyptian, formal) is asked each time the words are drawn. In English mode the usual text is kept, because the dictionary is keyed by it.
+    isDoctorAccount: function (a) { a = normalizeAdmin(a); return Roles.hasRole(a, "sono_doctor") || (a.has_archive_view_only === true && !Roles.hasAnyRole(a, ["super_admin", "general_manager"])); },
+    say: function (usual, formal) {
+      var me = window.SSMPDAuth && window.SSMPDAuth.currentAdmin, L = window.SSMPDI18n;
+      return me && Roles.isDoctorAccount(me) && !(L && L.getLanguage && L.getLanguage() === "en") ? formal : usual;
+    },
+    // a message that came from the server: a doctor gets a formal sentence when it is written in the usual wording or is not Arabic at all
+    sayError: function (message) {
+      var m = String(message || ""), usual = !/[ء-ي]/.test(m) || /(^|[^ء-ي])(مفيش|لسه|علشان|عشان|ده|دي|اللي|مش|بس|زي|دلوقتي|تاني|الأول|دوس|اختار|اتأكد|جرّب|ما[ء-ي]{3,}ش|م[ء-ي]{2,}ش|ات[ء-ي]{3,}ت|هي(?!ئ)[ء-ي]{3,}|هت[ء-ي]{3,}|بي(?!ان|ن|ت|وت|ئ)[ء-ي]{2,}|بت(?!اريخ|وقيت|أكيد)[ء-ي]{3,})(?![ء-ي])/.test(m);
+      var out = usual ? Roles.say(m, "تعذّر إتمام العملية. حاول مرة أخرى، أو راجع الإدارة.") : m;
+      if (out !== m && window.console) window.console.warn("server message:", m);   // the original text stays readable for support
+      return out;
+    },
+
     isControlledFinance: function (adminOrRole) {
       return Roles.hasAnyRole(adminOrRole, ["accountant", "financial_manager"]) && !Roles.hasAnyRole(adminOrRole, ["super_admin", "general_manager"]);
     },

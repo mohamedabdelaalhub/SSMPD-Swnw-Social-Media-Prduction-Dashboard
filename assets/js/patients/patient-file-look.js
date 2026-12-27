@@ -12,6 +12,8 @@
     link: '<path d="M9 15l6-6M10 6l1-1a4 4 0 0 1 6 6l-1 1M14 18l-1 1a4 4 0 0 1-6-6l1-1"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
     upload: '<path d="M12 16V4m-5 5 5-5 5 5M4 17v4h16v-4"/>'
   };
+  // the doctor's account reads formal Arabic, everybody else the usual wording: one switch, SSMPDRoles.say (roles.js)
+  function say(egyptian, formal) { var R = window.SSMPDRoles; return R && R.say ? R.say(egyptian, formal) : egyptian; }
   function svg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ICON[k] + '</svg>'; }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function parse(v) { if (!v) return null; var s = String(v); var d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? s + 'T00:00:00' : s); return isNaN(d) ? null : d; }
@@ -32,8 +34,8 @@
     if (p.length !== 2 || isNaN(h)) return '';
     return (h % 12 || 12) + ':' + p[1] + (h >= 12 ? ' م' : ' ص');
   }
-  function years(n) { n = Number(n); return n === 1 ? 'سنة' : n === 2 ? 'سنتين' : (n >= 3 && n <= 10 ? n + ' سنين' : n + ' سنة'); }
-  function files_(n) { return n === 0 ? 'لسه مفيش' : n === 1 ? 'ملف واحد' : n === 2 ? 'ملفين' : n + (n <= 10 ? ' ملفات' : ' ملف'); }
+  function years(n) { n = Number(n); return n === 1 ? 'سنة' : n === 2 ? say('سنتين', 'سنتان') : (n >= 3 && n <= 10 ? n + say(' سنين', ' سنوات') : n + ' سنة'); }
+  function files_(n) { return n === 0 ? say('لسه مفيش', 'لا يوجد بعد') : n === 1 ? 'ملف واحد' : n === 2 ? say('ملفين', 'ملفان') : n + (n <= 10 ? ' ملفات' : ' ملف'); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function sectionTitled(panel, text) {
     return Array.from(panel.querySelectorAll(':scope > .section')).filter(function (s) {
@@ -89,7 +91,7 @@
     var editPersonal = api.panels.overview.querySelector('[data-edit-personal]');
     if (menuItems.length || editPersonal) {
       var wrap = el('div', 'pf-menu');
-      var more = el('button', 'btn pf-more', svg('more')); more.type = 'button'; more.setAttribute('aria-label', 'أدوات أكتر'); more.setAttribute('aria-haspopup', 'true'); more.setAttribute('aria-expanded', 'false');
+      var more = el('button', 'btn pf-more', svg('more')); more.type = 'button'; more.setAttribute('aria-label', say('أدوات أكتر', 'أدوات أخرى')); more.setAttribute('aria-haspopup', 'true'); more.setAttribute('aria-expanded', 'false');
       var pop = el('div', 'pf-pop'); pop.hidden = true; pop.setAttribute('role', 'menu');
       menuItems.forEach(function (m) { var b = m[0]; b.className = 'pf-pop-item'; b.setAttribute('role', 'menuitem'); b.innerHTML = svg(m[1]) + '<span>' + esc(b.textContent) + '</span>'; pop.appendChild(b); });
       if (editPersonal) {
@@ -127,8 +129,8 @@
   // ---------- summary ----------
   function followLabel(v) {
     if (!v) return '';
-    if (v.follow_up_status === 'rescheduled') return 'اتأجّلت';
-    return 'لسه متأكدتش';
+    if (v.follow_up_status === 'rescheduled') return say('اتأجّلت', 'تأجّلت');
+    return say('لسه متأكدتش', 'لم تُؤكَّد بعد');
   }
   function summary(panel, meta, api) {
     var box = panel.querySelector('.pp-summary'); if (!box) return;
@@ -139,9 +141,9 @@
     var created = ['reports', 'prescriptions', 'labRequests', 'radiologyRequests', 'echoReports'].reduce(function (s, k) { return s + ((meta[k] || []).length); }, 0);
     var lastUp = files.slice().sort(byDate('uploaded_at'))[0];
     var tiles = [
-      ['visits', 'آخر زيارة', last ? day(last.visit_date) : 'لسه مفيش', last ? [clock(last.visit_date), last.doctor_name].filter(Boolean).join(' · ') : ''],
-      ['visits', 'المتابعة الجاية', next ? day(next.follow_up_date) : 'مفيش متابعة', next ? [hhmm(next.follow_up_time), followLabel(next)].filter(Boolean).join(' · ') : ''],
-      ['popup', 'الزيارات', visits.length ? (visits.length === 1 ? 'زيارة واحدة' : visits.length + (visits.length <= 10 ? ' زيارات' : ' زيارة')) : 'لسه مفيش', visits.length ? 'من ' + day(visits[visits.length - 1].visit_date, { weekday: false }) : ''],
+      ['visits', 'آخر زيارة', last ? day(last.visit_date) : say('لسه مفيش', 'لا يوجد بعد'), last ? [clock(last.visit_date), last.doctor_name].filter(Boolean).join(' · ') : ''],
+      ['visits', say('المتابعة الجاية', 'المتابعة القادمة'), next ? day(next.follow_up_date) : say('مفيش متابعة', 'لا توجد متابعة'), next ? [hhmm(next.follow_up_time), followLabel(next)].filter(Boolean).join(' · ') : ''],
+      ['popup', 'الزيارات', visits.length ? (visits.length === 1 ? 'زيارة واحدة' : visits.length + (visits.length <= 10 ? ' زيارات' : ' زيارة')) : say('لسه مفيش', 'لا يوجد بعد'), visits.length ? 'من ' + day(visits[visits.length - 1].visit_date, { weekday: false }) : ''],
       ['documents', 'المستندات والفحوصات', files_(files.length + created), lastUp ? 'آخر رفع ' + day(lastUp.uploaded_at, { weekday: false }) : '']
     ];
     // «التقارير الطبية» (owner 2026-12-15): a full-width tile — how many, how many wait for approval, the last one; opens the list
@@ -166,8 +168,8 @@
     dlg.innerHTML = '<div class="pf-dialog-head"><h3>كل الزيارات (' + visits.length + ')</h3><button type="button" class="pf-x" data-pf-close aria-label="إغلاق">✕</button></div>' +
       (visits.length ? '<div class="pf-rows">' + visits.map(function (v) {
         return '<div class="pf-row"><b>' + esc(day(v.visit_date)) + '</b><span>' + esc([v.doctor_name, v.complaint].filter(Boolean).join(' · ') || '—') + '</span></div>';
-      }).join('') + '</div>' : '<p class="pf-empty">لسه مفيش زيارات.</p>') +
-      '<button type="button" class="btn" data-pf-goto>افتح تاب الزيارات</button>';
+      }).join('') + '</div>' : '<p class="pf-empty">' + say('لسه مفيش زيارات.', 'لا توجد زيارات بعد.') + '</p>') +
+      '<button type="button" class="btn" data-pf-goto>' + say('افتح تاب الزيارات', 'فتح تبويب الزيارات') + '</button>';
     document.body.appendChild(dlg);
     var prev = document.activeElement;
     function done() { if (dlg.open && dlg.close) dlg.close(); dlg.remove(); if (prev && prev.focus) prev.focus(); }
@@ -183,16 +185,16 @@
     var sec = sectionTitled(panel, 'البيانات الشخصية'); if (!sec) return null;
     var p = meta.patient || {}, para = sec.querySelector(':scope > p'), edit = sec.querySelector('[data-edit-personal]');
     var owner = para && para.querySelector('[data-phone-owner-tag]');
-    function missing() { return '<span class="pf-missing">ناقص' + (edit ? ' · <button type="button" class="pf-fill" data-pf-fill>كمّله</button>' : '') + '</span>'; }
+    function missing() { return '<span class="pf-missing">ناقص' + (edit ? ' · <button type="button" class="pf-fill" data-pf-fill>' + say('كمّله', 'أكمله') + '</button>' : '') + '</span>'; }
     var rows = [
-      meta.readOnly ? null : ['التليفون', p.phone ? '<span dir="ltr">' + esc(p.phone) + '</span>' + (owner ? ' ' + owner.outerHTML : '') : missing()],
+      meta.readOnly ? null : [say('التليفون', 'الهاتف'), p.phone ? '<span dir="ltr">' + esc(p.phone) + '</span>' + (owner ? ' ' + owner.outerHTML : '') : missing()],
       ['السن', p.age != null && p.age !== '' ? esc(years(p.age)) : missing()],
       ['النوع', p.gender === 'male' ? 'ذكر' : p.gender === 'female' ? 'أنثى' : missing()],
       ['الرقم الطبي', p.medical_record_no ? esc(p.medical_record_no) : missing()],
-      ['آخر زيارة', p.last_visit_date ? esc(day(p.last_visit_date)) : 'لسه مفيش']
+      ['آخر زيارة', p.last_visit_date ? esc(day(p.last_visit_date)) : say('لسه مفيش', 'لا يوجد بعد')]
     ].filter(Boolean);
-    if (p.created_at) rows.push(['اتفتح الملف', esc(day(p.created_at, { weekday: false, year: true }))]);
-    if (p.created_by_name) rows.push(['فتحه', esc(p.created_by_name)]);
+    if (p.created_at) rows.push([say('اتفتح الملف', 'تاريخ فتح الملف'), esc(day(p.created_at, { weekday: false, year: true }))]);
+    if (p.created_by_name) rows.push([say('فتحه', 'فتح الملف'), esc(p.created_by_name)]);
     var dl = el('dl', 'pf-kv', rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join(''));
     if (para) para.replaceWith(dl); else sec.appendChild(dl);
     dl.querySelectorAll('[data-pf-fill]').forEach(function (b) { b.onclick = function () { edit.click(); }; });
@@ -206,17 +208,17 @@
     function show(cls, text, label, retry) {
       if (chip) { chip.hidden = !label; chip.className = 'pf-chip' + (cls === 'flag' ? ' alert' : ''); chip.textContent = label || ''; }
       if (row) { row.className = 'pf-hrow' + (cls ? ' ' + cls : ''); row.querySelector('span').textContent = text;
-        if (retry) { var b = el('button', 'pf-fill', 'حاول تاني'); b.type = 'button'; b.dataset.pfAllergyAgain = '1'; b.onclick = load; row.querySelector('span').append(' ', b); } }
+        if (retry) { var b = el('button', 'pf-fill', say('حاول تاني', 'حاول مرة أخرى')); b.type = 'button'; b.dataset.pfAllergyAgain = '1'; b.onclick = load; row.querySelector('span').append(' ', b); } }
     }
     function load() {
-      show('', 'بيحمّل…', '');
+      show('', say('بيحمّل…', 'جارٍ التحميل…'), '');
       new Promise(function (ok) { ok(window.SSMPDDb.patientAllergy(pid)); }).then(function (a) {
         if (!a || !a.state || !a.text_file) throw 0;
         var warn = ['known', 'review', 'marked'].indexOf(a.state) >= 0, n = a.none;
-        show(warn ? 'flag' : '', a.text_file + (a.review && a.state === 'known' ? ' — محتاج مراجعة، كل الخانات متعلّم عليها' : '') + (n && n.at ? ' · ' + day(n.at) : ''),
-          a.state === 'known' ? 'حساسية: ' + a.items.map(function (x) { return x.text; }).join('، ') : a.state === 'review' ? 'حساسية أدوية: محتاج مراجعة' : a.state === 'marked' ? 'حساسية من الأدوية — اسأل المريض' : '');
+        show(warn ? 'flag' : '', say(a.text_file, a.text || a.text_file) + (a.review && a.state === 'known' ? ' ' + say('— محتاج مراجعة، كل الخانات متعلّم عليها', '— تحتاج إلى مراجعة، كل الخانات معلَّمة') : '') + (n && n.at ? ' · ' + day(n.at) : ''),
+          a.state === 'known' ? 'حساسية: ' + a.items.map(function (x) { return x.text; }).join('، ') : a.state === 'review' ? say('حساسية أدوية: محتاج مراجعة', 'حساسية أدوية: تحتاج إلى مراجعة') : a.state === 'marked' ? 'حساسية من الأدوية — اسأل المريض' : '');
         var ch = page.querySelector('[data-pf-chronic-row] span'); if (ch) ch.textContent = chronicText(meta, a.file_names || []);   // the allergy has its own line
-      }).catch(function () { show('flag', 'ماقدرناش نحمّل الحساسية — اسأل المريض', 'الحساسية ما اتحمّلتش — اسأل المريض', true); });
+      }).catch(function () { show('flag', say('ماقدرناش نحمّل الحساسية — اسأل المريض', 'تعذّر تحميل الحساسية. اسأل المريض'), say('الحساسية ما اتحمّلتش — اسأل المريض', 'لم تُحمَّل الحساسية. اسأل المريض'), true); });
     }
     document.addEventListener('swnw:allergy-saved', function again(e) { if (!page.isConnected) { document.removeEventListener('swnw:allergy-saved', again); return; } if (e.detail && e.detail.patient === pid) load(); });
     load();
@@ -224,7 +226,7 @@
   function chronicText(meta, without) {
     var LABEL = { smoking: 'التدخين', blood_pressure: 'الضغط', diabetes: 'السكر', thyroid: 'الغدة الدرقية', kidney_disease: 'أمراض الكلى', tumors: 'أورام', drug_allergies: 'حساسية من الأدوية' };   // the allergy leaves this line only once its own line has loaded
     var cc = meta.profile && meta.profile.chronic_conditions, others = (Array.isArray(cc) ? cc : []).filter(function (c) { return c && c.has && without.indexOf(c.name) < 0; });
-    return others.length ? others.map(function (c) { return (LABEL[c.name] || c.name) + (c.medication ? ' (' + c.medication + ')' : ''); }).join('، ') : 'مفيش';
+    return others.length ? others.map(function (c) { return (LABEL[c.name] || c.name) + (c.medication ? ' (' + c.medication + ')' : ''); }).join('، ') : say('مفيش', 'لا يوجد');
   }
   function history(panel, meta) {
     var sec = sectionTitled(panel, 'التاريخ الصحي الثابت'); if (!sec) return null;
@@ -236,8 +238,8 @@
     var fam = Array.isArray(prof.family_history) ? prof.family_history.filter(function (f) { return f && f.has; }) : [];
     var rows = [
       ['أمراض مزمنة', chronicText(meta, []), 'data-pf-chronic-row'],
-      ['عمليات جراحية', surg.length ? surg.map(function (s) { return (s.name || '') + (s.notes ? ' (' + s.notes + ')' : ''); }).join('، ') : 'مفيش'],
-      ['أمراض في العيلة', fam.length ? fam.map(function (f) { return f.disease || ''; }).join('، ') : 'مفيش']
+      ['عمليات جراحية', surg.length ? surg.map(function (s) { return (s.name || '') + (s.notes ? ' (' + s.notes + ')' : ''); }).join('، ') : say('مفيش', 'لا يوجد')],
+      [say('أمراض في العيلة', 'أمراض في العائلة'), fam.length ? fam.map(function (f) { return f.disease || ''; }).join('، ') : say('مفيش', 'لا يوجد')]
     ];
     Array.from(sec.querySelectorAll(':scope > p')).forEach(function (n) { n.remove(); });
     sec.appendChild(el('div', 'pf-hist', allergyRow + rows.map(function (r) { return '<div class="pf-hrow" ' + (r[2] || '') + '><b>' + r[0] + '</b><span>' + esc(r[1]) + '</span></div>'; }).join('')));
@@ -245,7 +247,7 @@
   }
 
   // ---------- visits ----------
-  var FU = { attended: ['ok', 'اتعملت المتابعة'], no_show: ['miss', 'مجاش المتابعة'], rescheduled: ['soon', 'المتابعة اتأجّلت'] };
+  function followUpWord(k) { return { attended: ['ok', say('اتعملت المتابعة', 'تمت المتابعة')], no_show: ['miss', say('مجاش المتابعة', 'لم يحضر المتابعة')], rescheduled: ['soon', say('المتابعة اتأجّلت', 'تأجّلت المتابعة')] }[k]; }
   function visits(panel, meta) {
     var sec = panel.querySelector('[data-visit-section]'); if (!sec) return;
     sec.classList.add('pf-card', 'pf-visits');
@@ -257,7 +259,7 @@
     var items = (meta.visits || []).map(function (v, i) { return { v: v, row: rows[i] }; }).sort(function (a, b) { return String(b.v.visit_date || '').localeCompare(String(a.v.visit_date || '')); });
     items.forEach(function (it, idx) {
       var v = it.v, d = parse(v.visit_date);
-      var fu = v.follow_up_date ? (FU[v.follow_up_status] || ['soon', 'متابعة ' + day(v.follow_up_date) + (v.follow_up_time ? ' · ' + hhmm(v.follow_up_time) : '')]) : null;
+      var fu = v.follow_up_date ? (followUpWord(v.follow_up_status) || ['soon', 'متابعة ' + day(v.follow_up_date) + (v.follow_up_time ? ' · ' + hhmm(v.follow_up_time) : '')]) : null;
       var plan = [v.medications ? 'أدوية: ' + v.medications : '', v.xrays ? 'أشعة: ' + v.xrays : '', v.labs ? 'تحاليل: ' + v.labs : '', v.other_recommendations || ''].filter(Boolean).join(' · ');
       var card = el('article', 'pf-visit');
       card.dataset.pfVisit = String(v.id);
@@ -266,7 +268,7 @@
         '<div class="pf-mid"><div class="pf-line"><b>' + esc([day(v.visit_date), clock(v.visit_date)].filter(Boolean).join(' · ') || '—') + '</b>' +
         (fu ? '<span class="pf-st ' + fu[0] + '">' + esc(fu[1]) + '</span>' : '') +
         (v.referred_to_other_doctor ? '<span class="pf-st soon">محوّل لـ' + esc(v.referred_doctor_name || 'طبيب آخر') + '</span>' : '') + '</div>' +
-        '<p>' + (v.doctor_name ? '<small>' + esc(v.doctor_name) + ' — </small>' : '') + esc(v.complaint || 'من غير شكوى مسجلة') + '</p>' +
+        '<p>' + (v.doctor_name ? '<small>' + esc(v.doctor_name) + ' — </small>' : '') + esc(v.complaint || say('من غير شكوى مسجلة', 'دون شكوى مسجَّلة')) + '</p>' +
         '<div class="pf-vmore"><p><small>خطة العلاج: </small>' + esc(plan || '—') + '</p>' + (v.visit_number ? '<p><small>رقم الزيارة: </small>' + esc(v.visit_number) + '</p>' : '') +
         (v.follow_up_patient_message ? '<p><small>رسالة المتابعة: </small>' + esc(v.follow_up_patient_message) + '</p>' : '') + '</div></div>' +
         '<div class="pf-vacts"><button type="button" class="pf-ib" data-pf-expand aria-expanded="false" aria-label="تفاصيل الزيارة">' + svg('chev') + '</button></div>';
@@ -281,7 +283,7 @@
       all.onclick = function () {
         var open = all.dataset.open !== '1'; all.dataset.open = open ? '1' : '';
         list.querySelectorAll('[data-pf-extra]').forEach(function (c) { c.hidden = !open; });
-        all.textContent = open ? 'إظهار آخر 5 بس' : 'عرض الكل (' + items.length + ')';
+        all.textContent = open ? say('إظهار آخر 5 بس', 'إظهار آخر 5 فقط') : 'عرض الكل (' + items.length + ')';
       };
       sec.appendChild(all);
     }
@@ -302,7 +304,7 @@
     });
     var state = { f: '' };
     var bar = el('div', 'pf-dbar');
-    var chips = el('div', 'pf-fchips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'فلتر بالنوع');
+    var chips = el('div', 'pf-fchips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', say('فلتر بالنوع', 'التصفية حسب النوع'));
     var tools = el('div', 'pf-dtools');
     bar.appendChild(chips); bar.appendChild(tools);
     var empty = el('p', 'pf-empty', '');
@@ -312,7 +314,7 @@
       // files open by default (no extra «عرض المستندات» click)
       s.querySelectorAll('[data-files-list-cat]').forEach(function (l) { l.style.display = 'block'; });
       s.querySelectorAll('[data-toggle-files-cat]').forEach(function (b) { b.hidden = true; });
-      if (countOf(s) > 0) Array.from(s.querySelectorAll('p')).forEach(function (p) { if (/^مفيش (مستندات مرفوعة|ملفات|.* مُنشأة لسه)/.test(p.textContent.trim())) p.hidden = true; });
+      if (countOf(s) > 0) Array.from(s.querySelectorAll('p')).forEach(function (p) { if (/^(مفيش (مستندات مرفوعة|ملفات|.* مُنشأة لسه)|لا توجد (مستندات مرفوعة|ملفات|.* مُنشأة بعد))/.test(p.textContent.trim())) p.hidden = true; });
     });
     function pick(title, list, run) {
       var dlg = el('dialog', 'pf-dialog');
@@ -339,13 +341,13 @@
     // the per-group header buttons move to the toolbar pickers (the hidden ones stay where their handlers expect them)
     secs.forEach(function (s) { var h = s.querySelector('h3 > span:last-child'); if (h && h !== s.querySelector('h3 > span')) h.classList.add('pf-group-acts'); });
     if (creates.length) {
-      var c = el('button', 'btn pf-ghost', svg('plus') + 'اكتب جديد'); c.type = 'button'; c.dataset.pfCreate = kind;
-      c.onclick = function () { pick('اكتب جديد', creates, function (x) { x.btn.click(); }); };
+      var c = el('button', 'btn pf-ghost', svg('plus') + say('اكتب جديد', 'إنشاء جديد')); c.type = 'button'; c.dataset.pfCreate = kind;
+      c.onclick = function () { pick(say('اكتب جديد', 'إنشاء جديد'), creates, function (x) { x.btn.click(); }); };
       tools.appendChild(c);
     }
     if (uploads.length) {
       var u = el('button', 'btn pf-main', svg('upload') + (kind === 'documents' ? 'رفع مستند' : 'رفع')); u.type = 'button'; u.dataset.pfUpload = kind;
-      u.onclick = function () { pick('رفع — اختار النوع', uploads, function (x) { setFilter(x.label); x.btn.click(); }); };
+      u.onclick = function () { pick(say('رفع — اختار النوع', 'رفع: اختر النوع'), uploads, function (x) { setFilter(x.label); x.btn.click(); }); };
       tools.appendChild(u);
     }
     if (printAll) { printAll.classList.add('pf-ghost'); tools.appendChild(printAll); }
@@ -355,7 +357,7 @@
       secs.forEach(function (s) { var on = f ? labelOf(s) === f : countOf(s) > 0; s.hidden = !on; if (on) shown++; });
       chips.querySelectorAll('button').forEach(function (b) { var on = b.dataset.pfF === f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
       empty.hidden = shown > 0;
-      empty.textContent = f ? '' : 'لسه مفيش ملفات هنا.';
+      empty.textContent = f ? '' : say('لسه مفيش ملفات هنا.', 'لا توجد ملفات هنا بعد.');
     }
     var total = secs.reduce(function (s, x) { return s + countOf(x); }, 0);
     chips.innerHTML = '<button type="button" data-pf-f="">الكل <i>' + total + '</i></button>' + secs.map(function (s) {
@@ -385,7 +387,7 @@
     visits(p.visits, meta);
     var rating = sectionTitled(p.visits, 'تقييم تجربة المريض'); if (rating) rating.classList.add('pf-card');
     var empty = p.specialties.querySelector('.pp-empty-specialties');
-    if (empty) { var sm = empty.querySelector('summary'); if (sm) sm.textContent = 'تخصصات لسه مفيهاش سجلات'; }
+    if (empty) { var sm = empty.querySelector('summary'); if (sm) sm.textContent = say('تخصصات لسه مفيهاش سجلات', 'تخصصات لا سجلات فيها بعد'); }
     tabs(api.nav, { visits: (meta.visits || []).length, specialties: specialtiesCount(p.specialties), clinical: clinTotal == null ? null : clinTotal, documents: docTotal == null ? null : docTotal });
   }
 

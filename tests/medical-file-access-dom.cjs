@@ -2,15 +2,15 @@
 // «الملف الطبي» (owner 2026-12-27, 20261227160000) on the REAL screens in jsdom, one case per role:
 //   reception / customer service: the psychology part says «حسابك مالوش صلاحية» — never «مفيش», no count, no button; everything else of the file stays;
 //   the treating doctor: reads, no phone, no button the server would refuse; on the day of his case the prescription and request buttons are there as before;
-//   archive / management: exactly as before; a server without the function: exactly as before. «مرضاي» and «فتح الملف الطبي» are pressed.
+//   archive / management: exactly as before; a server without the function: exactly as before. «حالاتي» and «فتح الملف الطبي» are pressed.
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs'), { stripTypeScriptTypes } = require('node:module');
 const read = f => fs.readFileSync(f, 'utf8'), tick = (n = 30) => new Promise(r => setTimeout(r, n));
 const ID = n => `00000000-0000-4000-8000-00000000000${n}`, P = { id: ID(1), full_name: 'مريض تجربة', patient_code: 'P-T-1', age: 40, phone: '01900000001' };
 const row = (n, x) => Object.assign({ id: ID(n), patient_id: P.id, report_date: '2026-12-01', created_by: 'someone' }, x);
 async function open(admin, access, opts = {}) {
-  const dom = new JSDOM('<main id="view-container"></main>', { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://example.test' }), w = dom.window, calls = [], errors = [];
-  w.addEventListener('error', e => errors.push(e.message)); w.scrollTo = () => {};
-  w.SSMPDToast = { show(m, k) { if (k === 'error') errors.push(m); } }; w.SSMPDAuth = { currentAdmin: Object.assign({ id: 'me', active: true }, admin) };
+  const toasts = [], dom = new JSDOM('<main id="view-container"></main>', { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://example.test' }), w = dom.window, calls = [], errors = [];
+  w.addEventListener('error', e => errors.push(e.message)); w.scrollTo = () => {}; w.open = () => null; w.confirm = () => true; w.prompt = () => null;
+  w.SSMPDToast = { show(m, k) { toasts.push(m); if (k === 'error') errors.push(m); } }; w.SSMPDAuth = { currentAdmin: Object.assign({ id: 'me', active: true }, admin) };
   w.SSMPDLazy = { css: async () => {}, script: async l => { calls.push(['lazy', l[0]]); if (/patient-my-files/.test(l[0])) w.eval(read('assets/js/patients/patient-my-files.js')); } };
   const patient = Object.assign({}, P); if (access && access.read_only) delete patient.phone;
   const db = { client: { from: () => ({ select: () => ({ in: async () => ({ data: [] }) }) }), rpc: async (n, a) => { calls.push(['rpc', n, a]); return n === 'medical_report_context' && opts.ctx !== undefined ? (opts.ctx ? { data: opts.ctx } : { error: { message: 'x' } }) : { data: null }; } },
@@ -18,13 +18,16 @@ async function open(admin, access, opts = {}) {
     getPatientArchiveStats: async () => ({}), getPatientFiles: async () => ({ patient, files: [] }), getPatientMedicalProfile: async () => null, getPatientSpeechProfile: async () => null, getPatientPsychologyProfile: async () => null,
     listPatientPsychologySessions: async () => opts.sessions || [], listPrescriptions: async () => [row(2, { rx_text: 'x', created_by: 'me' }), row(3, { rx_text: 'y' })], listLabRequests: async () => [row(4, { tests: ['CBC'] })],
     listRadiologyRequests: async () => [row(5, { items: ['x'] })], listPatientVisits: async () => [{ id: ID(6), visit_date: '2026-12-01' }], refreshOverdueFollowups: async () => 0,
-    listMyDoctorAssignments: async () => [], myPatientFiles: async s => { calls.push(['mine', s]); if (opts.mine) return opts.mine(s); return [{ id: P.id, name: P.full_name, code: P.patient_code, age: 40, last: '2026-12-10' }]; } };
+    ...(opts.empty === undefined ? {} : opts.empty ? { listPrescriptions: async () => [], listLabRequests: async () => [], listRadiologyRequests: async () => [], listPatientVisits: async () => [] } : {
+      listPatientVisits: async () => ['attended', 'no_show', 'rescheduled', 'pending', null, null].map((x, i) => ({ id: ID(i + 1), visit_date: '2026-12-0' + (i + 1), follow_up_date: '2027-01-0' + (i + 1), follow_up_status: x })),
+      listEchoReports: async () => [row(1, {})], listDentalReports: async () => [row(1, {})], listPhysioReports: async () => [row(1, { visit_date: '2026-12-01' })], listNutritionVisits: async () => [row(1, { visit_date: '2026-12-01', meals: [] })] }),
+    patientAllergy: async () => opts.allergy || null, listMyDoctorAssignments: async () => opts.referred || [], myPatientFiles: async s => { calls.push(['mine', s]); if (opts.mine) return opts.mine(s); return [{ id: P.id, name: P.full_name, code: P.patient_code, age: 40, last: '2026-12-10' }]; } };
   if (access !== undefined) db.patientFileAccess = async () => access;
   w.SSMPDDb = new Proxy(db, { get: (o, k) => k === 'patientFileAccess' ? o[k] : o[k] || (() => Promise.resolve([])) });
-  for (const f of ['roles', 'patients/patient-medical-report', 'patients/patient-file-look', 'patients/patient-profile-ui', 'patients/child-assessment-forms', 'patients/portal-visibility-controls', 'patients/psychology-workspace', 'patients/render-patients']) w.eval(read('assets/js/' + f + '.js'));
+  for (const f of ['roles', 'nutrition-view', 'patients/patient-medical-report', 'patients/patient-file-look', 'patients/patient-profile-ui', 'patients/child-assessment-forms', 'patients/portal-visibility-controls', 'patients/psychology-workspace', 'patients/render-patients']) w.eval(read('assets/js/' + f + '.js'));
   const root = w.document.getElementById('view-container');
   if (opts.screen) { w.SSMPDRenderPatients.render(root); await tick(60); } else { w.SSMPDRenderPatients.openPatientById(P.id); await tick(150); }
-  return { w, calls, errors, root, $: s => w.document.querySelector(s), $$: s => [...w.document.querySelectorAll(s)], text: () => w.document.body.textContent };
+  return { w, calls, errors, toasts, root, $: s => w.document.querySelector(s), $$: s => [...w.document.querySelectorAll(s)], text: () => w.document.body.textContent };
 }
 const A = x => Object.assign({ treating: false, read_only: false, psychology: true, behavior: true, skills: true, requests: false }, x);
 const WRITES = '[data-add-visit],[data-edit-visit],[data-edit-lab-request],[data-edit-radiology-request],[data-edit-medical],[data-edit-personal],[data-upload-cat],[data-add-psychology-session],[data-add-speech-session],[data-del-prescription],[data-portal-vis]';
@@ -73,15 +76,55 @@ const WRITES = '[data-add-visit],[data-edit-visit],[data-edit-lab-request],[data
       r = await open(admin, acc, { reports: REP, ctx: ctx({ my_doctor_keys: [] }) }); assert(shown(r.$('[data-pf-new-report]')), admin.role + ': as before'); assert.equal(r.$$('[data-edit-medical-report]').filter(shown).length, 3);
       r.$('[data-pf-new-report]').click(); await tick(); assert.equal(r.$('#mr-doctor').options.length, 4, 'every doctor and a free name, as before'); r.w.close(); } }
 
-  // «مرضاي»
+  // every word a doctor's account sees is formal Arabic (owner 2026-12-21, 2026-12-27); the others keep the usual wording: one switch, Roles.say
+  { const USUAL = /(^|[^ء-ي])(مفيش|مافيش|الاتنين|الداشبورد|لسه|علشان|عشان|دي|ده|دول|اللي|مش|ليه|إيه|إزاي|ازاي|فين|كده|بس|بقى|بقت|دوس|شوية|تاني|تانية|أكتر|زي|كام|سيب|الجاية|العيلة|سنين|تاب|التليفون|جوه|تحت|كومنت|ليد|مرضاي|النهارده|دلوقتي|اختار|جاوب|استنى|تقدر|كمّله|هي[ء-ي]{3,}|هت[ء-ي]{3,}|بي[حر][ء-يّ]{2,}|بيجهّز|بت(?!اريخ|وقيت|أكيد)[ء-ي]{3,}|ات(?:حدث|حفظ|ضاف|عمل|رفع|حذف|مسح|نسخ|فتح|عتمد|أجّل)[ء-ي]*|ما[ء-ي]{3,}ش|م[ء-ي]{3,}ش|متأكدتش|مستني[ء-ي]*|من غير|محتاج|متعلّم|الأول)(?![ء-ي])/;
+    const words = w => {
+      const out = [], walk = w.document.createTreeWalker(w.document.body, 4);
+      let n; while ((n = walk.nextNode())) if (n.parentElement && !/^(SCRIPT|STYLE)$/.test(n.parentElement.tagName)) out.push(n.data);
+      w.document.querySelectorAll('[placeholder],[title],[aria-label]').forEach(e => out.push(e.getAttribute('placeholder') || '', e.getAttribute('title') || '', e.getAttribute('aria-label') || ''));
+      return out.map(x => x.trim()).filter(Boolean); };
+    const formal = (h, where) => assert.deepEqual([...new Set(words(h.w).concat(h.toasts).filter(x => USUAL.test(x)))], [], where);
+    const REP = [row(1, { doctor_key: 'K1', status: 'approved', body_text: 'x' }), row(2, { doctor_key: 'K2', status: 'pending', body_text: 'z' }), row(3, { doctor_key: 'K2', status: 'pending', body_text: 'z' })];
+    const ctx = { can_write: true, my_doctor_keys: ['K1'], doctors: [{ key: 'K1', name: 'طبيب' }, { key: 'K2', name: 'طبيب' }], en: {} };
+    const doc = { role: 'sono_doctor', roles: ['sono_doctor'], has_archive_view_only: true }, plain = { role: 'sono_doctor', roles: ['sono_doctor'] };
+    const RO = A({ treating: true, read_only: true, psychology: false, behavior: false });
+    { const x = await open(plain, RO, { allergy: { state: 'review', items: [], file_names: [], text: 'تحتاج إلى مراجعة', text_file: 'محتاج مراجعة — اسأل المريض' } }); formal(x, 'the allergy line'); assert.match(x.$('[data-pf-allergy-row]').textContent, /تحتاج إلى مراجعة/); x.w.close(); }
+    const PRESS = ['[data-pf-new-report]', '[data-add-visit]', '[data-new-prescription]', '[data-new-lab-request]', '[data-new-radiology-request]', '[data-edit-echo-report]', '[data-edit-dental-report]', '[data-edit-physio-report]', '[data-edit-nutrition-visit]', '[data-view-visit]', '[data-pf-create]'];
+    let pressed = 0;
+    for (const [who, admin, acc] of [['referred', doc, A({ psychology: false, behavior: false, skills: false })], ['treating', doc, RO], ['treating today, no archive flag', plain, A({ ...RO, requests: true })], ['treating psychiatrist', plain, A({ treating: true, read_only: true })], ['an older server', doc, null]])
+      for (const empty of [true, false]) {
+        const x = await open(admin, acc, { ctx, empty, reports: empty ? [] : REP }), at = p => `${who}, ${empty ? 'empty' : 'full'} file, ${p}`;
+        const windows = () => x.$$('.modal-backdrop,dialog'); formal(x, at('the file'));
+        for (const b of x.$$('[data-no-access] summary')) assert.equal(b.textContent, 'كيف؟');
+        for (const t of ['popup', 'reports']) { x.$(`[data-pf-tile="${t}"]`).click(); await tick(20); formal(x, at(t)); windows().pop().querySelector('.pf-x,.modal-close').click(); }
+        for (const sel of PRESS) {
+          const b = x.$(sel); if (!b || b.style.display === 'none') continue;
+          const before = windows().length; b.click(); await tick(30); formal(x, at(sel)); pressed++;
+          if (windows().length <= before) continue;
+          const save = windows().pop().querySelector('[id$="-save"],[data-mr-act]'); if (save) { save.click(); await tick(20); formal(x, at(sel + ' save')); }
+          if (windows().length > before) { windows().pop().querySelector('.modal-close,.pf-x').click(); await tick(5); } }
+        x.w.close(); }
+    assert(pressed >= 30, 'the forms were really opened: ' + pressed);
+    for (const referred of [[], [{ id: 'r', assigned_at: '2026-12-20T10:00:00Z', patients: P }]]) { const x = await open(doc, null, { screen: true, referred }); formal(x, 'the referred cases and «حالاتي»'); assert.match(x.text(), referred.length ? /الحالات المحالة إليك/ : /لا توجد حالات محالة إليك الآن/); x.w.close(); }
+    // the same screen for the others: not one word moved
+    const y = await open({ role: 'page_manager', roles: ['page_manager'], has_archive_access: true }, A(), { ctx, empty: true, reports: [] });
+    for (const t of ['مفيش متابعة', 'لسه مفيش', 'دوس عشان تكتب أول تقرير', 'المتابعة الجاية', 'التليفون', 'مفيش مستندات مرفوعة.', 'مفيش جلسات نفسية مسجلة.']) assert(y.text().includes(t), 'usual wording kept: ' + t); y.w.close();
+    // the switch itself
+    const z = await open(doc, null, { screen: true }), R = z.w.SSMPDRoles, as = a => { z.w.SSMPDAuth.currentAdmin = a; return R.say('u', 'f'); };
+    assert.deepEqual([doc, plain, { role: 'reception', roles: ['reception', 'sono_doctor'] }, { role: 'reception' }, { role: 'super_admin', has_archive_view_only: true }, { role: 'nursing' }, { role: 'doctor_assistant' }, null].map(as), ['f', 'f', 'f', 'u', 'u', 'u', 'u', 'u']);
+    as(doc); assert.match(R.sayError('duplicate key value'), /تعذّر إتمام العملية/); assert.match(R.sayError('السجل ده مش موجود'), /تعذّر إتمام العملية/); assert.equal(R.sayError('لا يمكنك قراءة ملف هذا المريض'), 'لا يمكنك قراءة ملف هذا المريض');
+    for (const m of ['راجع بيانات المريض', 'لا توجد بيانات بتاريخ اليوم هنا', 'الهيئة غير محددة']) assert.equal(R.sayError(m), m, 'a formal message is left alone');
+    as({ role: 'reception' }); assert.equal(R.sayError('duplicate key value'), 'duplicate key value'); z.w.close(); }
+
+  // «حالاتي»
   const doc = { role: 'sono_doctor', roles: ['sono_doctor'], has_archive_view_only: true };
   h = await open(doc, A({ treating: true, read_only: true }), { screen: true, mine: s => s ? [] : [{ id: P.id, name: P.full_name + ' <b>', code: 'P-T-1', last: '2026-12-10' }] });
-  assert.match(h.$('[data-mpf]').textContent, /مرضاي/); assert(!h.$('[data-mpf] b b'), 'escaped'); assert(h.$('[data-mpf-help]').hidden); h.$('[data-mpf-how]').click(); assert(!h.$('[data-mpf-help]').hidden);
+  assert.match(h.$('[data-mpf] h2').textContent, /^حالاتي$/); assert(!h.$('[data-mpf] b b'), 'escaped'); assert(h.$('[data-mpf-help]').hidden); h.$('[data-mpf-how]').click(); assert(!h.$('[data-mpf-help]').hidden);
   h.$('[data-mpf-q]').value = 'لا أحد'; h.$('[data-mpf-q]').dispatchEvent(new h.w.Event('input')); await tick(320); assert.deepEqual(h.calls.filter(c => c[0] === 'mine').at(-1), ['mine', 'لا أحد']); assert.match(h.$('[data-mpf-list]').textContent, /لا يوجد مريض بهذا الاسم/);
   h.$('[data-mpf-q]').value = ''; h.$('[data-mpf-q]').dispatchEvent(new h.w.Event('input')); await tick(320); h.$('[data-mpf-open]').click(); await tick(150); assert(h.$('.pp-page'), 'the file opens'); h.$('.pf-back').click(); await tick(); assert(!h.$('.pp-page') && h.$('[data-mpf-open]'), 'back to the list'); h.w.close();
   let fail = true; h = await open(doc, null, { screen: true, mine: () => { if (fail) throw Object.assign(new Error('down'), { code: '500' }); return []; } });
-  assert.match(h.$('[data-mpf-list] [role=alert]').textContent, /تعذّر تحميل/); assert.doesNotMatch(h.$('[data-mpf-list]').textContent, /down/); fail = false; h.$('[data-mpf-again]').click(); await tick(40); assert.match(h.$('[data-mpf-list]').textContent, /لا يوجد مرضى بعد/); h.w.close();
-  h = await open(doc, null, { screen: true, mine: () => { throw { code: 'PGRST202', message: 'Could not find the function' }; } }); assert.equal(h.$('[data-my-files]').innerHTML, '', 'an older server: no box'); assert.match(h.text(), /الحالات المحالة لك/); h.w.close();
+  assert.match(h.$('[data-mpf-list] [role=alert]').textContent, /تعذّر تحميل/); assert.doesNotMatch(h.$('[data-mpf-list]').textContent, /down/); fail = false; h.$('[data-mpf-again]').click(); await tick(40); assert.match(h.$('[data-mpf-list]').textContent, /لا توجد حالات بعد/); h.w.close();
+  h = await open(doc, null, { screen: true, mine: () => { throw { code: 'PGRST202', message: 'Could not find the function' }; } }); assert.equal(h.$('[data-my-files]').innerHTML, '', 'an older server: no box'); assert.match(h.text(), /الحالات المحالة إليك/); h.w.close();
 
   // the specialists' window: hidden psychology says so; a specialist who only reads has no «new» button
   h = await open({ role: 'reception', roles: ['reception'], has_archive_access: true }, A({ psychology: false }));
