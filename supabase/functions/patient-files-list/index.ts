@@ -174,7 +174,7 @@ Deno.serve(async (req) => {
       reviewer: undefined,
     }));
 
-    if (caller.has_archive_access || caller.has_archive_view_only || reception || treating) {
+    if (caller.has_archive_access || caller.has_archive_view_only || treating || reception) {
       await admin.from("archive_access_log").insert({
         patient_id: patientId,
         employee_id: caller.id,

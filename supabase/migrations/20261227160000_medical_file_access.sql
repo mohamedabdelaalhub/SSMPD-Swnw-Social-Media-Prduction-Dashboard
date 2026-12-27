@@ -84,7 +84,8 @@ create function psychcare.psychology_view(p uuid) returns boolean language sql s
     or p in (select public.my_treated_patients(true))) $$;
 create function psychcare.psychology_own() returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
   select public.has_role('psychology_specialist') or not (public.has_role('reception') or public.has_role('customer_service')) or public.psychology_archive_ok() $$;
-revoke all on function psychcare.psychology_view(uuid), psychcare.psychology_own() from public, anon, authenticated;
+revoke all on function psychcare.psychology_view(uuid) from public, anon, authenticated;
+revoke all on function psychcare.psychology_own() from public, anon, authenticated;
 
 drop policy "psychology profiles read" on public.patient_psychology_profiles;
 create policy "psychology profiles read" on public.patient_psychology_profiles for select to authenticated
