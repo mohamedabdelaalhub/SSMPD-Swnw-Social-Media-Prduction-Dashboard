@@ -217,16 +217,18 @@
         var warn = ['known', 'review', 'marked'].indexOf(a.state) >= 0, n = a.none;
         show(warn ? 'flag' : '', say(a.text_file, a.text || a.text_file) + (a.review && a.state === 'known' ? ' ' + say('— محتاج مراجعة، كل الخانات متعلّم عليها', '— تحتاج إلى مراجعة، كل الخانات معلَّمة') : '') + (n && n.at ? ' · ' + day(n.at) : ''),
           a.state === 'known' ? 'حساسية: ' + a.items.map(function (x) { return x.text; }).join('، ') : a.state === 'review' ? say('حساسية أدوية: محتاج مراجعة', 'حساسية أدوية: تحتاج إلى مراجعة') : a.state === 'marked' ? 'حساسية من الأدوية — اسأل المريض' : '');
-        var ch = page.querySelector('[data-pf-chronic-row] span'); if (ch) ch.textContent = chronicText(meta, a.file_names || []);   // the allergy has its own line
+        var ch = page.querySelector('[data-pf-chronic-row] span'); if (ch) ch.textContent = word(chronicText(meta, a.file_names || []));   // the allergy has its own line
       }).catch(function () { show('flag', say('ماقدرناش نحمّل الحساسية — اسأل المريض', 'تعذّر تحميل الحساسية. اسأل المريض'), say('الحساسية ما اتحمّلتش — اسأل المريض', 'لم تُحمَّل الحساسية. اسأل المريض'), true); });
     }
     document.addEventListener('swnw:allergy-saved', function again(e) { if (!page.isConnected) { document.removeEventListener('swnw:allergy-saved', again); return; } if (e.detail && e.detail.patient === pid) load(); });
     load();
   }
+  // the fixed words of the health-history lines for a doctor's account (what somebody typed is never touched)
+  function word(v) { return { 'مفيش': say(v, 'لا يوجد'), 'ما اتسألش': say(v, 'لم يُسأل المريض'), 'أمراض في العيلة': say(v, 'أمراض في العائلة') }[v] || v; }
   function chronicText(meta, without) {
     var LABEL = { smoking: 'التدخين', blood_pressure: 'الضغط', diabetes: 'السكر', thyroid: 'الغدة الدرقية', kidney_disease: 'أمراض الكلى', tumors: 'أورام', drug_allergies: 'حساسية من الأدوية' };   // the allergy leaves this line only once its own line has loaded
     var cc = meta.profile && meta.profile.chronic_conditions, others = (Array.isArray(cc) ? cc : []).filter(function (c) { return c && c.has && without.indexOf(c.name) < 0; });
-    return others.length ? others.map(function (c) { return (LABEL[c.name] || c.name) + (c.medication ? ' (' + c.medication + ')' : ''); }).join('، ') : say('مفيش', 'لا يوجد');
+    return others.length ? others.map(function (c) { return (LABEL[c.name] || c.name) + (c.medication ? ' (' + c.medication + ')' : ''); }).join('، ') : 'مفيش';
   }
   function history(panel, meta) {
     var sec = sectionTitled(panel, 'التاريخ الصحي الثابت'); if (!sec) return null;
@@ -238,11 +240,11 @@
     var fam = Array.isArray(prof.family_history) ? prof.family_history.filter(function (f) { return f && f.has; }) : [];
     var rows = [
       ['أمراض مزمنة', chronicText(meta, []), 'data-pf-chronic-row'],
-      ['عمليات جراحية', surg.length ? surg.map(function (s) { return (s.name || '') + (s.notes ? ' (' + s.notes + ')' : ''); }).join('، ') : say('مفيش', 'لا يوجد')],
-      [say('أمراض في العيلة', 'أمراض في العائلة'), fam.length ? fam.map(function (f) { return f.disease || ''; }).join('، ') : say('مفيش', 'لا يوجد')]
+      ['عمليات جراحية', surg.length ? surg.map(function (s) { return (s.name || '') + (s.notes ? ' (' + s.notes + ')' : ''); }).join('، ') : 'مفيش'],
+      ['أمراض في العيلة', fam.length ? fam.map(function (f) { return f.disease || ''; }).join('، ') : 'مفيش']
     ];
     Array.from(sec.querySelectorAll(':scope > p')).forEach(function (n) { n.remove(); });
-    sec.appendChild(el('div', 'pf-hist', allergyRow + rows.map(function (r) { return '<div class="pf-hrow" ' + (r[2] || '') + '><b>' + r[0] + '</b><span>' + esc(r[1]) + '</span></div>'; }).join('')));
+    sec.appendChild(el('div', 'pf-hist', allergyRow + rows.map(function (r) { return '<div class="pf-hrow" ' + (r[2] || '') + '><b>' + word(r[0]) + '</b><span>' + esc(word(r[1])) + '</span></div>'; }).join('')));
     return sec;
   }
 
