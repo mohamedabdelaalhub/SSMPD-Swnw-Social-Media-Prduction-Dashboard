@@ -1,0 +1,160 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تصور: حساب الطبيب — يوم الشغل</title>
+<link rel="stylesheet" href="../../../assets/css/styles.css">
+<link rel="stylesheet" href="../../../assets/css/swnw-calm.css">
+<link rel="stylesheet" href="../../../assets/css/reception-same-patient.css">
+<!-- MOCKUP ONLY (owner 2026-12-07 «اعمل شكل يوم الشغل»; Dr. Dina: the work passes midnight and people get confused).
+     Screen: today board → doctor strip → «حساب الطبيب» (assets/js/reception/reception-doctor-payout.js, CSS .dp-* in styles.css),
+     with PR #1260 «اسم الحالة بيفتح التفاصيل» (.rx-case-link). Real markup/classes kept: .dp-modal / .dp-x / .dp-total / .dp-facts /
+     .dp-details / .dp-table / .dp-review / .dp-rv-row / .dp-actions / .dp-list. NEW (marked «جديد»):
+       1. every case and payout: full date + time, and under it «وردية <owner> — يوم الشغل <day>»
+       2. cases grouped by «يوم الشغل» (the business day of the shift they were done in), not the calendar date
+       3. warning on a case done after midnight
+       4. «يوم الشغل: النهارده / امبارح / من … لـ …» at the top
+       5. «اصرف حالات يوم فات» in the pay part (pick a past work day, tick its cases)
+     Needs (later) a small READ-ONLY migration: the detail RPC returns shift name/owner + business day per case and payout. No money change.
+     ALL names and numbers are FAKE. Not implemented. -->
+<style>
+body{margin:0;background:#EEF0F3;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:#16212E}
+.mk-page{max-width:900px;margin:0 auto;padding:24px 16px;display:grid;gap:16px}
+.mk-intro{background:#fff;border-radius:20px;box-shadow:var(--calm-shadow);padding:16px 20px;display:grid;gap:6px}
+.mk-intro h1{margin:0;font-size:20px;color:#0F369D}
+.mk-intro p{margin:0;font-size:14px;line-height:1.8;color:#4A5261}
+.mk-stage{background:rgba(22,33,46,.45);border-radius:20px;padding:24px;display:flex;justify-content:center}
+/* the live .dp-backdrop is position:fixed; here the window sits in the page so it can be screenshotted */
+.mk-stage .dp-modal{width:min(680px,100%);max-height:none;overflow:visible;border-radius:20px;box-shadow:var(--calm-shadow-lift)}
+.mk-stage .dp-modal>header{border-radius:20px 20px 0 0}
+.dp-x{width:40px;height:40px;border-radius:12px;background:#F6F7F9;font-size:22px;display:grid;place-items:center}
+.new{display:inline-block;font-size:11px;font-weight:700;background:#F15A22;color:#fff;border-radius:6px;padding:1px 6px;vertical-align:middle;margin-inline-start:6px}
+/* 4. work-day selector */
+.wd-pick{display:grid;gap:8px;padding:12px 14px;border-radius:14px;background:#F6F7F9}
+.wd-pick>b{font-size:14px}
+.wd-seg{display:flex;flex-wrap:wrap;gap:8px}
+.wd-seg button{font:inherit;font-size:13px;font-weight:700;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #E9ECF1;background:#fff;color:#4A5261;cursor:pointer}
+.wd-seg button.on{background:#0F369D;border-color:#0F369D;color:#fff}
+.wd-range{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:#4A5261}
+.wd-range input{font:inherit;font-size:13px;height:36px;padding:0 10px;border:1px solid #E9ECF1;border-radius:12px;background:#fff;color:#16212E;width:150px}
+.wd-cap{margin:0;font-size:13px;color:#4A5261;line-height:1.7}
+/* 1. date + time, shift line under it */
+.wh{display:block;font-weight:700;white-space:nowrap}
+.sh{display:block;font-size:12px;color:#8A919C}
+/* 2. group header per work day */
+.dp-table tr.wd-row td{background:#EEF2FB;color:#0F369D;font-weight:700;font-size:13px;padding:8px 10px}
+.dp-table tr.wd-row small{font-weight:400;color:#4A5261;margin-inline-start:6px}
+/* 3. after-midnight warning */
+.mid{display:block;margin-top:4px;padding:4px 8px;border-radius:8px;background:#FEF1EB;color:#B8410F;font-size:12px;font-weight:700;line-height:1.6}
+.dp-details[open] summary{margin-bottom:6px}
+.dp-rv-list{display:grid;gap:8px}
+.dp-rv-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid #E9ECF1;border-radius:12px;font-size:13px}
+.dp-rv-name small,.dp-rv-num small{display:block;color:#8A919C;font-size:12px}
+.dp-rv-head{margin:4px 0 0;font-size:13px;font-weight:700;color:#0F369D}
+.dp-rv-ask{display:grid;grid-template-columns:160px minmax(0,1fr);gap:8px}
+.dp-rv-ask label{display:grid;gap:4px;font-size:12.5px;color:#4A5261}
+.dp-rv-ask input{min-height:38px;padding:0 10px;border:1px solid #E9ECF1;border-radius:12px;font:inherit}
+.dp-rv-ask p{grid-column:1/-1}
+.dp-review{display:grid;gap:10px}
+/* 5. «اصرف حالات يوم فات» */
+.past{border:1px dashed #9DB2E6;border-radius:14px;padding:12px;display:grid;gap:10px;background:#FAFBFE}
+.past>summary{cursor:pointer;font-weight:700;color:#0F369D;font-size:14px}
+.past label.pk{display:grid;gap:4px;font-size:12.5px;color:#4A5261}
+.past select{font:inherit;font-size:14px;height:40px;padding:0 10px;border:1px solid #E9ECF1;border-radius:12px;background:#fff;width:100%;min-width:0}
+.dp-body>*{min-width:0} bdi{white-space:nowrap}.dp-actions>.dp-review{flex:1 1 100%;min-width:0}
+.past .ck{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 12px;border:1px solid #E9ECF1;border-radius:12px;background:#fff;font-size:13px}
+.past .ck input{width:18px;height:18px;margin:2px 0 0}
+.past .ck b.fee{white-space:nowrap}
+.dp-list li>div:first-child{display:grid;gap:2px}
+.dp-actions .dp-go{background:#F15A22;border-color:#F15A22;color:#fff}
+@media(max-width:640px){
+ .mk-page{padding:12px 16px;gap:12px}
+ .mk-stage{padding:0;background:none}
+ .mk-stage .dp-modal{width:100%}
+ .dp-body{padding:14px 12px 16px}
+ .dp-table thead{display:none}
+ .dp-table,.dp-table tbody{display:block}
+ .dp-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid rgba(22,33,46,.08)}
+ .dp-table td{border:0;padding:0 4px}
+ .dp-table td:nth-child(1),.dp-table td:nth-child(2){grid-column:1/-1}
+ .dp-table tr.wd-row{padding:0;border:0}
+ .dp-table tr.wd-row td{grid-column:1/-1;border-radius:10px}
+ .dp-rv-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .dp-rv-row .dp-rv-name,.dp-rv-row .dp-rv-x{grid-column:1/-1}
+ .dp-rv-ask{grid-template-columns:1fr}
+ .wd-range input{width:130px}
+}
+</style></head><body>
+<div class="mk-page calm">
+ <section class="mk-intro">
+  <h1>تصور: «حساب الطبيب» بيوم الشغل</h1>
+  <p>الشغل بيعدّي نص الليل، فكل حالة وكل صرف بيبان عليه <b>التاريخ والساعة كاملين</b>، وتحتهم <b>الوردية وصاحبتها ويوم الشغل</b>. الحالات متجمّعة تحت <b>«يوم الشغل»</b> (يوم الوردية اللي اتعملت فيها) مش تاريخ الكالندر. الأسماء والأرقام كلها وهمية — ده شكل بس، لسه ما اتنفذش.</p>
+ </section>
+
+ <div class="mk-stage">
+  <div class="dp-modal" role="dialog" aria-modal="true" aria-labelledby="dp-title">
+   <header><h2 id="dp-title">حساب الطبيب — د. هالة سمير (اسم وهمي)</h2><button type="button" class="dp-x" aria-label="إغلاق">✕</button></header>
+   <div class="dp-body">
+
+    <section class="wd-pick" aria-label="يوم الشغل">
+     <b>يوم الشغل: <span class="new">جديد</span></b>
+     <div class="wd-seg" role="group">
+      <button type="button" class="on" aria-pressed="true">النهارده — السبت 5 ديسمبر</button>
+      <button type="button" aria-pressed="false">امبارح — الجمعة 4 ديسمبر</button>
+      <button type="button" aria-pressed="false">من … لـ …</button>
+     </div>
+     <div class="wd-range"><span>من</span><input type="text" value="4 ديسمبر" aria-label="من يوم شغل"><span>لـ</span><input type="text" value="5 ديسمبر" aria-label="لحد يوم شغل"></div>
+     <p class="wd-cap">الساعة دلوقتي <b>6 ديسمبر 3:05 ص</b> بس <b>وردية زينة</b> لسه مفتوحة، فـ«النهارده» لسه <b>يوم الشغل 5 ديسمبر</b> لحد ما الوردية تتقفل.</p>
+    </section>
+
+    <section class="dp-total is-ready"><span>المستحق للصرف دلوقتي</span><strong>1,680 ج</strong><small>جاهز للصرف</small></section>
+    <div class="dp-facts"><span>محجوز لحد ما المرضى يدفعوا: <b>300 ج</b></span><span>اتصرف النهارده: <b>500 ج</b></span></div>
+
+    <details class="dp-details" open><summary>التفاصيل (4 حالة)</summary>
+     <table class="dp-table"><thead><tr><th>الحالة</th><th>التاريخ والوردية <span class="new">جديد</span></th><th>قيمة الفاتورة</th><th>أتعاب الطبيب</th></tr></thead><tbody>
+      <tr class="wd-row"><td colspan="4">يوم الشغل السبت 5 ديسمبر <small>وردية زينة · من 5 ديسمبر 4:00 م — لسه مفتوحة</small></td></tr>
+      <tr><td><button type="button" class="rx-case-link" data-case-open title="افتح تفاصيل الحالة">كشف جلدية — حالة تجريبية (أ) <small class="dp-muted"><bdi dir="ltr">RX-5101</bdi></small></button></td>
+       <td><span class="wh">5 ديسمبر 6:20 م</span><span class="sh">وردية زينة — يوم الشغل 5 ديسمبر</span></td><td>400 ج</td><td><strong>200 ج</strong></td></tr>
+      <tr><td><button type="button" class="rx-case-link" data-case-open title="افتح تفاصيل الحالة">فيلر — حالة تجريبية (ب) <small class="dp-muted"><bdi dir="ltr">RX-5108</bdi></small></button></td>
+       <td><span class="wh">5 ديسمبر 9:45 م</span><span class="sh">وردية زينة — يوم الشغل 5 ديسمبر</span></td><td>2,000 ج</td><td><strong>800 ج</strong></td></tr>
+      <tr><td><button type="button" class="rx-case-link" data-case-open title="افتح تفاصيل الحالة">كشف جلدية — حالة تجريبية (ج) <small class="dp-muted"><bdi dir="ltr">RX-5113</bdi></small></button></td>
+       <td><span class="wh">6 ديسمبر 12:35 ص</span><span class="sh">وردية زينة — يوم الشغل 5 ديسمبر</span><span class="mid">الحالة دي اتعملت 12:35 ص — محسوبة على يوم 5 ديسمبر (وردية زينة)</span></td><td>400 ج</td><td><strong>200 ج</strong></td></tr>
+      <tr><td><button type="button" class="rx-case-link" data-case-open title="افتح تفاصيل الحالة">جلسة ليزر — حالة تجريبية (د) <small class="dp-muted"><bdi dir="ltr">RX-5117</bdi></small></button></td>
+       <td><span class="wh">6 ديسمبر 2:49 ص</span><span class="sh">وردية زينة — يوم الشغل 5 ديسمبر</span><span class="mid">الحالة دي اتعملت 2:49 ص — محسوبة على يوم 5 ديسمبر (وردية زينة)</span></td><td>1,200 ج</td><td><strong>480 ج</strong></td></tr>
+     </tbody></table>
+    </details>
+
+    <div class="dp-actions">
+     <section class="dp-review" data-dp-review>
+      <h3 class="dp-h">راجع قبل ما تطلب الصرف</h3>
+      <p class="dp-rv-head">يوم الشغل السبت 5 ديسمبر — وردية زينة</p>
+      <div class="dp-rv-list">
+       <div class="dp-rv-row"><span class="dp-rv-name">كشف جلدية — حالة تجريبية (أ)<small><bdi dir="ltr">RX-5101</bdi> · 5 ديسمبر 6:20 م</small><small>وردية زينة — يوم الشغل 5 ديسمبر</small></span><span class="dp-rv-num">400 ج</span><span class="dp-rv-num"><b>200 ج</b><small>50% من 400 ج</small></span><button type="button" class="btn btn-sm dp-rv-x">✕ شيل الحالة</button></div>
+       <div class="dp-rv-row"><span class="dp-rv-name">فيلر — حالة تجريبية (ب)<small><bdi dir="ltr">RX-5108</bdi> · 5 ديسمبر 9:45 م</small><small>وردية زينة — يوم الشغل 5 ديسمبر</small></span><span class="dp-rv-num">2,000 ج</span><span class="dp-rv-num"><b>800 ج</b><small>40% من 2,000 ج</small></span><button type="button" class="btn btn-sm dp-rv-x">✕ شيل الحالة</button></div>
+       <div class="dp-rv-row"><span class="dp-rv-name">كشف جلدية — حالة تجريبية (ج)<small><bdi dir="ltr">RX-5113</bdi> · 6 ديسمبر 12:35 ص</small><small>وردية زينة — يوم الشغل 5 ديسمبر</small><span class="mid">اتعملت بعد نص الليل — محسوبة على يوم 5 ديسمبر</span></span><span class="dp-rv-num">400 ج</span><span class="dp-rv-num"><b>200 ج</b><small>50% من 400 ج</small></span><button type="button" class="btn btn-sm dp-rv-x">✕ شيل الحالة</button></div>
+       <div class="dp-rv-row"><span class="dp-rv-name">جلسة ليزر — حالة تجريبية (د)<small><bdi dir="ltr">RX-5117</bdi> · 6 ديسمبر 2:49 ص</small><small>وردية زينة — يوم الشغل 5 ديسمبر</small><span class="mid">اتعملت بعد نص الليل — محسوبة على يوم 5 ديسمبر</span></span><span class="dp-rv-num">1,200 ج</span><span class="dp-rv-num"><b>480 ج</b><small>40% من 1,200 ج</small></span><button type="button" class="btn btn-sm dp-rv-x">✕ شيل الحالة</button></div>
+      </div>
+
+      <details class="past" open>
+       <summary>اصرف حالات يوم فات <span class="new">جديد</span></summary>
+       <label class="pk">اختار يوم الشغل<select aria-label="يوم شغل فات"><option>الجمعة 4 ديسمبر — وردية محمود (2 حالة لسه ما اتصرفتش)</option><option>الخميس 3 ديسمبر — وردية زينة (1 حالة)</option></select></label>
+       <div class="ck"><input type="checkbox" checked aria-label="RX-5042"><span>كشف جلدية — حالة تجريبية (هـ) <small class="dp-muted"><bdi dir="ltr">RX-5042</bdi></small><span class="wh">4 ديسمبر 8:15 م</span><span class="sh">وردية محمود — يوم الشغل 4 ديسمبر</span></span><b class="fee">250 ج</b></div>
+       <div class="ck"><input type="checkbox" aria-label="RX-5049"><span>جلسة ليزر — حالة تجريبية (و) <small class="dp-muted"><bdi dir="ltr">RX-5049</bdi></small><span class="wh">5 ديسمبر 1:10 ص</span><span class="sh">وردية محمود — يوم الشغل 4 ديسمبر</span><span class="mid">الحالة دي اتعملت 1:10 ص — محسوبة على يوم 4 ديسمبر (وردية محمود)</span></span><b class="fee">300 ج</b></div>
+       <p class="dp-muted">الحالات اللي هتعلّم عليها بتنضاف للطلب ده، وبتفضل مكتوب عليها يوم شغلها الأصلي في الطلب والإيصال.</p>
+      </details>
+
+      <div class="dp-facts"><span>المحسوب للحالات دي: <b>1,930 ج</b></span><span>محجوز لحد ما المرضى يدفعوا: <b>300 ج</b></span><span>اتصرف النهارده: <b>500 ج</b></span></div>
+      <div class="dp-rv-ask"><label>المبلغ اللي هتطلبه<input type="text" inputmode="decimal" value="1,930"></label>
+       <label>السبب (إجباري لو شلت حالة أو قللت المبلغ)<input type="text" placeholder="مثلاً: الدكتور هيستلم الباقي بكرة"></label>
+       <p class="dp-muted">مينفعش أكتر من المحسوب. الطلب بيروح للي بيعتمد، وهو شايف التعديل والسبب.</p></div>
+     </section>
+     <button type="button" class="btn btn-primary dp-go">اطلب صرف 1,930 ج</button>
+    </div>
+
+    <h3 class="dp-h">الصرف اللي اتعمل</h3>
+    <ul class="dp-list">
+     <li><div><span><b>500 ج</b> · <span class="dp-ok">اتسلّم</span></span><span class="wh">5 ديسمبر 11:10 م</span><span class="sh">وردية زينة — يوم الشغل 5 ديسمبر</span></div><div class="dp-row-actions"><button type="button" class="btn btn-sm">طباعة الإيصال</button><button type="button" class="btn btn-sm">عرض الإيصال الممضي</button></div></li>
+     <li><div><span><b>750 ج</b> · <span class="dp-ok">اتسلّم</span></span><span class="wh">5 ديسمبر 1:30 ص</span><span class="sh">وردية محمود — يوم الشغل 4 ديسمبر</span><span class="mid">اتصرف 1:30 ص — محسوب على يوم 4 ديسمبر (وردية محمود)</span></div><div class="dp-row-actions"><button type="button" class="btn btn-sm">طباعة الإيصال</button><button type="button" class="btn btn-sm dp-upload">رفع الإيصال الممضي (اختياري)</button></div></li>
+    </ul>
+   </div>
+  </div>
+ </div>
+</div>
+<script src="../../../assets/js/latin-digits.js"></script>
+</body></html>
