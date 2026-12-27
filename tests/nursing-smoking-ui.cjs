@@ -10,7 +10,7 @@ function mk(smoke) {
     if (name === 'nursing_smoking') { calls.push(JSON.parse(JSON.stringify(args))); return smoke(args); }
     const a = args.p_action; return { data: a === 'day' ? DAY : a === 'triage_get' ? { triage: null } : a === 'staff_today' || a === 'notifications' ? {} : { ok: true }, error: null }; } } };
   w.SSMPDReceptionModules = { sections: () => [], panel: () => '' };
-  w.eval(fs.readFileSync('assets/js/patients/smoking.js', 'utf8')); w.eval(fs.readFileSync('assets/js/patients/nursing-day-ops.js', 'utf8'));
+  w.eval(fs.readFileSync('assets/js/patients/patient-smoking.js', 'utf8')); w.eval(fs.readFileSync('assets/js/patients/nursing-day-ops.js', 'utf8'));
   return { w, calls, q: s => w.document.querySelector(s) };
 }
 async function openForm(h) { h.q('#h').innerHTML = h.w.SSMPDReceptionModules.panel('nursing', { workspace: 'w1', data: { workspace: { mode: 'live' } } }); await until(() => h.q('[data-nd="triage"]')); h.q('[data-nd="triage"]').click(); await until(() => h.q('[data-nd-form]')); }

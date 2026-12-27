@@ -111,7 +111,7 @@ const acts = (calls, a) => calls.filter(c => c[0] === 'doctor_day' && c[1].p_act
   assert.doesNotMatch(sh.querySelector('[data-dd-chronic]').textContent, /smoking|blood_pressure/);
   assert.ok(!sh.querySelector('[data-dd-smoking]'), 'an older server sends no smoking field: no line');
   // «التدخين» (request #54): its own line between allergy and chronic flags, and not twice
-  w.eval(fs.readFileSync('assets/js/patients/smoking.js', 'utf8')); PATIENT.smoking = { name: 'smoking', has: true, status: 'current', per_day: 20 };
+  w.eval(fs.readFileSync('assets/js/patients/patient-smoking.js', 'utf8')); PATIENT.smoking = { name: 'smoking', has: true, status: 'current', per_day: 20 };
   sh.querySelector('[data-dd-close]').click(); await tick(); host.querySelector(`[data-dd-card="${A1}"]`).click(); await tick(); await tick(); sh = doc.querySelector(`[data-dd-sheet="${A1}"]`);
   assert.equal(sh.querySelector('[data-dd-smoking]').textContent, 'مدخن — 20 سيجارة في اليوم'); assert.equal(sh.querySelector('[data-dd-smoking]').nextElementSibling, sh.querySelector('[data-dd-chronic]'));
   assert.doesNotMatch(sh.querySelector('[data-dd-chronic]').textContent, /التدخين/); delete PATIENT.smoking;

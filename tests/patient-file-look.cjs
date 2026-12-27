@@ -15,7 +15,7 @@ fixture=fixture.replace("getPatientMedicalProfile:async()","patientAllergy:async
  await page.setContent('<!doctype html><html lang="ar" dir="rtl"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body><main id="view-container" style="padding:16px"></main></body></html>');
  for(const n of ['styles','dashboard-theme','child-assessment-forms','patient-profile-ui','patient-file-look','medical-report'])await page.addStyleTag({content:fs.readFileSync('assets/css/'+n+'.css','utf8')});
  await page.addScriptTag({content:fixture});await page.addScriptTag({content:"history.replaceState=function(){};history.pushState=function(){};window.clicks=[];document.addEventListener('click',e=>{const b=e.target.closest('[data-add-visit],[data-edit-personal],[data-upload-cat],[data-new-prescription],[data-new-lab-request],[data-new-radiology-request]');if(b)clicks.push([...b.attributes].map(a=>a.name).find(n=>n.startsWith('data-')));},true);"});
- for(const n of ['nutrition-view','patients/smoking','patients/patient-file-look','patients/patient-medical-report','patients/patient-profile-ui','patients/child-assessment-forms','patients/render-patients'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+n+'.js','utf8')});
+ for(const n of ['nutrition-view','patients/patient-smoking','patients/patient-file-look','patients/patient-medical-report','patients/patient-profile-ui','patients/child-assessment-forms','patients/render-patients'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+n+'.js','utf8')});
  await page.evaluate(()=>{SSMPDRenderPatients.render(document.getElementById('view-container'));SSMPDRenderPatients.openPatientById(patient.id);});
  await page.waitForSelector('.pf-look .pf-head');
  // header
