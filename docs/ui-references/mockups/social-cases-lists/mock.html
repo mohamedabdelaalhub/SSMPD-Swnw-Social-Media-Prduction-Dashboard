@@ -1,0 +1,46 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تفاصيل الحالات والحجوزات — موك أب (بيانات وهمية)</title>
+<link rel="stylesheet" href="../../../../assets/css/reports-center.css">
+<style>
+body{margin:0;background:#f4f6f9;font-family:system-ui,Tahoma,sans-serif;padding:24px}
+.fake{background:#FFF4D6;border:1px dashed #d7a400;border-radius:10px;padding:6px 12px;font-size:12px;margin-bottom:12px;display:inline-block}
+.mk-tabs{display:flex;gap:8px;margin:12px 0}.mk-tabs button{font:inherit;border:1px solid var(--rc-line);background:#fff;border-radius:12px;padding:8px 16px;cursor:pointer}.mk-tabs .on{background:var(--rc-blue);color:#fff;border-color:var(--rc-blue)}
+.mk-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.mk-bar input{flex:1;min-width:200px;max-width:360px;padding:9px 12px;border:1px solid var(--rc-line);border-radius:12px;font:inherit;font-size:13px}
+.mk-sort{cursor:pointer;color:var(--rc-blue)}th .ar{font-size:10px}
+tr.sub td{background:#F4F7FF;font-weight:700}tr.grand td{background:var(--rc-blue);color:#fff;font-weight:700}
+.st{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}.st-ok{background:#E3F6F7;color:#007f89}.st-no{background:#FDE7E3;color:#D0402A}.st-wait{background:#EEF1FB;color:#0F369D}.st-ch{background:#FFF1DD;color:#b36a00}
+.cards{display:none}.card-m{background:#fff;border:1px solid var(--rc-line);border-radius:16px;padding:14px;margin-bottom:10px}.card-m h4{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between;gap:8px}.card-m .row{display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0;color:#566}.card-m .row b{color:#16212E}
+@media(max-width:760px){body{padding:12px}.tw-desktop{display:none}.cards{display:block}}
+</style></head><body>
+<div class="rc-root" dir="rtl"><span class="fake">بيانات وهمية للموك أب — مفيش مريض حقيقي</span>
+<button class="rc-back" type="button">← كل التقارير</button>
+<div class="rc-ph"><h1>تقرير حالات السوشيال ميديا</h1><p>تفاصيل الحالات والحجوزات — نفس الفلاتر (الفترة والفرع). للإدارة والمدير المالي فقط.</p></div>
+<div class="rc-card rc-filters"><label class="rc-f"><span>من</span><input type="date" value="2026-12-11"></label><label class="rc-f"><span>إلى</span><input type="date" value="2026-12-15"></label><label class="rc-f"><span>الفرع</span><select><option>كل الفروع</option></select></label></div>
+<div class="mk-tabs"><button class="on" data-t="d">تفاصيل الحالات</button><button data-t="b">الحجوزات</button></div>
+
+<div id="d" class="rc-card"><div class="rc-ch"><h3>تفاصيل الحالات<small>سطر لكل خدمة — ترتيب بالتاريخ (الأحدث الأول ▼)</small></h3><div class="rc-acts"><button class="rc-btn rc-sec">تصدير Excel</button><button class="rc-btn rc-sec">PDF</button></div></div>
+<div class="mk-bar"><input type="search" placeholder="ابحث بالاسم أو الملف أو الطبيب أو الخدمة" aria-label="بحث"></div>
+<div class="rc-tw tw-desktop"><table><thead><tr><th><span class="mk-sort">تاريخ الحجز <span class="ar">▼</span></span></th><th>ملف المريض</th><th>المريض</th><th>الطبيب</th><th>الخدمة</th><th class="rc-n">الكمية</th><th class="rc-n">السعر</th><th class="rc-n">الخصم</th><th class="rc-n">الإجمالي</th><th class="rc-n">التحمّل</th><th>المصدر</th><th>النوع</th></tr></thead><tbody id="dt"></tbody></table></div>
+<div class="cards" id="dc"></div></div>
+
+<div id="b" class="rc-card" hidden><div class="rc-ch"><h3>الحجوزات<small>سطر لكل حجز، حضر أو لا — ترتيب بتاريخ الميعاد</small></h3><div class="rc-acts"><button class="rc-btn rc-sec">تصدير Excel</button><button class="rc-btn rc-sec">PDF</button></div></div>
+<div class="mk-bar"><input type="search" placeholder="ابحث بالاسم أو الملف أو الدكتور أو الخدمة" aria-label="بحث"></div>
+<div class="rc-tw tw-desktop"><table><thead><tr><th>تاريخ الحجز</th><th><span class="mk-sort">الميعاد <span class="ar">▼</span></span></th><th>المريض</th><th>ملف المريض</th><th>التخصص</th><th>الدكتور</th><th>الخدمة المحجوزة</th><th>حالة الحجز</th><th>المصدر</th><th>المستخدم</th></tr></thead><tbody id="bt"></tbody></table></div>
+<div class="cards" id="bc"></div></div>
+<p class="rc-hint">التليفون مش معروض — بيظهر بس لو الدور بيشوفه في شاشات الاستقبال. الاسم والملف لأصحاب صلاحية البيانات بس.</p>
+</div><script>
+const D={"cases": [["2026-12-14", "F-1001", "مريض تجريبي ١", "د. تجريبي ١", "كشف علاج طبيعي", 1, 400, 0, 400, 0, "واتساب", "جاب ليد"], ["2026-12-14", "F-1001", "مريض تجريبي ١", "د. تجريبي ١", "جلسة ليزر", 2, 300, 50, 550, 0, "واتساب", "جاب ليد"], ["2026-12-13", "F-1002", "مريض تجريبي ٢", "د. تجريبي ٢", "كشف أسنان", 1, 350, 0, 350, 100, "فيسبوك", "حجز مباشر"], ["2026-12-12", "F-1003", "مريض تجريبي ٣", "د. تجريبي ٣", "تنظيف أسنان", 1, 500, 10, 450, 0, "إنستجرام", "جاب ليد"]], "book": [["2026-12-14", "2026-12-16 18:30", "مريض تجريبي ١", "F-1001", "علاج طبيعي", "د. تجريبي ١", "كشف علاج طبيعي", "حضر", "واتساب", "موظفة تجريبية ١"], ["2026-12-13", "2026-12-15 13:00", "مريض تجريبي ٢", "F-1002", "أسنان", "د. تجريبي ٢", "كشف أسنان", "لم يحضر", "فيسبوك", "موظفة تجريبية ٢"], ["2026-12-12", "2026-12-17 16:00", "مريض تجريبي ٣", "F-1003", "أسنان", "د. تجريبي ٣", "تنظيف أسنان", "محجوز", "إنستجرام", "موظفة تجريبية ١"], ["2026-12-12", "2026-12-14 11:30", "مريض تجريبي ٤", "F-1004", "ليزر", "د. تجريبي ٤", "جلسة ليزر", "تغيير ميعاد", "واتساب", "موظفة تجريبية ٢"], ["2026-12-11", "2026-12-13 12:00", "مريض تجريبي ٥", "F-1005", "علاج طبيعي", "د. تجريبي ١", "كشف علاج طبيعي", "إلغاء", "إعلان", "موظفة تجريبية ١"]]};
+const n=v=>Number(v).toLocaleString('en-US');
+const stc={"حضر":"st-ok","لم يحضر":"st-no","محجوز":"st-wait","تغيير ميعاد":"st-ch","إلغاء":"st-no"};
+let h='',c='',cur=null,sub=[0,0,0,0],G=[0,0,0,0];
+const flush=()=>{if(cur){h+=`<tr class="sub"><td colspan="5">إجمالي ${cur}</td><td></td><td class="rc-n">${n(sub[1])}</td><td class="rc-n">${n(sub[2])}</td><td class="rc-n">${n(sub[3])}</td><td></td><td colspan="2"></td></tr>`}};
+D.cases.forEach(r=>{const[k,f,nm,dr,sv,q,p,ds,tot,tk,src,ty]=r;if(cur&&cur!==nm){flush();sub=[0,0,0,0]}cur=nm;
+ h+=`<tr><td><bdi dir="ltr">${k}</bdi></td><td>${f}</td><td>${nm}</td><td>${dr}</td><td>${sv}</td><td class="rc-n">${q}</td><td class="rc-n">${n(p)}</td><td class="rc-n">${n(ds)}</td><td class="rc-n">${n(tot)}</td><td class="rc-n">${n(tk)}</td><td>${src}</td><td>${ty}</td></tr>`;
+ sub[1]+=p*q;sub[2]+=ds;sub[3]+=tot;G[1]+=p*q;G[2]+=ds;G[3]+=tot;
+ c+=`<div class="card-m"><h4><span>${nm}</span><span>${k}</span></h4><div class="row"><span>الخدمة</span><b>${sv}</b></div><div class="row"><span>الطبيب</span><b>${dr}</b></div><div class="row"><span>الكمية × السعر</span><b>${q} × ${n(p)}</b></div><div class="row"><span>الخصم</span><b>${n(ds)}</b></div><div class="row"><span>الإجمالي</span><b>${n(tot)}</b></div><div class="row"><span>المصدر / النوع</span><b>${src} · ${ty}</b></div></div>`});
+flush();h+=`<tr class="grand"><td colspan="5">الإجمالي العام</td><td></td><td class="rc-n">${n(G[1])}</td><td class="rc-n">${n(G[2])}</td><td class="rc-n">${n(G[3])}</td><td></td><td colspan="2"></td></tr>`;
+dt.innerHTML=h;dc.innerHTML=c+`<div class="card-m"><h4><span>الإجمالي العام</span><span>${n(G[3])}</span></h4></div>`;
+bt.innerHTML=D.book.map(r=>`<tr><td><bdi dir="ltr">${r[0]}</bdi></td><td><bdi dir="ltr">${r[1]}</bdi></td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td><span class="st ${stc[r[7]]}">${r[7]}</span></td><td>${r[8]}</td><td>${r[9]}</td></tr>`).join('');
+bc.innerHTML=D.book.map(r=>`<div class="card-m"><h4><span>${r[2]}</span><span class="st ${stc[r[7]]}">${r[7]}</span></h4><div class="row"><span>الميعاد</span><b><bdi dir="ltr">${r[1]}</bdi></b></div><div class="row"><span>الخدمة</span><b>${r[6]}</b></div><div class="row"><span>الدكتور / التخصص</span><b>${r[5]} · ${r[4]}</b></div><div class="row"><span>المصدر</span><b>${r[8]}</b></div><div class="row"><span>حجزه</span><b>${r[9]}</b></div><div class="row"><span>تاريخ الحجز / الملف</span><b>${r[0]} · ${r[3]}</b></div></div>`).join('');
+document.querySelectorAll('.mk-tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.mk-tabs button').forEach(x=>x.classList.toggle('on',x===b));d.hidden=b.dataset.t!=='d';document.getElementById('b').hidden=b.dataset.t!=='b'});
+</script></body></html>
