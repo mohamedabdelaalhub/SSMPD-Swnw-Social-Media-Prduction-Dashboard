@@ -7,7 +7,9 @@
 -- 2) public.medical_record_void(table, id, reason): what the delete buttons call now. The record leaves the file (every screen, the portal and the reports stop showing it, exactly as a delete does today)
 --      and stays in the history with the reason. It runs as the caller, so who may do it is exactly today's delete rules; no policy or grant of a medical table changes.
 --      A delete that comes from an older screen without a reason is not refused; it is kept in full and shown as «من غير سبب».
--- 3) public.medical_file_history(patient, before): the only way to read it. For accounts that may read the file; the psychology part only for accounts that may read psychology (reception and customer service never).
+-- 3) public.medical_file_history(patient, before): the only way to read it. For accounts that may read the file. The psychology, speech-therapy and behaviour parts
+--    follow the file of 20261227160000: never for reception, customer service and nursing accounts, also with an archive flag (managers and head nursing keep them); a referred doctor sees none of the three;
+--    a treating doctor sees speech, and psychology / behaviour only in the psychology department. The rule for the three is proposed, agreed by the medical reviewer 2026-12-27, not yet by the owner.
 -- Not repeated here because they already keep their own history: the doctor's visit notes, the pre-examination, clinical drafts, specialists' records (append only), dose and meal ticks.
 -- Works with or without 20261227100000 (smoking) and 20261227160000 (who reads the file), in any order.
 -- Rollback: supabase/rollbacks/20261227170000_medical_file_history.rollback.sql (keeps a history that has rows) · PGlite: tests/medical-file-history-sql.cjs · Live dry-run: tests/medical-file-history-live-rollback.sql
@@ -101,24 +103,29 @@ grant execute on function public.medical_record_void(text, uuid, text) to authen
 -- ---------------------------------------------------------------- the one checked reader
 create function public.medical_file_history(p_patient uuid, p_before bigint default null) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare archive boolean; file_ok boolean; assigned boolean; treats boolean := false; treats_psy boolean := false; psy boolean; desk boolean; out_v jsonb;
+declare archive boolean; file_ok boolean; assigned boolean; treats boolean := false; treats_psy boolean := false; psy boolean; speech boolean; beh boolean; closed boolean; out_v jsonb;
 begin
   if public.my_admin_id() is null or p_patient is null or not public.instinct_not_ai() or (public.patient_branch_ids() is not null and not public.patient_in_scope(p_patient)) then
     raise exception 'حسابك مالوش صلاحية يشوف سجل التعديلات' using errcode = '42501'; end if;
   archive := public.has_archive_access() or public.has_archive_review_access(); assigned := public.is_assigned_doctor_for_patient(p_patient);
-  desk := (public.has_role('reception') or public.has_role('customer_service')) and not public.can_manage_all_content() and not public.has_role('head_nursing');
+  closed := (public.has_role('reception') or public.has_role('customer_service') or public.has_role('nursing')) and not public.can_manage_all_content() and not public.has_role('head_nursing');
   if to_regprocedure('public.my_treated_patients(boolean)') is not null then   -- 20261227160000: the treating doctor reads the file
     execute 'select $1 in (select public.my_treated_patients(false)), $1 in (select public.my_treated_patients(true))' into treats, treats_psy using p_patient; end if;
   file_ok := archive or assigned or treats or public.can_access_leads();
   if not coalesce(file_ok, false) then raise exception 'حسابك مالوش صلاحية يشوف سجل التعديلات' using errcode = '42501'; end if;
-  psy := public.can_manage_all_content() or (archive and not desk) or treats_psy;
+  speech := public.can_manage_all_content() or (archive and not closed) or treats;
+  psy := public.can_manage_all_content() or (archive and not closed) or treats_psy;
+  beh := (archive and not closed) or treats_psy;
   with h as (select x.* from public.medical_history x where x.patient_id = p_patient and (p_before is null or x.id < p_before)
       and case when x.tbl in ('patient_psychology_profiles', 'patient_psychology_sessions') then psy
-               when x.tbl = 'patient_development_assessments' then archive or treats_psy
+               when x.tbl in ('patient_speech_profiles', 'patient_speech_sessions') then speech
+               -- the kind never changes, so a change line does not carry it: from the form itself, or from the line of its removal; unknown = behaviour
+               when x.tbl = 'patient_development_assessments' then beh or (archive and coalesce(x.before->>'assessment_kind', (select f.assessment_kind from public.patient_development_assessments f where f.id = x.row_id),
+                 (select g.before->>'assessment_kind' from public.medical_history g where g.row_id = x.row_id and g.op = 'remove' order by g.id desc limit 1)) is not distinct from 'skills')
                when x.tbl = 'patient_files' then archive or assigned or (treats and coalesce(x.before->>'category', (select f.category from public.patient_files f where f.id = x.row_id), 'id_document') not in ('id_document', 'insurance')) else true end
     order by x.id desc limit 31),
   p as (select * from h order by id desc limit 30)
-  select jsonb_build_object('psychology', coalesce(psy, false), 'more', (select count(*) > 30 from h), 'rows', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'at', p.at, 'by', (select a.name from public.admins a where a.id = p.actor),
+  select jsonb_build_object('psychology', coalesce(psy, false), 'speech', coalesce(speech, false), 'behavior', coalesce(beh, false), 'more', (select count(*) > 30 from h), 'rows', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'at', p.at, 'by', (select a.name from public.admins a where a.id = p.actor),
       'kind', p.tbl, 'op', p.op, 'reason', p.reason, 'before', p.before - hidden.k, 'after', p.after - hidden.k) order by p.id desc)
     from p, (select array['id', 'patient_id', 'visit_id', 'created_by', 'updated_by', 'created_at', 'updated_at', 'uploaded_by', 'reviewed_by', 'approved_by', 'author_id', 'drive_file_id', 'checksum', 'doctor_key', 'contract_id',
       'insurance_plan_id', 'template_id', 'national_id_hash', 'phone_normalized', 'is_encrypted', 'mime_type', 'diagnosis_icd_release', 'seen', 'branch_id'] k) hidden), '[]')) into out_v;

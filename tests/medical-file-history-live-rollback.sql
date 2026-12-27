@@ -101,24 +101,29 @@ grant execute on function public.medical_record_void(text, uuid, text) to authen
 -- ---------------------------------------------------------------- the one checked reader
 create function public.medical_file_history(p_patient uuid, p_before bigint default null) returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare archive boolean; file_ok boolean; assigned boolean; treats boolean := false; treats_psy boolean := false; psy boolean; desk boolean; out_v jsonb;
+declare archive boolean; file_ok boolean; assigned boolean; treats boolean := false; treats_psy boolean := false; psy boolean; speech boolean; beh boolean; closed boolean; out_v jsonb;
 begin
   if public.my_admin_id() is null or p_patient is null or not public.instinct_not_ai() or (public.patient_branch_ids() is not null and not public.patient_in_scope(p_patient)) then
     raise exception 'حسابك مالوش صلاحية يشوف سجل التعديلات' using errcode = '42501'; end if;
   archive := public.has_archive_access() or public.has_archive_review_access(); assigned := public.is_assigned_doctor_for_patient(p_patient);
-  desk := (public.has_role('reception') or public.has_role('customer_service')) and not public.can_manage_all_content() and not public.has_role('head_nursing');
+  closed := (public.has_role('reception') or public.has_role('customer_service') or public.has_role('nursing')) and not public.can_manage_all_content() and not public.has_role('head_nursing');
   if to_regprocedure('public.my_treated_patients(boolean)') is not null then   -- 20261227160000: the treating doctor reads the file
     execute 'select $1 in (select public.my_treated_patients(false)), $1 in (select public.my_treated_patients(true))' into treats, treats_psy using p_patient; end if;
   file_ok := archive or assigned or treats or public.can_access_leads();
   if not coalesce(file_ok, false) then raise exception 'حسابك مالوش صلاحية يشوف سجل التعديلات' using errcode = '42501'; end if;
-  psy := public.can_manage_all_content() or (archive and not desk) or treats_psy;
+  speech := public.can_manage_all_content() or (archive and not closed) or treats;
+  psy := public.can_manage_all_content() or (archive and not closed) or treats_psy;
+  beh := (archive and not closed) or treats_psy;
   with h as (select x.* from public.medical_history x where x.patient_id = p_patient and (p_before is null or x.id < p_before)
       and case when x.tbl in ('patient_psychology_profiles', 'patient_psychology_sessions') then psy
-               when x.tbl = 'patient_development_assessments' then archive or treats_psy
+               when x.tbl in ('patient_speech_profiles', 'patient_speech_sessions') then speech
+               -- the kind never changes, so a change line does not carry it: from the form itself, or from the line of its removal; unknown = behaviour
+               when x.tbl = 'patient_development_assessments' then beh or (archive and coalesce(x.before->>'assessment_kind', (select f.assessment_kind from public.patient_development_assessments f where f.id = x.row_id),
+                 (select g.before->>'assessment_kind' from public.medical_history g where g.row_id = x.row_id and g.op = 'remove' order by g.id desc limit 1)) is not distinct from 'skills')
                when x.tbl = 'patient_files' then archive or assigned or (treats and coalesce(x.before->>'category', (select f.category from public.patient_files f where f.id = x.row_id), 'id_document') not in ('id_document', 'insurance')) else true end
     order by x.id desc limit 31),
   p as (select * from h order by id desc limit 30)
-  select jsonb_build_object('psychology', coalesce(psy, false), 'more', (select count(*) > 30 from h), 'rows', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'at', p.at, 'by', (select a.name from public.admins a where a.id = p.actor),
+  select jsonb_build_object('psychology', coalesce(psy, false), 'speech', coalesce(speech, false), 'behavior', coalesce(beh, false), 'more', (select count(*) > 30 from h), 'rows', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'at', p.at, 'by', (select a.name from public.admins a where a.id = p.actor),
       'kind', p.tbl, 'op', p.op, 'reason', p.reason, 'before', p.before - hidden.k, 'after', p.after - hidden.k) order by p.id desc)
     from p, (select array['id', 'patient_id', 'visit_id', 'created_by', 'updated_by', 'created_at', 'updated_at', 'uploaded_by', 'reviewed_by', 'approved_by', 'author_id', 'drive_file_id', 'checksum', 'doctor_key', 'contract_id',
       'insurance_plan_id', 'template_id', 'national_id_hash', 'phone_normalized', 'is_encrypted', 'mime_type', 'diagnosis_icd_release', 'seen', 'branch_id'] k) hidden), '[]')) into out_v;
@@ -138,7 +143,7 @@ create function pg_temp.person(p_k text, p_role text, p_flag text default null) 
   if to_regclass('public.admin_branches') is not null then execute 'insert into public.admin_branches(admin_id, branch_id) select $1, public.default_branch_id() on conflict do nothing' using a; end if;
   insert into who values (p_k, u, a); end $$;
 select pg_temp.person('archive', 'page_manager', 'has_archive_access'), pg_temp.person('gm', 'general_manager'), pg_temp.person('reception', 'reception'), pg_temp.person('reception_archive', 'reception', 'has_archive_access'), pg_temp.person('cs', 'customer_service'),
-  pg_temp.person('nurse', 'nursing'), pg_temp.person('doctor', 'sono_doctor', 'has_archive_view_only');
+  pg_temp.person('nurse', 'nursing'), pg_temp.person('nurse_archive', 'nursing', 'has_archive_access'), pg_temp.person('head', 'head_nursing'), pg_temp.person('referred', 'sono_doctor', 'has_archive_view_only'), pg_temp.person('doctor', 'sono_doctor', 'has_archive_view_only');
 create temp table ids(k text primary key, id uuid); grant select on ids to public;
 do $$ declare p uuid; ph text; begin
   loop ph := '019' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'); exit when not exists (select 1 from public.patients q where psychcare.phone(q.phone) = psychcare.phone(ph)); end loop;
@@ -165,9 +170,17 @@ do $$ declare h public.medical_history; x text; n bigint; vis uuid; arch uuid :=
   x := pg_temp.does('archive', 'insert into public.patient_lab_requests(patient_id, report_date, diagnosis) values ($P, current_date, ''تجربة'')'); x := pg_temp.does('archive', 'delete from public.patient_lab_requests where patient_id = $P'); h := pg_temp.last();
   insert into dry values ('V4 a delete from an older screen is kept in full, without a reason', 'ok 1 remove تجربة -', concat_ws(' ', x, h.op, h.before->>'diagnosis', coalesce(h.reason, '-')), coalesce(x = 'ok 1' and h.op = 'remove' and h.before->>'diagnosis' = 'تجربة' and h.reason is null, false));
   x := pg_temp.does('archive', 'insert into public.patient_psychology_sessions(patient_id, session_number, specialist_notes) values ($P, 1, ''أ'')'); x := pg_temp.does('archive', 'update public.patient_psychology_sessions set specialist_notes = ''ب'' where patient_id = $P');
+  x := pg_temp.does('archive', 'insert into public.patient_speech_sessions(patient_id, session_number, goals) values ($P, 1, ''أ'')'); x := pg_temp.does('archive', 'update public.patient_speech_sessions set goals = ''ب'' where patient_id = $P');
+  x := pg_temp.does('archive', 'insert into public.patient_development_assessments(patient_id, assessment_kind, created_by, updated_by) values ($P, ''behavior'', public.my_admin_id(), public.my_admin_id()), ($P, ''skills'', public.my_admin_id(), public.my_admin_id())');
+  x := pg_temp.does('archive', 'update public.patient_development_assessments set details = jsonb_build_object(''note'', assessment_kind || ''-line'') where patient_id = $P');
+  insert into public.patient_doctor_assignments(patient_id, doctor_id, assigned_by) values ((select id from ids where k = 'p'), (select aid from who where k = 'referred'), arch);
 end $$;
-insert into dry select 'R1 ' || x.k || ' reads: visits / psychology', x.e, z, z = x.e from (values ('archive', 'true true'), ('gm', 'true true'), ('reception', 'true false'), ('cs', 'true false'), ('reception_archive', 'true false'), ('nurse', '42501'), ('doctor', '42501')) x(k, e),
-  lateral (select pg_temp.ask(x.k, 'select (h->''rows'' @> ''[{"kind":"patient_visits"}]'')::text || '' '' || (h->''rows'' @> ''[{"kind":"patient_psychology_sessions"}]'')::text from public.medical_file_history($P) h') z) y;
+insert into dry select 'R1 ' || x.k || ' reads: visits / psychology / speech / behaviour form / skills form', x.e, z, z = x.e from (values ('archive', 'true true true true true'), ('head', 'true true true true true'), ('gm', 'true true true false false'), ('reception', 'true false false false false'), ('cs', 'true false false false false'),
+    ('reception_archive', 'true false false false true'), ('nurse_archive', 'true false false false true'), ('referred', 'true false false false false'), ('nurse', '42501'), ('doctor', '42501')) x(k, e),
+  lateral (select pg_temp.ask(x.k, 'select (h->''rows'' @> ''[{"kind":"patient_visits"}]'')::text || '' '' || (h->''rows'' @> ''[{"kind":"patient_psychology_sessions"}]'')::text || '' '' || (h->''rows'' @> ''[{"kind":"patient_speech_sessions"}]'')::text
+    || '' '' || (h::text like ''%behavior-line%'')::text || '' '' || (h::text like ''%skills-line%'')::text from public.medical_file_history($P) h') z) y;
+insert into dry select 'R1b what the window says is closed (psychology speech behaviour open?): nursing with the flag, head nursing', 'false false false | true true true', z, z = 'false false false | true true true' from (select concat_ws(' | ', pg_temp.ask('nurse_archive', q), pg_temp.ask('head', q)) z
+  from (select 'select concat_ws('' '', h->>''psychology'', h->>''speech'', h->>''behavior'') from public.medical_file_history($P) h'::text q) f) y;
 insert into dry select 'R2 nobody reads or writes the table itself (archive account, signed-in)', '42501 42501 42501', z, z = '42501 42501 42501' from (select concat_ws(' ', pg_temp.does('archive', 'select 1 from public.medical_history'), pg_temp.does('archive', 'delete from public.medical_history'), pg_temp.does('archive', 'update public.medical_history set reason = null')) z) y;
 insert into dry select 'R3 signed-out visitors run nothing', 'false', z, z = 'false' from (select bool_or(has_function_privilege('anon', f, 'execute'))::text z from unnest(array['public.medical_file_history(uuid,bigint)', 'public.medical_record_void(text,uuid,text)', 'public.medical_history_write()']) f) y;
 insert into dry select 'G1 policies of the patient tables did not move', 'same', case when v = z then 'same' else 'differs' end, v = z from was, (select md5(string_agg(concat_ws('|', tablename, policyname, permissive, cmd, roles::text, qual, with_check), E'\n' order by tablename, policyname)) z from pg_policies where schemaname = 'public' and tablename like 'patient%') y where k = 'policies';

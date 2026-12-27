@@ -63,7 +63,7 @@
     host.innerHTML = '<dialog class="calm-dlg" aria-labelledby="peh-t" data-peh><div class="calm-dlg-h"><button type="button" class="calm-icon-btn" data-peh-back aria-label="رجوع"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><h3 id="peh-t">سجل التعديلات</h3>' +
       '<button type="button" class="calm-btn quiet" data-peh-how aria-expanded="false">' + say('إزاي؟', 'كيف؟') + '</button><button type="button" class="calm-icon-btn" data-peh-x aria-label="' + say('قفل', 'إغلاق') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
       '<div class="calm-dlg-b"><p class="peh-note" data-peh-help hidden>' + say('كل إضافة أو تعديل أو إلغاء في الملف الطبي من يوم تشغيل السجل: مين، وإمتى، وكان إيه وبقى إيه. اللي اتعمل قبل كده مش مسجل هنا. ملاحظات الدكتور في الزيارة والفحص قبل الكشف ليهم سجل لوحدهم.', 'كل إضافة أو تعديل أو إلغاء في الملف الطبي منذ بدء تشغيل السجل: من قام به، ومتى، وما ' + say('كان', 'قبل') + ' مكتوبًا قبل التعديل وبعده. ما سبق ذلك غير مسجَّل هنا. لملاحظات الطبيب في الزيارة وللفحص قبل الكشف سجل مستقل.') + '</p>' +
-      '<p class="peh-note" data-peh-psy hidden>' + say('حسابك مالوش صلاحية يشوف تعديلات الجلسات النفسية.', 'لا يملك حسابك صلاحية الاطلاع على تعديلات الجلسات النفسية.') + '</p><div data-peh-list role="status"></div></div></dialog>';
+      '<p class="peh-note" data-peh-psy hidden></p><div data-peh-list role="status"></div></div></dialog>';
     d.body.appendChild(host);
     var dlg = host.querySelector('dialog'), list = host.querySelector('[data-peh-list]'), how = host.querySelector('[data-peh-how]'), help = host.querySelector('[data-peh-help]');
     function close() { if (dlg.open && dlg.close) dlg.close(); host.remove(); if (prev && prev.isConnected && prev.focus) prev.focus(); }
@@ -78,7 +78,8 @@
       var old = list.querySelector('[data-peh-older]'); if (old) old.disabled = true; else list.innerHTML = '<div class="calm-empty">' + say('بيحمّل…', 'جارٍ التحميل…') + '</div>';
       return Promise.resolve().then(function () { return w.SSMPDDb.medicalFileHistory(patient.id, last); }).then(function (r) {
         if (!host.isConnected) return;
-        r = r || {}; var rows = r.rows || []; host.querySelector('[data-peh-psy]').hidden = r.psychology !== false;
+        r = r || {}; var rows = r.rows || []; var note = host.querySelector('[data-peh-psy]'), off = [[r.psychology, 'الجلسات النفسية'], [r.speech, 'جلسات التخاطب'], [r.behavior, 'استمارات تعديل السلوك']].filter(function (x) { return x[0] === false; }).map(function (x) { return x[1]; });
+        note.hidden = !off.length; note.textContent = off.length ? say('حسابك مالوش صلاحية يشوف تعديلات ', 'لا يملك حسابك صلاحية الاطلاع على تعديلات ') + off.join(' و') + '.' : '';
         if (old) old.remove(); else list.innerHTML = '';
         if (!rows.length && !last) { list.innerHTML = '<div class="calm-empty"><b>' + say('لسه مفيش تعديلات', 'لا توجد تعديلات بعد') + '</b>' + say('أي تعديل من هنا ورايح هيظهر باسم صاحبه ووقته.', 'كل تعديل قادم سيظهر باسم صاحبه ووقته.') + '</div>'; return; }
         list.insertAdjacentHTML('beforeend', rows.map(row).join('') + (r.more ? '<button type="button" class="calm-btn outline peh-older" data-peh-older>الأقدم</button>' : ''));
