@@ -461,9 +461,9 @@
   function count(n) { return n === 0 ? say('لسه مفيش', 'لا يوجد بعد') : n === 1 ? 'تقرير واحد' : n === 2 ? say('تقريرين', 'تقريران') : n + (n <= 10 ? ' تقارير' : ' تقرير'); }
   function pendingText(n) { return n === 1 ? say('واحد مستني اعتماد', 'تقرير بانتظار الاعتماد') : n === 2 ? say('اتنين مستنيين اعتماد', 'تقريران بانتظار الاعتماد') : n + ' ' + say('مستنيين اعتماد', 'بانتظار الاعتماد'); }
   function sorted(reports) { return (reports || []).slice().sort(function (a, b) { return String(b.report_date || '').localeCompare(String(a.report_date || '')) || String(b.created_at || '').localeCompare(String(a.created_at || '')); }); }
-  function tileInfo(reports) {
+  function tileInfo(reports, patient) {
     var list = sorted(reports), pend = list.filter(function (x) { return !isApproved(x); }).length;
-    var sub = [pend ? pendingText(pend) : '', list.length ? 'آخر تقرير ' + shortAr(list[0].report_date) : '', list.length ? say('دوس عشان تشوفهم وتطبعهم', 'اضغط لعرضها وطباعتها') : say('دوس عشان تكتب أول تقرير', 'اضغط لكتابة أول تقرير')].filter(Boolean).join(' · ');
+    var sub = [pend ? pendingText(pend) : '', list.length ? 'آخر تقرير ' + shortAr(list[0].report_date) : '', list.length ? say('دوس عشان تشوفهم وتطبعهم', 'اضغط لعرضها وطباعتها') : ownOnly(patient) ? '' : say('دوس عشان تكتب أول تقرير', 'اضغط لكتابة أول تقرير')].filter(Boolean).join(' · ');
     return { count: list.length, pending: pend, value: count(list.length), sub: sub };
   }
   function openList(patient, reports, reload) {

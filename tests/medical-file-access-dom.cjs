@@ -76,6 +76,11 @@ const WRITES = '[data-add-visit],[data-edit-visit],[data-edit-lab-request],[data
       r = await open(admin, acc, { reports: REP, ctx: ctx({ my_doctor_keys: [] }) }); assert(shown(r.$('[data-pf-new-report]')), admin.role + ': as before'); assert.equal(r.$$('[data-edit-medical-report]').filter(shown).length, 3);
       r.$('[data-pf-new-report]').click(); await tick(); assert.equal(r.$('#mr-doctor').options.length, 4, 'every doctor and a free name, as before'); r.w.close(); } }
 
+  // the empty reports card does not invite the read-only doctor to write; the button alone says whether he may
+  { const dr = { role: 'sono_doctor', roles: ['sono_doctor'], has_archive_view_only: true };
+    for (const [acc, asks] of [[A({ treating: true, read_only: true, psychology: false }), false], [A({ psychology: false }), true]]) {
+      const x = await open(dr, acc, { reports: [], ctx: { can_write: false, my_doctor_keys: [], doctors: [], en: {} } }); assert.equal(/لكتابة أول تقرير/.test(x.$('[data-pf-tile="reports"]').textContent), asks); x.w.close(); } }
+
   // every word a doctor's account sees is formal Arabic (owner 2026-12-21, 2026-12-27); the others keep the usual wording: one switch, Roles.say
   { const USUAL = /(^|[^ء-ي])(مفيش|مافيش|الاتنين|الداشبورد|لسه|علشان|عشان|دي|ده|دول|اللي|مش|ليه|إيه|إزاي|ازاي|فين|كده|بس|بقى|بقت|دوس|شوية|تاني|تانية|أكتر|زي|كام|سيب|الجاية|العيلة|سنين|تاب|التليفون|جوه|تحت|كومنت|ليد|مرضاي|النهارده|دلوقتي|اختار|جاوب|استنى|تقدر|كمّله|هي[ء-ي]{3,}|هت[ء-ي]{3,}|بي[حر][ء-يّ]{2,}|بيجهّز|بت(?!اريخ|وقيت|أكيد)[ء-ي]{3,}|ات(?:حدث|حفظ|ضاف|عمل|رفع|حذف|مسح|نسخ|فتح|عتمد|أجّل)[ء-ي]*|ما[ء-ي]{3,}ش|م[ء-ي]{3,}ش|متأكدتش|مستني[ء-ي]*|من غير|محتاج|متعلّم|الأول)(?![ء-ي])/;
     const words = w => {

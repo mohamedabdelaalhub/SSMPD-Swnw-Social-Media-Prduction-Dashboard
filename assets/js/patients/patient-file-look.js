@@ -148,7 +148,7 @@
     ];
     // «التقارير الطبية» (owner 2026-12-15): a full-width tile — how many, how many wait for approval, the last one; opens the list
     var MR = window.SSMPDMedicalReport;
-    if (MR) { var ti = MR.tileInfo(meta.reports || []); tiles.push(['reports', 'التقارير الطبية', ti.value, ti.sub]); }
+    if (MR) { var ti = MR.tileInfo(meta.reports || [], meta.patient); tiles.push(['reports', 'التقارير الطبية', ti.value, ti.sub]); }
     box.className = 'pp-summary pf-tiles';
     box.innerHTML = tiles.map(function (t) {
       return '<button type="button" class="pf-tile' + (t[0] === 'reports' ? ' pf-wide' : '') + '" data-pf-tile="' + t[0] + '"><small>' + esc(t[1]) + '</small><b>' + esc(t[2]) + '</b>' + (t[3] ? '<span>' + esc(t[3]) + '</span>' : '') + '</button>';
