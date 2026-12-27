@@ -24,7 +24,8 @@
   "links": [
     "modification-request",
     "top-header",
-    "questions-decisions"
+    "questions-decisions",
+    "ask-push"
   ],
   "reason": "علشان المعلومة الناقصة توصل بسرعة وبضغطة، من غير مكالمات ومن غير ما تتوه في الشات.",
   "owner": "الموظف اللي اتسأل يرد؛ المالك يتابع كل الأسئلة والردود",
