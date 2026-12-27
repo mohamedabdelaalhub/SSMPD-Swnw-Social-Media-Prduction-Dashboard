@@ -83,6 +83,7 @@
       case 'cash_case_settle': return 'تسوية فرق خزينة — ' + (CASE_SETTLE[it.kind] || 'تسوية');
       case 'cash_case': return 'فرق خزينة — ' + (it.by || '');
       case 'platform_repair': return 'رجوع فلوس المنصات';
+      case 'stock_opening': return 'رصيد افتتاحي للمخزون';
       case 'asset_classification': return (it.kind === 'asset' ? 'أصل ثابت' : 'مصروف') + ' — ' + (it.name || '') + ' (' + (ASSET_FUND[it.funding] || it.funding || '') + ')';
       case 'late_handover': return 'تسليم مستني استلام' + (it.hours ? ' من ' + Math.floor(it.hours) + ' ساعة' : '');
       default: return it.kind || 'طلب';
@@ -144,6 +145,7 @@
   /* P5 «للمراجعة اليوم» (cashier-flow plan 2026-12-18 §P5, mockup screens 12–13): a cash case waiting for its decision (source 'cash_case',
      Finance 6 #1582) gets «قرّر» → the cash-case sheet (today-cash-case.js, lazy); the chips filter the requests by kind. */
   EFFECT.cash_case_settle_todo = 'الفرق ده اتقرر خلاص، وفاضل قيد التسوية اللي يرجّع رصيد الخزنة: «اطلب التسوية»، وبعدها يعتمدها شخص تاني من نفس الصندوق. القرار نفسه ما بيتغيّرش من هنا.';
+  EFFECT.stock_opening = 'بعد الموافقة قيمة البضاعة اللي كانت موجودة قبل الداشبورد تتسجل في الحسابات مرة واحدة بتاريخ النهارده. الربح والخزنة وكميات المخازن مش بيتغيّروا. الرفض مش بيسجّل حاجة.';
   EFFECT.platform_repair = 'فلوس منصات اتعدّت مع الدرج: بعد الموافقة ترجع من الخزنة الرئيسية لظرف المنصات ومش بتتسجّل إيراد. يوافق اللي ماسك الخزنة الرئيسية أو صاحب المركز، ومش اللي طلب ولا كاشير الوردية ولا مسؤول عهدة المنصات.';
   EFFECT.cash_case = 'فرق خزينة لسه ما اتقررش: «قرّر» تختار فيه مصروف على المركز أو على الموظف (دَين يظهر في المرتب) أو إيراد للزيادة، وبعدها يعتمده شخص تاني من نفس الصندوق.';
   var CHIPS = [['all', 'الكل'], ['diff', 'فروق'], ['pay', 'صرف'], ['ret', 'مرتجعات'], ['vouch', 'سندات'], ['other', 'أخرى']];
@@ -673,7 +675,7 @@
       }, function (e) { toast((e && e.message) || 'تعذّر التحميل', true); });
     }; });
   }
-  wire = (function (base) { return function (h) { base(h); abandonWire(h); mdpWire(h); pprWire(h); }; })(wire);
+  wire = (function (base) { return function (h) { base(h); abandonWire(h); mdpWire(h); pprWire(h); sopWire(h); }; })(wire);
   /* «رجوع فلوس المنصات»: the approver reads the figures and says the cash left the safe (lazy window) */
   function pprWire(h) {
     h.querySelectorAll('[data-tri-ppr]').forEach(function (b) { b.onclick = function () {
@@ -681,6 +683,16 @@
       L.css(['assets/css/platform-repair.css?v=h-c138379bb678']);
       L.script(['assets/js/finance/finance-platform-repair.js?v=h-6904250c11c8']).then(function () {
         w.SSMPDPlatformRepair.review(it, { onDone: function (ok) { state.hidden[key(it)] = Date.now(); paint(); decided('inbox', 'platform_repair'); toast(ok ? 'اتوافق عليها. حطّ الفلوس في ظرف المنصات.' : 'اترفض الطلب.'); load(true); }, onStale: function () { load(true); } });
+      }, function (e) { toast((e && e.message) || 'تعذّر التحميل', true); });
+    }; });
+  }
+  /* «رصيد افتتاحي للمخزون»: the approver opens the page itself (lazy); there is no quick approve on the row */
+  function sopWire(h) {
+    h.querySelectorAll('[data-tri-sop]').forEach(function (b) { b.onclick = function () {
+      var it = find(b.getAttribute('data-tri-sop')), L = w.SSMPDLazy; if (!it) return; if (!L) return toast('حدّث الصفحة', true);
+      L.css(['assets/css/stock-opening.css?v=1']);
+      L.script(['assets/js/finance/finance-stock-opening.js?v=1']).then(function () {
+        w.SSMPDStockOpening.open({ onDone: function () { state.hidden[key(it)] = Date.now(); paint(); decided('inbox', 'stock_opening'); load(true); }, onStale: function () { load(true); } });
       }, function (e) { toast((e && e.message) || 'تعذّر التحميل', true); });
     }; });
   }
@@ -724,6 +736,7 @@
     else if (sfDone(it)) acts = (it.mine ? '<span class="tri-mine">تصليحك — يراجعه غيرك</span>' : '<button type="button" class="btn tri-ok" data-tri-sf-reviewed="' + esc(k) + '">راجعت</button>') +
       (it.detail && it.detail.proof ? '<button type="button" class="btn" data-tri-proof="' + esc(it.detail.proof) + '">شوف صورة التحويل</button>' : '');
     else if (it.source === 'month_depreciation') acts = it.mine ? '<span class="tri-mine">طلبك — لازم حد تاني يعتمده</span>' : '<button type="button" class="btn tri-ok" data-tri-mdp="' + esc(it.id) + '">افتح وراجع</button>';
+    else if (it.source === 'stock_opening') acts = it.mine ? '<span class="tri-mine">طلبك — لازم حد تاني يوافق</span>' : '<button type="button" class="btn tri-ok" data-tri-sop="' + esc(k) + '">افتح وراجع</button>';
     else if (it.source === 'platform_repair') acts = it.mine ? '<span class="tri-mine">لازم حد تاني يوافق</span>' : '<button type="button" class="btn tri-ok" data-tri-ppr="' + esc(k) + '">افتح وراجع</button>';
     else if (it.source === 'late_handover') acts = '<span class="tri-mine" data-tri-late>للمتابعة — يستلمه المستلِم بالعدّ من شاشته</span>';
     else if (it.source === 'cash_case') acts = it.mine ? '<span class="tri-mine">فرق ورديتك — لازم حد تاني ' + (it.todo === 'settle' ? 'يطلب تسويته' : 'يقرّر') + '</span>' : '<button type="button" class="btn tri-ok" data-tri-case="' + esc(k) + '">' + (it.todo === 'settle' ? 'اطلب التسوية' : 'قرّر') + '</button>';
