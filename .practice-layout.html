@@ -1,0 +1,657 @@
+<!DOCTYPE html><html lang="ar" dir="rtl" style="--fd-h: 232px;" class=""><head>
+<meta charset="UTF-8">
+
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الرئيسية الشخصية — Swnw</title>
+<!-- «بيحمل» (owner 2026-12-16, speed checklist items 1 + 22): the dashboard's scripts take a while on a phone's first open, and the
+     page used to stay white until all of them arrived. This skeleton shows at once, in the brand look; the app replaces #app-root
+     when it starts (login or the dashboard), so nothing else changes. If loading takes far longer than normal, or a file fails, it
+     says so in plain words with «إعادة المحاولة». Inline on purpose: it must not wait for any file. -->
+<style id="boot-css">
+.boot{min-height:100vh;min-height:100dvh;box-sizing:border-box;background:#F4F6FB;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:#16212E;direction:rtl}
+.boot *{box-sizing:border-box}
+.boot-top{background:#fff;display:flex;align-items:center;justify-content:center;padding:28px 16px 18px;border-bottom:1px solid #E3E9F4}
+.boot-logo{height:62px;width:auto;max-width:70vw}
+.boot-top b{color:#fff;font-size:16px;font-weight:700}
+.boot-main{max-width:1180px;margin:0 auto;padding:18px 16px 40px;display:grid;gap:14px}
+.boot-status{justify-content:center;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;color:#0F369D}
+.boot-dot{width:10px;height:10px;border-radius:50%;background:#F15A22;flex:none;animation:boot-pulse 1.1s ease-in-out infinite}
+.boot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.boot-card{background:#fff;border:1px solid #E3E9F4;border-radius:16px;padding:14px;display:grid;gap:10px;min-height:96px}
+.boot-wide{grid-column:span 2;min-height:170px}
+.boot-bar{height:12px;border-radius:999px;background:linear-gradient(90deg,#E8EDF6 0%,#F4F6FB 50%,#E8EDF6 100%);background-size:200% 100%;animation:boot-shine 1.4s linear infinite}
+.boot-bar.w40{width:40%}.boot-bar.w60{width:60%}.boot-bar.w80{width:80%}.boot-bar.big{height:22px;width:45%}
+.boot-msg{background:#fff;border:1px solid #F7C8B5;border-inline-start:4px solid #F15A22;border-radius:14px;padding:14px 16px;display:grid;gap:10px}
+.boot-msg p{margin:0;font-size:14px;line-height:1.8}
+.boot-msg[hidden]{display:none}
+.boot.is-stopped .boot-dot,.boot.is-stopped .boot-bar{animation:none}
+.boot-msg button{justify-self:start;font:inherit;font-weight:700;font-size:15px;min-height:44px;padding:8px 20px;border-radius:12px;border:0;background:#0F369D;color:#fff;cursor:pointer}
+.boot-msg button:focus-visible{outline:3px solid #F15A22;outline-offset:2px}
+@keyframes boot-shine{to{background-position:-200% 0}}
+@keyframes boot-pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.boot-bar,.boot-dot{animation:none}}
+@media (max-width:860px){.boot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.boot-wide{grid-column:1/-1;min-height:140px}}
+</style>
+<link rel="stylesheet" href="assets/css/i18n.css">
+<link rel="icon" href="assets/img/mark.svg">
+<link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="assets/css/file-drop-paste.css">
+<link rel="stylesheet" href="assets/css/ui-motion.css">
+<link rel="stylesheet" href="assets/css/today-review-inbox.css">
+<link rel="stylesheet" href="assets/css/today-review-details.css">
+<link rel="stylesheet" href="assets/css/today-visit-edit.css">
+<link rel="stylesheet" href="assets/css/approvals-banner.css">
+<link rel="stylesheet" href="assets/css/tasks.css">
+<link rel="stylesheet" href="assets/css/tasks-v2.css">
+<link rel="stylesheet" href="assets/css/inventory.css">
+<link rel="stylesheet" href="assets/css/publication-preview.css">
+<link rel="stylesheet" href="assets/css/design-editor.css">
+
+<link rel="preconnect" href="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js">
+<link rel="stylesheet" href="assets/css/nutrition.css">
+<link rel="stylesheet" href="assets/css/video-studio.css">
+
+<link rel="stylesheet" href="assets/css/personal-home.css">
+<link rel="stylesheet" href="assets/css/staff-targets.css">
+<link rel="stylesheet" href="assets/css/hr-early-leave.css">
+<link rel="stylesheet" href="assets/css/role-landing.css">
+<link rel="stylesheet" href="assets/css/reception-drawer.css">
+<link rel="stylesheet" href="assets/css/staff-kpi.css">
+<link rel="stylesheet" href="assets/css/ops-panels.css">
+<link rel="stylesheet" href="assets/css/indicator-reports.css">
+<link rel="stylesheet" href="assets/css/child-assessment-forms.css">
+<link rel="stylesheet" href="assets/css/patient-profile-ui.css">
+<link rel="stylesheet" href="assets/css/patient-file-look.css">
+<link rel="stylesheet" href="assets/css/medical-report.css">
+<link rel="stylesheet" href="assets/css/tips-coach.css">
+<link rel="stylesheet" href="assets/css/finance-cash.css">
+<link rel="stylesheet" href="assets/css/finance-doctors-look.css">
+<link rel="stylesheet" href="assets/css/doctor-contracts-ui.css">
+<link rel="stylesheet" href="assets/css/finance-section-template.css">
+<link rel="stylesheet" href="assets/css/finance-doctor-dues.css">
+<link rel="stylesheet" href="assets/css/finance-reports.css">
+<link rel="stylesheet" href="assets/css/ledger-look.css">
+<link rel="stylesheet" href="assets/css/finance-today.css">
+<link rel="stylesheet" href="assets/css/finance-recurring.css">
+<link rel="stylesheet" href="assets/css/booking-cash-view.css">
+<link rel="stylesheet" href="assets/css/accounting-shell.css">
+<link rel="stylesheet" href="assets/css/back-nav.css">
+<link rel="stylesheet" href="assets/css/reception-workspace.css">
+<link rel="stylesheet" href="assets/css/practice-mode.css">
+<link rel="stylesheet" href="assets/css/reception-assistant.css">
+<link rel="stylesheet" href="assets/css/reception-masa-money.css">
+<link rel="stylesheet" href="assets/css/reception-home-transport.css">
+<link rel="stylesheet" href="assets/css/source-fix.css">
+<link rel="stylesheet" href="assets/css/nurse-performer.css">
+<link rel="stylesheet" href="assets/css/website-requests.css">
+<link rel="stylesheet" href="assets/css/reception-auto-book.css">
+<link rel="stylesheet" href="assets/css/multi-service-pick.css">
+<link rel="stylesheet" href="assets/css/booking-actions.css">
+<link rel="stylesheet" href="assets/css/reception-shift-expenses.css">
+<link rel="stylesheet" href="assets/css/pharmacy-buy.css">
+<link rel="stylesheet" href="assets/css/partner-accounts.css">
+<link rel="stylesheet" href="assets/css/instapay-deposits.css">
+<link rel="stylesheet" href="assets/css/accounts-cards.css">
+<link rel="stylesheet" href="assets/css/drawer-requests.css">
+<link rel="stylesheet" href="assets/css/drawer-float.css">
+<link rel="stylesheet" href="assets/css/intermediate-treasury.css">
+<link rel="stylesheet" href="assets/css/platform-custody.css">
+<link rel="stylesheet" href="assets/css/review-before-money.css">
+<link rel="stylesheet" href="assets/css/employee-debt.css">
+<link rel="stylesheet" href="assets/css/month-end-accounts.css">
+<link rel="stylesheet" href="assets/css/finance-expenses-claims.css">
+<link rel="stylesheet" href="assets/css/reception-home-tiles.css">
+<link rel="stylesheet" href="assets/css/reception-follow-ups.css">
+<link rel="stylesheet" href="assets/css/reception-minicards.css">
+<link rel="stylesheet" href="assets/css/reception-reminders.css">
+<link rel="stylesheet" href="assets/css/reception-visit-usage.css">
+<link rel="stylesheet" href="assets/css/medicines-pricing.css">
+<link rel="stylesheet" href="assets/css/inventory-look.css">
+<link rel="stylesheet" href="assets/css/finance-masa-payments.css">
+<link rel="stylesheet" href="assets/css/finance-masa-net.css">
+<link rel="stylesheet" href="assets/css/masa-archive.css">
+<link rel="stylesheet" href="assets/css/reception-same-patient.css">
+<link rel="stylesheet" href="assets/css/reception-patient-extras.css">
+<link rel="stylesheet" href="assets/css/reception-overbook.css">
+<link rel="stylesheet" href="assets/css/reception-booking-plus.css">
+<link rel="stylesheet" href="assets/css/reception-booking-discount.css">
+<link rel="stylesheet" href="assets/css/fix-visit.css">
+<link rel="stylesheet" href="assets/css/reception-card-ops.css">
+<link rel="stylesheet" href="assets/css/accounting-corrections.css">
+<link rel="stylesheet" href="assets/css/reception-refund-settlement.css">
+<link rel="stylesheet" href="assets/css/reception-pre-service-holds.css">
+<link rel="stylesheet" href="assets/css/patient-actions.css">
+<link rel="stylesheet" href="assets/css/service-select-search.css">
+<link rel="stylesheet" href="assets/css/select-search.css">
+<link rel="stylesheet" href="assets/css/reception-legacy-package.css">
+<link rel="stylesheet" href="assets/css/reception-payer-kind.css">
+<link rel="stylesheet" href="assets/css/reception-referrer.css">
+<link rel="stylesheet" href="assets/css/reception-service-later.css">
+<link rel="stylesheet" href="assets/css/reception-prev-services.css">
+<link rel="stylesheet" href="assets/css/reception-manual-time.css">
+<link rel="stylesheet" href="assets/css/reception-look.css">
+<link rel="stylesheet" href="assets/css/staff-assistant.css">
+<link rel="stylesheet" href="assets/css/nursing-home.css">
+<link rel="stylesheet" href="assets/css/reception-execute-all.css">
+<link rel="stylesheet" href="assets/css/reception-no-meter.css">
+<link rel="stylesheet" href="assets/css/reception-shifts-view.css">
+<link rel="stylesheet" href="assets/css/leads-booking-funnel.css">
+<link rel="stylesheet" href="assets/css/leads-latest-booking.css">
+<link rel="stylesheet" href="assets/css/leads-dashboard-look.css">
+<link rel="stylesheet" href="assets/css/leads-card-facts.css">
+<link rel="stylesheet" href="assets/css/leads-revenue.css">
+<link rel="stylesheet" href="assets/css/leads-archive-tiles.css">
+<link rel="stylesheet" href="assets/css/claude-controls.css">
+<link rel="stylesheet" href="assets/css/admin-workspace.css">
+<link rel="stylesheet" href="assets/css/legal-docs.css">
+<link rel="stylesheet" href="assets/css/org-legal.css">
+<link rel="stylesheet" href="assets/css/reports-center.css">
+<link rel="stylesheet" href="assets/css/training-evaluation.css">
+<link rel="stylesheet" href="assets/css/instinct-assistant.css">
+<link rel="stylesheet" href="assets/css/dashboard-help.css">
+<link rel="stylesheet" href="assets/css/modification-request.css">
+<link rel="stylesheet" href="assets/css/ads-roi.css">
+<link rel="stylesheet" href="assets/css/metaads-expert.css">
+<link rel="stylesheet" href="assets/css/ads-daily-report.css">
+<link rel="stylesheet" href="assets/css/reel-trials.css">
+<link rel="stylesheet" href="assets/css/content-proofreading.css">
+<link rel="stylesheet" href="assets/css/hr-job-catalog.css">
+<link rel="stylesheet" href="assets/css/dashboard-theme.css">
+<link rel="stylesheet" href="assets/css/dashboard-glass.css">
+<link rel="stylesheet" href="assets/css/swnw-calm.css">
+<link rel="stylesheet" href="assets/css/inventory-beauty-supplies.css">
+<link rel="stylesheet" href="assets/css/system-guides.css">
+<link rel="stylesheet" href="assets/css/design-inputs.css">
+<link rel="stylesheet" href="assets/css/reception-booking-wizard.css">
+<link rel="stylesheet" href="assets/css/header-v2.css">
+<link rel="stylesheet" href="assets/css/contracting-partnerships.css">
+<link rel="stylesheet" href="assets/css/contracts-look.css">
+<link rel="stylesheet" href="assets/css/comments-workspace.css">
+<link rel="stylesheet" href="assets/css/comments-expert.css">
+<link rel="stylesheet" href="assets/css/mediabuyer-expert.css">
+<link rel="stylesheet" href="assets/css/performance-expert.css">
+<link rel="stylesheet" href="assets/css/daily-clinics.css">
+<link rel="stylesheet" href="assets/css/accountant-workspace.css">
+<link rel="stylesheet" href="assets/css/business-intelligence.css">
+<link rel="stylesheet" href="assets/css/business-intelligence-strategy.css">
+<link rel="stylesheet" href="assets/css/summary-v2.css">
+<link rel="stylesheet" href="assets/css/finance-account-statements.css">
+<link rel="stylesheet" href="assets/css/workforce-prices.css">
+<link rel="stylesheet" href="assets/css/attendance-hub.css">
+<link rel="stylesheet" href="assets/css/hr-presence.css">
+<link rel="stylesheet" href="assets/css/hr-mission.css">
+<link rel="stylesheet" href="assets/css/hr-leave-return.css">
+<link rel="stylesheet" href="assets/css/hr-phone-attendance.css">
+<link rel="stylesheet" href="assets/css/hr-work-schedule.css">
+<link rel="stylesheet" href="assets/css/hr-look.css">
+<link rel="stylesheet" href="assets/css/hr-lists-look.css">
+<link rel="stylesheet" href="assets/css/hr-nav-groups.css">
+<link rel="stylesheet" href="assets/css/hr-people-list.css">
+<link rel="stylesheet" href="assets/css/employee-profile.css">
+<link rel="stylesheet" href="assets/css/staff-profile.css">
+<link rel="stylesheet" href="assets/css/workspace-navigation.css">
+<link rel="stylesheet" href="assets/css/scroll-top.css">
+<link rel="stylesheet" href="assets/css/floating-dock.css">
+<link rel="stylesheet" href="assets/css/sia-genie.css">
+<link rel="stylesheet" href="assets/css/meetings.css">
+<link rel="stylesheet" href="assets/css/employee-performance.css">
+<link rel="stylesheet" href="assets/css/update-notice.css">
+<link rel="stylesheet" href="assets/css/home-settings.css">
+<link rel="stylesheet" href="assets/css/service-mapping-review.css">
+<link rel="stylesheet" href="assets/css/contracts-workbench.css">
+<link rel="stylesheet" href="assets/css/price-name-review.css">
+<link rel="stylesheet" href="assets/css/lab-link-review.css">
+<link rel="stylesheet" href="assets/css/entity-claims.css">
+<link rel="stylesheet" href="assets/css/administrative-assistant.css"><link rel="stylesheet" href="assets/css/administrative-assistant-center.css"><link rel="stylesheet" href="assets/css/digital-team.css"><link rel="stylesheet" href="assets/css/digital-team-chat.css"><link rel="stylesheet" href="assets/css/digital-team-server-chat.css"><link rel="stylesheet" href="assets/css/patient360.css"><style id="ssmpd-lead-mobile-fix">.lead-modal{width:min(760px,calc(100vw - 24px));max-width:760px;}
+.lead-modal>.modal-head h3{word-break:normal;overflow-wrap:break-word;}
+.lead-modal #lm-edit-details{background:#fff;color:#0B2A7A;border:2px solid #fff;box-shadow:0 2px 7px rgba(0,0,0,.12);opacity:1;font-weight:800;}
+.lead-modal #lm-edit-details:hover,.lead-modal #lm-edit-details:focus-visible{background:#EAF1FF;color:#0B2A7A;border-color:#fff;}
+.lead-modal #lm-edit-details:disabled{background:#fff;color:#0B2A7A;border-color:#fff;opacity:.72;}
+.lead-modal #lm-edit-panel{overflow:hidden;}
+.lead-modal #lm-edit-panel input,.lead-modal #lm-edit-panel select,.lead-modal #lm-edit-panel textarea{min-width:0;max-width:100%;}
+@media(max-width:640px){
+ .modal-backdrop:has(>.lead-modal){align-items:flex-start;padding:6px;overflow-y:auto;}
+ .lead-modal{width:100%;max-width:none;max-height:calc(100dvh - 12px);padding:12px;border-radius:16px;}
+ .lead-modal>.modal-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;align-items:center;gap:8px;padding:13px;margin-bottom:14px;}
+ .lead-modal>.modal-head h3{grid-column:1/-1;font-size:19px;line-height:1.55;margin:0;min-width:0;word-break:normal;overflow-wrap:break-word;}
+ .lead-modal>.modal-head #lm-delete,.lead-modal>.modal-head #lm-edit-details{margin:0!important;width:100%;min-width:0;min-height:44px;padding:8px 7px;white-space:nowrap;font-size:13px;}
+ .lead-modal>.modal-head .modal-close{margin:0;width:44px;height:44px;min-width:44px;min-height:44px;}
+ .lead-modal #lm-edit-panel{padding:12px!important;}
+ .lead-modal #lm-edit-panel>div:nth-child(2){grid-template-columns:minmax(0,1fr)!important;}
+ .lead-modal #lm-edit-panel label{min-width:0;}
+ .lead-modal #lm-booking-wrap{flex:1 1 100%;flex-wrap:wrap;min-width:0;}
+ .lead-modal #lm-booking-wrap>div{flex:1 1 145px;min-width:0;}
+ .lead-modal #lm-booking{width:100%!important;}
+ .lead-modal .field{min-width:0;}
+ .lead-modal .field select,.lead-modal .field input,.lead-modal .field textarea{max-width:100%;}
+}
+@media(max-width:380px){
+ .lead-modal>.modal-head{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 42px;padding:11px;gap:6px;}
+ .lead-modal>.modal-head h3{font-size:18px;}
+ .lead-modal>.modal-head #lm-delete,.lead-modal>.modal-head #lm-edit-details{font-size:12px;padding-inline:5px;}
+}</style><style id="contracting-offscreen-pdf-style">body>div[style*="left:-200vw"]{visibility:visible!important}</style><style id="swnw-official-letter-style">@font-face{font-family:'BigVesta Arabic';src:url('https://mohamedabdelaalhub.github.io/SSMPD-Swnw-Social-Media-Prduction-Dashboard/assets/fonts/BigVesta-Regular.woff2') format('woff2');font-weight:400;font-display:block}@font-face{font-family:'BigVesta Arabic';src:url('https://mohamedabdelaalhub.github.io/SSMPD-Swnw-Social-Media-Prduction-Dashboard/assets/fonts/BigVesta-Bold.woff2') format('woff2');font-weight:700;font-display:block}@font-face{font-family:'Swnw Hiragino';src:url('https://mohamedabdelaalhub.github.io/SSMPD-Swnw-Social-Media-Prduction-Dashboard/assets/fonts/Hiragino-W3.woff2') format('woff2');font-weight:300;font-display:block}@font-face{font-family:'Swnw Hiragino';src:url('https://mohamedabdelaalhub.github.io/SSMPD-Swnw-Social-Media-Prduction-Dashboard/assets/fonts/Hiragino-W8.woff2') format('woff2');font-weight:800;font-display:block}.ce-hub-doc{font-family:'BigVesta Arabic',Tahoma,sans-serif!important;background:#eef2f8!important;padding:22px!important;box-sizing:border-box!important;overflow:auto!important;direction:rtl}.swnw-letter-source{display:none!important}.swnw-page{position:relative!important;width:210mm!important;height:297mm!important;min-width:210mm!important;min-height:297mm!important;margin:0 auto 18px!important;background:#fff!important;overflow:hidden!important;box-sizing:border-box!important;box-shadow:0 3px 18px rgba(15,54,157,.14)!important;page-break-after:always!important;break-after:page!important}.swnw-page:last-child{page-break-after:auto!important;break-after:auto!important}.swnw-letterhead-bg{position:absolute!important;top:0!important;bottom:0!important;left:-8mm!important;right:-8mm!important;width:226mm!important;height:297mm!important;max-width:none!important;object-fit:fill!important;display:block!important;z-index:0!important;pointer-events:none!important}.swnw-page-body{position:absolute!important;z-index:2!important;top:43mm!important;bottom:50mm!important;right:15mm!important;left:15mm!important;overflow:visible!important;font-family:'BigVesta Arabic',Tahoma,sans-serif!important;font-size:16px!important;line-height:1.78!important;color:#171717!important;letter-spacing:0!important}.swnw-page-body p,.swnw-page-body li{font-family:'BigVesta Arabic',Tahoma,sans-serif!important;font-size:16px!important;line-height:1.78!important;margin:0 0 8px!important;letter-spacing:0!important}.swnw-page-body h2{font-family:'BigVesta Arabic',Tahoma,sans-serif!important;font-size:27px!important;line-height:1.35!important;font-weight:700!important;color:#0f369d!important;text-align:center!important;margin:0 0 14px!important}.swnw-page-body h3{font-family:'BigVesta Arabic',Tahoma,sans-serif!important;font-size:19px!important;line-height:1.42!important;font-weight:700!important;color:#0f369d!important;margin:28px 0 2px!important}.swnw-page-body .swnw-meta{margin:0!important;line-height:1.48!important}.swnw-page-body .swnw-meta+.swnw-meta{margin-top:0!important}.swnw-page-body strong,.swnw-page-body b{font-family:'BigVesta Arabic',Tahoma,sans-serif!important;font-weight:700!important}.swnw-keep-together{break-inside:avoid!important;page-break-inside:avoid!important}.swnw-latin-number{font-family:'Swnw Hiragino',Arial,sans-serif!important;font-weight:300!important;direction:ltr!important;unicode-bidi:isolate!important;display:inline-block!important}.swnw-percentage{font-family:'Swnw Hiragino',Arial,sans-serif!important;font-weight:800!important;direction:ltr!important;unicode-bidi:isolate!important;display:inline-block!important}.swnw-letter-closing{margin-top:68px!important;text-align:center!important;font-family:'BigVesta Arabic',Tahoma,sans-serif!important;font-weight:700!important;font-size:18px!important;line-height:1.55!important;break-inside:avoid!important}.swnw-letter-signature{margin-top:22px!important;display:flex!important;justify-content:flex-end!important;align-items:flex-end!important;gap:18px!important;min-height:62px!important;break-inside:avoid!important}.swnw-letter-signature-text{text-align:right!important;font-family:'BigVesta Arabic',Tahoma,sans-serif!important;font-weight:400!important;line-height:1.65!important}.swnw-letter-signature-text strong{font-weight:700!important}.swnw-page-body .ce-hub-signatures{display:flex!important;justify-content:space-between!important;gap:24px!important;margin-top:38px!important;break-inside:avoid!important;page-break-inside:avoid!important}.swnw-page-body .ce-hub-signatures>div{width:48%!important}.swnw-stamp-placeholder{display:none!important}.ce-hub-doc-footer{display:none!important}.swnw-system-note{position:absolute!important;z-index:3!important;left:24mm!important;right:24mm!important;bottom:44mm!important;text-align:center!important;font-family:'BigVesta Arabic',Tahoma,sans-serif!important;font-size:6.5px!important;line-height:1.15!important;color:#666!important;white-space:normal!important}.swnw-letter-options{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;padding:10px 12px;border:1px solid #dbe3f2;border-radius:12px;background:#f8faff;font-family:'BigVesta Arabic',Tahoma,sans-serif}.swnw-letter-options label{display:flex;gap:6px;align-items:center;font-weight:700}@media(max-width:900px){.ce-hub-doc{padding:10px!important}.swnw-page{margin-inline:0!important}}@media print{@page{size:A4;margin:0}html,body{margin:0!important;background:#fff!important}.ce-hub-doc{padding:0!important;background:#fff!important;overflow:visible!important}.swnw-page{margin:0!important;box-shadow:none!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.swnw-letter-options{display:none!important}}</style><style id="swnw-partnership-official-artwork-style">.swnw-page>.swnw-page-header,.swnw-page>.swnw-page-footer,.swnw-page>.swnw-page-watermark{display:none!important}.swnw-page>.swnw-letterhead-bg,.swnw-page>.swnw-page-official-artwork{position:absolute!important;top:0!important;bottom:0!important;left:-8mm!important;right:-8mm!important;width:226mm!important;height:297mm!important;max-width:none!important;object-fit:fill!important;display:block!important;z-index:0!important;pointer-events:none!important}.swnw-page>.swnw-page-body{z-index:2!important}.swnw-page>.swnw-system-note{z-index:3!important}</style><style id="vs-style">.vs-alert{border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.8;margin:8px 0}.vs-warn{background:#FFF8EC;border:1px solid #F5D9A8}.vs-stop{background:#FDEEEB;border:1px solid #F3C2B8}.vs-t{width:100%;border-collapse:collapse;font-size:13px}.vs-t th,.vs-t td{padding:6px;border-bottom:1px solid #EEF1F6;text-align:right}.vs-t th{color:#5b6577;font-weight:400}.vs-chip{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px}.vs-inc{background:var(--c-positive-tint);color:var(--c-positive)}.vs-bil{background:#FFF1E9;color:#C2410C}.vs-order h4{margin:10px 0 4px;color:#0F369D}.vs-order h4 small{color:#5b6577;font-weight:400}.vs-note{font-size:13px;color:#3B4658}.vs-add{display:grid;gap:8px;border:1px solid #D5DEEE;border-radius:12px;padding:10px;margin-top:10px}.vs-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.vs-bad{color:#D0402A}</style><style id="stk-style">.stk-box{border:1px solid #D5DEEE;border-radius:12px;padding:8px 12px;margin:4px 0 8px;font-size:13px;line-height:1.8;background:#F7F9FD}.stk-box[data-stk-state="short"]{background:#FFF8EC;border-color:#F5D9A8}.stk-box .stk-h{margin:0 0 2px;color:#5b6577;font-size:12px}.stk-box ul{list-style:none;margin:0;padding:0}.stk-box li{overflow-wrap:anywhere}.stk-ok{color:var(--c-positive,#00B0BD)}.stk-warn{color:#C2410C}.stk-no{color:#D0402A}.stk-box b{color:#16212E;font-weight:600}.rx-form>.stk-box,.xall-f>.stk-box{grid-column:1/-1}</style><style id="swnw-booking-details-link">.rx-tl-details{margin:6px 0 0}.rx-tl-details .journey-details-link,.journey-details-link{font:inherit;font-size:13px;font-weight:700;color:#0F369D;background:#EEF2FB;border:1px solid rgba(15,54,157,.18);border-radius:999px;padding:4px 14px;min-height:32px;cursor:pointer;line-height:1.4}.journey-details-link:hover{background:#E1E8F8}.journey-details-link:focus-visible{outline:3px solid rgba(15,54,157,.35);outline-offset:2px}</style><style id="cpk-css">.cpk-backdrop{position:fixed;inset:0;background:rgba(22,33,46,.45);display:grid;place-items:center;z-index:1000;padding:16px}.cpk{background:#fff;border-radius:18px;width:min(720px,100%);max-height:92vh;overflow:auto;padding:16px;display:grid;gap:12px}.cpk-h{display:flex;justify-content:space-between;align-items:center;gap:8px}.cpk-h h3{margin:0;font-size:18px;color:#0F369D}.cpk-x{border:1px solid #CBD5EA;background:#fff;border-radius:10px;min-width:40px;min-height:40px;font-size:16px;cursor:pointer}.cpk-tabs{display:flex;gap:8px;flex-wrap:wrap}.cpk-tabs button{border:1.5px solid #CBD5EA;background:#fff;border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer}.cpk-tabs button[aria-selected=true]{background:#0F369D;border-color:#0F369D;color:#fff}.cpk-form{display:grid;gap:10px}.cpk-form label{display:grid;gap:4px;font-size:13px}.cpk-form select,.cpk-form input{font:inherit;padding:9px 10px;border:1px solid #CBD5EA;border-radius:10px;min-width:0;width:100%}.cpk-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}@media (max-width:520px){.cpk-row{grid-template-columns:1fr 1fr}}.cpk-sum{margin:0;padding:10px 12px;border-radius:12px;background:#F4F7FC;font-size:13px;line-height:1.8}.cpk-err{margin:0;color:#D0402A;font-size:13px}.cpk-note{margin:0;color:#5b6577}.cpk-acts{display:flex;gap:8px;flex-wrap:wrap}.cpk-list{display:grid;gap:8px}.cpk-it{border:1px solid #DCE4F5;border-radius:14px;padding:10px 12px;display:grid;gap:6px}.cpk-it p{margin:0;font-size:13px;line-height:1.8}.cpk-it-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cpk-st{margin-inline-start:auto;font-size:12px;padding:2px 10px;border-radius:999px;background:#EEF2FC;color:#0F369D}.st-approved .cpk-st{background:#E6F7F8;color:#007C85}.st-rejected .cpk-st{background:#FDECEA;color:#D0402A}.cpk-meta{color:#5b6577}</style><style id="lr-css">.lr-backdrop{position:fixed;inset:0;background:rgba(22,33,46,.45);display:grid;place-items:center;z-index:1000;padding:16px}.lr{background:var(--calm-surface,#fff);border-radius:20px;width:min(860px,100%);max-height:92vh;overflow:auto;padding:16px;display:grid;gap:12px;box-shadow:var(--calm-shadow);color:var(--calm-ink,#16212E);box-sizing:border-box}.lr-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.lr-h h3{margin:0;font-size:20px;color:var(--calm-blue,#0F369D)}.lr-sub{margin:4px 0 0;font-size:13px;color:var(--calm-ink-2,#4A5261)}.lr-x{border:1px solid var(--calm-line,#E9ECF1);background:#fff;border-radius:12px;min-width:40px;min-height:40px;font-size:16px;cursor:pointer;color:var(--calm-ink,#16212E)}.lr-tabs{display:flex;gap:8px;flex-wrap:wrap}.lr-tabs button{border:1px solid var(--calm-line,#E9ECF1);background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer}.lr-tabs button[aria-selected=true]{background:var(--calm-blue,#0F369D);border-color:var(--calm-blue,#0F369D);color:#fff}.lr-body{display:grid;gap:10px;min-width:0}.lr-search{display:block}.lr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.lr .calm-input,.lr select{font:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--calm-line,#E9ECF1);border-radius:12px;min-width:0;width:100%;box-sizing:border-box;background:#fff}.lr-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}.lr-line{background:var(--calm-sunk,#F6F7F9);border-radius:14px;padding:10px 12px;display:grid;gap:6px;min-width:0}.lr-line[hidden]{display:none}.lr-l-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lr-price{margin-inline-start:auto;font-size:13px;color:var(--calm-ink-2,#4A5261)}.lr-meta,.lr-chips{margin:0;font-size:13px;color:var(--calm-ink-2,#4A5261);line-height:1.7;overflow-wrap:anywhere}.lr-ltr{direction:ltr;unicode-bidi:isolate;font-size:12px;color:var(--calm-ink-3,#8A919C)}.lr-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lr-acts .lr-ref{flex:1 1 180px;width:auto}.lr-why{font-size:12px;color:var(--calm-ink-3,#8A919C)}.lr .calm-btn{font:inherit;font-size:13px;border-radius:12px;padding:8px 14px;border:1px solid var(--calm-line,#E9ECF1);background:#fff;color:var(--calm-ink,#16212E);cursor:pointer;min-height:40px}.lr .calm-btn-primary{background:var(--calm-blue,#0F369D);border-color:var(--calm-blue,#0F369D);color:#fff}.lr .lr-b{background:var(--calm-blue-tint,#EEF2FB);border-color:var(--calm-blue-soft,#D9E2F6);color:var(--calm-blue,#0F369D)}.lr-chip{display:inline-block;font-size:12px;padding:2px 10px;border-radius:999px;background:var(--calm-orange-tint,#FEF1EB);color:var(--calm-orange-ink,#B8410F)}.lr-chip.st-approved,.lr-chip.st-active{background:var(--calm-green-tint,#E6F7F8);color:var(--calm-ink,#16212E)}.lr-chip.st-rejected,.lr-chip.st-cancelled,.lr-chip.st-ended{background:#fff;color:var(--calm-ink-3,#8A919C);border:1px solid var(--calm-line,#E9ECF1)}.lr-form{display:grid;gap:10px;background:#fff;border-radius:14px;padding:10px;min-width:0}.lr-form label{display:grid;gap:4px;font-size:13px}.lr-row{grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}@media (max-width:560px){.lr-row{grid-template-columns:1fr 1fr}}.lr-sum,.lr-note{margin:0;padding:10px 12px;border-radius:12px;background:var(--calm-blue-tint,#EEF2FB);font-size:13px;line-height:1.8}.lr-err{margin:0;color:var(--calm-red,#D0402A);font-size:13px}.lr-muted,.lr-wait{margin:0;color:var(--calm-ink-3,#8A919C);font-size:13px}.lr-tw{overflow-x:auto;max-width:100%}.lr-t{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}.lr-t th,.lr-t td{padding:8px;border-bottom:1px solid var(--calm-line,#E9ECF1);text-align:start;white-space:nowrap}.lr-t th{color:var(--calm-ink-2,#4A5261);font-weight:600}.lr-strip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--calm-orange-tint,#FEF1EB);border-radius:14px;padding:8px 12px;margin:0 0 10px;font-size:13px}.lr-strip .calm-btn{font:inherit;font-size:13px;border-radius:12px;padding:6px 14px;border:0;background:var(--calm-blue,#0F369D);color:#fff;cursor:pointer;margin-inline-start:auto}.lr-dot{width:10px;height:10px;border-radius:50%;background:var(--calm-orange,#F15A22)}@media (max-width:560px){.lr-backdrop{place-items:end center;padding:0}.lr{border-radius:20px 20px 0 0;max-height:94vh}}@media (prefers-reduced-motion:reduce){.lr *{transition:none!important}}</style><link rel="stylesheet" href="assets/css/employee-assistant.css" data-ssmpd-ea="style"><style id="heb-style">.heb-card{margin:10px 0;padding:10px 12px;border:1px solid var(--c-line,#d8dee8);border-radius:12px;background:var(--c-surface,#fff)}.heb-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.heb-label{color:var(--c-muted,#5b6675);font-size:.9em}.heb-log{margin-top:6px}.heb-log ul{margin:6px 0 0;padding-inline-start:18px}.heb-log li{margin:2px 0}</style><style id="hl-style">.hrn-row.is-red{border-inline-start:4px solid var(--calm-red,#D0402A)}.hl-ltr{direction:ltr;unicode-bidi:isolate;white-space:nowrap}.hl-card{margin:10px 0;padding:12px 14px;border:1px solid var(--calm-line,#d8dee8);border-radius:12px;background:var(--calm-card,#fff)}.hl-card-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.hl-line{margin:6px 0;font-size:13px;line-height:1.8;color:var(--calm-ink-2,#3b4656)}.hl-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.hl-note{margin:6px 0;font-size:12px;line-height:1.8;color:var(--calm-ink-3,#5b6675)}.hl-log{margin-top:6px;font-size:13px}.hl-log ul{margin:6px 0 0;padding-inline-start:18px}.hl-log li{margin:2px 0}.hl-overlay{position:fixed;inset:0;z-index:2147482000;background:rgba(22,33,46,.45);display:flex;align-items:center;justify-content:center;padding:16px}.hl-modal{background:#fff;border-radius:20px;max-width:560px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:18px;box-sizing:border-box}.hl-mh{display:flex;align-items:center;gap:10px;margin-bottom:12px}.hl-mh b{flex:1;font-size:16px}.hl-x{width:40px;height:40px;border-radius:10px;border:1px solid var(--calm-line,#d8dee8);background:#fff;font-size:20px;line-height:1;cursor:pointer}.hl-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hl-form label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--calm-ink-2,#3b4656)}.hl-form .w{grid-column:1/-1}.hl-form .hl-cb{flex-direction:row;align-items:center;gap:8px}.hl-opt{font-size:11px;color:var(--calm-ink-3,#5b6675)}.hl-err{margin:0;color:var(--calm-red,#D0402A);font-size:13px}.hl-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:8px 0}.hl-kpi{background:var(--calm-sunk,#f3f5f8);border-radius:12px;padding:12px}.hl-kpi b{display:block;font-size:22px}.hl-kpi b.red{color:var(--calm-red,#D0402A)}.hl-kpi b.orange{color:var(--calm-orange-ink,#b4471a)}.hl-kpi b.muted{color:var(--calm-ink-3,#5b6675)}.hl-kpi span{font-size:12px;color:var(--calm-ink-3,#5b6675)}.hl-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.hl-search{flex:1;min-width:200px;display:flex;align-items:center;gap:6px;border:1px solid var(--calm-line,#d8dee8);border-radius:999px;padding:0 12px;background:#fff}.hl-search input{border:0;outline:0;flex:1;height:38px;background:none;font:inherit}.hl-tools select{width:auto}.hl-tw{overflow-x:auto}.hl-t{width:100%;border-collapse:collapse;font-size:13px}.hl-t th{color:var(--calm-ink-3,#5b6675);font-weight:400;font-size:12px;text-align:right;padding:8px 6px;border-bottom:1px solid var(--calm-line,#d8dee8)}.hl-t td{padding:8px 6px;border-bottom:1px solid var(--calm-line-2,#eef1f5)}.hl-intro{margin:4px 0;font-size:13px;color:var(--calm-ink-3,#5b6675)}.hl-empty{color:var(--calm-ink-3,#5b6675)}@media (max-width:640px){.hl-kpis{grid-template-columns:1fr 1fr}.hl-form{grid-template-columns:1fr}.hl-t thead{display:none}.hl-t tr{display:block;padding:8px 0;border-bottom:1px solid var(--calm-line,#d8dee8)}.hl-t td{display:block;border:0;padding:3px 0}.hl-t td[data-l]::before{content:attr(data-l) ": ";color:var(--calm-ink-3,#5b6675);font-size:12px}.hl-t td:first-child{font-weight:700}}</style><style id="br-css">.br-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid #dde3f0;border-radius:16px;padding:10px 14px;margin:0 0 16px}.br-bar .br-l{font-size:13px;color:#5b6577}.br-pills{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 auto}.br-pill{border:1px solid #dde3f0;background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;color:#16212E;cursor:pointer}.br-pill.on{background:#16212E;color:#fff;border-color:#16212E}.br-lock{display:inline-flex;gap:6px;padding:7px 14px;border-radius:999px;background:#e5f6f8;color:#00727a;font-size:14px}.br-act{border:1px solid #0F369D;color:#0F369D;background:#fff;border-radius:12px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}.br-ov{position:fixed;inset:0;background:rgba(22,33,46,.45);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;z-index:9000;overflow:auto}.br-md{background:#fff;border-radius:16px;max-width:900px;width:100%;padding:20px;direction:rtl}.br-hd{display:flex;align-items:center;gap:10px;margin:0 0 12px}.br-hd h3{margin:0;flex:1;color:#0F369D;font-size:20px}.br-x{width:38px;height:38px;border-radius:50%;border:1px solid #dde3f0;background:#fff;font-size:18px;cursor:pointer}.br-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:0 0 12px}.br-k div{border:1px solid #dde3f0;border-radius:12px;padding:10px 12px}.br-k span{display:block;font-size:12px;color:#5b6577}.br-k b{font-size:20px;color:#0F369D;direction:ltr;display:block;text-align:right}.br-k b.neg{color:#D0402A}.br-k b.pos{color:var(--c-positive,#00B0BD)}.br-md table{width:100%;border-collapse:collapse;font-size:14px}.br-md th{background:#f4f6fb;color:#0F369D;text-align:right;padding:8px}.br-md td{padding:8px;border-top:1px solid #dde3f0}.br-md td.n{direction:ltr;text-align:left}.br-scroll{overflow-x:auto;max-width:100%;margin-bottom:12px}.br-md .br-tot td{background:#f4f6fb}.br-k .br-net{grid-column:1/-1;background:#0F369D;border-color:#0F369D}.br-k .br-net span{color:#dfe6fb}.br-k .br-net b{color:#fff}.br-f{display:grid;gap:10px}.br-f label{display:grid;gap:4px;font-size:13px;color:#5b6577}.br-f input{font:inherit;padding:8px 10px;border:1px solid #c7d0e6;border-radius:10px}.br-top{position:relative;display:inline-flex;align-items:center}.br-top-btn,.br-top-lock{display:inline-flex;align-items:center;gap:6px;max-width:42vw;border:1px solid #dde3f0;background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;color:#16212E;white-space:nowrap}.br-top-btn{cursor:pointer}.br-top-btn span,.br-top-lock span{overflow:hidden;text-overflow:ellipsis}.br-top-lock{background:#F6F7F9;color:#4A5261}.br-menu{position:absolute;top:calc(100% + 6px);inset-inline-start:0;z-index:70;background:#fff;border:1px solid #dde3f0;border-radius:16px;box-shadow:0 12px 32px rgba(22,33,46,.12);padding:12px;min-width:220px;max-width:calc(100vw - 32px);display:grid;gap:6px}.br-menu-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:#4A5261}.br-menu .br-pill{text-align:start;width:100%}.topbar:has(.br-menu){z-index:1300!important}.br-menu-hd span{font-weight:700;color:#16212E;font-size:14px}.br-top:has(.br-menu){z-index:50}.br-menu .br-pill.on{background:#E8EEFB!important;border-color:#0F369D!important;color:#0F369D!important;font-weight:700}.br-menu .br-pill.on::after{content:"✓";margin-inline-start:8px}@media (max-width:768px){.br-top:has(.br-menu)::before{content:"";position:fixed;inset:0;background:rgba(22,33,46,.35);z-index:0}.br-top:has(.br-menu) .br-top-btn{position:relative;z-index:1}.br-menu{position:fixed!important;top:auto!important;bottom:0!important;left:0!important;right:0!important;inset-inline-start:0!important;width:auto!important;min-width:0!important;max-width:none!important;max-height:80dvh;overflow:auto;z-index:2;border-radius:20px 20px 0 0!important;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))!important;gap:8px!important;box-shadow:0 -12px 32px rgba(22,33,46,.18)!important}.br-menu .br-pill{min-height:46px;font-size:15px;white-space:normal}.br-menu .br-x{width:40px;height:40px;border-radius:12px;border:1px solid #E6E8EE;background:#fff;font-size:16px;cursor:pointer}}@media (min-width:769px){.br-menu{min-width:280px!important}.br-menu .br-pill{white-space:nowrap}}.br-err{color:#D0402A;font-size:13px;min-height:1em}.br-save{background:#0F369D;color:#fff;border:0;border-radius:12px;padding:9px 16px;font:inherit;cursor:pointer}</style><link rel="stylesheet" href="assets/css/today-shift-checklist.css" data-lazy="done"><link id="home-welcome-redesign-css" rel="stylesheet" href="assets/css/home-welcome-redesign.css"><style id="insurance-contracts-style">    .insurance-entry{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0;padding:14px 16px;border:1px solid var(--c-border,#dfe5ef);border-radius:14px;background:var(--c-card,#fff)}    .insurance-entry p{margin:3px 0 0;color:var(--c-muted,#667085);font-size:12px}.insurance-modal-backdrop{position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.48);display:flex;align-items:flex-start;justify-content:center;padding:4vh 14px;overflow:auto}.insurance-modal{width:min(1050px,100%);background:var(--c-card,#fff);color:var(--c-text,#172033);border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.22);overflow:hidden}.insurance-modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--c-border,#e4e7ec)}.insurance-modal-head h3{margin:0}.insurance-modal-head button{border:0;background:transparent;font-size:28px;cursor:pointer}.insurance-modal-body{padding:18px}.insurance-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.insurance-card{border:1px solid var(--c-border,#e4e7ec);border-radius:14px;padding:14px;background:var(--c-card,#fff)}.insurance-card h4{margin:0 0 6px}.insurance-card p{margin:3px 0;color:var(--c-muted,#667085);font-size:12px}.insurance-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.insurance-field{display:flex;flex-direction:column;gap:5px}.insurance-field input,.insurance-field select,.insurance-field textarea{min-height:40px;border:1px solid var(--c-border,#d0d5dd);border-radius:10px;padding:8px;background:var(--c-card,#fff);color:inherit}.insurance-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}.insurance-summary>div{padding:12px;border-radius:12px;background:var(--c-soft,#f6f8fb)}.insurance-summary b{display:block;font-size:18px;margin-top:4px}.insurance-note{padding:10px 12px;border-radius:10px;background:#fff8e7;color:#704c00;font-size:12px;margin:10px 0}.insurance-table{width:100%;border-collapse:collapse}.insurance-table th,.insurance-table td{padding:8px;border-bottom:1px solid var(--c-border,#e4e7ec);text-align:right;font-size:12px}.insurance-patient-box{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.insurance-patient-box label{display:flex;flex-direction:column;gap:5px;font-size:12px}.insurance-patient-box select,.insurance-patient-box input{min-height:40px;border:1px solid var(--c-border,#d0d5dd);border-radius:9px;padding:7px}@media(max-width:650px){.insurance-patient-box{grid-template-columns:1fr}.insurance-modal-body{padding:12px}}</style><style id="swnw-missing-data-enhanced-css">.swnw-md-toolbar{display:grid;grid-template-columns:minmax(180px,1fr) minmax(220px,1.3fr) auto;gap:10px;align-items:end;margin-top:14px}
+.swnw-md-toolbar label{font-size:12px;color:var(--c-muted);font-weight:700}
+.swnw-md-toolbar input,.swnw-md-toolbar select{width:100%;margin-top:6px}
+.swnw-md-summary{font-size:12px;color:var(--c-muted);margin:10px 0 0}
+.swnw-md-list{display:grid;gap:12px;margin-top:14px}
+.swnw-md-card{border:1px solid var(--c-border);border-radius:16px;background:var(--c-surface,#fff);padding:14px}
+.swnw-md-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.swnw-md-name{font-weight:900;font-size:17px;color:var(--c-text);line-height:1.5}
+.swnw-md-status{font-size:11px;font-weight:800;color:#0f369d;background:#eef4ff;border-radius:999px;padding:5px 9px;white-space:nowrap}
+.swnw-md-info{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.swnw-md-info>div{border:1px solid var(--c-border);border-radius:11px;padding:9px;background:var(--c-bg,#fafbfe);min-width:0}
+.swnw-md-info b{display:block;color:var(--c-muted);font-size:10px;margin-bottom:4px}
+.swnw-md-info span{font-size:12px;font-weight:700;word-break:break-word}
+.swnw-md-missing{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.swnw-missing-badge{display:inline-flex;align-items:center;background:#fff4ed;color:#b54708;border:1px solid #fed7aa;border-radius:999px;padding:5px 9px;font-size:11px;font-weight:800}
+.swnw-md-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.swnw-md-pagination{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.swnw-md-pagination span{font-size:12px;color:var(--c-muted)}
+@media(max-width:760px){.swnw-md-toolbar{grid-template-columns:1fr}.swnw-md-toolbar .btn{width:100%}.swnw-md-info{grid-template-columns:1fr 1fr}.swnw-md-head{gap:8px}.swnw-md-name{font-size:16px}}
+@media(max-width:420px){.swnw-md-info{grid-template-columns:1fr}.swnw-md-actions .btn{width:100%}}</style><link rel="stylesheet" href="assets/css/today-operations-sandbox.css"><link rel="stylesheet" href="assets/css/today-operations.css" data-today-operations="1"><link rel="stylesheet" href="assets/css/today-shortcuts.css" data-today-shortcuts="1"><style id="swnw-queue-style">.qr-sec .qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.qr-card{border:1px solid #d9e1f2;border-radius:12px;padding:10px;background:#fff;color:#16212E;display:flex;flex-direction:column;gap:8px}.qr-card h4{margin:0;font-size:15px;color:#0F369D}.qr-sub{font-size:12px;color:#5b6676}.qr-cur{font-size:34px;font-weight:700;color:#F15A22;line-height:1.1;text-align:center}.qr-wait{display:flex;flex-wrap:wrap;gap:4px}.tds-doc-room{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.qr-docroom{background:#EAF0FF;color:#0F369D;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}.tds-doc-room select{max-width:100%;min-width:0;font:inherit;padding:6px 8px;border:1px solid #CBD5E1;border-radius:8px}.qr-chip{background:#eef2fb;color:#0F369D;border-radius:8px;padding:2px 8px;font-size:13px}.qr-card select,.qr-card input{width:100%;min-height:38px;border:1px solid #cdd6ea;border-radius:8px;padding:4px 8px;font:inherit}.qr-card button,.qr-sec .qr-btn{min-height:40px;border-radius:10px;border:1px solid #0F369D;background:#fff;color:#0F369D;font:inherit;cursor:pointer;padding:4px 10px}.qr-card button.qr-main{background:#0F369D;color:#fff;font-size:17px;min-height:48px}.qr-card button.qr-warn{border-color:#D0402A;color:#D0402A}.qr-card button.qr-ok{border-color:var(--c-positive);color:var(--c-positive)}.qr-card button:disabled{opacity:.5;cursor:default}.qr-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.qr-warnmsg{color:#D0402A;font-size:13px}.qr-free{color:var(--c-positive)}.qr-calls{list-style:none;margin:0;padding:0;display:grid;gap:4px}.qr-calls li{display:flex;justify-content:space-between;background:#f6f8fd;border-radius:8px;padding:4px 8px}.qr-tk{border-top:1px dashed #d9e1f2;padding-top:6px}.qr-big{position:fixed;inset:0;z-index:9999;background:rgba(22,33,46,.6);display:flex;align-items:center;justify-content:center}.qr-big>div{background:#fff;border-radius:16px;padding:24px 32px;text-align:center;max-width:90vw}.qr-big strong{display:block;font-size:72px;color:#F15A22}.qr-big button{margin-top:12px;min-height:44px;padding:4px 24px;border-radius:10px;border:0;background:#0F369D;color:#fff;font:inherit}.qr-ag{list-style:none;margin:0;padding:0;display:grid;gap:8px}.qr-ag li{border:1px solid #d9e1f2;border-radius:12px;padding:8px 10px;background:#fff;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}.qr-ag-info{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 200px;overflow-wrap:anywhere}.qr-badge{background:var(--c-positive-tint);color:var(--c-positive);border-radius:8px;padding:4px 10px;font-size:13px}.qr-ag button{min-height:40px;border-radius:10px;border:1px solid #0F369D;background:#0F369D;color:#fff;font:inherit;cursor:pointer;padding:4px 14px}.qr-mod{align-items:flex-start;overflow-y:auto;padding:12px}.qr-mod>div{text-align:right;width:min(520px,100%);box-sizing:border-box;margin:auto}.qr-mod h3{margin:0 0 8px;color:#0F369D;font-size:17px}.qr-mod input,.qr-mod select{width:100%;box-sizing:border-box;min-height:40px;border:1px solid #cdd6ea;border-radius:8px;padding:4px 8px;font:inherit;margin:4px 0}.qr-mod button{margin-top:6px;min-height:40px;padding:4px 14px;border-radius:10px;border:1px solid #0F369D;background:#fff;color:#0F369D;font:inherit}.qr-mod button.qr-main{background:#0F369D;color:#fff}.qr-mod button:disabled{opacity:.5}.qr-pat{display:block;width:100%;text-align:right;background:#f6f8fd!important;color:#16212E!important;border:1px solid #d9e1f2!important}.qr-pat.on{border-color:var(--c-positive)!important;background:var(--c-positive-tint)!important}.qr-pats{max-height:34vh;overflow-y:auto}</style><style type="text/css">.usage-notice{display:none!important}*{animation:none!important;transition:none!important}</style><style id="qa-fab-css">.qa-fab{position:fixed;left:18px;bottom:74px;z-index:90;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border:0;border-radius:999px;background:#F15A22;color:#fff;font:inherit;font-weight:700;box-shadow:0 10px 28px rgba(241,90,34,.35);cursor:pointer}@media print{.qa-fab{display:none}}</style><style id="app-toasts-css">.atx-dock{position:fixed;top:72px;inset-inline-end:16px;z-index:9000;display:grid;gap:14px;width:min(440px,calc(100vw - 24px));pointer-events:none}.atx{--tint:#8B95A1;position:relative;pointer-events:auto;background:#fff;border-radius:24px;padding:18px 18px 12px;display:grid;grid-template-columns:48px 1fr auto;gap:2px 14px;box-shadow:0 1px 2px rgba(22,33,46,.06),0 14px 34px rgba(22,33,46,.16);overflow:hidden;font-family:inherit;color:#16212E;animation:atx-in .25s ease}@keyframes atx-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.atx{animation:none}}.atx::before{content:"";position:absolute;top:0;inset-inline-start:0;width:220px;height:170px;pointer-events:none;background:radial-gradient(circle at 100% 0,color-mix(in srgb,var(--tint) 20%,transparent),transparent 70%)}.atx>*{position:relative;z-index:1}.atx.ok{--tint:#00B0BD}.atx.no{--tint:#D0402A}.atx-ic{grid-row:1/4;width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(22,33,46,.12);display:flex;align-items:center;justify-content:center}.atx-ic svg{width:22px;height:22px}.atx-t{font-size:15.5px;font-weight:700;line-height:1.5;padding-top:2px}.atx-t em{font-style:normal;color:var(--tint)}.atx.bk .atx-t em{color:#F15A22}.atx-m{grid-column:2;color:#6B7480;font-size:14px}.atx-s{grid-column:2;color:#6B7480;font-size:12.5px}.atx-end{grid-row:1;grid-column:3;display:flex;align-items:center;gap:6px;align-self:start}.atx-x{border:0;background:transparent;color:#4A5360;font-size:19px;line-height:1;width:32px;height:32px;border-radius:50%;cursor:pointer}.atx-x:hover{background:#F1F2F4}.atx-n{min-width:30px;height:30px;padding:0 7px;border-radius:999px;background:#F15A22;color:#fff;font:inherit;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;direction:ltr;cursor:pointer;border:0}.atx-a{grid-column:2/4;display:flex;margin-top:8px}.atx-go{border:0;background:transparent;font:inherit;font-size:14.5px;padding:6px 10px;margin-inline-start:-10px;border-radius:10px;color:#16212E;font-weight:700;cursor:pointer;display:inline-flex;gap:8px;align-items:center;transition:background .15s}.atx-go::after{content:"←";transition:transform .15s}.atx-go:hover{background:#F1F2F4}.atx-go:hover::after{transform:translateX(-4px)}.atx-go:active{background:#E6E8EB}.atx-go:focus-visible{outline:2px solid #F15A22;outline-offset:2px}.atx-list{pointer-events:auto;background:#fff;border-radius:24px;box-shadow:0 1px 2px rgba(22,33,46,.06),0 14px 34px rgba(22,33,46,.16);overflow:auto;max-height:70vh}.atx-lh{display:flex;align-items:center;gap:10px;padding:16px 18px 6px}.atx-lh b{flex:1;font-size:15.5px}.atx-q{display:block;width:calc(100% - 36px);margin:6px 18px 10px;border:1px solid #ECEEF1;background:#F7F8F9;border-radius:12px;padding:9px 12px;font:inherit}.atx-row{display:flex;align-items:center;gap:12px;padding:11px 18px;border-top:1px solid #ECEEF1}.atx-row .w{flex:1;min-width:0}.atx-row b{display:block;font-size:13.5px}.atx-row small{color:#6B7480;font-size:12px}.atx-src{font-size:11.5px;font-weight:700;color:#F15A22;background:#FFF4EE;border-radius:999px;padding:1px 9px;white-space:nowrap}.atx-src.ok{color:#00808A;background:#E6F7F8}.atx-src.no{color:#D0402A;background:#FDEDEA}@media (max-width:600px){.atx-dock{top:62px;inset-inline:12px;width:auto}.atx{grid-template-columns:42px 1fr auto;padding:14px 14px 10px}.atx-ic{width:42px;height:42px}}@media print{.atx-dock{display:none}}</style><style id="gm-css">.rv-gm{margin:8px 0}.rv-gm-btn{width:100%;min-height:48px;font-size:15px;font-weight:700;background:var(--c-positive,#00B0BD)!important;border-color:var(--c-positive,#00B0BD)!important;color:#fff!important}.rv-gm-paid{margin:8px 0;background:#E3F7F9;color:#00646C;border-radius:12px;padding:8px 12px;font-weight:700}.gm-note{background:#E3F7F9;color:#00646C;border-radius:12px;padding:8px 12px;margin:0 0 8px}.gm-overlay{position:fixed;inset:0;background:rgba(22,33,46,.45);z-index:9999;display:grid;place-items:center;padding:16px}.gm-sheet{background:#fff;border-radius:18px;max-width:440px;width:100%;max-height:88vh;overflow:auto;padding:16px;display:grid;gap:10px;box-sizing:border-box}.gm-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.gm-head h3{margin:0;font-size:16px;color:var(--c-primary,#0F369D)}.gm-x{width:40px;height:40px;border-radius:10px;border:1px solid #D5DEEE;background:#fff;font-size:16px}.gm-warn{background:#FFF1E9;color:#8F3410;border-radius:12px;padding:10px 12px;margin:0;line-height:1.8}.gm-row{border:1px solid #E3E9F5;border-radius:12px;padding:10px;display:grid;gap:8px}.gm-row.gm-done{background:#F6FBFC}.gm-t{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.gm-btns{display:flex;gap:8px;flex-wrap:wrap}.gm-pick{text-align:right;font:inherit;background:#fff;cursor:pointer;width:100%}.gm-in{min-height:44px;border:1px solid #D5DEEE;border-radius:10px;padding:6px 12px;font:inherit;font-size:16px;width:100%;box-sizing:border-box}.gm-f{display:grid;gap:4px;font-weight:600}.gm-ok{background:#E3F7F9;color:#00646C;border-radius:12px;padding:8px 12px;margin:0}.gm-inbox{background:#fff;border:2px solid #F15A22;border-radius:16px;padding:12px;display:grid;gap:8px;margin:0 0 12px}.gm-inbox h4{margin:0;color:#B4431A}.gm-chip{font-size:11.5px;border-radius:999px;padding:2px 10px;background:#EEF2FC;color:#0F369D}.gm-alt{margin-top:6px;width:100%;min-height:42px}.gm-btns .btn{flex:1;min-height:44px}.gm-ans{font-weight:700;color:#00838D}.gm-ans.gm-no{color:#8F3410}.gm-left,.gm-soft{margin:0;color:#5b6577;font-size:12.5px}</style><style id="rsg-style">.rsg-lock{border-radius:14px;padding:14px;background:#FFF1EC;border:1px solid #F3C7BF;display:grid;gap:8px;margin:0 0 12px}.rsg-lock h4{margin:0;color:#B4471A;font-size:16px}.rsg-lock p{margin:0;font-size:13px;line-height:1.8;color:#5A2A12}.rsg-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.rsg-row .btn{min-height:40px}.rsg-dim{opacity:.55;border:1px dashed #E7B9AE;border-radius:12px;padding:8px 10px;font-size:13px;color:#5b6577}.rsg-sub{font-size:12px!important;color:#5b6577!important}.rsg-watch{border:1px solid #D5DEEE;border-radius:14px;background:#fff;padding:12px 14px;display:grid;gap:8px;margin:0 0 12px}.rsg-watch h3{margin:0;font-size:15px;color:#0F369D}.rsg-al{border:1px solid #E3E8F2;border-radius:12px;padding:10px 12px;display:grid;gap:4px}.rsg-al.r{border-color:#F3C7BF;background:#FFFBFA}.rsg-al b{font-size:14px}.rsg-al span{font-size:12px;color:#5b6577;line-height:1.7}.rsg-chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:700;background:#FBE9E6;color:#D0402A;margin-inline-start:6px}.rsg-chip.a{background:#FFF6E5;color:#8A5A00}.rsg-al .rsg-ask-btn{min-height:44px;justify-self:start;margin-top:4px;background:#0F369D;border-color:#0F369D;color:#fff}.rsg-al .rsg-ask-btn[disabled]{background:#E3E8F2;border-color:#E3E8F2;color:#5b6577}.rsg-asked{border-radius:10px;background:#E8F8F9;border:1px solid #B5E6EA;color:#0B5E66;font-size:12px;padding:6px 10px;line-height:1.7}.rsg-ask{border-radius:14px;padding:14px;background:#FEF1EA;border:2px solid #F15A22;display:grid;gap:8px;margin:0 0 12px}.rsg-ask h4{margin:0;color:#B4471A;font-size:16px}.rsg-ask p{margin:0;font-size:13px;line-height:1.8;color:#5A2A12}.rsg-ask .btn{min-height:44px}.rsg-mb{position:fixed;inset:0;background:rgba(22,33,46,.45);display:flex;align-items:center;justify-content:center;z-index:100002;padding:16px}.rsg-m{background:#fff;border-radius:16px;max-width:440px;width:100%;box-shadow:0 20px 50px rgba(15,54,157,.25);overflow:hidden}.rsg-mh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;font-weight:700;color:#fff;background:#F15A22}.rsg-mx{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:8px;width:32px;height:32px;font-size:16px;cursor:pointer}.rsg-mbody{padding:16px;display:grid;gap:10px;font-size:14px;line-height:1.8;color:#16212E}.rsg-mbody .rsg-row .btn{flex:1;min-height:44px}</style></head>
+<body class="fd-has-dock qa-has-fab practice-on">
+<div id="app-root"><div class="app-shell"><div class="topbar hx"><div class="brand"><img src="assets/img/mark.svg" alt=""><span id="brand-section-name"><span class="brand-center"><!--ssmpd-i18n:%D9%85%D8%B1%D9%83%D8%B2%20%D8%B9%D9%8A%D8%A7%D8%AF%D8%A7%D8%AA%20%D8%B3%D9%88%D9%86%D9%88%20%D8%A7%D9%84%D8%AA%D8%AE%D8%B5%D8%B5%D9%8A%D8%A9-->مركز عيادات سونو التخصصية</span><span class="brand-section">وضع التجربة — خدمات العيادات الخارجية</span></span></div><div class="topbar-tools"><button type="button" class="btn ghost sm header-icon practice-toggle" data-practice-toggle="" title="ادخل وضع التجربة — اتدرّب على شاشة الاستقبال من غير ما حاجة تتحسب. الزرار ده بيختفي وانت جوّه التجربة؛ لو شايفه يبقى انت على الشغل الحقيقي" aria-label="ادخل وضع التجربة">ادخل وضع التجربة</button><button type="button" id="modreq-btn" class="btn ghost sm header-icon" title="طلب تعديل" aria-label="طلب تعديل"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg></button><button id="system-diagnostics-toggle" type="button" title="النظام سليم على هذا الجهاز" aria-label="النظام سليم على هذا الجهاز" data-health-level="green" style="background: rgb(18, 183, 106); color: rgb(255, 255, 255); border: 0px; border-radius: 999px; min-width: 34px; width: 34px; height: 34px; padding: 0px; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; box-shadow: rgba(255, 255, 255, 0.8) 0px 0px 0px 3px, rgba(0, 0, 0, 0.12) 0px 2px 8px;">✓</button><button id="dashboard-help-toggle" class="btn ghost sm header-icon" type="button" aria-label="مساعدة الداشبورد" title="مساعدة الداشبورد" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4"></path><path d="M12 16h.01"></path></svg></button><div class="global-search" data-hx-label="بحث"><button id="global-search-toggle" class="btn ghost sm header-icon" type="button" aria-label="ابحث عن مريض أو شاشة" data-i18n-aria-label="%D8%A8%D8%AD%D8%AB" title="ابحث عن مريض أو شاشة ( / )" data-i18n-title="%D8%A8%D8%AD%D8%AB" aria-expanded="false" aria-controls="global-search-panel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg><span class="gs-label">ابحث عن مريض أو شاشة…</span></button><div id="global-search-panel" class="global-search-panel" role="search" hidden=""><button type="button" class="gs-close" id="global-search-close" aria-label="إغلاق البحث" title="إغلاق">×</button><label for="global-search-input" data-i18n-text="%D8%A8%D8%AD%D8%AB%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%A3%D9%82%D8%B3%D8%A7%D9%85%20%D8%A7%D9%84%D9%85%D8%AA%D8%A7%D8%AD%D8%A9%20%D9%84%D9%83">بحث في الأقسام المتاحة لك</label><input id="global-search-input" type="search" placeholder="اكتب حرفين على الأقل…" data-i18n-placeholder="%D8%A7%D9%83%D8%AA%D8%A8%20%D8%AD%D8%B1%D9%81%D9%8A%D9%86%20%D8%B9%D9%84%D9%89%20%D8%A7%D9%84%D8%A3%D9%82%D9%84%E2%80%A6" aria-label="البحث في الداشبورد" data-i18n-aria-label="%D8%A7%D9%84%D8%A8%D8%AD%D8%AB%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%AF%D8%A7%D8%B4%D8%A8%D9%88%D8%B1%D8%AF" autocomplete="off" aria-controls="global-search-results" style=""><div id="global-search-results" aria-live="polite" hidden=""></div></div></div><button class="btn ghost sm header-icon" id="kudos-send-btn" type="button" title="ابعت شكر" data-i18n-title="%D8%A7%D8%A8%D8%B9%D8%AA%20%D8%B4%D9%83%D8%B1" aria-label="ابعت شكر" data-i18n-aria-label="%D8%A7%D8%A8%D8%B9%D8%AA%20%D8%B4%D9%83%D8%B1"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"></path></svg></button><div style="position:relative;" class="hx-bell" data-hx-label="الإشعارات"><button class="btn ghost sm header-icon" id="notif-bell-btn" type="button" title="الإشعارات" data-i18n-title="%D8%A7%D9%84%D8%A5%D8%B4%D8%B9%D8%A7%D8%B1%D8%A7%D8%AA" style="position:relative;" aria-label="الإشعارات"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"></path><path d="M10 21h4"></path></svg><span id="notif-badge" hidden="" style="position:absolute;top:-6px;left:-6px;background:#D0402A;color:#fff;border-radius:10px;font-size:10px;padding:1px 5px;line-height:1.4;">undefined</span></button><div id="notif-panel" hidden="" style="position:absolute;top:100%;left:0;width:300px;background:var(--c-card);border:1px solid var(--c-border);border-radius:10px;margin-top:4px;max-height:360px;overflow:auto;z-index:60;box-shadow:0 6px 18px rgba(0,0,0,.12);"></div></div><button type="button" class="btn ghost sm language-switch" data-language-switch="" dir="auto" aria-label="Switch interface to English">EN</button><div class="who"><button class="user-menu-icon" id="user-menu-btn" type="button" title="القائمة" data-i18n-title="%D8%A7%D9%84%D9%82%D8%A7%D8%A6%D9%85%D8%A9" aria-label="القائمة" data-i18n-aria-label="%D8%A7%D9%84%D9%82%D8%A7%D8%A6%D9%85%D8%A9" aria-controls="user-dropdown" aria-expanded="false" data-health="green" aria-haspopup="menu"><svg class="hx-burger" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg><svg class="um-user" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path></svg><svg class="um-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button> <button class="btn ghost sm" id="logout-btn"> <!--ssmpd-i18n:%D8%AE%D8%B1%D9%88%D8%AC-->خروج</button></div><button type="button" id="back-nav-btn" class="btn ghost sm header-icon back-nav-btn" aria-label="رجوع للصفحة السابقة" title="مفيش صفحة سابقة" disabled=""><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg></button></div><div class="header-account is-home-link" role="button" tabindex="0" title="الرئيسية الشخصية" aria-label="الرئيسية الشخصية — محمد عبدالعال"><span class="header-avatar" data-header-photo="" aria-label="الصورة الشخصية" data-staff-admin="admin-1" style="width: 41px; height: 41px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4 22v-2a8 8 0 0 1 16 0v2"></path></svg></span><div class="header-account-copy"><b dir="auto" title="محمد عبدالعال">محمد عبدالعال</b><div class="header-role-line"><span class="header-primary-role" data-i18n-text="%D8%B3%D9%88%D8%A8%D8%B1%20%D8%A3%D8%AF%D9%85%D9%86">سوبر أدمن</span></div></div></div><button class="menu-toggle" id="menu-toggle-btn" type="button" aria-controls="user-dropdown" aria-expanded="false"><b>محمد عبدالعال</b><span class="mt-arrow">▾</span></button></div><div class="practice-banner" role="status" data-practice-banner=""><b>وضع التجربة</b><span>أي حجز أو تنفيذ أو تحصيل هنا للتدريب بس — مش بيتحسب ولا بيوصل لحد</span><span class="practice-msg" data-practice-msg="">دي مساحة التجربة بتاعتك — محفوظة لحد ما تمسحها بنفسك</span><button type="button" class="btn sm practice-wipe" data-practice-wipe="">🗑️ مسح الداتا كلها</button><button type="button" class="btn sm practice-reset" data-practice-reset="">🧹 تنظيف نظام التجربة كله</button><button type="button" class="btn sm practice-exit" data-practice-exit="" aria-label="اخرج من التجربة">✕ اخرج من التجربة</button></div><div class="nav-menu-shade" aria-hidden="true" hidden=""></div><div class="user-dropdown nav2 hx-menu" id="user-dropdown" role="region" aria-label="القائمة الرئيسية"><button type="button" aria-label="إغلاق القائمة" class="hx-menu-x" title="إغلاق القائمة"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button><div class="nav-menu-head"><span class="nav-av" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg></span><div class="nav-who"><strong>محمد عبدالعال</strong><small>سوبر أدمن</small></div></div><div class="mm-name">محمد عبدالعال</div><div class="mm-role"><div class="account-roles" role="list" aria-label="أدوار الحساب" data-i18n-aria-label="%D8%A3%D8%AF%D9%88%D8%A7%D8%B1%20%D8%A7%D9%84%D8%AD%D8%B3%D8%A7%D8%A8"><span class="role-badge account-role-chip is-primary" role="listitem"><span data-i18n-text="%D8%B3%D9%88%D8%A8%D8%B1%20%D8%A3%D8%AF%D9%85%D9%86">سوبر أدمن</span></span></div></div><label class="nav-menu-search"><span class="nav-sr">الوصول إلى قسم</span><svg class="nav-search-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><input type="search" placeholder="ابحث عن قسم…" aria-label="بحث في القائمة" style=""></label><div class="nav-recent" hidden=""></div><button type="button" class="ud-diag" data-health-level="green" aria-label="تشخيص النظام — النظام سليم على هذا الجهاز"><span class="dg" aria-hidden="true" style="background: rgb(18, 183, 106);">✓</span><span>تشخيص النظام<small>النظام سليم على هذا الجهاز</small></span></button><div class="ud-items" data-grouped="1"><details class="ud-group" name="ud-group" open=""><summary style="--nav-c: #0F369D;"><i class="nav-dot" aria-hidden="true"></i><span>الرئيسية</span><em>2</em><b class="nav-att" hidden=""></b></summary><button class="ud-item" data-goto="home" aria-current="page"><span class="nav-ic" style="--nav-c: #0F369D; --nav-t: #E8EEFB;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg></span><!--ssmpd-i18n:%D8%A7%D9%84%D8%B1%D8%A6%D9%8A%D8%B3%D9%8A%D8%A9%20%D8%A7%D9%84%D8%B4%D8%AE%D8%B5%D9%8A%D8%A9-->الرئيسية الشخصية</button><button type="button" class="ud-item" data-goto="summary" data-suite="1"><span class="nav-ic" style="--nav-c: #0F369D; --nav-t: #E8EEFB;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"></rect><rect x="14" y="3" width="7" height="5" rx="1.5"></rect><rect x="14" y="12" width="7" height="9" rx="1.5"></rect><rect x="3" y="16" width="7" height="5" rx="1.5"></rect></svg></span><!--ssmpd-i18n:%D8%A7%D9%84%D9%85%D9%84%D8%AE%D8%B5%20%D8%A7%D9%84%D8%B9%D8%A7%D9%85-->الملخص العام</button></details><details class="ud-group" name="ud-group"><summary style="--nav-c: #2563EB;"><i class="nav-dot" aria-hidden="true"></i><span>الاستقبال والمرضى</span><em>4</em><b class="nav-att" hidden=""></b></summary><button class="ud-item" data-goto="patients"><span class="nav-ic" style="--nav-c: #2563EB; --nav-t: #E5ECFD;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M12 11v5M9.5 13.5h5"></path></svg></span><!--ssmpd-i18n:%D8%A3%D8%B1%D8%B4%D9%8A%D9%81%20%D8%A7%D9%84%D9%85%D8%B1%D8%B6%D9%89-->أرشيف المرضى</button><button class="ud-item" data-goto="leads"><span class="nav-ic" style="--nav-c: #2563EB; --nav-t: #E5ECFD;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path></svg></span><!--ssmpd-i18n:%D8%A5%D8%AF%D8%A7%D8%B1%D8%A9%20%D8%A7%D9%84%D9%84%D9%8A%D8%AF%D8%B2%20%D9%88%D8%A7%D9%84%D8%AA%D9%88%D8%A7%D8%B5%D9%84-->إدارة الليدز والتواصل</button><button class="ud-item" data-goto="clinic_info"><span class="nav-ic" style="--nav-c: #2563EB; --nav-t: #E5ECFD;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="7" width="14" height="11" rx="3"></rect><path d="M12 7V4M9 12v1M15 12v1M9.5 15.5h5"></path></svg></span><!--ssmpd-i18n:%D8%AA%D8%AD%D8%AF%D9%8A%D8%AB%20%D8%A8%D9%8A%D8%A7%D9%86%D8%A7%D8%AA%20%D8%A7%D9%84%D8%B4%D8%A7%D8%AA%20%D8%A8%D9%88%D8%AA-->تحديث بيانات الشات بوت</button><button class="ud-item" data-goto="reception_services"><span class="nav-ic" style="--nav-c: #2563EB; --nav-t: #E5ECFD;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18h16M6 18a6 6 0 0 1 12 0M12 9V7M10 7h4"></path></svg></span><!--ssmpd-i18n:%D8%AE%D8%AF%D9%85%D8%A7%D8%AA%20%D8%A7%D9%84%D8%B9%D9%8A%D8%A7%D8%AF%D8%A7%D8%AA%20%D8%A7%D9%84%D8%AE%D8%A7%D8%B1%D8%AC%D9%8A%D8%A9-->خدمات العيادات الخارجية</button><button class="ud-item" data-goto="booking_cash" aria-hidden="true" hidden=""><span class="nav-ic" style="--nav-c: #2563EB; --nav-t: #E5ECFD;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.5"></circle><path d="M6 9v.01M18 15v.01"></path></svg></span><!--ssmpd-i18n:%D8%AE%D8%B2%D9%8A%D9%86%D8%A9%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%82%D8%A8%D8%A7%D9%84%20%D9%88%D8%A7%D9%84%D8%AD%D8%AC%D9%88%D8%B2%D8%A7%D8%AA-->خزينة الاستقبال والحجوزات</button></details><details class="ud-group" name="ud-group"><summary style="--nav-c: #2F7D5C;"><i class="nav-dot" aria-hidden="true"></i><span>المالية والتعاقدات</span><em>4</em><b class="nav-att" hidden=""></b></summary><button class="ud-item" data-goto="contracting_entities"><span class="nav-ic" style="--nav-c: #2F7D5C; --nav-t: #E7F3EE;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12l4-4 5 3 5-3 4 4-9 7z"></path><path d="M7 8l5-4 5 4"></path></svg></span><!--ssmpd-i18n:%D8%AC%D9%87%D8%A7%D8%AA%20%D8%A7%D9%84%D8%AA%D8%B9%D8%A7%D9%82%D8%AF-->جهات التعاقد</button><button class="ud-item" data-goto="org_legal"><span class="nav-ic" style="--nav-c: #2F7D5C; --nav-t: #E7F3EE;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 9h.01M12 9h.01M16 9h.01M8 13h.01M12 13h.01M16 13h.01"></path></svg></span><!--ssmpd-i18n:%D8%A8%D9%8A%D8%A7%D9%86%D8%A7%D8%AA%20%D8%A7%D9%84%D8%B4%D8%B1%D9%83%D8%A9%20%D9%88%D8%A7%D9%84%D9%81%D8%B1%D9%88%D8%B9-->بيانات الشركة والفروع</button><button class="ud-item" data-goto="reports"><span class="nav-ic" style="--nav-c: #2F7D5C; --nav-t: #E7F3EE;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"></path></svg></span><!--ssmpd-i18n:%D8%A7%D9%84%D8%AA%D9%82%D8%A7%D8%B1%D9%8A%D8%B1-->التقارير</button><button class="ud-item" data-goto="accounting"><span class="nav-ic" style="--nav-c: #2F7D5C; --nav-t: #E7F3EE;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h8"></path></svg></span><!--ssmpd-i18n:%D8%A7%D9%84%D8%AD%D8%B3%D8%A7%D8%A8%D8%A7%D8%AA-->الحسابات</button></details><details class="ud-group" name="ud-group"><summary style="--nav-c: #D4087F;"><i class="nav-dot" aria-hidden="true"></i><span>المحتوى والتسويق</span><em>9</em><b class="nav-att" hidden=""></b></summary><button type="button" class="ud-item" data-goto="production" data-suite="1"><span class="nav-ic" style="--nav-c: #D4087F; --nav-t: #FBE6F2;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"></path></svg></span><!--ssmpd-i18n:%D8%A5%D9%86%D8%AA%D8%A7%D8%AC%20%D8%A7%D9%84%D9%85%D8%AD%D8%AA%D9%88%D9%89-->إنتاج المحتوى</button><button type="button" class="ud-item" data-goto="review" data-suite="1"><span class="nav-ic" style="--nav-c: #D4087F; --nav-t: #FBE6F2;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span><!--ssmpd-i18n:%D8%A5%D8%AF%D8%A7%D8%B1%D8%A9%20%D8%A7%D9%84%D9%85%D8%AD%D8%AA%D9%88%D9%89-->إدارة المحتوى</button><button type="button" class="ud-item" data-goto="design" data-suite="1"><span class="nav-ic" style="--nav-c: #D4087F; --nav-t: #FBE6F2;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.8 1.5-1.5 0-.8-.6-1.2-.6-2 0-.8.7-1.5 1.5-1.5H17a4 4 0 0 0 4-4c0-5-4-9-9-9z"></path><circle cx="7.5" cy="11" r="1"></circle><circle cx="10" cy="7" r="1"></circle><circle cx="15" cy="7.5" r="1"></circle></svg></span><!--ssmpd-i18n:%D8%B4%D8%A7%D8%B4%D8%A9%20%D8%A7%D9%84%D8%AA%D8%B5%D9%85%D9%8A%D9%85-->شاشة التصميم</button><button type="button" class="ud-item" data-goto="publish" data-suite="1"><span class="nav-ic" style="--nav-c: #D4087F; --nav-t: #FBE6F2;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2l11 5V6L3 11zM14 8h3a4 4 0 0 1 0 8h-3"></path></svg></span><!--ssmpd-i18n:%D8%A7%D9%84%D9%86%D8%B4%D8%B1-->النشر</button><button type="button" class="ud-item" data-goto="comments" data-suite="1"><span class="nav-ic" style="--nav-c: #D4087F; --nav-t: #FBE6F2;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path><path d="M8 9h8M8 12h5"></path></svg></span><!--ssmpd-i18n:%D8%A7%D9%84%D8%AA%D8%B9%D9%84%D9%8A%D9%82%D8%A7%D8%AA-->التعليقات</button><button type="button" class="ud-item" data-goto="performance" data-suite="1"><span class="nav-ic" style="--nav-c: #D4087F; --nav-t: #FBE6F2;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"></path><path d="M15 7h6v6"></path></svg></span><!--ssmpd-i18n:%D8%A3%D8%AF%D8%A7%D8%A1%20%D8%A7%D9%84%D8%A8%D9%88%D8%B3%D8%AA%D8%A7%D8%AA-->أداء البوستات</button><button type="button" class="ud-item" data-goto="archive" data-suite="1"><span class="nav-ic" style="--nav-c: #D4087F; --nav-t: #FBE6F2;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"></rect><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"></path></svg></span><!--ssmpd-i18n:%D8%A7%D9%84%D8%A3%D8%B1%D8%B4%D9%8A%D9%81-->الأرشيف</button><button type="button" class="ud-item" data-goto="metaads" data-suite="1"><span class="nav-ic" style="--nav-c: #D4087F; --nav-t: #FBE6F2;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2l11 5V6L3 11zM14 8h3a4 4 0 0 1 0 8h-3M7 13v5"></path></svg></span><!--ssmpd-i18n:%D8%A5%D8%B9%D9%84%D8%A7%D9%86%D8%A7%D8%AA%20Meta%20Ads-->إعلانات Meta Ads</button><button type="button" class="ud-item" data-goto="mediabuyer" data-suite="1"><span class="nav-ic" style="--nav-c: #D4087F; --nav-t: #FBE6F2;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><path d="M12 12l6-6M15 6h3v3"></path></svg></span><!--ssmpd-i18n:%D9%88%D9%83%D9%8A%D9%84%20%D8%A7%D9%84%D8%A5%D8%B9%D9%84%D8%A7%D9%86%D8%A7%D8%AA-->وكيل الإعلانات</button></details><details class="ud-group" name="ud-group"><summary style="--nav-c: #6600FF;"><i class="nav-dot" aria-hidden="true"></i><span>الفريق والإدارة</span><em>7</em><b class="nav-att" hidden=""></b></summary><button class="ud-item" data-goto="human_resources"><span class="nav-ic" style="--nav-c: #6600FF; --nav-t: #EFE5FF;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"></path></svg></span><!--ssmpd-i18n:%D8%A7%D9%84%D9%85%D9%88%D8%A7%D8%B1%D8%AF%20%D8%A7%D9%84%D8%A8%D8%B4%D8%B1%D9%8A%D8%A9-->الموارد البشرية</button><button class="ud-item" data-goto="training_evaluation"><span class="nav-ic" style="--nav-c: #6600FF; --nav-t: #EFE5FF;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"></path><path d="M6 11v5c3 2 9 2 12 0v-5"></path></svg></span><!--ssmpd-i18n:%D8%A7%D9%84%D8%AA%D8%AF%D8%B1%D9%8A%D8%A8%20%D9%88%D8%A7%D9%84%D8%AA%D9%82%D9%8A%D9%8A%D9%85-->التدريب والتقييم</button><button class="ud-item" data-goto="system_guides"><span class="nav-ic" style="--nav-c: #6600FF; --nav-t: #EFE5FF;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg></span><!--ssmpd-i18n:%D8%AF%D9%84%D9%8A%D9%84%20%D8%A7%D9%84%D9%86%D8%B8%D8%A7%D9%85-->دليل النظام</button><button class="ud-item" data-goto="tasks"><span class="nav-ic" style="--nav-c: #6600FF; --nav-t: #EFE5FF;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"></rect><path d="M8 12l3 3 5-6"></path></svg></span><!--ssmpd-i18n:%D8%A7%D9%84%D9%85%D9%87%D8%A7%D9%85-->المهام</button><button class="ud-item" data-goto="indicator_reports"><span class="nav-ic" style="--nav-c: #6600FF; --nav-t: #EFE5FF;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M14 3v5h5M9 17v-3M12 17v-5M15 17v-2"></path></svg></span><!--ssmpd-i18n:%D8%AA%D9%82%D8%A7%D8%B1%D9%8A%D8%B1%20%D8%A7%D9%84%D9%85%D8%A4%D8%B4%D8%B1%D8%A7%D8%AA%20%D9%88%D8%A7%D9%84%D8%A5%D8%AC%D8%B1%D8%A7%D8%A1%D8%A7%D8%AA-->تقارير المؤشرات والإجراءات</button><button class="ud-item" data-goto="staff_kpi"><span class="nav-ic" style="--nav-c: #6600FF; --nav-t: #EFE5FF;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.3 2.2 3.8 5"></path></svg></span><!--ssmpd-i18n:%D8%A3%D8%AF%D8%A7%D8%A1%20%D8%A7%D9%84%D9%81%D8%B1%D9%8A%D9%82-->أداء الفريق</button><button class="ud-item" data-goto="admin"><span class="nav-ic" style="--nav-c: #6600FF; --nav-t: #EFE5FF;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg></span><!--ssmpd-i18n:%D9%84%D9%88%D8%AD%D8%A9%20%D8%A7%D9%84%D8%AA%D8%AD%D9%83%D9%85-->لوحة التحكم</button></details><details class="ud-group" name="ud-group" data-fold="tools"><summary style="--nav-c: #525B6F;"><i class="nav-dot" aria-hidden="true"></i><span>أدوات وإعدادات</span><em>5</em><b class="nav-att" hidden=""></b></summary><a class="ud-item" href="sono-dashboard/" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit;"><span class="nav-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></span><!--ssmpd-i18n:%D9%84%D9%88%D8%AD%D8%A9%20%D9%85%D8%A4%D8%B4%D8%B1%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%AB%D9%85%D8%A7%D8%B1-->لوحة مؤشرات الاستثمار</a><button class="ud-item" id="ud-patient-verification"><span class="nav-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></span> <!--ssmpd-i18n:%D8%B7%D9%84%D8%A8%D8%A7%D8%AA%20%D8%AA%D8%AD%D9%82%D9%82%20%D9%87%D9%88%D9%8A%D8%A9%20%D8%A7%D9%84%D9%85%D8%B1%D8%B6%D9%89-->طلبات تحقق هوية المرضى</button><button class="ud-item" id="ud-change-pass"><span class="nav-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span> <!--ssmpd-i18n:%D8%AA%D8%BA%D9%8A%D9%8A%D8%B1%20%D9%83%D9%84%D9%85%D8%A9%20%D8%A7%D9%84%D8%B3%D8%B1-->تغيير كلمة السر</button><button type="button" class="ud-item" data-training-videos="1"><span class="nav-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></span>🎬 فيديوهات الشرح</button><button type="button" class="ud-item" data-tips-coach="1"><span class="nav-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></span>💡 نصايح الشغل</button></details><p class="nav-menu-empty" hidden="">لا توجد أقسام مطابقة.</p><details class="ud-group" name="ud-group" data-fold="mgmt"><summary style="--nav-c: #0F369D;"><i class="nav-dot" aria-hidden="true"></i><span>الإدارة والتشغيل</span><em>4</em><b class="nav-att" hidden=""></b></summary><div class="sw-management-nav" data-management-nav="1"><div class="sw-management-title" hidden="">الإدارة والتشغيل</div><button class="ud-item sw-management-link" type="button" data-management-page="business_intelligence">ذكاء الإدارة</button><button class="ud-item sw-management-link" type="button" data-management-page="digital_team">الفريق الرقمي</button><button class="ud-item sw-management-link" type="button" data-management-page="patient360">علاقة المريض 360</button><button class="ud-item sw-management-link" type="button" data-management-page="assistant_center">مركز المساعد الإداري</button></div></details></div><div class="hdr-extra"><button type="button" class="hdr-extra-row hx-row-practice" title="ادخل وضع التجربة — اتدرّب على شاشة الاستقبال من غير ما حاجة تتحسب. الزرار ده بيختفي وانت جوّه التجربة؛ لو شايفه يبقى انت على الشغل الحقيقي" hidden=""><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"></path><path d="M7.5 15h9"></path></svg><span class="hx-row-t">ادخل وضع التجربة</span><em class="hx-note">للتدريب دون احتساب</em></button><button type="button" class="hdr-extra-row hx-row-modreq" title="طلب تعديل"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg><span class="hx-row-t">طلب تعديل</span><em class="hx-note"></em></button><button type="button" class="hdr-extra-row hdr-help-row" id="hdr-help-row"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4"></path><path d="M12 16h.01"></path></svg><span>مساعدة الداشبورد</span></button><button type="button" class="hdr-extra-row" id="hdr-kudos-row"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"></path></svg><span>ابعت شكر لزميل</span></button><button type="button" class="hdr-extra-row" id="hdr-lang-row"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"></path></svg><span class="hdr-lang-label">اللغة</span><em data-language-switch="" dir="auto" aria-label="Switch interface to English">EN</em></button></div><button class="btn ghost sm mm-logout" id="logout-btn-dropdown"> <!--ssmpd-i18n:%D8%AE%D8%B1%D9%88%D8%AC-->خروج</button></div><div class="tabs" id="tabs-bar" style="display: none;"><button class="tab-btn" data-tab="summary"><!--ssmpd-i18n:%D8%A7%D9%84%D9%85%D9%84%D8%AE%D8%B5%20%D8%A7%D9%84%D8%B9%D8%A7%D9%85-->الملخص العام</button><button class="tab-btn" data-tab="production"><!--ssmpd-i18n:%D8%A5%D9%86%D8%AA%D8%A7%D8%AC%20%D8%A7%D9%84%D9%85%D8%AD%D8%AA%D9%88%D9%89-->إنتاج المحتوى</button><button class="tab-btn" data-tab="review"><!--ssmpd-i18n:%D8%A5%D8%AF%D8%A7%D8%B1%D8%A9%20%D8%A7%D9%84%D9%85%D8%AD%D8%AA%D9%88%D9%89-->إدارة المحتوى</button><button class="tab-btn" data-tab="design"><!--ssmpd-i18n:%D8%B4%D8%A7%D8%B4%D8%A9%20%D8%A7%D9%84%D8%AA%D8%B5%D9%85%D9%8A%D9%85-->شاشة التصميم</button><button class="tab-btn" data-tab="publish"><!--ssmpd-i18n:%D8%A7%D9%84%D9%86%D8%B4%D8%B1-->النشر</button><button class="tab-btn" data-tab="comments"><!--ssmpd-i18n:%D8%A7%D9%84%D8%AA%D8%B9%D9%84%D9%8A%D9%82%D8%A7%D8%AA-->التعليقات</button><button class="tab-btn" data-tab="performance"><!--ssmpd-i18n:%D8%A3%D8%AF%D8%A7%D8%A1%20%D8%A7%D9%84%D8%A8%D9%88%D8%B3%D8%AA%D8%A7%D8%AA-->أداء البوستات</button><button class="tab-btn" data-tab="archive"><!--ssmpd-i18n:%D8%A7%D9%84%D8%A3%D8%B1%D8%B4%D9%8A%D9%81-->الأرشيف</button><button class="tab-btn" data-tab="metaads"><!--ssmpd-i18n:%D8%A5%D8%B9%D9%84%D8%A7%D9%86%D8%A7%D8%AA%20Meta%20Ads-->إعلانات Meta Ads</button><button class="tab-btn" data-tab="mediabuyer"><!--ssmpd-i18n:%D9%88%D9%83%D9%8A%D9%84%20%D8%A7%D9%84%D8%A5%D8%B9%D9%84%D8%A7%D9%86%D8%A7%D8%AA-->وكيل الإعلانات</button></div><div id="inventory-navigation" hidden=""></div><div class="mobile-menu" id="mobile-menu"><div class="mm-name">محمد عبدالعال</div><div class="mm-role"><div class="account-roles" role="list" aria-label="أدوار الحساب" data-i18n-aria-label="%D8%A3%D8%AF%D9%88%D8%A7%D8%B1%20%D8%A7%D9%84%D8%AD%D8%B3%D8%A7%D8%A8"><span class="role-badge account-role-chip is-primary" role="listitem"><span data-i18n-text="%D8%B3%D9%88%D8%A8%D8%B1%20%D8%A3%D8%AF%D9%85%D9%86">سوبر أدمن</span></span></div></div><div class="mm-tabs" style="display: none;"><button class="tab-btn" data-tab="summary"><!--ssmpd-i18n:%D8%A7%D9%84%D9%85%D9%84%D8%AE%D8%B5%20%D8%A7%D9%84%D8%B9%D8%A7%D9%85-->الملخص العام</button><button class="tab-btn" data-tab="production"><!--ssmpd-i18n:%D8%A5%D9%86%D8%AA%D8%A7%D8%AC%20%D8%A7%D9%84%D9%85%D8%AD%D8%AA%D9%88%D9%89-->إنتاج المحتوى</button><button class="tab-btn" data-tab="review"><!--ssmpd-i18n:%D8%A5%D8%AF%D8%A7%D8%B1%D8%A9%20%D8%A7%D9%84%D9%85%D8%AD%D8%AA%D9%88%D9%89-->إدارة المحتوى</button><button class="tab-btn" data-tab="design"><!--ssmpd-i18n:%D8%B4%D8%A7%D8%B4%D8%A9%20%D8%A7%D9%84%D8%AA%D8%B5%D9%85%D9%8A%D9%85-->شاشة التصميم</button><button class="tab-btn" data-tab="publish"><!--ssmpd-i18n:%D8%A7%D9%84%D9%86%D8%B4%D8%B1-->النشر</button><button class="tab-btn" data-tab="comments"><!--ssmpd-i18n:%D8%A7%D9%84%D8%AA%D8%B9%D9%84%D9%8A%D9%82%D8%A7%D8%AA-->التعليقات</button><button class="tab-btn" data-tab="performance"><!--ssmpd-i18n:%D8%A3%D8%AF%D8%A7%D8%A1%20%D8%A7%D9%84%D8%A8%D9%88%D8%B3%D8%AA%D8%A7%D8%AA-->أداء البوستات</button><button class="tab-btn" data-tab="archive"><!--ssmpd-i18n:%D8%A7%D9%84%D8%A3%D8%B1%D8%B4%D9%8A%D9%81-->الأرشيف</button><button class="tab-btn" data-tab="metaads"><!--ssmpd-i18n:%D8%A5%D8%B9%D9%84%D8%A7%D9%86%D8%A7%D8%AA%20Meta%20Ads-->إعلانات Meta Ads</button><button class="tab-btn" data-tab="mediabuyer"><!--ssmpd-i18n:%D9%88%D9%83%D9%8A%D9%84%20%D8%A7%D9%84%D8%A5%D8%B9%D9%84%D8%A7%D9%86%D8%A7%D8%AA-->وكيل الإعلانات</button></div><button class="btn ghost sm mm-logout" id="logout-btn-mobile"> <!--ssmpd-i18n:%D8%AE%D8%B1%D9%88%D8%AC-->خروج</button></div><nav class="dd-quickbar" id="dd-quickbar" hidden="" aria-label="اختصارات الطبيب"></nav><main class="view" id="view-container" data-practice-view="9eebd4d3-0026-4c3e-9cab-f79515888981"><div class="rx-shell"><header class="rx-header"><div><h2>خدمات العيادات الخارجية</h2><p>تجربة ببيانات منفصلة — لا تغير الحجوزات أو الأرصدة الفعلية.</p></div><div class="rx-actions"><button type="button" class="btn" data-rx-action="guide" data-id="">شرح الاستخدام</button><button type="button" class="btn" data-rx-action="reload" data-id="">تحديث</button></div></header><section class="rx-mode-card" aria-label="حالة التشغيل"><h3>مساحة تجربة — الحجز الفعلي غير مفعّل هنا</h3><p>ملفات DEMO للتدريب فقط. يمكن البحث عن ملفات الأرشيف للعرض؛ الحجوزات والأرصدة الفعلية لا تُنقل إلى التجربة.</p><p>قبل الانتقال للتشغيل يلزم تجربة الفريق ومطابقة الأرصدة واعتماد الإدارة. الحجز القديم مستمر حتى اعتماد الانتقال.</p></section><form class="rx-period"><label>من<input name="from" type="date" value="2026-12-26" required="" style=""></label><label>إلى<input name="to" type="date" value="2026-12-26" required="" style=""></label><button class="btn" type="submit">عرض الفترة</button></form><div class="fc-section-grid"><button class="fc-section-card" type="button" data-rx-section="journey"><span class="fc-card-title">تشغيل اليوم</span><span class="fc-card-description">رحلة المريض والطابور وحالة الأطباء والتنبيهات اللحظية.</span><span class="fc-card-open">فتح القسم ←</span></button><button class="fc-section-card" type="button" data-rx-section="appointments"><span class="fc-card-title">الحجز والاستقبال</span><span class="fc-card-description">المواعيد والحضور وبدء الزيارة.</span><span class="fc-card-open">فتح القسم ←</span></button><button class="fc-section-card" type="button" data-rx-section="patients"><span class="fc-card-title">ملفات المرضى</span><span class="fc-card-description">البحث عن المريض وفتح زياراته.</span><span class="fc-card-open">فتح القسم ←</span></button><button class="fc-section-card" type="button" data-rx-section="visits"><span class="fc-card-title">الزيارات والخدمات</span><span class="fc-card-description">الخدمات المطلوبة وحالة تنفيذها.</span><span class="fc-card-open">فتح القسم ←</span></button><button class="fc-section-card" type="button" data-rx-section="packages"><span class="fc-card-title">الباكجز وأرصدة المرضى</span><span class="fc-card-description">زيارات محددة ومشمولات وكشف مالي واضح.</span><span class="fc-card-open">فتح القسم ←</span></button><button class="fc-section-card" type="button" data-rx-section="operations"><span class="fc-card-title">التحصيل والمستلزمات</span><span class="fc-card-description">الفواتير والمخزون والورديات والمراجعات.</span><span class="fc-card-open">فتح القسم ←</span></button><button class="fc-section-card" type="button" data-rx-section="followup"><span class="fc-card-title">المتابعة والتواصل</span><span class="fc-card-description">مهام متابعة المرضى ومسودات رسائل التواصل (اعتماد داخلي).</span><span class="fc-card-open">فتح القسم ←</span></button><button class="fc-section-card" type="button" data-rx-section="activity"><span class="fc-card-title">سجل نشاط الاستقبال</span><span class="fc-card-description">مين عمل إيه: حجوزات وزيارات وخدمات وتحصيلات وإلغاءات — للقراية بس.</span><span class="fc-card-open">فتح القسم ←</span></button><button class="fc-section-card" type="button" data-rx-section="settings"><span class="fc-card-title">الإعدادات</span><span class="fc-card-description">الأطباء والخدمات والأسعار وفترات التواجد.</span><span class="fc-card-open">فتح القسم ←</span></button></div></div></main><footer style="text-align:center;font-size:11px;color:var(--c-muted);padding:14px 0;"> <!--ssmpd-i18n:%C2%A9%20%D8%AC%D9%85%D9%8A%D8%B9%20%D8%A7%D9%84%D8%AD%D9%82%D9%88%D9%82%20%D9%85%D8%AD%D9%81%D9%88%D8%B8%D8%A9%20%D9%84%D8%B4%D8%B1%D9%83%D8%A9%20%D8%AF%D8%A7%D8%B1%20%D8%A7%D9%84%D9%86%D9%82%D8%A7%D9%87%D8%A9%20%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%D8%A9-->© جميع الحقوق محفوظة لشركة دار النقاهة الطبية</footer></div></div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<link rel="stylesheet" href="assets/css/psychology-workspace.css">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<link rel="stylesheet" href="assets/css/contract-marketing.css">
+<link rel="stylesheet" href="assets/css/mobile-header-b.css">
+<link rel="stylesheet" href="assets/css/mobile-layers.css">
+<link rel="stylesheet" href="assets/css/mobile-no-sideways.css">
+<link rel="stylesheet" href="assets/css/branch-zamzam.css">
+<link rel="stylesheet" href="assets/css/content-zamzam.css">
+<link rel="stylesheet" href="assets/css/header-layout.css">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<button id="ssmpd-scroll-top" type="button" hidden="" aria-label="الرجوع لأعلى الصفحة" class="fd-item" data-fd-tip="الرجوع لأعلى الصفحة" title="الرجوع لأعلى الصفحة"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"></path></svg></button>
+
+
+
+
+
+
+
+<button type="button" class="rxa-fab fd-item" data-rxa-fab="" aria-label="✦ مساعد الاستقبال — حجز وتحصيل" data-fd-tip="✦ مساعد الاستقبال — حجز وتحصيل" style="left: 16px !important; bottom: calc(130px + env(safe-area-inset-bottom,0px)) !important;"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"></rect><path d="M8 3v4M16 3v4M3.5 10h17"></path><path d="M12 12.6l.85 1.95 1.95.85-1.95.85-.85 1.95-.85-1.95-1.95-.85 1.95-.85z"></path></svg><span class="rxa-name">✦ مساعد الاستقبال</span></button><button class="ssmpd-aa-launch fd-item" type="button" aria-label="سيا — المساعد الإداري" data-fd-tip="سيا — المساعد الإداري" style="left: 16px !important; bottom: calc(186px + env(safe-area-inset-bottom,0px)) !important;" data-sia-branded="1" title="سيا — المساعد الإداري"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"></path><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg></button><aside class="ssmpd-aa-panel" hidden="" aria-label="سيا — المساعد الإداري"><div class="ssmpd-aa-head"><h2>سيا · المساعد الإداري</h2><div><button class="btn ghost sm" data-aa-refresh="" type="button">تحديث</button> <button class="ssmpd-aa-close" data-aa-close="" type="button">×</button></div></div><div class="ssmpd-aa-mode">غير محدد · التنفيذ التلقائي متوقف</div><div class="ssmpd-aa-inline-actions"><button class="btn ghost sm" data-aa-open-center="" type="button">فتح مركز المساعد</button></div><div class="ssmpd-aa-grid"><div class="ssmpd-aa-kpi"><b>0</b><span>قيد المراجعة</span></div><div class="ssmpd-aa-kpi"><b>0</b><span>مطلوب منك</span></div><div class="ssmpd-aa-kpi"><b>0</b><span>عاجل</span></div></div><div class="ssmpd-aa-grid"><div class="ssmpd-aa-kpi"><b>0</b><span>مهام متأخرة</span></div><div class="ssmpd-aa-kpi"><b>0</b><span>Claude جاري</span></div><div class="ssmpd-aa-kpi"><b>0</b><span>قواعد نشطة</span></div></div><section class="ssmpd-aa-section"><h3>آخر مراجعة للمهام</h3><div data-aa-review-status="" class="ssmpd-aa-status"></div><div class="ssmpd-aa-empty">لم تُسجّل دورة مراجعة بعد.</div></section><div class="ssmpd-aa-grid"><div class="ssmpd-aa-kpi"><b>0</b><span>رواتب معلقة</span></div><div class="ssmpd-aa-kpi"><b>0</b><span>رواتب تحتاجك</span></div><div class="ssmpd-aa-kpi"><b>0</b><span>رواتب طبيعية</span></div></div><section class="ssmpd-aa-section"><h3>طلبات الموظفين والمطلوب منك</h3><div class="ssmpd-aa-empty">لا توجد طلبات مفتوحة الآن.</div></section><section class="ssmpd-aa-section"><h3>قواعدي الحالية</h3><div class="ssmpd-aa-empty">لا توجد قواعد بعد.</div></section></aside><button type="button" class="qa-fab fd-item fd-acc" data-qa-fab="" aria-label="إجراءات سريعة" data-fd-tip="إجراءات سريعة" style="left: 16px !important; bottom: calc(74px + env(safe-area-inset-bottom,0px)) !important;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"></path></svg></button><div id="app-toasts" class="atx-dock" aria-live="polite"></div><div class="modal-backdrop usage-notice"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="usage-notice-t" dir="rtl" style="max-width:460px"><button type="button" class="btn dh-form-help" data-dashboard-help="1">شرح النموذج</button><h3 id="usage-notice-t" style="margin:0 0 10px">ملحوظة عن استخدام الداشبورد</h3><p style="line-height:1.9;margin:0 0 10px">علشان نحسّن الداشبورد ونسهّل شغلك، من النهارده بنسجّل الصفحات اللي بتفتحها والأزرار اللي بتدوس عليها (عددها بس).</p><p style="line-height:1.9;margin:0 0 14px">مش بنسجّل أي حاجة بتكتبها، ولا أي بيانات مرضى. الإدارة بتستخدم ده علشان تشيل الحاجات اللي محدش بيستخدمها، وتعرف تساعدك في التدريب.</p><button type="button" class="btn btn-primary" data-usage-ok="" style="width:100%">تمام</button></section></div></body></html>
