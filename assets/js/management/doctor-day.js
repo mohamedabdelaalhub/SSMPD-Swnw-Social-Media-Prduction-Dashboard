@@ -231,7 +231,7 @@
       box.innerHTML = '<div class="dd-flag' + (warn ? '' : a.state === 'none' ? ' ok' : ' c') + '" data-dd-allergy-state="' + esc(a.state) + '">' + (a.state === 'known' ? '⚠ حساسية الأدوية — ' : warn ? '⚠ ' : '') + esc(a.text) + (a.review && a.state === 'known' ? ' كل خانات التاريخ الصحي معلَّمة: تحتاج إلى مراجعة.' : '') +
         (a.none && a.none.at ? ' <bdi>' + esc(a.none.at) + '</bdi>' : '') + '</div>';
       // the allergy has its own line, so it leaves the list of chronic diseases (nothing else does)
-      var ch = sh.querySelector('[data-dd-chronic]'), rest = (p.chronic || []).filter(function (x) { return (a.file_names || []).indexOf(x) === -1; });
+      var ch = sh.querySelector('[data-dd-chronic]'), rest = chronicOf(p, p.chronic || []).filter(function (x) { return (a.file_names || []).indexOf(x) === -1; });
       if (ch) { ch.hidden = !rest.length; ch.textContent = 'أمراض مزمنة: ' + conditions(rest); }
     }).catch(function () {
       box.innerHTML = (p.allergies ? '<div class="dd-flag">⚠ حساسية: ' + esc(p.allergies) + '</div>' : '') + '<div class="dd-flag c" role="alert" data-dd-allergy-state="failed">تعذّر تحميل حالة الحساسية. اسأل المريض. <button type="button" class="dd-b" data-dd-allergy-again>إعادة المحاولة</button></div>';
@@ -241,6 +241,9 @@
   // the file stores these as keys (patients/render-patients.js CHRONIC_CONDITIONS); any other name is shown as it was typed
   var CONDITION = { smoking: 'التدخين', blood_pressure: 'الضغط', diabetes: 'السكر', thyroid: 'الغدة الدرقية', kidney_disease: 'أمراض الكلى', tumors: 'أورام', drug_allergies: 'حساسية من الأدوية' };
   function conditions(list) { return list.map(function (x) { return Object.prototype.hasOwnProperty.call(CONDITION, x) ? CONDITION[x] : x; }).join(' · '); }
+  // «التدخين» has its own line (server field `smoking`; an older server sends none and the list stays as before)
+  function smokingLine(p) { return p.smoking && w.SSMPDSmoking ? w.SSMPDSmoking.line(p.smoking, true) : ''; }
+  function chronicOf(p, list) { return smokingLine(p) ? list.filter(function (x) { return !w.SSMPDSmoking.isName(x); }) : list; }
   // the notes of earlier visits (read only) with their dated addenda; an old server sends none → no box
   function pastHtml(p) {
     if (!p.past_notes) return '';
@@ -280,7 +283,8 @@
       '<button type="button" class="dd-x" data-dd-close aria-label="إغلاق">✕</button></div>' +
       triageHtml(p.triage) +
       '<div data-dd-allergy>' + allergyWas(p) + '</div>' +
-      ((p.chronic || []).length ? '<div class="dd-flag c" data-dd-chronic>أمراض مزمنة: ' + esc(conditions(p.chronic)) + '</div>' : '') +
+      (smokingLine(p) ? '<div class="dd-flag c" data-dd-smoking>' + esc(smokingLine(p)) + '</div>' : '') +
+      (chronicOf(p, p.chronic || []).length ? '<div class="dd-flag c" data-dd-chronic>أمراض مزمنة: ' + esc(conditions(chronicOf(p, p.chronic))) + '</div>' : '') +
       '<div class="calm calm-one ddc" data-dd-care-adh></div><div class="dd-box" data-dd-adherence hidden></div>' +
       '<div class="dd-box"><h3>آخر الزيارات</h3>' + ((p.visits || []).length ? '<ul>' + p.visits.map(function (v) {
         return '<li>' + esc(v.day) + ' — ' + esc(v.service || '') + (v.doctor ? ' · ' + esc(v.doctor) : '') + (v.diagnosis ? ' · التشخيص: ' + esc(v.diagnosis) + (v.diagnosis_icd_code ? ' <bdi class="dd-icd">' + esc(v.diagnosis_icd_code) + '</bdi>' : '') : '') + '</li>';
