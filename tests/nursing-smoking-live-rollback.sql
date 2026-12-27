@@ -4,7 +4,9 @@
 begin;
 savepoint smoking_guard;   -- fails outside an explicit transaction: then nothing below runs and nothing is kept
 create temp table dry(step text, ok boolean, actual text);
-create temp table was as select md5(pg_get_functiondef('public.doctor_day(text,jsonb)'::regprocedure)) dd, (select proacl::text from pg_proc where oid = 'public.doctor_day(text,jsonb)'::regprocedure) acl,
+create temp table was as select md5(pg_get_functiondef('public.doctor_day(text,jsonb)'::regprocedure)) dd,
+  (select coalesce(string_agg(x.g, ', ' order by x.g), '') from (select coalesce(r.rolname, 'PUBLIC') || ':' || e.privilege_type || case when e.is_grantable then '*' else '' end g
+    from pg_proc f cross join lateral aclexplode(coalesce(f.proacl, acldefault('f', f.proowner))) e left join pg_roles r on r.oid = e.grantee where f.oid = 'public.doctor_day(text,jsonb)'::regprocedure) x) acl,
   (select count(*) from public.patient_medical_profile) n, (select coalesce(md5(string_agg(md5(t::text), '' order by t.patient_id)), '') from public.patient_medical_profile t) h;
 -- >>> BEGIN migration body (verbatim, without begin/commit) <<<
 set local lock_timeout = '5s';
@@ -131,8 +133,11 @@ do $$ begin
 end $$;
 notify pgrst, 'reload schema';
 -- >>> END rollback body <<<
-insert into dry select 'after the rollback doctor_day is as it was', (select dd from was) = md5(pg_get_functiondef('public.doctor_day(text,jsonb)'::regprocedure))
-  and (select proacl::text from pg_proc where oid = 'public.doctor_day(text,jsonb)'::regprocedure) is not distinct from (select acl from was), (select proacl::text from pg_proc where oid = 'public.doctor_day(text,jsonb)'::regprocedure);
+insert into dry select 'after the rollback doctor_day has the same body', w.dd = n.dd, case when w.dd <> n.dd then 'before ' || w.dd || ' · after ' || n.dd end
+  from was w, (select md5(pg_get_functiondef('public.doctor_day(text,jsonb)'::regprocedure)) dd) n;
+insert into dry select 'after the rollback doctor_day has the same grants', w.acl = n.acl, case when w.acl <> n.acl then 'before ' || w.acl || ' · after ' || n.acl end
+  from was w, (select (select coalesce(string_agg(x.g, ', ' order by x.g), '') from (select coalesce(r.rolname, 'PUBLIC') || ':' || e.privilege_type || case when e.is_grantable then '*' else '' end g
+    from pg_proc f cross join lateral aclexplode(coalesce(f.proacl, acldefault('f', f.proowner))) e left join pg_roles r on r.oid = e.grantee where f.oid = 'public.doctor_day(text,jsonb)'::regprocedure) x) acl) n;
 insert into dry select 'after the rollback the door and the log are gone', to_regprocedure('public.nursing_smoking(uuid,jsonb)') is null and to_regclass('clinic_reception.smoking_log') is null, null;
 select case when ok then 'PASS' else 'FAIL' end result, step, actual from dry order by ok, step;
 rollback;

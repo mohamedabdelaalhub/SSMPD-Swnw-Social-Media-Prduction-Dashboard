@@ -22,6 +22,9 @@ const MIG = 'supabase/migrations/20261227100000_nursing_smoking.sql', RB = 'supa
   await q(`insert into public.patient_medical_profile(patient_id, chronic_conditions) values ($1,$2) on conflict (patient_id) do update set chronic_conditions = excluded.chronic_conditions`, [P.one, JSON.stringify(OLD)]);
   const sheet = async () => { await as(U.today); return (await q(`select public.doctor_day('patient', $1) v`, [JSON.stringify({ appointment_id: AP.now })]))[0].v; };
   const before = await sheet();
+  // as on the live server, service_role holds a grant too: the rollback then writes the same grants in another order
+  await root(); await db.exec(`do $$ begin create role service_role; exception when duplicate_object then null; end $$; revoke all on function public.doctor_day(text, jsonb) from authenticated;
+    grant execute on function public.doctor_day(text, jsonb) to authenticated; grant execute on function public.doctor_day(text, jsonb) to service_role`);
   await root(); await db.exec(read(MIG)); await assert.rejects(db.exec(read(MIG)), /تم تطبيق/); await db.exec('rollback').catch(() => {});
 
   const call = async (u, ap, v) => { await as(u); return (await q(`select public.nursing_smoking($1,$2) v`, [ap, v ? JSON.stringify(v) : null]))[0].v; };
@@ -61,7 +64,7 @@ const MIG = 'supabase/migrations/20261227100000_nursing_smoking.sql', RB = 'supa
   assert.ok(!('smoking' in await sheet()));
   // ---- the live dry-run runs whole and keeps nothing
   await root(); await db.exec("drop table clinic_reception.smoking_log"); const rows = (await db.exec(live)).filter(x => x.fields.some(c => c.name === 'result')).at(-1).rows;
-  assert.deepEqual(rows.filter(x => x.result !== 'PASS'), []); assert.equal(rows.length, 9);
+  assert.deepEqual(rows.filter(x => x.result !== 'PASS'), []); assert.equal(rows.length, 10);
   assert.equal((await q(`select to_regprocedure('public.nursing_smoking(uuid,jsonb)') a`))[0].a, null);
   console.log('nursing-smoking-sql: ok'); process.exit(0);
 })().catch(e => { console.error(e.message, e.stack.split('\n').filter(l => /tests/.test(l)).slice(0, 3).join('\n')); process.exit(1); });
