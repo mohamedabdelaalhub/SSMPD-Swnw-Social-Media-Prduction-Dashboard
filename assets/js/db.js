@@ -1274,8 +1274,6 @@
         }, { onConflict: "visit_id,meal_id" })
         .select().single());
     },
-    // «سجل التعديلات» (owner 2026-12-27, 20261227170000): who changed what in this file; the server decides who reads it
-    medicalFileHistory: function (patientId, before) { return handle(client.rpc("medical_file_history", { p_patient: patientId, p_before: before || null })); },
     getPatientFiles: function (patientId) {
       return edgeFetch("patient-files-list" + qs({ patient_id: patientId }));
     },
@@ -1285,6 +1283,8 @@
     deletePatientFile: function (fileId, reason) {
       return edgeFetch("patient-files-delete", { method: "POST", json: { file_id: fileId, reason: reason || undefined } });
     },
+    // «سجل التعديلات» (owner 2026-12-27, 20261227170000): who changed what in this file; the server decides who reads it
+    medicalFileHistory: function (patientId, before) { return handle(client.rpc("medical_file_history", { p_patient: patientId, p_before: before || null })); },
     downloadPatientFile: function (fileId) {
       return edgeFetchBlob("patient-files-download" + qs({ file_id: fileId }));
     },

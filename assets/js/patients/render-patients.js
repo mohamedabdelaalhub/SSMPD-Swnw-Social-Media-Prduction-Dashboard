@@ -3558,12 +3558,6 @@
     };
   }
 
-  // the one «delete» window with its reason (patient-profile-ui.js); resolves to the reason, or '' when cancelled
-  function askVoid(label, patientName) {
-    if (window.SSMPDPatientUI && window.SSMPDPatientUI.askReason) return window.SSMPDPatientUI.askReason(label, patientName);
-    return Promise.resolve(String(window.prompt("اكتب سبب الحذف") || "").trim());
-  }
-
   function openPatientModal(view, container, patientId) {
     if(window.SSMPDRoles.isPsychologySpecialist&&window.SSMPDRoles.isPsychologySpecialist(window.SSMPDAuth.currentAdmin)){window.SSMPDPsychology.openPatient(patientId);return;}
     me = window.SSMPDAuth.currentAdmin;
@@ -3611,6 +3605,12 @@
       });
     }
     reload();
+  }
+
+  // the one «delete» window with its reason (patient-profile-ui.js); resolves to the reason, or '' when cancelled
+  function askVoid(label, patientName) {
+    if (window.SSMPDPatientUI && window.SSMPDPatientUI.askReason) return window.SSMPDPatientUI.askReason(label, patientName);
+    return Promise.resolve(String(window.prompt("اكتب سبب الحذف") || "").trim());
   }
 
   // سكشن مدموج: مستندات مرفوعة لفئة معيّنة (روشتة/تحاليل/أشعة) + قائمة
