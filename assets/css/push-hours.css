@@ -1,0 +1,17 @@
+/* «مواعيد الإشعارات» (assets/js/push-hours.js): the calm window (swnw-calm.css); the switch is «إعداداتي»'s (home-settings.css). */
+.phr-root.calm-one{display:contents}
+.phr-root .calm-dlg-b{gap:0}
+.phr-root h4{font-size:16px;font-weight:700;line-height:1.5}
+.phr-now{padding-bottom:16px}.phr-now p{font-size:14px;color:var(--calm-mut)}.phr-now b{color:var(--calm-ink)}
+.phr-part{padding:14px 0 16px;border-top:1px solid var(--calm-line)}
+.phr-sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:14px}
+.phr-sw .preferences-toggle{margin-left:-8px}
+.phr-times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
+.phr-times>div{display:grid;gap:4px}.phr-times span{font-size:13px;color:var(--calm-mut)}
+.phr-times input{min-width:0;box-sizing:border-box}
+.phr-how{border-top:1px solid var(--calm-line)}
+.phr-how summary{display:inline-flex;align-items:center;min-height:44px;font-size:13px;color:var(--calm-mut);cursor:pointer;list-style:none}.phr-how summary::-webkit-details-marker{display:none}
+.phr-how p{margin:0 0 8px;font-size:13px;color:var(--calm-mut)}
+.phr-mut{color:var(--calm-mut)}
+.phr-root .calm-dlg-f[hidden]{display:none}
+.phr-say{flex:1 0 100%}.phr-say:empty{display:none}
