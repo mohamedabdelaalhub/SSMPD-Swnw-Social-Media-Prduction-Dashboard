@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Messenger webhook WIRING (v2 2026-12-18: in-place write that keeps inode/mode/owner and the file's own formatting, per-line HTTP code + first 60 chars, in-container checks, diagnostics before a rollback)
 # Messenger webhook WIRING (owner 2026-12-18, instant replies). Run as the server user «swnw» (docker, no sudo), through the ops bridge:
 #   bash meta-webhook-wire.sh --inspect          # read-only: names/booleans only, never a value
 #   bash meta-webhook-wire.sh                    # apply (reads the dropped app secret from Vault, generates the verify token, writes both into the functions secrets file,
@@ -15,7 +16,7 @@
 #     page tokens and print per page OK or the error CODE (+ subcode) only. A Graph failure does NOT roll the file back (the secrets are right) — it is reported.
 # PRINTS ONLY: step names, OK/STOP, masked ids (last 4), field names, host + path, Graph error codes. NEVER: the app secret, the verify token, any token, the app access token.
 # Env (optional): STACK_DIR (/home/swnw/selfhost/supabase), SECRETS_FILE (/home/swnw/.config/swnw/secrets/functions-secrets.json), API (https://api.swnwclinics.com), GRAPH (https://graph.facebook.com/v26.0),
-#   SWNW_HOME (/home/swnw), CONTAINER, DB_CONTAINER, SKIP_GRAPH=1 (stop after the smoke).
+#   SWNW_HOME (/home/swnw), CONTAINER, DB_CONTAINER, SKIP_GRAPH=1 (stop after the smoke), API_LOCAL (optional local gateway, e.g. http://127.0.0.1:8000 — used when the public URL is blocked by Cloudflare).
 set -euo pipefail
 STACK=${STACK_DIR:-/home/swnw/selfhost/supabase}; API=${API:-https://api.swnwclinics.com}; GRAPH=${GRAPH:-https://graph.facebook.com/v26.0}
 SWNW_HOME=${SWNW_HOME:-/home/swnw}; BACKUPS=$SWNW_HOME/swnw-deploy-backups; SF=${SECRETS_FILE:-$SWNW_HOME/.config/swnw/secrets/functions-secrets.json}
@@ -42,7 +43,8 @@ def jload(p):
 def mask(v): v = str(v); return "…" + v[-4:] if len(v) > 4 else "(short)"
 def http(method, url, data=None, headers=None, timeout=20):
     body = urllib.parse.urlencode(data).encode() if isinstance(data, dict) else data
-    r = urllib.request.Request(url, data=body, method=method, headers=headers or {})
+    hd = {"User-Agent": "curl/8.5.0", "Accept": "*/*"}; hd.update(headers or {})   # a normal UA: Cloudflare in front of api.swnwclinics.com blocks python-urllib («error code: 1010»)
+    r = urllib.request.Request(url, data=body, method=method, headers=hd)
     try:
         with urllib.request.urlopen(r, timeout=timeout) as x: return x.status, x.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e: return e.code, e.read().decode("utf-8", "replace")
@@ -53,34 +55,45 @@ def gerr(txt):
 mode, path = sys.argv[1], sys.argv[2]
 if mode == "inspect":
     d = jload(path); print("keys present: META_APP_SECRET=%s MESSENGER_WEBHOOK_VERIFY_TOKEN=%s META_PAGE_TOKEN_DR_DINA=%s META_PAGE_TOKEN_SONO=%s META_PUBLISH_CRON_SECRET=%s" % tuple(bool(d.get(k)) for k in ("META_APP_SECRET","MESSENGER_WEBHOOK_VERIFY_TOKEN","META_PAGE_TOKEN_DR_DINA","META_PAGE_TOKEN_SONO","META_PUBLISH_CRON_SECRET")))
-elif mode == "write":      # stdin: line1 app secret, line2 verify token (kept if the file has one)
+elif mode == "write":      # stdin: line1 app secret, line2 verify token (kept if the file has one). IN PLACE: same inode / mode / owner, the rest of the text byte-for-byte as it was
     secret = sys.stdin.readline().strip(); newvt = sys.stdin.readline().strip()
     assert re.fullmatch(r"[0-9a-f]{32}", secret), "bad app secret"; assert re.fullmatch(r"[0-9a-f]{48}", newvt), "bad generated token"
-    d = jload(path); vt = d.get("MESSENGER_WEBHOOK_VERIFY_TOKEN") or newvt
-    before = {k: v for k, v in d.items() if k not in ("META_APP_SECRET", "MESSENGER_WEBHOOK_VERIFY_TOKEN")}
-    d["META_APP_SECRET"] = secret; d["MESSENGER_WEBHOOK_VERIFY_TOKEN"] = vt
-    st = os.stat(path); fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".fs.")
-    with os.fdopen(fd, "w") as f: json.dump(d, f, indent=2); f.write("\n")
-    os.chmod(tmp, st.st_mode & 0o777); 
-    try: os.chown(tmp, st.st_uid, st.st_gid)
-    except Exception: pass
-    chk = jload(tmp); assert {k: v for k, v in chk.items() if k not in ("META_APP_SECRET", "MESSENGER_WEBHOOK_VERIFY_TOKEN")} == before and chk["META_APP_SECRET"] == secret, "validation failed"
-    os.replace(tmp, path); print("wrote 2 keys (verify token %s)" % ("kept" if d["MESSENGER_WEBHOOK_VERIFY_TOKEN"] != newvt else "new"))
+    raw = open(path, "rb").read().decode("utf-8"); d = json.loads(raw)
+    if not isinstance(d, dict): raise SystemExit("secrets file is not a JSON object")
+    vt = d.get("MESSENGER_WEBHOOK_VERIFY_TOKEN") or newvt; want = {"META_APP_SECRET": secret, "MESSENGER_WEBHOOK_VERIFY_TOKEN": vt}
+    text = raw
+    for k, v in want.items():
+        pat = re.compile(r'("%s"\s*:\s*)"[^"\\]*"' % re.escape(k))
+        if pat.search(text): text = pat.sub(lambda m: m.group(1) + '"' + v + '"', text, count=1)
+        else:
+            end = text.rstrip().rfind("}"); head = text[:end].rstrip(); tail = text[end:]
+            m = re.search(r'\n([ \t]+)"', text); multi = "\n" in text.strip()
+            sep = "" if head.rstrip().endswith("{") else ","
+            if multi and m: text = head + sep + "\n" + m.group(1) + '"' + k + '": "' + v + '"\n' + tail
+            else: text = head + sep + '"' + k + '":"' + v + '"' + tail
+    chk = json.loads(text)
+    assert all(chk.get(k) == v for k, v in want.items()), "validation failed (new keys)"
+    assert {k: v for k, v in chk.items() if k not in want} == {k: v for k, v in d.items() if k not in want}, "validation failed (other keys changed)"
+    with open(path, "r+b") as f: f.seek(0); f.write(text.encode("utf-8")); f.truncate()
+    print("wrote 2 keys in place (verify token %s)" % ("kept" if d.get("MESSENGER_WEBHOOK_VERIFY_TOKEN") else "new"))
 elif mode == "smoke":
-    api = sys.argv[3]; d = jload(path); vt, sec = d.get("MESSENGER_WEBHOOK_VERIFY_TOKEN", ""), d.get("META_APP_SECRET", ""); H = {"Content-Type": "application/json"}; ok = True
-    def chk(name, cond):
-        global ok; ok = ok and cond; print("  %-62s %s" % (name, "OK" if cond else "FAIL"))
-    for i in range(25):
-        c1, t1 = http("POST", api + "/functions/v1/meta-comments", b"{}", H); c2, _ = http("GET", api + "/functions/v1/meta-messenger-webhook")
+    api = sys.argv[3]; tries = int(sys.argv[4]) if len(sys.argv) > 4 else 12; d = jload(path); vt, sec = d.get("MESSENGER_WEBHOOK_VERIFY_TOKEN", ""), d.get("META_APP_SECRET", ""); H = {"Content-Type": "application/json"}; ok = True
+    show = lambda t: re.sub(r"[0-9a-fA-F]{24,}", "***", (t or "").replace("\n", " "))[:60]
+    def chk(name, cond, code, body):
+        global ok; ok = ok and cond; print("  %-52s %s  HTTP %s  «%s»" % (name, "OK  " if cond else "FAIL", code, show(body)))
+    for i in range(tries):
+        c1, t1 = http("POST", api + "/functions/v1/meta-comments", b"{}", H); c2, t2 = http("GET", api + "/functions/v1/meta-messenger-webhook")
         if c1 == 401 and c2 == 403: break
         time.sleep(2)
-    chk("meta-comments POST no auth = 401 AUTH_REQUIRED", c1 == 401 and "AUTH_REQUIRED" in t1); chk("webhook GET no token = 403", c2 == 403)
-    c, _ = http("GET", api + "/functions/v1/meta-messenger-webhook?" + urllib.parse.urlencode({"hub.mode": "subscribe", "hub.verify_token": "x" * 48, "hub.challenge": "777"})); chk("webhook GET wrong token = 403", c == 403)
-    c, t = http("GET", api + "/functions/v1/meta-messenger-webhook?" + urllib.parse.urlencode({"hub.mode": "subscribe", "hub.verify_token": vt, "hub.challenge": "424242"})); chk("webhook GET real token answers the challenge", c == 200 and t == "424242")
+    if "error code: 1010" in (t1 or "") + (t2 or "") or c1 == 403 and (t1 or "").strip().startswith("error code:"):
+        print("  smoke BLOCKED by Cloudflare (HTTP %s «%s») — this is NOT a function failure; nothing was checked from here" % (c1, show(t1))); sys.exit(3)
+    chk("meta-comments POST no auth = 401 AUTH_REQUIRED", c1 == 401 and "AUTH_REQUIRED" in t1, c1, t1); chk("webhook GET no token = 403", c2 == 403, c2, t2)
+    c, t = http("GET", api + "/functions/v1/meta-messenger-webhook?" + urllib.parse.urlencode({"hub.mode": "subscribe", "hub.verify_token": "x" * 48, "hub.challenge": "777"})); chk("webhook GET wrong token = 403", c == 403, c, t)
+    c, t = http("GET", api + "/functions/v1/meta-messenger-webhook?" + urllib.parse.urlencode({"hub.mode": "subscribe", "hub.verify_token": vt, "hub.challenge": "424242"})); chk("webhook GET real token answers the challenge", c == 200 and t == "424242", c, t)
     body = json.dumps({"object": "page", "entry": []}).encode()
-    c, _ = http("POST", api + "/functions/v1/meta-messenger-webhook", body, dict(H, **{"X-Hub-Signature-256": "sha256=" + "0" * 64})); chk("webhook POST bad signature = 401", c == 401)
+    c, t = http("POST", api + "/functions/v1/meta-messenger-webhook", body, dict(H, **{"X-Hub-Signature-256": "sha256=" + "0" * 64})); chk("webhook POST bad signature = 401", c == 401, c, t)
     sig = "sha256=" + hmac.new(sec.encode(), body, hashlib.sha256).hexdigest()
-    c, _ = http("POST", api + "/functions/v1/meta-messenger-webhook", body, dict(H, **{"X-Hub-Signature-256": sig})); chk("webhook POST correct signature = 200", c == 200)
+    c, t = http("POST", api + "/functions/v1/meta-messenger-webhook", body, dict(H, **{"X-Hub-Signature-256": sig})); chk("webhook POST correct signature = 200", c == 200, c, t)
     sys.exit(0 if ok else 1)
 elif mode == "graph":
     graph, cb = sys.argv[3], sys.argv[4]; fields = sys.argv[5]; d = jload(path); vt, sec = d["MESSENGER_WEBHOOK_VERIFY_TOKEN"], d["META_APP_SECRET"]
@@ -144,11 +157,21 @@ mkdir -p "$BACKUPS"; chmod 700 "$BACKUPS"; BK=$BACKUPS/meta-webhook-wire-$(date 
 cp -a "$SF" "$BK/functions-secrets.json.bak"; chmod 600 "$BK/functions-secrets.json.bak"; log "backup dir: $BK"
 printf '%s\n%s\n' "$APPSEC" "$NEWVT" | py write "$SF" || { restore "$BK"; die "could not write the secrets file — restored, nothing else changed"; }
 unset APPSEC NEWVT
-fail(){ log "$1 — restoring the file and the service"; restore "$BK"; recreate || true; die "rolled back from $BK"; }
+incontainer(){   # names / sizes / modes only — never a value
+  log "inside the container ($C):"
+  docker exec "$C" sh -c 'f=/run/swnw/functions-secrets.json; ls -l "$f" 2>&1 | cut -c1-80; for n in META_APP_SECRET MESSENGER_WEBHOOK_VERIFY_TOKEN META_PAGE_TOKEN_DR_DINA META_PUBLISH_CRON_SECRET; do printf "  name %-34s lines-with-it: " "$n"; grep -c "\"$n\"" "$f" 2>/dev/null || echo "cannot read"; done; printf "  readable by this user: "; [ -r "$f" ] && echo yes || echo NO; printf "  bytes: "; wc -c < "$f" 2>/dev/null || echo "-"' 2>&1 | head -12
+  log "container log (last 15 lines, long hex masked):"
+  docker logs --tail 15 "$C" 2>&1 | sed -E 's/[0-9a-fA-F]{24,}/***/g' | cut -c1-170
+}
+fail(){ log "$1 — diagnostics first, then restoring the file and the service"; incontainer || true; restore "$BK"; recreate || true; die "rolled back from $BK"; }
 
 # ---------- 4. restart ONLY the functions service + smoke ----------
 recreate
-log "smoke:"; py smoke "$SF" "$API" || fail "smoke FAILED"
+incontainer || true
+log "smoke (API=$API):"; SM=0; py smoke "$SF" "$API" 12 || SM=$?
+if [ "$SM" = 3 ] && [ -n "${API_LOCAL:-}" ]; then log "retrying the smoke on the local gateway $API_LOCAL"; SM=0; py smoke "$SF" "$API_LOCAL" 12 || SM=$?; fi
+if [ "$SM" = 3 ]; then log "WARNING: the public URL is behind Cloudflare and blocked the smoke — NOT a function failure, so NO rollback. In-container checks above passed? Verify with curl: webhook GET with the verify token must echo the challenge. Meta's own verification at the Graph step is the real end-to-end test."
+elif [ "$SM" != 0 ]; then fail "smoke FAILED"; fi
 [ "${SKIP_GRAPH:-}" = 1 ] && { log "DONE up to the smoke (SKIP_GRAPH=1). Rollback: bash $0 --rollback $BK"; exit 0; }
 
 # ---------- 5. Meta ----------
