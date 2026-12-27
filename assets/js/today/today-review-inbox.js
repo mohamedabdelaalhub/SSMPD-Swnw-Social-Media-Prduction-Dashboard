@@ -690,8 +690,8 @@
   function sopWire(h) {
     h.querySelectorAll('[data-tri-sop]').forEach(function (b) { b.onclick = function () {
       var it = find(b.getAttribute('data-tri-sop')), L = w.SSMPDLazy; if (!it) return; if (!L) return toast('حدّث الصفحة', true);
-      L.css(['assets/css/stock-opening.css?v=1']);
-      L.script(['assets/js/finance/finance-stock-opening.js?v=1']).then(function () {
+      L.css(['assets/css/stock-opening.css?v=h-d4a1d04b9ac1']);
+      L.script(['assets/js/finance/finance-stock-opening.js?v=h-75e3a5da8a9a']).then(function () {
         w.SSMPDStockOpening.open({ onDone: function () { state.hidden[key(it)] = Date.now(); paint(); decided('inbox', 'stock_opening'); load(true); }, onStale: function () { load(true); } });
       }, function (e) { toast((e && e.message) || 'تعذّر التحميل', true); });
     }; });

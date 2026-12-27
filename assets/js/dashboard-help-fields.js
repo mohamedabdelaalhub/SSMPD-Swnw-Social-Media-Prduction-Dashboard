@@ -9307,7 +9307,8 @@
     {
       "title": "سبب الرفض *",
       "labels": [
-        "سبب الرفض *"
+        "سبب الرفض *",
+        "سبب الرفض"
       ],
       "text": "اشرح ما الذي منع اعتماد السجل أو الطلب بعد المراجعة، مع الخطوة المطلوبة لتصحيحه. لا ترفض سجلًا من غير مراجعة المستند وصلاحية القرار.",
       "article": "ledger-guide",
@@ -10118,12 +10119,96 @@
       "reviewed": true
     },
     {
+      "title": "ابحث باسم الصنف أو المخزن",
+      "labels": [
+        "ابحث باسم الصنف أو المخزن"
+      ],
+      "text": "اكتب جزءًا من اسم الصنف أو اسم المخزن لعرض حركاته وإجمالي قيمتها. البحث لا يغيّر المبلغ المطلوب تسجيله.",
+      "article": "stock-opening",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "ابحث برقم فاتورة المورد أو اسم المورد أو رقم الإذن…",
       "labels": [
         "ابحث برقم فاتورة المورد أو اسم المورد أو رقم الإذن…"
       ],
       "text": "اكتب جزء من رقم فاتورة المورد (زي INV-88415) أو اسم المورد أو رقم إذن الإضافة (GRN-…) أو طلب الشراء (PR-…). القايمة بتتفلتر وانت بتكتب، والبحث بيتجاهل الهمزات والتاء المربوطة.",
       "article": "supplier-invoices",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مهلة السداد (يوم)",
+      "labels": [
+        "مهلة السداد (يوم)"
+      ],
+      "text": "عدد الأيام المتفق عليها مع المورد من تاريخ الفاتورة لحد ميعاد السداد (من 0 لحد 365). سيبها فاضية لو مفيش اتفاق، وساعتها «متأخرة» مش هتظهر.",
+      "article": "supplier-page",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "البنك",
+      "labels": [
+        "البنك"
+      ],
+      "text": "اسم البنك اللي فيه حساب المورد. اختياري، وبيظهر بس للي يقدر يطلب سداد مورد.",
+      "article": "supplier-page",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "رقم الحساب أو IBAN",
+      "labels": [
+        "رقم الحساب أو IBAN"
+      ],
+      "text": "رقم الحساب أو الـIBAN زي ما هو مكتوب عند المورد: أرقام وحروف إنجليزي بس. راجعه قبل ما تحفظ. بيظهر بس للي يقدر يطلب سداد مورد.",
+      "article": "supplier-page",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "نوع المستند",
+      "labels": [
+        "نوع المستند"
+      ],
+      "text": "اختار المستند ده إيه: العقد، السجل التجاري، البطاقة الضريبية أو مستند تاني.",
+      "article": "supplier-page",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الملف (صورة أو PDF، لحد 10 ميجا)",
+      "labels": [
+        "الملف (صورة أو PDF، لحد 10 ميجا)"
+      ],
+      "text": "اختار صورة أو ملف PDF لحد 10 ميجا. الملف خاص، ومفيش حد بره الحسابات يقدر يفتحه.",
+      "article": "supplier-page",
       "tabs": [
         "accounting",
         "booking_cash"
@@ -31447,9 +31532,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2827,
-    "labels": 2077,
-    "files": 275,
-    "groups": 2174
+    "definitions": 2838,
+    "labels": 2082,
+    "files": 277,
+    "groups": 2180
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

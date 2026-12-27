@@ -148,7 +148,7 @@ function sectionTemplate(body){var S=window.SSMPDAccountingShell,head=body.query
  var prev=body.querySelector('[data-fc-prev]'),next=body.querySelector('[data-fc-next]'),pager=prev&&prev.parentElement,lim=body.querySelector(':scope>.fc-limit');if(pager){pager.classList.add('fst-pager');if(lim)pager.before(lim);if(prev.disabled&&next.disabled){prev.hidden=next.hidden=true;if(lim)lim.hidden=true;var sp=pager.querySelector('span');if(sp)sp.textContent='ده كل اللي في الفترة دي.';}}}
 /* a screen of its own on top of a section (owner 2026-12-24 «صفحة المورد»): its files load when the section opens (rule 2026-12-16). It lives outside
    [data-fc-body], so a redraw of the section leaves it as it is; everything the section had stays under it. */
-var PAGES={suppliers:{css:'assets/css/supplier-page.css?v=1',js:['assets/js/finance/finance-supplier-page.js?v=1'],mod:'SSMPDSupplierPage'}};
+var PAGES={suppliers:{css:'assets/css/supplier-page.css?v=h-2febed9005e6',js:['assets/js/finance/finance-supplier-page.js?v=h-23efd146a6f9'],mod:'SSMPDSupplierPage'}};
 function mountPage(){var ws=host&&host.querySelector('.fc-workspace.fc-v2');if(!ws)return;var P=PAGES[tab],old=ws.querySelector(':scope>[data-fc-page]');if(old&&P&&old.dataset.fcPage===tab)return;if(old)old.remove();ws.classList.remove('sp-open');if(!P||!window.SSMPDLazy)return;
  var el=document.createElement('div'),id=tab;el.dataset.fcPage=id;ws.insertBefore(el,ws.firstChild);window.SSMPDLazy.css(P.css).catch(function(){});
  window.SSMPDLazy.script(P.js).then(function(){if(el.isConnected&&tab===id)window[P.mod].mount(el,{data:function(){return data||{};}});}).catch(function(e){if(el.isConnected)el.innerHTML='<p class="fc-empty" role="alert">'+esc(note(e))+'</p>';});}
