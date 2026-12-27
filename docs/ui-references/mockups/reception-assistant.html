@@ -1,0 +1,136 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصور — مساعد الاستقبال</title>
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W3.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W6.woff2) format("woff2");font-weight:700}
+:root{--c-primary:#0F369D;--c-alert:#F15A22;--c-ink:#16212E;--c-positive:#00B0BD;--c-negative:#D0402A;--c-muted:#5B6676;--c-line:#E3E8F2;--c-ai:#6B4BD8}
+*{box-sizing:border-box}body{margin:0;background:#F3F5F9;color:var(--c-ink);font:14px/1.7 "Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 16px;display:grid;gap:16px}h1{margin:0;font-size:22px}.sub{margin:0;color:var(--c-muted)}
+.tag{justify-self:start;background:#FFF4EE;color:var(--c-alert);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;align-items:stretch}
+.card{background:#fff;border:1px solid var(--c-line);border-radius:16px;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.hd{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--c-line)}.hd h2{margin:0;font-size:15px;color:var(--c-primary);flex:1}
+.x{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--c-line);background:#fff;font:inherit;color:var(--c-ink)}
+.bd{padding:14px 16px;display:grid;gap:10px;flex:1;align-content:start}
+.note{font-size:12px;color:var(--c-muted);margin:0}
+.btn{border-radius:10px;padding:7px 14px;border:1px solid #D5DEEE;background:#fff;font:inherit;color:var(--c-ink)}.pri{background:var(--c-primary);color:#fff;border-color:var(--c-primary)}
+.danger{color:var(--c-negative);border-color:#F3C9C1}
+.ai{color:var(--c-ai);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.msg{max-width:88%;border-radius:14px;padding:8px 12px;font-size:13.5px}
+.me{justify-self:start;background:var(--c-primary);color:#fff;border-end-start-radius:4px}
+.bot{justify-self:end;background:#F4F1FE;border:1px solid #E3DBFB;border-end-end-radius:4px}
+.bot ul{margin:4px 0;padding-inline-start:18px}.bot li{margin:1px 0}
+.assume{color:var(--c-alert);font-size:12px;font-weight:700}
+.warn{background:#FFF4EE;color:#B5400F;border-radius:10px;padding:7px 10px;font-size:12.5px}
+.bad{background:#FDECEA;color:#A32A17;border-radius:10px;padding:7px 10px;font-size:12.5px}
+.okb{background:#E8F8F9;color:#007E88;border-radius:10px;padding:7px 10px;font-size:12.5px}
+.pend{border:2px dashed var(--c-ai);background:#FAF8FF;border-radius:12px;padding:10px 12px;display:grid;gap:6px}
+.done{border:1px solid #BFE9EC;background:#F3FCFC;border-radius:12px;padding:10px 12px;display:grid;gap:6px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13px}.kv b{color:var(--c-muted);font-weight:400}
+.sign{font-size:12px;color:var(--c-ai)}
+.chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;background:#EEF2FB;color:var(--c-primary)}
+.chip.ai{background:#F1ECFE;color:var(--c-ai)}.chip.ok{background:#E8F8F9;color:#007E88}.chip.al{background:#FFF4EE;color:var(--c-alert)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 8px;border-bottom:1px solid #EEF1F6;text-align:start;vertical-align:top}th{color:var(--c-muted);font-weight:400;font-size:12px}
+.wide{grid-column:1/-1}
+@media(max-width:420px){.grid{grid-template-columns:1fr}.msg{max-width:94%}}
+</style>
+<style>
+.bar{display:flex;align-items:center;gap:8px;background:#F7F9FC;border:1px solid var(--c-line);border-radius:12px;padding:8px 10px;font-size:13px}
+.bar span{flex:1;color:var(--c-muted)}.fab{border:0;border-radius:999px;padding:6px 14px;background:linear-gradient(135deg,#6B4BD8,#0F369D);color:#fff;font:inherit;font-weight:700}
+.panel{border:1px solid var(--c-line);border-radius:14px;display:grid;grid-template-rows:auto 1fr auto;min-height:420px;overflow:hidden}
+.ph{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--c-line);background:#FAF8FF}.ph b{flex:1;color:var(--c-ai)}
+.chat{display:grid;gap:8px;padding:10px;align-content:start}
+.inp{display:flex;gap:6px;padding:8px;border-top:1px solid var(--c-line)}.inp div{flex:1;border:1px solid #D5DEEE;border-radius:999px;padding:6px 12px;color:var(--c-muted);font-size:13px}
+.mic{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid #D5DEEE;background:#fff;font:inherit}
+.pick{display:grid;gap:6px}.pick div{display:grid;grid-template-columns:1fr auto;gap:2px 8px;border:1px solid var(--c-line);border-radius:10px;padding:7px 10px;font-size:13px}.pick small{color:var(--c-muted)}
+.sched{display:grid;grid-template-columns:56px 1fr 1fr;gap:6px;font-size:12.5px}.sched .h{color:var(--c-muted);padding-top:6px}
+.sched .col{font-weight:700;color:var(--c-primary);text-align:center}
+.slot{border-radius:10px;padding:6px 8px;background:#EEF2FB;border:1px solid #D9E2F5;min-height:44px}
+.slot.ai{background:repeating-linear-gradient(135deg,#FAF8FF 0 8px,#F1ECFE 8px 16px);border:2px dashed var(--c-ai)}
+.slot.free{background:#fff;border:1px dashed #D5DEEE;color:var(--c-muted)}
+</style></head><body><div class="wrap">
+<span class="tag">تصور — مش متنفذ لسه · مستني موافقة المالك</span>
+<h1>«✦ مساعد الاستقبال» — الموظف يكلّم Claude بالكتابة أو بالصوت</h1>
+<p class="sub">Claude بيجهّز الحجز أو التحصيل من الكلام، ويعرض التفاصيل قبل أي حاجة. «سجّل» بيحفظ العملية متعلّقة «مستني تأكيد الموظف»، و«أكّد» من الموظف بس هو اللي يثبّت الحجز أو يحرّك الفلوس. يبدأ بالحجز والتحصيل مع بعض، وصرف الدكتور بعدهم. كل الأسامي والأرقام هنا تجريبية.</p>
+<div class="grid">
+
+ <section class="card"><div class="hd"><h2>1) الزرار واللوحة</h2></div><div class="bd">
+  <div class="bar"><span>الحجز والاستقبال</span><button class="fab">✦ مساعد الاستقبال</button></div>
+  <div class="bar"><span>الخزنة والتحصيل</span><button class="fab">✦ مساعد الاستقبال</button></div>
+  <div class="bar"><span>الصفحة الرئيسية</span><button class="fab">✦ مساعد الاستقبال</button></div>
+  <p class="note">على الكمبيوتر بيفتح لوحة جانبية على اليمين والشاشة شغالة جنبها، وعلى الموبايل شاشة كاملة. فيها خانة كتابة + 🎤 ميكروفون + ✕ للقفل (و← رجوع على الموبايل).</p>
+  <table><tr><th>مين يستخدمه</th><th>يقدر يطلب</th></tr>
+   <tr><td>الاستقبال</td><td>حجز، تعديل/إلغاء حجز، تحصيل من ورديته</td></tr>
+   <tr><td>خدمة العملاء</td><td>حجز وتعديل بس (من غير تحصيل)</td></tr>
+   <tr><td>الحسابات</td><td>تحصيل وصرف الدكتور (لما يتفعّل) حسب صلاحيته</td></tr>
+   <tr><td>المدير العام</td><td>كل اللي فوق</td></tr></table>
+  <p class="note">Claude عمره ما يعمل حاجة الموظف مالوش صلاحيتها؛ لو طلبها يرد «الحساب ده مالوش صلاحية التحصيل».</p>
+ </div></section>
+
+ <section class="card"><div class="hd"><h2>2) محادثة حجز — التفاصيل قبل الحفظ</h2><button class="x" aria-label="إغلاق">✕</button></div><div class="bd">
+  <div class="panel"><div class="ph"><b>✦ مساعد الاستقبال</b><button class="x" aria-label="قفل المساعد">✕</button></div>
+   <div class="chat">
+    <div class="msg me">احجز لمنى تجربة كشف جلدية بكرة الساعة 5 مع د. أحمد مثال، جاية من فيسبوك</div>
+    <div class="msg bot">دي تفاصيل الحجز اللي هسجّلها:
+     <ul><li>المريض: منى تجربة — P-2026-001042 — <span dir="ltr">01000000042</span></li>
+      <li>الخدمة: كشف جلدية — 300 ج.م (قايمة سونو)</li>
+      <li>الدكتور: د. أحمد مثال</li>
+      <li>الميعاد: الثلاثاء 8 ديسمبر — 5:00 م (فاضي ✓)</li>
+      <li>المصدر: فيسبوك</li>
+      <li>الدفع: كاش <span class="assume">(افتراضي — اتأكد)</span></li></ul>
+     <div class="row"><button class="btn pri">سجّل</button><button class="btn">عدّل</button></div></div>
+   </div>
+   <div class="inp"><div>اكتب طلبك… (مثلاً: حصّل من منى)</div><button class="mic" aria-label="تكلّم">🎤</button></div></div>
+ </div></section>
+
+ <section class="card"><div class="hd"><h2>3) بعد «سجّل» ← مستني تأكيد ← مؤكد</h2></div><div class="bd">
+  <div class="msg bot">اتسجّل — راجع التفاصيل قبل التأكيد.</div>
+  <div class="pend"><div class="row"><span class="chip ai">✦ مستني تأكيد نهى</span><span class="note">الميعاد محجوز لحد 4:47 م (باقي 14 دقيقة)، وبعدها يتفك لوحده</span></div>
+   <div class="kv"><b>المريض</b><span>منى تجربة — P-2026-001042</span><b>الخدمة</b><span>كشف جلدية — 300 ج.م</span><b>الدكتور</b><span>د. أحمد مثال</span><b>الميعاد</b><span>الثلاثاء 8/12 — 5:00 م</span><b>المصدر</b><span>فيسبوك</span><b>الدفع</b><span>كاش</span></div>
+   <div class="row"><button class="btn pri">أكّد الحجز</button><button class="btn">عدّل</button><button class="btn danger">إلغاء</button></div></div>
+  <p class="note">↓ بعد «أكّد الحجز»</p>
+  <div class="done"><div class="row"><span class="chip ok">✓ حجز مؤكد</span><span class="note">رقم الحجز B-20261208-0193</span></div>
+   <span class="sign">✦ أجراه Claude بالنيابة عن نهى — أكّده نهى · 4:35 م</span>
+   <p class="note">نفس الحجز العادي بالظبط: في المواعيد والتقارير وسجل الحركات، والعلامة ✦ بتفضل ظاهرة عليه.</p></div>
+ </div></section>
+
+ <section class="card"><div class="hd"><h2>4) محادثة تحصيل</h2><button class="x" aria-label="إغلاق">✕</button></div><div class="bd">
+  <div class="msg me">حصّل 450 من منى تجربة كاش</div>
+  <div class="msg bot"><div class="bad">⚠ الفاتورة المفتوحة بـ500 مش 450.</div>
+   دي تفاصيل التحصيل اللي هسجّله:
+   <ul><li>المريض: منى تجربة — P-2026-001042</li><li>الفاتورة: INV-0815 — كشف جلدية + صبغة — 500 ج.م</li><li>المبلغ: 500 ج.م <span class="assume">(من الفاتورة — لو هتحصّل جزء قول)</span></li><li>الطريقة: كاش — وردية نهى المفتوحة</li></ul>
+   <div class="row"><button class="btn pri">سجّل</button><button class="btn">عدّل</button></div></div>
+  <div class="pend"><div class="row"><span class="chip ai">✦ تحصيل متعلّق — مستني تأكيد نهى</span></div>
+   <div class="kv"><b>المبلغ</b><span>500 ج.م كاش</span><b>الفاتورة</b><span>INV-0815</span><b>الخزنة</b><span>مفيش فلوس اتحركت لسه</span></div>
+   <div class="row"><button class="btn pri">أكّد التحصيل</button><button class="btn danger">إلغاء</button></div></div>
+  <p class="note">«أكّد التحصيل» بس هو اللي يحرّك الفلوس ويطبع الإيصال. مستحق الدكتور بيتحسب من الحساب، مش من كلام الموظف (المرحلة الجاية: صرف الدكتور بنفس الخطوتين).</p>
+ </div></section>
+
+ <section class="card"><div class="hd"><h2>5) اتنين بنفس الاسم</h2><button class="x" aria-label="إغلاق">✕</button></div><div class="bd">
+  <div class="msg me">احجز لسارة مثال متابعة أسنان النهارده</div>
+  <div class="msg bot">لقيت 2 بنفس الاسم — اختار الصح:
+   <div class="pick"><div><b>سارة مثال</b><button class="btn">ده</button><small>P-2026-000311 · <span dir="ltr">0101****021</span> · آخر زيارة 2/11</small></div>
+    <div><b>سارة مثال</b><button class="btn">ده</button><small>P-2026-000958 · <span dir="ltr">0112****740</span> · أول زيارة</small></div></div>
+   <p class="note">مش هيكمّل ولا هيفترض واحد منهم لوحده.</p></div>
+ </div></section>
+
+ <section class="card"><div class="hd"><h2>6) تحذيرات قبل الحفظ</h2><button class="x" aria-label="إغلاق">✕</button></div><div class="bd">
+  <div class="msg bot">قبل ما أسجّل خد بالك:
+   <div class="warn">• عند منى تجربة فاتورة قديمة مفتوحة بـ150 ج.م من 20/11.</div>
+   <div class="warn">• د. أحمد مثال مش موجود بكرة بعد 4 م — أقرب ميعاد فاضي 6:30 م أو بعد بكرة 5:00 م.</div>
+   <div class="warn">• «جلسة ليزر» خدمة شاملة المستلزمات — مفيش مستلزمات هتتحسب عليها.</div>
+   <div class="row"><button class="btn pri">سجّل على 6:30 م</button><button class="btn">بعد بكرة 5:00 م</button><button class="btn">عدّل</button></div></div>
+  <p class="note">التحذير مايمنعش الحفظ إلا لو السيرفر نفسه هيرفض (ميعاد مش متاح، صلاحية) — ساعتها Claude بيقول السبب بس.</p>
+ </div></section>
+
+ <section class="card wide"><div class="hd"><h2>7) في جدول المواعيد</h2></div><div class="bd">
+  <div class="sched"><span></span><span class="col">د. أحمد مثال</span><span class="col">د. ليلى تجربة</span>
+   <span class="h">4:30</span><div class="slot">هالة مثال — كشف جلدية</div><div class="slot free">فاضي</div>
+   <span class="h">5:00</span><div class="slot ai"><b class="ai">✦ Claude — مستني تأكيد نهى</b><br>منى تجربة — كشف جلدية · باقي 14 د</div><div class="slot">كريم تجربة — متابعة</div>
+   <span class="h">5:30</span><div class="slot free">فاضي</div><div class="slot">رنا مثال — جلسة <span class="sign">✦ أكّده نهى</span></div></div>
+  <p class="note">الحجز المستني بيظهر مخطّط بلون بنفسجي وبيحجز الميعاد 15 دقيقة. لو محدش أكّده، الميعاد بيرجع فاضي لوحده والحجز بيختفي من الجدول (ويفضل في سجل المساعد «اتلغى — ماتأكدش»).</p>
+ </div></section>
+</div></div></body></html>
