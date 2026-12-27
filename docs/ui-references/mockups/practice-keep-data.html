@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>وضع التجربة يحفظ الداتا — تصوّر</title>
+<style>
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"BigVesta Arabic";src:url(../../../assets/fonts/BigVesta-Bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W3.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Hiragino Kaku";src:url(../../../assets/fonts/Hiragino-W6.woff2) format("woff2");font-weight:700}
+:root{--c-primary:#0F369D;--c-alert:#F15A22;--c-ink:#16212E;--c-positive:#00B0BD;--c-negative:#D0402A}
+body{background:#F4F6FB;margin:0;padding:16px;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:var(--c-ink)}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:18px;grid-template-columns:1fr;align-items:stretch}@media (min-width:900px){.wrap{grid-template-columns:1fr 1fr}}
+h1{font-size:18px;margin:0;grid-column:1/-1;color:var(--c-primary)}.lead{grid-column:1/-1;margin:0;color:#5b6577;font-size:13px;line-height:1.9}
+.sc{background:#fff;border-radius:18px;box-shadow:0 2px 14px rgba(15,54,157,.08);padding:16px;display:grid;gap:10px;min-width:0;align-content:start}
+.sc h2{margin:0;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.x{width:36px;height:36px;border-radius:10px;border:1px solid #D5DEEE;background:#fff;font-size:15px;flex:none}
+.where{font-size:11.5px;color:#5b6577;background:#F6F8FD;border-radius:10px;padding:6px 10px;margin:0}
+.new{outline:2px dashed var(--c-alert);outline-offset:3px;border-radius:12px}
+.top{background:#fff;border:1px solid #E3E9F5;border-radius:12px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.banner{background:#FFF1E9;border:1px solid #F7C9B2;border-radius:12px;padding:10px 12px;display:grid;gap:8px;font-size:13px}
+.banner b{color:#B4431A}.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:40px;border-radius:10px;padding:6px 14px;border:1px solid #D5DEEE;background:#fff;font:inherit;font-size:13.5px}
+.btn.p{background:var(--c-primary);border-color:var(--c-primary);color:#fff}.btn.d{color:#fff;background:var(--c-negative);border-color:var(--c-negative)}.btn.o{color:var(--c-negative);border-color:#F1C6BE}
+.note{background:#FFF8E6;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.8;margin:0}
+.okbox{background:#E3F7F9;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.8;margin:0;color:#00646C}
+.warnbox{background:#FDECEA;border-radius:12px;padding:12px;font-size:14px;line-height:1.8;margin:0;color:#8F1F12}
+.dlg{border:1px solid #E3E9F5;border-radius:16px;padding:14px;display:grid;gap:10px;box-shadow:0 8px 30px rgba(22,33,46,.18)}
+.card{border:1px solid #E3E9F5;border-radius:12px;padding:10px;font-size:13px;display:flex;justify-content:space-between}
+.toast{background:#16212E;color:#fff;border-radius:12px;padding:10px 14px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{padding:7px 6px;border-bottom:1px solid #EEF2FC;text-align:right;vertical-align:top}th{color:#5b6577;font-weight:600}
+.dec{grid-column:1/-1}.dec ol{margin:0;padding-inline-start:20px;font-size:13px;line-height:2}.muted{color:#5b6577;font-size:12px}
+@media print{body{background:#fff;padding:0}.wrap{display:block}.sc,.lead,h1{break-after:page;page-break-after:always;box-shadow:none;margin:0 auto;max-width:390px}h1{break-after:avoid;page-break-after:avoid}.lead{break-after:page}}
+@page{size:120mm 230mm;margin:8mm}
+</style></head><body>
+<div class="wrap">
+<h1>وضع التجربة يحفظ الداتا لحد ما الموظف يمسحها بنفسه — تصوّر (قبل التنفيذ)</h1>
+<p class="lead">المساحات الشغالة دلوقتي بتفضل زي ما هي. الريفرش أو الخروج أو قفل المتصفح مش بيمسح حاجة، ومفيش أي مسح أوتوماتيك. المسح بيحصل بس لما الموظف يدوس «🗑️ مسح الداتا كلها» ويأكّد. الإطار البرتقالي المتقطّع = حاجة جديدة.</p>
+
+<section class="sc" aria-label="1">
+ <h2>1) شريط وضع التجربة — زرار المسح <button class="x" aria-label="قفل">✕</button></h2>
+ <p class="where">نفس الشريط البرتقالي اللي فوق في وضع التجربة.</p>
+ <div class="top"><b>Swnw</b><span class="muted">موظفة الاستقبال</span></div>
+ <div class="banner">
+  <span><b>وضع التجربة</b> — أي حجز أو تنفيذ أو تحصيل هنا للتدريب بس، مش بيتحسب ولا بيوصل لحد</span>
+  <span class="muted new" style="padding:4px 6px">دي مساحة التجربة بتاعتك — محفوظة لحد ما تمسحها بنفسك</span>
+  <div class="btns"><button class="btn o new">🗑️ مسح الداتا كلها</button><button class="btn o new">🧹 تنظيف نظام التجربة كله</button><button class="btn">✕ اخرج من التجربة</button></div>
+  <span class="muted">«🧹 تنظيف نظام التجربة كله» بيظهر للمدير العام والسوبر أدمن بس.</span>
+ </div>
+ <div class="card"><span>حجوزات تجربة عندك</span><b>7</b></div>
+ <p class="note">لو عملت ريفرش، أو خرجت ورجعت، أو قفلت المتصفح وفتحته بكرة: بتلاقي نفس حجوزاتك وتحصيلاتك التجريبية زي ما سبتها، وتكمّل.</p>
+</section>
+
+<section class="sc" aria-label="2">
+ <h2>2) دوست «🗑️ مسح الداتا كلها» <button class="x" aria-label="قفل">✕</button></h2>
+ <p class="where">نافذة تأكيد — مفيش حاجة بتتمسح قبل «أيوه امسح».</p>
+ <div class="dlg new">
+  <p class="warnbox"><b>كل بيانات التجربة بتاعتك هتتمسح ومش هترجع — متأكد؟</b><br>الحجوزات والمرضى التجريبيين والتحصيلات اللي عملتها في التجربة هتتمسح من السيرفر، وتبدأ مساحة تجربة جديدة فاضية.</p>
+  <p class="muted" style="margin:0">ده بيمسح شغل التجربة بتاعك إنت بس ويبدأ لك مساحة لوحدك. شغل زمايلك في التجربة مش بيتأثر، والشغل الحقيقي مش بيتأثر خالص.</p>
+  <div class="btns"><button class="btn d" style="flex:1">أيوه امسح</button><button class="btn" style="flex:1">لأ، رجوع</button></div>
+ </div>
+</section>
+
+<section class="sc" aria-label="3">
+ <h2>4) بعد المسح <button class="x" aria-label="قفل">✕</button></h2>
+ <p class="where">نفس الشاشة — مساحة جديدة فاضية فيها نفس الدكاترة والخدمات و10 مرضى تجريبيين.</p>
+ <div class="toast new">اتمسحت ✓ — بدأت مساحة تجربة جديدة</div>
+ <div class="card"><span>حجوزات تجربة عندك</span><b>0</b></div>
+ <p class="okbox">اللي اتمسح هو مساحتك القديمة كلها من السيرفر، علشان ما تتقلش السيستم.</p>
+</section>
+
+<section class="sc" aria-label="3b">
+ <h2>3) المدير: «🧹 تنظيف نظام التجربة كله» <button class="x" aria-label="قفل">✕</button></h2>
+ <p class="where">نفس الشريط — للمدير العام والسوبر أدمن بس. يدوي بس، مفيش أي حاجة أوتوماتيك.</p>
+ <div class="dlg new">
+  <p class="warnbox"><b>هتتمسح كل بيانات التجربة لكل الموظفين من السيرفر، ومش هترجع.</b><br>كل المساحات (المشتركة والخاصة) هتتمسح ويبدأ نظام التجربة من الأول.</p>
+  <label style="display:grid;gap:4px;font-size:13px;font-weight:600">اكتب «امسح» علشان تأكّد<input style="min-height:44px;border:1px solid #D5DEEE;border-radius:10px;padding:6px 12px;font:inherit;font-size:16px" value=""></label>
+  <div class="btns"><button class="btn d" style="flex:1">نضّف كله</button><button class="btn" style="flex:1">لأ، رجوع</button></div>
+ </div>
+</section>
+
+<section class="sc" aria-label="4">
+ <h2>5) إيه اللي بيمسح دلوقتي أوتوماتيك وهيتشال</h2>
+ <table>
+  <tr><th>النهارده</th><th>بعد التعديل</th></tr>
+  <tr><td>مساحة تجربة واحدة مشتركة لكل موظفين الفرع</td><td>المشتركة بتفضل زي ما هي. اللي يدوس «مسح الداتا كلها» بياخد مساحة لوحده من ساعتها</td></tr>
+  <tr><td>كل يوم الساعة 4:30 الفجر بتتعمل مساحة جديدة والقديمة بتتقفل</td><td><b>بيتشال</b> — مفيش مسح بالليل</td></tr>
+  <tr><td>«ابدأ تدريب جديد» للمدير بيعمل مساحة جديدة وبيمسح القديمة</td><td>بقى «🧹 تنظيف نظام التجربة كله»: يدوي، بتأكيد قوي، بيمسح كل التجربة</td></tr>
+  <tr><td>الريفرش بيطلّعك من وضع التجربة</td><td>الريفرش بيرجّعك لنفس مساحتك، وانت لسه في وضع التجربة</td></tr>
+ </table>
+</section>
+
+<section class="sc dec" aria-label="6">
+ <h2>قرارات المالك (2026-12-17)</h2>
+ <ol>
+  <li>«حط زرار للمدير ينضف النظام كله»: «🧹 تنظيف نظام التجربة كله».</li>
+  <li>«سيب المساحات اللي شغالة دلوقتي بس ضيف فيها الزرار»: مفيش مسح وقت التطبيق.</li>
+ </ol>
+</section>
+</div>
+</body></html>
