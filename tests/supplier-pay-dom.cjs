@@ -28,10 +28,12 @@ const tick=(ms=40)=>new Promise(r=>setTimeout(r,ms));
   assert.ok(html.includes('data-fin-action="supplier-pay"')&&html.includes('data-fin-action="supplier-cheques"')&&html.includes('data-fin-action="supplier-invoices"')&&html.includes('data-prior="suppliers"'));
   assert.ok(!C.panel('suppliers',{can_create:false},h).includes('data-fin-action="supplier-pay"'),'no request button without create (rule 9)');
   const box=()=>d.querySelector('.spay-back .sinv');
+  // 20261220050000: the window opens on «مبلغ واحد على الحساب»; these checks are for «أختار فواتير بنفسي»
+  const pm=()=>{const b=box().querySelector('[data-mode="pick"]');assert.ok(b,'mode toggle');b.click();};
   // the existing «طلب سداد مورد» (open-disbursement supplier_payment) opens the new window
   assert.equal(C.act('open-disbursement','supplier_payment',D,h),true);await tick();
   assert.ok(box()&&box().querySelector('[data-spay-close]'),'✕ (rule 10)');
-  const s=box().querySelector('[data-sup]');s.value=U(10);s.dispatchEvent(new w.Event('change'));await tick();
+  const s=box().querySelector('[data-sup]');s.value=U(10);s.dispatchEvent(new w.Event('change'));await tick();pm();
   const picks=()=>[...box().querySelectorAll('[data-pick]')];
   assert.deepEqual(picks().map(p=>p.textContent.match(/INV-\d/)[0]),['INV-1','INV-2']);
   assert.match(box().textContent,/سداد قديم غير مربوط/);assert.ok(box().querySelector('[data-link]'));
@@ -51,7 +53,7 @@ const tick=(ms=40)=>new Promise(r=>setTimeout(r,ms));
   assert.equal((await db.query(`select count(*)::int n from clinic_finance.supplier_payment_invoices where action_id=$1`,[P1])).rows[0].n,2);
   box().querySelector('[data-spay-done]').click();assert.equal(box(),null);
   // cheque
-  C.act('supplier-pay','',D,h);await tick();s.value;box().querySelector('[data-sup]').value=U(10);box().querySelector('[data-sup]').dispatchEvent(new w.Event('change'));await tick();
+  C.act('supplier-pay','',D,h);await tick();s.value;box().querySelector('[data-sup]').value=U(10);box().querySelector('[data-sup]').dispatchEvent(new w.Event('change'));await tick();pm();
   assert.deepEqual(picks().map(p=>p.textContent.match(/INV-\d/)[0]),['INV-1'],'INV-2 fully reserved by the pending request');
   tickP(0,100);const m=box().querySelector('[data-method]');m.value='cheque';m.dispatchEvent(new w.Event('change'));
   assert.equal(box().querySelector('[data-chq]').hidden,false,'cheque fields shown for «شيك»');assert.equal(box().querySelector('[data-shift-row]').hidden,true);
@@ -62,7 +64,7 @@ const tick=(ms=40)=>new Promise(r=>setTimeout(r,ms));
   const Q1=(await db.query(`select action_id from clinic_finance.supplier_cheques where cheque_no='00412387'`)).rows[0].action_id;
   m.value;box().querySelector('[data-spay-close]').click();
   // cash shows the shift picker
-  C.act('supplier-pay','',D,h);await tick();box().querySelector('[data-sup]').value=U(10);box().querySelector('[data-sup]').dispatchEvent(new w.Event('change'));await tick();
+  C.act('supplier-pay','',D,h);await tick();box().querySelector('[data-sup]').value=U(10);box().querySelector('[data-sup]').dispatchEvent(new w.Event('change'));await tick();pm();
   box().querySelector('[data-method]').value='cash';box().querySelector('[data-method]').dispatchEvent(new w.Event('change'));
   assert.equal(box().querySelector('[data-shift-row]').hidden,false);assert.match(box().querySelector('[data-shift]').textContent,/خزينة المحاسب/);
   // link the old 1000 payment to INV-1 (auto-fills ≤ what is left on the invoice and on the payment)

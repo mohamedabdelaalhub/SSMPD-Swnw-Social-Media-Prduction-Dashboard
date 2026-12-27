@@ -18,7 +18,7 @@
 .pf-look .pf-chip{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 11px;border-radius:999px;background:var(--pf-soft);font-size:12px;white-space:nowrap;color:var(--pf-ink)}
 .pf-look .pf-chip svg{width:14px;height:14px;color:var(--pf-muted)}
 .pf-look .pf-chip.code{background:var(--pf-tint);color:var(--pf-brand);font-weight:600}
-.pf-look .pf-chip.alert{background:#FDECEA;color:#D0402A;font-weight:600}
+.pf-look .pf-chip.alert{background:#FDECEA;color:#D0402A;font-weight:600;white-space:normal}.pf-look .pf-chip[hidden]{display:none}
 .pf-look .pf-hacts{display:flex;gap:8px;align-items:center}
 .pf-look .btn.pf-main{min-height:44px;border-radius:14px;background:var(--pf-accent);border-color:var(--pf-accent);color:#fff;font-weight:700;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;padding:0 16px}
 .pf-look .btn.pf-main.sm{min-height:40px}

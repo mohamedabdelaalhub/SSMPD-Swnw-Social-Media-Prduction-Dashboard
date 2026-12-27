@@ -1,3 +1,5 @@
+-- ⚠ 2026-12-20: this script once counted in-centre nursing as home (performer_mode only); it now requires a home-visit order on the visit,
+-- and 20261220060000_nurse_share_home_only reverses what it posted on in-centre visits.
 -- Owner 2026-12-05: «التمريض هياخد نسبة ٢٠ ٪ من خدمات المنزلي بداية من ١ نوفمبر ٢٠٢٦». RUN AFTER home-nurse-contracts-from-nov-2026-12-05.sql.
 -- Home-nursing bookings («ممرض/ة لوحده») that were EXECUTED ON THE UNIT «التمريض» (0%) since 2026-11-01 paid the nurse nothing. This posts
 -- the nurse's share as ONE dated adjustment per order through the normal reception posting (clinic_reception.post):
@@ -22,6 +24,10 @@ select o.id, o.workspace_id, o.snapshot->>'code', (o.completed_at at time zone '
   join clinic_reception.providers p on p.id = o.provider_id and p.doctor_key is null
   join clinic_reception.visits v on v.id = o.visit_id join clinic_reception.appointments a on a.id = v.appointment_id and a.performer_mode = 'nurse_alone'
  where o.status = 'completed' and o.completed_at >= timestamptz '2026-11-01 00:00 Africa/Cairo' and coalesce(o.doctor_fee, 0) = 0
+   -- 2026-12-20 (owner: «خدمات التمريض داخل المركز مش عليها نسب، النسب علي الخدمات المنزلية فقط»): only a visit carrying a home-visit order
+   and exists (select 1 from clinic_reception.orders o2 left join clinic_reception.services s2 on s2.id = o2.service_id
+                where o2.visit_id = o.visit_id and o2.status <> 'cancelled'
+                  and (coalesce(s2.is_home, false) or btrim(coalesce(o2.snapshot->>'name', s2.name, '')) like 'خدمة تمريض منزلي%رسوم الزيارة%'))
    and not exists (select 1 from clinic_reception.journal j where j.workspace_id = o.workspace_id and j.source = 'home_nurse_retro' and j.source_id = o.id);
 update hr_plan h set nurse_key = n.nurse_key, provider_id = n.provider_id from (select h2.order_id, x.* from hr_plan h2, clinic_reception.home_nurse_provider(h2.ws, h2.nurse_admin) x) n
  where n.order_id = h.order_id;

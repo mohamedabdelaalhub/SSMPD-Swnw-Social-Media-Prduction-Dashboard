@@ -38,6 +38,7 @@
     m.innerHTML = '<div class="er-box"><div class="er-h"><div><b>في غلطة في الزيارة دي</b><small>' + esc(label || '') + '</small></div>' +
       '<button type="button" class="er-x" data-er-close aria-label="قفل">✕</button></div>' +
       '<div class="er-l">نوع الغلطة</div><div class="er-chips" data-er-kinds>' + KINDS.map(function (k) { return '<button type="button" class="er-chip" data-er-kind="' + k[0] + '" aria-pressed="false">' + esc(k[1]) + '</button>'; }).join('') + '</div>' +
+      '<button type="button" class="er-btn primary" data-er-source hidden>صلّح المصدر بنفسك دلوقتي</button>' +
       '<label class="er-l" for="er-desc">اكتب اللي حصل <em>(إجباري)</em></label><textarea id="er-desc" class="er-in" data-er-desc rows="3" maxlength="500" placeholder="مثلاً: الحالة جاية من فيزيتا واتسجّلت «غير معروف»"></textarea>' +
       '<p class="er-hint">البلاغ بيروح للحسابات. إنت مش هتعدّل حاجة، والفاتورة والخزنة زي ما هم لحد ما المدير المالي يعتمد التعديل.</p>' +
       '<p class="er-err" data-er-err hidden></p>' +
@@ -46,10 +47,20 @@
     d.body.appendChild(m);
     var kind = null, desc = m.querySelector('[data-er-desc]'), send = m.querySelector('[data-er-send]'), err = m.querySelector('[data-er-err]');
     function paint() { send.disabled = !(kind && String(desc.value || '').trim().length >= 5); }
+    /* owner 2026-12-24: the visit I opened in my open shift → I correct its source myself (source-fix.js); the server says whether it is mine */
+    var S = w.SSMPDSourceFix, own = null, sb = m.querySelector('[data-er-source]');
+    function source() {
+      sb.hidden = true; if (kind !== 'source' || !receptionOnly() || !S || !S.direct) return;
+      own = own || S.direct(appointmentId); own.then(function (ok) { sb.hidden = !(ok && kind === 'source'); });
+    }
+    sb.onclick = function () { close(); S.request(appointmentId, '', { label: label }); };
     m.querySelectorAll('[data-er-kind]').forEach(function (b) {
-      b.onclick = function () { kind = b.getAttribute('data-er-kind'); m.querySelectorAll('[data-er-kind]').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); }); paint(); };
+      b.onclick = function () { kind = b.getAttribute('data-er-kind'); m.querySelectorAll('[data-er-kind]').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); }); source(); paint(); };
     });
     desc.oninput = paint;
+    /* opened with the kind and the words already filled (fix-visit-money.js); the employee reads them and presses «ابعت البلاغ» */
+    if (opts.text) desc.value = String(opts.text).slice(0, 500);
+    if (opts.kind) { var pre = m.querySelector('[data-er-kind="' + opts.kind + '"]'); if (pre) pre.onclick(); }
     m.querySelector('[data-er-close]').onclick = close;
     m.querySelector('[data-er-back]').onclick = function () { close(); if (opts.onBack) opts.onBack(); };
     m.addEventListener('click', function (e) { if (e.target === m) close(); });

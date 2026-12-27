@@ -24,6 +24,14 @@ function css(){if(document.getElementById('br-css'))return;var s=document.create
 '.br-f{display:grid;gap:10px}.br-f label{display:grid;gap:4px;font-size:13px;color:#5b6577}.br-f input{font:inherit;padding:8px 10px;border:1px solid #c7d0e6;border-radius:10px}'+
 '.br-top{position:relative;display:inline-flex;align-items:center}.br-top-btn,.br-top-lock{display:inline-flex;align-items:center;gap:6px;max-width:42vw;border:1px solid #dde3f0;background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;color:#16212E;white-space:nowrap}.br-top-btn{cursor:pointer}.br-top-btn span,.br-top-lock span{overflow:hidden;text-overflow:ellipsis}.br-top-lock{background:#F6F7F9;color:#4A5261}'+
 '.br-menu{position:absolute;top:calc(100% + 6px);inset-inline-start:0;z-index:70;background:#fff;border:1px solid #dde3f0;border-radius:16px;box-shadow:0 12px 32px rgba(22,33,46,.12);padding:12px;min-width:220px;max-width:calc(100vw - 32px);display:grid;gap:6px}.br-menu-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:#4A5261}.br-menu .br-pill{text-align:start;width:100%}'+
+/* owner 2026-12-20 «شوفلي لما بفتح الفروع بيبقى شكلها كدة»: the list opened behind the orange approvals banner (the header is z 30, the
+   banner z 60) and ran off the left edge. While it is open the header is lifted above the banner; on phones it is a full-width sheet
+   at the bottom with a dimmed page behind it (a tap there closes it); on wider screens the dropdown is kept inside the screen. */
+'.topbar:has(.br-menu){z-index:1300!important}.br-menu-hd span{font-weight:700;color:#16212E;font-size:14px}.br-top:has(.br-menu){z-index:50}.br-menu .br-pill.on{background:#E8EEFB!important;border-color:#0F369D!important;color:#0F369D!important;font-weight:700}.br-menu .br-pill.on::after{content:"✓";margin-inline-start:8px}'+
+'@media (max-width:768px){.br-top:has(.br-menu)::before{content:"";position:fixed;inset:0;background:rgba(22,33,46,.35);z-index:0}.br-top:has(.br-menu) .br-top-btn{position:relative;z-index:1}'+
+'.br-menu{position:fixed!important;top:auto!important;bottom:0!important;left:0!important;right:0!important;inset-inline-start:0!important;width:auto!important;min-width:0!important;max-width:none!important;max-height:80dvh;overflow:auto;z-index:2;border-radius:20px 20px 0 0!important;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))!important;gap:8px!important;box-shadow:0 -12px 32px rgba(22,33,46,.18)!important}'+
+'.br-menu .br-pill{min-height:46px;font-size:15px;white-space:normal}.br-menu .br-x{width:40px;height:40px;border-radius:12px;border:1px solid #E6E8EE;background:#fff;font-size:16px;cursor:pointer}}'+
+'@media (min-width:769px){.br-menu{min-width:280px!important}.br-menu .br-pill{white-space:nowrap}}'+
 '.br-err{color:#D0402A;font-size:13px;min-height:1em}.br-save{background:#0F369D;color:#fff;border:0;border-radius:12px;padding:9px 16px;font:inherit;cursor:pointer}';
 document.head.appendChild(s);}
 function bar(){var el=document.createElement('div');el.className='br-bar';el.id='br-bar';
@@ -48,12 +56,18 @@ function topPicker(){var tools=document.querySelector('.topbar .topbar-tools');i
   else el.innerHTML='<span class="br-top-lock" data-br-top-lock title="فرعك"><span aria-hidden="true">🔒</span><span>'+esc(ctx.branches[0].name_ar)+'</span></span>';
   tools.insertBefore(el,tools.firstChild);}
 function openMenu(el,btn){var m=document.createElement('div');m.className='br-menu';m.setAttribute('role','menu');
-  m.innerHTML='<div class="br-menu-hd"><span>اختار الفرع</span><button type="button" class="br-x" aria-label="قفل" data-br-menu-x>✕</button></div><button type="button" class="br-pill'+(ctx.active_branch_id?'':' on')+'" data-br-pick="">كل الفروع</button>'+
+  m.setAttribute('aria-label','اختر الفرع');
+  m.innerHTML='<div class="br-menu-hd"><span>اختر الفرع</span><button type="button" class="br-x" aria-label="إغلاق" title="إغلاق" data-br-menu-x>✕</button></div><button type="button" class="br-pill'+(ctx.active_branch_id?'':' on')+'" data-br-pick="">كل الفروع</button>'+
     ctx.branches.map(function(b){return '<button type="button" class="br-pill'+(ctx.active_branch_id===b.id?' on':'')+'" data-br-pick="'+esc(b.id)+'">'+esc(b.name_ar)+'</button>';}).join('');
-  function close(){m.remove();btn.setAttribute('aria-expanded','false');document.removeEventListener('keydown',key);}function key(e){if(e.key==='Escape')close();}
+  function close(){m.remove();btn.setAttribute('aria-expanded','false');document.removeEventListener('keydown',key);document.removeEventListener('click',outside,true);}function key(e){if(e.key==='Escape')close();}
+  function outside(e){if(!m.isConnected){document.removeEventListener('click',outside,true);return;}if(m.contains(e.target)||btn.contains(e.target))return;close();}   /* a tap outside (on phones: the dimmed page) closes it */
   m.querySelector('[data-br-menu-x]').onclick=close;document.addEventListener('keydown',key);
   m.querySelectorAll('[data-br-pick]').forEach(function(x){x.onclick=function(){var v=x.getAttribute('data-br-pick')||null;x.disabled=true;rpc('set_active_branch',{p_branch:v}).then(function(d){ctx=d;close();topPicker();rerender();try{window.dispatchEvent(new CustomEvent('ssmpd:branch-change',{detail:{branch:v}}));}catch(e){}},function(e){x.disabled=false;alert(e.message||'حصل خطأ');});};});
-  el.appendChild(m);btn.setAttribute('aria-expanded','true');var f=m.querySelector('.br-pill.on');if(f)f.focus();}
+  el.appendChild(m);btn.setAttribute('aria-expanded','true');setTimeout(function(){if(m.isConnected)document.addEventListener('click',outside,true);},0);
+  m.querySelectorAll('.br-pill.on').forEach(function(x){x.setAttribute('aria-current','true');});
+  /* wider screens: keep the dropdown inside the screen (it is anchored to the button's start edge) */
+  if(window.innerWidth>768){var r=m.getBoundingClientRect(),vw=document.documentElement.clientWidth;if(r.left<8||r.right>vw-8){var br=el.getBoundingClientRect(),want=Math.min(Math.max(8,r.left),vw-8-r.width);m.style.insetInlineStart='auto';m.style.left=(want-br.left)+'px';m.style.right='auto';}}
+  var f=m.querySelector('.br-pill.on');if(f)f.focus();}
 var topTimer=null,topFor=null;function watchTop(){if(window.__brTopWatch||typeof MutationObserver==='undefined'||!document.body)return;window.__brTopWatch=true;
   /* speed (owner 2026-12-16, checklist item 3): re-read the context once per NEW top bar (a new shell / re-login), not on every page change.
      Before, when the picker had nothing to show (one branch or none) #br-top never appeared, so every burst of DOM changes called

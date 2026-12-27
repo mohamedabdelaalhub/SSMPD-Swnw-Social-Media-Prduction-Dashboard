@@ -14,7 +14,7 @@
   function money(v){return window.SSMPDMoney.format(v);}
   function stamp(v) { var t = new Date(v); return isNaN(t) ? '' : t.toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }); }
   function uuid() { return w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
-  function rpc(name, args) { var c = w.SSMPDDb && w.SSMPDDb.client; if (!c) return Promise.reject(Error('تعذر الاتصال')); return Promise.resolve(c.rpc(name, args || {})).then(function (r) { if (!r || r.error) throw (r && r.error) || Error('تعذر التحميل'); return r.data; }); }
+  function rpc(name, args) { var c = w.SSMPDDb && w.SSMPDDb.client; if (!c || typeof c.rpc !== 'function') return Promise.reject(Error('تعذر الاتصال')); return Promise.resolve(c.rpc(name, args || {})).then(function (r) { if (!r || r.error) throw (r && r.error) || Error('تعذر التحميل'); return r.data; }); }
   function errText(e) { var m = e && (e.message || e.details) || ''; return /[؀-ۿ]/.test(m) ? m : 'حصلت مشكلة ومقدرناش نكمل — جرّب تاني'; }
   function ib(action, payload, token) { return rpc('clinic_finance_interbranch', { p_action: action, p_payload: payload || {}, p_token: token || null }); }
   function accounts(data) {

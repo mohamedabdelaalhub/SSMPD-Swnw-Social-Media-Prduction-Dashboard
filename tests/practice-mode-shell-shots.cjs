@@ -28,8 +28,10 @@ const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html
     });
     await page.goto('https://app.test/'); await page.waitForSelector('#view-container', { timeout: 30000 });
     await page.addStyleTag({ content: '.usage-notice{display:none!important}*{animation:none!important;transition:none!important}' }); await page.waitForTimeout(1200);
-    const btn = page.locator('[data-practice-toggle]'); await btn.waitFor({ timeout: 10000 });
+    // since the new top header (owner 2026-12-20, header-layout.js) the entry is the first row of the avatar menu; it clicks the original button
+    await page.locator('[data-practice-toggle]').waitFor({ state: 'attached', timeout: 10000 });
     await page.screenshot({ path: `${OUT}/0-header-${width}.png` });
+    await page.locator('#user-menu-btn').click(); const btn = page.locator('#user-dropdown .hx-row-practice'); await btn.waitFor({ timeout: 10000 });
     await btn.click(); await page.waitForSelector('[data-practice-banner]'); await page.waitForSelector('[data-rx-section],.rx-tl-week', { timeout: 15000 });
     await page.waitForTimeout(600); const g = page.locator('[data-guide-skip]'); if (await g.count() && await g.first().isVisible()) await g.first().click(); await page.waitForTimeout(400);
     await page.screenshot({ path: `${OUT}/1-practice-${width}.png` });

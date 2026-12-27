@@ -45,11 +45,13 @@ const { JSDOM } = require('./helpers/page-jsdom.cjs'), fs = require('fs'), asser
   assert.ok(drawn().includes('مريض v' + s2));
   // failure → error box + «إعادة المحاولة» → loads again (real click)
   ev(); await sleep(5); const f0 = calls.length; calls[f0 - 1].rej(new Error('canceling statement due to statement timeout')); await sleep(20);
-  assert.ok(host.textContent.includes('canceling statement due to statement timeout'), 'error shown');
-  const retry = [...host.querySelectorAll('[data-rx-action="reload"]')].find(b => b.textContent.includes('إعادة المحاولة'));
+  // since 2026-12-23: plain Arabic, and the last data stays on screen (was: the English error in place of the screen)
+  assert.ok(host.textContent.includes('السيستم بطيء والتحديث ما تمّش'), 'error shown'); assert.ok(!host.textContent.includes('canceling statement'), 'no English');
+  assert.ok(drawn().includes('مريض v' + s2), 'the last data stays');
+  const retry = [...host.querySelectorAll('[data-rx-stale-retry]')].find(b => b.textContent.includes('إعادة المحاولة'));
   assert.ok(retry, '«إعادة المحاولة» button'); retry.click(); await sleep(5);
   assert.equal(calls.length, f0 + 1, 'retry loads again'); calls[f0].res(); await sleep(20);
-  assert.ok(!host.textContent.includes('canceling statement'), 'error gone after a good load');
+  assert.ok(!host.querySelector('[data-rx-stale]') && !host.textContent.includes('canceling statement'), 'error gone after a good load');
   assert.deepEqual(errors, []);
   console.log('PASS reception load coalescing: one snapshot at a time, one follow-up for a burst, overtaken result not drawn, lone load unchanged, «إعادة المحاولة» works.');
   process.exit(0);

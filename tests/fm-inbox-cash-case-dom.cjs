@@ -15,12 +15,13 @@ function fixture(){return {visible:true,can_review:true,treasury:{configured:tru
   {source:'cash_case',id:'k1',amount:50,difference:-50,sent:5400,counted:5350,receiver:'مريم',register:'خزنة استقبال 1',by:'مازن',at:now(),mine:false,kinds:['shortage_expense','shortage_employee']},
   {source:'cash_case',id:'k2',amount:20,difference:20,register:'خزنة استقبال 2',by:'زينة',at:now(),mine:false,settle_status:'rejected',last_note:'الإيصال ناقص'},
   {source:'cash_case',id:'k4',amount:30,difference:-30,register:'خزنة استقبال 2',by:'هبة',at:now(),mine:false,kinds:['shortage_expense']},
+  {source:'cash_case',id:'k5',todo:'settle',amount:60,difference:60,register:'خزنة استقبال 2',by:'سلمى',at:now(),mine:false,kinds:['surplus_income'],decision:'no_employee_charge',decision_note:'زيادة من غير مسؤول',decided_by:'مدير',decided_at:now()},
   {source:'late_handover',kind:'peer',id:'L1',amount:null,hours:14,from:'هبة',to:'مريم',register:'الخزينة الوسيطة',at:now(),late:true,to_shift_open:false,readonly:true,mine:true},
   {source:'cash_case',id:'k3',amount:10,difference:-10,register:'خزنة استقبال 1',by:'أنا',at:now(),mine:true},
   {source:'cash_case_settle',kind:'shortage_expense',id:'c1',amount:80,difference:-80,register:'خزنة الاستقبال',reason:'عجز',at:now(),by:'المحاسب',mine:false,approve_blocked:null,note_required:true},
   {source:'doctor_payout',id:'p1',amount:2500,doctor:'د. سامي',at:now(),by:'مريم',mine:false},
   {source:'cash_voucher',kind:'pay',id:'v1',voucher_no:12,amount:100,recipient:'مورد الصيانة',register:'الخزينة الرئيسية',at:now(),by:'المحاسب',mine:false,approve_blocked:null,note_required:true}],
- counts:{requests:6,total:7,late_handovers:2}};}
+ counts:{requests:7,total:8,late_handovers:2}};}
 const tick=(ms)=>new Promise(r=>setTimeout(r,ms||30));
 async function run(role,data){
  const dom=new JSDOM('<!doctype html><html><body><div id="tabs-bar"><button class="tab-btn" data-tab="reception_services">خدمات العيادات الخارجية</button></div><section><div data-journey-root><div class="journey-top"><div class="journey-top-row"><h2>تشغيل اليوم</h2><span class="journey-top-gap"></span></div></div><div data-journey-staff-host></div></div></section></body></html>',{runScripts:'outside-only',pretendToBeVisual:true,url:'https://ssmpd.test/'});
@@ -43,7 +44,7 @@ async function decide(t,k,kind,note){item(t,k).querySelector('[data-tri-case]').
  /* chips: counts of the rows that wait for me (own case excluded), and they filter */
  const chips=t.d.querySelector('[data-tri-chips]');assert(chips,'chips over the requests');
  const n=c=>chips.querySelector('[data-tri-chip="'+c+'"]').textContent.replace(/\D+/g,'');
- assert.equal(n('all'),'6');assert.equal(n('diff'),'4','3 cases + 1 settlement');assert.equal(n('pay'),'1');assert.equal(n('vouch'),'1');assert.equal(n('ret'),'0');
+ assert.equal(n('all'),'7');assert.equal(n('diff'),'5','4 cases + 1 settlement');assert.equal(n('pay'),'1');assert.equal(n('vouch'),'1');assert.equal(n('ret'),'0');
  assert.ok(chips.querySelector('[data-tri-chip="ret"]').disabled,'an empty kind is greyed');assert.ok(!chips.querySelector('[data-tri-chip="other"]'),'«أخرى» only when one waits for me (late_handover is read-only)');
  chips.querySelector('[data-tri-chip="diff"]').click();await tick();
  assert.ok(item(t,'cash_case:k1')&&!item(t,'doctor_payout:p1')&&!item(t,'cash_voucher:v1'),'«فروق» shows the differences only');
@@ -85,6 +86,11 @@ async function decide(t,k,kind,note){item(t,k).querySelector('[data-tri-case]').
  assert.equal(JSON.stringify([...s.querySelectorAll('[data-tcc-kind]')].map(b=>b.getAttribute('data-tcc-kind'))),JSON.stringify(['center_short','needs_review']));s.querySelector('[data-tcc-x]').click();
  await decide(t,'cash_case:k4','needs_review','محتاج نراجع الكاميرا');
  {const c=last(t,'clinic_finance_case_decide')[1];assert.equal(c.p_id,'k4');assert.equal(c.p_choice,'needs_review');assert.equal(c.p_note,'محتاج نراجع الكاميرا');}
+ /* owner 2026-12-23: a decided case asks for its settlement only, with the decision that was taken — never a decision again */
+ {const k5=item(t,'cash_case:k5');assert.equal(k5.querySelector('[data-tri-case]').textContent,'اطلب التسوية');assert.match(k5.textContent,/محتاجة تسوية/);assert.match(k5.textContent,/اتقرر قبل كده: عدم تحميل الموظف — «زيادة من غير مسؤول» · مدير/);
+  k5.querySelector('[data-tri-case]').click();await tick();s=sheet(t);assert.match(s.textContent,/تسوية فرق خزينة — سلمى/);assert.match(s.querySelector('[data-tcc-decided]').textContent,/عدم تحميل الموظف«زيادة من غير مسؤول»صاحب القرار: مدير/);
+  assert.equal(JSON.stringify([...s.querySelectorAll('[data-tcc-kind]')].map(b=>b.textContent)),JSON.stringify(['إيراد فروق زيادة الخزينة']));s.querySelector('[data-tcc-x]').click();assert.ok(!sheet(t));
+  await decide(t,'cash_case:k5','center_surplus','قيد الزيادة');const c=last(t,'clinic_finance_case_decide')[1];assert.deepEqual([c.p_id,c.p_choice,c.p_note],['k5','center','قيد الزيادة']);}
  /* late handovers: the handover row is tagged; late_handover is read-only and shows no amount */
  assert.match(t.d.querySelector('[data-tri-item="handover:H9"]').textContent,/متأخر 13 ساعة/);
  const L1=item(t,'late_handover:L1');assert(L1,'late handover listed');assert.match(L1.textContent,/تسليم مستني استلام من 14 ساعة/);assert.match(L1.textContent,/هبة ← مريم · الخزينة الوسيطة · وردية المستلم اتقفلت/);

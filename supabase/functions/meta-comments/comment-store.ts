@@ -65,7 +65,7 @@ export async function sendApprovedComments(db: any, report: { errors: string[]; 
     if (!claim.data?.length) return;
     const token = deps.pageToken(c.brand);
     const target = c.parent_comment_id || c.platform_comment_id; // reply in the same thread
-    const message = deps.withContact(c.final_reply);
+    const message = deps.withContact(c.final_reply, c.brand);   // brand: Dr. Dina page → location wording in the contact block
     const r = !token ? { ok: false, error: "no page token", data: {} as any }
       : c.platform === "facebook"
         ? await deps.gpost(`${target}/comments`, { message, access_token: token })

@@ -33,7 +33,7 @@ const EMOJI_OR_HEART = /[\u2764\u2665\u{1F300}-\u{1FAFF}\u{1F900}-\u{1F9FF}]/u;
 
   // decideReply with a stubbed model
   let model = { category: 'general', reply: 'رد تجريبي', specialty: '' };
-  const ai = load(['meta-comments/clinic-facts.ts', 'meta-comments/clinic-catalog.ts', 'whatsapp-webhook/reply-rules.ts', '_shared/llm.ts', 'meta-comments/scope-guard.mjs', 'meta-comments/ai.ts'], {
+  const ai = load(['meta-comments/clinic-facts.ts', 'meta-comments/clinic-catalog.ts', 'whatsapp-webhook/reply-rules.ts', '_shared/llm.ts', 'meta-comments/scope-guard.mjs', 'meta-comments/brand-voice.mjs', 'meta-comments/ai.ts'], {
     Deno: { env: { get: (n) => (/^(ANTHROPIC|AI_)/.test(n) ? undefined : 'test-key-not-a-real-secret') } },
     fetch: async (url) => { if (String(url).includes('published.json')) return Response.json({ content: { doctor: [], specialty: [], service: [] } }); return Response.json({ output_text: JSON.stringify(model) }); },
   });

@@ -20,13 +20,16 @@ function ordersOf(c,v){return (c.data.orders||[]).filter(function(o){return o.vi
 function r2(n){return Math.round(Number(n||0)*100)/100;}
 function gross(o){return r2(Number(o.price||0)*Number(o.quantity||1));}
 function pct(o){var d=Number(o.discount||0);return d>0&&d<=100?d:0;}
-function line(o){var g=gross(o);return r2(g-r2(g*pct(o)/100));}
+/* the percent that was GRANTED: orders.discount carries the effective one once the unit price after it was rounded (mig 20261223110000) */
+function pctShown(o){return o.discount_granted!=null?Number(o.discount_granted):pct(o);}
+/* exact to the piaster, like its invoice: only the unit price is rounded (owner 2026-12-23) */
+function line(o){var g=gross(o),n=r2(g-r2(g*pct(o)/100));return n;}
 function live(c,v){return ordersOf(c,v).filter(function(o){return o.status!=='cancelled';});}
 function total(c,v){return r2(live(c,v).reduce(function(a,o){return a+line(o);},0));}
 function grossTotal(c,v){return r2(live(c,v).reduce(function(a,o){return a+gross(o);},0));}
 function pctText(n){return String(+Number(n).toFixed(2));}
 /* «360 ج.م» + struck «600» + «خصم 40%» when the order carries a discount */
-function lineHtml(c,o){var p=pct(o);if(!p)return amount(c,line(o));return '<s class="rv-was" data-rv-was>'+amount(c,gross(o))+'</s> <span data-rv-net>'+amount(c,line(o))+'</span> <small class="rv-off" data-rv-off>خصم '+pctText(p)+'%</small>';}
+function lineHtml(c,o){var p=pct(o);if(!p)return amount(c,line(o));return '<s class="rv-was" data-rv-was>'+amount(c,gross(o))+'</s> <span data-rv-net>'+amount(c,line(o))+'</span> <small class="rv-off" data-rv-off>خصم '+pctText(pctShown(o))+'%</small>';}
 function totalHtml(c,v){var t=total(c,v),g=grossTotal(c,v);return g>t?'<s class="rv-was" data-rv-was>'+amount(c,g)+'</s> <span data-rv-net>'+amount(c,t)+'</span>':amount(c,t);}
 function state(c,v){if(v.status!=='open')return 'closed';return ordersOf(c,v).some(function(o){return o.status==='ordered';})?'wait':'done';}
 function patient(c,id){return (c.data.patients||[]).find(function(p){return p.id===id;})||{};}
@@ -34,11 +37,14 @@ function doctor(c,v){var o=ordersOf(c,v)[0];return o?c.lookup('providers',o.prov
 function pill(o,c){var k=o.status==='completed'?'done':o.status==='cancelled'?'cancel':'wait';return '<span class="rv-pill '+k+'">'+c.esc(o.snapshot&&o.snapshot.name||c.lookup('services',o.service_id))+'</span>';}
 /* «💰 استلمت فلوس» (owner 2026-12-17): any visit state while something is owed; «مدفوعة ✓ — استلمها …» once covered. The feature file
    loads with this screen (SSMPDLazy, owner rule 2026-12-16); until it is there the button still works (the click loads it). */
-function gmBlock(c,v,open,due){var O=w.SSMPDOwed,can=O&&O._t&&O._t.canCollect&&O._t.canCollect();/* same gate as «حصّل» (main 10: never offer what the server refuses) */if(!can||w.SSMPDMoneyHidden)return '';
- if(!w.SSMPDGotMoney&&w.SSMPDLazy)w.SSMPDLazy.script(['assets/js/reception/reception-got-money.js?v=h-70a73c0709d6']).catch(function(){});
+function gmBlock(c,v,open,due){var h=gmInner(c,v,open,due);return '<div data-gm-host="'+c.esc(v.id)+'" data-gm-due="'+(+due||0)+'">'+h+'</div>';}
+function gmInner(c,v,open,due){var O=w.SSMPDOwed,can=O&&O._t&&O._t.canCollect&&O._t.canCollect();/* same gate as «حصّل» (main 10: never offer what the server refuses) */if(!can||w.SSMPDMoneyHidden)return '';
+ if(!w.SSMPDGotMoney&&w.SSMPDLazy)w.SSMPDLazy.script(['assets/js/reception/reception-got-money.js?v=h-f2ae4abd96df']).catch(function(){});
  var G=w.SSMPDGotMoney,o=G?G.owes(c,v.id):null,lbl=G?G.paidLabel(c,v):'';
  var xl=G&&G.badgeFor?G.badgeFor(c,v):'';if(xl)return '<p class="rv-gm-paid" data-gm-paid>'+c.esc(xl)+'</p>';
  if(lbl)return '<p class="rv-gm-paid" data-gm-paid>'+c.esc(lbl)+'</p>';
+ /* nothing on the patient, all on the entity (owner 2026-12-24): one button → «مفيش حاجة تتحصّل من المريض» + «نفّذ» */
+ if(open&&G&&G.onEntity&&G.onEntity(c,v.id)>0)return '<div class="rv-gm"><button type="button" class="btn rv-btn rv-main rv-gm-btn" data-gm-entity data-rx-action="got_money" data-id="'+c.esc(v.id)+'">مفيش حاجة على المريض — نفّذ</button></div>';
  if(!open&&!(+due>0)&&!(o&&o.total>0))return '';
  return '<div class="rv-gm"><button type="button" class="btn rv-btn rv-main rv-gm-btn" data-rx-action="got_money" data-id="'+c.esc(v.id)+'">💰 استلمت فلوس</button><button type="button" class="btn rv-btn gm-alt" data-rx-action="got_money_other" data-id="'+c.esc(v.id)+'">الفلوس اتسلمت في وردية حد تاني</button></div>';}
 function moneyAct(a){return window.SSMPDMoneyHidden&&/^(collect|credit_apply)/.test(a);}
@@ -83,7 +89,7 @@ function visitDetail(c,v){if(w.SSMPDNursePerformer){w.SSMPDNursePerformer.bind(c
  +'<div class="rv-olist">'+(rows||'<p class="rv-empty">لسه مفيش خدمات في الزيارة دي.</p>')+'</div>'
  +'<div class="rv-tot"><div><small>إجمالي الزيارة</small><b data-rv-total>'+totalHtml(c,v)+'</b></div><div class="rest"><small>على المريض</small><b>'+amount(c,due)+'</b></div><div><small>له رصيد</small><b>'+amount(c,credit)+'</b></div></div>'
  +gmBlock(c,v,open,due)/* «💰 استلمت فلوس» (owner 2026-12-17, mockup #1542) */
- +(open?'<div class="rv-mf">'+plainBtn('order_add',e(v.id),'+ إضافة خدمة')+(w.SSMPDMultiPick?plainBtn('order_add_multi',e(v.id),'＋ خدمات متعددة'):'')+(w.SSMPDOwed&&w.SSMPDOwed.canPrepay(c,v)?plainBtn('prepay',e(v.id),'💵 دفع مقدّم'):'')+(w.SSMPDPreServiceHolds&&w.SSMPDPreServiceHolds.canOffer(c,v)?plainBtn('pre_hold',e(v.id),'💵 كاش قبل الخدمة'):'')+plainBtn('visit_close',e(v.id),'إنهاء الزيارة')+'</div>':'<p class="rv-sub">الزيارة اتقفلت'+(v.closed_at?' '+e(dayName(v.closed_at))+' '+e(time(v.closed_at)):'')+'.</p>')+'</div>';}
+ +(open?'<div class="rv-mf">'+plainBtn('order_add',e(v.id),'+ إضافة خدمة')+(w.SSMPDMultiPick?plainBtn('order_add_multi',e(v.id),'＋ خدمات متعددة'):'')+(w.SSMPDOwed&&w.SSMPDOwed.canPrepay(c,v)?plainBtn('prepay',e(v.id),'💵 دفع مقدّم'):'')+(w.SSMPDPreServiceHolds&&w.SSMPDPreServiceHolds.canOffer(c,v)?plainBtn('pre_hold',e(v.id),'💵 تحصيل قبل إجراء الخدمة'):'')+plainBtn('visit_close',e(v.id),'إنهاء الزيارة')+'</div>':'<p class="rv-sub">الزيارة اتقفلت'+(v.closed_at?' '+e(dayName(v.closed_at))+' '+e(time(v.closed_at)):'')+'.</p>')+'</div>';}
 function patientDetail(c,p){var e=c.esc,vs=(c.data.visits||[]).filter(function(v){return v.patient_id===p.id;}),last=lastVisit(c,p.id);
  return '<div class="rv-modal" data-wide><div class="rv-mh"><span class="rv-av">'+ICON.user+'</span><div class="rv-t"><b>'+e(p.name)+'</b><span class="rv-sub">'+e(p.file_no||'')+(p.phone?' · <span dir="ltr">'+e(p.phone)+'</span>':'')+'</span></div></div>'
  +'<div class="rv-tot"><div class="rest"><small>عليه</small><b>'+amount(c,p.due)+'</b></div><div><small>له رصيد</small><b>'+amount(c,p.credit)+'</b></div><div><small>آخر زيارة</small><b class="rv-small">'+e(last||'—')+'</b></div></div>'
@@ -155,5 +161,5 @@ function bind(c,section){var host=c.host;if(!host)return;var shell=host.querySel
  if(section==='patients'){var pq=host.querySelector('[data-rv-pq]'),pl=host.querySelector('[data-rv-plist]');if(pq)pq.oninput=function(){st.pq=pq.value;pl.innerHTML=patientList(c);bindActions(pl,c);};}}
 document.addEventListener('click',function(ev){document.querySelectorAll('details.rv-menu[open]').forEach(function(m){if(!m.contains(ev.target))m.open=false;});});
 document.addEventListener('keydown',function(ev){if(ev.key!=='Escape')return;var m=document.querySelector('details.rv-menu[open]');if(m){ev.stopPropagation();m.open=false;var s=m.querySelector('summary');if(s)s.focus();}},true);
-w.SSMPDReceptionLook={orderNet:line,orderGross:gross,orderPct:pct,visits:visits,patients:patients,visitDetail:visitDetail,patientDetail:patientDetail,packages:pkgPanel,balances:balPanel,packageDetail:packageDetail,bind:bind,_state:st};
+w.SSMPDReceptionLook={gmBlock:gmBlock,orderNet:line,orderGross:gross,orderPct:pctShown,visits:visits,patients:patients,visitDetail:visitDetail,patientDetail:patientDetail,packages:pkgPanel,balances:balPanel,packageDetail:packageDetail,bind:bind,_state:st};
 })(window);

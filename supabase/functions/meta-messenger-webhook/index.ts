@@ -26,21 +26,56 @@ async function validSig(body: string, header: string | null, secret: string) {
 }
 const idOnly = (v: unknown) => { const s = String(v ?? "").replace(/[^\d]/g, "").slice(0, 40); return s || null; };
 
+// INSTAGRAM INGESTION (owner 2026-12-18): Meta's Graph conversations edge for Instagram times out (-2/2534084), so the webhook itself stores each Instagram DM from the payload
+// (sender, mid, text, time → public.social_messages platform "instagram", brand by the Instagram account id) — no Graph read, independent of the instant-reply allow-list (that gates only the
+// automatic REPLY). Echo events (our own / staff replies sent from the Instagram app) are stored as the page's messages. Conversation id is ours: instagram:<ig account id>:<customer id>.
+// Duplicates (Meta retries) are ignored by the primary key. Never throws; returns counts only (no ids / text) for one log line.
+async function ingestInstagram(db: any, body: any) {
+  const out = { entries: 0, stored: 0, skipped: {} as Record<string, number> };
+  const skip = (why: string) => { out.skipped[why] = (out.skipped[why] || 0) + 1; };
+  try {
+    const brands = new Map<string, string | null>();
+    const rows: any[] = [];
+    for (const entry of body?.entry || []) {
+      out.entries++;
+      const ig = idOnly(entry?.id);
+      if (!ig) { skip("no_entry_id"); continue; }
+      if (!brands.has(ig)) { const { data } = await db.from("meta_brand_config").select("brand").eq("instagram_business_account_id", ig).maybeSingle(); brands.set(ig, data?.brand || null); }
+      const brand = brands.get(ig);
+      for (const ev of entry?.messaging || []) {
+        const m = ev?.message;
+        if (!m) { skip("not_a_message"); continue; }
+        if (!brand) { skip("unknown_account"); continue; }
+        const echo = !!m.is_echo, mid = String(m.mid || "").slice(0, 200), customer = idOnly(echo ? ev?.recipient?.id : ev?.sender?.id);
+        if (!mid || !customer || customer === ig) { skip("no_ids"); continue; }
+        const at = Number(ev?.timestamp) > 0 ? new Date(Number(ev.timestamp)).toISOString() : new Date().toISOString();
+        rows.push({ id: `instagram:${mid}`, platform: "instagram", brand, conversation_id: `instagram:${ig}:${customer}`, conversation_url: null, sender_id: echo ? ig : customer, sender_name: null,
+          is_page: echo, message: typeof m.text === "string" ? m.text.slice(0, 4000) : "", sent_at: at, status: echo ? "replied" : "new" });
+      }
+    }
+    if (rows.length) {
+      const { error } = await db.from("social_messages").upsert(rows, { onConflict: "id", ignoreDuplicates: true });
+      if (error) { skip("save_failed"); } else out.stored = rows.length;
+    }
+  } catch { skip("threw"); }
+  return out;
+}
+
 // A customer's text message on a Facebook PAGE (not our own echo, not Instagram) → ask meta-comments to answer it now. One call per (page, sender) per delivery;
 // a replayed / duplicate delivery is harmless (the claim and the message status stop a second answer). Never throws, never delays Meta's 200.
 function triggerInstant(body: any) {
   try {
     const mode = Deno.env.get("META_INSTANT_REPLIES"), psids = Deno.env.get("META_INSTANT_PSIDS"), cron = Deno.env.get("META_PUBLISH_CRON_SECRET"), base = Deno.env.get("SUPABASE_URL");
-    if (instantMode(mode) === "off" || !cron || !base || body?.object !== "page") return;
+    if (instantMode(mode) === "off" || !cron || !base || (body?.object !== "page" && body?.object !== "instagram")) return;
     const seen = new Set<string>();
     for (const entry of body?.entry || []) for (const ev of entry?.messaging || []) {
       const m = ev?.message, page = idOnly(entry?.id), psid = idOnly(ev?.sender?.id);
       if (!m || m.is_echo || !page || !psid || psid === page) continue;       // only what a customer wrote
       if (!instantAllowed(mode, psids, psid)) continue;
-      const k = page + ":" + psid; if (seen.has(k)) continue; seen.add(k);
+      const k = body.object + ":" + page + ":" + psid; if (seen.has(k)) continue; seen.add(k);
       const p = fetch(base.replace(/\/+$/, "") + "/functions/v1/meta-comments", {
         method: "POST", headers: { "Content-Type": "application/json", "X-Cron-Secret": cron },
-        body: JSON.stringify({ action: "instant_message", page_id: page, psid }), signal: AbortSignal.timeout(25000)
+        body: JSON.stringify({ action: "instant_message", page_id: page, psid, platform: body.object === "instagram" ? "instagram" : "messenger" }), signal: AbortSignal.timeout(25000)
       }).then((r) => r.text().catch(() => "")).catch(() => "");
       const rt = (globalThis as any).EdgeRuntime;
       if (rt?.waitUntil) rt.waitUntil(p);
@@ -71,6 +106,10 @@ Deno.serve(async (req) => {
     rows.push({ sender_id: sender, page_id: page, ad_id: idOnly(ref.ad_id || ref.source_id), ref: String(ref.ref || "").slice(0, 200) || null, source: String(ref.source || "").slice(0, 40) || null });
   }
   if (rows.length) await db.from("messenger_referrals").upsert(rows, { onConflict: "sender_id,page_id", ignoreDuplicates: true });
+  if (body?.object === "instagram") {
+    const r = await ingestInstagram(db, body);
+    console.log(`meta-webhook post object=instagram entries=${r.entries} stored=${r.stored} skipped=${JSON.stringify(r.skipped)}`);
+  } else console.log(`meta-webhook post object=${String(body?.object || "?").slice(0, 20)} entries=${(body?.entry || []).length}`);
   triggerInstant(body);
   return new Response("ok"); // always 200 once the signature is valid so Meta does not retry
 });

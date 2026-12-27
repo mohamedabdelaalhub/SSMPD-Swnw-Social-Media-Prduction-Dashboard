@@ -6,6 +6,7 @@
 // balance and the invoice's returns down by the credit, 2111/1131 postings; one DN for the batch (older single returns keep theirs);
 // reject leaves stock untouched; statement closing == balance; grants; exact rollback (refused once used; restores on a fresh copy,
 // also when applied right after step A); live body == migration body.
+process.env.FIXED_DAY_NOW=process.env.FIXED_DAY_NOW||'2026-12-20T10:00:00Z';require('./helpers/fixed-day.cjs'); // debit notes are numbered per year; the ones below are 2026
 const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('node:assert/strict');
 const {SCHEMA,DATA,U,FIN,COMMAND}=require('./fixtures/supplier-invoices.cjs');
 const A=fs.readFileSync('supabase/migrations/20261216410000_supplier_invoices_view.sql','utf8');

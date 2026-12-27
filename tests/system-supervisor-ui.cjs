@@ -124,5 +124,14 @@ const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
     await w.SSMPDModRequest.open('all'); await tick(60);
     assert.ok(d.querySelector('[data-mr-status="q1"]') && d.querySelector('[data-mr-act="save"]') && d.querySelector('[data-mr-act="resend"]'), 'managers keep their controls');
     assert.equal(d.querySelector('[data-mr-ro]'), null); w.close(); }
+  // the conversation under a request (item-talk.js): he reads it, with no comment box (the server answers can_write = false); a manager writes
+  for (const boss of [false, true]) { const { w, calls } = mr({ is_manager: boss, can_read_all: true }), d = w.document, base = w.SSMPDDb.client.rpc;
+    w.SSMPDDb.client.rpc = (n, a) => n === 'modification_request_talks' ? (calls.push(n), Promise.resolve({ data: { decider: false, can_write: boss, items: [{ id: 'q1', talk: [{ id: 1, by: 'reply', at: '2026-12-26T10:00:00Z', text: 'تعليق تجريبي' }], people: [] }] }, error: null })) : base(n, a);
+    w.eval(fs.readFileSync('assets/js/item-talk.js', 'utf8'));
+    await w.SSMPDModRequest.open('all'); await tick(60);
+    const li = d.querySelector('[data-mr-item]'), box = li.querySelector('[data-itk="request:q1"]');
+    assert.ok(box, 'conversation inside its request'); assert.match(box.textContent, /تعليق تجريبي/);
+    assert.equal(!!box.querySelector('[data-i-com]'), boss, 'comment box only when the server lets him write');
+    assert.equal(!!box.querySelector('[data-i-send]'), boss); assert.equal(!!li.querySelector('[data-mr-ro]'), !boss); w.close(); }
   console.log('PASS system-supervisor UI: tabs per sup_money, users-screen box + owner switches (+ refusal), no extra roles, lazy strip + 🔒 write buttons (guarded, unlocked in practice, ✕), edit requests read-all without controls');
 })().catch(e => { console.error(e); process.exit(1); });

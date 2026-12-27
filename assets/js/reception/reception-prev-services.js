@@ -15,7 +15,7 @@ function canFull(){var a=w.SSMPDAuth&&w.SSMPDAuth.currentAdmin;if(!a)return fals
 function rpcFull(ws,pid){var c=w.SSMPDDb&&w.SSMPDDb.client;if(!c||!c.rpc)return Promise.resolve([]);
  return Promise.resolve(c.rpc('clinic_reception_previous_services_full',{p_workspace:ws,p_patient:pid})).then(function(r){if(r&&r.error)throw new Error(r.error.message||'تعذر');return (r&&r.data)||[];});}
 function money(n){n=Number(n)||0;return w.SSMPDMoney&&w.SSMPDMoney.format?w.SSMPDMoney.format(n,{unit:'ج.م'}):new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(n)+' ج.م';}
-var METHOD={cash:'كاش',pos:'فيزا',bank:'تحويل بنكي',instapay:'إنستاباي',wallet:'محفظة'},KIND={syndicate:'نقابة / نادي',special:'خاص'};
+var METHOD={cash:'كاش',pos:'فيزا',bank:'تحويل بنكي',instapay:'إنستاباي',wallet:'محفظة'},KIND={syndicate:'نقابة / نادي',special:'خاص',entity:'خصم جهة'};
 function payerText(x){if(x.payer==='package')return 'باكج'+(x.package_visit_no?' — زيارة '+x.package_visit_no:'');if(x.payer==='entity')return 'جهة / تأمين ('+money(x.payer_amount)+')';return 'كاش';}
 function fullRow(x){var disc=Number(x.discount_amount)>0?money(x.discount_amount)+(Number(x.discount_percent)>0?' ('+Number(x.discount_percent)+'%)':'')+(x.discount_kind?' — '+(KIND[x.discount_kind]||x.discount_kind):''):'مفيش';
  var methods=String(x.methods||'').split('، ').filter(Boolean).map(function(m){return METHOD[m]||m;}).join('، ');

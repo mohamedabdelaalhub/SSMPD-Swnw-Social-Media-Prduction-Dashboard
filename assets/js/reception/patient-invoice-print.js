@@ -28,6 +28,8 @@ function refLine(r){if(!r||!r.name)return '';return '<div class="ref"><span clas
 function reliefLines(r){if(!r)return '';var c=Number(r.centre||0),wv=Number(r.waiver||0);
  return (c>0?'<div class="kv sub" data-inv-relief="centre"><span>منه: خصم استثنائي من المركز</span><span class="ltr">−'+money(c)+'</span></div>':'')+
   (wv>0?'<div class="kv sub" data-inv-relief="waiver"><span>منه: تنازل الطبيب عن أتعابه</span><span class="ltr">−'+money(wv)+'</span></div>':'');}
+/* «خصم رأس السنة» (owner 2026-12-19, 20261219500000): the discount line carries its name («خصم رأس السنة 40٪») */
+function campaignLines(a){return (a||[]).filter(function(x){return x&&x.label;}).map(function(x){return '<div class="kv sub" data-inv-campaign><span>منه: '+esc(x.label)+(x.service?' — '+esc(x.service):'')+'</span><span class="ltr">'+(x.amount!=null?'−'+money(x.amount):'')+'</span></div>';}).join('');}
 function uniq(a){return a.filter(function(x,i){return x&&a.indexOf(x)===i;});}
 function pageHtml(d,lines,first,last,no,of){
  var t=d.totals||{},all=d.lines||[],pt=d.patient||{};
@@ -41,7 +43,7 @@ function pageHtml(d,lines,first,last,no,of){
  var body='<table><tr><th>م</th><th>الخدمة</th><th>الطبيب / التخصص</th><th>السعر</th><th>الخصم</th><th>الصافي</th></tr>'+rows+tot+'</table>';
  if(last){var pays=(d.payments||[]),due=Number(t.due||0);
   body+='<div class="sum"><div class="box"><h4>المدفوعات</h4>'+(pays.length?'<table><tr><th>رقم الإيصال</th><th>الطريقة</th><th>رقم العملية</th><th>المبلغ</th></tr>'+pays.map(function(p){return '<tr><td class="ltr">'+esc(p.receipt_no||'—')+'</td><td>'+esc(METHOD[p.method]||p.method)+'</td><td class="ltr">'+esc(p.reference||'—')+'</td><td>'+money(p.amount)+'</td></tr>'+(p.kind==='credit'&&p.note?'<tr><td colspan="4" style="font-size:11px;color:#5b6577" data-pay-credit>'+esc(p.note)+'</td></tr>':'')+(Number(p.visits)>1?'<tr><td colspan="4" style="font-size:11px;color:#5b6577">جزء من دفعة '+money(p.total)+' غطّت '+Number(p.visits)+' زيارات'+(p.note?' — '+esc(p.note):'')+'</td></tr>':'');}).join('')+'</table>':'<p>لا توجد مدفوعات على هذه الفاتورة بعد.</p>')+'</div>'+
-   '<div class="box"><h4>الحساب</h4><div class="kv"><span>إجمالي الخدمات</span><span>'+money(before)+'</span></div><div class="kv"><span>الخصم</span><span class="ltr">−'+money(disc)+'</span></div>'+reliefLines(d.relief)+
+   '<div class="box"><h4>الحساب</h4><div class="kv"><span>إجمالي الخدمات</span><span>'+money(before)+'</span></div><div class="kv"><span>الخصم</span><span class="ltr">−'+money(disc)+'</span></div>'+reliefLines(d.relief)+campaignLines(d.campaign_lines)+
    (ins?'<div class="kv"><span>على جهة التعاقد</span><span>'+money(ins)+'</span></div>':'')+
    '<div class="kv big"><span>المطلوب من المريض</span><span>'+money(Number(t.net||0)-ins)+'</span></div><div class="kv"><span>المدفوع</span><span>'+money(t.paid)+'</span></div>'+
    '<div class="kv due'+(due<=0?' ok':'')+'"><span>المتبقي</span><span>'+money(Math.max(0,due))+(due<=0?' <span class="tag">مسدّدة بالكامل</span>':'')+'</span></div></div></div>'+

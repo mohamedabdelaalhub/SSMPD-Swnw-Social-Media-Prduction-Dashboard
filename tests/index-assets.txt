@@ -50,6 +50,7 @@ assets/css/finance-section-template.css
 assets/css/finance-today.css
 assets/css/fix-visit.css
 assets/css/floating-dock.css
+assets/css/header-layout.css
 assets/css/header-v2.css
 assets/css/home-settings.css
 assets/css/hr-early-leave.css
@@ -323,6 +324,7 @@ assets/js/finance/render-accounting.js
 assets/js/finance/tax-status.js
 assets/js/finance/treasury-accordion.js
 assets/js/floating-dock.js
+assets/js/header-layout.js
 assets/js/home-charts.js
 assets/js/hr/employee-debt.js
 assets/js/hr/employee-performance.js
