@@ -9,9 +9,9 @@ function load(ua='Mozilla/5.0 (Linux; Android 14) Chrome/140 Mobile',clients=[])
  return{on,shown,opened,asked,push:d=>fire('push',{data:d===undefined?null:{json:()=>{if(d==='junk')throw new Error();return d;}}}),tap:async go=>{let closed=0;await fire('notificationclick',{notification:{data:{go},close:()=>closed++}});assert.equal(closed,1);}};}
 (async()=>{
  let s=load();assert.deepEqual(Object.keys(s.on).sort(),['install','notificationclick','push']);
- await s.push({n:1,q:Q});assert.deepEqual([s.shown[0][0],s.shown[0][1].body,s.shown[0][1].tag,s.shown[0][1].data.go,s.shown[0][1].icon],['كلود بيسألك سؤال','دوس علشان تفتحه وترد','claude-ask',Q,'https://app.test/dash/assets/img/app-icon-192.png']);
- for(const [n,t] of [[2,'كلود بيسألك سؤالين'],[3,'كلود بيسألك 3 أسئلة'],[11,'كلود بيسألك 11 سؤال']]){await s.push({n});const x=s.shown.pop();assert.deepEqual([x[0],x[1].body,x[1].data.go],[t,'دوس علشان تفتحهم وترد','list']);}
- for(const j of [undefined,'junk',{n:'<b>',q:'https://evil.invalid.test',title:'x',body:'y'}]){await s.push(j);const x=s.shown.pop();assert.deepEqual([x[0],x[1].data.go],['كلود بيسألك سؤال','list'],'only the fixed words');}
+ await s.push({n:1,q:Q});assert.deepEqual([s.shown[0][0],s.shown[0][1].body,s.shown[0][1].tag,s.shown[0][1].data.go,s.shown[0][1].icon],['سؤال جديد من الدعم الفني','دوس علشان تفتحه وترد','claude-ask',Q,'https://app.test/dash/assets/img/app-icon-192.png']);
+ for(const [n,t] of [[2,'سؤالين من الدعم الفني'],[3,'3 أسئلة من الدعم الفني'],[11,'11 سؤال من الدعم الفني']]){await s.push({n});const x=s.shown.pop();assert.deepEqual([x[0],x[1].body,x[1].data.go],[t,'دوس علشان تفتحهم وترد','list']);}
+ for(const j of [undefined,'junk',{n:'<b>',q:'https://evil.invalid.test',title:'x',body:'y'}]){await s.push(j);const x=s.shown.pop();assert.deepEqual([x[0],x[1].data.go],['سؤال جديد من الدعم الفني','list'],'only the fixed words');}
  await s.push({n:2,d:true});assert.equal(s.shown.pop()[1].data.go,'decisions');
  s=load(undefined,[{see:true,ok:true}]);await s.push({n:1,q:Q});assert.equal(s.shown.length,0,'open in front of him: its own signal is enough');s=load(undefined,[{see:false,ok:true}]);await s.push({n:1});assert.equal(s.shown.length,1,'open but behind');
  s=load(undefined,[{see:true,ok:false}]);await s.push({n:1});assert.equal(s.shown.length,1,'the sign-in page does not answer');s=load('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Version/18.1 Safari/604.1',[{see:true,ok:true}]);await s.push({n:1});assert.equal(s.shown.length,1,'Apple: always shown');

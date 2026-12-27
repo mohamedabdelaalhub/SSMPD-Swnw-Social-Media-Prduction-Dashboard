@@ -6,8 +6,8 @@ var ROOT = new URL('../../', self.location.href).href;
 self.addEventListener('install', function () { self.skipWaiting(); });
 
 function words(n) {
-  return n === 1 ? ['كلود بيسألك سؤال', 'دوس علشان تفتحه وترد']
-    : ['كلود بيسألك ' + (n === 2 ? 'سؤالين' : n + (n <= 10 ? ' أسئلة' : ' سؤال')), 'دوس علشان تفتحهم وترد'];
+  return n === 1 ? ['سؤال جديد من الدعم الفني', 'دوس علشان تفتحه وترد']
+    : [(n === 2 ? 'سؤالين' : n + (n <= 10 ? ' أسئلة' : ' سؤال')) + ' من الدعم الفني', 'دوس علشان تفتحهم وترد'];
 }
 function target(p) { return p.d === true ? 'decisions' : /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(p.q) ? p.q : 'list'; }
 

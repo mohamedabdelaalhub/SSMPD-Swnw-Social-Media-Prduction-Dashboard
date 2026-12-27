@@ -12,7 +12,7 @@
   function uuid() { return w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
   function norm(s) { return String(s || '').toLowerCase().replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064b-\u0652\u0640]/g, ''); }
   function when(v) { try { return new Date(v).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }); } catch (e) { return ''; } }
-  function who(m, me) { return m.by === 'claude' ? 'كلود' : m.by === 'me' ? 'إنت' : m.by === 'owner' ? (me ? 'إنت' : 'المدير') : m.name; }
+  function who(m, me) { return m.by === 'claude' ? 'الدعم الفني' : m.by === 'me' ? 'إنت' : m.by === 'owner' ? (me ? 'إنت' : 'المدير') : m.name; }
   function mem(k) { return M[k] || (M[k] = { com: '', key: '', sig: '', pick: false, q: '', err: '', busy: false }); }
   function picks(x, i) {
     if (!names) return '<p class="itk-p">بيحمّل…</p>'; var q = norm(x.q.trim()), had = (i.people || []).map(function (p) { return p.id; });
