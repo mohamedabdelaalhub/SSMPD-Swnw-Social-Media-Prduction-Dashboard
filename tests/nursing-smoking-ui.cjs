@@ -23,6 +23,13 @@ async function openForm(h) { h.q('#h').innerHTML = h.w.SSMPDReceptionModules.pan
     assert.equal(S.line({ status: 'current', per_day: 2, kind: 'shisha' }), 'مدخن — 2 حجر شيشة في اليوم');
     assert.equal(S.line({ status: 'quit', per_day: 10 }), 'بطّل التدخين — كان 10 سيجارة في اليوم'); assert.equal(S.line({ status: 'never' }), 'مش مدخن');
     assert.equal(S.entry([{ name: 'smoking', has: false }, { name: 'التدخين', has: true }]).name, 'التدخين'); }
+  // ---- a doctor reads formal Arabic (with or without Roles.say); the nurse and everybody else the usual wording
+  for (const withSay of [false, true]) { const h = mk(async () => ({ data: {} })), w = h.w, S = w.SSMPDSmoking;
+    w.SSMPDAuth.currentAdmin = { roles: ['sono_doctor'] }; w.SSMPDRoles = { hasRole: (a, r) => a.roles.includes(r), ...(withSay ? { say: (u, f) => f } : {}) };
+    assert.equal(S.line({ status: 'current', per_day: 20, since_years: 10 }, true), 'مدخّن — 20 سيجارة يوميًا · منذ 10 سنة'); assert.equal(S.line({ status: 'never' }), 'غير مدخّن');
+    assert.equal(S.line({ status: 'quit', per_day: 10 }), 'أقلع عن التدخين — كان يدخّن 10 سيجارة يوميًا'); assert.equal(S.notAsked(), 'لم يُسأل المريض'); assert.equal(S.problem(null), 'اختر: مدخّن / أقلع عن التدخين / غير مدخّن');
+    const box = w.document.createElement('div'); S.fields(box, { status: 'current' }); assert.match(box.textContent, /مدخّن.*غير مدخّن.*الكمية يوميًا.*سجائر.*منذ كم سنة/); assert.doesNotMatch(box.textContent, /مش|كام|بيدخن|سجاير/);
+    w.SSMPDAuth.currentAdmin = { roles: ['nursing'] }; if (!withSay) assert.equal(S.notAsked(), 'ما اتسألش'); }
   // ---- the nurse
   let fail = null, saved = null;
   const h = mk(async a => { if (!a.p_value) return { data: { smoking: saved } }; if (fail) return { error: { message: fail } }; saved = Object.assign({ name: 'smoking' }, a.p_value); return { data: { ok: true, smoking: saved } }; });

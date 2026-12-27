@@ -3,8 +3,15 @@
 (function (w) {
   'use strict';
   var NAMES = ['smoking', 'التدخين'];
-  var STATUS = [['current', 'مدخن'], ['quit', 'كان بيدخن وبطّل'], ['never', 'مش مدخن']];
-  var KIND = [['cigarettes', 'سجاير', 'سيجارة'], ['shisha', 'شيشة', 'حجر شيشة'], ['vape', 'إلكترونية', 'مرة (إلكترونية)']];
+  var STATUS = [['current', 'مدخن', 'مدخّن'], ['quit', 'كان بيدخن وبطّل', 'أقلع عن التدخين'], ['never', 'مش مدخن', 'غير مدخّن']];
+  var KIND = [['cigarettes', 'سجاير', 'سيجارة', 'سجائر'], ['shisha', 'شيشة', 'حجر شيشة'], ['vape', 'إلكترونية', 'مرة (إلكترونية)']];
+  /* a doctor reads formal Arabic (owner 2026-12-27), everybody else the usual wording. Roles.say is the one switch where roles.js has it. */
+  function say(usual, formal) {
+    var R = w.SSMPDRoles, me = w.SSMPDAuth && w.SSMPDAuth.currentAdmin;
+    if (R && R.say) return R.say(usual, formal);
+    return me && R && R.hasRole && R.hasRole(me, 'sono_doctor') ? formal : usual;
+  }
+  function notAsked() { return say('ما اتسألش', 'لم يُسأل المريض'); }
   function ticked(e) { return !!e && ['true', 'yes', '1', 'نعم'].indexOf(String(e.has).toLowerCase()) >= 0; }
   function isName(n) { return NAMES.indexOf(n) >= 0; }
   /* the entry in force in a saved list: a ticked one first */
@@ -16,11 +23,11 @@
   /* «مدخن — 20 سيجارة في اليوم»; '' = nobody asked (never read as «مش مدخن») */
   function line(e, years) {
     if (!e) return '';
-    var s = e.status || (ticked(e) ? 'current' : ''), q = e.per_day ? e.per_day + ' ' + unit(e.kind) + ' في اليوم' : '';
-    var since = years && e.since_years != null && s !== 'never' ? ' · من ' + e.since_years + ' سنة' : '';
-    if (s === 'current') return 'مدخن — ' + (q || 'الكمية مش مسجّلة') + since;
-    if (s === 'quit') return 'بطّل التدخين' + (q ? ' — كان ' + q : '') + (years && e.since_years != null ? ' · دخّن ' + e.since_years + ' سنة' : '');
-    if (s === 'never') return 'مش مدخن';
+    var s = e.status || (ticked(e) ? 'current' : ''), q = e.per_day ? e.per_day + ' ' + unit(e.kind) + say(' في اليوم', ' يوميًا') : '';
+    var since = years && e.since_years != null && s !== 'never' ? say(' · من ', ' · منذ ') + e.since_years + ' سنة' : '';
+    if (s === 'current') return say('مدخن', 'مدخّن') + ' — ' + (q || say('الكمية مش مسجّلة', 'الكمية غير مسجَّلة')) + since;
+    if (s === 'quit') return say('بطّل التدخين', 'أقلع عن التدخين') + (q ? say(' — كان ', ' — كان يدخّن ') + q : '') + (years && e.since_years != null ? say(' · دخّن ', ' · مدة التدخين: ') + e.since_years + ' سنة' : '');
+    if (s === 'never') return say('مش مدخن', 'غير مدخّن');
     return '';
   }
   var CSS = '.smk-seg{display:flex;gap:6px}.smk-seg button{flex:1;min-height:48px;border:1px solid #E9ECF1;border-radius:12px;background:#fff;font:inherit;font-size:13px;color:#16212E;cursor:pointer;padding:6px 4px}' +
@@ -31,12 +38,12 @@
   function fields(box, e) {
     css();
     var v = { status: e ? (e.status || (ticked(e) ? 'current' : '')) : '', per_day: e && e.per_day != null ? String(e.per_day) : '', kind: (e && e.kind) || '', since_years: e && e.since_years != null ? String(e.since_years) : '' };
-    var seg = function (name, list) { return '<div class="smk-seg" role="group">' + list.map(function (x) { var on = v[name] === x[0]; return '<button type="button" data-smk="' + name + '" data-v="' + x[0] + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + x[1] + '</button>'; }).join('') + '</div>'; };
+    var seg = function (name, list) { return '<div class="smk-seg" role="group">' + list.map(function (x) { var on = v[name] === x[0]; return '<button type="button" data-smk="' + name + '" data-v="' + x[0] + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + say(x[1], (name === 'status' ? x[2] : x[3]) || x[1]) + '</button>'; }).join('') + '</div>'; };
     var num = function (name, label) { return '<label class="smk-l">' + label + '<input class="smk-in" type="text" inputmode="numeric" maxlength="3" data-smk-in="' + name + '" value="' + v[name].replace(/\D/g, '') + '"></label>'; };
     function draw() {
       var on = v.status === 'current' || v.status === 'quit';
-      box.innerHTML = seg('status', STATUS) + (on ? num('per_day', v.status === 'quit' ? 'كان كام في اليوم' : 'الكمية في اليوم (' + unit(v.kind) + ')') +
-        '<span class="smk-l">النوع</span>' + seg('kind', KIND) + num('since_years', v.status === 'quit' ? 'دخّن كام سنة' : 'من كام سنة') : '');
+      box.innerHTML = seg('status', STATUS) + (on ? num('per_day', v.status === 'quit' ? say('كان كام في اليوم', 'عدد المرات يوميًا قبل الإقلاع') : say('الكمية في اليوم (', 'الكمية يوميًا (') + unit(v.kind) + ')') +
+        '<span class="smk-l">النوع</span>' + seg('kind', KIND) + num('since_years', v.status === 'quit' ? say('دخّن كام سنة', 'مدة التدخين بالسنوات') : say('من كام سنة', 'منذ كم سنة')) : '');
     }
     box.onclick = function (ev) {
       var b = ev.target.closest('[data-smk]'); if (!b) return;
@@ -56,10 +63,10 @@
     };
   }
   function problem(x) {
-    if (!x) return 'اختر: مدخن / كان بيدخن وبطّل / مش مدخن';
-    if (x.status === 'current' && !x.per_day) return 'اكتب الكمية في اليوم';
-    if (x.per_day != null && (x.per_day < 1 || x.per_day > 200)) return 'الكمية في اليوم من 1 إلى 200';
-    if (x.since_years != null && x.since_years > 100) return 'عدد السنين من 0 إلى 100';
+    if (!x) return say('اختر: مدخن / كان بيدخن وبطّل / مش مدخن', 'اختر: مدخّن / أقلع عن التدخين / غير مدخّن');
+    if (x.status === 'current' && !x.per_day) return say('اكتب الكمية في اليوم', 'اكتب الكمية اليومية');
+    if (x.per_day != null && (x.per_day < 1 || x.per_day > 200)) return say('الكمية في اليوم من 1 إلى 200', 'الكمية اليومية من 1 إلى 200');
+    if (x.since_years != null && x.since_years > 100) return say('عدد السنين من 0 إلى 100', 'عدد السنوات من 0 إلى 100');
     return '';
   }
   /* the nurse's window: opt = {name, entry, save(value) → Promise, saved(entry)} */
@@ -86,5 +93,5 @@
     document.body.appendChild(back);
     return back;
   }
-  w.SSMPDSmoking = { isName: isName, entry: entry, line: line, ticked: ticked, fields: fields, problem: problem, open: open };
+  w.SSMPDSmoking = { isName: isName, entry: entry, line: line, notAsked: notAsked, ticked: ticked, fields: fields, problem: problem, open: open };
 })(window);

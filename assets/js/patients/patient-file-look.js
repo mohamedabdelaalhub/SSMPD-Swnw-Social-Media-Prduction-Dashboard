@@ -231,7 +231,7 @@
     var surg = Array.isArray(prof.surgeries) ? prof.surgeries.filter(function (s) { return s && s.has; }) : [];
     var fam = Array.isArray(prof.family_history) ? prof.family_history.filter(function (f) { return f && f.has; }) : [];
     var rows = [
-      ['التدخين', (window.SSMPDSmoking && window.SSMPDSmoking.line(window.SSMPDSmoking.entry(prof.chronic_conditions), true)) || 'ما اتسألش', 'data-pf-smoking-row'],
+      ['التدخين', (window.SSMPDSmoking && window.SSMPDSmoking.line(window.SSMPDSmoking.entry(prof.chronic_conditions), true) || window.SSMPDSmoking.notAsked()) || 'ما اتسألش', 'data-pf-smoking-row'],
       ['أمراض مزمنة', chronicText(meta, []), 'data-pf-chronic-row'],
       ['عمليات جراحية', surg.length ? surg.map(function (s) { return (s.name || '') + (s.notes ? ' (' + s.notes + ')' : ''); }).join('، ') : 'مفيش'],
       ['أمراض في العيلة', fam.length ? fam.map(function (f) { return f.disease || ''; }).join('، ') : 'مفيش']
