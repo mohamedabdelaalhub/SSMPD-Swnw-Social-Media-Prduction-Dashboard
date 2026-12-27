@@ -1,0 +1,352 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تصور: تسوية استرداد اتدفع خلاص</title>
+<link rel="stylesheet" href="../../../assets/css/styles.css">
+<link rel="stylesheet" href="../../../assets/css/swnw-calm.css">
+<link rel="stylesheet" href="../../../assets/css/service-select-search.css">
+<link rel="stylesheet" href="../../../assets/css/select-search.css">
+<!-- MOCKUP ONLY (owner 2026-12-07, verbatim in the PR body): money often leaves OUTSIDE the system first («ياخد فلوسه ويمشي وبعدين احنا نسوي
+     الحدوته»), and a refund needs a choice: the center bears it in full, or the doctor's share is collected back as a debt on his account.
+     Screens drawn with the REAL markup/classes where they exist:
+       * window shell .dp-modal / header / .dp-x / .dp-body / .dp-total / .dp-facts / .dp-details / .dp-table / .dp-list / .dp-h / .dp-muted
+         (assets/js/reception/reception-doctor-payout.js, CSS .dp-* in assets/css/styles.css);
+       * the request kinds it builds on: 'credit_note' «إشعار دائن لخدمة» and 'refund' «استرداد» (assets/js/reception/reception-controls.js);
+       * the doctor debt is the existing 1194 receivable (supabase/migrations/20261206700000_accounting_corrections.sql,
+         'doctor_receivable_correction', netted off the next doctor_fee in clinic_reception.post).
+     NEW (marked «جديد»): 1. «تسوية استرداد اتدفع خلاص» form (paid when / by whom / from where incl. custody owed back, required reason)
+       2. «الأتعاب على مين؟» (center bears / collect from the doctor) with live amounts + «اللي هيحصل لما يتعتمد»
+       3. a debt line on «حساب الطبيب» with its own deduction log, and the state where the next fee is smaller than the debt.
+     ALL names and numbers are FAKE. Not implemented. No database touched. -->
+<style>
+body{margin:0;background:#EEF0F3;font-family:"Hiragino Kaku","BigVesta Arabic",system-ui,Tahoma,sans-serif;color:#16212E}
+.mk-page{max-width:900px;margin:0 auto;padding:24px 16px;display:grid;gap:16px}
+.mk-intro{background:#fff;border-radius:20px;box-shadow:var(--calm-shadow);padding:16px 20px;display:grid;gap:6px}
+.mk-intro h1{margin:0;font-size:20px;color:#0F369D}
+.mk-intro p{margin:0;font-size:14px;line-height:1.8;color:#4A5261}
+.mk-intro q{font-style:normal;color:#16212E}
+.mk-stage{background:rgba(22,33,46,.45);border-radius:20px;padding:24px;display:grid;justify-items:center;gap:12px}
+.mk-cap{margin:0;width:min(680px,100%);color:#fff;font-size:14px;font-weight:700;line-height:1.7}
+.mk-cap b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:999px;background:#fff;color:#0F369D;margin-inline-end:8px}
+/* the live .dp-backdrop is position:fixed; here the window sits in the page so it can be screenshotted */
+.mk-stage .dp-modal{width:min(680px,100%);max-height:none;overflow:visible;border-radius:20px;box-shadow:var(--calm-shadow-lift)}
+.mk-stage .dp-modal>header{border-radius:20px 20px 0 0}
+.dp-x{width:40px;height:40px;border-radius:12px;background:#F6F7F9;font-size:22px;display:grid;place-items:center}
+.new{display:inline-block;font-size:11px;font-weight:700;background:#F15A22;color:#fff;border-radius:6px;padding:1px 6px;vertical-align:middle;margin-inline-start:6px}
+.dp-body>*{min-width:0} bdi{white-space:nowrap}
+/* form */
+.rs-banner{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:12px 14px;border-radius:14px;background:#FEF1EB;color:#7A2E0C;font-size:13.5px;line-height:1.8}
+.rs-banner .calm-halo{width:36px;height:36px}
+.rs-f{display:grid;gap:6px;align-content:start;font-size:13px;font-weight:700;color:#4A5261}
+.rs-f>small{font-weight:400;color:#8A919C;font-size:12px;line-height:1.6}
+.rs-f input,.rs-f select,.rs-f textarea{font:inherit;font-size:14px;font-weight:400;color:#16212E;min-height:42px;padding:0 12px;border:1px solid #E9ECF1;border-radius:12px;background:#fff;width:100%;min-width:0;box-sizing:border-box}
+.rs-f textarea{padding:10px 12px;min-height:72px;resize:vertical;line-height:1.7}
+.rs-f select[size]{padding:4px}
+.rs-req{color:#D0402A}
+.rs-l{display:block}
+.rs-2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.rs-case{display:grid;gap:6px;padding:12px 14px;border-radius:14px;background:#F6F7F9;font-size:13px;color:#4A5261;line-height:1.7}
+.rs-case>b{font-size:15px;color:#16212E}
+.rs-case .kv{display:flex;flex-wrap:wrap;gap:4px 16px}
+.rs-case .kv b{color:#16212E}
+.rs-chips{display:flex;flex-wrap:wrap;gap:8px}
+.rs-chip{font:inherit;font-size:13px;font-weight:700;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid #E9ECF1;background:#fff;color:#4A5261;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.rs-chip.on{background:#0F369D;border-color:#0F369D;color:#fff}
+.rs-src{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rs-opt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:start;padding:10px 12px;border:1px solid #E9ECF1;border-radius:12px;background:#fff;font-size:13.5px;font-weight:700;color:#16212E;cursor:pointer}
+.rs-opt input{width:18px;height:18px;margin:2px 0 0;accent-color:#0F369D}
+.rs-opt small{grid-column:2;font-weight:400;font-size:12px;color:#8A919C;line-height:1.6}
+.rs-opt.on{border-color:#0F369D;background:#EEF2FB}
+.rs-custody{display:grid;gap:4px;padding:10px 12px;border-radius:12px;background:#EEF2FB;color:#0F369D;font-size:13px;line-height:1.7}
+.rs-approve{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:12px 14px;border-radius:14px;background:#F6F7F9;font-size:13px;color:#4A5261;line-height:1.8}
+.rs-approve .calm-halo{width:36px;height:36px}
+.rs-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding-top:12px;border-top:1px solid #E9ECF1}
+.rs-foot .calm-btn{min-height:44px}
+.rs-when{display:grid;gap:10px;padding:14px;border:1px solid #D9E2F6;border-radius:14px;background:#FAFBFE}
+.rs-when-h{display:grid;gap:2px}.rs-when-h b{font-size:14.5px;color:#0F369D}.rs-when-h small{font-size:12px;color:#8A919C;line-height:1.6}
+.rs-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rs-tab{font:inherit;display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #E9ECF1;border-radius:12px;background:#fff;color:#4A5261;text-align:start;cursor:pointer;min-width:0}
+.rs-tab>b{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:999px;background:#F6F7F9;font-size:13px}
+.rs-tab span{display:grid;font-size:13px;font-weight:700;line-height:1.5;min-width:0}.rs-tab small{font-weight:400;font-size:11.5px;color:#8A919C}
+.rs-tab.on{border-color:#0F369D;background:#EEF2FB;color:#0F369D}.rs-tab.on>b{background:#0F369D;color:#fff}
+.rs-route{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid #E9ECF1;font-size:13px}
+.rs-route .arr{color:#8A919C;font-weight:700}
+.rs-cases{display:grid;gap:6px}.rs-cases p{margin:0;padding:8px 10px;border-radius:10px;font-size:12.5px;line-height:1.75;color:#8A919C;background:#F6F7F9}
+.rs-cases p.on{color:#16212E;background:#EEF2FB}
+.rs-rule{display:grid;gap:6px;padding:12px;border-radius:12px;background:#FEF1EB;color:#7A2E0C;font-size:13px;line-height:1.75}
+.rs-rule ul{margin:0;padding-inline-start:18px;display:grid;gap:2px}
+/* «الأتعاب على مين؟» */
+.rs-who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rs-pol{display:grid;gap:8px;align-content:start;padding:14px;border:1.5px solid #E9ECF1;border-radius:14px;background:#fff;cursor:pointer}
+.rs-pol>span{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:700}
+.rs-pol input{width:18px;height:18px;margin:0;accent-color:#0F369D}
+.rs-pol p{margin:0;font-size:13px;color:#4A5261;line-height:1.7}
+.rs-pol.on{border-color:#0F369D;background:#FAFBFE;box-shadow:0 0 0 3px #D9E2F6}
+.rs-math{display:grid;gap:2px;font-size:13px}
+.rs-math div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed #E9ECF1}
+.rs-math div:last-child{border-bottom:0}
+.rs-math b{white-space:nowrap}
+.rs-math .tot{font-size:14px;color:#0F369D}
+.rs-math .tot b{font-size:16px}
+.rs-math .loss b{color:#D0402A}
+.rs-sum{display:grid;gap:8px;padding:14px;border-radius:14px;background:#EEF2FB}
+.rs-sum h3{margin:0;font-size:15px;color:#0F369D}
+.rs-sum ol{margin:0;padding-inline-start:20px;display:grid;gap:6px;font-size:13.5px;line-height:1.75;color:#16212E}
+/* «حساب الطبيب» — debt */
+.dp-total small.debt{color:#B8410F;font-weight:700}
+.dbt{display:grid;gap:10px;padding:14px;border:1.5px solid #F7C9B5;border-radius:14px;background:#FFFBF8}
+.dbt-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start}
+.dbt-head b{font-size:14.5px;line-height:1.7}
+.dbt-head strong{font-size:20px;color:#B8410F;white-space:nowrap}
+.dbt-head small{grid-column:1/-1;font-size:12.5px;color:#8A919C;line-height:1.7}
+.dbt-bar{height:8px;border-radius:999px;background:#F7E1D6;overflow:hidden}
+.dbt-bar i{display:block;height:100%;background:#F15A22;border-radius:999px}
+.dbt-log{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.dbt-log li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #F1F3F6;font-size:13px}
+.dbt-log li .dot{width:10px;height:10px;border-radius:999px;background:#F15A22}
+.dbt-log li .dot.start{background:#D0402A}
+.dbt-log li .dot.done{background:var(--c-positive)}
+.dbt-log li small{display:block;color:#8A919C;font-size:12px}
+.dbt-log li b{white-space:nowrap}
+.dbt.closed{border-color:#BFE9EC;background:#F5FCFD}
+.dbt.closed .dbt-head strong{color:var(--c-positive)}
+.dbt.closed .dbt-bar{background:#DDF3F5}.dbt.closed .dbt-bar i{background:var(--c-positive)}
+.cut{color:#B8410F;font-weight:700;white-space:nowrap}
+.dp-table td small{display:block;color:#8A919C;font-size:12px}
+.small-fee{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:12px;background:#FEF1EB;color:#7A2E0C;font-size:13px;line-height:1.7}
+.small-fee .calm-halo{width:32px;height:32px}
+@media(max-width:640px){
+ .mk-page{padding:12px 16px;gap:12px}
+ .mk-stage{padding:12px;gap:10px}
+ .mk-stage .dp-modal{width:100%}
+ .dp-modal>header{padding:12px 14px}
+ .dp-modal h2{font-size:16px}
+ .dp-body{padding:14px 12px 16px}
+ .rs-2{grid-template-columns:1fr 1fr}
+ .rs-2>.rs-f:last-child{grid-column:1/-1}
+ .rs-src,.rs-who{grid-template-columns:1fr}
+ .rs-tab{flex-direction:column;text-align:center;padding:8px 4px;gap:4px}
+ .dp-table thead{display:none}
+ .dp-table,.dp-table tbody{display:block}
+ .dp-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid rgba(22,33,46,.08)}
+ .dp-table td{border:0;padding:0 4px}
+ .dp-table td:first-child{grid-column:1/-1}
+ .rs-foot .calm-btn{flex:1 1 100%}
+}
+</style></head><body>
+<div class="mk-page calm">
+ <section class="mk-intro">
+  <h1>تصور: «تسوية استرداد اتدفع خلاص» + «الأتعاب على مين؟»</h1>
+  <p>زي ما قلت: <q>«الحركات المالية وارد جدا تتعمل بره السيستم… ياخد فلوسه ويمشي وبعدين احنا نسوي الحدوته»</q>. فالشاشة دي بتسجّل استرداد <b>الفلوس فيه طلعت خلاص</b>: من مين، امتى، ومنين، وليه. وفيها اختيار <b>الأتعاب على مين</b>: المركز يتحمّل، أو نصيب الطبيب يتسجل <b>مديونية</b> على حسابه بالحالة والسبب، وتتخصم لوحدها من شغله الجاي. الأسماء والأرقام كلها وهمية، ودا شكل بس لسه ما اتنفذش.</p>
+ </section>
+
+ <!-- ============ 1. the settlement form ============ -->
+ <section class="mk-stage" aria-label="الشاشة 1">
+  <p class="mk-cap"><b>1</b>الاستقبال أو الحسابات: «طلب مالي» ← «تسوية استرداد اتدفع خلاص» — المثال: RX-303 اتحصّلت 5 ديسمبر ورجعت 7 ديسمبر في وردية منار، وشروق دفعتها من جيبها</p>
+  <div class="dp-modal" role="dialog" aria-modal="true" aria-labelledby="rs-t1">
+   <header><h2 id="rs-t1">تسوية استرداد اتدفع خلاص <span class="new">جديد</span></h2><button type="button" class="dp-x" aria-label="إغلاق">✕</button></header>
+   <div class="dp-body">
+    <div class="rs-banner"><span class="calm-halo orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+     <span>الفلوس رجعت للمريض <b>قبل كده بره السيستم</b>. هنا بتسجّل اللي حصل عشان الحسابات تتسوّى. مفيش فلوس هتطلع من الدرج دلوقتي.</span></div>
+
+    <label class="rs-f"><span class="rs-l">الفاتورة / الحالة <span class="rs-req">*</span></span>
+     <select name="invoice_id" aria-label="اختار الفاتورة" data-searchable>
+      <option value="">اختار الحالة</option>
+      <option value="i303" selected data-code="RX-303">RX-303 — مريض تجريبي — كشف الاستشاري — 600 ج</option>
+      <option value="i298" data-code="RX-298">RX-298 — مريض تجريبي (2) — جلسة ليزر — 1,200 ج</option>
+      <option value="i301" data-code="RX-301">RX-301 — مريض تجريبي (3) — كشف جلدية — 400 ج</option>
+      <option value="i305" data-code="RX-305">RX-305 — مريض تجريبي (4) — سونار — 350 ج</option>
+      <option value="i307" data-code="RX-307">RX-307 — مريض تجريبي (5) — تحليل — 250 ج</option>
+      <option value="i310" data-code="RX-310">RX-310 — مريض تجريبي (6) — فيلر — 2,000 ج</option>
+      <option value="i312" data-code="RX-312">RX-312 — مريض تجريبي (7) — كشف أطفال — 300 ج</option>
+      <option value="i315" data-code="RX-315">RX-315 — مريض تجريبي (8) — علاج طبيعي — 450 ج</option>
+      <option value="i318" data-code="RX-318">RX-318 — مريض تجريبي (9) — كشف باطنة — 350 ج</option>
+     </select>
+     <small>اكتب رقم الـRX أو اسم المريض أو تليفونه.</small>
+    </label>
+
+    <div class="rs-case">
+     <b>RX-303 — كشف الاستشاري — 600 ج</b>
+     <div class="kv"><span>المريض: <b>مريض تجريبي</b></span><span>الطبيب: <b>د. منى حسن (اسم وهمي)</b></span></div>
+     <div class="kv"><span>اتدفعت: <b>600 ج إنستا باي</b> · 5 ديسمبر 7:40 م · حصّلتها وردية زينة</span><span>أتعاب الطبيب: <b>225 ج</b> (اتصرف منها <b>200 ج</b>)</span></div>
+    </div>
+
+    <div class="rs-2">
+     <label class="rs-f"><span class="rs-l">المبلغ اللي رجع <span class="rs-req">*</span></span><input type="text" inputmode="decimal" value="600"><small>مينفعش أكتر من 600 ج.</small></label>
+     <label class="rs-f"><span class="rs-l">اتدفع يوم <span class="rs-req">*</span></span><input type="text" value="7 ديسمبر 2026"></label>
+     <label class="rs-f"><span class="rs-l">الساعة <span class="rs-req">*</span></span><input type="text" value="8:15 م"></label>
+    </div>
+
+    <section class="rs-when" aria-label="امتى اتدفع الاسترداد">
+     <div class="rs-when-h"><b>امتى اتدفع الاسترداد؟ <span class="new">جديد</span></b><small>بيتعرف لوحده من «اتدفع يوم/الساعة» و«اتدفع منين» — مش محتاج تختار.</small></div>
+     <div class="rs-tabs" role="tablist">
+      <button type="button" class="rs-tab" role="tab" aria-selected="false"><b>أ</b><span>نفس الوردية<small>ولسه مفتوحة</small></span></button>
+      <button type="button" class="rs-tab" role="tab" aria-selected="false"><b>ب</b><span>وردية تانية<small>في نفس اليوم</small></span></button>
+      <button type="button" class="rs-tab on" role="tab" aria-selected="true"><b>ج</b><span>يوم تاني<small>دي الحالة دي</small></span></button>
+     </div>
+     <div class="rs-route"><span>حصّلها: <b>وردية زينة — 5 ديسمبر</b> <span class="calm-status">اتقفلت</span></span><span class="arr">←</span><span>رجّعها: <b>وردية منار — 7 ديسمبر</b> <span class="calm-status blue">مفتوحة</span></span></div>
+     <div class="rs-cases">
+      <p><b>أ · نفس الوردية ولسه مفتوحة:</b> الفلوس بتطلع من نفس الدرج قبل القفل، والمتوقّع في الدرج بيقل بالمبلغ — <b>العدّ بيتظبط</b> لوحده.</p>
+      <p><b>ب · وردية تانية في نفس اليوم:</b> الدفع الأصلي بيفضل على ورديته، والاسترداد بيتسجل على الوردية اللي دفعت. الوردية الأصلية المقفولة <b>ما بتتعدلش أبداً</b>.</p>
+      <p class="on"><b>ج · يوم تاني:</b> زي (ب)، وكمان الإيراد بيتعكس بتاريخ يوم الاسترداد مش يوم الخدمة.</p>
+     </div>
+     <div class="rs-rule"><b>الإيراد بيتعكس في يوم الاسترداد — يوم الخدمة والشهر اللي اتقفل ما بيتغيّروش.</b>
+      <ul><li>تقرير يوم 5 ديسمبر يفضل زي ما هو (600 ج إيراد).</li><li>تقرير يوم 7 ديسمبر يبان فيه سطر <b>«مردودات / استرداد − 600 ج»</b> بيقلل صافي اليوم.</li><li>لو الشهر اتغيّر: إيراد الشهر اللي فات يفضل، والشهر الجديد يبان فيه المردود.</li><li>مديونية الطبيب كمان بتتسجل بتاريخ يوم الاسترداد.</li></ul></div>
+    </section>
+    <label class="rs-f"><span class="rs-l">مين اللي دفع؟ <span class="rs-req">*</span></span>
+     <select name="paid_by_employee" aria-label="الموظف اللي دفع" data-searchable>
+      <option value="">اختار الموظف</option>
+      <option selected>شروق — استقبال</option><option>زينة — استقبال</option><option>محمود — استقبال</option><option>هبة — خدمة عملاء</option>
+      <option>أحمد — حسابات</option><option>سارة — استقبال</option><option>منة — استقبال</option><option>كريم — حسابات</option><option>ياسمين — خدمة عملاء</option>
+     </select>
+    </label>
+
+    <div class="rs-f"><span class="rs-l">اتدفع منين؟ <span class="rs-req">*</span></span>
+     <div class="rs-src" role="radiogroup" aria-label="اتدفع منين">
+      <label class="rs-opt"><input type="radio" name="src">درج وردية شروق<small>الفلوس طلعت من درج الوردية — بيتخصم من نقدية الوردية.</small></label>
+      <label class="rs-opt on"><input type="radio" name="src" checked>من جيب شروق — عهدة تترجعلها<small>دفعت من فلوسها، فالمركز مديون لها بالمبلغ لحد ما يترجعلها.</small></label>
+      <label class="rs-opt"><input type="radio" name="src">إنستا باي<small>من حساب المركز — اكتب رقم العملية.</small></label>
+      <label class="rs-opt"><input type="radio" name="src">تحويل بنكي<small>من حساب المركز في البنك — اكتب رقم التحويل.</small></label>
+     </div>
+    </div>
+    <div class="rs-custody"><b>هيتسجل لشروق: 600 ج عهدة ليها على المركز</b><span>دفعتهم 7 ديسمبر وهي في وردية منار، فمفيش أي درج بيتخصم منه.</span><span>بتبان في «عهد الموظفين» وتترجعلها من الخزينة بطلب صرف عادي، ولحد ما تترجع بتفضل ظاهرة.</span></div>
+
+    <div class="rs-f"><span class="rs-l">السبب <span class="rs-req">*</span></span>
+     <div class="rs-chips" role="radiogroup" aria-label="سبب الاسترداد">
+      <button type="button" class="rs-chip on" aria-pressed="true">شكوى من الخدمة</button>
+      <button type="button" class="rs-chip" aria-pressed="false">السعر</button>
+      <button type="button" class="rs-chip" aria-pressed="false">الانتظار</button>
+      <button type="button" class="rs-chip" aria-pressed="false">غيره</button>
+     </div>
+     <textarea aria-label="اكتب اللي حصل">المريض اشتكى إن الكشف كان سريع ومفيش شرح للنتيجة، وطلب فلوسه ومشي.</textarea>
+     <small>إجباري — هيتكتب زي ما هو على الحالة، وعلى حساب الطبيب لو المديونية عليه.</small>
+    </div>
+
+    <div class="rs-approve"><span class="calm-halo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+     <span>بيروح للاعتماد <b>زي «إشعار دائن لخدمة» بالظبط</b>: المدير المالي يعتمد، <b>ومينفعش اللي قدّم الطلب هو اللي يعتمده</b> (لو المدير المالي هو اللي قدّمه، يعتمده المدير العام أو السوبر أدمن). ولحد الاعتماد مفيش أي رقم بيتغيّر.</span></div>
+   </div>
+  </div>
+ </section>
+
+ <!-- ============ 2. «الأتعاب على مين؟» ============ -->
+ <section class="mk-stage" aria-label="الشاشة 2">
+  <p class="mk-cap"><b>2</b>نفس النافذة — تكملة تحت: «الأتعاب على مين؟» والأرقام بتتحسب وانت بتختار</p>
+  <div class="dp-modal" role="dialog" aria-modal="true" aria-labelledby="rs-t2">
+   <header><h2 id="rs-t2">تسوية استرداد RX-303 — الأتعاب على مين؟ <span class="new">جديد</span></h2><button type="button" class="dp-x" aria-label="إغلاق">✕</button></header>
+   <div class="dp-body">
+    <div class="dp-facts"><span>الاسترداد: <b>600 ج</b> من 600 ج</span><span>أتعاب د. منى في الحالة: <b>225 ج</b></span><span>اتصرف لها منهم: <b>200 ج</b></span></div>
+
+    <div class="rs-who" role="radiogroup" aria-label="الأتعاب على مين">
+     <label class="rs-pol"><span><input type="radio" name="fee_policy">المركز يتحمّل بالكامل</span>
+      <p>الأتعاب ما بتتلغيش، والطبيب بياخد حقه كامل. الخسارة كلها على المركز.</p>
+      <div class="rs-math">
+       <div><span>بيرجع للمريض</span><b>600 ج</b></div>
+       <div><span>أتعاب الطبيب</span><b>تفضل 225 ج</b></div>
+       <div><span>لسه ليها تتصرف</span><b>25 ج</b></div>
+       <div class="tot loss"><span>خسارة المركز</span><b>600 ج</b></div>
+      </div>
+     </label>
+     <label class="rs-pol on"><span><input type="radio" name="fee_policy" checked>تتحصّل من الطبيب</span>
+      <p>نصيب الطبيب يتلغي بنسبة الاسترداد، واللي كان اتصرف له يتسجل <b>مديونية</b> على حسابه بالحالة والسبب.</p>
+      <div class="rs-math">
+       <div><span>بيرجع للمريض</span><b>600 ج</b></div>
+       <div><span>الأتعاب اللي تتلغي (600 من 600)</span><b>225 ج</b></div>
+       <div><span>منهم لسه ما اتصرفش ← يتشال</span><b>25 ج</b></div>
+       <div class="tot"><span>مديونية على الطبيب</span><b>200 ج</b></div>
+       <div class="loss"><span>خسارة المركز</span><b>375 ج</b></div>
+      </div>
+     </label>
+    </div>
+    <p class="dp-muted">لو الاسترداد جزء من الفاتورة (مثلاً 300 من 600)، الأتعاب بتتلغي بنفس النسبة: نص الـ225 = <bdi>112.50 ج</bdi>.</p>
+
+    <section class="rs-sum" aria-label="اللي هيحصل لما يتعتمد">
+     <h3>اللي هيحصل لما المدير المالي يعتمد</h3>
+     <ol>
+      <li><b>RX-303</b> يتسجل عليها «إشعار دائن» بـ<b>600 ج</b> بتاريخ 7 ديسمبر بسبب «شكوى من الخدمة» — والإيراد بتاعها يبقى 0.</li>
+      <li>الـ600 تتسجل إنها <b>رجعت للمريض 7 ديسمبر 8:15 م</b> — ومن غير ما تتخصم من أي درج — ويتسجل كله بتاريخ <b>7 ديسمبر</b> (يوم الاسترداد)، ويوم 5 ديسمبر ووردية زينة يفضلوا زي ما هم.</li>
+      <li><b>شروق</b>: يتسجل لها <b>600 ج عهدة</b> على المركز تترجعلها من الخزينة.</li>
+      <li><b>د. منى حسن</b>: الـ25 ج اللي لسه ما اتصرفتش تتشال من مستحقاتها، والـ<b>200 ج</b> اللي اتصرفت تبقى <b>مديونية</b> على حسابها مكتوب عليها «استرداد RX-303 — شكوى من الخدمة».</li>
+      <li>المديونية <b>تتخصم لوحدها</b> من أول أتعاب جاية لها (كشوفات أو جلسات) لحد ما تخلص، وكل خصم بيتسجل سطر لوحده.</li>
+     </ol>
+    </section>
+
+    <div class="rs-foot"><button type="button" class="calm-btn outline">رجوع للتعديل</button><button type="button" class="calm-btn primary">ابعت للاعتماد</button></div>
+   </div>
+  </div>
+ </section>
+
+ <!-- ============ 3. «حساب الطبيب» with the debt ============ -->
+ <section class="mk-stage" aria-label="الشاشة 3">
+  <p class="mk-cap"><b>3</b>بعد الاعتماد — «حساب الطبيب»: الحالة الجاية أتعابها (140) أقل من المديونية (200)</p>
+  <div class="dp-modal" role="dialog" aria-modal="true" aria-labelledby="dp-t3">
+   <header><h2 id="dp-t3">حساب الطبيب — د. منى حسن (اسم وهمي)</h2><button type="button" class="dp-x" aria-label="إغلاق">✕</button></header>
+   <div class="dp-body">
+    <section class="dp-total is-pending"><span>المستحق للصرف دلوقتي</span><strong>0 ج</strong><small class="debt">عليها مديونية: 60 ج — بتتخصم من الجاي</small></section>
+    <div class="dp-facts"><span>أتعاب النهارده: <b>140 ج</b></span><span>اتخصم للمديونية: <b>140 ج</b></span><span>فاضل مديونية: <b>60 ج</b> <span class="new">جديد</span></span></div>
+
+    <div class="small-fee"><span class="calm-halo orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M12 8v5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/></svg></span>
+     <span>أتعاب <b>RX-350</b> (140 ج) أقل من المديونية (200 ج)، فاتخصمت <b>كلها</b>، ومفيش صرف النهارده. الـ<b>60 ج</b> الباقيين هيتخصموا من أول حالة جاية.</span></div>
+
+    <section class="dbt" aria-label="مديونية على الطبيب">
+     <div class="dbt-head"><b>مديونية: استرداد <bdi dir="ltr">RX-303</bdi> — شكوى من الخدمة: المريض اشتكى إن الكشف كان سريع ومفيش شرح للنتيجة <span class="new">جديد</span></b><strong>200 ج</strong>
+      <small>اتسجلت 7 ديسمبر 9:02 م (يوم الاسترداد) · قدّمتها شروق · اعتمدها المدير المالي · فاضل <b>60 ج</b> من 200 ج</small></div>
+     <div class="dbt-bar" role="img" aria-label="اتخصم 140 من 200"><i style="width:70%"></i></div>
+     <ul class="dbt-log">
+      <li><span class="dot start"></span><span>المديونية اتسجلت — استرداد <bdi dir="ltr">RX-303</bdi><small>7 ديسمبر 9:02 م</small></span><b>200 ج</b></li>
+      <li><span class="dot"></span><span>اتخصم 140 من <bdi dir="ltr">RX-350</bdi> · فاضل 60<small>8 ديسمبر 1:20 م — كشف الاستشاري</small></span><b class="cut">− 140 ج</b></li>
+     </ul>
+    </section>
+
+    <details class="dp-details" open><summary>التفاصيل (1 حالة)</summary>
+     <table class="dp-table"><thead><tr><th>الحالة</th><th>قيمة الفاتورة</th><th>أتعاب الطبيب</th><th>اتخصم للمديونية <span class="new">جديد</span></th></tr></thead><tbody>
+      <tr><td><button type="button" class="rx-case-link" title="افتح تفاصيل الحالة">كشف الاستشاري — مريض تجريبي (2) <small class="dp-muted"><bdi dir="ltr">RX-350</bdi></small></button></td><td>400 ج</td><td><strong>140 ج</strong></td><td><span class="cut">− 140 ج</span><small>فاضل مديونية 60 ج</small></td></tr>
+     </tbody></table>
+    </details>
+
+    <h3 class="dp-h">الصرف اللي اتعمل</h3>
+    <ul class="dp-list">
+     <li><div><span><b>200 ج</b> · <span class="dp-ok">اتسلّم</span></span><span class="dp-muted"> 5 ديسمبر 11:30 م — فيه أتعاب RX-303 اللي رجعت مديونية</span></div><div class="dp-row-actions"><button type="button" class="btn btn-sm">طباعة الإيصال</button></div></li>
+    </ul>
+   </div>
+  </div>
+ </section>
+
+ <!-- ============ 3b. next case clears the debt ============ -->
+ <section class="mk-stage" aria-label="الشاشة 3 — بعدها">
+  <p class="mk-cap"><b>3</b>الحالة اللي بعدها: أتعاب 225 — يتخصم 60 بس والمديونية تتقفل، والباقي 165 يتصرف</p>
+  <div class="dp-modal" role="dialog" aria-modal="true" aria-labelledby="dp-t4">
+   <header><h2 id="dp-t4">حساب الطبيب — د. منى حسن (اسم وهمي)</h2><button type="button" class="dp-x" aria-label="إغلاق">✕</button></header>
+   <div class="dp-body">
+    <section class="dp-total is-ready"><span>المستحق للصرف دلوقتي</span><strong>165 ج</strong><small>جاهز للصرف — المديونية خلصت</small></section>
+    <div class="dp-facts"><span>أتعاب النهارده: <b>225 ج</b></span><span>اتخصم للمديونية: <b>60 ج</b></span><span>فاضل مديونية: <b>0 ج</b></span></div>
+
+    <section class="dbt closed" aria-label="مديونية اتقفلت">
+     <div class="dbt-head"><b>مديونية: استرداد <bdi dir="ltr">RX-303</bdi> — شكوى من الخدمة <span class="calm-status green">اتقفلت</span></b><strong>0 ج</strong>
+      <small>200 ج اتخصمت على مرتين · اتقفلت 9 ديسمبر 12:10 م</small></div>
+     <div class="dbt-bar" role="img" aria-label="اتخصم 200 من 200"><i style="width:100%"></i></div>
+     <ul class="dbt-log">
+      <li><span class="dot start"></span><span>المديونية اتسجلت — استرداد <bdi dir="ltr">RX-303</bdi><small>7 ديسمبر 9:02 م</small></span><b>200 ج</b></li>
+      <li><span class="dot"></span><span>اتخصم 140 من <bdi dir="ltr">RX-350</bdi> · فاضل 60<small>8 ديسمبر 1:20 م</small></span><b class="cut">− 140 ج</b></li>
+      <li><span class="dot done"></span><span>اتخصم 60 من <bdi dir="ltr">RX-361</bdi> · فاضل 0 — خلصت<small>9 ديسمبر 12:10 م — جلسة متابعة</small></span><b class="cut">− 60 ج</b></li>
+     </ul>
+    </section>
+
+    <details class="dp-details" open><summary>التفاصيل (1 حالة)</summary>
+     <table class="dp-table"><thead><tr><th>الحالة</th><th>قيمة الفاتورة</th><th>أتعاب الطبيب</th><th>اتخصم للمديونية</th></tr></thead><tbody>
+      <tr><td><button type="button" class="rx-case-link" title="افتح تفاصيل الحالة">جلسة متابعة — مريض تجريبي (3) <small class="dp-muted"><bdi dir="ltr">RX-361</bdi></small></button></td><td>600 ج</td><td><strong>225 ج</strong></td><td><span class="cut">− 60 ج</span><small>يتصرف 165 ج</small></td></tr>
+     </tbody></table>
+    </details>
+
+    <div class="dp-actions"><button type="button" class="btn btn-primary dp-go">اطلب صرف 165 ج</button></div>
+   </div>
+  </div>
+ </section>
+</div>
+<script src="../../../assets/js/latin-digits.js"></script>
+<script src="../../../assets/js/select-search.js"></script>
+<script>
+// show the type-to-search box in use on the invoice picker (rule 12)
+window.addEventListener('load', function () {
+  var sel = document.querySelector('select[name="invoice_id"]'); if (!sel) return;
+  var q = sel.parentNode.querySelector('[data-ss-q]'); if (!q) return;
+  q.value = '303'; q.dispatchEvent(new Event('input', { bubbles: true }));
+});
+</script>
+</body></html>
