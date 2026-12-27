@@ -90,6 +90,14 @@ begin
   v := pg_temp.rpc(pg_temp.w('checker'), desk, 'request_review', jsonb_build_object('id', rq, 'approve', true, 'note', 'تجربة'), gen_random_uuid(), pg_temp.w('ws'));
   return v->>'error';
 end $f$;
+create function pg_temp.settle(p text, p_who text) returns text language plpgsql as $f$
+declare v jsonb; begin
+  v := pg_temp.rpc(pg_temp.w('maker'), 'select public.clinic_reception_refund_settlement($4, $1, $2, $3)', 'file', jsonb_build_object('invoice_id', pg_temp.w(p || '.i'), 'amount', 100, 'paid_at', now(), 'paid_by', pg_temp.w('maker'), 'channel', 'pocket',
+         'reason_kind', 'price', 'reason', 'تجربة تسوية', 'fee_policy', p_who), gen_random_uuid(), pg_temp.w('ws'));
+  if v ? 'error' then return 'file: ' || (v->>'error'); end if;
+  v := pg_temp.rpc(pg_temp.w('checker'), 'select to_jsonb(public.clinic_reception_command($4, $1, $2, $3))', 'request_review', jsonb_build_object('id', v->>'request_id', 'approve', true, 'note', 'تجربة'), gen_random_uuid(), pg_temp.w('ws'));
+  return v->>'error';
+end $f$;
 
 -- ---------- the code before this file (undone by its own error; the result travels in the message)
 do $$
@@ -178,8 +186,19 @@ begin
   perform pg_temp.be('checker'); perform clinic_reception.order_shares_sync(pg_temp.w('a.o'), pg_temp.w('a.n2'), array['referrer', 'home_nurse', 'unit_nurse']); perform pg_temp.be('-');
   insert into _r(chk, ok, detail) values ('09 calling the function again posts nothing', pg_temp.has('a', 'ref') = 20 and pg_temp.has('a', 'nurse') = 25 and pg_temp.has('a', 'unit') = 20, pg_temp.five('a'));
 
+  -- «تسوية استرداد اتدفع خلاص», by its own screen: reception files it, the finance manager approves. The two answers to «الأتعاب على مين»
+  if to_regprocedure('public.clinic_reception_refund_settlement(uuid,text,jsonb,uuid)') is null then
+    insert into _r(chk, ok, detail) values ('10 SKIPPED: no settlement function on this database', true, 'skipped'), ('11 SKIPPED: no settlement function on this database', true, 'skipped');
+  else
+    perform pg_temp.svc('e', 5, 400); m := pg_temp.settle('e', 'center');
+    insert into _r(chk, ok, detail) values ('10 a settlement of a quarter, «المركز يتحمّل»: the performer keeps the whole fee, the referrer and the nurses lose a quarter, no credit is left', m is null and pg_temp.has('e', 'doc') = 100 and pg_temp.has('e', 'ref') = 30
+      and pg_temp.has('e', 'nurse') = 37.50 and pg_temp.has('e', 'unit') = 30 and pg_temp.acc('e', '2150') = 0 and (select status from clinic_reception.refund_settlements where invoice_id = pg_temp.w('e.i')) = 'approved', coalesce(m, pg_temp.five('e')));
+    perform pg_temp.svc('f', 6, 400); m := pg_temp.settle('f', 'doctor');
+    insert into _r(chk, ok, detail) values ('11 the same settlement, «تتحصّل من الطبيب»: everybody loses a quarter', m is null and pg_temp.five('f') = 'performer 75.00, referrer 30.00, home nurse 37.50, unit nurse 30.00' and pg_temp.acc('f', '2150') = 0, coalesce(m, pg_temp.five('f')));
+  end if;
+
   select count(*) into k from (select q.id from clinic_finance.entries q join clinic_finance.lines l on l.entry_id = q.id where q.created_by in (pg_temp.w('maker'), pg_temp.w('checker')) group by 1 having sum(l.debit) <> sum(l.credit)) z;
-  insert into _r(chk, ok, detail) values ('10 every entry balances and no cash account moved', k = 0 and not exists (select 1 from clinic_finance.entries q join clinic_finance.lines l on l.entry_id = q.id and l.account = '1111' where q.created_by in (pg_temp.w('maker'), pg_temp.w('checker'))), k::text);
+  insert into _r(chk, ok, detail) values ('12 every entry balances and no cash account moved', k = 0 and not exists (select 1 from clinic_finance.entries q join clinic_finance.lines l on l.entry_id = q.id and l.account = '1111' where q.created_by in (pg_temp.w('maker'), pg_temp.w('checker'))), k::text);
 end $$;
 
 -- >>> rollback >>>
@@ -195,7 +214,7 @@ end $$;
 drop function clinic_reception.note_shares_needs();
 drop table clinic_reception.note_shares_saved_defs;
 -- <<< rollback <<<
-insert into _r(chk, ok, detail) select '11 the rollback gives every body back, same rights', not exists (select 1 from _before b left join pg_proc p on p.oid = b.oid where p.oid is null or pg_temp.fh(p.oid) <> b.h), null;
-insert into _r(chk, ok, detail) select '99 all', count(*) = 11 and bool_and(ok is true), count(*) filter (where ok is not true) || ' failed' from _r;
+insert into _r(chk, ok, detail) select '13 the rollback gives every body back, same rights', not exists (select 1 from _before b left join pg_proc p on p.oid = b.oid where p.oid is null or pg_temp.fh(p.oid) <> b.h), null;
+insert into _r(chk, ok, detail) select '99 all', count(*) = 13 and bool_and(ok is true), count(*) filter (where ok is not true) || ' failed' from _r;
 select chk, ok, detail from _r order by n;
 rollback;

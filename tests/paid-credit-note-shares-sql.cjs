@@ -12,7 +12,7 @@ assert.ok(!/\b(insert|update|delete|alter|drop|create)\b/i.test(COUNT.replace(/-
   const defs = () => q(`select p.oid::regprocedure::text f, pg_get_functiondef(p.oid) d, p.proacl::text a from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prokind = 'f' and n.nspname in ('public', 'clinic_finance', 'clinic_reception') order by 1`);
   const start = await defs(); await assert.rejects(db.exec(mig(B)), /20261227145000/, 'needs the file before it'); await db.exec('rollback');
   await db.exec(mig(A)); const before = await defs(), rows = (await db.exec(L)).find(x => x.fields.some(f => f.name === 'chk')).rows;
-  for (const x of rows) assert.equal(x.ok, true, x.chk + ' — ' + x.detail); assert.equal(rows.length, 12); assert.deepEqual(await defs(), before, 'nothing is kept');
+  for (const x of rows) assert.equal(x.ok, true, x.chk + ' — ' + x.detail); assert.equal(rows.length, 14); assert.deepEqual(rows.filter(x => x.detail === 'skipped').map(x => x.chk.slice(0, 2)), ['10', '11'], 'the settlement screen is only on the real database'); assert.deepEqual(await defs(), before, 'nothing is kept');
 
   // an old note, approved before this file: counted (10 referrer, 12.50 home nurse, 10 unit nurse), not corrected
   await db.exec(L.slice(L.indexOf('create temp table _w'), L.indexOf('-- ---------- the code before this file')).replace(/ on commit drop/g, '').replace(/create temp table _r[^;]*;/, ''));
