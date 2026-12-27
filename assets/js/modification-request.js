@@ -373,7 +373,7 @@
   /* ---------- «كلود بيسألك» (ask-staff.js, owner 2026-12-24): one small read; its files load only when there is something to show.
      The hidden button is the one the menu row clicks (header-layout.js). ---------- */
   var askAt = 0, askFor = '', askTimer = 0;
-  function askLoad() { return w.SSMPDAsk ? Promise.resolve(w.SSMPDAsk) : Promise.all([w.SSMPDLazy.css('assets/css/ask-staff.css?v=h-90b831eff109'), w.SSMPDLazy.script('assets/js/ask-staff.js?v=h-8fafb070acf5')]).then(function () { return w.SSMPDAsk; }); }
+  function askLoad() { return w.SSMPDAsk ? Promise.resolve(w.SSMPDAsk) : Promise.all([w.SSMPDLazy.css('assets/css/ask-staff.css?v=h-90b831eff109'), w.SSMPDLazy.script('assets/js/ask-staff.js?v=h-cbceb4a61647')]).then(function () { return w.SSMPDAsk; }); }
   function askOpen(view, id) { return askLoad().then(function (A) { if (askData) A.show(askData); return A.open(view, id); }, function (e) { toast(e.message); }); }
   function askButton(data) {
     var tools = d.querySelector('.topbar .topbar-tools'), b = d.getElementById('askq-btn'), n = data.open.length;
@@ -420,7 +420,7 @@
   /* ---------- «إشعار على الموبايل» (ask-push.js, 20261227120000): loaded only for an account the server allows. A server without it → nothing. ---------- */
   var pushFor = '';
   function pushMark() { try { return w.localStorage.getItem('ssmpd.push') || ''; } catch (e) { return ''; } }
-  function pushLoad() { return w.SSMPDPush ? Promise.resolve(w.SSMPDPush) : Promise.all([w.SSMPDLazy.css('assets/css/ask-push.css?v=1'), w.SSMPDLazy.script('assets/js/ask-push.js?v=1')]).then(function () { return w.SSMPDPush; }); }
+  function pushLoad() { return w.SSMPDPush ? Promise.resolve(w.SSMPDPush) : Promise.all([w.SSMPDLazy.css('assets/css/ask-push.css?v=h-7575efe87766'), w.SSMPDLazy.script('assets/js/ask-push.js?v=h-92dd0bc235a2')]).then(function () { return w.SSMPDPush; }); }
   function pushWire() {
     var a = admin(); if (!a || pushFor === a.id || !client() || !w.SSMPDLazy) return; pushFor = a.id;
     Promise.resolve().then(function () { return rpc('claude_push_state'); }).then(function (s) { if (pushFor !== a.id || !s || !(s.allowed || pushMark())) return; return pushLoad().then(function (P) { return P.start(a.id, s); }).then(function () { if (askData) w.SSMPDPush.waiting(askData.open.length); }); }).catch(function () {});
