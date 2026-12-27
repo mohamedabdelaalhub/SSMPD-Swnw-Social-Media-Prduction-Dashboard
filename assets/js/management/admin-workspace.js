@@ -44,7 +44,7 @@ function mount(container,admins){
  function pushHoursCard(){var db=root.SSMPDDb&&root.SSMPDDb.client;if(!db||!db.rpc||!root.SSMPDLazy)return;Promise.resolve().then(function(){return db.rpc('claude_push_hours');}).then(function(r){
   if(!r||r.error||!r.data||!r.data.from||grid.querySelector('[data-push-hours-card]'))return;var c=node('button','aw-section-card'),after=grid.querySelector('[data-admin-view=alerts]');c.type='button';c.setAttribute('data-push-hours-card','');
   c.append(icon('clock'),node('strong','','مواعيد الإشعارات'),node('span','','الساعات اللي إشعارات أسئلة الدعم الفني توصل فيها على الموبايل.'),node('small','','فتح القسم'));
-  c.onclick=function(){Promise.all([root.SSMPDLazy.css('assets/css/push-hours.css?v=h-7a78ce1df574'),root.SSMPDLazy.script('assets/js/push-hours.js?v=h-5fac25fd9211')]).then(function(){return root.SSMPDPushHours.open();}).catch(function(e){if(root.SSMPDToast)root.SSMPDToast.error(e.message);});};
+  c.onclick=function(){Promise.all([root.SSMPDLazy.css('assets/css/push-hours.css?v=h-7a78ce1df574'),root.SSMPDLazy.script('assets/js/push-hours.js?v=h-2424478cbefa')]).then(function(){return root.SSMPDPushHours.open();}).catch(function(e){if(root.SSMPDToast)root.SSMPDToast.error(e.message);});};
   if(after)after.after(c);else grid.appendChild(c);}).catch(function(){});}
 }
 
