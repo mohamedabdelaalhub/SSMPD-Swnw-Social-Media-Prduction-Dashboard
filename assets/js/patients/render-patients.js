@@ -556,7 +556,8 @@
     var chronicByKey = {};
     chronicWas.forEach(function (c) { if (c && (!chronicByKey[c.name] || c.has === true)) chronicByKey[c.name] = c; });
     var known = CHRONIC_CONDITIONS.map(function (cc) { return cc.key; });
-    var others = chronicWas.filter(function (c) { return c && c.has === true && known.indexOf(c.name) < 0; }).map(function (c) { return c.name; });
+    var SM = window.SSMPDSmoking, smokeWas = SM && SM.entry(chronicWas), readSmoke = null, smokeStart = "";
+    var others = chronicWas.filter(function (c) { return c && c.has === true && known.indexOf(c.name) < 0 && !(SM && SM.isName(c.name)); }).map(function (c) { return c.name; });
     var shownSurgery = function (x) { return !!(x && x.has); };
     var backdrop = document.createElement("div");
     backdrop.className = "modal-backdrop";
@@ -564,6 +565,7 @@
     html += '<p style="font-size:12px;color:var(--c-muted);margin:0 0 12px;">الطبيب والتخصص والقياسات تُسجّل داخل كل زيارة حتى يظل تاريخها دقيقًا.</p>';
     html += '<div class="field"><label>الأمراض المزمنة</label>';
     CHRONIC_CONDITIONS.forEach(function (cc) {
+      if (SM && cc.key === "smoking") { html += '<div style="border:1px solid var(--c-border,#E9ECF1);border-radius:12px;padding:8px 10px;margin-bottom:8px;"><div style="font-size:12px;margin-bottom:6px;">' + cc.label + '</div><div data-mp-smoking></div></div>'; return; }
       var existing = chronicByKey[cc.key], has = !!existing && existing.has === true;
       html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">' +
         '<label style="display:flex;align-items:center;gap:4px;min-width:130px;font-size:12px;">' +
@@ -586,6 +588,7 @@
     backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
     backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
 
+    if (SM) { readSmoke = SM.fields(backdrop.querySelector("[data-mp-smoking]"), smokeWas); smokeStart = JSON.stringify(readSmoke()); }
     var surgeriesList = backdrop.querySelector("[data-surgeries-list]");
     var familyList = backdrop.querySelector("[data-family-list]");
 
@@ -634,12 +637,20 @@
         return { has: on, medication: on ? backdrop.querySelector('[data-chronic-med="' + key + '"]').value.trim() : "" };
       };
       var chronic_conditions = chronicWas.map(function (c) {
-        if (!c || known.indexOf(c.name) < 0 || chronicByKey[c.name] !== c) return c;
+        if (!c || known.indexOf(c.name) < 0 || chronicByKey[c.name] !== c || (SM && SM.isName(c.name))) return c;
         var now = state(c.name), was = c.has === true;
         if (now.has === was && (!was || now.medication === String(c.medication || "").trim())) return c;
         return Object.assign({}, c, now);
       });
-      known.forEach(function (key) { if (!chronicByKey[key]) { var now = state(key); if (now.has) chronic_conditions.push({ name: key, has: true, medication: now.medication }); } });
+      var smoke = readSmoke && readSmoke();
+      if (smoke && JSON.stringify(smoke) !== smokeStart) {
+        var bad = SM.problem(smoke); if (bad) { T.show(bad, "error"); return; }
+        var entry = Object.assign({ medication: "" }, smokeWas || {}, smoke, { name: "smoking", has: smoke.status === "current", recorded_by: (me && me.id) || null, recorded_by_name: (me && me.name) || "", recorded_at: new Date().toISOString() });
+        var at = chronic_conditions.indexOf(smokeWas);
+        chronic_conditions = chronic_conditions.map(function (c, i) { return i === at ? entry : c; }).filter(function (c) { return c === entry || !(c && SM.isName(c.name)); });
+        if (at < 0) chronic_conditions.push(entry);
+      }
+      known.forEach(function (key) { if (SM && key === "smoking") return; if (!chronicByKey[key]) { var now = state(key); if (now.has) chronic_conditions.push({ name: key, has: true, medication: now.medication }); } });
       var surgeriesOut = merged(surgeriesWas, surgeriesList, function (row) {
         var name = row.querySelector("[data-surgery-name]").value.trim();
         return name ? { name: name, notes: row.querySelector("[data-surgery-notes]").value.trim(), has: true } : null;
@@ -2823,7 +2834,8 @@
   function buildProfileCoverHtml(patient, profile, visits) {
     visits = visits || [];
     var activeChronic = (profile && Array.isArray(profile.chronic_conditions)) ?
-      profile.chronic_conditions.filter(function (c) { return c.has; }) : [];
+      profile.chronic_conditions.filter(function (c) { return c.has && !(window.SSMPDSmoking && window.SSMPDSmoking.isName(c.name)); }) : [];
+    var smokingText = profile && window.SSMPDSmoking ? window.SSMPDSmoking.line(window.SSMPDSmoking.entry(profile.chronic_conditions), true) : '';
     var activeSurgeries = (profile && Array.isArray(profile.surgeries)) ?
       profile.surgeries.filter(function (s) { return s.has; }) : [];
     var activeFamily = (profile && Array.isArray(profile.family_history)) ?
@@ -2850,6 +2862,7 @@
         'التخصص: ' + escapeHtml(profile.specialty || "—") + '<br>' +
         'ضغط الدم: ' + escapeHtml(profile.blood_pressure || "—") + ' · سكر الدم: ' + escapeHtml(profile.blood_sugar || "—") + '<br>' +
         'الوزن: ' + escapeHtml(profile.weight || "—") + ' · النبض: ' + escapeHtml(profile.pulse || "—") + ' · الأكسجين: ' + escapeHtml(profile.oxygen_percent || "—") + '</p>';
+      if (smokingText) html += '<p><b>التدخين: </b>' + escapeHtml(smokingText) + '</p>';
       html += '<p><b>الأمراض المزمنة: </b>' + (activeChronic.length ? activeChronic.map(function (c) {
         var lbl = (CHRONIC_CONDITIONS.filter(function (x) { return x.key === c.name; })[0] || {}).label || c.name;
         return escapeHtml(lbl) + (c.medication ? ' (' + escapeHtml(c.medication) + ')' : '');
@@ -3725,7 +3738,8 @@
 
     // ---------- التاريخ الصحي الثابت ----------
     var activeChronic = (profile && Array.isArray(profile.chronic_conditions)) ?
-      profile.chronic_conditions.filter(function (c) { return c.has; }) : [];
+      profile.chronic_conditions.filter(function (c) { return c.has && !(window.SSMPDSmoking && window.SSMPDSmoking.isName(c.name)); }) : [];
+    var smokingText = profile && window.SSMPDSmoking ? window.SSMPDSmoking.line(window.SSMPDSmoking.entry(profile.chronic_conditions), true) : '';
     var activeSurgeries = (profile && Array.isArray(profile.surgeries)) ?
       profile.surgeries.filter(function (s) { return s.has; }) : [];
     var activeFamily = (profile && Array.isArray(profile.family_history)) ?
@@ -3739,6 +3753,7 @@
     if (!profile) {
       html += '<p style="font-size:12px;color:var(--c-muted);">مفيش تاريخ صحي ثابت مسجّل لسه.</p>';
     } else {
+      if (smokingText) html += '<p style="font-size:12px;margin-top:8px;"><b>التدخين: </b>' + escapeHtml(smokingText) + '</p>';
       html += '<p style="font-size:12px;margin-top:8px;"><b>الأمراض المزمنة: </b>' +
         (activeChronic.length ? activeChronic.map(function (c) {
           var lbl = (CHRONIC_CONDITIONS.filter(function (x) { return x.key === c.name; })[0] || {}).label || c.name;
