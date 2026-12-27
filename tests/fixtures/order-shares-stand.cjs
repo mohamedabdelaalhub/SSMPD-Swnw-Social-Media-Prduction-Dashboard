@@ -77,3 +77,11 @@ create trigger void_amount before insert on clinic_reception.requests for each r
 const DATA = `insert into clinic_reception.workspaces(name, mode, branch_id) values ('live', 'live', public.default_branch_id()); insert into clinic_reception.services(workspace_id, code, name, department, price) select id, 'K1', 'كشف تجربة', 'تجربة', 400 from clinic_reception.workspaces;
 insert into clinic_finance.month_end_parties values ('vezeeta', 'منصة', 25);`;
 exports.stand = async db => { for (const s of ['set check_function_bodies = off;', TABLES, SMALL, ...REAL.map(r => real(...r).replace("p_source='doctor_fee' then", "p_source in ('doctor_fee','referral_fee') then")), TRIGGERS, DATA]) await db.exec(s); return db; };
+/** What the approval of a credit note needs on top: its REAL body (20261017043735, renamed on the server) and a thin clinic_reception_command that hands over the two actions of the screens. */
+exports.notes = async db => {
+  for (const s of [T('clinic_reception.packages', ID) + T('clinic_reception.registers', ID), real('20261017043735', 'clinic_reception.review_operation', 'clinic_reception.financial_review_operation'),
+    `create function public.clinic_reception_command(w uuid, a text, p jsonb, t uuid) returns jsonb language plpgsql security definer as $$ declare me uuid := public.my_admin_id(); v uuid; begin
+  if a = 'request' then insert into clinic_reception.requests(workspace_id, kind, subject_id, amount, payload, reason, evidence, created_by) values (w, p->>'kind', (p->>'subject_id')::uuid, (p->>'amount')::numeric, p, p->>'reason', p->>'evidence', me) returning id into v; return jsonb_build_object('id', v);
+  elsif a = 'request_review' then if (select role from public.admins where id = me) <> 'financial_manager' then raise exception 'القرار ده للمدير المالي'; end if; return clinic_reception.financial_review_operation(w, p, me); end if; raise exception 'action'; end $$;
+grant execute on function public.clinic_reception_command(uuid, text, jsonb, uuid) to authenticated;`]) await db.exec(s);
+};
