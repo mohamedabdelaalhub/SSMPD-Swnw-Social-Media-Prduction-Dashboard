@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2827,
-    "labels": 2077,
-    "files": 275,
-    "groups": 2174
+    "definitions": 2838,
+    "labels": 2082,
+    "files": 277,
+    "groups": 2180
   },
   "fields": [
     {
@@ -8912,6 +8912,26 @@
       "text_sha256": "a946b0eb9673ee5b4868602ff111a739bbf81d17a7b395b4339345fe39cb18ce"
     },
     {
+      "file": "finance-stock-opening.js",
+      "label": "سبب الرفض",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "a21ad9d28e2191e6557244226e39fd526699de2cecda568291a4f8dceb372f43"
+    },
+    {
+      "file": "finance-stock-opening.js",
+      "label": "ابحث باسم الصنف أو المخزن",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "stock-opening",
+      "text_sha256": "d4460e285f9d841ad6aff6befd940e81e9388e534f27177cb3c958258f052e99"
+    },
+    {
       "file": "finance-supplier-invoices.js",
       "label": "المورد",
       "name": "",
@@ -8950,6 +8970,96 @@
       "tab": "accounting",
       "article": "ledger-guide",
       "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "finance-supplier-page.js",
+      "label": "مهلة السداد (يوم)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-page",
+      "text_sha256": "ce72ffc8f407f844ac60ba6efaef702855aeba1f5cc91b664f0ae742e221b7e2"
+    },
+    {
+      "file": "finance-supplier-page.js",
+      "label": "العنوان",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "92518474c189325a2ad4b3b0d9c66321a4bdd4de73fe7cbc53f7115d177fd4c5"
+    },
+    {
+      "file": "finance-supplier-page.js",
+      "label": "البنك",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-page",
+      "text_sha256": "54a1db11ec60bf42f563a07c8abe027416ba4f671ade63f4098dfb66fc9da9ab"
+    },
+    {
+      "file": "finance-supplier-page.js",
+      "label": "اسم صاحب الحساب",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-rcm-approval-cases",
+      "text_sha256": "fe22288eef7420326d38e4e1e5fb1e74722df948b5b4b794b1a0ea75d1a94aae"
+    },
+    {
+      "file": "finance-supplier-page.js",
+      "label": "رقم الحساب أو IBAN",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-page",
+      "text_sha256": "053d1e885dac5635e760737ec74e810553e2e05d8958c5d66f1f4d9f2655d7b4"
+    },
+    {
+      "file": "finance-supplier-page.js",
+      "label": "من",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "finance-supplier-page.js",
+      "label": "إلى",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "finance-supplier-page.js",
+      "label": "نوع المستند",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-page",
+      "text_sha256": "4a50bb8c2fcaa9ebd570a05eadb26cf9963cc18f5680e4550260a779a5e798c7"
+    },
+    {
+      "file": "finance-supplier-page.js",
+      "label": "الملف (صورة أو PDF، لحد 10 ميجا)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-page",
+      "text_sha256": "7025cdb574ecb39fbfeee23405f682fc1b5cc93abb6a3f9a5cfe338c53baf90e"
     },
     {
       "file": "finance-supplier-pay.js",
