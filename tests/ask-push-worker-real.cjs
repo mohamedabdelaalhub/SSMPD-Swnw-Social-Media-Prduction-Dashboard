@@ -15,7 +15,7 @@ const T={'.js':'text/javascript','.json':'application/json','.png':'image/png'};
   const shown=()=>p.evaluate(async()=>(await r.getNotifications()).map(n=>[n.title,n.body,n.tag,n.data.go,n.icon,n.dir]));let sent=0;
   // one push, until the worker has finished with it; then how many notifications the browser has displayed so far
   const push=async d=>{sent++;await cdp.send('ServiceWorker.deliverPushMessage',{origin:at,registrationId:reg[0].registrationId,data:JSON.stringify(d)});for(const end=Date.now()+45000;times('Push event completed')<sent;await p.waitForTimeout(25))assert(Date.now()<end,'the worker did not finish: '+log.join(', '));return times('Notification displayed');};
-  assert.equal(await push({n:1,q:Q}),1,log.join(', '));assert.deepEqual(await shown(),[['كلود بيسألك سؤال','دوس علشان تفتحه وترد','claude-ask',Q,at+'/assets/img/app-icon-192.png','rtl']],'a page that does not answer (the sign-in screen)');
+  assert.equal(await push({n:1,q:Q}),1,log.join(', '));assert.deepEqual(await shown(),[['سؤال جديد من الدعم الفني','دوس علشان تفتحه وترد','claude-ask',Q,at+'/assets/img/app-icon-192.png','rtl']],'a page that does not answer (the sign-in screen)');
   assert.equal(await push({n:2}),2,log.join(', '));const two=await shown();assert.equal(two.length,1,'one notification, not two');assert.match(two[0][0],/سؤالين/);
   await p.evaluate(async()=>{for(const n of await r.getNotifications())n.close();window.got=0;navigator.serviceWorker.addEventListener('message',e=>{got++;e.ports[0].postMessage(true);});navigator.serviceWorker.startMessages();});
   assert.equal(await push({n:1,q:Q}),2,'open in front of him: nothing more is displayed');assert.equal(await p.evaluate(()=>got),1);assert.deepEqual(await shown(),[]);

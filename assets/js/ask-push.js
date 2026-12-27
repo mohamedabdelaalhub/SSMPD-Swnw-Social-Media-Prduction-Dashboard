@@ -81,9 +81,9 @@
   function cardHtml() {
     var v = S.view || state();
     if (S.done) return note('ok', OK, 'الإشعارات شغالة على الموبايل ده', '<p>تقفلها أو تفتحها بعد كده من «إعداداتي».</p>');
-    if (v === 'ios') return note('', BELL, 'أسئلة كلود توصلك على الآيفون', steps(v) + '<button type="button" class="calm-btn quiet" data-push="later">بعدين</button>');
+    if (v === 'ios') return note('', BELL, 'أسئلة الدعم الفني توصلك على الآيفون', steps(v) + '<button type="button" class="calm-btn quiet" data-push="later">بعدين</button>');
     if (v === 'blocked') return note('no', BAD, (ios() ? 'الآيفون' : 'الموبايل') + ' مانع إشعارات الداشبورد', steps(v) + err() + '<button type="button" class="calm-btn outline" data-push="again"' + (S.busy ? ' disabled' : '') + '>جرّب تاني</button>');
-    return note('', BELL, 'أسئلة كلود توصلك على الموبايل', '<p>لما كلود يسألك، يجيلك إشعار حتى والداشبورد مقفول.</p>' + err() + '<button type="button" class="calm-btn primary" data-push="on"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'لحظة…' : 'فعّل الإشعارات') + '</button><button type="button" class="calm-btn quiet" data-push="later">بعدين</button>');
+    return note('', BELL, 'أسئلة الدعم الفني توصلك على الموبايل', '<p>لما الدعم الفني يسألك، يجيلك إشعار حتى والداشبورد مقفول.</p>' + err() + '<button type="button" class="calm-btn primary" data-push="on"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'لحظة…' : 'فعّل الإشعارات') + '</button><button type="button" class="calm-btn quiet" data-push="later">بعدين</button>');
   }
   function press(e) {
     var b = e.target.closest('[data-push]'), k = b && b.getAttribute('data-push'); if (!k) return;
@@ -109,7 +109,7 @@
     var say = S.on ? 'شغالة على الموبايل ده.' : v === 'old' ? 'الآيفون لازم يكون نظامه 16.4 أو أحدث.' : v === 'none' ? 'المتصفح ده مش بيدعمها. افتح الداشبورد من Chrome.' : 'مقفولة. الأسئلة هتلاقيها في الداشبورد بس.';
     r.innerHTML = '<div class="ph-preference-row"><div><h3>إشعارات الموبايل</h3><p>' + say + '</p></div>' + (v === 'old' || v === 'none' ? '' : '<button type="button" class="preferences-toggle" role="switch" data-push="row" aria-label="إشعارات الموبايل" aria-checked="' + S.on + '"' + (S.busy ? ' disabled' : '') + '></button>') + '</div>' +
       (!S.on && S.steps && (v === 'ios' || v === 'blocked') ? '<div class="ask-push-more"><b>' + (v === 'ios' ? 'ضيف الداشبورد للشاشة الرئيسية الأول' : (ios() ? 'الآيفون' : 'الموبايل') + ' مانع إشعارات الداشبورد') + '</b>' + steps(v) + '</div>' : '') + err() +
-      '<details class="ask-push-how"><summary>إزاي؟</summary><p>لما كلود يسألك، يجيلك إشعار من غير نص السؤال، ولما تدوس عليه السؤال بيفتح. إشعارات الفريق في المواعيد اللي المالك محددها. لو سجّلت خروج، بتقف على الموبايل ده.</p></details>';
+      '<details class="ask-push-how"><summary>إزاي؟</summary><p>لما الدعم الفني يسألك، يجيلك إشعار من غير نص السؤال، ولما تدوس عليه السؤال بيفتح. إشعارات الفريق في المواعيد اللي المالك محددها. لو سجّلت خروج، بتقف على الموبايل ده.</p></details>';
   }
   function mountControl(host) { if (!host) return; if (S.row !== host) { S.row = host; host.setAttribute('data-fx-silent', ''); host.addEventListener('click', press); } S.err = ''; S.steps = false; paint(); }
 

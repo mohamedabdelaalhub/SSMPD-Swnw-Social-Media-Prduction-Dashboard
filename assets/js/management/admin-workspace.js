@@ -43,7 +43,7 @@ function mount(container,admins){
  // «مواعيد الإشعارات» (owner 2026-12-27, push-hours.js, 20261227180000): the server answers the owner's account only; for anybody else, or without the server part, there is no card
  function pushHoursCard(){var db=root.SSMPDDb&&root.SSMPDDb.client;if(!db||!db.rpc||!root.SSMPDLazy)return;Promise.resolve().then(function(){return db.rpc('claude_push_hours');}).then(function(r){
   if(!r||r.error||!r.data||!r.data.from||grid.querySelector('[data-push-hours-card]'))return;var c=node('button','aw-section-card'),after=grid.querySelector('[data-admin-view=alerts]');c.type='button';c.setAttribute('data-push-hours-card','');
-  c.append(icon('clock'),node('strong','','مواعيد الإشعارات'),node('span','','الساعات اللي إشعارات أسئلة كلود توصل فيها على الموبايل.'),node('small','','فتح القسم'));
+  c.append(icon('clock'),node('strong','','مواعيد الإشعارات'),node('span','','الساعات اللي إشعارات أسئلة الدعم الفني توصل فيها على الموبايل.'),node('small','','فتح القسم'));
   c.onclick=function(){Promise.all([root.SSMPDLazy.css('assets/css/push-hours.css?v=1'),root.SSMPDLazy.script('assets/js/push-hours.js?v=1')]).then(function(){return root.SSMPDPushHours.open();}).catch(function(e){if(root.SSMPDToast)root.SSMPDToast.error(e.message);});};
   if(after)after.after(c);else grid.appendChild(c);}).catch(function(){});}
 }

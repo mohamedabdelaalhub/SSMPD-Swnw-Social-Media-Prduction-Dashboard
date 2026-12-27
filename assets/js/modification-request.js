@@ -379,7 +379,7 @@
     var tools = d.querySelector('.topbar .topbar-tools'), b = d.getElementById('askq-btn'), n = data.open.length;
     if (!tools || !(n || data.answered.length || data.is_owner || (data.shared || []).length)) { if (b) b.remove(); return; }
     if (!b) { b = d.createElement('button'); b.type = 'button'; b.id = 'askq-btn'; b.style.display = 'none'; tools.appendChild(b); }
-    b.title = data.is_owner ? 'أسئلة كلود' : 'كلود بيسألك'; b.setAttribute('data-note', n ? num(n) + ' مستني ردك' : '');
+    b.title = 'أسئلة الدعم الفني'; b.setAttribute('data-note', n ? num(n) + ' مستني ردك' : '');
     b.onclick = function () { askOpen(data.is_owner && !n ? 'all' : 'mine'); };
   }
   var askData = null, askMsg = null, askMax = null, askN = null, askBusy = false, askAgain = false, askCh = null, askChFor = '', askLive = false;
@@ -399,7 +399,7 @@
       var msg = askLastMsg(r), told = askMsg !== null && msg > askMsg; askMsg = msg;
       askSet(r); if (w.SSMPDDecisions) w.SSMPDDecisions.changed(); if (before !== null) talkHeard();
       if (!askTimer) askTimer = w.setInterval(askTick, 60000);
-      if (fresh) toast('كلود بيسألك سؤال جديد'); else if (told) toast('فيه كلام جديد تحت سؤالك في «كلود بيسألك»');   /* never the words themselves */
+      if (fresh) toast('سؤال جديد من الدعم الفني'); else if (told) toast('فيه كلام جديد تحت سؤالك في «أسئلة الدعم الفني»');   /* never the words themselves */
       if (r.open.length || w.SSMPDAsk) return askLoad().then(function (A) { A.show(r, true, fresh); });
     }).catch(function () { if (askData && askFor === a.id) { askAt = 0; askN = -1; } /* it worked before: the next minute tries again */ }).then(function () { if (askBusy === a.id) askBusy = false; if (askAgain) { askAgain = false; askPeek(true); } });
   }

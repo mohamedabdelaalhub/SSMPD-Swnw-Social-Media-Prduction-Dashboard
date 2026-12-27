@@ -9,7 +9,7 @@
   if (w.SSMPDDecisions) return;
   var S = null, root = null, dlg = null, from = null, timer = 0, dockT = 0;
   function fresh() { return { board: null, err: '', step: '', q: '', who: '', st: '', res: null, days: [], more: false, open: {}, cur: null, mode: '', busy: false, derr: '', text: '', pick: '', com: '', key: '', sig: '', seq: 0, dseq: 0 }; }
-  var STEP = { me: ['مستنيين ردك', 'ردك'], ok: ['مستنيين اعتمادك', 'اعتمادك'], team: ['عند الفريق', 'عند الفريق'], run: ['كلود بينفّذهم', 'بتتنفّذ'] }, ORDER = ['me', 'ok', 'team', 'run'];
+  var STEP = { me: ['مستنيين ردك', 'ردك'], ok: ['مستنيين اعتمادك', 'اعتمادك'], team: ['عند الفريق', 'عند الفريق'], run: ['الدعم الفني بينفّذهم', 'بتتنفّذ'] }, ORDER = ['me', 'ok', 'team', 'run'];
   var STATE = { wait: 'لسه ماخلصش', done: 'اتنفّذ', no: 'مرفوض', info: 'للعلم' };
   function svg(p) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>'; }
   var I = { back: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'), x: svg('<path d="M6 6l12 12M18 6L6 18"/>'), find: svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>'), filter: svg('<path d="M4 7h16M7 12h10M10 17h4"/>'), clock: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
@@ -53,7 +53,7 @@
   /* ---------- lists ---------- */
   function goOk(i) { return '<button type="button" class="calm-go qd-ok" data-o="' + esc(i.id) + '">راجع واعتمد</button>'; }
   function heard(i) {   /* the second line: the answer; without one, the last message */
-    var l = i.last; if (l && (l.after || !i.answer)) return (l.by === 'claude' ? 'كلود رد' : l.kind === 'ask' ? 'سأل كلود' : l.kind === 'again' ? 'سألته تاني' : 'آخر تعليق') + ': «' + esc(l.text) + '»';
+    var l = i.last; if (l && (l.after || !i.answer)) return (l.by === 'claude' ? 'الدعم الفني رد' : l.kind === 'ask' ? 'سأل الدعم الفني' : l.kind === 'again' ? 'سألته تاني' : 'آخر تعليق') + ': «' + esc(l.text) + '»';
     return i.answer ? '«' + esc(i.answer) + '»' : esc(i.why);
   }
   function row(i) {
@@ -62,7 +62,7 @@
       '<h4>' + esc(i.body) + '</h4><p class="qd-two">' + heard(i) + '</p><div class="calm-acts">' + (s === 'ok' ? goOk(i) : '<button type="button" class="calm-go" data-o="' + esc(i.id) + '">' + (s === 'me' ? 'رد دلوقتي' : 'التفاصيل') + '</button>') + '</div></div>';
   }
   function line(i, found) {
-    var h = found && i.hit, second = h && h['in'] !== 'answer' ? { action: 'كلود هيعمل: ', note: 'سبب الرفض: ', result: 'النتيجة: ', message: 'من المحادثة: ' }[h['in']] + '' : '', t = h ? h.text : i.answer;
+    var h = found && i.hit, second = h && h['in'] !== 'answer' ? { action: 'الدعم الفني هيعمل: ', note: 'سبب الرفض: ', result: 'النتيجة: ', message: 'من المحادثة: ' }[h['in']] + '' : '', t = h ? h.text : i.answer;
     return '<button type="button" class="qd-ln" data-o="' + esc(i.id) + '"><span class="qd-meta"><span>' + (i.who.me ? 'سؤال ليك' : esc(i.who.name)) + (found ? ' · ' + esc(dayName(dayKey(i.when))) : '') + '</span>' + word(i) + '</span><b>' + (found ? hit(i.body) : esc(i.body)) + '</b>' + (t ? '<span class="qd-two">' + second + (found ? hit(t) : esc(t)) + '</span>' : '') + '</button>';
   }
   function empty(icon, b, p) { return '<div class="calm-empty"><span class="calm-cir">' + icon + '</span><b>' + b + '</b>' + p + '</div>'; }
@@ -94,7 +94,7 @@
       (S.err ? '' : top ? '<section class="calm-note wait qd-top"><span class="calm-cir">' + I.clock + '</span><h3>' + (top.state === 'me' ? 'سؤال مستني ردك' : 'رد مستني اعتمادك') + ' <em>' + esc(ago(top.turn_at)) + '</em></h3><p class="qd-two">' + esc(top.body) + '</p><div class="calm-acts">' + (top.state === 'me' ? '<button type="button" class="calm-go" data-o="' + esc(top.id) + '">رد دلوقتي</button>' : goOk(top)) + '</div></section>'
         : '<section class="calm-note ok qd-top"><span class="calm-cir">' + I.ok + '</span><h3>مفيش حاجة <em>مستنياك</em></h3><p>أول ما ييجي جديد هتلاقيه هنا.</p></section>') +
       '<section class="calm-card" data-list><div class="calm-lh"><h3>' + STEP[step][0] + ' <span class="calm-u">' + N(step) + '</span></h3></div>' + (L(step).length ? L(step).map(row).join('') + (N(step) > L(step).length ? '<p class="qd-hint">دول أقدم ' + L(step).length + '. الباقي هيظهر لما يخلصوا، أو دوّر عليه فوق.</p>' : '') : empty(I.ok, 'مفيش حاجة هنا', 'أول ما يبقى فيه جديد هيظهر.')) + '</section>' +
-      (rev.length ? '<section class="calm-card" data-review><div class="calm-lh"><h3>ردود لسه بتتراجع <span class="calm-u">' + N('review') + '</span></h3></div><p class="qd-hint">الرد وصل، وكلود لسه ما كتبش هيعمل بيه إيه.</p>' + rev.map(row).join('') + '</section>' : '') + days();
+      (rev.length ? '<section class="calm-card" data-review><div class="calm-lh"><h3>ردود لسه بتتراجع <span class="calm-u">' + N('review') + '</span></h3></div><p class="qd-hint">الرد وصل، والدعم الفني لسه ما كتبش هيعمل بيه إيه.</p>' + rev.map(row).join('') + '</section>' : '') + days();
   }
   function paint() { var b = root && root.querySelector('[data-body]'); if (b) b.innerHTML = body(); }
 
@@ -138,13 +138,13 @@
   }
   function plan(q, t) {
     if (!q.action) return ''; var old = q.old && q.state === 'ok' && q.old.action && q.old.action !== q.action ? q.old.action : '';
-    if (q.state === 'review') return '<div class="qd-do"><b>كلود كان كاتب، قبل الرد الجديد</b><p class="qd-was">' + esc(q.action) + '</p></div>';
+    if (q.state === 'review') return '<div class="qd-do"><b>الدعم الفني كان كاتب، قبل الرد الجديد</b><p class="qd-was">' + esc(q.action) + '</p></div>';
     return '<div class="qd-do"><b>' + t + '</b>' + (old ? '<p class="qd-was">' + esc(old) + '</p>' : '') + '<p>' + esc(q.action) + '</p>' + (q.not ? '<p class="qd-lab">' + esc(q.not) + '</p>' : '') + '</div>';
   }
   function talk(q, box) {
     var own = q.who.me, l = q.talk;
     return l.length || box ? '<section class="qd-talk"><h4>المحادثة' + (l.length ? ' <span class="calm-u">' + l.length + '</span>' : '') + '</h4>' + (l.length ? '<ul>' + l.map(function (m) {
-      return '<li><small><b>' + (m.by === 'claude' ? 'كلود' : m.by === 'owner' || m.by === 'me' && own ? 'إنت' : esc(m.by === 'me' ? q.who.name : m.name)) + '</b>' + (m.kind === 'ask' ? ' · سؤال لكلود' : m.kind === 'again' ? ' · سؤال تاني' : m.kind === 'comment' ? ' · تعليق' : '') + ' · ' + esc(at(m.at)) + '</small><p>' + esc(m.text) + '</p></li>';
+      return '<li><small><b>' + (m.by === 'claude' ? 'الدعم الفني' : m.by === 'owner' || m.by === 'me' && own ? 'إنت' : esc(m.by === 'me' ? q.who.name : m.name)) + '</b>' + (m.kind === 'ask' ? ' · سؤال للدعم الفني' : m.kind === 'again' ? ' · سؤال تاني' : m.kind === 'comment' ? ' · تعليق' : '') + ' · ' + esc(at(m.at)) + '</small><p>' + esc(m.text) + '</p></li>';
     }).join('') + '</ul>' : '') + (box ? '<div class="qd-cf"><textarea class="qd-c" rows="1" data-com aria-label="تعليق" placeholder="اكتب تعليق…">' + esc(S.com) + '</textarea><button type="button" class="calm-btn outline" data-a="com" disabled>علّق</button></div>' : '') + '</section>' : '';
   }
   function path(q) {
@@ -152,7 +152,7 @@
     var l = ['السؤال', 'الرد', q.state === 'no' ? 'مرفوض' : q.who.me ? 'قرارك' : 'اعتمادك', 'التنفيذ'], cur = q.state === 'no' ? 9 : n;
     return '<div class="qd-path">' + l.map(function (t, k) { return '<div class="' + (k < n ? 'd' : k === cur ? 'n' : '') + '">' + t + '</div>'; }).join('') + '</div>';
   }
-  var LOG = { asked: 'اتسأل', planned: 'كلود كتب هيعمل إيه', approved: 'اعتمدته من حسابك', rejected: 'رفضته من حسابك', asked_again: 'سألت تاني', begun: 'بدأ التنفيذ', finished: 'اتنفّذ' };
+  var LOG = { asked: 'اتسأل', planned: 'الدعم الفني كتب هيعمل إيه', approved: 'اعتمدته من حسابك', rejected: 'رفضته من حسابك', asked_again: 'سألت تاني', begun: 'بدأ التنفيذ', finished: 'اتنفّذ' };
   function log(q) {
     return '<details class="qd-log"><summary>كل اللي حصل</summary><ul>' + q.log.map(function (e) {
       var t = LOG[e.kind] || (e.kind === 'answered' ? (q.who.me ? 'رديت' : 'رد ' + q.who.name) + (e.via === 'chat' ? ' (في الشات)' : '') : e.kind === 'invalidated' ? (e.why === 'action' ? 'اللي هيتعمل اتغيّر، والقرار وقف' : 'الرد اتغيّر، والقرار وقف') : e.kind === 'undone' ? 'رجعت في قرارك' : e.kind === 'reopened_as' ? 'اتفتح سؤال تابع رقم ' + e.number : e.kind === 'person_added' ? 'ضفت شخص' : e.kind === 'person_removed' ? 'شيلت شخص' : '');
@@ -162,25 +162,25 @@
   function err() { return S.derr ? '<p class="qd-err" role="alert">' + esc(S.derr) + '</p>' : ''; }
   function show() {
     var q = S.cur; if (!q) return;
-    var own = q.who.me, s = q.state, b = '<div><p class="qd-lab">' + (own ? 'كلود بيسألك' : 'كلود سأل ' + esc(q.who.name)) + ' · ' + esc(at(q.created_at)) + (q.source_note ? ' · ' + esc(q.source_note) : '') + '</p><p class="qd-q">' + esc(q.body) + '</p>' + (q.why ? '<p class="qd-lab">' + esc(q.why) + '</p>' : '') +
+    var own = q.who.me, s = q.state, b = '<div><p class="qd-lab">' + (own ? 'الدعم الفني بيسألك' : 'الدعم الفني سأل ' + esc(q.who.name)) + ' · ' + esc(at(q.created_at)) + (q.source_note ? ' · ' + esc(q.source_note) : '') + '</p><p class="qd-q">' + esc(q.body) + '</p>' + (q.why ? '<p class="qd-lab">' + esc(q.why) + '</p>' : '') +
       (q.pictures || []).map(function (p, i) { return photo(p, 'صورة ' + (i + 1)) + ' '; }).join('') + files(q.docs) + (q.about ? '<button type="button" class="qd-link" data-o="' + esc(q.about.id) + '">بخصوص سؤال ' + q.about.number + '</button>' : '') + '</div>', f = '', busy = S.busy ? ' disabled' : '';
     if (S.mode) {
       b += answers(q) + '<textarea data-text aria-label="' + (S.mode === 'ask' ? 'سؤالك' : 'السبب') + '" placeholder="' + (S.mode === 'ask' ? 'عايز تسأل عن إيه؟' : 'السبب، لو تحب') + '">' + esc(S.text) + '</textarea>';
       f = err() + '<button type="button" class="calm-btn primary" data-a="' + (S.mode === 'ask' ? 'ask' : 'reject') + '"' + busy + '>' + (S.mode === 'ask' ? 'ابعته لـ' + esc(q.who.name) : 'أكّد الرفض') + '</button><button type="button" class="calm-btn outline" data-a="cancel"' + busy + '>إلغاء</button>';
     } else if (s === 'me') {
       b += (q.answers.length ? answers(q) : '') + talk(q) + (q.choices.length ? '<div class="qd-opt" role="radiogroup" aria-label="ردود جاهزة">' + q.choices.map(function (c) { return '<label><input type="radio" name="qd-c" value="' + esc(c) + '"' + (S.pick === c ? ' checked' : '') + '>' + esc(c) + '</label>'; }).join('') + '</div>' : '') +
-        '<textarea data-text aria-label="ردك" placeholder="' + (q.choices.length ? 'أو اكتب ردك…' : 'اكتب ردك…') + '">' + esc(S.text) + '</textarea>' + (q.allow_photo ? '<button type="button" class="qd-link" data-a="window">عايز تضيف صورة أو ملف؟</button>' : '') + '<p class="qd-lab">ردك إنت قرار. «اسأل كلود» لو محتاج توضيح: هيرد هنا، وممكن يتأخر شوية.</p>';
-      f = err() + '<button type="button" class="calm-btn primary" data-a="reply" disabled>ابعت ردك</button><button type="button" class="calm-btn outline" data-a="clarify" disabled>اسأل كلود</button><button type="button" class="calm-btn quiet" data-a="later"' + busy + '>فكّرني بكرة</button>';
+        '<textarea data-text aria-label="ردك" placeholder="' + (q.choices.length ? 'أو اكتب ردك…' : 'اكتب ردك…') + '">' + esc(S.text) + '</textarea>' + (q.allow_photo ? '<button type="button" class="qd-link" data-a="window">عايز تضيف صورة أو ملف؟</button>' : '') + '<p class="qd-lab">ردك إنت قرار. «اسأل الدعم الفني» لو محتاج توضيح: هيرد هنا، وممكن يتأخر شوية.</p>';
+      f = err() + '<button type="button" class="calm-btn primary" data-a="reply" disabled>ابعت ردك</button><button type="button" class="calm-btn outline" data-a="clarify" disabled>اسأل الدعم الفني</button><button type="button" class="calm-btn quiet" data-a="later"' + busy + '>فكّرني بكرة</button>';
     } else if (s === 'ok') {
       var why = q.why_changed;
-      b += (why && why !== 'asked_again' ? '<p><b>' + (why === 'action' ? 'اللي هيتعمل اتغيّر' : 'الرد اتغيّر') + ' بعد ' + (q.old.was === 'rejected' ? 'ما رفضته' : 'ما اعتمدته') + '.</b> كلود وقف، ومستني تشوف الجديد.</p>' : '') + answers(q) + plan(q, 'لو اعتمدت، كلود هيعمل ده') + talk(q, true);
-      f = err() + '<button type="button" class="calm-btn primary" data-a="approve"' + busy + '>اعتماد</button>' + (own ? '' : '<button type="button" class="calm-btn outline" data-a="m-ask"' + busy + '>اسأل تاني</button>') + '<button type="button" class="calm-btn quiet" data-a="m-no"' + busy + '>رفض</button><p>الاعتماد يخلّي كلود يجهّز ويجرّب بس. النزول لسه محتاج كلمتك المكتوبة في الشات. والتعليق مش اعتماد.</p>';
+      b += (why && why !== 'asked_again' ? '<p><b>' + (why === 'action' ? 'اللي هيتعمل اتغيّر' : 'الرد اتغيّر') + ' بعد ' + (q.old.was === 'rejected' ? 'ما رفضته' : 'ما اعتمدته') + '.</b> الدعم الفني وقف، ومستني تشوف الجديد.</p>' : '') + answers(q) + plan(q, 'لو اعتمدت، الدعم الفني هيعمل ده') + talk(q, true);
+      f = err() + '<button type="button" class="calm-btn primary" data-a="approve"' + busy + '>اعتماد</button>' + (own ? '' : '<button type="button" class="calm-btn outline" data-a="m-ask"' + busy + '>اسأل تاني</button>') + '<button type="button" class="calm-btn quiet" data-a="m-no"' + busy + '>رفض</button><p>الاعتماد يخلّي الدعم الفني يجهّز ويجرّب بس. النزول لسه محتاج كلمتك المكتوبة في الشات. والتعليق مش اعتماد.</p>';
     } else {
-      b += path(q) + answers(q) + (s === 'review' ? '<p class="qd-lab">' + (q.why_changed === 'answer' ? 'الرد اتغيّر بعد قرارك، فالقرار وقف. ' : '') + (q.last && q.why_changed === 'asked_again' && !q.open ? 'رد على سؤالك التاني. ' : '') + 'كلود لسه بيراجع الرد، وهيكتب هنا هيعمل إيه.</p>' : '') + plan(q, s === 'no' ? 'اللي كان هيتعمل' : s === 'done' ? 'اللي اتعمل' : q.started_at ? 'كلود بيعمل دلوقتي' : 'كلود هيعمل') +
+      b += path(q) + answers(q) + (s === 'review' ? '<p class="qd-lab">' + (q.why_changed === 'answer' ? 'الرد اتغيّر بعد قرارك، فالقرار وقف. ' : '') + (q.last && q.why_changed === 'asked_again' && !q.open ? 'رد على سؤالك التاني. ' : '') + 'الدعم الفني لسه بيراجع الرد، وهيكتب هنا هيعمل إيه.</p>' : '') + plan(q, s === 'no' ? 'اللي كان هيتعمل' : s === 'done' ? 'اللي اتعمل' : q.started_at ? 'الدعم الفني بيعمل دلوقتي' : 'الدعم الفني هيعمل') +
         (q.note ? '<div class="qd-say"><small>سبب الرفض</small><p>' + esc(q.note) + '</p></div>' : '') + (q.result ? '<div class="qd-say"><small>النتيجة</small><p>' + esc(q.result) + '</p></div>' : '') + (s === 'info' ? '<p class="qd-lab">رد للعلم: مش محتاج اعتماد.</p>' : '') +
         q.next.map(function (x) { return '<button type="button" class="qd-link" data-o="' + esc(x.id) + '">سؤال تابع رقم ' + x.number + '</button>'; }).join('') + (s === 'ref' ? '' : talk(q, true)) + log(q);
       f = err();
-      if (s === 'run' && !q.started_at || s === 'no' || s === 'review' && own) f += '<button type="button" class="calm-btn outline" data-a="undo"' + busy + '>' + (s === 'no' ? 'ارجع في الرفض' : own && !q.decision ? 'غيّر ردك' : 'ارجع في الاعتماد') + '</button><p>متاح لحد ما كلود يبدأ التنفيذ.</p>';
+      if (s === 'run' && !q.started_at || s === 'no' || s === 'review' && own) f += '<button type="button" class="calm-btn outline" data-a="undo"' + busy + '>' + (s === 'no' ? 'ارجع في الرفض' : own && !q.decision ? 'غيّر ردك' : 'ارجع في الاعتماد') + '</button><p>متاح لحد ما الدعم الفني يبدأ التنفيذ.</p>';
       else if (!own && (s === 'info' || s === 'review')) f += '<button type="button" class="calm-btn outline" data-a="m-ask"' + busy + '>اسأل تاني</button>';
     }
     if (!S.mode && s !== 'ref' && q.people) b += '<div data-itk="question:' + esc(q.id) + '"></div>';
@@ -220,8 +220,8 @@
   }
   function how() {
     S.cur = null;
-    shell('إزاي؟', '<div class="qd-how">' + [['اللي بيستنى اعتمادك', 'أي رد هيغيّر فلوس أو أسعار أو صلاحيات أو السيستم. الباقي بيوصلك «للعلم».'], ['اعتماد', 'كلود يجهّز ويجرّب بس. مفيش حاجة بتنزل على الداشبورد غير بكلمتك المكتوبة في الشات.'], ['لو الرد اتغيّر بعد اعتمادك', 'قبل ما التنفيذ يبدأ: القرار يقف ويرجعلك بالقديم والجديد. بعد ما يبدأ: يتفتح سؤال تابع، ومفيش حاجة بترجع لوحدها.'],
-      ['مين بيشوف إيه', 'إنت بتشوف الكل. كل واحد تاني بيشوف أسئلته بس، وكلمة واحدة عن قرارك: مش بيشوف سبب الرفض ولا كلود هيعمل إيه.'], ['المحادثة', 'تعليق أو سؤال لكلود تحت السؤال. مش رد ومش اعتماد.'], ['الأرشيف', 'مفيش حاجة بتتمسح. افتح اليوم اللي عايزه، أو دوّر بكلمة من السؤال أو الرد أو القرار.']].map(function (x) { return '<p><b>' + x[0] + '</b>' + x[1] + '</p>'; }).join('') + '</div>');
+    shell('إزاي؟', '<div class="qd-how">' + [['اللي بيستنى اعتمادك', 'أي رد هيغيّر فلوس أو أسعار أو صلاحيات أو السيستم. الباقي بيوصلك «للعلم».'], ['اعتماد', 'الدعم الفني يجهّز ويجرّب بس. مفيش حاجة بتنزل على الداشبورد غير بكلمتك المكتوبة في الشات.'], ['لو الرد اتغيّر بعد اعتمادك', 'قبل ما التنفيذ يبدأ: القرار يقف ويرجعلك بالقديم والجديد. بعد ما يبدأ: يتفتح سؤال تابع، ومفيش حاجة بترجع لوحدها.'],
+      ['مين بيشوف إيه', 'إنت بتشوف الكل. كل واحد تاني بيشوف أسئلته بس، وكلمة واحدة عن قرارك: مش بيشوف سبب الرفض ولا الدعم الفني هيعمل إيه.'], ['المحادثة', 'تعليق أو سؤال للدعم الفني تحت السؤال. مش رد ومش اعتماد.'], ['الأرشيف', 'مفيش حاجة بتتمسح. افتح اليوم اللي عايزه، أو دوّر بكلمة من السؤال أو الرد أو القرار.']].map(function (x) { return '<p><b>' + x[0] + '</b>' + x[1] + '</p>'; }).join('') + '</div>');
   }
   function picture(p) {
     var win = null; try { win = w.open('', '_blank'); } catch (e) {}
@@ -237,11 +237,11 @@
     apply: function () { var v = dlg.querySelector('select[name="qd-who"],input[name="qd-who"]:checked'), s = dlg.querySelector('input[name="qd-st"]:checked'); S.who = v ? v.value : ''; S.st = s ? s.value : ''; S.res = null; dlg.close(); paint(); search(); },
     back: function () { if (!(w.SSMPDBackNav && w.SSMPDBackNav.back()) && w.SSMPDGotoTab) w.SSMPDGotoTab('home'); },
     'm-ask': function () { S.mode = 'ask'; S.text = ''; S.derr = ''; show(); dlg.querySelector('[data-text]').focus(); }, 'm-no': function () { S.mode = 'no'; S.text = ''; S.derr = ''; show(); dlg.querySelector('[data-text]').focus(); }, cancel: function () { S.mode = ''; S.text = ''; S.derr = ''; show(); },
-    approve: function () { decide('approve', function (q) { dlg.close(); dock('وصل لكلود <em>اعتمادك</em>', q.action, undoBtn(q.id, 'ارجع في الاعتماد')); }); },
+    approve: function () { decide('approve', function (q) { dlg.close(); dock('وصل للدعم الفني <em>اعتمادك</em>', q.action, undoBtn(q.id, 'ارجع في الاعتماد')); }); },
     reject: function () { decide('reject', function (q) { dlg.close(); dock('اترفض <em>ومش هيتنفّذ</em>', 'محفوظ في أرشيف النهارده.', undoBtn(q.id, 'ارجع في الرفض')); }); },
     ask: function () { decide('ask', function (q) { dlg.close(); dock('اتبعت <em>لـ' + esc(q.who.name) + '</em>', 'تحت نفس السؤال. أول ما يوصل رد، هيرجعلك هنا.'); }); },
-    reply: function () { var t = S.text.trim(), c = S.pick; act('claude_decision_reply', { p_id: S.cur.id, p_key: keyFor('r' + S.cur.id + c + '|' + t), p_choice: c || null, p_text: t }, function (q) { dlg.close(); dock('وصل لكلود <em>ردك</em>', [c, t].filter(Boolean).join('، '), undoBtn(q.id, 'غيّر ردك')); }); },
-    clarify: function () { var t = S.text.trim(); act('claude_question_message', { p_id: S.cur.id, p_key: keyFor('a' + S.cur.id + t), p_kind: 'ask', p_text: t }, function () { S.text = ''; get(S.cur.id, true); dock('سؤالك وصل <em>لكلود</em>', 'هيرد هنا تحت نفس السؤال، وممكن يتأخر شوية.'); }); },
+    reply: function () { var t = S.text.trim(), c = S.pick; act('claude_decision_reply', { p_id: S.cur.id, p_key: keyFor('r' + S.cur.id + c + '|' + t), p_choice: c || null, p_text: t }, function (q) { dlg.close(); dock('وصل للدعم الفني <em>ردك</em>', [c, t].filter(Boolean).join('، '), undoBtn(q.id, 'غيّر ردك')); }); },
+    clarify: function () { var t = S.text.trim(); act('claude_question_message', { p_id: S.cur.id, p_key: keyFor('a' + S.cur.id + t), p_kind: 'ask', p_text: t }, function () { S.text = ''; get(S.cur.id, true); dock('سؤالك وصل <em>للدعم الفني</em>', 'هيرد هنا تحت نفس السؤال، وممكن يتأخر شوية.'); }); },
     com: function () { var t = S.com.trim(); act('claude_question_message', { p_id: S.cur.id, p_key: keyFor('c' + S.cur.id + t), p_kind: 'comment', p_text: t }, function () { S.com = ''; get(S.cur.id, true); }); },
     undo: function () { act('claude_decision_undo', { p_id: S.cur.id }, function (q) { S.cur = q; show(); }); },
     /* today's line in the bell is read; tomorrow's comes by itself while the question waits */
