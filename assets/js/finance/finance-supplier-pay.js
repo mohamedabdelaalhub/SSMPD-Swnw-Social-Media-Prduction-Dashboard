@@ -17,7 +17,7 @@
   'use strict';
   var prior = w.SSMPDFinanceControls;
   if (!prior || prior.__supplierPay) return;
-  var METHOD = { cash: 'نقدي', bank: 'تحويل بنكي', instapay: 'إنستاباي', cheque: 'شيك' };
+  var METHOD = { cash: 'نقدي', bank: 'تحويل بنكي', instapay: 'إنستاباي', cheque: 'شيك', outside: 'برّه الخزنة' };
   var data = {};
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function money(n) { return w.SSMPDMoney ? w.SSMPDMoney.format(Number(n) || 0, { fixed: true }) : (Number(n) || 0).toFixed(2); }
@@ -124,6 +124,12 @@
       (w.SSMPDDashboardHelp ? '<button type="button" class="spay-how" data-spay-how>إزاي؟</button>' : '') + '</section>';
   }
 
+  // what a new request may take from each debt (mig 20261227140000): an old payment nobody linked is counted on the oldest first. Linking an old payment still reads the whole of it
+  function payable(c) {
+    if (!(c.invoices || []).some(function (i) { return i.can_pay != null; })) return c;
+    return Object.assign({}, c, { invoices: c.invoices.map(function (i) { return i.can_pay == null ? i : Object.assign({}, i, { open: i.can_pay }); }).filter(function (i) { return Number(i.open) > 0; }) });
+  }
+
   /* ---------- payment request by invoice ---------- */
   function openPay(pre) {
     pre = pre || {};
@@ -132,12 +138,13 @@
       rpc('context', { supplier_id: sup || null }).then(function (c) { render(c); if (keep) { putBack(body, keep); keep = null; } }).catch(function (e) { fail(body, e); });
     }
     function render(c) {
+      var all = c; c = payable(c);   // all = every invoice nobody closed: the red notices about an old payment read these
       var shifts = (data.active_shifts || []), me = (c.suppliers || []).filter(function (s) { return s.id === sup; })[0] || {};
-      var st = sup ? standing(c, me) : null, g = guesses(c), heldRows = heldLines(c);
-      var flags = (c.invoices || []).map(function (i) { var n = lineNotes(c, i, g[i.id]); return n ? '<div class="spay-flag" data-flag="' + esc(i.id) + '"><b>' + refText(i) + '</b> · الباقي عليها ' + money(i.open) + n + '</div>' : ''; }).join('') + heldRows;
+      var st = sup ? standing(c, me) : null, g = guesses(all), heldRows = heldLines(all);
+      var flags = (all.invoices || []).map(function (i) { var n = lineNotes(c, i, g[i.id]); return n ? '<div class="spay-flag" data-flag="' + esc(i.id) + '"><b>' + refText(i) + '</b> · الباقي عليها ' + money(i.open) + n + '</div>' : ''; }).join('') + heldRows;
       body.innerHTML = '<div class="spay-f"><label>المورد<select data-sup><option value="">اختار المورد</option>' + (c.suppliers || []).map(function (s) {
           return '<option value="' + esc(s.id) + '"' + (s.id === sup ? ' selected' : '') + '>' + esc(s.name) + ' — الباقي ' + money(s.balance) + '</option>'; }).join('') + '</select></label></div>' +
-        (sup ? alertPart(c, st) + '<div class="spay-seg" role="group" aria-label="طريقة السداد"><b>طريقة السداد</b><button type="button" data-mode="amount" aria-pressed="true">مبلغ واحد على الحساب</button>' +
+        (sup ? alertPart(all, st && all !== c ? Object.assign({}, st, { open: (all.invoices || []).reduce(function (t, i) { return t + (Number(i.open) || 0); }, 0) }) : st) + '<div class="spay-seg" role="group" aria-label="طريقة السداد"><b>طريقة السداد</b><button type="button" data-mode="amount" aria-pressed="true">مبلغ واحد على الحساب</button>' +
           '<button type="button" data-mode="pick" aria-pressed="false">أختار فواتير بنفسي</button></div>' +
         '<div data-part-amount>' + (flags ? '<div class="spay-flags" data-flags>' + flags + '</div>' : '') + '<div class="spay-f"><label>المبلغ المدفوع<input data-pay-amt inputmode="decimal" autocomplete="off" placeholder="0.00"></label></div>' +
           '<small class="spay-hint">الرقم ده لازم يطابق كشف حساب المورد. لو المبلغ أكبر من الباقي كله، الطلب مش هيتسجل.</small>' +

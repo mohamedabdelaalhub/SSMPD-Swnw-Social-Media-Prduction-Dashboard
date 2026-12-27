@@ -6,7 +6,7 @@
    mount(el, { data: fn → finance snapshot, only: supplier id (no list), onBack: fn }) */
 (function (w, d) {
   'use strict';
-  var METHOD = { cash: 'نقدي', bank: 'تحويل بنكي', instapay: 'إنستاباي', cheque: 'شيك' }, BUCKET = 'payment-proofs', FEW = 6;
+  var METHOD = { cash: 'نقدي', bank: 'تحويل بنكي', instapay: 'إنستاباي', cheque: 'شيك', outside: 'برّه الخزنة' }, BUCKET = 'payment-proofs', FEW = 6;
   var FILE = { contract: 'العقد', register: 'السجل التجاري', tax_card: 'البطاقة الضريبية', other: 'مستند تاني' }, TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
   var OVER = '.sinv-back,.fc-modal,.rx-sheet-back,.ec-overlay';   // the windows of the existing flows: when the last one closes, the page reads again
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

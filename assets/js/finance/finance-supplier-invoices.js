@@ -10,7 +10,7 @@
   'use strict';
   var prior = w.SSMPDFinanceControls;
   if (!prior || prior.__supplierInvoices) return;
-  var METHOD = { cash: 'نقدي', bank: 'تحويل بنكي', instapay: 'إنستاباي', cheque: 'شيك' };
+  var METHOD = { cash: 'نقدي', bank: 'تحويل بنكي', instapay: 'إنستاباي', cheque: 'شيك', outside: 'برّه الخزنة' };
   var ST = { pending: 'قيد المراجعة', approved: 'معتمد', rejected: 'مرفوض', completed: 'مكتمل', partial: 'استلام جزئي', cancelled: 'ملغي' };
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
