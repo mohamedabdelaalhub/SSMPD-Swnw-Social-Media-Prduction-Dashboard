@@ -109,7 +109,7 @@
     var say = S.on ? 'شغالة على الموبايل ده.' : v === 'old' ? 'الآيفون لازم يكون نظامه 16.4 أو أحدث.' : v === 'none' ? 'المتصفح ده مش بيدعمها. افتح الداشبورد من Chrome.' : 'مقفولة. الأسئلة هتلاقيها في الداشبورد بس.';
     r.innerHTML = '<div class="ph-preference-row"><div><h3>إشعارات الموبايل</h3><p>' + say + '</p></div>' + (v === 'old' || v === 'none' ? '' : '<button type="button" class="preferences-toggle" role="switch" data-push="row" aria-label="إشعارات الموبايل" aria-checked="' + S.on + '"' + (S.busy ? ' disabled' : '') + '></button>') + '</div>' +
       (!S.on && S.steps && (v === 'ios' || v === 'blocked') ? '<div class="ask-push-more"><b>' + (v === 'ios' ? 'ضيف الداشبورد للشاشة الرئيسية الأول' : (ios() ? 'الآيفون' : 'الموبايل') + ' مانع إشعارات الداشبورد') + '</b>' + steps(v) + '</div>' : '') + err() +
-      '<details class="ask-push-how"><summary>إزاي؟</summary><p>لما كلود يسألك، يجيلك إشعار من غير نص السؤال، ولما تدوس عليه السؤال بيفتح. إشعارات الفريق من 10 الصبح لـ 11 بالليل. لو سجّلت خروج، بتقف على الموبايل ده.</p></details>';
+      '<details class="ask-push-how"><summary>إزاي؟</summary><p>لما كلود يسألك، يجيلك إشعار من غير نص السؤال، ولما تدوس عليه السؤال بيفتح. إشعارات الفريق في المواعيد اللي المالك محددها. لو سجّلت خروج، بتقف على الموبايل ده.</p></details>';
   }
   function mountControl(host) { if (!host) return; if (S.row !== host) { S.row = host; host.setAttribute('data-fx-silent', ''); host.addEventListener('click', press); } S.err = ''; S.steps = false; paint(); }
 
