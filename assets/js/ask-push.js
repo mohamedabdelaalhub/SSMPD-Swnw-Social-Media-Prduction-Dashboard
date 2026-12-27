@@ -30,7 +30,7 @@
 
   /* ---------- the subscription of this phone ---------- */
   function worker() {
-    return n.serviceWorker.register('assets/js/ask-push-sw.js?v=1', { scope: 'assets/js/ask-push/' }).then(function (r) {
+    return n.serviceWorker.register('assets/js/ask-push-sw.js?v=h-a89daa853ce2', { scope: 'assets/js/ask-push/' }).then(function (r) {
       if (r.active) return r;
       return new Promise(function (ok, no) { var x = r.installing || r.waiting; if (!x) return ok(r); x.addEventListener('statechange', function () { if (x.state === 'activated') ok(r); else if (x.state === 'redundant') no(new Error('worker')); }); });
     });

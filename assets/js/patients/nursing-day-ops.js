@@ -118,8 +118,8 @@ function paint(){var r=root();if(!r)return;if(view==='triage'&&form){r.innerHTML
   if(window.SSMPDOpenPack)window.SSMPDOpenPack.mount(eo,{workspace:ws(),back:function(){view=null;paint();refresh(true);}});else eo.innerHTML='<p class="nd-card nd-empty">تعذر فتح الشاشة</p>';return;}
  if(STORES[view]){/* «حركة المخازن»، «الهالك»، «صلاحية الأدوية» (request 63, mig 20261227190000): head nursing and the managers, loaded on the first press */
   if(r.querySelector('[data-nd-sub="'+view+'"]'))return;var which=view;r.innerHTML='<div class="nd"><div data-nd-sub="'+which+'"></div></div>';var es=r.querySelector('[data-nd-sub]'),home=function(){view=null;paint();refresh(true);};
-  window.SSMPDLazy.css('assets/css/inventory-nursing-stores.css?v=1').catch(function(){});
-  window.SSMPDLazy.script(['assets/js/inventory/inventory-nursing-stores.js?v=1']).then(function(){if(es.isConnected)window.SSMPDNursingStores.mount(es,STORES[which],{back:home});})
+  window.SSMPDLazy.css('assets/css/inventory-nursing-stores.css?v=h-83b50b6aa08f').catch(function(){});
+  window.SSMPDLazy.script(['assets/js/inventory/inventory-nursing-stores.js?v=h-76a1425de5a6']).then(function(){if(es.isConnected)window.SSMPDNursingStores.mount(es,STORES[which],{back:home});})
    .catch(function(e){if(!es.isConnected)return;toast((e&&e.message)||'تعذر فتح الشاشة','error');home();});return;}
  if(view==='performer'||view==='kit'){if(r.querySelector('[data-nd-sub="'+view+'"]'))return;var P=window.SSMPDPerformerSupplies;r.innerHTML='<div class="nd"><div data-nd-sub="'+view+'"></div></div>';var el=r.querySelector('[data-nd-sub]'),back=function(){view=null;paint();refresh(true);};
   if(P)P[view==='kit'?'mountKit':'mount'](el,{workspace:ws(),back:back});else el.innerHTML='<p class="nd-card nd-empty">تعذر فتح الشاشة</p>';return;}
