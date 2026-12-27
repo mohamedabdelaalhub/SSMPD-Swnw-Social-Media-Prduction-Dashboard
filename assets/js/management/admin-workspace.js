@@ -39,7 +39,13 @@ function mount(container,admins){
  }
  [['كل المستخدمين',admins.length,'all'],['حسابات مفعلة',admins.filter(function(a){return a.active;}).length,'active'],['حسابات موقوفة',admins.filter(function(a){return !a.active;}).length,'inactive'],['بانتظار التسجيل',admins.filter(function(a){return !a.user_id;}).length,'pending']].forEach(function(x){var b=node('button','aw-stat');b.type='button';b.append(node('span','',x[0]),node('strong','',x[1]));b.onclick=function(){state.filter=x[2];state.query='';if(userPanel){select.value=state.filter;input.value='';repaintUsers();show('users');}};stats.appendChild(b);});
  function show(view,initial){state.view=view==='home'||panelMap[view]?view:'home';home.hidden=state.view!=='home';Object.keys(panelMap).forEach(function(k){panelMap[k].hidden=k!==state.view;});if(!initial){var focus=state.view==='home'?welcome.querySelector('h1'):headMap[state.view];focus.tabIndex=-1;focus.focus({preventScroll:true});wrap.scrollIntoView({behavior:'smooth',block:'start'});}}
- container.prepend(wrap);show(state.view,true);
+ container.prepend(wrap);show(state.view,true);pushHoursCard();
+ // «مواعيد الإشعارات» (owner 2026-12-27, push-hours.js, 20261227180000): the server answers the owner's account only; for anybody else, or without the server part, there is no card
+ function pushHoursCard(){var db=root.SSMPDDb&&root.SSMPDDb.client;if(!db||!db.rpc||!root.SSMPDLazy)return;Promise.resolve().then(function(){return db.rpc('claude_push_hours');}).then(function(r){
+  if(!r||r.error||!r.data||!r.data.from||grid.querySelector('[data-push-hours-card]'))return;var c=node('button','aw-section-card'),after=grid.querySelector('[data-admin-view=alerts]');c.type='button';c.setAttribute('data-push-hours-card','');
+  c.append(icon('clock'),node('strong','','مواعيد الإشعارات'),node('span','','الساعات اللي إشعارات أسئلة كلود توصل فيها على الموبايل.'),node('small','','فتح القسم'));
+  c.onclick=function(){Promise.all([root.SSMPDLazy.css('assets/css/push-hours.css?v=1'),root.SSMPDLazy.script('assets/js/push-hours.js?v=1')]).then(function(){return root.SSMPDPushHours.open();}).catch(function(e){if(root.SSMPDToast)root.SSMPDToast.error(e.message);});};
+  if(after)after.after(c);else grid.appendChild(c);}).catch(function(){});}
 }
 
 /* Employee detail layout (owner-approved mockup docs/ui-references/mockups/admin-user.html, 2026-11-18).
