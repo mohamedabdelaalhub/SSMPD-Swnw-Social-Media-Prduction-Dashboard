@@ -103,6 +103,18 @@
     });
   }
 
+  // A medical record leaves the file with a reason and stays in the history (public.medical_record_void, 20261227170000): the caller's own delete rights decide.
+  // A server without it, or a caller without a reason, gets the plain delete as before.
+  function voidMedicalRecord(table, id, reason) {
+    function plain() { return handle(client.from(table).delete().eq("id", id)); }
+    if (!reason) return plain();
+    return Promise.resolve(client.rpc("medical_record_void", { p_table: table, p_id: id, p_reason: reason })).then(function (r) {
+      if (r.error && (r.error.code === "PGRST202" || /could not find the function/i.test(String(r.error.message || "")))) return plain();
+      if (r.error) throw r.error;
+      return r.data;
+    });
+  }
+
   // ---------- Edge Functions (أرشيف المرضى + إدارة الليدز) ----------
   // كل الاتصال بموديولي أرشيف المرضى والليدز بيعدّي من Supabase Edge Functions
   // (مش استعلام مباشر على القاعدة زي باقي db.js) عشان التحقق من الصلاحيات
@@ -826,8 +838,8 @@
     sendPatientToNursing: function (id) {
       return handle(client.from("patients").update({ sent_to_nursing_at: new Date().toISOString() }).eq("id", id).select().single());
     },
-    deletePatientRecord: function (id) {
-      return handle(client.from("patients").delete().eq("id", id));
+    deletePatientRecord: function (id, reason) {
+      return voidMedicalRecord("patients", id, reason);
     },
     getPatientMedicalProfile: function (patientId) {
       return handle(client.from("patient_medical_profile").select("*").eq("patient_id", patientId).maybeSingle());
@@ -887,8 +899,8 @@
     updatePatientSpeechSession: function (sessionId, patch, adminId) {
       return handle(client.from("patient_speech_sessions").update(Object.assign({}, patch, { updated_by: adminId, updated_at: new Date().toISOString() })).eq("id", sessionId).select().single());
     },
-    deletePatientSpeechSession: function (sessionId) {
-      return handle(client.from("patient_speech_sessions").delete().eq("id", sessionId));
+    deletePatientSpeechSession: function (sessionId, reason) {
+      return voidMedicalRecord("patient_speech_sessions", sessionId, reason);
     },
     getPatientPsychologyProfile: function (patientId) {
       return handle(client.from("patient_psychology_profiles").select("*").eq("patient_id", patientId).maybeSingle());
@@ -908,8 +920,8 @@
     updatePatientPsychologySession: function (sessionId, patch, adminId) {
       return handle(client.from("patient_psychology_sessions").update(Object.assign({}, patch, { updated_by: adminId, updated_at: new Date().toISOString() })).eq("id", sessionId).select().single());
     },
-    deletePatientPsychologySession: function (sessionId) {
-      return handle(client.from("patient_psychology_sessions").delete().eq("id", sessionId));
+    deletePatientPsychologySession: function (sessionId, reason) {
+      return voidMedicalRecord("patient_psychology_sessions", sessionId, reason);
     },
     refreshOverdueFollowups: function () {
       return handle(client.rpc("refresh_overdue_followups"));
@@ -919,8 +931,8 @@
     createDoctorReferralLead: function (patientId, doctorName) {
       return handle(client.rpc("create_doctor_referral_lead", { p_patient_id: patientId, p_doctor_name: doctorName }));
     },
-    deletePatientVisit: function (visitId) {
-      return handle(client.from("patient_visits").delete().eq("id", visitId));
+    deletePatientVisit: function (visitId, reason) {
+      return voidMedicalRecord("patient_visits", visitId, reason);
     },
     // ---------- جهات التعاقد ----------
     listContractingEntities: function (includeSummary) {
@@ -999,8 +1011,8 @@
       row.created_by = createdBy;
       return handle(client.from("patient_medical_reports").insert(row).select().single());
     },
-    deleteMedicalReport: function (id) {
-      return handle(client.from("patient_medical_reports").delete().eq("id", id));
+    deleteMedicalReport: function (id, reason) {
+      return voidMedicalRecord("patient_medical_reports", id, reason);
     },
     // ---------- روشتة (Prescription) ----------
     listPrescriptions: function (patientId) {
@@ -1034,8 +1046,8 @@
     rxAdherence: function (patientId, rxId, visitId) {
       return handle(client.rpc("rx_adherence", { p_patient: patientId, p_rx: rxId || null, p_visit: visitId || null }));
     },
-    deletePrescription: function (id) {
-      return handle(client.from("patient_prescriptions").delete().eq("id", id));
+    deletePrescription: function (id, reason) {
+      return voidMedicalRecord("patient_prescriptions", id, reason);
     },
     // ---------- فورم طلب تحاليل (Lab Request) ----------
     listLabRequests: function (patientId) {
@@ -1052,8 +1064,8 @@
       row.created_by = createdBy;
       return handle(client.from("patient_lab_requests").insert(row).select().single());
     },
-    deleteLabRequest: function (id) {
-      return handle(client.from("patient_lab_requests").delete().eq("id", id));
+    deleteLabRequest: function (id, reason) {
+      return voidMedicalRecord("patient_lab_requests", id, reason);
     },
     // ---------- فورم طلب أشعة (Radiology Request) ----------
     listRadiologyRequests: function (patientId) {
@@ -1070,8 +1082,8 @@
       row.created_by = createdBy;
       return handle(client.from("patient_radiology_requests").insert(row).select().single());
     },
-    deleteRadiologyRequest: function (id) {
-      return handle(client.from("patient_radiology_requests").delete().eq("id", id));
+    deleteRadiologyRequest: function (id, reason) {
+      return voidMedicalRecord("patient_radiology_requests", id, reason);
     },
     // ---------- تقييم تجربة المريض (Patient Experience Rating) — تكراري لكل زيارة ----------
     listPatientExperienceRatings: function (patientId) {
@@ -1112,8 +1124,8 @@
       row.created_by = createdBy;
       return handle(client.from("patient_echo_reports").insert(row).select().single());
     },
-    deleteEchoReport: function (id) {
-      return handle(client.from("patient_echo_reports").delete().eq("id", id));
+    deleteEchoReport: function (id, reason) {
+      return voidMedicalRecord("patient_echo_reports", id, reason);
     },
     // صور مرفقة بتقرير Echo — عدد غير محدود، كل صورة صف مستقل، مفيش سقف ثابت
     listEchoReportImages: function (echoReportId) {
@@ -1142,8 +1154,8 @@
       row.created_by = createdBy;
       return handle(client.from("patient_dental_reports").insert(row).select().single());
     },
-    deleteDentalReport: function (id) {
-      return handle(client.from("patient_dental_reports").delete().eq("id", id));
+    deleteDentalReport: function (id, reason) {
+      return voidMedicalRecord("patient_dental_reports", id, reason);
     },
     // صور أشعة أسنان مرفقة بتقرير الأسنان — نفس نمط صور Echo
     listDentalReportImages: function (dentalReportId) {
@@ -1182,8 +1194,8 @@
       row.created_by = createdBy;
       return handle(client.from("patient_physio_reports").insert(row).select().single());
     },
-    deletePhysioReport: function (id) {
-      return handle(client.from("patient_physio_reports").delete().eq("id", id));
+    deletePhysioReport: function (id, reason) {
+      return voidMedicalRecord("patient_physio_reports", id, reason);
     },
     // ---------- التغذية: قوالب وجبات + زيارات + مستندات + تتبع التزام ----------
     listNutritionTemplates: function () {
@@ -1220,8 +1232,8 @@
       row.created_by = createdBy;
       return handle(client.from("patient_nutrition_visits").insert(row).select().single());
     },
-    deleteNutritionVisit: function (id) {
-      return handle(client.from("patient_nutrition_visits").delete().eq("id", id));
+    deleteNutritionVisit: function (id, reason) {
+      return voidMedicalRecord("patient_nutrition_visits", id, reason);
     },
     listNutritionVisitFiles: function (visitId) {
       return handle(client.from("patient_nutrition_visit_files")
@@ -1273,9 +1285,11 @@
     uploadPatientFile: function (formData) {
       return edgeFetchForm("patient-files-upload", formData);
     },
-    deletePatientFile: function (fileId) {
-      return edgeFetch("patient-files-delete", { method: "POST", json: { file_id: fileId } });
+    deletePatientFile: function (fileId, reason) {
+      return edgeFetch("patient-files-delete", { method: "POST", json: { file_id: fileId, reason: reason || undefined } });
     },
+    // «سجل التعديلات» (owner 2026-12-27, 20261227170000): who changed what in this file; the server decides who reads it
+    medicalFileHistory: function (patientId, before) { return handle(client.rpc("medical_file_history", { p_patient: patientId, p_before: before || null })); },
     downloadPatientFile: function (fileId) {
       return edgeFetchBlob("patient-files-download" + qs({ file_id: fileId }));
     },
