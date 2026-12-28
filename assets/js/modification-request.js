@@ -97,7 +97,7 @@
     var all = S.view === 'all'; if (S.view !== 'mine' && !all) return;
     return rpc('modification_request_talks', { p_all: all }).then(function (r) {
       if (!r || !r.items || (S.view === 'all') !== all) return; var m = {}; r.items.forEach(function (i) { m[i.id] = i; }); S.talk = { m: m, decider: r.decider, can: r.can_write };
-      return w.SSMPDTalk || Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-768ecc74b77c')]);
+      return w.SSMPDTalk || Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-dfaef68597e8')]);
     }).catch(function () { S.talk = null; });
   }
   function talkBox(id) { return S.talk && w.SSMPDTalk ? '<div data-itk="request:' + esc(id) + '"></div>' : ''; }
@@ -362,7 +362,7 @@
   function place() {
     var tools = d.querySelector('.topbar .topbar-tools'); if (!admin()) askWire();
     if (!tools || !admin()) return;
-    askPeek();
+    askPeek(); pushWire(); askArrived();
     if (tools.querySelector('#modreq-btn')) return peek();
     var b = d.createElement('button'); b.type = 'button'; b.id = 'modreq-btn'; b.className = 'btn ghost sm header-icon';
     b.title = 'طلب تعديل'; b.setAttribute('aria-label', 'طلب تعديل'); b.innerHTML = ICON;
@@ -373,17 +373,17 @@
   /* ---------- «كلود بيسألك» (ask-staff.js, owner 2026-12-24): one small read; its files load only when there is something to show.
      The hidden button is the one the menu row clicks (header-layout.js). ---------- */
   var askAt = 0, askFor = '', askTimer = 0;
-  function askLoad() { return w.SSMPDAsk ? Promise.resolve(w.SSMPDAsk) : Promise.all([w.SSMPDLazy.css('assets/css/ask-staff.css?v=h-90b831eff109'), w.SSMPDLazy.script('assets/js/ask-staff.js?v=h-8fafb070acf5')]).then(function () { return w.SSMPDAsk; }); }
-  function askOpen(view) { return askLoad().then(function (A) { if (askData) A.show(askData); return A.open(view); }, function (e) { toast(e.message); }); }
+  function askLoad() { return w.SSMPDAsk ? Promise.resolve(w.SSMPDAsk) : Promise.all([w.SSMPDLazy.css('assets/css/ask-staff.css?v=h-90b831eff109'), w.SSMPDLazy.script('assets/js/ask-staff.js?v=h-49217af431f7')]).then(function () { return w.SSMPDAsk; }); }
+  function askOpen(view, id) { return askLoad().then(function (A) { if (askData) A.show(askData); return A.open(view, id); }, function (e) { toast(e.message); }); }
   function askButton(data) {
     var tools = d.querySelector('.topbar .topbar-tools'), b = d.getElementById('askq-btn'), n = data.open.length;
     if (!tools || !(n || data.answered.length || data.is_owner || (data.shared || []).length)) { if (b) b.remove(); return; }
     if (!b) { b = d.createElement('button'); b.type = 'button'; b.id = 'askq-btn'; b.style.display = 'none'; tools.appendChild(b); }
-    b.title = data.is_owner ? 'أسئلة كلود' : 'كلود بيسألك'; b.setAttribute('data-note', n ? num(n) + ' مستني ردك' : '');
+    b.title = 'أسئلة الدعم الفني'; b.setAttribute('data-note', n ? num(n) + ' مستني ردك' : '');
     b.onclick = function () { askOpen(data.is_owner && !n ? 'all' : 'mine'); };
   }
   var askData = null, askMsg = null, askMax = null, askN = null, askBusy = false, askAgain = false, askCh = null, askChFor = '', askLive = false;
-  function askSet(r) { askData = r; askButton(r); if (r.pulse != null) askN = Number(r.pulse); r.open.forEach(function (q) { askMax = Math.max(askMax || 0, Number(q.number) || 0); }); if (askMax === null) askMax = 0; }
+  function askSet(r) { askData = r; askButton(r); if (r.pulse != null) askN = Number(r.pulse); r.open.forEach(function (q) { askMax = Math.max(askMax || 0, Number(q.number) || 0); }); if (askMax === null) askMax = 0; if (w.SSMPDPush) w.SSMPDPush.waiting(r.open.length); }
   /* the latest message of somebody else (Claude, the owner) under my questions */
   function askLastMsg(r) { var n = 0; r.open.concat(r.answered, r.shared || []).forEach(function (q) { (q.talk || []).forEach(function (m) { if (m.by !== 'me') n = Math.max(n, Number(m.id)); }); }); return n; }
   function askPeek(force) {
@@ -399,7 +399,7 @@
       var msg = askLastMsg(r), told = askMsg !== null && msg > askMsg; askMsg = msg;
       askSet(r); if (w.SSMPDDecisions) w.SSMPDDecisions.changed(); if (before !== null) talkHeard();
       if (!askTimer) askTimer = w.setInterval(askTick, 60000);
-      if (fresh) toast('كلود بيسألك سؤال جديد'); else if (told) toast('فيه كلام جديد تحت سؤالك في «كلود بيسألك»');   /* never the words themselves */
+      if (fresh) toast('سؤال جديد من الدعم الفني'); else if (told) toast('فيه كلام جديد تحت سؤالك في «أسئلة الدعم الفني»');   /* never the words themselves */
       if (r.open.length || w.SSMPDAsk) return askLoad().then(function (A) { A.show(r, true, fresh); });
     }).catch(function () { if (askData && askFor === a.id) { askAt = 0; askN = -1; } /* it worked before: the next minute tries again */ }).then(function () { if (askBusy === a.id) askBusy = false; if (askAgain) { askAgain = false; askPeek(true); } });
   }
@@ -417,6 +417,20 @@
         .subscribe(function (st) { if (askChFor !== id) return; askLive = st === 'SUBSCRIBED'; if (askLive) askPulse(); });   /* what came while it was off */
     } catch (e) { askLive = false; }
   }
+  /* ---------- «إشعار على الموبايل» (ask-push.js, 20261227120000): loaded only for an account the server allows. A server without it → nothing. ---------- */
+  var pushFor = '';
+  function pushMark() { try { return w.localStorage.getItem('ssmpd.push') || ''; } catch (e) { return ''; } }
+  function pushLoad() { return w.SSMPDPush ? Promise.resolve(w.SSMPDPush) : Promise.all([w.SSMPDLazy.css('assets/css/ask-push.css?v=h-7575efe87766'), w.SSMPDLazy.script('assets/js/ask-push.js?v=h-34e0ddbc413d')]).then(function () { return w.SSMPDPush; }); }
+  function pushWire() {
+    var a = admin(); if (!a || pushFor === a.id || !client() || !w.SSMPDLazy) return; pushFor = a.id;
+    Promise.resolve().then(function () { return rpc('claude_push_state'); }).then(function (s) { if (pushFor !== a.id || !s || !(s.allowed || pushMark())) return; return pushLoad().then(function (P) { return P.start(a.id, s); }).then(function () { if (askData) w.SSMPDPush.waiting(askData.open.length); }); }).catch(function () {});
+  }
+  /* auth.js, before the session ends: this phone stops. Never holds the sign-out for more than 3 seconds. */
+  function signingOut() { return admin() && pushMark() && w.SSMPDLazy ? Promise.race([pushLoad().then(function (P) { return P.signOut(); }), new Promise(function (ok) { setTimeout(ok, 3000); })]).catch(function () {}) : Promise.resolve(); }
+  /* a press on the notification: ?ask=<question> | list | decisions — kept through the sign-in screen, opened once */
+  (function () { var m = /[?&]ask=([0-9a-f]{8}-[0-9a-f-]{27}|list|decisions)(?=&|$)/.exec(w.location.search); if (!m) return; try { w.sessionStorage.setItem('ssmpd.ask.go', m[1]); var u = new URL(w.location.href); u.searchParams.delete('ask'); w.history.replaceState(w.history.state, '', u.pathname + u.search + u.hash); } catch (e) { /* stays in the address */ } })();
+  function askArrived() { var v = ''; try { v = w.sessionStorage.getItem('ssmpd.ask.go') || ''; if (v) w.sessionStorage.removeItem('ssmpd.ask.go'); } catch (e) {} if (v) askGo(v); }
+  function askGo(v) { var b = v === 'decisions' && d.querySelector('[data-tab="questions_decisions"]'); if (b) return b.click(); return askOpen('mine', /^[0-9a-f-]{36}$/.test(v) ? v : ''); }
   function mount() {
     place();
     var root = d.getElementById('app-root');
@@ -425,5 +439,5 @@
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mount); else mount();
 
   d.addEventListener('visibilitychange', function () { if (!d.hidden) { peek(); askPeek(); askPulse(); } });
-  w.SSMPDModRequest = { open: open, close: close, mount: mount, place: place, ask: askOpen, askSet: askSet, openAt: openAt, _state: S };
+  w.SSMPDModRequest = { open: open, close: close, mount: mount, place: place, ask: askOpen, askGo: askGo, askSet: askSet, signingOut: signingOut, openAt: openAt, _state: S };
 })(window);

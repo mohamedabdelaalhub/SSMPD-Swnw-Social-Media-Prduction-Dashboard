@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2838,
-    "labels": 2082,
-    "files": 277,
-    "groups": 2180
+    "definitions": 2847,
+    "labels": 2089,
+    "files": 279,
+    "groups": 2190
   },
   "fields": [
     {
@@ -7448,8 +7448,8 @@
       "kind": "html",
       "forms": [],
       "tab": "accounting",
-      "article": "accounting-platform-custody",
-      "text_sha256": "5ed6eb43dc7ac07d425ce175147d0a51ee339b7f57eac82d24af82f17748ba8c"
+      "article": "head-nurse-stores",
+      "text_sha256": "6cdb47f29fad2494a6b9fd3a076eb7e621eed12dc3330a3f70e0fe64c8242418"
     },
     {
       "file": "finance-drawer-float.js",
@@ -7458,8 +7458,8 @@
       "kind": "html",
       "forms": [],
       "tab": "accounting",
-      "article": "instapay-accounts-report",
-      "text_sha256": "a7c7542a6b93840187474127512a8da9017b6fe6703b0f4cbdc6a0f4c92d63d9"
+      "article": "head-nurse-stores",
+      "text_sha256": "9aa448301f6584af0b1e3e548d052765f9be34b41041607b38dcda6d8da2ccbe"
     },
     {
       "file": "finance-drawer-float.js",
@@ -7892,8 +7892,8 @@
       "kind": "html",
       "forms": [],
       "tab": "accounting",
-      "article": "instapay-accounts-report",
-      "text_sha256": "a7c7542a6b93840187474127512a8da9017b6fe6703b0f4cbdc6a0f4c92d63d9"
+      "article": "head-nurse-stores",
+      "text_sha256": "9aa448301f6584af0b1e3e548d052765f9be34b41041607b38dcda6d8da2ccbe"
     },
     {
       "file": "finance-instapay-deposits.js",
@@ -8284,8 +8284,8 @@
       "kind": "html",
       "forms": [],
       "tab": "accounting",
-      "article": "accounting-platform-custody",
-      "text_sha256": "5ed6eb43dc7ac07d425ce175147d0a51ee339b7f57eac82d24af82f17748ba8c"
+      "article": "head-nurse-stores",
+      "text_sha256": "6cdb47f29fad2494a6b9fd3a076eb7e621eed12dc3330a3f70e0fe64c8242418"
     },
     {
       "file": "finance-recurring.js",
@@ -13009,6 +13009,56 @@
       "text_sha256": "cf82373c06f9353b1f3a856bf642827abe5ad8f9693f7034f21f5a1966f3e179"
     },
     {
+      "file": "inventory-nursing-stores.js",
+      "label": "من يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "head-nurse-stores",
+      "text_sha256": "6cdb47f29fad2494a6b9fd3a076eb7e621eed12dc3330a3f70e0fe64c8242418"
+    },
+    {
+      "file": "inventory-nursing-stores.js",
+      "label": "لحد يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "head-nurse-stores",
+      "text_sha256": "9aa448301f6584af0b1e3e548d052765f9be34b41041607b38dcda6d8da2ccbe"
+    },
+    {
+      "file": "inventory-nursing-stores.js",
+      "label": "نوع الصنف",
+      "name": "type",
+      "kind": "helper",
+      "forms": [],
+      "tab": "inventory",
+      "article": "head-nurse-stores",
+      "text_sha256": "0a6d776fea105788dc3041df63a0c2d6a7c7d94622f30249a5842956c9b2ce8e"
+    },
+    {
+      "file": "inventory-nursing-stores.js",
+      "label": "قسم الهالك",
+      "name": "section",
+      "kind": "helper",
+      "forms": [],
+      "tab": "inventory",
+      "article": "head-nurse-stores",
+      "text_sha256": "ee87141cdfc07139cea91c9f91a73d7309b32a7180c6236bebbd36c9691988c9"
+    },
+    {
+      "file": "inventory-nursing-stores.js",
+      "label": "مخزن الصنف",
+      "name": "store",
+      "kind": "helper",
+      "forms": [],
+      "tab": "inventory",
+      "article": "head-nurse-stores",
+      "text_sha256": "b835f15ecb268863d4f39cec63fadb76894fc0f85d2f9eaa15a1015c69bd1302"
+    },
+    {
       "file": "inventory-open-pack.js",
       "label": "قليل",
       "name": "",
@@ -15733,6 +15783,46 @@
       "text_sha256": "00135b5d6cd282bea537fb8658c57e3e41f428900b403396c1ff4fef0b2d6095"
     },
     {
+      "file": "push-hours.js",
+      "label": "إشعارات الفريق من الساعة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "push-hours",
+      "text_sha256": "18faebc1e81e0e1db3abe0b91ad126236ae285b31a86f214d51a35ad90d736ea"
+    },
+    {
+      "file": "push-hours.js",
+      "label": "إشعارات الفريق لحد الساعة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "push-hours",
+      "text_sha256": "18158734e60cb1754f894c29d1930541a49fbb985efd864e4b7fb874907655f9"
+    },
+    {
+      "file": "push-hours.js",
+      "label": "إشعاراتك إنت من الساعة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "push-hours",
+      "text_sha256": "2a7bb3b7d9c43ceea25a22ca79fec16b130e9cdf6a4766193b7e50683b3c9b80"
+    },
+    {
+      "file": "push-hours.js",
+      "label": "إشعاراتك إنت لحد الساعة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "push-hours",
+      "text_sha256": "5fd135ae6c20e3d0bb7edfc3c95bb220911b09a4312d9440f7a16fcd1e9a476c"
+    },
+    {
       "file": "questions-decisions.js",
       "label": "تعليق",
       "name": "",
@@ -18021,8 +18111,8 @@
       "kind": "html",
       "forms": [],
       "tab": "reception_services",
-      "article": "instapay-accounts-report",
-      "text_sha256": "a7c7542a6b93840187474127512a8da9017b6fe6703b0f4cbdc6a0f4c92d63d9"
+      "article": "head-nurse-stores",
+      "text_sha256": "9aa448301f6584af0b1e3e548d052765f9be34b41041607b38dcda6d8da2ccbe"
     },
     {
       "file": "reception-manual-time.js",

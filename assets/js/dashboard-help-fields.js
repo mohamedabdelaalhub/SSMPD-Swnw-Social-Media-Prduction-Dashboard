@@ -8547,8 +8547,8 @@
       "labels": [
         "من يوم"
       ],
-      "text": "من اليوم ده بس، نسبة المنصات من كاش كل درج بتطلع للعهدة. اللي قبله ما بيتحسبش.",
-      "article": "accounting-platform-custody",
+      "text": "أول يوم في الفترة، من 12 بالليل بتوقيت القاهرة.",
+      "article": "head-nurse-stores",
       "tabs": [
         "accounting",
         "booking_cash"
@@ -8559,11 +8559,10 @@
     {
       "title": "لحد يوم",
       "labels": [
-        "لحد يوم",
-        "التوريدات من يوم"
+        "لحد يوم"
       ],
-      "text": "أول وآخر يوم في الفترة (بتوقيت القاهرة) — دوس «عرض». الافتراضي آخر 7 أيام.",
-      "article": "instapay-accounts-report",
+      "text": "آخر يوم في الفترة، واليوم نفسه محسوب كله. أطول فترة 3 شهور.",
+      "article": "head-nurse-stores",
       "tabs": [
         "accounting",
         "booking_cash"
@@ -8996,6 +8995,20 @@
         "الحد اليومي (اختياري)"
       ],
       "text": "أقصى مبلغ ينفع يتحوّل على الحساب ده في اليوم. لو التحويلات هتعدّيه بيظهر تنبيه للموظف يحوّل الباقي على حساب تاني.",
+      "article": "instapay-accounts-report",
+      "tabs": [
+        "accounting",
+        "booking_cash"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "التوريدات من يوم",
+      "labels": [
+        "التوريدات من يوم"
+      ],
+      "text": "أول وآخر يوم في الفترة (بتوقيت القاهرة) — دوس «عرض». الافتراضي آخر 7 أيام.",
       "article": "instapay-accounts-report",
       "tabs": [
         "accounting",
@@ -14625,6 +14638,76 @@
       "reviewed": true
     },
     {
+      "title": "من يوم",
+      "labels": [
+        "من يوم"
+      ],
+      "text": "أول يوم في الفترة، من 12 بالليل بتوقيت القاهرة.",
+      "article": "head-nurse-stores",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "لحد يوم",
+      "labels": [
+        "لحد يوم"
+      ],
+      "text": "آخر يوم في الفترة، واليوم نفسه محسوب كله. أطول فترة 3 شهور.",
+      "article": "head-nurse-stores",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "نوع الصنف",
+      "labels": [
+        "نوع الصنف"
+      ],
+      "text": "أدوية بس، أو مستلزمات بس، أو الاتنين. الدواء بيتعرف من نوع تسعيره أو تصنيفه أو مخزن الأدوية.",
+      "article": "head-nurse-stores",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "قسم الهالك",
+      "labels": [
+        "قسم الهالك"
+      ],
+      "text": "تمريض عام أو أسنان أو علاج طبيعي أو تجميل. القسم من الخدمة، ولو مفيش خدمة من نوع الصنف، وبعده اسم المخزن، وبعده قسم اللي سجل.",
+      "article": "head-nurse-stores",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "مخزن الصنف",
+      "labels": [
+        "مخزن الصنف"
+      ],
+      "text": "اختار مخزن واحد علشان تشوف أصنافه بس. القايمة فيها المخازن اللي ليها صفوف في الشاشة.",
+      "article": "head-nurse-stores",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "قليل",
       "labels": [
         "قليل"
@@ -17705,6 +17788,58 @@
       "reviewed": true
     },
     {
+      "title": "إشعارات الفريق من الساعة",
+      "labels": [
+        "إشعارات الفريق من الساعة"
+      ],
+      "text": "أول ساعة إشعارات أسئلة الدعم الفني توصل فيها على موبايلات الفريق. السؤال اللي ييجي قبلها، إشعاره بيوصل لما الساعة دي تيجي لو لسه من غير رد.",
+      "article": "push-hours",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "إشعارات الفريق لحد الساعة",
+      "labels": [
+        "إشعارات الفريق لحد الساعة"
+      ],
+      "text": "الساعة اللي إشعارات الفريق بتقف عندها. لو قبل ساعة البداية، يبقى لحد الساعة دي من تاني يوم. ما ينفعش تبقى زي ساعة البداية.",
+      "article": "push-hours",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "إشعاراتك إنت من الساعة",
+      "labels": [
+        "إشعاراتك إنت من الساعة"
+      ],
+      "text": "أول ساعة إشعارات أسئلة الدعم الفني توصل فيها على موبايل المالك. بتظهر لما تشغّل «مواعيد محددة ليا»، ومن غيرها الإشعارات في أي وقت.",
+      "article": "push-hours",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "إشعاراتك إنت لحد الساعة",
+      "labels": [
+        "إشعاراتك إنت لحد الساعة"
+      ],
+      "text": "الساعة اللي إشعارات موبايل المالك بتقف عندها. لو قبل ساعة البداية، يبقى لحد الساعة دي من تاني يوم.",
+      "article": "push-hours",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "ردك",
       "labels": [
         "ردك",
@@ -19956,8 +20091,8 @@
       "labels": [
         "لحد يوم"
       ],
-      "text": "أول وآخر يوم في الفترة (بتوقيت القاهرة) — دوس «عرض». الافتراضي آخر 7 أيام.",
-      "article": "instapay-accounts-report",
+      "text": "آخر يوم في الفترة، واليوم نفسه محسوب كله. أطول فترة 3 شهور.",
+      "article": "head-nurse-stores",
       "tabs": [
         "reception_services"
       ],
@@ -31532,9 +31667,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2838,
-    "labels": 2082,
-    "files": 277,
-    "groups": 2180
+    "definitions": 2847,
+    "labels": 2089,
+    "files": 279,
+    "groups": 2190
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

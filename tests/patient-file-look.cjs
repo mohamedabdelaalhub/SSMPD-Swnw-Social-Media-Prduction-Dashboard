@@ -15,7 +15,7 @@ fixture=fixture.replace("getPatientMedicalProfile:async()","patientAllergy:async
  await page.setContent('<!doctype html><html lang="ar" dir="rtl"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body><main id="view-container" style="padding:16px"></main></body></html>');
  for(const n of ['styles','dashboard-theme','child-assessment-forms','patient-profile-ui','patient-file-look','medical-report'])await page.addStyleTag({content:fs.readFileSync('assets/css/'+n+'.css','utf8')});
  await page.addScriptTag({content:fixture});await page.addScriptTag({content:"history.replaceState=function(){};history.pushState=function(){};window.clicks=[];document.addEventListener('click',e=>{const b=e.target.closest('[data-add-visit],[data-edit-personal],[data-upload-cat],[data-new-prescription],[data-new-lab-request],[data-new-radiology-request]');if(b)clicks.push([...b.attributes].map(a=>a.name).find(n=>n.startsWith('data-')));},true);"});
- for(const n of ['nutrition-view','patients/patient-file-look','patients/patient-medical-report','patients/patient-profile-ui','patients/child-assessment-forms','patients/render-patients'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+n+'.js','utf8')});
+ for(const n of ['nutrition-view','patients/patient-smoking','patients/patient-file-look','patients/patient-medical-report','patients/patient-profile-ui','patients/child-assessment-forms','patients/render-patients'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+n+'.js','utf8')});
  await page.evaluate(()=>{SSMPDRenderPatients.render(document.getElementById('view-container'));SSMPDRenderPatients.openPatientById(patient.id);});
  await page.waitForSelector('.pf-look .pf-head');
  // header
@@ -37,6 +37,14 @@ fixture=fixture.replace("getPatientMedicalProfile:async()","patientAllergy:async
  await page.locator('[data-pf-fill]').click();assert.equal(await page.evaluate(()=>clicks.pop()),'data-edit-personal','«كمّله» opens the existing edit form');
  await page.evaluate(()=>document.querySelectorAll('.modal-backdrop').forEach(x=>x.remove()));
  assert.equal(await page.locator('.pf-hrow.flag').innerText().then(t=>t.replace(/\s+/g,' ').trim()),'حساسية من الأدوية مسجَّل: بنسلين');assert.match(await page.locator('.pf-hist').innerText(),/السكر/);
+ // «التدخين» (request #54): its row, and the form of the health history keeps every other entry
+ assert.match((await page.locator('[data-pf-smoking-row]').innerText()).replace(/\s+/g,' '),/التدخين ما اتسألش/);
+ await page.evaluate(()=>{window.saved=[];const db=SSMPDDb;window.SSMPDDb=new Proxy(db,{get:(t,k)=>k==='savePatientMedicalProfile'?async(id,fields)=>{saved.push(fields);return {};}:t[k]});});
+ await page.locator('[data-edit-medical]').first().dispatchEvent('click');await page.waitForSelector('[data-mp-smoking] [data-smk]');
+ await page.locator('[data-mp-smoking] [data-v="current"]').click();await page.locator('#mp-save').click();assert.equal(await page.evaluate(()=>saved.length),0,'a current smoker needs the amount');
+ await page.locator('[data-smk-in="per_day"]').fill('20');await page.locator('#mp-save').click();await page.waitForFunction(()=>saved.length===1);
+ const cc=await page.evaluate(()=>saved[0].chronic_conditions);assert.deepEqual([cc.filter(c=>c.name==='smoking').length,cc.find(c=>c.name==='smoking').per_day,cc.find(c=>c.name==='smoking').has],[1,20,true]);assert(cc.some(c=>c.name==='drug_allergies'&&c.medication==='بنسلين'),'other entries kept');
+ await page.evaluate(()=>document.querySelectorAll('.modal-backdrop').forEach(x=>x.remove()));
  // visits
  await page.locator('[data-pp-tab="visits"]').click();
  assert.equal(await page.locator('.pf-visit').count(),6);assert.equal(await page.locator('.pf-visit:visible').count(),5,'last 5 shown');

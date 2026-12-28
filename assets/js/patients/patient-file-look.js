@@ -227,7 +227,7 @@
   function word(v) { return { 'مفيش': say(v, 'لا يوجد'), 'ما اتسألش': say(v, 'لم يُسأل المريض'), 'أمراض في العيلة': say(v, 'أمراض في العائلة') }[v] || v; }
   function chronicText(meta, without) {
     var LABEL = { smoking: 'التدخين', blood_pressure: 'الضغط', diabetes: 'السكر', thyroid: 'الغدة الدرقية', kidney_disease: 'أمراض الكلى', tumors: 'أورام', drug_allergies: 'حساسية من الأدوية' };   // the allergy leaves this line only once its own line has loaded
-    var cc = meta.profile && meta.profile.chronic_conditions, others = (Array.isArray(cc) ? cc : []).filter(function (c) { return c && c.has && without.indexOf(c.name) < 0; });
+    var cc = meta.profile && meta.profile.chronic_conditions, others = (Array.isArray(cc) ? cc : []).filter(function (c) { return c && c.has && without.indexOf(c.name) < 0 && !(window.SSMPDSmoking && window.SSMPDSmoking.isName(c.name)); });
     return others.length ? others.map(function (c) { return (LABEL[c.name] || c.name) + (c.medication ? ' (' + c.medication + ')' : ''); }).join('، ') : 'مفيش';
   }
   function history(panel, meta) {
@@ -239,6 +239,7 @@
     var surg = Array.isArray(prof.surgeries) ? prof.surgeries.filter(function (s) { return s && s.has; }) : [];
     var fam = Array.isArray(prof.family_history) ? prof.family_history.filter(function (f) { return f && f.has; }) : [];
     var rows = [
+      ['التدخين', window.SSMPDSmoking ? window.SSMPDSmoking.line(window.SSMPDSmoking.entry(prof.chronic_conditions), true) || window.SSMPDSmoking.notAsked() : 'ما اتسألش', 'data-pf-smoking-row'],
       ['أمراض مزمنة', chronicText(meta, []), 'data-pf-chronic-row'],
       ['عمليات جراحية', surg.length ? surg.map(function (s) { return (s.name || '') + (s.notes ? ' (' + s.notes + ')' : ''); }).join('، ') : 'مفيش'],
       ['أمراض في العيلة', fam.length ? fam.map(function (f) { return f.disease || ''; }).join('، ') : 'مفيش']
