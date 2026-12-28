@@ -60,7 +60,7 @@
       '<div class="fcl-tt"><h2 tabindex="-1" data-fc-heading>التأمين</h2><small><span class="fst-path">الحسابات › المراجعة والتسويات</span> · ' + esc(h.closed) + '</small></div>' +
       '<div class="fcl-hx" data-ins-hx><button type="button" class="calm-btn quiet" data-ins-period>' + esc(h.period) + '</button>' +
       '<button type="button" class="calm-icon-btn" data-ins-reload aria-label="تحديث">' + svg('re') + '</button>' +
-      '<button type="button" class="calm-btn quiet" data-ins-how>إزاي؟</button></div></header>' +
+      '<button type="button" class="calm-btn quiet" data-ins-how>شرح</button></div></header>' +
       '<section class="calm-card calm-hero"><small>إجمالي المستحق على الشركات</small><b>' + m(h.money(due)) + '</b>' +
       '<p>' + (late ? '<em>' + late + ' متأخرة</em> · ' : '') + (pend ? '<em>' + pend + ' معالجة قيد المراجعة</em> · ' : '') + 'مخصص التعثر <b><span class="n">' + h.money(allow) + '</span> ج.م</b></p>' +
       '<div class="calm-steps f4">' + step('cl', claims.length, 'المطالبات') + step('ac', acts.length, 'طلبات المعالجة') + step('ag', track.length, 'أعمار المطالبات المفتوحة') + (shared ? step('li', '…', 'الحجوزات والخدمات المرتبطة') : '') + '</div></section>' +
@@ -68,12 +68,12 @@
       '<label class="calm-search">' + svg('find') + '<input type="search" data-ins-q data-ac-search placeholder="ابحث في الصفوف…" aria-label="بحث في الصفوف" autocomplete="off"></label>' +
       '<div class="fcl-sec" data-ins-s="cl">' + card('المطالبات', claims.length, claims.length ? table('cl', 'المطالبة', [['الأصل', 0, 1], ['مخصص التعثر', 0, 1], ['صافي القيمة', 0, 1], ['المستحق', 1, 1]], claims.map(function (r) {
         return [r['المطالبة'].h + word(r['حالة التصحيح'].h, r['حالة التصحيح'].t === 'تعثر تحصيل' ? 'wait' : '') + '<small>' + r['شركة التأمين'].h + ' · فاتورة ' + r['الفاتورة'].h + '</small>', r['الأصل'].h, r['مخصص التعثر'].h, r['صافي القيمة'].h, r['المستحق الإجمالي'].h];
-      })) : empty('مفيش مطالبات في الفترة دي', 'سجّل مطالبة، أو غيّر الفترة من فوق.')) + '</div>' +
+      })) : empty('لا توجد مطالبات في هذه الفترة', 'يمكن تسجيل مطالبة أو تغيير الفترة من أعلى الشاشة.')) + '</div>' +
       '<div class="fcl-sec" data-ins-s="ac">' + card('طلبات المعالجة', acts.length, acts.length ? acts.map(function (r) {
         var st = r['الحالة'].t;
         return '<div class="calm-row" data-ins-f><h4>' + r['المطالبة'].h + word(r['الحالة'].h, st === 'قيد المراجعة' ? 'wait' : st === 'معتمد' ? 'ok' : 'no') + '</h4><div class="calm-amt">' + m(r['المبلغ'].h) + '</div>' +
           '<p>' + r['التصنيف'].h + ' · مرجع ' + r['المرجع'].h + '<br>السبب: ' + r['السبب'].h + (has(r['قرار المراجع'].t) ? ' · قرار المراجع: «' + r['قرار المراجع'].h + '»' : '') + '</p><div class="calm-acts"></div></div>';
-      }).join('') : empty('مفيش طلبات معالجة في الفترة دي', 'كل معالجة بتحتاج اعتماد شخص آخر.')) + '</div>' +
+      }).join('') : empty('لا توجد طلبات معالجة في هذه الفترة', 'كل معالجة تحتاج اعتماد شخص آخر.')) + '</div>' +
       '<div class="fcl-sec" data-ins-s="ag">' + (aging.length || track.length ?
         card('أعمار المطالبات المفتوحة', 0, table('ag', 'شركة التأمين', [['التأخر بالأيام'], ['عدد المطالبات'], ['المستحق', 1, 1]], aging.map(function (r) {
           return [r['شركة التأمين'].h, '<span class="n">' + r['التأخر بالأيام'].h + '</span>', r['عدد المطالبات'].h, r['المستحق'].h];
@@ -82,9 +82,9 @@
           var days = num(r['التأخر'].t), batch = r['المجموعة'].t, note = r['آخر متابعة'].t;
           return [r['المطالبة'].h + (days > 0 ? word('متأخرة', 'wait') : '') + '<small>' + r['الشركة'].h + (has(batch) ? ' · مجموعة ' + r['المجموعة'].h : '') + (has(note) ? ' · «' + r['آخر متابعة'].h + '»' : '') + '</small>',
             r['المستحق'].h, date(r['الاستحقاق'].t), days > 0 ? days + ' يوم' : r['التأخر'].h, date(r['المتابعة القادمة'].t)];
-        }), true)) : card('أعمار المطالبات المفتوحة', 0, empty('مفيش مطالبات مفتوحة', 'أول ما تتسجل مطالبة هتلاقي عمرها ومتابعتها هنا.'))) + '</div>' +
+        }), true)) : card('أعمار المطالبات المفتوحة', 0, empty('لا توجد مطالبات مفتوحة', 'يظهر هنا عمر كل مطالبة ومتابعتها بعد تسجيلها.'))) + '</div>' +
       '<div class="fcl-sec fcl-li" data-ins-s="li"></div>' +
-      '<dialog class="calm-dlg" data-ins-dlg aria-label="إزاي؟"><div class="calm-dlg-h"><button type="button" class="calm-icon-btn" data-ins-x aria-label="رجوع">' + svg('back') + '</button><h3>إزاي؟</h3><button type="button" class="calm-icon-btn" data-ins-x aria-label="إغلاق">' + svg('x') + '</button></div>' +
+      '<dialog class="calm-dlg" data-ins-dlg aria-label="شرح"><div class="calm-dlg-h"><button type="button" class="calm-icon-btn" data-ins-x aria-label="رجوع">' + svg('back') + '</button><h3>شرح</h3><button type="button" class="calm-icon-btn" data-ins-x aria-label="إغلاق">' + svg('x') + '</button></div>' +
       '<div class="calm-dlg-b"><p>المطالبات ومعالجاتها وأعمار الديون والمتابعة.</p>' + notes.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</div></dialog></div>');
 
     /* the real buttons, moved with their handlers */

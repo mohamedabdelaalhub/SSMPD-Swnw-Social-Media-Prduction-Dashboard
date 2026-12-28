@@ -124,7 +124,7 @@
     return { el: m, body: m.querySelector('[data-pcu-body]'), close: close };
   }
   function foot(btn) { return '<p class="pcu-err" data-pcu-err hidden></p><div class="pcu-foot">' + btn + '<button type="button" class="btn ghost" data-pcu-cancel>رجوع</button></div>'; }
-  function fail(W, e) { var el = W.body.querySelector('[data-pcu-err]'); el.hidden = false; el.textContent = (e && e.message) || 'حصل خطأ'; }
+  function fail(W, e) { var el = W.body.querySelector('[data-pcu-err]'); el.hidden = false; el.textContent = (e && e.message) || 'حدث خطأ'; }
 
   var IC = { back: '<path d="M5 12h14M13 6l6 6-6 6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', re: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>', more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="2.6"/>',
     warn: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5M12 16h.01"/>', box: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>' };
@@ -140,39 +140,39 @@
     return '<header class="calm-top">' + ib('back', 'رجوع', 'data-pcu-back') + '<div class="fcl-tt"><h2 tabindex="-1">عهدة المنصات</h2><small>الحسابات › المراجعة والتسويات' + (sub ? ' · ' + sub : '') + '</small></div>' + tools + '</header>';
   }
   var ROOT = '<div class="calm calm-one fcl pcu" dir="rtl" data-fcl';
-  var COLS = [['معاها دلوقتي', 'held'], ['اتسلّم', 'received'], ['في الطريق', 'in_transit'], ['اتدفع للمنصة', 'paid'], ['المستحق بعد «مراجعة الفترة»', 'due_after_audit']];
+  var COLS = [['الرصيد الحالي', 'held'], ['المستلم', 'received'], ['قيد التحويل', 'in_transit'], ['المسدد للمنصة', 'paid'], ['المستحق بعد «مراجعة الفترة»', 'due_after_audit']];
 
   function html(s) {
     var me = s.me || {}, held = s.held || [], tot = held.reduce(function (n, h) { return n + num(h.held); }, 0), c = s.custody || {};
-    var sub = s.configured ? (c.register && c.register !== 'عهدة المنصات' ? esc(c.register) + ' · ' : '') + 'مع ' + esc(c.holder) + ' · من ' + esc(day(c.start_date)) : 'لسه ما اتحددتش';
-    var settingsBtn = s.can_settings ? '<button type="button" data-pcu-settings>' + svg('box') + 'الإعداد: صاحبة العهدة ومن يوم</button>' : '';
-    var h = ROOT + ' data-pcu-ready>' + head(sub, '<div class="fcl-hx">' + ib('re', 'تحديث', 'data-pcu-reload') + '<button type="button" class="calm-btn quiet" data-pcu-open="how">إزاي؟</button></div>' + ib('more', 'المزيد', 'data-pcu-open="more"'));
+    var sub = s.configured ? (c.register && c.register !== 'عهدة المنصات' ? esc(c.register) + ' · ' : '') + 'صاحب العهدة: ' + esc(c.holder) + ' · من ' + esc(day(c.start_date)) : 'لم تُحدد بعد';
+    var settingsBtn = s.can_settings ? '<button type="button" data-pcu-settings>' + svg('box') + 'الإعداد: صاحب العهدة وتاريخ البداية</button>' : '';
+    var h = ROOT + ' data-pcu-ready>' + head(sub, '<div class="fcl-hx">' + ib('re', 'تحديث', 'data-pcu-reload') + '<button type="button" class="calm-btn quiet" data-pcu-open="how">شرح</button></div>' + ib('more', 'المزيد', 'data-pcu-open="more"'));
     var dialogs = dlg('more', 'المزيد', '<div class="fcl-mn">' + (s.configured ? settingsBtn : '') + '<button type="button" data-pcu-period>' + svg('clock') + 'الفترة وآخر إقفال</button></div>') +
-      dlg('how', 'إزاي؟', '<div class="calm-dlg-b"><p>نسبة المنصات من كاش كل درج بتطلع لعهدتها آخر يوم الدرج.</p><p>«في الطريق» يعني خرجت من الدرج ولسه ما استلمتهاش. لازم وردية مفتوحة على العهدة علشان تستلم وتدفع.</p><p>السداد للمنصة بيروح للمدير المالي أو المالك يعتمده.</p></div>');
-    if (!s.configured) return h + '<section class="calm-card"><div class="calm-empty"><b>العهدة لسه ما اتحددتش</b>المدير المالي يدوس «الإعداد» ويختار صاحبة العهدة.' + (s.can_settings ? '<div><button type="button" class="calm-go" data-pcu-settings>الإعداد</button></div>' : '') + '</div></section>' + dialogs + '</div>';
-    if (!s.shift) h += '<section class="calm-note wait" data-pcu-noshift><span class="calm-cir">' + svg('warn') + '</span><h3>مفيش وردية <em>مفتوحة على العهدة</em></h3><p>صاحبة العهدة تفتح وردية من «الخزائن والورديات» علشان تستلم وتدفع.</p><div class="calm-acts"><button type="button" class="calm-go" data-pcu-shifts hidden>الخزائن والورديات</button></div></section>';
+      dlg('how', 'شرح', '<div class="calm-dlg-b"><p>تُحوَّل نسبة المنصات من النقد في كل درج إلى العهدة في نهاية يوم الدرج.</p><p>«قيد التحويل»: مبالغ خرجت من الدرج ولم يتم استلامها بعد. ويلزم وجود وردية مفتوحة على العهدة للاستلام والسداد.</p><p>السداد للمنصة يعتمده المدير المالي أو المالك.</p></div>');
+    if (!s.configured) return h + '<section class="calm-card"><div class="calm-empty"><b>العهدة لم تُحدد بعد</b>يحددها المدير المالي من «الإعداد».' + (s.can_settings ? '<div><button type="button" class="calm-go" data-pcu-settings>الإعداد</button></div>' : '') + '</div></section>' + dialogs + '</div>';
+    if (!s.shift) h += '<section class="calm-note wait" data-pcu-noshift><span class="calm-cir">' + svg('warn') + '</span><h3>لا توجد وردية <em>مفتوحة على العهدة</em></h3><p>يلزم أن يفتح صاحب العهدة وردية من «الخزائن والورديات» للاستلام والسداد.</p><div class="calm-acts"><button type="button" class="calm-go" data-pcu-shifts hidden>الخزائن والورديات</button></div></section>';
     var tr = s.in_transit || [], road = tr.reduce(function (n, t) { return n + num(t.total); }, 0);
-    h += '<section class="calm-card calm-hero pcu-total"><small>معاها دلوقتي</small><b>' + amt(tot) + '</b><p>وفي الطريق لعهدتها <b><span class="n">' + money(road) + '</span> ج.م</b></p></section>';
+    h += '<section class="calm-card calm-hero pcu-total"><small>الرصيد الحالي</small><b>' + amt(tot) + '</b><p>قيد التحويل إلى العهدة <b><span class="n">' + money(road) + '</span> ج.م</b></p></section>';
     h += card('المنصات', null, '<div class="tb pl hd"><span>المنصة</span>' + COLS.map(function (x) { return '<span>' + x[0] + '</span>'; }).join('') + '<span></span></div>' + held.map(function (p) {
       var canPay = me.holder && s.shift && s.shift.mine && num(p.free) > 0;
       return '<div class="tb pl" data-pcu-plat="' + esc(p.platform) + '"><div class="fcl-nm">' + esc(p.label || pname(p.platform)) +
-        (num(p.excess) > 0 ? ' ' + word('زيادة ' + money(p.excess) + ' عن المحسوب', 'wait') + '<small>تصحيح مصدر — ترجع للرئيسية آخر الشهر</small>' : '') +
-        (num(p.pending_pay) > 0 ? '<small>مستني اعتماد سداد ' + money(p.pending_pay) + ' ج.م</small>' : '') + '</div>' +
+        (num(p.excess) > 0 ? ' ' + word('زيادة ' + money(p.excess) + ' عن المحسوب', 'wait') + '<small>ناتجة عن تصحيح المصدر، وتُرد إلى الخزينة الرئيسية آخر الشهر</small>' : '') +
+        (num(p.pending_pay) > 0 ? '<small>سداد بانتظار الاعتماد: ' + money(p.pending_pay) + ' ج.م</small>' : '') + '</div>' +
         COLS.map(function (x, i) { return i ? '<div class="c" data-l="' + x[0] + '"><b>' + amt(p[x[1]]) + '</b></div>' : '<div class="c pr">' + amt(p[x[1]]) + '<small>' + x[0] + '</small></div>'; }).join('') +
-        '<div class="ac">' + (canPay ? '<button type="button" class="calm-go" data-pcu-pay="' + esc(p.platform) + '">ادفع للمنصة</button>' : '') +
-        (s.can_return && num(p.free) > 0 ? '<button type="button" class="calm-btn quiet" data-pcu-return="' + esc(p.platform) + '">رجّع الزيادة للرئيسية</button>' : '') + '</div></div>';
+        '<div class="ac">' + (canPay ? '<button type="button" class="calm-go" data-pcu-pay="' + esc(p.platform) + '">سداد للمنصة</button>' : '') +
+        (s.can_return && num(p.free) > 0 ? '<button type="button" class="calm-btn quiet" data-pcu-return="' + esc(p.platform) + '">رد الزيادة للرئيسية</button>' : '') + '</div></div>';
     }).join(''));
-    h += card('في الطريق لعهدتها', tr.length, tr.length ? tr.map(function (t) {
+    h += card('تحويلات قيد الاستلام', tr.length, tr.length ? tr.map(function (t) {
       return '<div class="calm-row" data-pcu-row="' + esc(t.id) + '"><h4>' + esc(t.from || '') + '</h4><div class="calm-amt">' + amt(t.total) + '</div><p>من ' + esc(t.register || '') + ' · ' + esc(when(t.at)) + '<br>' +
         (t.lines || []).map(function (l) { return esc(pname(l.platform)) + ': ' + money(l.amount) + ' ج.م'; }).join(' · ') + '</p>' +
-        (s.can_receive ? '<div class="calm-acts"><button type="button" class="calm-go" data-pcu-receive="' + esc(t.id) + '">استلمت</button></div>' : '') + '</div>';
-    }).join('') : '<div class="calm-empty">مفيش تسليمات مستنية.</div>');
+        (s.can_receive ? '<div class="calm-acts"><button type="button" class="calm-go" data-pcu-receive="' + esc(t.id) + '">تأكيد الاستلام</button></div>' : '') + '</div>';
+    }).join('') : '<div class="calm-empty">لا توجد تحويلات قيد الاستلام.</div>');
     var rc = (s.recent || []).slice(0, 30);
     if (rc.length) h += card('آخر الحركات', rc.length, rc.map(function (r) {
       var title, st = '', ref = '';
       if (r.kind === 'in') title = 'استلام من ' + esc(r.from || '');
-      else if (r.kind === 'pay') { title = 'سداد ' + esc(pname(r.platform)); ref = r.reference ? ' · ' + esc(r.reference) : ''; st = word(esc({ pending: 'مستني اعتماد', approved: 'اتعتمد', rejected: 'اترفض' }[r.status] || r.status), { pending: 'wait', approved: 'ok', rejected: 'no' }[r.status]); }
-      else { title = 'رجوع للرئيسية: ' + esc(pname(r.platform)); st = word(esc({ pending: 'مستني الاستلام', approved: 'اتسلّم' }[r.status] || r.status), { pending: 'wait', approved: 'ok' }[r.status]); }
+      else if (r.kind === 'pay') { title = 'سداد ' + esc(pname(r.platform)); ref = r.reference ? ' · ' + esc(r.reference) : ''; st = word(esc({ pending: 'بانتظار الاعتماد', approved: 'معتمد', rejected: 'مرفوض' }[r.status] || r.status), { pending: 'wait', approved: 'ok', rejected: 'no' }[r.status]); }
+      else { title = 'رد إلى الرئيسية: ' + esc(pname(r.platform)); st = word(esc({ pending: 'بانتظار الاستلام', approved: 'تم الاستلام' }[r.status] || r.status), { pending: 'wait', approved: 'ok' }[r.status]); }
       return '<div class="calm-row"><h4>' + title + ' ' + st + '</h4><div class="calm-amt">' + amt(r.amount) + '</div><p>' + esc(when(r.at)) + ref + '</p></div>';
     }).join(''));
     return h + dialogs + '</div>';
@@ -202,7 +202,7 @@
   function wire(box, s) {
     frame(box);
     box.querySelectorAll('[data-pcu-receive]').forEach(function (b) { b.onclick = function () { b.disabled = true;
-      rpc('receive', { id: b.getAttribute('data-pcu-receive') }).then(function () { toast('اتسجّل الاستلام ✓'); load(box); }, function (e) { b.disabled = false; toast(e.message, 'error'); }); }; });
+      rpc('receive', { id: b.getAttribute('data-pcu-receive') }).then(function () { toast('تم تسجيل الاستلام ✓'); load(box); }, function (e) { b.disabled = false; toast(e.message, 'error'); }); }; });
     box.querySelectorAll('[data-pcu-pay]').forEach(function (b) { b.onclick = function () { pay(box, s, b.getAttribute('data-pcu-pay')); }; });
     box.querySelectorAll('[data-pcu-return]').forEach(function (b) { b.onclick = function () { ret(box, s, b.getAttribute('data-pcu-return')); }; });
     box.querySelectorAll('[data-pcu-settings]').forEach(function (b) { b.onclick = function () { var x = b.closest('dialog'); if (x && x.open && x.close) x.close(); settings(box, s); }; });
@@ -211,41 +211,41 @@
   /* «ادفع للمنصة»: the existing month-end request, from the custody shift */
   function pay(box, s, k) {
     var p = row(s, k), max = Math.min(num(p.free), num(p.due_after_audit)), W = win('سداد ' + pname(k) + ' من العهدة');
-    W.body.innerHTML = '<p class="pcu-note">معاكي لـ' + esc(pname(k)) + ' <b dir="ltr">' + money(p.free) + '</b> · المستحق بعد «مراجعة الفترة» <b dir="ltr">' + money(p.due_after_audit) + '</b></p>' +
-      (max <= 0 ? '<p class="pcu-warn">مفيش مستحق معتمد للمنصة دي لسه — «مراجعة الفترة» لازم تتعتمد الأول من «حسابات آخر الشهر».</p>' : '') +
-      '<fieldset class="pcu-way"><legend>هتدفعي إزاي؟</legend><label><input type="radio" name="way" value="rep" checked> كاش لمندوب المنصة</label><label><input type="radio" name="way" value="bank"> تحويل بنكي لحساب المنصة</label></fieldset>' +
+    W.body.innerHTML = '<p class="pcu-note">رصيد العهدة لـ' + esc(pname(k)) + ' <b dir="ltr">' + money(p.free) + '</b> · المستحق بعد «مراجعة الفترة» <b dir="ltr">' + money(p.due_after_audit) + '</b></p>' +
+      (max <= 0 ? '<p class="pcu-warn">لا يوجد مستحق معتمد لهذه المنصة بعد. يلزم اعتماد «مراجعة الفترة» أولًا من «حسابات آخر الشهر».</p>' : '') +
+      '<fieldset class="pcu-way"><legend>طريقة السداد</legend><label><input type="radio" name="way" value="rep" checked> نقدًا لمندوب المنصة</label><label><input type="radio" name="way" value="bank"> تحويل بنكي لحساب المنصة</label></fieldset>' +
       '<label class="pcu-l">المبلغ (ج)<input class="pcu-in" type="number" data-pcu-amt min="0.01" step="0.01" inputmode="decimal" value="' + (max > 0 ? esc(max) : '') + '"></label>' +
-      '<label class="pcu-l"><span data-pcu-ref-l>اسم المندوب ورقم إيصاله</span> <em>(إجباري)</em><input class="pcu-in" type="text" data-pcu-ref maxlength="100" placeholder="مثلاً: أحمد — إيصال 7781"></label>' +
-      '<p class="pcu-note">الطلب بيروح للمدير المالي أو المالك يعتمده — إنتي مش بتعتمدي طلب إنتي عاملاه. الباقي (لو المستحق أكبر من اللي معاكي) يتدفع من الخزينة الرئيسية أو البنك.</p>' +
-      foot('<button type="button" class="btn" data-pcu-send>ابعت للاعتماد</button>');
+      '<label class="pcu-l"><span data-pcu-ref-l>اسم المندوب ورقم إيصاله</span> <em>(مطلوب)</em><input class="pcu-in" type="text" data-pcu-ref maxlength="100" placeholder="مثال: أحمد — إيصال 7781"></label>' +
+      '<p class="pcu-note">يعتمد الطلب المدير المالي أو المالك، ولا يعتمد صاحب الطلب طلبه. ما يزيد من المستحق على رصيد العهدة يُسدد من الخزينة الرئيسية أو البنك.</p>' +
+      foot('<button type="button" class="btn" data-pcu-send>إرسال للاعتماد</button>');
     W.body.querySelector('[data-pcu-cancel]').onclick = W.close;
     W.body.querySelectorAll('[name=way]').forEach(function (r) { r.onchange = function () { W.body.querySelector('[data-pcu-ref-l]').textContent = r.value === 'bank' && r.checked ? 'رقم التحويل البنكي' : 'اسم المندوب ورقم إيصاله'; }; });
     var send = W.body.querySelector('[data-pcu-send]'), tok = uuid();
     send.onclick = function () {
       var amt = num(W.body.querySelector('[data-pcu-amt]').value), ref = String(W.body.querySelector('[data-pcu-ref]').value || '').trim(), way = (W.body.querySelector('[name=way]:checked') || {}).value;
-      if (!(amt > 0)) return fail(W, { message: 'اكتب المبلغ' }); if (amt > max) return fail(W, { message: 'المبلغ أكبر من ' + money(max) });
-      if (ref.length < 2) return fail(W, { message: way === 'bank' ? 'اكتب رقم التحويل' : 'اكتب اسم المندوب ورقم إيصاله' });
+      if (!(amt > 0)) return fail(W, { message: 'أدخل المبلغ' }); if (amt > max) return fail(W, { message: 'المبلغ أكبر من ' + money(max) });
+      if (ref.length < 2) return fail(W, { message: way === 'bank' ? 'أدخل رقم التحويل' : 'أدخل اسم المندوب ورقم إيصاله' });
       send.disabled = true;
       call('clinic_finance_month_end', { p_action: 'settle_request', p: { party: k, month: today(), amount: amt, method: 'cash', shift_id: s.shift.id,
         reference: (way === 'bank' ? 'تحويل بنكي من العهدة — ' : 'كاش لمندوب — ') + ref, note: 'من عهدة المنصات', token: tok } })
-        .then(function () { toast('اتبعت للاعتماد ✓'); W.close(); load(box); }, function (e) { send.disabled = false; fail(W, e); });
+        .then(function () { toast('تم الإرسال للاعتماد ✓'); W.close(); load(box); }, function (e) { send.disabled = false; fail(W, e); });
     };
   }
   /* «رجّع الزيادة للرئيسية» */
   function ret(box, s, k) {
-    var p = row(s, k), W = win('رجّع زيادة ' + pname(k) + ' للخزينة الرئيسية');
-    W.body.innerHTML = '<p class="pcu-note">معاكي لـ' + esc(pname(k)) + ' <b dir="ltr">' + money(p.free) + '</b>' + (num(p.excess) > 0 ? ' — منها زيادة ' + money(p.excess) + ' عن المحسوب' : '') + '</p>' +
+    var p = row(s, k), W = win('رد زيادة ' + pname(k) + ' إلى الخزينة الرئيسية');
+    W.body.innerHTML = '<p class="pcu-note">رصيد العهدة لـ' + esc(pname(k)) + ' <b dir="ltr">' + money(p.free) + '</b>' + (num(p.excess) > 0 ? ' — منها زيادة ' + money(p.excess) + ' عن المحسوب' : '') + '</p>' +
       '<label class="pcu-l">المبلغ (ج)<input class="pcu-in" type="number" data-pcu-amt min="0.01" step="0.01" inputmode="decimal" value="' + esc(num(p.excess) > 0 ? Math.min(num(p.excess), num(p.free)) : '') + '"></label>' +
-      '<label class="pcu-l">السبب <em>(إجباري)</em><input class="pcu-in" type="text" data-pcu-why maxlength="200" placeholder="مثلاً: خصم مراجعة الفترة / تصحيح مصدر"></label>' +
-      '<p class="pcu-note">المبلغ بيروح للخزينة الرئيسية، واللي ماسكها يأكد الاستلام.</p>' + foot('<button type="button" class="btn" data-pcu-send>رجّع للرئيسية</button>');
+      '<label class="pcu-l">السبب <em>(مطلوب)</em><input class="pcu-in" type="text" data-pcu-why maxlength="200" placeholder="مثال: خصم مراجعة الفترة / تصحيح مصدر"></label>' +
+      '<p class="pcu-note">يُحوَّل المبلغ إلى الخزينة الرئيسية، ويؤكد المسؤول عنها استلامه.</p>' + foot('<button type="button" class="btn" data-pcu-send>رد للرئيسية</button>');
     W.body.querySelector('[data-pcu-cancel]').onclick = W.close;
     var send = W.body.querySelector('[data-pcu-send]'), tok = uuid();
     send.onclick = function () {
       var amt = num(W.body.querySelector('[data-pcu-amt]').value), why = String(W.body.querySelector('[data-pcu-why]').value || '').trim();
-      if (!(amt > 0) || amt > num(p.free)) return fail(W, { message: 'المبلغ لازم يكون أكبر من صفر ومش أكبر من ' + money(p.free) });
-      if (why.length < 3) return fail(W, { message: 'اكتب السبب' });
+      if (!(amt > 0) || amt > num(p.free)) return fail(W, { message: 'يجب أن يكون المبلغ أكبر من صفر ولا يزيد على ' + money(p.free) });
+      if (why.length < 3) return fail(W, { message: 'أدخل السبب' });
       send.disabled = true;
-      rpc('return', { platform: k, amount: amt, note: why }, tok).then(function () { toast('اتبعت للخزينة الرئيسية ✓'); W.close(); load(box); }, function (e) { send.disabled = false; fail(W, e); });
+      rpc('return', { platform: k, amount: amt, note: why }, tok).then(function () { toast('تم الإرسال للخزينة الرئيسية ✓'); W.close(); load(box); }, function (e) { send.disabled = false; fail(W, e); });
     };
   }
   /* «الإعداد» (FM / super admin) */
@@ -253,15 +253,15 @@
     var c = s.custody || {}, W = win('إعداد عهدة المنصات');
     /* owner 2026-12-07: no register picker — ONE separate register «عهدة المنصات»; the setup only changes who is in charge of it */
     W.body.innerHTML = '<div class="pcu-l">خزنة العهدة<p class="pcu-note" data-pcu-reg-auto>' +
-        'خزنة واحدة منفصلة اسمها «عهدة المنصات» — السيستم بيعملها أول مرة، ومش بتتربط بخزنة أي موظف. تغيير المسؤول بيغيّره على نفس الخزنة (بعد ما ورديته عليها تتقفل).</p></div>' +
-      '<label class="pcu-l">صاحبة العهدة<select class="pcu-in" data-pcu-holder>' + (s.people || []).map(function (a) { return '<option value="' + esc(a.id) + '"' + (a.id === c.holder_id ? ' selected' : '') + '>' + esc(a.name) + '</option>'; }).join('') + '</select></label>' +
-      '<label class="pcu-l">من يوم<input class="pcu-in" type="date" data-pcu-start value="' + esc(c.start_date || today()) + '"></label>' +
-      '<p class="pcu-note">من اليوم ده بس، نسبة المنصات من كاش كل درج بتطلع لعهدتها آخر يوم الدرج.</p>' + foot('<button type="button" class="btn" data-pcu-send>حفظ</button>');
+        'خزنة واحدة منفصلة اسمها «عهدة المنصات»، ينشئها النظام أول مرة ولا تُربط بخزنة أي موظف. تغيير المسؤول يتم على الخزنة نفسها بعد إغلاق ورديته عليها.</p></div>' +
+      '<label class="pcu-l">صاحب العهدة<select class="pcu-in" data-pcu-holder>' + (s.people || []).map(function (a) { return '<option value="' + esc(a.id) + '"' + (a.id === c.holder_id ? ' selected' : '') + '>' + esc(a.name) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="pcu-l">تاريخ البداية<input class="pcu-in" type="date" data-pcu-start value="' + esc(c.start_date || today()) + '"></label>' +
+      '<p class="pcu-note">اعتبارًا من هذا التاريخ تُحوَّل نسبة المنصات من النقد في كل درج إلى العهدة في نهاية يوم الدرج.</p>' + foot('<button type="button" class="btn" data-pcu-send>حفظ</button>');
     W.body.querySelector('[data-pcu-cancel]').onclick = W.close;
     var send = W.body.querySelector('[data-pcu-send]');
     send.onclick = function () { send.disabled = true;
       rpc('settings', { holder_id: W.body.querySelector('[data-pcu-holder]').value, start_date: W.body.querySelector('[data-pcu-start]').value })
-        .then(function () { toast('اتحفظ ✓'); W.close(); load(box); }, function (e) { send.disabled = false; fail(W, e); }); };
+        .then(function () { toast('تم الحفظ ✓'); W.close(); load(box); }, function (e) { send.disabled = false; fail(W, e); }); };
   }
   function fill() { d.querySelectorAll('[data-platform-custody]:not([data-ready])').forEach(function (b) { b.setAttribute('data-ready', ''); load(b); }); }
   function panel(tab, dd, h) { if (tab !== 'platform-custody') return prior.panel(tab, dd, h); setTimeout(fill, 0); return '<div data-platform-custody><p class="fc-empty">جاري التحميل…</p></div>'; }
