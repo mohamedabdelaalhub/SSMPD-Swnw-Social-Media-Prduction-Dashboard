@@ -1,5 +1,5 @@
 // ci:fast
-// 20261227140000 (one table of a supplier's charges and credits) and 20261227142000 («سداد تم برّه الخزنة»). PGlite with the REAL supplier migrations: both live dry-run files as
+// 20261227140000 (one table of a supplier's charges and credits) and 20261227142000 («سداد من خارج الخزينة»). PGlite with the REAL supplier migrations: both live dry-run files as
 // written (each shows the fault before the change), the order of the files, twice refused, the exact rollbacks. Then the payment window on the new list. Sample data only.
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { PGlite } = require('@electric-sql/pglite'), { JSDOM } = require('jsdom'), { stand, PAGE } = require('./fixtures/pay-credit-choice-stand.cjs');
 const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), MG = 'supabase/migrations/', between = (s, k) => s.split('-- >>> ' + k + ' >>>\n')[1].split('-- <<< ' + k + ' <<<')[0];

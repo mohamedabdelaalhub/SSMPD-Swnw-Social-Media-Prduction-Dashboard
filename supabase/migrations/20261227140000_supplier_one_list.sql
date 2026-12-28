@@ -157,7 +157,7 @@ create or replace function clinic_finance.supplier_credit_label(p_id uuid) retur
 -- a payment may name any of those debts, so choice_id is no longer only a device or maintenance choice: a check on insert takes the place of the foreign key
 create function clinic_finance.supplier_choice_check() returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
-  if new.choice_id is not null and clinic_finance.supplier_credit_of(new.choice_id) is null then raise exception 'الدين ده مش موجود على أي مورد' using errcode = '23503'; end if;
+  if new.choice_id is not null and clinic_finance.supplier_credit_of(new.choice_id) is null then raise exception 'هذا الدين غير مسجل على أي مورد' using errcode = '23503'; end if;
   return new;
 end $$;
 revoke all on function clinic_finance.supplier_choice_check() from public, anon, authenticated;
@@ -220,8 +220,8 @@ update clinic_finance.supplier_ledger_saved_defs s set new_md5 = (select md5(p.p
 do $$ declare r record; begin
   for r in select b.id, b.v old_, clinic_finance.supplier_balance(b.id) new_, (select coalesce(sum(o.open), 0) from clinic_finance.supplier_open_lines(b.id) o) open_,
                   (select coalesce(sum(g.amount), 0) from clinic_finance.supplier_ledger(b.id) g where g.side = 'held') held from supplier_ledger_before b loop
-    if r.new_ is distinct from r.old_ then raise exception 'رصيد مورد هيتغيّر (%): مش هينفع يتطبق', r.id; end if;
-    if r.open_ <> greatest(r.new_ - r.held, 0) then raise exception 'المفتوح مش مطابق للرصيد لمورد (%)', r.id; end if;
+    if r.new_ is distinct from r.old_ then raise exception 'سيتغيّر رصيد مورد (%): لا يمكن التطبيق', r.id; end if;
+    if r.open_ <> greatest(r.new_ - r.held, 0) then raise exception 'المفتوح غير مطابق للرصيد لمورد (%)', r.id; end if;
   end loop;
 end $$;
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;

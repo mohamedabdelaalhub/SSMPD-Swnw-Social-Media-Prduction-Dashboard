@@ -255,7 +255,7 @@ create or replace function clinic_finance.supplier_credit_label(p_id uuid) retur
 -- a payment may name any of those debts, so choice_id is no longer only a device or maintenance choice: a check on insert takes the place of the foreign key
 create function clinic_finance.supplier_choice_check() returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
-  if new.choice_id is not null and clinic_finance.supplier_credit_of(new.choice_id) is null then raise exception 'الدين ده مش موجود على أي مورد' using errcode = '23503'; end if;
+  if new.choice_id is not null and clinic_finance.supplier_credit_of(new.choice_id) is null then raise exception 'هذا الدين غير مسجل على أي مورد' using errcode = '23503'; end if;
   return new;
 end $$;
 revoke all on function clinic_finance.supplier_choice_check() from public, anon, authenticated;
@@ -318,8 +318,8 @@ update clinic_finance.supplier_ledger_saved_defs s set new_md5 = (select md5(p.p
 do $$ declare r record; begin
   for r in select b.id, b.v old_, clinic_finance.supplier_balance(b.id) new_, (select coalesce(sum(o.open), 0) from clinic_finance.supplier_open_lines(b.id) o) open_,
                   (select coalesce(sum(g.amount), 0) from clinic_finance.supplier_ledger(b.id) g where g.side = 'held') held from supplier_ledger_before b loop
-    if r.new_ is distinct from r.old_ then raise exception 'رصيد مورد هيتغيّر (%): مش هينفع يتطبق', r.id; end if;
-    if r.open_ <> greatest(r.new_ - r.held, 0) then raise exception 'المفتوح مش مطابق للرصيد لمورد (%)', r.id; end if;
+    if r.new_ is distinct from r.old_ then raise exception 'سيتغيّر رصيد مورد (%): لا يمكن التطبيق', r.id; end if;
+    if r.open_ <> greatest(r.new_ - r.held, 0) then raise exception 'المفتوح غير مطابق للرصيد لمورد (%)', r.id; end if;
   end loop;
 end $$;
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
@@ -349,7 +349,7 @@ do $$ declare p jsonb; r jsonb; x jsonb; m text; n int; begin
   insert into sol_res values ('11 asked for from the drawer: held once, and the drawer offers what is left', r ? 'id' and pg_temp.sum_open() = 80 and pg_temp.agrees(pg_temp.id_('sup')::uuid) and pg_temp.left_('inv2') = 80, coalesce(r->>'error', '') || pg_temp.left_('inv2'));
   insert into sol_res values ('12 a supplier who owes us: no open debt, nothing to pay', clinic_finance.supplier_balance(pg_temp.id_('sup2')::uuid) = -80 and pg_temp.sum_open('sup2') = 0 and (pg_temp.page('sup2')->>'free_total')::numeric = 80, '');
   begin insert into clinic_finance.supplier_payment_invoices(event_id, choice_id, amount, created_by) values (pg_temp.id_('old')::uuid, gen_random_uuid(), 1, pg_temp.id_('maker')::uuid); m := 'accepted'; exception when others then m := sqlerrm; end;
-  insert into sol_res values ('13 a payment cannot name a debt that does not exist', m = 'الدين ده مش موجود على أي مورد', m);
+  insert into sol_res values ('13 a payment cannot name a debt that does not exist', m = 'هذا الدين غير مسجل على أي مورد', m);
   select count(*) into n from public.inventory_suppliers v where not pg_temp.agrees(v.id);
   insert into sol_res values ('14 every real supplier: open debts + held = what we owe', n = 0, n || ' differ');
   select count(*) into n from jsonb_array_elements(clinic_finance.supplier_list_rows()) z where (z->>'other')::numeric <> 0 or (z->>'balance')::numeric <> clinic_finance.supplier_balance((z->>'id')::uuid);
