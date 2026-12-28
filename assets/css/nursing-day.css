@@ -1,0 +1,84 @@
+/* «تشغيل اليوم — التمريض» as three steps (2026-12-28) in the one fixed look (docs/SWNW-CALM-STYLE.md). The pieces are the calm-one rules of swnw-calm.css;
+   only what this screen adds. Loaded with the screen only (nursing-day-ops.js); everything is under .nd */
+body:has([data-nd-root] .nd){background:var(--calm-canvas)}
+[data-nd-root]{min-width:0}
+/* the title and «رجوع للأقسام» of the page are the title and → of this screen (nursing-day-ops.js leave() presses that button) */
+.rx-shell:has([data-nd-root] .nd) .fc-section-head{display:none}
+.nd.calm-one{padding:0 0 24px;color:var(--calm-ink)}
+.nd.nd-win{position:absolute;width:0;height:0;padding:0;margin:0}
+.nd *{box-sizing:border-box}
+.nd :is(button,input,select,textarea){font-family:inherit}.nd button{cursor:pointer}
+.nd :is(h2,h3,h4){color:var(--calm-ink)}
+.nd [hidden]{display:none}
+.nd .calm-card{min-width:0;overflow:hidden}
+.nd :is(h3,h4,p,b){overflow-wrap:anywhere}
+.nd em{font-style:normal;font-weight:700;color:var(--calm-orange-ink)}
+.nd .calm-top .ttl{flex:1;min-width:0}.nd .calm-top small{display:block;font-size:13px;color:var(--calm-mut)}
+.nd .calm-steps button{cursor:pointer;min-width:0}
+.nd .calm-word{white-space:nowrap}
+.nd .calm-search{background:var(--calm-surface)}
+.nd .calm-row .calm-amt:empty{display:none}
+.nd .nd-lead .calm-acts{justify-content:space-between}
+.nd-mut{color:var(--calm-mut);font-size:13px}
+.nd-pad{padding:16px 20px}.nd .nd-pad>h3,.nd .nd-prep>h3{font-size:16px;margin-bottom:4px}
+.nd .nd-line{padding:12px 20px;font-size:13px;color:var(--calm-mut);border-top:1px solid var(--calm-line)}
+.nd .nd-err{color:var(--calm-red)}.nd .nd-err:empty{display:none}
+/* list on one side, the rest of the day on the other */
+.nd-lay{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);align-items:start}.nd-lay>div{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+/* the small bar in a list row */
+.nd-mini{display:inline-flex;gap:3px;vertical-align:middle;margin-inline-end:6px}.nd-mini i{width:16px;height:4px;border-radius:2px;background:#DDE1E7}.nd-mini .d{background:var(--calm-ink)}.nd-mini .o{background:var(--calm-blue)}
+/* a row that opens something */
+.nd-go2{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 20px;border:0;border-top:1px solid var(--calm-line);background:none;text-align:start;font-size:14px;line-height:1.6;color:var(--calm-ink)}
+.nd-go2:first-child{border-top:0}.nd-go2>span{flex:1;min-width:0}.nd-go2 b{display:block}.nd-go2 small{display:block;font-size:13px;color:var(--calm-mut)}
+.nd-go2:not(.flat)::after{content:"←";font-weight:700;transition:transform .15s var(--calm-ease)}.nd-go2:not(.flat):hover{background:#F1F2F4}.nd-go2[aria-expanded=true]::after{transform:rotate(-90deg)}
+.nd-done{background:var(--calm-sunk)}
+.nd-menu{padding-bottom:12px}
+/* the step bar (the booking window's, three columns) */
+.nd-stp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.nd-stp button{display:flex;flex-direction:column;gap:8px;text-align:start;color:var(--calm-mut);font-size:12px;background:none;border:0;padding:0 0 6px;min-width:0;min-height:44px}
+.nd-stp i{height:4px;border-radius:2px;background:#DDE1E7;display:block;width:100%}
+.nd-stp b{display:flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap}
+.nd-stp .n{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;background:var(--calm-surface);flex:none}
+.nd-stp .done{color:var(--calm-ink-2)}.nd-stp .done i{background:var(--calm-ink)}.nd-stp .done .n{color:var(--calm-green)}
+.nd-stp .on{color:var(--calm-ink)}.nd-stp .on i{background:var(--calm-blue)}.nd-stp .on .n{background:var(--calm-blue);color:#fff}
+.nd .nd-stp svg{width:14px;height:14px;stroke-width:2.6}
+/* the buttons under a step */
+.nd-foot{position:sticky;bottom:0;z-index:2;background:var(--calm-canvas);display:flex;flex-wrap:wrap;gap:8px;padding:12px 0 16px;border-top:1px solid #DDE1E7}
+.nd .nd-foot .primary{flex:1 1 100%;min-height:48px;font-size:16px}.nd-foot .outline{flex:1}.nd-foot p{flex:1 1 100%;text-align:center}
+.nd-form{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.nd-kv{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;margin:6px 0 0}.nd-kv dt{color:var(--calm-mut);font-size:13px}.nd-kv dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.nd-ck{display:flex;align-items:center;gap:12px;min-height:44px;border-top:1px solid var(--calm-line);font-size:14px;color:var(--calm-ink);cursor:pointer}h3+.nd-ck{border-top:0}
+.nd .calm-dlg-b .nd-ck{display:flex;font-size:14px;color:var(--calm-ink)}
+.nd-ck input{appearance:none;width:22px;height:22px;border:1.5px solid var(--calm-ink-4);border-radius:7px;margin:0;flex:none;display:grid;place-items:center;background:#fff}
+.nd-ck input:checked{border-color:var(--calm-ink);background:var(--calm-ink)}.nd-ck input:checked::after{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.nd-vit{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--calm-line)}h3+.nd-vit{border-top:0}
+.nd-vit .v{grid-column:1/-1;display:flex;gap:8px;align-items:center}.nd-vit .v span{color:var(--calm-mut);font-size:12px;white-space:nowrap}
+.nd-vit .calm-input{min-width:0;flex:1}.nd-vit .calm-input[disabled]{background:var(--calm-sunk)}
+.nd-seg{display:inline-flex;background:var(--calm-sunk);border-radius:var(--calm-r-ctl)}
+.nd-seg button{border:0;background:none;color:var(--calm-mut);font-size:13px;min-height:44px;padding:0 10px;border-radius:var(--calm-r-ctl);white-space:nowrap}.nd-seg small{font-size:12px}
+.nd-seg [aria-pressed=true]{background:#fff;color:var(--calm-ink);font-weight:700;box-shadow:0 1px 4px rgba(22,33,46,.16)}.nd-seg .off[aria-pressed=true]{color:var(--calm-red)}
+.nd-txt{display:block;width:100%;border:1px solid var(--calm-line);border-radius:var(--calm-r-ctl);padding:10px 14px;font-size:16px;line-height:1.6;min-height:76px;resize:vertical;color:var(--calm-ink);background:#fff}.nd-txt:focus{outline:0;border-color:var(--calm-blue)}
+.nd-fld{display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--calm-line);min-width:0}.nd-fld>span{font-size:13px;color:var(--calm-mut)}
+.nd-fld.in{grid-template-columns:minmax(0,1fr) auto;align-items:center}.nd-fld.in :is(.calm-input,b){grid-column:1/-1}
+.nd-chs{display:flex;flex-wrap:wrap;gap:8px}.nd-chs button{border:1px solid var(--calm-line);background:#fff;border-radius:var(--calm-r-ctl);min-height:44px;padding:0 14px;font-size:14px;color:var(--calm-ink)}
+.nd-chs [aria-pressed=true]{border-color:var(--calm-ink);font-weight:700;box-shadow:inset 0 0 0 1px var(--calm-ink)}
+/* supplies */
+.nd-ln{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--calm-line)}
+.nd-ln p{font-size:13px;color:var(--calm-mut)}.nd-ln :is(.all,.w){grid-column:1/-1}.nd-ln .w{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:4px}
+.nd-qty{display:flex;align-items:center;gap:4px;grid-row:1/3;grid-column:2}.nd-qty button{width:44px;height:44px;border:1px solid var(--calm-line);background:#fff;border-radius:var(--calm-r-ctl);font-size:20px;color:var(--calm-ink)}.nd-qty b{min-width:28px;text-align:center;font-size:16px}
+.nd-sel{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.nd .nd-sel h3{font-size:16px;min-width:0}.nd-sel .calm-input{width:auto;max-width:65%;font-weight:700}
+.nd .nd-sel+.nd-sel{padding-bottom:10px}
+.nd .calm-btn.nd-add{padding:0;color:var(--calm-ink);font-weight:700;margin-top:4px}
+.nd-res{display:grid;max-height:260px;overflow:auto}.nd-res button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;border:0;border-top:1px solid var(--calm-line);background:none;font-size:14px;text-align:start;color:var(--calm-ink)}.nd-res small{font-size:13px;color:var(--calm-mut)}
+.nd-tot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-top:1px solid var(--calm-ink-4);padding-top:12px}.nd-tot b{font-size:20px;font-weight:800;white-space:nowrap}
+/* the nurses of the day */
+.nd-nr{padding:12px 20px;border-top:1px solid var(--calm-line)}.nd-nr:first-child{border-top:0}.nd-nr h4{font-size:16px}.nd-nr p{font-size:13px;color:var(--calm-mut)}
+.nd .nd-nr .calm-word{white-space:normal}
+.nd-rt+.nd-rt{border-top:1px solid var(--calm-line);margin-top:10px;padding-top:10px}
+.nd-exr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,180px);gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--calm-line)}.nd-pad p+.nd-exr{margin-top:8px}.nd-exr .calm-input{min-width:0}
+.nd-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nd .nd-two :is(label,input){min-width:0}
+.nd .calm-dlg-b h4{font-size:16px}
+.nd-how{margin:0;padding:0;list-style:none;display:grid;gap:12px}.nd-how li+li{border-top:1px solid var(--calm-line);padding-top:12px}
+@media(min-width:900px){.nd-lay{grid-template-columns:minmax(0,1fr) 320px}.nd .nd-lay .calm-row{grid-template-columns:minmax(0,1fr) 60px 260px}.nd .nd-done .calm-row{grid-template-columns:minmax(0,1fr) auto}.nd .nd-done .calm-row>p{grid-column:1/-1;grid-row:auto}.nd .nd-done .calm-row .calm-amt{grid-row:1}.nd .nd-done .calm-row .calm-acts{grid-column:1/-1;grid-row:auto}}
+@media(max-width:600px){.nd-pad{padding:14px 16px}.nd :is(.nd-go2,.nd-line,.nd-nr){padding-inline:16px}.nd-stp b{gap:5px}}
+@media(max-width:420px){.nd-stp{gap:6px}.nd-stp b{gap:4px;letter-spacing:-.1px}}

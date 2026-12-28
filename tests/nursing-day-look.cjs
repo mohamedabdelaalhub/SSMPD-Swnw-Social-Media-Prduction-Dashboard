@@ -1,4 +1,4 @@
-// Nursing day list re-layout (owner «طبقه» 2026-11-22): groups, one main button by state, prep bar, stats, menu, phone order — mocked RPC.
+// Nursing day list in the one fixed look (three steps, 2026-12-28; the groups are the owner's of 2026-11-22): order, one next step by state, numbers, «المزيد» — mocked RPC.
 const {chromium}=require('./helpers/page-playwright.cjs'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');const R=process.cwd()+'/';
 const now=Date.now(),iso=m=>new Date(now+m*60000).toISOString();
 const DAY={date:'2026-11-23',my_section:'physio',sections:['physio','dental','general'],appointments:[
@@ -12,24 +12,17 @@ const NOTES={unread:2,items:[{id:'n1',kind:'booking_today',title:'مريض حج�
 (async()=>{const b=await chromium.launch({args:['--no-sandbox']});try{for(const [w,h] of [[1440,1000],[390,844]]){const p=await b.newPage({viewport:{width:w,height:h}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
 await p.route('https://n.test/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#EEF2F8;margin:0"><main style="max-width:1280px;margin:auto;padding:16px" id="m"></main></body></html>'}));
 await p.route('**/*.woff2',r=>{const f=R+'assets/fonts/'+path.basename(new URL(r.request().url()).pathname);return fs.existsSync(f)?r.fulfill({path:f,contentType:'font/woff2'}):r.abort();});
-await p.goto('https://n.test/');await p.addStyleTag({content:fs.readFileSync(R+'assets/css/styles.css','utf8')});
+await p.goto('https://n.test/');for(const c of ['styles','swnw-calm','nursing-day'])await p.addStyleTag({content:fs.readFileSync(R+'assets/css/'+c+'.css','utf8')});
 await p.addScriptTag({content:`window.__D=${JSON.stringify({DAY,NOTES})};window.__calls=[];window.SSMPDRoles={hasAnyRole:()=>true};window.SSMPDAuth={currentAdmin:{roles:['nursing']}};window.SSMPDToast={show:()=>{}};window.SSMPDDb={client:{rpc:async(n,a)=>{const k=a.p_action;__calls.push(k);if(k==='day')return {data:__D.DAY,error:null};if(k==='notifications')return {data:__D.NOTES,error:null};if(k==='triage_get')return {data:{triage:{}},error:null};return {data:null,error:{message:'x'}};}}};window.SSMPDReceptionModules={sections:()=>[],panel:()=>''};`});
 await p.addScriptTag({content:fs.readFileSync(R+'assets/js/patients/nursing-day-ops.js','utf8')});
 await p.evaluate(()=>{document.querySelector('#m').innerHTML=SSMPDReceptionModules.panel('nursing',{workspace:'w',data:{workspace:{mode:'live'}}});});await p.waitForSelector('.nd-pc');
-const grp=await p.$$eval('[data-nd-list] > .nd-gh, [data-nd-list] > details',els=>els.map(e=>e.className.replace('nd-gh ','')));assert.deepEqual(grp,['now','in','later'],'groups in order (no done today)');
-assert.equal(await p.locator('[data-nd-card="a2"] .nd-row > [data-nd="triage"]').innerText(),'الفحص قبل الكشف');
-assert.equal(await p.locator('[data-nd-card="a3"] .nd-row > [data-nd="triage"]').innerText(),'استكمال الفحص');
-assert.equal(await p.locator('[data-nd-card="a1"] .nd-row > [data-nd="open_file"]').count(),1,'inside + recorded → open file');
-assert.equal(await p.locator('[data-nd-card="a4"] .nd-row > [data-nd="details"].p').innerText(),'جهّز الحجز');
-assert.equal(await p.locator('[data-nd-card="a2"] .nd-chip.r').innerText(),'الفحص لسه');
-assert((await p.locator('[data-nd-card="a2"] .nd-prep').innerText()).includes('1 من 3'));
-assert.equal(await p.locator('[data-nd-stats] .nd-stat.r b').innerText(),'2','two arrived without a recorded triage');
-const main=p.locator('[data-nd-card="a2"] .nd-btn.p');assert.equal(await main.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(22, 33, 46)');await main.hover();await p.waitForTimeout(300);assert.equal(await main.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(241, 90, 34)');
-await p.locator('[data-nd-card="a2"] details.nd-menu summary').click();assert(await p.locator('[data-nd-card="a2"] .nd-pop [data-nd="details"]').isVisible());await p.keyboard.press('Escape');assert.equal(await p.locator('details.nd-menu[open]').count(),0);
-await p.locator('[data-nd-card="a2"] details.nd-menu summary').click();await p.locator('#m').click({position:{x:5,y:5}});assert.equal(await p.locator('details.nd-menu[open]').count(),0,'outside click closes');
+assert.deepEqual(await p.$$eval('.nd-pc',els=>els.map(e=>e.dataset.ndCard+':'+e.dataset.ndGroup+':'+e.dataset.ndStep)),['a3:now:2','a2:now:1','a1:in:3','a4:later:0','a5:later:0'],'the called one without a check first, then step 1, then inside; the later ones on the side');
+const go=id=>p.locator('[data-nd-card="'+id+'"] [data-nd="open"]').innerText();assert.equal(await go('a3'),'كمّل الفحص');assert.equal(await go('a2'),'استلمه');assert.equal(await go('a1'),'سجّل المستلزمات');
+assert.match(await p.locator('[data-nd-card="a4"]').innerText(),/التجهيز 0 من 3[\s\S]*جهّز الحجز/);
+assert.match(await p.locator('[data-nd-stats]').innerText(),/2 مستنيين · 1 جوه الكشف · 2 جايين · 2 فحصهم ناقص/,'two arrived without a recorded triage');
+await p.locator('[data-nd-card="a2"] [data-nd="more"]').click();assert(await p.locator('.nd-win [data-nd="details"]').isVisible());await p.keyboard.press('Escape');assert.equal(await p.locator('.nd-win').count(),0);
+await p.locator('[data-nd-card="a2"] [data-nd="more"]').click();await p.mouse.click(5,5);assert.equal(await p.locator('.nd-win').count(),0,'outside click closes');
 const fit=await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);assert(fit,'no sideways scroll at '+w);
-if(w<500){const top=await p.evaluate(()=>[document.querySelector('[data-nd-notes]').getBoundingClientRect().top,document.querySelector('[data-nd-list]').getBoundingClientRect().top]);assert(top[0]<top[1],'alerts above the list on phones');}
-if(process.env.ND_QA)await p.screenshot({path:process.env.ND_QA+'/nd-built-'+w+'.png',fullPage:true});
-await p.locator('[data-nd-card="a3"] .nd-row > [data-nd="triage"]').click();await p.waitForSelector('[data-nd-form]');const sv=p.locator('[data-nd="save_rec"]');assert.equal(await sv.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(22, 33, 46)','triage main button follows the dark rule');
+await p.locator('[data-nd-card="a3"] [data-nd="open"]').click();await p.waitForSelector('[data-nd-form]');assert.equal(await p.locator('.calm-btn.primary').count(),1);assert.equal(await p.locator('[data-nd="save_rec"]').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(15, 54, 157)','one blue button');
 assert.deepEqual(errors,[]);await p.close();}
-console.log('PASS nursing day look 1440/390: groups now/in/later, one main button by state (triage / استكمال الفحص / open file / جهّز الحجز), missing-triage tag + stat, prep bar, dark→orange main button incl. triage save, ⋯ menu closes on Escape/outside, alerts first on phones, no overflow or page errors.');}finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+console.log('PASS nursing day look 1440/390: order and next step by state, the four numbers, prep count, «المزيد» closes on Escape/outside, one blue button, no overflow or page errors.');}finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

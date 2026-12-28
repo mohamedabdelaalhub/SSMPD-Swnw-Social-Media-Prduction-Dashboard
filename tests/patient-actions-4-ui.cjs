@@ -125,10 +125,9 @@ async function openPanel(page,id){await page.evaluate(()=>{window.SSMPDPatientAc
    await page.waitForFunction(()=>window.calls.some(c=>c[0]==='nursing'&&c[1]==='triage_save'));
    const sv=JSON.parse((await calls(page)).find(c=>c[0]==='nursing'&&c[1]==='triage_save')[2]);
    assert.equal(sv.appointment_id,'5');assert.equal(sv.status,'recorded');assert.equal(sv.pulse,80);assert.equal(sv.vital_states.pulse,'measured');
-   // 3) each card of «تشغيل اليوم — التمريض»: «زراير المريض» in its «⋯» menu
-   await page.waitForSelector('[data-nd-card="5"] [data-pa-nd]',{state:'attached'});
-   await page.evaluate(()=>{const m=document.querySelector('[data-nd-card="5"] details.nd-menu');m.open=true;});
-   await page.locator('[data-nd-card="5"] [data-pa-nd]').click();await page.waitForSelector('[data-pa-nurse]');
+   // 3) each card of «تشغيل اليوم — التمريض»: «زراير المريض» in its «المزيد»
+   await page.locator('.calm-top [data-nd="list"]').click();await page.locator('[data-nd-card="5"] [data-nd="more"]').click();
+   await page.locator('.nd-win [data-pa-nd="5"]').click();await page.waitForSelector('[data-pa-nurse]');
    assert.match(await page.locator('[data-pa] .pa-h').innerText(),/هالة سمير/,'nursing card → its panel '+tag);
    await page.locator('[data-pa] .pa-x').click();
   }

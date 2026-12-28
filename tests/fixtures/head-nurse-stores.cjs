@@ -56,7 +56,7 @@ async function open(browser, o) {
   }, o.roles);
   for (const f of ['lazy-load', 'latin-digits', 'select-search', 'patients/nursing-home', 'patients/nursing-day-ops']) await page.addScriptTag({ url: 'https://ns.test/assets/js/' + f + '.js' });
   await page.evaluate(() => { document.getElementById('view-container').innerHTML = window.SSMPDReceptionModules.panel('nursing', { workspace: 'w', data: { workspace: { mode: 'live' } } }); });
-  await page.waitForSelector('[data-nh]');
+  await page.click('[data-nd="tools"]'); await page.waitForSelector('[data-nh]');
   return { page, errors, calls, asked, answer, go: async k => { await page.click('[data-act="' + k + '"]'); await page.waitForSelector('[data-ns-screen] :is(.calm-hero,.calm-note,[data-empty])'); } };
 }
 module.exports = { open, NONE, TODAY, move, moves, waste, expiry };

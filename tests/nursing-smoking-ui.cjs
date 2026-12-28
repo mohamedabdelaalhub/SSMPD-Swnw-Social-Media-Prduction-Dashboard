@@ -13,7 +13,7 @@ function mk(smoke) {
   w.eval(fs.readFileSync('assets/js/patients/patient-smoking.js', 'utf8')); w.eval(fs.readFileSync('assets/js/patients/nursing-day-ops.js', 'utf8'));
   return { w, calls, q: s => w.document.querySelector(s) };
 }
-async function openForm(h) { h.q('#h').innerHTML = h.w.SSMPDReceptionModules.panel('nursing', { workspace: 'w1', data: { workspace: { mode: 'live' } } }); await until(() => h.q('[data-nd="triage"]')); h.q('[data-nd="triage"]').click(); await until(() => h.q('[data-nd-form]')); }
+async function openForm(h) { h.q('#h').innerHTML = h.w.SSMPDReceptionModules.panel('nursing', { workspace: 'w1', data: { workspace: { mode: 'live' } } }); await until(() => h.q('[data-nd="more"]')); h.q('[data-nd="more"]').click(); h.q('.nd-win [data-nd="triage"]').click(); await until(() => h.q('[data-nd-form]')); }
 (async () => {
   // ---- one wording for every screen
   { const h = mk(async () => ({ data: {} })), S = h.w.SSMPDSmoking;
