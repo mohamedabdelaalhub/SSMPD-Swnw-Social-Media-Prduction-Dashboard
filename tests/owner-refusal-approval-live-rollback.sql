@@ -31,9 +31,9 @@ begin
   select * into q from clinic_finance.case_owner_refusal(new.id);
   if not found then return new; end if;
   if new.settle_status = 'approved' and not owner_ then
-    raise exception 'المالك رفض تسوية الفرق ده يوم % — الموافقة عليها بقت ليه هو بس. تقدر ترفضها، أو تسيبها له', to_char(q.at at time zone 'Africa/Cairo', 'YYYY-MM-DD') using errcode = '42501', hint = 'owner_only'; end if;
+    raise exception 'رفض المالك تسوية هذا الفرق يوم % — الموافقة عليها له وحده. يمكنك رفضها أو تركها له', to_char(q.at at time zone 'Africa/Cairo', 'YYYY-MM-DD') using errcode = '42501', hint = 'owner_only'; end if;
   if new.settle_status = 'pending' and owner_ then
-    raise exception 'إنت رفضت تسوية الفرق ده قبل كده — خلّي حد تاني يطلبها، وإنت اللي تعتمدها' using hint = 'owner_asks'; end if;
+    raise exception 'سبق أن رفضت تسوية هذا الفرق — يطلبها شخص آخر، وتعتمدها أنت' using hint = 'owner_asks'; end if;
   return new;
 end $$;
 revoke all on function clinic_finance.case_owner_refusal_guard() from public, anon, authenticated;
@@ -57,7 +57,7 @@ declare r jsonb := clinic_finance.review_inbox_before_owner_refusal(); z jsonb; 
 begin
   if jsonb_typeof(r->'requests') is distinct from 'array' then return r; end if;
   select jsonb_agg(case when w.at is null then e else e || jsonb_build_object('owner_refused', jsonb_build_object('at', w.at, 'note', w.note, 'me', own))
-             || case when e->>'source' = 'cash_case_settle' and not own then jsonb_build_object('approve_blocked', 'المالك رفضها قبل كده — الموافقة ليه هو بس') else '{}'::jsonb end end order by o)
+             || case when e->>'source' = 'cash_case_settle' and not own then jsonb_build_object('approve_blocked', 'سبق أن رفضها المالك — الموافقة له وحده') else '{}'::jsonb end end order by o)
     into z from jsonb_array_elements(r->'requests') with ordinality t(e, o)
     left join lateral (select q.* from clinic_finance.case_owner_refusal(case when e->>'source' in ('cash_case', 'cash_case_settle') then (e->>'id')::uuid end) q) w on true;
   return jsonb_set(r, '{requests}', coalesce(z, '[]'::jsonb));
@@ -138,7 +138,7 @@ begin
   v := pg_temp.call('other', 'inbox', '{}'); y := pg_temp.call('owner', 'inbox', '{}');
   select e into v from jsonb_array_elements(v->'requests') e where e->>'source' = 'cash_case_settle' and e->>'id' = c[1]::text;
   select e into y from jsonb_array_elements(y->'requests') e where e->>'source' = 'cash_case_settle' and e->>'id' = c[1]::text;
-  insert into _r values (4, v->>'approve_blocked' like 'المالك رفضها%' and v#>>'{owner_refused,note}' = 'مش مقتنع' and y is not null and y->>'approve_blocked' is null and y#>>'{owner_refused,me}' = 'true',
+  insert into _r values (4, v->>'approve_blocked' like 'سبق أن رفضها المالك%' and v#>>'{owner_refused,note}' = 'مش مقتنع' and y is not null and y->>'approve_blocked' is null and y#>>'{owner_refused,me}' = 'true',
     'the inbox tells the others, and leaves the button to him');
   v := pg_temp.call('other', 'list', '{}');
   select e into y from jsonb_array_elements(v) e where e->>'id' = c[1]::text; select e into z from jsonb_array_elements(v) e where e->>'id' = c[2]::text;

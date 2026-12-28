@@ -2,7 +2,7 @@
 // The screens of 20261227130000 (a settlement the owner refused is approved by him only), live mode, sample data: «للمراجعة اليوم» as a financial
 // manager (reason instead of «موافق», «رفض» still works) and as the owner («موافق» works; he is not offered to ask for it himself), and «فروق الخزينة».
 const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
-const R = f => fs.readFileSync(f, 'utf8'), tick = ms => new Promise(r => setTimeout(r, ms || 40)), now = new Date().toISOString(), BLOCK = 'المالك رفضها قبل كده — الموافقة ليه هو بس';
+const R = f => fs.readFileSync(f, 'utf8'), tick = ms => new Promise(r => setTimeout(r, ms || 40)), now = new Date().toISOString(), BLOCK = 'سبق أن رفضها المالك — الموافقة له وحده';
 async function inbox(role, own) {
   const dom = new JSDOM('<!doctype html><html><body><div id="tabs-bar"><button class="tab-btn" data-tab="reception_services">x</button></div><section><div data-journey-root><div class="journey-top"><div class="journey-top-row"><h2>تشغيل اليوم</h2><span class="journey-top-gap"></span></div></div><div data-journey-staff-host></div></div></section></body></html>', { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://ssmpd.test/' });
   const w = dom.window, calls = [], ref = { at: now, note: 'مش مقتنع', me: own };
@@ -34,10 +34,10 @@ async function cases(own) {
 }
 (async () => {
   let t = await inbox('financial_manager', false);
-  assert.ok(!t.item('cash_case_settle:s1').querySelector('[data-tri-do="approve"]'), 'no button the server refuses'); assert.match(t.item('cash_case_settle:s1').textContent, /الموافقة ليه هو بس/);
+  assert.ok(!t.item('cash_case_settle:s1').querySelector('[data-tri-do="approve"]'), 'no button the server refuses'); assert.match(t.item('cash_case_settle:s1').textContent, /الموافقة له وحده/);
   assert.equal((await t.go('cash_case_settle:s1', 'reject')).p_payload.approve, false); assert.equal(await t.picks('cash_case:k1'), 'center_surplus', 'others may ask'); assert.equal(await t.picks('cash_case:k2'), 'center_short,needs_review');
   t = await inbox('super_admin', true);
-  assert.equal((await t.go('cash_case_settle:s1', 'approve')).p_payload.approve, true); assert.ok(!t.item('cash_case:k1').querySelector('[data-tri-case]')); assert.match(t.item('cash_case:k1').textContent, /حد تاني يطلبها وإنت تعتمدها/); assert.equal(await t.picks('cash_case:k2'), 'needs_review');
+  assert.equal((await t.go('cash_case_settle:s1', 'approve')).p_payload.approve, true); assert.ok(!t.item('cash_case:k1').querySelector('[data-tri-case]')); assert.match(t.item('cash_case:k1').textContent, /يطلبها شخص آخر وتعتمدها أنت/); assert.equal(await t.picks('cash_case:k2'), 'needs_review');
   let b = await cases(false); assert.deepEqual([b('P1'), b('P2'), b('R1'), b('R2')], [[null, true], ['راجع التسوية', false], ['سوّي الفرق', false], ['سوّي الفرق', false]]);
   b = await cases(true); assert.deepEqual([b('P1'), b('P2'), b('R1'), b('R2')], [['راجع التسوية', false], ['راجع التسوية', false], [null, true], ['سوّي الفرق', false]]);
   console.log('owner refusal approval screens: ok'); process.exit(0);

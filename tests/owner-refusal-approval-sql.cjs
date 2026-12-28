@@ -44,7 +44,7 @@ const [ASKER, FM, ADMIN2, OWNER] = ['a1', 'a2', 'a3', 'a4'].map(id), [C1, C2] = 
 
   assert.equal((await call(OWNER, 'request', ask(C1))).hint, 'owner_asks'); assert.equal((await call(ASKER, 'request', ask(C1))).settle_status, 'pending', 'an old refusal counts; others may ask');
   for (const who of [FM, ADMIN2]) assert.equal((await call(who, 'review', yes(C1))).hint, 'owner_only');
-  let q = await inbox(FM); assert.match(q[0].approve_blocked, /المالك رفضها/); assert.deepEqual([q[0].owner_refused.me, q[1].owner_refused, q.length], [false, undefined, 3]);
+  let q = await inbox(FM); assert.match(q[0].approve_blocked, /سبق أن رفضها المالك/); assert.deepEqual([q[0].owner_refused.me, q[1].owner_refused, q.length], [false, undefined, 3]);
   q = await inbox(OWNER); assert.deepEqual([q[0].approve_blocked, q[0].owner_refused.me], [null, true]);
   const l = await call(FM, 'list'); assert.deepEqual([l[0].owner_refused.me, l[1].owner_refused], [false, null]);
   assert.equal((await call(FM, 'review', no(C1))).settle_status, 'rejected'); await db.query('update clinic_finance.cash_cases set settle_status=null where id=$1', [C1]);
