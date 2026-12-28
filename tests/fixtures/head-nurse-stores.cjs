@@ -35,7 +35,7 @@ function nurseWaste(o) {
     { id: 'i3', name: 'شاش معقم تجربة', unit: 'علبة', quantity: 1.5, lots: [{ id: 'l3', lot: null, expiry: '2027-03-01', expired: false, quantity: 1.5 }] }, ...Array.from({ length: 9 }, (_, i) => ({ id: 'x' + i, name: 'صنف تجربة ' + (i + 1), unit: 'قطعة', quantity: 5 + i, lots: [] }))];
   const E = (id, d, t, item, quantity, unit, n, reason, status, x) => ({ id, at: at(d, t), item, unit, quantity, store: 'مخزن الأسنان', lot: null, reason, who: 'ممرضة تجربة ' + n, status, review_note: null, reviewed_at: null, reviewer: null, returned: 0, ...x });
   const db = { stores: [{ id: 's1', name: 'مخزن الأسنان', items: items() }, { id: 's2', name: 'مخزن الأدوية', items: [{ id: 'i2', name: 'بنج تجربة', unit: 'أمبول', quantity: 40, lots: [{ id: 'l2', lot: 'T-114', expiry: '2027-06-10', expired: false, quantity: 40 }] }] }], can_review: true, saved: {}, ...o,
-    rows: [E('e1', TODAY, '11:10', 'جوانتي تجربة', 2, 'حتة', 3, 'اتقطع أو انكسر — العلبة اتقطعت', 'new'), E('e2', TODAY, '09:35', 'بنج تجربة', 1, 'أمبول', 4, 'اتقطع أو انكسر', 'new', { lot: 'T-114' }), E('e3', TODAY, '09:10', 'شاش معقم تجربة', 1, 'علبة', 1, 'اتفتح وما استخدمش', 'seen', { store: 'مخزن التمريض' }),
+    rows: [E('e1', TODAY, '11:10', 'جوانتي تجربة', 2, 'حتة', 3, 'تمزق أو كسر — العلبة اتقطعت', 'new'), E('e2', TODAY, '09:35', 'بنج تجربة', 1, 'أمبول', 4, 'تمزق أو كسر', 'new', { lot: 'T-114' }), E('e3', TODAY, '09:10', 'شاش معقم تجربة', 1, 'علبة', 1, 'فُتح ولم يُستخدم', 'seen', { store: 'مخزن التمريض' }),
       E('e4', '2026-12-22', '16:40', 'جل تجربة', 1, 'عبوة', 6, 'وقعت', 'wrong', { store: 'مخزن التمريض', review_note: 'العبوة لسه سليمة', returned: 1 })] };
   return p => {
     const a = p.p_action, x = p.p;

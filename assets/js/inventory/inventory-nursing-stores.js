@@ -9,7 +9,7 @@
   var SEC = { general: 'تمريض عام', dental: 'أسنان', physio: 'علاج طبيعي', beauty: 'تجميل' }, SHORT = { general: 'تمريض', dental: 'أسنان', physio: 'طبيعي', beauty: 'تجميل' }, KEYS = ['general', 'dental', 'physio', 'beauty'];
   var STATE = { expired: 'انتهت', soon: 'خلال 3 شهور', later: 'بعد كده', none: 'من غير تاريخ' }, STATES = ['expired', 'soon', 'later', 'none'];
   var KIND = { issue: ['', 'صرف'], waste: ['wait', 'هالك'], expired: ['wait', 'هالك'], transfer: ['', 'نقل'], back: ['', 'رجع'] };
-  var REVIEW = { 'new': ['wait', 'مستني مراجعة'], seen: ['ok', 'اتراجع'], wrong: ['no', 'غلط'] };
+  var REVIEW = { 'new': ['wait', 'قيد المراجعة'], seen: ['ok', 'تمت المراجعة'], wrong: ['no', 'غير صحيح'] };
   var ZONE = 'Africa/Cairo', OVER = 'الصلاحية انتهت';
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -117,32 +117,32 @@
       var out = hero('هالك ' + period(), times(rows.length), top ? 'أكتر سبب: ' + esc(top) + ' (' + times(why[top]) + ')' : 'مفيش هالك متسجل', [['all', base.length, 'الكل']].concat(KEYS.map(function (k) { return [k, count(k), SHORT[k]]; })), st.step);
       if (rev && rev.waiting.length) {
         var n = rev.waiting.length, last = rev.waiting[0], mark = rev.can_review ? 'مراجعتك' : 'مراجعة رئيس التمريض';
-        out = '<section class="calm-note wait" data-note>' + circle('bin') + '<h3>' + (n === 1 ? 'هالك واحد <em>مستني ' : (n === 2 ? '2 هالك' : num(n) + ' هالك') + ' <em>مستنيين ') + mark + '</em></h3><p>آخرهم من ' + esc(last.who) + '، ' + (dayOf(last.at) === today() ? '' : day(dayOf(last.at)) + ' ') + clock(last.at) + '</p><div class="calm-acts">' + go('review', rev.can_review ? 'راجعهم' : 'شوفهم') + '</div></section>' + out;
+        out = '<section class="calm-note wait" data-note>' + circle('bin') + '<h3>' + num(n) + ' هالك <em>قيد ' + mark + '</em></h3><p>آخر تسجيل: ' + esc(last.who) + '، ' + (dayOf(last.at) === today() ? '' : day(dayOf(last.at)) + ' ') + clock(last.at) + '</p><div class="calm-acts">' + go('review', rev.can_review ? 'مراجعة' : 'عرض') + '</div></section>' + out;
       }
-      if (!v.rows.length) return out + empty('bin', 'مفيش هالك متسجل', (v.last_at ? 'آخر هالك اتسجل ' + day(dayOf(v.last_at), true) + '. ' : 'لسه ما اتسجلش هالك ولا مرة. ') + 'لو حاجة اتلفت أو انتهت، الممرضة تسجلها من «سجّل هالك» أو مسؤول المخزن من «تسجيل هالك»، علشان الرصيد يفضل زي اللي على الرف.') + '<div class="ns-solo">' + quiet('how', 'إزاي؟') + '</div>';
+      if (!v.rows.length) return out + empty('bin', 'مفيش هالك متسجل', (v.last_at ? 'آخر هالك اتسجل ' + day(dayOf(v.last_at), true) + '. ' : 'لسه ما اتسجلش هالك ولا مرة. ') + 'لو حاجة اتلفت أو انتهت، يسجله التمريض من «تسجيل هالك القسم» أو مسؤول المخزن من «تسجيل هالك»، علشان الرصيد يفضل زي اللي على الرف.') + '<div class="ns-solo">' + quiet('how', 'إزاي؟') + '</div>';
       return out + tools('اسم الصنف أو الممرضة') + card('rows', 'التفاصيل', null, '<div data-ns-list>' + wasteRows(rows) + '</div>' + (v.total > v.rows.length ? line('ظاهر آخر ' + num(v.rows.length) + ' من ' + num(v.total) + '. اختار فترة أقصر.') : ''), quiet('how', 'إزاي؟'));
     }
     function wasteRows(rows) {
       var q = norm(st.q), list = rows.filter(function (r) { return !q || norm([r.item, r.who, r.reason, r.store].join(' ')).indexOf(q) >= 0; });
       return list.length ? some('rows', list.map(function (r) { var x = entry(r); return row(esc(r.item) + (x ? word(REVIEW[x.status][0], REVIEW[x.status][1]) : ''), num(r.quantity) + ' ' + esc(r.unit), ['السبب: ' + esc(reason(r)), x && x.status === 'wrong' && back(x), dot([esc(r.who), SEC[r.section], day(dayOf(r.at)) + ' ' + clock(r.at)]), esc(r.store)],
-        x && x.status === 'new' && rev.can_review ? go('review', 'راجعه', x.id) : ''); }), 20, 'هات الأقدم') : line('مفيش نتيجة. غيّر البحث أو الفلترة.');
+        x && x.status === 'new' && rev.can_review ? go('review', 'مراجعة', x.id) : ''); }), 20, 'هات الأقدم') : line('مفيش نتيجة. غيّر البحث أو الفلترة.');
     }
 
-    function back(x) { return 'رجع للمخزن ' + num(x.returned) + ' ' + esc(x.unit) + ' · الرد: ' + esc(x.review_note); }
+    function back(x) { return 'أُعيد إلى المخزن ' + num(x.returned) + ' ' + esc(x.unit) + ' · الرد: ' + esc(x.review_note); }
 
-    /* the review: «اتراجع» changes no stock; «غلط» brings the quantity back with a reason, and deletes nothing */
+    /* the review: «تمت المراجعة» changes no stock; «غير صحيح» brings the quantity back with a reason, and deletes nothing */
     function reviewing(id) {
       var list = rev.waiting.filter(function (x) { return !id || x.id === id; }); if (!list.length) return;
-      win(rev.can_review ? 'مراجعة الهالك' : 'مستني مراجعة', '<p>' + (rev.can_review ? 'الكمية اتخصمت من المخزن وقت التسجيل. «غلط» بترجّعها.' : 'الكمية اتخصمت من المخزن وقت التسجيل. المراجعة لرئيس التمريض.') + '</p><p class="ns-err" role="alert" data-ns-err></p><div class="ns-in">' + list.map(function (x) {
+      win(rev.can_review ? 'مراجعة الهالك' : 'هالك قيد المراجعة', '<p>' + (rev.can_review ? 'خُصمت الكمية من المخزن عند التسجيل. اختيار «غير صحيح» يعيدها.' : 'خُصمت الكمية من المخزن عند التسجيل. المراجعة لرئيس التمريض.') + '</p><p class="ns-err" role="alert" data-ns-err></p><div class="ns-in">' + list.map(function (x) {
         return row(esc(x.item), num(x.quantity) + ' ' + esc(x.unit), ['السبب: ' + esc(x.reason), dot([esc(x.who), day(dayOf(x.at)) + ' ' + clock(x.at)]), dot([esc(x.store), x.lot && 'تشغيلة <bdi dir="ltr">' + esc(x.lot) + '</bdi>'])],
-          rev.can_review ? go('seen', 'تمام، اتراجع', x.id) + '<button type="button" class="calm-btn quiet" data-ns="wrong" data-v="' + esc(x.id) + '">غلط</button>' : '').replace('class="acts"', 'class="acts two"'); }).join('') + '</div>');
+          rev.can_review ? go('seen', 'تمت المراجعة', x.id) + '<button type="button" class="calm-btn quiet" data-ns="wrong" data-v="' + esc(x.id) + '">غير صحيح</button>' : '').replace('class="acts"', 'class="acts two"'); }).join('') + '</div>');
     }
     function wrong(id) {
-      var x = rev.waiting.filter(function (r) { return r.id === id; })[0], g = win('الهالك ده غلط', '<p>' + esc(x.item) + '، ' + num(x.quantity) + ' ' + esc(x.unit) + ' من ' + esc(x.who) + '. الكمية هترجع لـ ' + esc(x.store) + '، والتسجيل الأول هيفضل ظاهر.</p>' +
-        '<label>السبب<input class="calm-input" name="why" maxlength="250" autocomplete="off"></label><label>الكمية اللي ترجع<input class="calm-input" name="back" inputmode="decimal" autocomplete="off" value="' + num(x.quantity).replace(/,/g, '') + '"></label><p class="ns-err" role="alert" data-ns-err></p>',
-        '<button type="submit" class="calm-btn primary">رجّعه للمخزن</button><button type="button" class="calm-btn outline" data-ns="review">إلغاء</button>');
+      var x = rev.waiting.filter(function (r) { return r.id === id; })[0], g = win('هالك غير صحيح', '<p>' + esc(x.item) + '، ' + num(x.quantity) + ' ' + esc(x.unit) + ' من ' + esc(x.who) + '. تُعاد الكمية إلى ' + esc(x.store) + '، ويبقى التسجيل الأصلي ظاهرًا.</p>' +
+        '<label>السبب<input class="calm-input" name="why" maxlength="250" autocomplete="off"></label><label>الكمية المرتجعة<input class="calm-input" name="back" inputmode="decimal" autocomplete="off" value="' + num(x.quantity).replace(/,/g, '') + '"></label><p class="ns-err" role="alert" data-ns-err></p>',
+        '<button type="submit" class="calm-btn primary">إعادة إلى المخزن</button><button type="button" class="calm-btn outline" data-ns="review">إلغاء</button>');
       g.querySelector('form').onsubmit = function (e) {
-        e.preventDefault(); var f = e.target.elements, why = f.why.value.trim(), q = Number(norm(f.back.value)), bad = why.length < 3 ? 'اكتب سبب الغلط' : !(q > 0) ? 'اكتب كمية أكبر من صفر' : q > x.quantity ? 'اللي اتسجل ' + num(x.quantity) + ' ' + x.unit + ' بس' : '';
+        e.preventDefault(); var f = e.target.elements, why = f.why.value.trim(), q = Number(norm(f.back.value)), bad = why.length < 3 ? 'يرجى كتابة السبب' : !(q > 0) ? 'يجب أن تكون الكمية أكبر من صفر' : q > x.quantity ? 'الكمية المسجلة ' + num(x.quantity) + ' ' + x.unit + ' فقط' : '';
         if (bad) { g.querySelector('[data-ns-err]').textContent = bad; return; }
         decide('wrong', { id: id, reason: why, quantity: q });
       };
@@ -150,12 +150,12 @@
     function decide(action, p) {
       var me = dlg; if (me.dataset.busy) return; me.dataset.busy = '1'; me.querySelectorAll('.acts button,[type="submit"]').forEach(function (b) { b.disabled = true; });
       ask(action, p).then(function () { return review({ from: st.from, to: st.to }); }).then(function (r) {
-        if (w.SSMPDToast && w.SSMPDToast.show) w.SSMPDToast.show(action === 'wrong' ? 'رجع للمخزن' : 'اتراجع', 'success');
+        if (w.SSMPDToast && w.SSMPDToast.show) w.SSMPDToast.show(action === 'wrong' ? 'تمت الإعادة إلى المخزن' : 'تمت المراجعة', 'success');
         if (!root.isConnected) return; if (!r) { shut(); return load(); }
         rev = r; shut(); paint(); if (rev.waiting.length) reviewing();
       }, function (e) {
         if (w.console) w.console.warn('nurse_waste', e); if (!me.isConnected) return; delete me.dataset.busy; me.querySelectorAll('button').forEach(function (b) { b.disabled = false; });
-        me.querySelector('[data-ns-err]').textContent = /[\u0600-\u06FF]/.test((e && e.message) || '') ? e.message : 'النت اتقطع. جرّب تاني، ومش هيتسجل مرتين.';
+        me.querySelector('[data-ns-err]').textContent = /[\u0600-\u06FF]/.test((e && e.message) || '') ? e.message : 'انقطع الاتصال. يرجى إعادة المحاولة، ولن يتكرر التسجيل.';
       });
     }
 
@@ -215,7 +215,7 @@
         '«اتصرف» و«هالك» عدد مرات التسجيل، مش عدد القطع. النقل بين المخازن مش محسوب فيهم.',
         'القسم من قسم الخدمة. لو مفيش خدمة: من نوع الصنف، وبعده اسم المخزن، وبعده قسم الممرضة.',
         'اليوم من 12 بالليل لـ 12 بالليل.'],
-      waste: ['كل مرة اتسجل فيها هالك أو صنف انتهت صلاحيته: الصنف والكمية والسبب ومين سجله وامتى ومن أنهي مخزن.', 'التمريض بيسجل من «سجّل هالك»، ومسؤول المخزن من «تسجيل هالك». في الحالتين الكمية بتتخصم على طول.', 'القسم من نوع الصنف، وبعده اسم المخزن، وبعده قسم اللي سجل.', 'المراجعة للي سجله التمريض من «سجّل هالك»: «اتراجع» يعني رئيس التمريض شافه، و«غلط» بترجّع الكمية للمخزن بحركة جديدة وبالسبب. التسجيل الأول ما بيتمسحش، وبيفضل محسوب في عدد المرات.'],
+      waste: ['كل مرة اتسجل فيها هالك أو صنف انتهت صلاحيته: الصنف والكمية والسبب ومين سجله وامتى ومن أنهي مخزن.', 'يسجل التمريض من «تسجيل هالك القسم»، ومسؤول المخزن من «تسجيل هالك». تُخصم الكمية فورًا في الحالتين.', 'القسم من نوع الصنف، وبعده اسم المخزن، وبعده قسم اللي سجل.', 'المراجعة لما يسجله التمريض من «تسجيل هالك القسم»: «تمت المراجعة» تعني اطلاع رئيس التمريض، و«غير صحيح» تعيد الكمية إلى المخزن بحركة جديدة مع السبب. لا يُحذف التسجيل الأصلي، ويبقى محسوبًا في عدد المرات.'],
       expiry: ['كل تشغيلة لسه ليها رصيد في أي مخزن. نفس الصنف ممكن يظهر أكتر من مرة لو تواريخه مختلفة.', 'التنبيه بيبدأ قبل الانتهاء بـ 3 شهور، واللي انتهى فوق.', 'يوم الصلاحية نفسه لسه ينفع. بعده بيوم يبقى «انتهت».', '«من غير تاريخ»: دخلت المخزن من غير تاريخ. لسه مفيش زرار يكتب التاريخ على تشغيلة قديمة، فالإدارة هي اللي تضيفه.']
     };
     function select(name, label, all, items, on) { return '<label>' + label + '<select class="calm-input" name="' + name + '"><option value="">' + all + '</option>' + items.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (x[0] === on ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></label>'; }

@@ -1,4 +1,4 @@
--- «سجّل هالك»: a nurse records waste herself, the stock goes down at once, and the head nurse looks at it afterwards (staff request 63; approved for a draft 2026-12-28).
+-- «تسجيل هالك القسم»: a nurse records waste herself, the stock goes down at once, and the head nurse looks at it afterwards (staff request 63; approved for a draft 2026-12-28).
 -- One function, public.nurse_waste(action, p). No key it returns is a price, a cost or a value.
 --   context {}                                              nursing + head nursing: the stores this person uses today, what is on their shelves by batch, and the last own entries.
 --   save    {token, store, item, lot?, quantity, reason, note?}   nursing + head nursing. Same token = same answer, once.
@@ -8,7 +8,7 @@
 --   (inventory_location_can receive / manage). Only active stores of her branch (branch_read_ids) or the central store.
 -- Stock and accounts: the movement row is the one clinic_finance.stock_consume_base writes for «تسجيل هالك» today (same batches order, same columns), so the existing
 --   trigger posts the same entry: inventory_waste, 5217 debit, 1131 credit, at cost. That function itself refuses a nurse, and it is not changed here.
--- «غلط» deletes nothing: a count_adjustment movement of the same batch and cost brings the quantity back, never more than was recorded, and the existing trigger of
+-- «غير صحيح» deletes nothing: a count_adjustment movement of the same batch and cost brings the quantity back, never more than was recorded, and the existing trigger of
 --   count_adjustment posts what it always posts (inventory_count, 1131 debit, 4117 credit). No new kind of ledger entry is made by this file.
 -- New table clinic_reception.nurse_waste_entries. No existing function, trigger or policy changes.
 -- Rollback: supabase/rollbacks/20261228120000_nurse_waste_entry.rollback.sql. Live dry-run: tests/nurse-waste-entry-live-rollback.sql
@@ -18,10 +18,10 @@ set local lock_timeout = '5s';
 -- >>> body >>>
 do $$ begin
   if to_regclass('clinic_reception.nurse_waste_entries') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
-  if to_regprocedure('public.nursing_stores(text, jsonb)') is null then raise exception 'طبّق شاشات المخازن لرئيس التمريض (20261227190000) الأول'; end if;
+  if to_regprocedure('public.nursing_stores(text, jsonb)') is null then raise exception 'يلزم تطبيق شاشات المخازن لرئيس التمريض (20261227190000) أولًا'; end if;
   if to_regprocedure('clinic_reception.performer_locations(uuid, jsonb)') is null or to_regprocedure('public.inventory_allocate_at(uuid, uuid, numeric, boolean, uuid)') is null
      or to_regprocedure('clinic_finance.post_waste()') is null or to_regprocedure('clinic_finance.post_inventory_usage()') is null or to_regprocedure('clinic_finance.lock_day()') is null
-    then raise exception 'مكونات المخزون أو الحسابات مش موجودة'; end if;
+    then raise exception 'مكونات المخزون أو الحسابات غير موجودة'; end if;
 end $$;
 
 create table clinic_reception.nurse_waste_entries(
@@ -58,7 +58,7 @@ end $$;
 revoke all on function clinic_reception.nurse_waste_stores() from public, anon, authenticated;
 
 create function clinic_reception.nurse_waste_reason(p_reason text, p_note text) returns text language sql immutable set search_path = pg_catalog as $$
-  select concat_ws(' — ', case p_reason when 'broken' then 'اتقطع أو انكسر' when 'opened' then 'اتفتح وما استخدمش' when 'expired' then 'الصلاحية انتهت' end, nullif(btrim(p_note), ''))
+  select concat_ws(' — ', case p_reason when 'broken' then 'تمزق أو كسر' when 'opened' then 'فُتح ولم يُستخدم' when 'expired' then 'انتهاء الصلاحية' end, nullif(btrim(p_note), ''))
 $$;
 revoke all on function clinic_reception.nurse_waste_reason(text, text) from public, anon, authenticated;
 
@@ -80,11 +80,11 @@ begin
   p := coalesce(p, '{}');
 
   if p_action in ('context', 'save') then
-    if me is null or not (head or public.has_role('nursing')) then raise exception 'تسجيل الهالك من هنا للتمريض' using errcode = '42501'; end if;
+    if me is null or not (head or public.has_role('nursing')) then raise exception 'تسجيل هالك القسم متاح للتمريض فقط' using errcode = '42501'; end if;
   elsif p_action = 'list' then
-    if me is null or not (head or public.has_role('general_manager') or public.has_role('super_admin')) then raise exception 'الشاشة دي لرئيس التمريض والمدير العام' using errcode = '42501'; end if;
+    if me is null or not (head or public.has_role('general_manager') or public.has_role('super_admin')) then raise exception 'عرض هالك التمريض لرئيس التمريض والإدارة' using errcode = '42501'; end if;
   elsif p_action in ('seen', 'wrong') then
-    if me is null or not head then raise exception 'مراجعة الهالك لرئيس التمريض' using errcode = '42501'; end if;
+    if me is null or not head then raise exception 'مراجعة الهالك متاحة لرئيس التمريض فقط' using errcode = '42501'; end if;
   else raise exception 'إجراء غير معروف'; end if;
 
   if p_action = 'context' then
@@ -103,8 +103,8 @@ begin
   end if;
 
   if p_action = 'list' then
-    begin d1 := coalesce(nullif(p->>'from', '')::date, today); d2 := coalesce(nullif(p->>'to', '')::date, d1); exception when others then raise exception 'راجع التاريخ'; end;
-    if d1 > d2 or d2 - d1 > 92 then raise exception 'اختار فترة 3 شهور بالكتير'; end if;
+    begin d1 := coalesce(nullif(p->>'from', '')::date, today); d2 := coalesce(nullif(p->>'to', '')::date, d1); exception when others then raise exception 'يرجى مراجعة التاريخ'; end;
+    if d1 > d2 or d2 - d1 > 92 then raise exception 'الحد الأقصى للفترة 3 شهور'; end if;
     t1 := d1::timestamp at time zone 'Africa/Cairo'; t2 := (d2 + 1)::timestamp at time zone 'Africa/Cairo'; br := public.branch_read_ids();
     return (
       with x as (select z as entry, z.created_at, z.status from clinic_reception.nurse_waste_entries z join public.inventory_locations l on l.id = z.location_id and (br is null or l.branch_id is null or l.branch_id = any(br)))
@@ -116,22 +116,22 @@ begin
   if p_action = 'save' then
     begin
       tok := nullif(p->>'token', '')::uuid; loc := nullif(p->>'store', '')::uuid; item := nullif(p->>'item', '')::uuid; lot := nullif(p->>'lot', '')::uuid; q := nullif(p->>'quantity', '')::numeric;
-    exception when others then raise exception 'راجع الصنف والكمية'; end;
+    exception when others then raise exception 'يرجى مراجعة الصنف والكمية'; end;
     kind := p->>'reason'; why := btrim(coalesce(p->>'note', ''));
-    if tok is null or loc is null or item is null then raise exception 'اختار المخزن والصنف'; end if;
-    if q is null or q::text in ('NaN', 'Infinity', '-Infinity') or q <= 0 or q > 1000000 or q <> round(q, 3) then raise exception 'اكتب كمية أكبر من صفر'; end if;
-    if kind is null or kind not in ('broken', 'opened', 'expired', 'other') then raise exception 'اختار السبب'; end if;
-    if length(why) > 250 then raise exception 'الملاحظة طويلة، 250 حرف بالكتير'; end if;
-    if kind = 'other' and length(why) < 3 then raise exception 'اكتب السبب في الملاحظة'; end if;
+    if tok is null or loc is null or item is null then raise exception 'يرجى اختيار المخزن والصنف'; end if;
+    if q is null or q::text in ('NaN', 'Infinity', '-Infinity') or q <= 0 or q > 1000000 or q <> round(q, 3) then raise exception 'يجب أن تكون الكمية أكبر من صفر'; end if;
+    if kind is null or kind not in ('broken', 'opened', 'expired', 'other') then raise exception 'يرجى اختيار السبب'; end if;
+    if length(why) > 250 then raise exception 'الحد الأقصى للملاحظة 250 حرفًا'; end if;
+    if kind = 'other' and length(why) < 3 then raise exception 'يرجى كتابة السبب في الملاحظة'; end if;
     perform clinic_finance.lock_day();
     perform pg_advisory_xact_lock(hashtextextended('nurse_waste:' || me::text || tok::text, 0));
     select * into e from clinic_reception.nurse_waste_entries x where x.created_by = me and x.token = tok;
     if found then
-      if (e.location_id, e.item_id, e.quantity, e.reason, e.note) is distinct from (loc, item, q, kind, why) or e.lot_id is distinct from lot then raise exception 'الطلب ده اتسجل قبل كده ببيانات تانية. افتح الشاشة من جديد'; end if;
+      if (e.location_id, e.item_id, e.quantity, e.reason, e.note) is distinct from (loc, item, q, kind, why) or e.lot_id is distinct from lot then raise exception 'تم تسجيل هذا الطلب من قبل ببيانات مختلفة. يرجى إعادة فتح الشاشة'; end if;
       return clinic_reception.nurse_waste_row(e);
     end if;
-    if not (loc = any(clinic_reception.nurse_waste_stores())) then raise exception 'المخزن ده مش من مخازن قسمك' using errcode = '42501'; end if;
-    if lot is not null and not exists (select 1 from public.inventory_lots t where t.id = lot and t.item_id = item) then raise exception 'التشغيلة دي مش للصنف ده'; end if;
+    if not (loc = any(clinic_reception.nurse_waste_stores())) then raise exception 'هذا المخزن ليس من مخازن قسمك' using errcode = '42501'; end if;
+    if lot is not null and not exists (select 1 from public.inventory_lots t where t.id = lot and t.item_id = item) then raise exception 'هذه التشغيلة لا تخص الصنف المختار'; end if;
     insert into clinic_reception.nurse_waste_entries(token, created_by, location_id, item_id, lot_id, quantity, reason, note) values (tok, me, loc, item, lot, q, kind, why) returning * into e;
     select * into it from public.inventory_items i where i.id = item and i.active for update;
     -- the same row clinic_finance.stock_consume_base writes for waste; only the link to this entry is added
@@ -149,26 +149,26 @@ begin
   begin select x.* into e from clinic_reception.nurse_waste_entries x join public.inventory_locations l on l.id = x.location_id and (br is null or l.branch_id is null or l.branch_id = any(br))
          where x.id = nullif(p->>'id', '')::uuid for update of x;
   exception when invalid_text_representation then e := null; end;
-  if e.id is null then raise exception 'الهالك ده مش موجود في فرعك'; end if;
+  if e.id is null then raise exception 'هذا الهالك غير موجود في فرعك'; end if;
   if p_action = 'seen' then
-    if e.status = 'wrong' then raise exception 'الهالك ده اتسجل «غلط» قبل كده'; end if;
+    if e.status = 'wrong' then raise exception 'تم تسجيل هذا الهالك «غير صحيح» من قبل'; end if;
     if e.status = 'new' then update clinic_reception.nurse_waste_entries x set status = 'seen', reviewed_by = me, reviewed_at = now() where x.id = e.id returning * into e; end if;
     return clinic_reception.nurse_waste_row(e);
   end if;
   if e.status = 'wrong' then return clinic_reception.nurse_waste_row(e); end if;       -- pressed twice: the stock came back once
   why := btrim(coalesce(p->>'reason', ''));
-  if length(why) not between 3 and 250 then raise exception 'اكتب سبب الغلط'; end if;
-  begin q := coalesce(nullif(p->>'quantity', '')::numeric, e.quantity); exception when others then raise exception 'راجع الكمية'; end;
-  if q::text in ('NaN', 'Infinity', '-Infinity') or q <= 0 or q <> round(q, 3) then raise exception 'اكتب كمية أكبر من صفر'; end if;
-  if q > e.quantity then raise exception 'الكمية اللي ترجع أكبر من اللي اتسجل'; end if;
+  if length(why) not between 3 and 250 then raise exception 'يرجى كتابة السبب'; end if;
+  begin q := coalesce(nullif(p->>'quantity', '')::numeric, e.quantity); exception when others then raise exception 'يرجى مراجعة الكمية'; end;
+  if q::text in ('NaN', 'Infinity', '-Infinity') or q <= 0 or q <> round(q, 3) then raise exception 'يجب أن تكون الكمية أكبر من صفر'; end if;
+  if q > e.quantity then raise exception 'الكمية المرتجعة أكبر من الكمية المسجلة'; end if;
   perform 1 from public.inventory_items i where i.id = e.item_id for update;
   lft := q;
   for a in select m.* from public.inventory_movements m where m.reference_type = 'nurse_waste' and m.reference_id = e.id and m.movement_type in ('waste', 'expired') order by m.lot_id nulls last, m.id loop
     exit when lft <= 0; take := least(lft, -a.quantity_delta); lft := lft - take;
     insert into public.inventory_movements(item_id, location_id, lot_id, movement_type, quantity_delta, unit_cost, margin_percent, note, created_by, reference_type, reference_id)
-      values (a.item_id, a.location_id, a.lot_id, 'count_adjustment', take, a.unit_cost, a.margin_percent, 'رجوع هالك اتسجل غلط: ' || why, me, 'nurse_waste_return', e.id);
+      values (a.item_id, a.location_id, a.lot_id, 'count_adjustment', take, a.unit_cost, a.margin_percent, 'إلغاء هالك غير صحيح: ' || why, me, 'nurse_waste_return', e.id);
   end loop;
-  if lft > 0 then raise exception 'حركة الهالك الأصلية مش كاملة'; end if;
+  if lft > 0 then raise exception 'حركة الهالك الأصلية غير مكتملة'; end if;
   update clinic_reception.nurse_waste_entries x set status = 'wrong', reviewed_by = me, reviewed_at = now(), review_note = why, returned_quantity = q where x.id = e.id returning * into e;
   return clinic_reception.nurse_waste_row(e);
 end $$;
