@@ -4,7 +4,7 @@
 (function (w, d) {
   'use strict';
   if (w.SSMPDMissingItems) return;
-  var NEEDED = [['today', 'النهارده'], ['week', 'خلال أسبوع'], ['normal', 'عادي']], MANY = 20, MAX = 30;
+  var NEEDED = [['today', 'اليوم'], ['week', 'خلال أسبوع'], ['normal', 'عادي']], MANY = 20, MAX = 30;
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(v) { return (Number(v) || 0).toLocaleString('en-US', { maximumFractionDigits: 3 }); }
   function latin(v) { return String(v || '').replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 1632; }).replace(/٫/g, '.').trim(); }
@@ -23,34 +23,34 @@
     function close() { if (dlg.open && dlg.close) dlg.close(); else host.remove(); }
     function store() { return stores.filter(function (s) { return s.id === f.store; })[0]; }
     function item(id) { return store().items.filter(function (i) { return i.id === id; })[0]; }
-    function left(i) { return (Number(i.left) > 0 ? 'باقي ' + num(i.left) + ' ' + esc(i.unit) : '<em>خلص</em>') + (Number(i.minimum) > 0 ? ' · الحد الأدنى ' + num(i.minimum) : ''); }
+    function left(i) { return (Number(i.left) > 0 ? 'المتبقي ' + num(i.left) + ' ' + esc(i.unit) : '<em>نفد</em>') + (Number(i.minimum) > 0 ? ' · الحد الأدنى ' + num(i.minimum) : ''); }
     function options() {
       var q = norm(f.q), list = store().items.filter(function (i) { return !f.lines.some(function (l) { return l.item === i.id; }) && (!q || norm(i.name).indexOf(q) >= 0); });
-      return list.length ? list.slice(0, MANY).map(function (i) { return '<button type="button" data-mi="pick" data-v="' + esc(i.id) + '"><b>' + esc(i.name) + '</b><span>' + left(i) + '</span></button>'; }).join('') + (list.length > MANY ? '<p>و' + num(list.length - MANY) + ' كمان. اكتب جزء من الاسم.</p>' : '') : '<p>مفيش صنف بالاسم ده.</p>';
+      return list.length ? list.slice(0, MANY).map(function (i) { return '<button type="button" data-mi="pick" data-v="' + esc(i.id) + '"><b>' + esc(i.name) + '</b><span>' + left(i) + '</span></button>'; }).join('') + (list.length > MANY ? '<p>و' + num(list.length - MANY) + ' أصناف أخرى. اكتب جزءًا من الاسم.</p>' : '') : '<p>لا يوجد صنف بهذا الاسم.</p>';
     }
     function form() {
       return (stores.length > 1 ? '<label>المخزن<select class="calm-input" name="store">' + stores.map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === f.store ? ' selected' : '') + '>' + esc(s.name) + '</option>'; }).join('') + '</select></label>' : '<p>' + esc(store().name) + '</p>') +
-        (f.lines.length ? '<div>' + f.lines.map(function (l, n) { var i = item(l.item); return '<div class="mi-r"><div><h4>' + esc(i.name) + '</h4><p>' + left(i) + '</p></div><span class="mi-st"><button type="button" data-mi="less" data-v="' + n + '" aria-label="أقل">−</button><input data-mi-qty="' + n + '" inputmode="decimal" autocomplete="off" aria-label="كمية ' + esc(i.name) + '" value="' + esc(l.quantity) + '"><button type="button" data-mi="plus" data-v="' + n + '" aria-label="أكتر">+</button></span>' + icon('drop', 'x', 'شيل ' + i.name, n) + '</div>'; }).join('') + '</div>' : '') +
-        (f.adding || !f.lines.length ? '<div><label class="calm-search">' + svg('find') + '<input name="q" type="search" autocomplete="off" placeholder="اسم الصنف الناقص" aria-label="اسم الصنف الناقص" value="' + esc(f.q) + '"></label><div class="mi-opts" data-mi-opts>' + options() + '</div></div>' : f.lines.length < MAX ? '<button type="button" class="mi-add" data-mi="add">+ ضيف صنف تاني</button>' : '') +
-        '<div class="mi-when" role="group" aria-label="محتاجينهم إمتى؟"><span>محتاجينهم إمتى؟</span><div>' + NEEDED.map(function (x) { return '<button type="button" data-mi="when" data-v="' + x[0] + '" aria-pressed="' + (x[0] === f.needed) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
-        '<label>ملاحظة (اختياري)<input class="calm-input" name="note" maxlength="500" autocomplete="off" value="' + esc(f.note) + '"></label><p>مدير المخزن يوافق الأول. المورد والسعر بتكتبهم الحسابات.</p><p class="mi-err" role="alert" data-mi-err>' + esc(f.err) + '</p>';
+        (f.lines.length ? '<div>' + f.lines.map(function (l, n) { var i = item(l.item); return '<div class="mi-r"><div><h4>' + esc(i.name) + '</h4><p>' + left(i) + '</p></div><span class="mi-st"><button type="button" data-mi="less" data-v="' + n + '" aria-label="تقليل">−</button><input data-mi-qty="' + n + '" inputmode="decimal" autocomplete="off" aria-label="كمية ' + esc(i.name) + '" value="' + esc(l.quantity) + '"><button type="button" data-mi="plus" data-v="' + n + '" aria-label="زيادة">+</button></span>' + icon('drop', 'x', 'حذف ' + i.name, n) + '</div>'; }).join('') + '</div>' : '') +
+        (f.adding || !f.lines.length ? '<div><label class="calm-search">' + svg('find') + '<input name="q" type="search" autocomplete="off" placeholder="اسم الصنف الناقص" aria-label="اسم الصنف الناقص" value="' + esc(f.q) + '"></label><div class="mi-opts" data-mi-opts>' + options() + '</div></div>' : f.lines.length < MAX ? '<button type="button" class="mi-add" data-mi="add">+ إضافة صنف</button>' : '') +
+        '<div class="mi-when" role="group" aria-label="موعد الاحتياج"><span>موعد الاحتياج</span><div>' + NEEDED.map(function (x) { return '<button type="button" data-mi="when" data-v="' + x[0] + '" aria-pressed="' + (x[0] === f.needed) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
+        '<label>ملاحظة (اختياري)<input class="calm-input" name="note" maxlength="500" autocomplete="off" value="' + esc(f.note) + '"></label><p>يُرسل الطلب إلى مدير المخزن للموافقة. تحدد الحسابات المورد والسعر.</p><p class="mi-err" role="alert" data-mi-err>' + esc(f.err) + '</p>';
     }
     function paint() {
-      var ok = stores && stores.length, body = broken ? '<p role="alert">' + esc(broken) + '</p>' : !stores ? '<p role="status">بنحمّل…</p>' : !ok ? '<p>مفيش مخزن مفتوح لطلباتك. السوبر أدمن يحدده من «طلب المستلزمات» جنب حسابك.</p>' : form();
+      var ok = stores && stores.length, body = broken ? '<p role="alert">' + esc(broken) + '</p>' : !stores ? '<p role="status">جارٍ التحميل…</p>' : !ok ? '<p>لا يوجد مخزن متاح لطلباتك. يحدده السوبر أدمن من «طلب المستلزمات» في صلاحيات حسابك.</p>' : form();
       dlg.innerHTML = '<form novalidate><div class="calm-dlg-h">' + icon('close', 'back', 'رجوع') + '<h3>طلب النواقص</h3>' + icon('close', 'x', 'قفل') + '</div><div class="calm-dlg-b">' + body + '</div><div class="calm-dlg-f">' +
-        (broken ? '<button type="button" class="calm-btn primary" data-mi="retry">جرّب تاني</button>' : ok ? '<button type="submit" class="calm-btn primary"' + (f.busy ? ' disabled' : '') + '>' + (f.busy ? 'بيتبعت…' : 'ابعت الطلب') + '</button>' : '') + '<button type="button" class="calm-btn outline" data-mi="close">إلغاء</button></div></form>';
+        (broken ? '<button type="button" class="calm-btn primary" data-mi="retry">إعادة المحاولة</button>' : ok ? '<button type="submit" class="calm-btn primary"' + (f.busy ? ' disabled' : '') + '>' + (f.busy ? 'جارٍ الإرسال…' : 'إرسال الطلب') + '</button>' : '') + '<button type="button" class="calm-btn outline" data-mi="close">إلغاء</button></div></form>';
     }
     function fail(t) { f.err = t; var x = dlg.querySelector('[data-mi-err]'); if (x) x.textContent = t; }
     function step(n, by) { var l = f.lines[n], v = (Number(latin(l.quantity)) || 0) + by; if (v <= 0) return; l.quantity = String(Math.round(v * 1000) / 1000); dlg.querySelector('[data-mi-qty="' + n + '"]').value = l.quantity; fail(''); }
-    function load() { broken = ''; stores = null; paint(); return call('context').then(function (v) { stores = v.stores; f.store = stores.length ? stores[0].id : ''; }, function (e) { broken = say(e, 'النت اتقطع أو السيرفر ما ردش. مفيش حاجة اتبعتت.'); }).then(paint); }
+    function load() { broken = ''; stores = null; paint(); return call('context').then(function (v) { stores = v.stores; f.store = stores.length ? stores[0].id : ''; }, function (e) { broken = say(e, 'تعذر الاتصال بالخادم. لم يتم إرسال أي طلب.'); }).then(paint); }
     function send() {
-      var bad = !f.lines.length ? 'ضيف صنف واحد على الأقل' : ''; f.lines.forEach(function (l) { var q = Number(latin(l.quantity)); if (!bad && (!(q > 0) || q > 1000000 || Math.abs(q * 1000 - Math.round(q * 1000)) > 1e-6)) bad = 'راجع كمية ' + item(l.item).name; });
+      var bad = !f.lines.length ? 'يرجى إضافة صنف واحد على الأقل' : ''; f.lines.forEach(function (l) { var q = Number(latin(l.quantity)); if (!bad && (!(q > 0) || q > 1000000 || Math.abs(q * 1000 - Math.round(q * 1000)) > 1e-6)) bad = 'يرجى مراجعة كمية ' + item(l.item).name; });
       if (bad || f.busy) { if (bad) fail(bad); return; }
       f.busy = true; f.err = ''; paint();
       // the token stays the same until it is sent: pressing again after a cut connection never makes a second request
       call('create', { token: f.token, store: f.store, needed: f.needed, note: f.note.trim(), lines: f.lines.map(function (l) { return { item: l.item, quantity: Number(latin(l.quantity)) }; }) }).then(function () {
-        if (w.SSMPDToast && w.SSMPDToast.show) w.SSMPDToast.show('اتبعت الطلب لمدير المخزن', 'success'); close(); if (o.done) o.done();
-      }, function (e) { f.busy = false; f.err = say(e, 'النت اتقطع. اللي كتبته لسه موجود، دوس «ابعت الطلب» تاني.'); paint(); });
+        if (w.SSMPDToast && w.SSMPDToast.show) w.SSMPDToast.show('تم إرسال الطلب إلى مدير المخزن', 'success'); close(); if (o.done) o.done();
+      }, function (e) { f.busy = false; f.err = say(e, 'انقطع الاتصال. البيانات محفوظة في الشاشة. اضغط «إرسال الطلب» مرة أخرى.'); paint(); });
     }
     dlg.addEventListener('close', function () { host.remove(); });
     dlg.addEventListener('click', function (e) {

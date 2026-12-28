@@ -5,8 +5,8 @@ set local lock_timeout = '5s';
 
 -- >>> rollback >>>
 do $$ declare r record; begin
-  if to_regclass('clinic_finance.missing_items_saved_defs') is null then raise exception 'مش متطبّق'; end if;
-  if exists (select 1 from public.inventory_requests where supply_missing) then raise exception 'فيه طلبات نواقص متسجلة'; end if;
+  if to_regclass('clinic_finance.missing_items_saved_defs') is null then raise exception 'غير مطبق'; end if;
+  if exists (select 1 from public.inventory_requests where supply_missing) then raise exception 'توجد طلبات نواقص مسجلة'; end if;
   for r in select def from clinic_finance.missing_items_saved_defs loop execute r.def; end loop;
 end $$;
 drop function public.inventory_missing(text, jsonb);

@@ -9,7 +9,7 @@ create temp table _before on commit drop as select p.oid::regprocedure::text sig
 -- >>> body >>>
 do $$ begin
   if to_regprocedure('public.inventory_missing(text, jsonb)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
-  if to_regprocedure('public.inventory_supply_snapshot()') is null or to_regprocedure('public.personal_home_supplies()') is null then raise exception 'طلبات المستلزمات مش متطبقة'; end if;
+  if to_regprocedure('public.inventory_supply_snapshot()') is null or to_regprocedure('public.personal_home_supplies()') is null then raise exception 'طلبات المستلزمات غير مطبقة'; end if;
 end $$;
 
 alter table public.inventory_requests add column supply_missing boolean not null default false;
@@ -35,7 +35,7 @@ begin
       (2, 'public.inventory_supply_my_access()', 'r.staff_supply and r.requester_id=public.my_admin_id()',
           'r.staff_supply and r.requester_id=public.my_admin_id() and (not clinic_finance.supply_plain_nurse() or r.status=''pending'' or (r.status=''completed'' and r.supply_received_at is null))'),
       (3, 'public.inventory_supply_process(uuid,text,text)', ' if p_action=''dispatch'' and r.status=''completed'' then return; end if;',
-          ' if r.supply_missing then raise exception ''ده طلب نواقص: يعتمده مدير المخزن، ومفيش صرف من المخزن عليه''; end if;' || chr(10) || ' if p_action=''dispatch'' and r.status=''completed'' then return; end if;'),
+          ' if r.supply_missing then raise exception ''هذا طلب نواقص: يعتمده مدير المخزن ولا يُصرف من المخزن''; end if;' || chr(10) || ' if p_action=''dispatch'' and r.status=''completed'' then return; end if;'),
       (4, 'public.inventory_supply_snapshot()', 'jsonb_build_object(''me'',me,', 'jsonb_build_object(''me'',me,''can_missing'',public.has_role(''head_nursing''),'),
       (5, 'public.inventory_supply_snapshot()', 'public.inventory_supply_can_manage(r.supply_location_id) can_manage,',
           'public.inventory_supply_can_manage(r.supply_location_id) can_manage,r.supply_missing missing,r.supply_needed needed,(r.supply_missing and r.status=''pending'' and r.requester_id<>me and public.inventory_location_can(r.supply_location_id,''manager'')) can_approve,'),
@@ -50,7 +50,7 @@ begin
           'q.status = ''pending'' and case when q.supply_missing then public.inventory_location_can(q.supply_location_id, ''manager'') else public.inventory_supply_can_manage(q.supply_location_id) end')
     ) v(n, sig, a, b) order by n loop
     fn := to_regprocedure(r.sig); d := pg_get_functiondef(fn);
-    if (length(d) - length(replace(d, r.a, ''))) / length(r.a) <> 1 then raise exception 'نقطة الربط رقم % مش موجودة مرة واحدة بالظبط في %', r.n, r.sig; end if;
+    if (length(d) - length(replace(d, r.a, ''))) / length(r.a) <> 1 then raise exception 'نقطة الربط رقم % غير موجودة مرة واحدة بالضبط في %', r.n, r.sig; end if;
     insert into clinic_finance.missing_items_saved_defs values (fn::text, d) on conflict do nothing;      -- the first text is the one before this file
     execute replace(d, r.a, r.b);
   end loop;
@@ -60,10 +60,10 @@ end $patch$;
 create function public.inventory_missing(p_action text, p jsonb default '{}') returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid := public.my_admin_id(); r public.inventory_requests%rowtype; tok uuid; loc uuid; it uuid; q numeric; ln jsonb; rid uuid; why text;
 begin
-  if me is null then raise exception 'سجّل الدخول' using errcode = '42501'; end if;
+  if me is null then raise exception 'يرجى تسجيل الدخول' using errcode = '42501'; end if;
   p := coalesce(p, '{}'); why := btrim(coalesce(p->>'note', ''));
   if p_action in ('context', 'create') then
-    if not public.has_role('head_nursing') then raise exception 'طلب النواقص لرئيس التمريض' using errcode = '42501'; end if;
+    if not public.has_role('head_nursing') then raise exception 'طلب النواقص متاح لرئيس التمريض فقط' using errcode = '42501'; end if;
   elsif p_action is null or p_action not in ('approve', 'reject') then raise exception 'إجراء غير معروف'; end if;
 
   if p_action = 'context' then
@@ -76,22 +76,22 @@ begin
   end if;
 
   if p_action = 'create' then
-    begin tok := nullif(p->>'token', '')::uuid; loc := nullif(p->>'store', '')::uuid; exception when others then raise exception 'اختار المخزن'; end;
-    if tok is null or loc is null then raise exception 'اختار المخزن'; end if;
-    if not public.inventory_supply_can_request(loc) then raise exception 'المخزن ده مش مفتوح لطلباتك' using errcode = '42501'; end if;
-    if coalesce(p->>'needed', '') not in ('today', 'week', 'normal') then raise exception 'اختار محتاجينهم إمتى'; end if;
-    if length(why) > 500 then raise exception 'الملاحظة طويلة، 500 حرف بالكتير'; end if;
-    if jsonb_typeof(p->'lines') is distinct from 'array' or jsonb_array_length(p->'lines') not between 1 and 30 then raise exception 'ضيف من صنف لـ 30 صنف'; end if;
+    begin tok := nullif(p->>'token', '')::uuid; loc := nullif(p->>'store', '')::uuid; exception when others then raise exception 'يرجى اختيار المخزن'; end;
+    if tok is null or loc is null then raise exception 'يرجى اختيار المخزن'; end if;
+    if not public.inventory_supply_can_request(loc) then raise exception 'هذا المخزن غير متاح لطلباتك' using errcode = '42501'; end if;
+    if coalesce(p->>'needed', '') not in ('today', 'week', 'normal') then raise exception 'يرجى تحديد موعد الاحتياج'; end if;
+    if length(why) > 500 then raise exception 'الحد الأقصى للملاحظة 500 حرف'; end if;
+    if jsonb_typeof(p->'lines') is distinct from 'array' or jsonb_array_length(p->'lines') not between 1 and 30 then raise exception 'يرجى إضافة من 1 إلى 30 صنفًا'; end if;
     perform 1 from public.admins where id = me for update;            -- as inventory_supply_create: the same request can't be made twice at the same moment
     select id into rid from public.inventory_requests x where x.requester_id = me and x.supply_token = tok;
     if found then return jsonb_build_object('id', rid); end if;
     insert into public.inventory_requests(request_type, requester_id, note, staff_supply, supply_location_id, supply_token, supply_missing, supply_needed)
       values ('issue', me, why, true, loc, tok, true, p->>'needed') returning id into rid;
     for ln in select * from jsonb_array_elements(p->'lines') loop
-      begin it := nullif(ln->>'item', '')::uuid; q := nullif(ln->>'quantity', '')::numeric; exception when others then raise exception 'راجع الصنف والكمية'; end;
+      begin it := nullif(ln->>'item', '')::uuid; q := nullif(ln->>'quantity', '')::numeric; exception when others then raise exception 'يرجى مراجعة الصنف والكمية'; end;
       if q is null or q::text in ('NaN', 'Infinity', '-Infinity') or q <= 0 or q > 1000000 or q <> round(q, 3) or not exists (select 1 from public.inventory_items i where i.id = it and i.active)
-        then raise exception 'راجع الصنف والكمية'; end if;
-      if exists (select 1 from public.inventory_request_lines x where x.request_id = rid and x.item_id = it) then raise exception 'الصنف مكرر. اجمع كميته في سطر واحد'; end if;
+        then raise exception 'يرجى مراجعة الصنف والكمية'; end if;
+      if exists (select 1 from public.inventory_request_lines x where x.request_id = rid and x.item_id = it) then raise exception 'الصنف مكرر. يرجى جمع الكمية في سطر واحد'; end if;
       insert into public.inventory_request_lines(request_id, item_id, quantity) values (rid, it, q);
     end loop;
     insert into public.inventory_audit_events(entity_id, kind, actor_id, detail) values (rid, 'supply_requested', me, 'طلب نواقص');
@@ -100,11 +100,11 @@ begin
 
   begin select * into r from public.inventory_requests x where x.id = nullif(p->>'id', '')::uuid and x.staff_supply and x.supply_missing for update;
   exception when invalid_text_representation then r := null; end;
-  if r.id is null or not public.inventory_location_can(r.supply_location_id, 'manager') then raise exception 'اعتماد النواقص لمدير المخزن' using errcode = '42501'; end if;
-  if r.requester_id = me then raise exception 'لازم حد تاني يعتمد طلبك' using errcode = '42501'; end if;
+  if r.id is null or not public.inventory_location_can(r.supply_location_id, 'manager') then raise exception 'اعتماد النواقص متاح لمدير المخزن فقط' using errcode = '42501'; end if;
+  if r.requester_id = me then raise exception 'لا يمكن اعتماد طلبك بنفسك' using errcode = '42501'; end if;
   if r.status = (case p_action when 'approve' then 'approved' else 'rejected' end) then return jsonb_build_object('id', r.id, 'status', r.status); end if;
-  if r.status <> 'pending' then raise exception 'الطلب ده اتقرر قبل كده'; end if;
-  if length(why) > 500 or (p_action = 'reject' and length(why) < 2) then raise exception 'اكتب سبب الرفض'; end if;
+  if r.status <> 'pending' then raise exception 'تم اتخاذ القرار في هذا الطلب من قبل'; end if;
+  if length(why) > 500 or (p_action = 'reject' and length(why) < 2) then raise exception 'يرجى كتابة سبب الرفض'; end if;
   update public.inventory_requests x set status = case p_action when 'approve' then 'approved' else 'rejected' end, reviewer_id = me, review_note = why, reviewed_at = now() where x.id = r.id returning * into r;
   insert into public.inventory_audit_events(entity_id, kind, actor_id, detail)
     values (r.id, case p_action when 'approve' then 'supply_approved' else 'supply_rejected' end, me, case p_action when 'approve' then coalesce(nullif(why, ''), 'اعتماد طلب النواقص') else why end);
@@ -158,7 +158,7 @@ begin
   if e is null then raise exception 'create: %', v->>'error'; end if;
   insert into _r values (3, pg_temp.call('head', 'create', jsonb_build_object('token', tok, 'store', loc, 'needed', 'week', 'lines', jsonb_build_array(jsonb_build_object('item', it, 'quantity', 20))))->>'id' = e, 'the same token twice: one request');
   insert into _r select 4, pg_temp.call(k, 'approve', jsonb_build_object('id', e))->>'state' = '42501', 'does not approve: ' || k from _w where k in ('head', 'extra', 'nurse', 'desk', 'accountant', 'keeper', 'off');
-  insert into _r values (5, pg_temp.old('keeper', format('select public.inventory_supply_process(%L, ''dispatch'')::text', e)) like 'error: ده طلب نواقص%', 'it can not be dispatched from the stock');
+  insert into _r values (5, pg_temp.old('keeper', format('select public.inventory_supply_process(%L, ''dispatch'')::text', e)) like 'error: هذا طلب نواقص%', 'it can not be dispatched from the stock');
   sup := pg_temp.old('manager', 'select public.clinic_review_inbox()::text');
   insert into _r select 6, (select count(*) from jsonb_array_elements(sup::jsonb->'requests') z where z->>'id' = e and z->>'kind' = 'missing' and z->>'action' = 'approve' and z->>'amount' is null and z->>'approve_blocked' is null) = 1, 'it reaches the store manager in «للمراجعة النهاردة», with no amount';
   sup := pg_temp.old('keeper', 'select public.clinic_review_inbox()::text');
@@ -176,8 +176,8 @@ insert into _r select 12, not has_function_privilege('anon', 'public.inventory_m
 
 -- >>> rollback >>>
 do $$ declare r record; begin
-  if to_regclass('clinic_finance.missing_items_saved_defs') is null then raise exception 'مش متطبّق'; end if;
-  if exists (select 1 from public.inventory_requests where supply_missing) then raise exception 'فيه طلبات نواقص متسجلة'; end if;
+  if to_regclass('clinic_finance.missing_items_saved_defs') is null then raise exception 'غير مطبق'; end if;
+  if exists (select 1 from public.inventory_requests where supply_missing) then raise exception 'توجد طلبات نواقص مسجلة'; end if;
   for r in select def from clinic_finance.missing_items_saved_defs loop execute r.def; end loop;
 end $$;
 drop function public.inventory_missing(text, jsonb);

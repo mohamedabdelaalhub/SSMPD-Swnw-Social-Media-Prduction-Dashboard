@@ -62,7 +62,7 @@ const PEOPLE = { 1: 'super_admin', 2: 'head_nursing', 3: 'nursing', 4: 'nursing'
   const plain = await call(5, 'inventory_supply_create', [S, JSON.stringify(line), 'للعمل', tok()]); assert(plain);
 
   // ---------- who asks
-  for (const n of [1, 3, 5, 6, 7, 8, 9, 10, 11]) for (const a of ['context', 'create']) await assert.rejects(() => M(n, a), /لرئيس التمريض/, PEOPLE[n] + ' ' + a);
+  for (const n of [1, 3, 5, 6, 7, 8, 9, 10, 11]) for (const a of ['context', 'create']) await assert.rejects(() => M(n, a), /لرئيس التمريض فقط/, PEOPLE[n] + ' ' + a);
   await assert.rejects(() => M(2, 'delete'), /غير معروف/); await assert.rejects(() => M(2, null), /غير معروف/);
   await own("insert into public.admin_extra_roles values($1,'head_nursing')", [id(3)]); assert.equal((await M(3, 'context')).stores.length, 1, 'the extra role is enough'); assert.equal(await button(3), true); await own("delete from public.admin_extra_roles where admin_id=$1", [id(3)]);
   const c = await M(2, 'context'); assert.deepEqual(c.stores.map(s => s.id), [S], 'the granted store only'); assert.deepEqual(c.stores[0].items.map(i => [i.name, i.left, i.minimum, i.low]), [['جوانتي تجربة', 4, 10, true], ['قطن تجربة', 0, 5, true], ['شاش تجربة', 27, 2, false]], 'what ran out first; this store only');
@@ -70,7 +70,7 @@ const PEOPLE = { 1: 'super_admin', 2: 'head_nursing', 3: 'nursing', 4: 'nursing'
 
   // ---------- the request
   const P = x => ({ token: tok(), store: S, needed: 'today', note: 'الشغل زاد', lines: [{ item: gl, quantity: 20 }, { item: ct, quantity: 10 }], ...x });
-  for (const [x, re] of [[{ token: null }, /المخزن/], [{ store: null }, /المخزن/], [{ store: 'x' }, /المخزن/], [{ store: S2 }, /مش مفتوح/], [{ store: CENTRAL }, /مش مفتوح/], [{ needed: null }, /إمتى/], [{ needed: 'later' }, /إمتى/], [{ note: 'x'.repeat(501) }, /500/], [{ lines: [] }, /صنف/], [{ lines: null }, /صنف/],
+  for (const [x, re] of [[{ token: null }, /المخزن/], [{ store: null }, /المخزن/], [{ store: 'x' }, /المخزن/], [{ store: S2 }, /غير متاح/], [{ store: CENTRAL }, /غير متاح/], [{ needed: null }, /موعد الاحتياج/], [{ needed: 'later' }, /موعد الاحتياج/], [{ note: 'x'.repeat(501) }, /500/], [{ lines: [] }, /صنفًا/], [{ lines: null }, /صنفًا/],
     [{ lines: Array.from({ length: 31 }, () => ({ item: gl, quantity: 1 })) }, /30/], [{ lines: [{ item: gl, quantity: 0 }] }, /الكمية/], [{ lines: [{ item: gl, quantity: -2 }] }, /الكمية/], [{ lines: [{ item: gl, quantity: 'NaN' }] }, /الكمية/], [{ lines: [{ item: gl, quantity: 1.2345 }] }, /الكمية/], [{ lines: [{ item: id(77), quantity: 1 }] }, /الصنف/], [{ lines: [{ item: gl, quantity: 1 }, { item: gl, quantity: 2 }] }, /مكرر/]])
     await assert.rejects(() => M(2, 'create', P(x)), re, JSON.stringify(x).slice(0, 80));
   assert.equal((await own('select count(*)::int n from public.inventory_requests where supply_missing'))[0].n, 0, 'a refused one leaves nothing');
@@ -87,11 +87,11 @@ const PEOPLE = { 1: 'super_admin', 2: 'head_nursing', 3: 'nursing', 4: 'nursing'
   assert.equal((await inbox(7)).counts.requests, (await inbox(7)).requests.length);
 
   // ---------- the decision
-  for (const n of [2, 3, 5, 6, 8, 10, 11]) for (const a of ['approve', 'reject']) await assert.rejects(() => M(n, a, { id: e, note: 'سبب' }), /لمدير المخزن/, PEOPLE[n] + ' ' + a);
-  for (const x of [{}, { id: 'x' }, { id: plain }]) await assert.rejects(() => M(7, 'approve', x), /لمدير المخزن/, 'an ordinary request is not decided here');
-  await own("insert into public.inventory_location_staff values($1,$2,'manager')", [S, id(2)]); await assert.rejects(() => M(2, 'approve', { id: e }), /حد تاني/); await own('delete from public.inventory_location_staff where admin_id=$1', [id(2)]);
+  for (const n of [2, 3, 5, 6, 8, 10, 11]) for (const a of ['approve', 'reject']) await assert.rejects(() => M(n, a, { id: e, note: 'سبب' }), /لمدير المخزن فقط/, PEOPLE[n] + ' ' + a);
+  for (const x of [{}, { id: 'x' }, { id: plain }]) await assert.rejects(() => M(7, 'approve', x), /لمدير المخزن فقط/, 'an ordinary request is not decided here');
+  await own("insert into public.inventory_location_staff values($1,$2,'manager')", [S, id(2)]); await assert.rejects(() => M(2, 'approve', { id: e }), /بنفسك/); await own('delete from public.inventory_location_staff where admin_id=$1', [id(2)]);
   for (const a of ['dispatch', 'reject']) await assert.rejects(() => call(8, 'inventory_supply_process', [e, a, 'سبب']), /طلب نواقص/); await assert.rejects(() => call(1, 'inventory_review_request', [e, true, '']), /شاشة طلبات الموظفين/);
-  await assert.rejects(() => M(7, 'reject', { id: e, note: ' ' }), /سبب الرفض/); assert.equal((await M(7, 'approve', { id: e })).status, 'approved'); assert.equal((await M(7, 'approve', { id: e })).status, 'approved'); await assert.rejects(() => M(9, 'reject', { id: e, note: 'سبب' }), /اتقرر قبل كده/);
+  await assert.rejects(() => M(7, 'reject', { id: e, note: ' ' }), /سبب الرفض/); assert.equal((await M(7, 'approve', { id: e })).status, 'approved'); assert.equal((await M(7, 'approve', { id: e })).status, 'approved'); await assert.rejects(() => M(9, 'reject', { id: e, note: 'سبب' }), /من قبل/);
   await assert.rejects(() => call(8, 'inventory_supply_process', [e, 'dispatch', '']), /طلب نواقص/); assert.equal((await inbox(7)).requests.some(r => r.id === e), false, 'gone from the list'); assert.equal(await moves(), n0, 'nothing moved');
   assert.deepEqual((await of(2)).events.map(x => x.kind), ['supply_requested', 'supply_approved']);
   const e2 = (await M(2, 'create', P({ note: '', needed: 'normal' }))).id; assert.equal((await M(9, 'reject', { id: e2, note: 'موجود في الرئيسي' })).status, 'rejected'); assert.equal((await call(2, 'personal_home_supplies')).find(r => r.id === e2).status, 'rejected', 'the one who asked is told');
