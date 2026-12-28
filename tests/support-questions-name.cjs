@@ -17,5 +17,5 @@ for(const f of later){const s=rd('supabase/migrations/'+f).replace(/--[^\n]*/g,'
 for(const n of ['ask-push','claude-asks','questions-decisions']){const t=JSON.parse(rd(`assets/help/articles/${n}.json`)).terms;assert(t.includes('أسئلة الدعم الفني')&&t.includes('كلود'),n+': both names are search words');}
 assert.match(texts('assets/js/search-destinations.js').find(t=>t.includes('أرشيف الأسئلة'))||'',/أسئلة الدعم الفني.*كلود/);
 // said once, plainly
-const all=rd('assets/help/articles/claude-asks.json').replace(/^ {2}"terms".*$/m,'');assert.equal(all.split('مساعد ذكاء اصطناعي').length,2);assert.match(all,/«الدعم الفني» هنا مساعد ذكاء اصطناعي شغال مع الإدارة/);
+const all=rd('assets/help/articles/claude-asks.json').replace(/^ {2}"terms".*$/m,'');assert.equal(all.split('مساعد ذكاء اصطناعي').length,2);assert.match(all,/«الدعم الفني» هنا مساعد ذكاء اصطناعي يعمل مع الإدارة/);
 console.log('PASS support questions name: '+JS.length+' scripts and '+HELP.length+' help files say «الدعم الفني», both names are found, the AI sentence is there once.');
