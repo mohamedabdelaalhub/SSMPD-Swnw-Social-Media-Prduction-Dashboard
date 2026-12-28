@@ -201,12 +201,27 @@
   }
   function shut() { if (!V.el || V.el.hidden) return; V.el.hidden = true; var b = V.by && V.by[0].isConnected && [].filter.call(V.by[0].querySelectorAll('[data-ask-pic]'), function (x) { return x.getAttribute('data-ask-pic') === V.by[1]; })[0]; (b || panel()).focus(); }
 
+  /* «ردك وصل» (2026-12-28: the same ready answer was sent 3–4 times because the question stayed as it was). The answer arrived, nothing newer was written by anybody and
+     nothing waits in the box: the card says so and shows the one next step, «خلصت». Everything else is one press away («عايز أضيف حاجة»). */
+  function say(usual, formal) { var R = w.SSMPDRoles, me = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; return R && R.say ? R.say(usual, formal) : me && me.role === 'sono_doctor' ? formal : usual; }
+  function arrived(q) {
+    var x = draft(q), cs = comments(q); if (!cs.length || x.reopen || drafted(x)) return false;
+    var last = Math.max.apply(null, cs.map(function (c) { return Date.parse(c.at); }));
+    return !(q.talk || []).some(function (m) { return Date.parse(m.at) > last; });
+  }
+  function received(q) {
+    var id = esc(q.id), busy = S.busy === q.id;
+    return '<div class="ask-sent" data-ask-sent role="status"><b>✓ ' + say('ردك وصل', 'وصل ردّك') + '</b><p>' + say('مفيش حاجة تانية؟ دوس «خلصت» والسؤال يتقفل.', 'إن لم تكن لديك إضافة، اضغط «خلصت» ليُغلق السؤال.') + '</p></div>' +
+      (S.err && S.errId === q.id ? '<p class="mr-err" role="alert">' + esc(S.err) + '</p>' : '') +
+      '<div class="ask-do"><button type="button" class="btn btn-primary" data-ask-finish data-id="' + id + '"' + (busy ? ' disabled' : '') + '>' + (busy ? 'بيتقفل…' : 'خلصت') + '</button>' +
+      '<button type="button" class="mr-link ask-more" data-ask-reopen data-id="' + id + '"' + (busy ? ' disabled' : '') + '>' + say('عايز أضيف حاجة', 'أريد إضافة شيء') + '</button></div></article>';
+  }
   /* the open question with the box of the next comment; big: the box and photo are shown at once, otherwise behind «اكتب تفاصيل» */
   function form(q, big) {
     var x = draft(q), id = esc(q.id), busy = S.busy === q.id, cs = comments(q), more = big || x.more || !q.choices.length || cs.length || (q.talk || []).length || x.text || x.file || x.path || count(x);
     var photo_ = adding(q) ? 'ضيف صورة أو ملف' : 'ضيف صورة', hint = cs.length ? 'ضيف رد كمان…' : q.choices.length ? 'اكتب تفاصيل لو تحب…' : 'اكتب ردك هنا…';
     var h = '<article class="ask-q ask-live" data-ask-q="' + id + '"><span class="ask-pill wait">مستني ردك</span>' + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + (q.why ? '<p class="ask-s">' + esc(q.why) + '</p>' : '') + pics(q) + docRows(q) + thread(q) + (q.people && q.people.length ? '<p class="ask-s">مضاف للتعليق: ' + q.people.map(function (p) { return esc(p.name); }).join('، ') + '</p>' : '');
-    if (S.done[q.id]) h += '<p class="ask-got" role="status">وصل، شكرًا ✓</p>';
+    if (arrived(q)) return h.replace('<span class="ask-pill wait">مستني ردك</span>', '') + received(q);
     if (q.choices.length) h += '<div class="ask-ch" role="group" aria-label="ردود جاهزة">' + q.choices.map(function (c, i) { var on = x.choice === c; return '<button type="button" class="ask-c' + (on ? ' on' : '') + '" data-ask-choice="' + i + '" data-id="' + id + '" aria-pressed="' + on + '"' + (busy ? ' disabled' : '') + '>' + (on ? '✓ ' : '') + esc(c) + '</button>'; }).join('') + '</div>';
     if (more) h += '<textarea class="ask-in" data-ask-text="' + id + '" rows="3" aria-label="' + hint + '" placeholder="' + hint + '"' + (busy ? ' disabled' : '') + '>' + esc(x.text) + '</textarea><div class="ask-cnt" data-ask-cnt></div>';
     else h += '<button type="button" class="mr-link" data-ask-more data-id="' + id + '">' + (q.allow_photo ? 'اكتب تفاصيل أو ضيف صورة' : 'اكتب تفاصيل') + '</button>';
@@ -233,6 +248,7 @@
   function sendState(q) {
     var el = panel().querySelector('[data-ask-q="' + q.id + '"]'); if (!el) return;
     var b = el.querySelector('[data-ask-send]'), s = el.querySelector('[data-ask-sure]'), x = draft(q), ok = ready(q), has = drafted(x), cs = comments(q).length;
+    if (!b) return;   // «ردك وصل»: nothing to send from here
     b.disabled = !ok || !!S.busy; b.hidden = cs ? !has && !S.busy : !ok && !el.querySelector('textarea');
     var done = el.querySelector('[data-ask-finish]');
     if (done) { done.className = 'btn ' + (has || S.busy ? 'ghost' : 'btn-primary'); el.querySelector('[data-ask-note]').hidden = has; }
@@ -240,7 +256,6 @@
     if (c) c.textContent = x.text.trim() && cs ? 'ينفع تبعت أكتر من رد' : '';
     var ask = el.querySelector('[data-ask-clarify]'); if (ask) ask.disabled = !x.text.trim() || !!(x.choice || x.file || x.path || count(x)) || !!S.busy;
     grow(el.querySelector('textarea'));
-    var got = el.querySelector('.ask-got'); if (got) got.hidden = has;
     s.textContent = !ok || !(x.choice || x.file || x.path || count(x)) ? '' : 'هيتبعت: ' + [x.choice ? '«' + x.choice + '»' : '', x.text.trim() ? 'كلامك' : '', x.file || x.path ? 'الصورة' : '', count(x) === 1 ? 'ملف' : count(x) === 2 ? 'ملفين' : count(x) ? '3 ملفات' : ''].filter(Boolean).join(' + ');
   }
   /* what became of the answer: one word (the server sends no plan and no reason) */
@@ -317,7 +332,7 @@
     if (x.file) { var path = 'ask/' + S.data.me + '/' + uuid() + '.jpg'; up = c.storage.from(BUCKET).upload(path, x.file, { upsert: false, contentType: 'image/jpeg' }).then(function (r) { if (r.error) throw new Error('الصورة ما اترفعتش — جرّب تاني'); x.path = path; x.file = null; x.sig = ''; keyOf(x); x.key = key; }); }
     return up.then(function () { return count(x) ? w.SSMPDFiles.send(x.files, S.data.me, panel().querySelector('[data-ask-q="' + q.id + '"]')) : []; })
       .then(function (fs) { return rpc('claude_question_comment', { p_id: q.id, p_key: key, p_choice: x.choice || null, p_text: x.text.trim(), p_photo: x.path || null, p_files: fs }); })
-      .then(function () { S.busy = ''; forget(q); S.done[q.id] = true; return load().then(function () { return true; }); }, function (e) { S.busy = ''; fail(q, e.shown ? '' : e.message || 'الرد ما اتبعتش — جرّب تاني'); return false; });
+      .then(function () { S.busy = ''; forget(q); S.done[q.id] = true; return load().then(function () { var el = panel().querySelector('[data-ask-q="' + q.id + '"] [data-ask-sent]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); return true; }); }, function (e) { S.busy = ''; fail(q, e.shown ? '' : e.message || 'الرد ما اتبعتش — جرّب تاني'); return false; });
   }
   /* «اسأل كلود» / a comment: the same key when it is tried again, so the server takes it once */
   function message(q, kind, x, text) {
@@ -361,13 +376,14 @@
     if (t.hasAttribute('data-ask-choice')) { var c = q.choices[+t.getAttribute('data-ask-choice')]; x.choice = x.choice === c ? '' : c; delete S.done[q.id]; keep(q); }
     else if (t.hasAttribute('data-ask-more')) x.more = true;
     else if (t.hasAttribute('data-ask-nofile')) { x.file = null; x.path = ''; }
+    else if (t.hasAttribute('data-ask-reopen')) { x.reopen = true; x.more = true; }
     else if (t.hasAttribute('data-ask-send')) return send(q);
     else if (t.hasAttribute('data-ask-finish')) return finish(q);
     else if (t.hasAttribute('data-ask-clarify')) return clarify(q);
     else if (t.hasAttribute('data-ask-remark')) return sendRemark(q);
     else if (t.hasAttribute('data-ask-remark-open')) { S.note = { id: q.id, text: '' }; paint(); panel().querySelector('[data-ask-note-text]').focus(); return; }
     S.err = ''; S.errId = ''; paint();
-    var el = panel().querySelector('[data-ask-q="' + q.id + '"]'), f = el && (t.hasAttribute('data-ask-choice') ? el.querySelector('[data-ask-choice="' + t.getAttribute('data-ask-choice') + '"]') : t.hasAttribute('data-ask-more') ? el.querySelector('textarea') : null); if (f) f.focus();
+    var el = panel().querySelector('[data-ask-q="' + q.id + '"]'), f = el && (t.hasAttribute('data-ask-reopen') ? el.querySelector('textarea') : t.hasAttribute('data-ask-choice') ? el.querySelector('[data-ask-choice="' + t.getAttribute('data-ask-choice') + '"]') : t.hasAttribute('data-ask-more') ? el.querySelector('textarea') : null); if (f) f.focus();
   }
   /* called with the server's answer: changed = it was read just now; fresh = a question arrived while the page is open → the card shows on this screen too */
   function show(data, changed, fresh) {
