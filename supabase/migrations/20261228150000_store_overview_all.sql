@@ -7,7 +7,7 @@
 --   below it, for the items that ever had a movement in the store; the one-store screen also counts the items it never held. Near expiry = the earliest batch with stock ends within 30 days or has ended; the profit is over the store's
 --   last 500 movements and the counts over its last 150 sessions, the limits of the snapshot.
 -- The total is the sum of the rows (each rounded to 2 decimals first, so what is read adds up). Requests belong to no store, so they are counted once.
--- Rollback: supabase/rollbacks/20261228110000_store_overview_all.rollback.sql · Live dry-run: tests/store-overview-all-live-rollback.sql
+-- Rollback: supabase/rollbacks/20261228150000_store_overview_all.rollback.sql · Live dry-run: tests/store-overview-all-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 

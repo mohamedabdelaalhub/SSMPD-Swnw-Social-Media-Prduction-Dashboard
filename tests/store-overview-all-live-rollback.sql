@@ -1,4 +1,4 @@
--- live dry-run of 20261228110000_store_overview_all: everything is undone at the end. Invented people only; no real person is signed in.
+-- live dry-run of 20261228150000_store_overview_all: everything is undone at the end. Invented people only; no real person is signed in.
 -- It compares, store by store, the new row with today's snapshot of the same store for the same invented person, and says only right or wrong and how long a read took: never a name or a live figure.
 begin;
 set local lock_timeout = '5s';

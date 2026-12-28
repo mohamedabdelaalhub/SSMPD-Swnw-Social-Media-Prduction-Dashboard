@@ -1,12 +1,12 @@
 // ci:fast
-// 20261228110000 «نظرة على المخزن» for all the stores (public.inventory_stores_overview) on PGlite, over the real inventory chain (module, batches and suppliers, stores and transfers)
+// 20261228150000 «نظرة على المخزن» for all the stores (public.inventory_stores_overview) on PGlite, over the real inventory chain (module, batches and suppliers, stores and transfers)
 // with the real «who may see the cost» rule and the real snapshot wrapper. The proof: for every person, every store row = what the screen of today computes from that person's
 // snapshot of the store (the screen's own formulas; «low» only for the items the store has or had), and the total = the sum of those rows. Also: no cost for whoever has none today, no store that is not the person's,
 // nothing written, no existing function changed, the exact rollback. Invented people, stores, items and amounts.
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict');
 const { PGlite } = require('@electric-sql/pglite');
 const root = path.resolve(__dirname, '..'), R = f => fs.readFileSync(path.join(root, f), 'utf8');
-const V = '20261228110000_store_overview_all', up = R('supabase/migrations/' + V + '.sql'), down = R('supabase/rollbacks/' + V + '.rollback.sql'), live = R('tests/store-overview-all-live-rollback.sql');
+const V = '20261228150000_store_overview_all', up = R('supabase/migrations/' + V + '.sql'), down = R('supabase/rollbacks/' + V + '.rollback.sql'), live = R('tests/store-overview-all-live-rollback.sql');
 const between = (s, m) => s.split('-- >>> ' + m + ' >>>\n')[1].split('-- <<< ' + m + ' <<<')[0], cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); assert(i >= 0 && j > i, 'marker moved: ' + a); return s.slice(i, j + b.length); };
 assert.equal(between(live, 'body'), between(up, 'body'), 'the live test holds the migration body'); assert.equal(between(live, 'rollback'), between(down, 'rollback'), 'and the rollback body');
 const id = n => '10000000-0000-4000-8000-' + String(n).padStart(12, '0'), CENTRAL = '00000000-0000-4000-8000-000000000001';

@@ -1,6 +1,6 @@
 /* «نظرة على المخزن» on all the stores (approved mockup 2026-12-28, docs/ui-references/mockups/2026-12-28-store-overview-all/; docs/SWNW-CALM-STYLE.md).
    The total on top, then one clear row per store (items with stock, items at the minimum, value at cost, «عرض المخزن»). Choosing one store shows the screen as it was.
-   Every figure of the stores and the total come from public.inventory_stores_overview (20261228110000), which gives each person the stores and the cost they already see;
+   Every figure of the stores and the total come from public.inventory_stores_overview (20261228150000), which gives each person the stores and the cost they already see;
    alerts, prices and quantities come from the snapshot the screen has already loaded. Read only, except «تمت المراجعة» (the button of the present screen).
    Loaded by render-inventory.js when the overview opens with no store chosen: SSMPDInventoryOverviewAll.mount(el, context, hooks). While the server does not have the
    function yet, hooks.off() puts the one-store screen back. */
