@@ -1262,6 +1262,11 @@
         }, { onConflict: "visit_id,meal_id" })
         .select().single());
     },
+    // «الملف الطبي» (owner 2026-12-27, 20261227160000): what this account may read in this file; a server without it answers null = every screen as before
+    patientFileAccess: function (patientId) {
+      return client.rpc("patient_file_access", { p_patient: patientId }).then(function (r) { return r && !r.error && r.data && typeof r.data === "object" ? r.data : null; }, function () { return null; });
+    },
+    myPatientFiles: function (search) { return handle(client.rpc("my_patient_files", { p_search: search || null })); },
     getPatientFiles: function (patientId) {
       return edgeFetch("patient-files-list" + qs({ patient_id: patientId }));
     },
