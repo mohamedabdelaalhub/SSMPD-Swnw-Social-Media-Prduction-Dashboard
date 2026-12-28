@@ -11,6 +11,7 @@ end $$;
 drop function public.nurse_waste(text, jsonb);
 drop function clinic_reception.nurse_waste_row(clinic_reception.nurse_waste_entries);
 drop function clinic_reception.nurse_waste_reason(text, text);
+drop function clinic_reception.nurse_waste_clean_reversal();
 drop function clinic_reception.nurse_waste_stores();
 drop table clinic_reception.nurse_waste_entries;
 -- <<< rollback <<<

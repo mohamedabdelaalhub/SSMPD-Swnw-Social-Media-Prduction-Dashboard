@@ -9,7 +9,10 @@
 -- Stock and accounts: the movement row is the one clinic_finance.stock_consume_base writes for «تسجيل هالك» today (same batches order, same columns), so the existing
 --   trigger posts the same entry: inventory_waste, 5217 debit, 1131 credit, at cost. That function itself refuses a nurse, and it is not changed here.
 -- «غير صحيح» deletes nothing: a count_adjustment movement of the same batch and cost brings the quantity back, never more than was recorded, and the existing trigger of
---   count_adjustment posts what it always posts (inventory_count, 1131 debit, 4117 credit). No new kind of ledger entry is made by this file.
+--   count_adjustment posts what it always posts (inventory_count, 1131 debit, 4117 credit). This is what runs now.
+-- DECISION WAITING (owner and financial manager): clinic_reception.nurse_waste_clean_reversal(). false = the line above. true = the waste entry itself is reversed: the quantity comes
+--   back as a «return» movement, which no trigger posts, and one entry inventory_waste_return is made (1131 debit, 5217 credit, same cost, with the number of the first entry).
+--   Only «غير صحيح» of a nurse's entry reads it. No trigger and no other posting changes in either choice. To choose the second: write true instead of false before applying.
 -- New table clinic_reception.nurse_waste_entries. No existing function, trigger or policy changes.
 -- Rollback: supabase/rollbacks/20261228120000_nurse_waste_entry.rollback.sql. Live dry-run: tests/nurse-waste-entry-live-rollback.sql
 begin;
@@ -70,11 +73,14 @@ create function clinic_reception.nurse_waste_row(e clinic_reception.nurse_waste_
 $$;
 revoke all on function clinic_reception.nurse_waste_row(clinic_reception.nurse_waste_entries) from public, anon, authenticated;
 
+create function clinic_reception.nurse_waste_clean_reversal() returns boolean language sql immutable set search_path = pg_catalog as $$ select false $$;
+revoke all on function clinic_reception.nurse_waste_clean_reversal() from public, anon, authenticated;
+
 create function public.nurse_waste(p_action text, p jsonb default '{}') returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
 declare
   me uuid := public.my_admin_id(); head boolean; e clinic_reception.nurse_waste_entries%rowtype; stores uuid[]; br uuid[]; a record; it public.inventory_items%rowtype;
   tok uuid; loc uuid; item uuid; lot uuid; q numeric; lft numeric; take numeric; kind text; why text; d1 date; d2 date; t1 timestamptz; t2 timestamptz;
-  today date := (now() at time zone 'Africa/Cairo')::date;
+  today date := (now() at time zone 'Africa/Cairo')::date; clean boolean; mv uuid; was record;
 begin
   head := public.has_role('head_nursing');
   p := coalesce(p, '{}');
@@ -162,11 +168,16 @@ begin
   if q::text in ('NaN', 'Infinity', '-Infinity') or q <= 0 or q <> round(q, 3) then raise exception 'يجب أن تكون الكمية أكبر من صفر'; end if;
   if q > e.quantity then raise exception 'الكمية المرتجعة أكبر من الكمية المسجلة'; end if;
   perform 1 from public.inventory_items i where i.id = e.item_id for update;
-  lft := q;
+  lft := q; clean := clinic_reception.nurse_waste_clean_reversal();
   for a in select m.* from public.inventory_movements m where m.reference_type = 'nurse_waste' and m.reference_id = e.id and m.movement_type in ('waste', 'expired') order by m.lot_id nulls last, m.id loop
     exit when lft <= 0; take := least(lft, -a.quantity_delta); lft := lft - take;
     insert into public.inventory_movements(item_id, location_id, lot_id, movement_type, quantity_delta, unit_cost, margin_percent, note, created_by, reference_type, reference_id)
-      values (a.item_id, a.location_id, a.lot_id, 'count_adjustment', take, a.unit_cost, a.margin_percent, 'إلغاء هالك غير صحيح: ' || why, me, 'nurse_waste_return', e.id);
+      values (a.item_id, a.location_id, a.lot_id, case when clean then 'return' else 'count_adjustment' end, take, a.unit_cost, a.margin_percent, 'إلغاء هالك غير صحيح: ' || why, me, 'nurse_waste_return', e.id) returning id into mv;
+    if clean then
+      select x.event_no, (select sum(l.debit) from clinic_finance.lines l where l.entry_id = x.id) amount into was from clinic_finance.entries x where x.source = 'inventory_waste' and x.source_id = a.id;
+      if was.amount > 0 and round(take * a.unit_cost, 2) > 0 then
+        perform clinic_finance.post('inventory_waste_return', mv, 'عكس قيد هالك رقم ' || was.event_no || ' — ' || why, null, '1131', '5217', least(round(take * a.unit_cost, 2), was.amount)); end if;
+    end if;
   end loop;
   if lft > 0 then raise exception 'حركة الهالك الأصلية غير مكتملة'; end if;
   update clinic_reception.nurse_waste_entries x set status = 'wrong', reviewed_by = me, reviewed_at = now(), review_note = why, returned_quantity = q where x.id = e.id returning * into e;
