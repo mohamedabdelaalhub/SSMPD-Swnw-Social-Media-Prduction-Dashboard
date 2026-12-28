@@ -1,6 +1,6 @@
 // ci:fast
 // «نظرة على المخزن» opens on all the stores, on the REAL dashboard (index.html with every script and stylesheet, tests/helpers/real-home.cjs) at 390 and 1280.
-// Every control is pressed: the figures, «افتحه» of a store (the screen of one store as it was) and the back arrow, «المكان» (a store, all the stores), the windows and their → ✕ Esc,
+// Every control is pressed: the figures, «عرض المخزن» of a store (the screen of one store as it was) and the back arrow, «المكان» (a store, all the stores), the windows and their → ✕ Esc,
 // the search, «كل الأصناف», «كل التنبيهات», «تمت المراجعة», Excel, print, the search over the stores and the stores' settings. Then: no cost right, one store only, a server without
 // the new function, a failed read. Invented stores, items and amounts. SHOTS=<dir> saves the screenshots.
 const path = require('path'), assert = require('node:assert/strict'); const { chromium } = require('./helpers/page-playwright.cjs'); const { openRealHome } = require('./helpers/real-home.cjs');
@@ -46,19 +46,19 @@ async function open(browser, width, mode) {
       assert.equal(await T('[data-total]'), '18,640.50'); assert.equal(flat(await T('[data-profit]')), '1,275 ج.م'); assert.equal(await page.locator('[data-part]').count(), 0);
       assert.deepEqual(await page.locator('[data-store]').evaluateAll(r => r.map(x => x.dataset.store)), ['s2', 's3', 's4', '00000000-0000-4000-8000-000000000001'], 'the fullest first, the empty one last');
       const cells = id => page.locator('[data-store="' + id + '"]').evaluate(r => ['.c1', '.c2', '.pr'].map(s => { const c = r.querySelector(s).cloneNode(true); c.querySelectorAll('i').forEach(i => i.remove()); return c.textContent.trim(); }));
-      assert.deepEqual(await cells('s2'), ['31', '2', '8,200 ج.م']); assert.deepEqual(await cells('s3'), ['22', '1', '6,940.50 ج.م']); assert.match(await T('[data-store="00000000-0000-4000-8000-000000000001"]'), /مخزن تجريبي 1 \(الرئيسي\)[\s\S]*فاضي/);
+      assert.deepEqual(await cells('s2'), ['31', '2', '8,200 ج.م']); assert.deepEqual(await cells('s3'), ['22', '1', '6,940.50 ج.م']); assert.match(await T('[data-store="00000000-0000-4000-8000-000000000001"]'), /مخزن تجريبي 1 \(الرئيسي\)[\s\S]*لا يوجد رصيد/);
       assert.deepEqual((await page.locator('.ova .calm-steps button').allInnerTexts()).map(flat), ['64 أصناف نشطة', '5 أصناف عند الحد الأدنى', '2 قرب انتهاء الصلاحية', '0 طلبات معلقة', '1 جرد مفتوح / متأخر']);
-      assert(!/مش مسموح|999/.test(await T('.ova')), 'a store that is not the person\'s is not there'); assert(!/[٠-٩]/.test(await T('.ova'))); assert.equal(await count('inventory_stores_overview'), 1); assert.equal(await page.locator('script[src*="inventory-overview-all.js"]').count(), 1);
+      assert(!/مش مسموح|999/.test(await T('.ova')), 'a store that is not the person\'s is not there'); assert(!/[٠-٩]/.test(await T('.ova'))); assert(!/افتحه|فاضي|ليها|مفيش|مش |اللي|بتاع|تاني/.test(await T('.ova')), 'plain professional words'); assert.equal(await count('inventory_stores_overview'), 1); assert.equal(await page.locator('script[src*="inventory-overview-all.js"]').count(), 1);
       await fits('all'); await shot('store-all');
       // rule 10: → on the right, ✕ on the left
-      const [r, x] = await Promise.all(['رجوع', 'قفل'].map(l => page.locator('.ova .calm-top [aria-label="' + l + '"]').boundingBox())); assert(r.x > width / 2 && x.x < r.x, 'back on the right, close on the left');
+      const [r, x] = await Promise.all(['رجوع', 'إغلاق'].map(l => page.locator('.ova .calm-top [aria-label="' + l + '"]').boundingBox())); assert(r.x > width / 2 && x.x < r.x, 'back on the right, close on the left');
       // items: totals over the stores, tags, search over all of them, «كل الأصناف»
       assert.equal(await page.locator('[data-item]').count(), 12); assert.match(await T('[data-item="i0"]'), /مخزن تجريبي 2: 30 · مخزن تجريبي 4: 10[\s\S]*40 سرنجة/); assert.match(await T('[data-item="i1"]'), /عند الحد الأدنى/); assert.match(await T('[data-item="i2"]'), /ينتهي خلال 12 يوم/); assert.match(await T('[data-item="i5"]'), /منتهي منذ 3 يوم/); assert.match(await T('[data-item="i5"]'), /8\.50/);
-      await page.fill('[data-ova-q]', 'تجريبى 24'); assert.deepEqual(await page.locator('[data-item]').evaluateAll(n => n.map(x => x.dataset.item)), ['i14'], 'an item past the first 12 is found'); await page.fill('[data-ova-q]', 'مش موجود'); assert.match(await T('[data-rows]'), /مفيش صنف بالاسم ده/); await page.fill('[data-ova-q]', ''); assert.equal(await page.locator('[data-item]').count(), 12);
+      await page.fill('[data-ova-q]', 'تجريبى 24'); assert.deepEqual(await page.locator('[data-item]').evaluateAll(n => n.map(x => x.dataset.item)), ['i14'], 'an item past the first 12 is found'); await page.fill('[data-ova-q]', 'مش موجود'); assert.match(await T('[data-rows]'), /لا يوجد صنف مطابق/); await page.fill('[data-ova-q]', ''); assert.equal(await page.locator('[data-item]').count(), 12);
       // alerts
       assert.equal(await page.locator('.ova-al>div').count(), 3); await page.click('[data-ova="alerts"]'); assert.equal(await page.locator('.ova-al>div').count(), 5); await page.click('[data-ova="done"] >> nth=0'); await page.waitForFunction(() => document.querySelectorAll('.ova-al>div').length === 4); assert.deepEqual(await page.evaluate(() => window.__calls.find(c => c[0] === 'inventory_resolve_alert')[1]), { p_id: 'al0' });
       // windows
-      for (const [act, title] of [['how', 'إزاي؟'], ['more', 'المزيد'], ['place', 'المكان']]) {
+      for (const [act, title] of [['how', 'شرح الشاشة'], ['more', 'المزيد'], ['place', 'المكان']]) {
         await page.click('.ova .calm-top [data-ova="' + act + '"]'); await page.waitForSelector('.ova-win dialog[open]'); assert.equal(await T('.ova-win h3'), title); await fits(title); await shot('window-' + act, false);
         const [a, b] = await Promise.all([0, 1].map(k => page.locator('.ova-win .calm-dlg-h [data-shut]').nth(k).boundingBox())); assert(a.x > b.x);
         if (act === 'how') await page.keyboard.press('Escape'); else await page.locator('.ova-win .calm-dlg-h [data-shut]').nth(act === 'more' ? 1 : 0).click(); assert.equal(await page.locator('.ova-win').count(), 0, title + ' closes');
@@ -80,7 +80,7 @@ async function open(browser, width, mode) {
       await page.evaluate(() => window.SSMPDBackNav.back()); await home();
       await page.click('.calm-steps [data-v="expiring"]'); await page.click('.ova-win [data-v="s3"]'); await page.waitForSelector('[data-item-stock]'); assert.equal(await page.inputValue('[data-item-stock]'), 'expiring'); await page.evaluate(() => window.SSMPDBackNav.back()); await home();
       await page.click('.calm-steps [data-v="counts"]'); await page.click('.ova-win [data-v="s2"]'); await page.waitForFunction(() => /الجدول الدوري/.test(document.body.innerText)); await page.evaluate(() => window.SSMPDBackNav.back()); await home();
-      // «افتحه»: the screen of one store, as it was, and back
+      // «عرض المخزن»: the screen of one store, as it was, and back
       await page.click('[data-store="s2"] [data-ova="open"]'); await page.waitForSelector('.inv-kpi'); assert.equal(await page.locator('.ova').count(), 0); assert.equal(await lastLoc(), 's2'); assert.equal(await page.inputValue('[data-w-location]'), 's2');
       assert.deepEqual((await page.locator('.inv-kpi span').allInnerTexts()), ['أصناف نشطة', 'أصناف عند الحد الأدنى', 'قرب انتهاء الصلاحية', 'طلبات معلقة', 'جرد مفتوح / متأخر', 'قيمة المخزون بالتكلفة', 'ربح مبيعات مسجل']);
       assert.equal(await page.locator('[data-export]').count(), 1); assert.equal(await page.locator('[data-print]').count(), 1); assert.equal(await page.locator('[data-w-open-structure]').count(), 1); await page.waitForTimeout(150); await shot('one-store', false);

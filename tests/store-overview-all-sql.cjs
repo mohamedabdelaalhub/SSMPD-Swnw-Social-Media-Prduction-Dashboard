@@ -1,7 +1,7 @@
 // ci:fast
 // 20261228110000 «نظرة على المخزن» for all the stores (public.inventory_stores_overview) on PGlite, over the real inventory chain (module, batches and suppliers, stores and transfers)
 // with the real «who may see the cost» rule and the real snapshot wrapper. The proof: for every person, every store row = what the screen of today computes from that person's
-// snapshot of the store (the screen's own formulas), and the total = the sum of those rows. Also: no cost for whoever has none today, no store that is not the person's,
+// snapshot of the store (the screen's own formulas; «low» only for the items the store has or had), and the total = the sum of those rows. Also: no cost for whoever has none today, no store that is not the person's,
 // nothing written, no existing function changed, the exact rollback. Invented people, stores, items and amounts.
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict');
 const { PGlite } = require('@electric-sql/pglite');
@@ -77,7 +77,7 @@ const id = n => '10000000-0000-4000-8000-' + String(n).padStart(12, '0'), CENTRA
   const screen = d => {
     const first = {}; for (const l of d.lots) if (l.expiry_date && num(l.remaining) > 0 && (!first[l.item_id] || l.expiry_date < first[l.item_id])) first[l.item_id] = l.expiry_date;
     const money = d.can_manage && d.can_see_cost !== false;
-    return { items: d.items.length, in_stock: d.items.filter(i => num(i.on_hand) > 0).length, low: d.items.filter(i => num(i.minimum_quantity) > 0 && num(i.on_hand) <= num(i.minimum_quantity)).length,
+    return { items: d.items.length, in_stock: d.items.filter(i => num(i.on_hand) > 0).length, low: d.items.filter(i => num(i.minimum_quantity) > 0 && num(i.on_hand) <= num(i.minimum_quantity) && d.balances.some(b => b.location_id === d.location_id && b.item_id === i.id)).length,
       expiring: d.items.filter(i => first[i.id] && Math.round((Date.parse(first[i.id]) - Date.parse(today)) / 864e5) <= 30).length, counts: d.counts.filter(c => c.status === 'open' && (c.assigned_to === d.me || d.can_manage)).length,
       pending: d.requests.filter(r => !r.staff_supply && r.status === 'pending').length,
       value: money ? r2(d.items.reduce((s, i) => s + num(i.on_hand) * num(i.current_average_cost), 0)) : null, profit: money ? r2(d.movements.filter(m => m.movement_type === 'sale').reduce((s, m) => s + num(m.profit_amount), 0)) : null };
@@ -97,9 +97,9 @@ const id = n => '10000000-0000-4000-8000-' + String(n).padStart(12, '0'), CENTRA
   }
   // the figures themselves, by hand
   const of = (n, l) => seen[n].stores.find(s => s.id === l);
-  assert.equal(seen[1].stores.length, 4); assert.equal(seen[1].items, 4); assert.deepEqual([of(1, S1).in_stock, of(1, S1).low, of(1, S1).expiring, of(1, S1).counts], [2, 3, 1, 2]);
+  assert.equal(seen[1].stores.length, 4); assert.equal(seen[1].items, 4); assert.deepEqual([of(1, S1).in_stock, of(1, S1).low, of(1, S1).expiring, of(1, S1).counts], [2, 1, 1, 2]);
   assert.deepEqual([of(1, S2).in_stock, of(1, S2).low, of(1, S2).expiring], [2, 1, 1], 'sold out = at the minimum, and its batch no longer expires'); assert.equal(of(1, S2).value, 140.34); assert.equal(of(1, S2).profit, 12.35);
-  assert.deepEqual([of(1, CENTRAL).in_stock, of(1, CENTRAL).value, of(1, CENTRAL).low], [0, 0, 3], 'the empty central store is a row of its own, at zero');
+  assert.deepEqual([of(1, CENTRAL).in_stock, of(1, CENTRAL).value, of(1, CENTRAL).low], [0, 0, 0], 'the empty central store is a row of its own, at zero, and what it never held is not low there');
   assert.equal(of(1, S1).profit, 5, 'the last 500 movements, as today'); assert(seen[1].total.value > 0);
   assert.deepEqual(seen[1].expiry.map(x => [x.item_id, x.expiry_date]), [[C, day(-2)], [A, day(30)]]);
   // ---------- who

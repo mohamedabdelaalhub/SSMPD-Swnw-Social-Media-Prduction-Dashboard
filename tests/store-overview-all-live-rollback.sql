@@ -30,9 +30,9 @@ begin
       from public.inventory_movements m join loc on loc.id = m.location_id join public.inventory_items i on i.id = m.item_id and i.active
      group by m.location_id, m.item_id),
   stock as (select location_id, count(*) filter (where q > 0) in_stock, round(sum(q * cost), 2) value from bal group by location_id),
-  low as (
-    select loc.id, count(*) n from loc cross join public.inventory_items i left join bal on bal.location_id = loc.id and bal.item_id = i.id
-     where i.active and i.minimum_quantity > 0 and coalesce(bal.q, 0) <= i.minimum_quantity group by loc.id),
+  low as (   -- only an item the store has or had (a movement of it there), so a store that never held anything shows none
+    select bal.location_id id, count(*) n from bal join public.inventory_items i on i.id = bal.item_id
+     where i.minimum_quantity > 0 and bal.q <= i.minimum_quantity group by bal.location_id),
   lot as (
     select m.location_id, m.item_id, t.expiry_date
       from public.inventory_movements m join loc on loc.id = m.location_id join public.inventory_items i on i.id = m.item_id and i.active
@@ -84,14 +84,15 @@ begin
   begin v := public.inventory_stores_overview(); exception when others then v := jsonb_build_object('error', sqlerrm, 'state', sqlstate); end;
   perform pg_temp.act(null); return v;
 end $$;
--- the figures of today's screen, from the snapshot it receives
+-- the figures of today's screen, from the snapshot it receives; «low» only for the items the store has or had (its row in the balances)
 create function pg_temp.screen(p_k text, p_store uuid) returns jsonb language plpgsql as $$
 declare d jsonb; today date := (now() at time zone 'Africa/Cairo')::date; money boolean; v jsonb;
 begin
   perform pg_temp.act(p_k); d := public.inventory_workspace_snapshot(p_store); perform pg_temp.act(null);
   money := (d->>'can_manage')::boolean and coalesce((d->>'can_see_cost')::boolean, true);
   select jsonb_build_object('in_stock', count(*) filter (where (i->>'on_hand')::numeric > 0),
-      'low', count(*) filter (where (i->>'minimum_quantity')::numeric > 0 and (i->>'on_hand')::numeric <= (i->>'minimum_quantity')::numeric),
+      'low', count(*) filter (where (i->>'minimum_quantity')::numeric > 0 and (i->>'on_hand')::numeric <= (i->>'minimum_quantity')::numeric
+                                    and exists (select 1 from jsonb_array_elements(d->'balances') b where b->>'location_id' = p_store::text and b->>'item_id' = i->>'id')),
       'expiring', (select count(*) from (select l->>'item_id' i, min((l->>'expiry_date')::date) e from jsonb_array_elements(d->'lots') l where l->>'expiry_date' is not null and (l->>'remaining')::numeric > 0 group by 1) z
                     where z.e - today <= 30 and z.i in (select y->>'id' from jsonb_array_elements(d->'items') y)),
       'counts', (select count(*) from jsonb_array_elements(d->'counts') c where c->>'status' = 'open' and ((d->>'can_manage')::boolean or c->>'assigned_to' = d->>'me')),

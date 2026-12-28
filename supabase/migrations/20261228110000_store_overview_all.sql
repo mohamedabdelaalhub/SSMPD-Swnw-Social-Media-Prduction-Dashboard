@@ -3,8 +3,8 @@
 -- Who and what: exactly what public.inventory_workspace_snapshot(store) already gives the same person, store by store.
 --   Stores: the active ones where inventory_location_can(store, 'view'); nobody else's store is named or counted.
 --   Money (value at cost, recorded sales profit): only in a store the person manages AND only for a cost viewer (clinic_reception.can_see_cost), else null.
--- Every figure is the one the screen shows for that store: active items only; «عند الحد الأدنى» = a minimum is set and the store's balance is at or below it
---   (an item the store never had counts too, as today); near expiry = the earliest batch with stock ends within 30 days or has ended; the profit is over the store's
+-- Every figure but one is the one the screen shows for that store, active items only. The exception is «عند الحد الأدنى»: a minimum is set and the store's balance is at or
+--   below it, for the items that ever had a movement in the store; the one-store screen also counts the items it never held. Near expiry = the earliest batch with stock ends within 30 days or has ended; the profit is over the store's
 --   last 500 movements and the counts over its last 150 sessions, the limits of the snapshot.
 -- The total is the sum of the rows (each rounded to 2 decimals first, so what is read adds up). Requests belong to no store, so they are counted once.
 -- Rollback: supabase/rollbacks/20261228110000_store_overview_all.rollback.sql · Live dry-run: tests/store-overview-all-live-rollback.sql
@@ -35,9 +35,9 @@ begin
       from public.inventory_movements m join loc on loc.id = m.location_id join public.inventory_items i on i.id = m.item_id and i.active
      group by m.location_id, m.item_id),
   stock as (select location_id, count(*) filter (where q > 0) in_stock, round(sum(q * cost), 2) value from bal group by location_id),
-  low as (
-    select loc.id, count(*) n from loc cross join public.inventory_items i left join bal on bal.location_id = loc.id and bal.item_id = i.id
-     where i.active and i.minimum_quantity > 0 and coalesce(bal.q, 0) <= i.minimum_quantity group by loc.id),
+  low as (   -- only an item the store has or had (a movement of it there), so a store that never held anything shows none
+    select bal.location_id id, count(*) n from bal join public.inventory_items i on i.id = bal.item_id
+     where i.minimum_quantity > 0 and bal.q <= i.minimum_quantity group by bal.location_id),
   lot as (
     select m.location_id, m.item_id, t.expiry_date
       from public.inventory_movements m join loc on loc.id = m.location_id join public.inventory_items i on i.id = m.item_id and i.active

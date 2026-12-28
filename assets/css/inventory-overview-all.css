@@ -18,7 +18,7 @@ body:has(.ova-host){background:var(--calm-canvas)}
 .ova .calm-steps button:hover{background:var(--calm-sunk)}
 /* rows: a table on wide screens, a card row on the phone */
 .ova-r{display:grid;gap:0 12px;align-items:center;padding:12px 20px;border-top:1px solid var(--calm-line);font-size:14px}
-.ova-s{grid-template-columns:minmax(0,1fr) 130px 130px 150px 100px}.ova-s.nc{grid-template-columns:minmax(0,1fr) 130px 130px 100px}.ova-i{grid-template-columns:minmax(0,1fr) 130px 110px 130px}
+.ova-s{grid-template-columns:minmax(0,1fr) 130px 130px 150px 130px}.ova-s.nc{grid-template-columns:minmax(0,1fr) 130px 130px 130px}.ova-i{grid-template-columns:minmax(0,1fr) 130px 110px 130px}
 .ova-r.hd{border:0;padding-top:4px;font-size:13px;color:var(--calm-mut)}
 .ova-r h4{font-size:16px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}.ova-r h4 small{display:block;font-size:13px;font-weight:400;color:var(--calm-mut)}.ova .ova-r .calm-word{white-space:nowrap;margin-inline-start:6px}
 .ova-r i{display:none;font-style:normal;font-weight:400}.ova-r .pr{font-size:16px;font-weight:700;white-space:nowrap}.ova-r .ac{display:flex;justify-content:flex-end}.ova .ova-r .calm-go{margin:0;white-space:nowrap}
