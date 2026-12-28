@@ -118,6 +118,12 @@ do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perfo
 create temp table _w(k text primary key, a uuid default gen_random_uuid(), u uuid default gen_random_uuid(), role text, extra text) on commit drop;
 insert into _w(k, role, extra) values ('head', 'head_nursing', null), ('extra', 'nursing', 'head_nursing'), ('nurse', 'nursing', null), ('desk', 'reception', null), ('deputy', 'nursing', 'reception'),
   ('accountant', 'accountant', null), ('manager', 'reception', null), ('keeper', 'reception', null), ('owner', 'super_admin', null), ('off', 'head_nursing', null);
+-- the server wants an auth.users row behind every admin. The people are made with the triggers off (no contract, no notice for an invented nurse); everything after runs with them on.
+set local session_replication_role = replica;
+insert into auth.users(id, aud, role, email, created_at, updated_at) select u, 'authenticated', 'authenticated', k || '-' || left(a::text, 8) || '@invalid.test', now(), now() from _w;
+insert into public.admins(id, user_id, name, email, role, active) select a, u, 'تجربة ' || k || ' (rollback)', k || '-' || left(a::text, 8) || '@invalid.test', role, k <> 'off' from _w;
+insert into public.admin_extra_roles(admin_id, role) select a, extra from _w where extra is not null;
+set local session_replication_role = origin;
 create function pg_temp.w(p_k text) returns uuid language sql as $$ select a from _w where k = p_k $$;
 create function pg_temp.act(p_k text) returns void language plpgsql as $$
 declare x uuid;
@@ -143,8 +149,6 @@ end $$;
 do $t$
 declare loc uuid; it uuid; v jsonb; r record; e text; o text; tok uuid := gen_random_uuid(); n0 bigint; l0 bigint; sup text;
 begin
-  insert into public.admins(id, user_id, name, email, role, active) select a, u, 'تجربة ' || k, k || '-' || left(a::text, 8) || '@example.invalid', role, k <> 'off' from _w;
-  insert into public.admin_extra_roles(admin_id, role) select a, extra from _w where extra is not null;
   select l.id into loc from public.inventory_locations l where l.active and l.branch_id is not null order by l.id limit 1;
   if loc is null then raise exception 'no store'; end if;
   insert into public.inventory_items(name, category, base_unit, minimum_quantity, created_by) values ('نواقص تجربة rollback', 'عام', 'علبة', 5, pg_temp.w('owner')) returning id into it;

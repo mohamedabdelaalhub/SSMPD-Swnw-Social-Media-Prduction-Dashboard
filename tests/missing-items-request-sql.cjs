@@ -13,7 +13,8 @@ const PEOPLE = { 1: 'super_admin', 2: 'head_nursing', 3: 'nursing', 4: 'nursing'
 (async () => {
   const db = new PGlite();
   await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create schema clinic_finance;create schema clinic_reception;
-    create table public.admins(id uuid primary key,user_id uuid,name text,email text,role text,active boolean default true);create table public.admin_extra_roles(admin_id uuid,role text);
+    create table auth.users(id uuid primary key,aud text,role text,email text,created_at timestamptz,updated_at timestamptz);
+    create table public.admins(id uuid primary key,user_id uuid unique references auth.users(id) on delete cascade,name text,email text,role text,active boolean default true);create table public.admin_extra_roles(admin_id uuid,role text);
     create function public.my_admin_id() returns uuid language sql stable security definer as $$select id from public.admins where user_id=nullif(current_setting('request.jwt.claim.sub',true),'')::uuid and active$$;
     create function public.has_role(r text) returns boolean language sql stable security definer as $$select exists(select 1 from public.admins where id=public.my_admin_id() and role=r) or exists(select 1 from public.admin_extra_roles where admin_id=public.my_admin_id() and role=r)$$;
     create function public.is_supervisor() returns boolean language sql stable as $$select false$$;
@@ -29,7 +30,7 @@ const PEOPLE = { 1: 'super_admin', 2: 'head_nursing', 3: 'nursing', 4: 'nursing'
   for (const f of ['202610160001_inventory_lots_suppliers', '202610160003_inventory_locations_transfers', '202610160005_inventory_staff_supplies']) await db.exec(R('supabase/migrations/' + f + '.sql'));
   { const f = R('supabase/migrations/202610160006_personal_home.sql'), i = f.indexOf('create or replace function public.personal_home_supplies()'); await db.exec(f.slice(i, f.indexOf('create or replace function public.personal_home_inbox()'))); }
   await db.exec('alter table public.inventory_request_lines add column requested_unit_cost numeric;');
-  for (const [n, r] of Object.entries(PEOPLE)) await db.query('insert into public.admins values($1,$2,$3,$4,$5,true)', [id(n), id(900 + +n), 'موظف تجربة ' + n, 'n' + n + '@example.invalid', r]);
+  for (const [n, r] of Object.entries(PEOPLE)) { await db.query('insert into auth.users(id) values($1)', [id(900 + +n)]); await db.query('insert into public.admins values($1,$2,$3,$4,$5,true)', [id(n), id(900 + +n), 'موظف تجربة ' + n, 'n' + n + '@example.invalid', r]); }
   await db.query("insert into public.admin_extra_roles values($1,'reception')", [id(10)]);
   const as = async n => { await db.exec('reset role'); await db.query("select set_config('request.jwt.claim.sub',$1,false)", [n ? id(900 + n) : '']); if (n) await db.exec('set role authenticated'); };
   const own = async (s, a = []) => { await as(0); return (await db.query(s, a)).rows; };
