@@ -3106,7 +3106,7 @@
   function myPatientFiles(container) {
     var host = container.querySelector('[data-my-files]');
     if (!host || !window.SSMPDLazy || typeof window.SSMPDDb.myPatientFiles !== 'function') return;
-    window.SSMPDLazy.script(['assets/js/patients/patient-my-files.js?v=1']).then(function () { if (host.isConnected) window.SSMPDMyPatientFiles.mount(host, function (id) { openPatientModal(container, container, id); }); }).catch(function () {});
+    window.SSMPDLazy.script(['assets/js/patients/patient-my-files.js?v=h-8f874ce105c2']).then(function () { if (host.isConnected) window.SSMPDMyPatientFiles.mount(host, function (id) { openPatientModal(container, container, id); }); }).catch(function () {});
   }
   function renderDoctorQueue(container) {
     container.innerHTML = "<div class=\"loading\"> " + say("<!--ssmpd-i18n:%D8%A8%D9%8A%D8%AD%D9%85%D9%91%D9%84%E2%80%A6-->بيحمّل…", "جارٍ التحميل…") + "</div>";
