@@ -7,6 +7,7 @@ const path = require('path'), assert = require('node:assert/strict'); const { ch
 const SHOTS = process.env.SHOTS;
 async function open(browser, width, mode) {
   const x = await openRealHome(browser, { width, approvals: 0, notif: '0', role: 'super_admin', ...(SHOTS ? { scale: 2 } : {}) });
+  if (mode === 'nofile') await x.page.route('**/inventory-overview-all.js*', r => r.abort());
   await x.page.evaluate(mode => {
     window.__calls = []; window.__mode = mode; window.print = () => { window.__printed = (window.__printed || 0) + 1; };
     const C = '00000000-0000-4000-8000-000000000001', names = { [C]: 'مخزن تجريبي 1', s2: 'مخزن تجريبي 2', s3: 'مخزن تجريبي 3', s4: 'مخزن تجريبي 4' }, F = 'فرع تجريبي';
@@ -122,6 +123,8 @@ async function open(browser, width, mode) {
       const { page, ctx, errors } = await open(browser, 390, mode); await page.waitForSelector('.ova [data-box="items"]', { timeout: 20000 }); assert.equal(await page.locator('[data-box="stores"]').count(), 0, mode); assert.match(await page.locator('.ova .ova-hx').innerText(), /المكان: مخزن تجريبي 1/);
       assert.equal(await page.evaluate(() => window.__calls.filter(c => c[0] === 'inventory_stores_overview').length), mode === 'one' ? 0 : 1); await page.click('[data-ova="place"]'); assert.equal(await page.locator('.ova-win [data-ova="all"]').count(), mode === 'one' ? 0 : 1);
       if (mode === 'missing') { await page.click('.ova-win [data-ova="all"]'); await page.waitForSelector('[data-ias]'); } assert.deepEqual(errors, []); await ctx.close(); }
+    { // the file of the screen does not load: the markup that was there before, with its figures and picker
+      const { page, ctx, errors } = await open(browser, 390, 'nofile'); await page.waitForSelector('.inv-kpi', { timeout: 20000 }); assert.equal(await page.locator('.inv-kpi').count(), 7); assert.equal(await page.locator('[data-w-location]').count(), 1); assert.equal(await page.locator('[data-export]').count(), 1); assert.deepEqual(errors, []); await ctx.close(); }
     console.log('store-overview-all-dom passed');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
