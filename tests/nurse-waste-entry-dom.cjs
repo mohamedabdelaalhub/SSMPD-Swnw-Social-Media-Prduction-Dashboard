@@ -3,7 +3,7 @@
 // Every button is pressed (rule 9), → and ✕ close every screen and window (rule 10), the item by typing (rule 12), who has the button, each refused form, a cut connection with the
 // same token, the empty shelf, the review: «تمت المراجعة», «غير صحيح» with a reason and a part, a manager who only looks, a server without the function, no price, and the one fixed look.
 const assert = require('node:assert/strict'), path = require('path'), { chromium } = require('./helpers/page-playwright.cjs'), F = require('./fixtures/head-nurse-stores.cjs');
-const SHOTS = process.env.SHOTS, FILE = '/assets/js/inventory/nurse-waste.js';
+const SHOTS = process.env.SHOTS, FILE = '/assets/js/inventory/inventory-nurse-waste.js';
 const look = page => page.evaluate(() => {
   const root = document.querySelector('[data-ns-screen],[data-nw-screen]'), all = [root, ...root.querySelectorAll('*')].filter(e => e.getClientRects().length), cs = e => getComputedStyle(e), bad = [], plain = ['rgba(0, 0, 0, 0)', 'rgb(255, 255, 255)', 'rgb(246, 247, 249)' /* --calm-sunk: the search box */];
   const filled = all.filter(e => e.matches('button') && cs(e).backgroundColor === 'rgb(15, 54, 157)'); if (filled.length > 1 || filled.some(e => !e.closest('dialog,.nw-f'))) bad.push('filled: ' + filled.map(e => e.textContent));

@@ -47,7 +47,7 @@ body:has(.ns-host){background:var(--calm-canvas)}
   .ns-t :is(th,td):first-child{padding-inline-start:16px}.ns-t :is(th,td):last-child{padding-inline-end:16px}
   .ns .calm-steps button{padding-inline:4px}
 }
-/* «تسجيل هالك القسم» (nurse-waste.js), and the quantity of the review window */
+/* «تسجيل هالك القسم» (inventory-nurse-waste.js), and the quantity of the review window */
 .nw-f{display:grid;gap:16px;padding:18px 20px}.ns .nw-f.calm-card{overflow:visible}
 .nw-f label,.nw-why{display:grid;gap:6px;font-size:13px;color:var(--calm-mut);min-width:0}.nw-f :is(select,input){min-width:0}
 .nw-pick{position:relative}

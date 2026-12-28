@@ -44,7 +44,7 @@
       g1 += btn('patient', '', 'i1', '✚', 'صرف مستلزم إضافي لمريض', 'مستلزم زيادة على الخدمة');
       if (manageOk()) g1 += btn('waste', '', 'i2', '✕', 'تسجيل هالك', 'صنف اتلف أو انتهت صلاحيته (من مخزنك، بسبب)');
     }
-    /* 2026-12-28: a nurse records waste herself (nurse-waste.js); nursing-day-ops.js opens it. The storekeeper's «تسجيل هالك» above stays as it is */
+    /* 2026-12-28: a nurse records waste herself (inventory-nurse-waste.js); nursing-day-ops.js opens it. The storekeeper's «تسجيل هالك» above stays as it is */
     if (o.waste) g1 += btn('nurwaste', '', 'i2', '✕', 'تسجيل هالك القسم', 'صنف تالف أو منتهي الصلاحية من مخزن قسمك');
     if (o.kit) g1 += btn('kit', '', 'i4', '♥', 'طقم الفيتلة', 'مستلزمات قياس العلامات الحيوية');
     if (inv) {
