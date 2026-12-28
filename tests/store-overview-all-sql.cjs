@@ -13,7 +13,8 @@ const id = n => '10000000-0000-4000-8000-' + String(n).padStart(12, '0'), CENTRA
 (async () => {
   const db = new PGlite();
   await db.exec(`create role anon;create role authenticated;create schema auth;create schema clinic_reception;
-    create table admins(id uuid primary key,name text,email text,role text,active boolean default true,user_id uuid);
+    create table auth.users(id uuid primary key,aud text,role text,email text,created_at timestamptz,updated_at timestamptz);
+    create table admins(id uuid primary key,name text,email text,role text,active boolean default true,user_id uuid references auth.users(id));
     create function my_admin_id() returns uuid language sql stable as $$select coalesce(nullif(current_setting('test.admin',true),'')::uuid,(select id from admins where user_id=nullif(current_setting('request.jwt.claim.sub',true),'')::uuid))$$;
     create function has_role(r text) returns boolean language sql stable as $$select exists(select 1 from admins where id=my_admin_id() and role=r and active)$$;
     create table task_projects(id uuid primary key default gen_random_uuid(),title text,description text,created_by uuid,manager_id uuid,archived_at timestamptz);
@@ -116,7 +117,9 @@ const id = n => '10000000-0000-4000-8000-' + String(n).padStart(12, '0'), CENTRA
   // ---------- nothing written, nothing else changed, the exact rollback
   assert.deepEqual(await rowsOf(), data); assert.deepEqual((await fns()).filter(f => !f.s.startsWith('inventory_stores_overview')), before);
   await db.exec(down); assert.deepEqual(await fns(), before); await assert.rejects(() => db.exec(down), /مش متطبّق/); await db.exec('rollback');
-  // ---------- the live dry-run itself, on this data: every line right, and nothing stays
+  // ---------- the live dry-run itself, on this data (admins.user_id must be an account, as on the server)
+  await assert.rejects(() => q("insert into admins(id,role,user_id) values($1,'nursing',$1)", [id(99)]), /foreign key/);
+  //: every line right, and nothing stays
   await db.query("select set_config('test.admin','',false)"); const out = (await db.exec(live)).flatMap(r => r.rows).filter(r => r.result);
   assert(out.length >= 18 && out.every(r => r.result === 'PASS'), JSON.stringify(out.filter(r => r.result !== 'PASS'))); assert.deepEqual(await fns(), before); assert.deepEqual(await rowsOf(), data);
   console.log('store-overview-all-sql passed'); await db.close();

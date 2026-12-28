@@ -105,7 +105,9 @@ end $$;
 do $t$
 declare r record; s jsonb; v jsonb; t jsonb; ok boolean; val numeric; prof numeric; low int; ex int; cn int; pend int; st uuid[]; t0 timestamptz; ms numeric; n int;
 begin
-  insert into public.admins(id, user_id, name, email, role, active) select a, u, 'تجربة ' || k, k || '-' || left(a::text, 8) || '@example.invalid', role, k <> 'off' from _w;
+  -- an invented account first: admins.user_id points at auth.users
+  insert into auth.users(id, aud, role, email, created_at, updated_at) select u, 'authenticated', 'authenticated', 'soa-' || left(u::text, 8) || '@invalid.test', now(), now() from _w;
+  insert into public.admins(id, user_id, name, email, role, active) select a, u, 'تجربة ' || k || ' (rollback)', 'soa-' || left(u::text, 8) || '@invalid.test', role, k <> 'off' from _w;
   select array_agg(id order by kind, name) into st from public.inventory_locations where active;
   if cardinality(st) < 2 then raise exception 'fewer than two stores'; end if;
   insert into public.inventory_location_staff(location_id, admin_id, responsibility) values

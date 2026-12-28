@@ -1,9 +1,10 @@
 /* «نظرة على المخزن» on all the stores (approved mockup 2026-12-28, docs/ui-references/mockups/2026-12-28-store-overview-all/; docs/SWNW-CALM-STYLE.md).
-   The total on top, then one clear row per store (items with stock, items at the minimum, value at cost, «عرض المخزن»). Choosing one store shows the screen as it was.
+   The total on top, then one clear row per store (items with stock, items at the minimum, value at cost, «عرض المخزن»). One chosen store (hooks.one, the figures
+   render-inventory.js computes for its own screen) has the same look: the total, the alerts and the items of that store, and no call to the server.
    Every figure of the stores and the total come from public.inventory_stores_overview (20261228150000), which gives each person the stores and the cost they already see;
    alerts, prices and quantities come from the snapshot the screen has already loaded. Read only, except «تمت المراجعة» (the button of the present screen).
-   Loaded by render-inventory.js when the overview opens with no store chosen: SSMPDInventoryOverviewAll.mount(el, context, hooks). While the server does not have the
-   function yet, hooks.off() puts the one-store screen back. */
+   Loaded by render-inventory.js when the overview opens: SSMPDInventoryOverviewAll.mount(el, context, hooks). While the server does not have the function yet, hooks.off() opens
+   one store. */
 (function (w, d) {
   'use strict';
   if (w.SSMPDInventoryOverviewAll) return;
@@ -22,13 +23,13 @@
   function word(c, t) { return ' <span class="calm-word ' + c + '">' + t + '</span>'; }
 
   function mount(el, c, hooks) {
-    var S = c.state, D = S.data, V = D.__stores || null, ui = S.overviewAll = S.overviewAll || { q: '', alerts: false };
-    var places = (D.locations || []).filter(function (l) { return l.can_view !== false; });
+    var S = c.state, D = S.data, O = hooks.one || null, V = O ? null : D.__stores || null, ui = S.overviewAll = S.overviewAll || { q: '', alerts: false };
+    var places = (D.locations || []).filter(function (l) { return l.can_view !== false; }), here = O && places.filter(function (l) { return l.id === D.location_id; })[0], hereName = here ? here.name : '';
     el.classList.add('ova-host');
 
     function head() {
       return '<header class="calm-top">' + icon('back', 'back', 'رجوع') + '<div class="ova-tt"><h2 tabindex="-1" data-inv-heading>نظرة على المخزن</h2><small>الحسابات › المخازن</small></div>' +
-        '<div class="ova-hx">' + btn('calm-btn outline', 'place', '<span>المكان: كل المخازن (' + n(places.length) + ')</span>' + svg('chev')) + btn('calm-btn quiet', 'how', 'إزاي؟') + '</div>' + icon('more', 'more', 'المزيد') + icon('back', 'x', 'إغلاق') + '</header>';
+        '<div class="ova-hx">' + btn('calm-btn outline', 'place', '<span>المكان: ' + (O ? esc(hereName) : 'كل المخازن (' + n(places.length) + ')') + '</span>' + svg('chev')) + btn('calm-btn quiet', 'how', 'إزاي؟') + '</div>' + icon('more', 'more', 'المزيد') + icon('back', 'x', 'إغلاق') + '</header>';
     }
     function shell(body) { el.innerHTML = '<div class="calm calm-one ova" dir="rtl">' + head() + body + '</div>'; }
     function load() {
@@ -51,11 +52,11 @@
     function cell(cls, label, v) { return '<span class="' + cls + '"><i>' + label + '</i>' + v + '</span>'; }
 
     function hero() {
-      var t = V.total, cost = t.value != null, part = cost && num(t.cost_stores) < V.stores.length;
+      var t = O || V.total, cost = t.value != null, part = !O && cost && num(t.cost_stores) < V.stores.length;
       function step(k, v, label) { return '<button type="button" data-ova="kpi" data-v="' + k + '"' + (num(v) ? '' : ' class="zero"') + '><b>' + n(v) + '</b>' + label + '</button>'; }
-      return '<section class="calm-card calm-hero" data-box="total">' + (cost ? '<small>قيمة المخزون بالتكلفة في كل المخازن</small>' + btn('ova-big', 'kpi', '<b data-total>' + m(t.value) + '</b>' + EGP, 'value') +
+      return '<section class="calm-card calm-hero" data-box="total">' + (cost ? '<small>قيمة المخزون بالتكلفة في ' + (O ? esc(hereName) : 'كل المخازن') + '</small>' + btn('ova-big', 'kpi', '<b data-total>' + m(t.value) + '</b>' + EGP, 'value') +
           '<p>' + btn('ova-lk', 'kpi', 'ربح مبيعات مسجل <b data-profit>' + m(t.profit) + ' ج.م</b>', 'sales') + (part ? '<span data-part>الإجمالي لـ ' + n(t.cost_stores) + ' من ' + n(V.stores.length) + ' مخازن، وفق صلاحية التكلفة لديك</span>' : '') + '</p>' : '') +
-        '<div class="calm-steps' + (cost ? '' : ' first') + '">' + step('items', V.items, 'أصناف نشطة') + step('low', t.low, 'أصناف عند الحد الأدنى') + step('expiring', t.expiring, 'قرب انتهاء الصلاحية') + step('pending', V.pending, 'طلبات معلقة') + step('counts', t.counts, 'جرد مفتوح / متأخر') + '</div></section>';
+        '<div class="calm-steps' + (cost ? '' : ' first') + '">' + step('items', (O || V).items, 'أصناف نشطة') + step('low', t.low, 'أصناف عند الحد الأدنى') + step('expiring', t.expiring, 'قرب انتهاء الصلاحية') + step('pending', (O || V).pending, 'طلبات معلقة') + step('counts', t.counts, 'جرد مفتوح / متأخر') + '</div></section>';
     }
     function storeCard() {
       var cost = V.total.value != null, b = branches();
@@ -78,19 +79,21 @@
       (D.balances || []).forEach(function (b) { if (name[b.location_id]) held[b.item_id] = 1; if (name[b.location_id] && Math.abs(num(b.quantity)) >= 0.0005) (at[b.item_id] = at[b.item_id] || []).push({ name: name[b.location_id], q: num(b.quantity) }); });
       return (V.__items = (D.items || []).map(function (i) { var a = (at[i.id] || []).sort(function (x, y) { return y.q - x.q; }); return { i: i, at: a, total: a.reduce(function (s, x) { return s + x.q; }, 0), days: near[i.id], held: !!held[i.id], key: norm(i.name + ' ' + (i.sku || '')) }; }));
     }
-    function hits() { var q = norm(ui.q), all = items(); return q ? all.filter(function (x) { return x.key.indexOf(q) >= 0; }) : all; }
+    // one store: the balance and the expiry the present screen shows
+    function oneItems() { return O.list || (O.list = (D.items || []).map(function (i) { var x = O.expiry(i.id); return { i: i, at: [], total: num(i.on_hand), days: x == null ? undefined : x, held: true, key: norm(i.name + ' ' + (i.sku || '')) }; })); }
+    function hits() { var q = norm(ui.q), all = O ? oneItems() : items(); return q ? all.filter(function (x) { return x.key.indexOf(q) >= 0; }) : all; }
     function itemRows() {
       var all = hits(), some = all.slice(0, norm(ui.q) ? FOUND : FIRST);
       if (!all.length) return '<div class="calm-empty"><b>' + (ui.q ? 'لا يوجد صنف مطابق' : 'لا توجد أصناف بعد') + '</b>' + (ui.q ? 'اكتب جزءًا من الاسم أو الكود' : '') + '</div>';
       return some.map(function (x) {
         var i = x.i, min = num(i.minimum_quantity), tags = (min > 0 && x.held && x.total <= min ? word('wait', 'عند الحد الأدنى') : '') + (x.days == null ? '' : word('wait', x.days < 0 ? 'منتهي منذ ' + n(-x.days) + ' يوم' : 'ينتهي خلال ' + n(x.days) + ' يوم'));
-        return '<div class="ova-r ova-i" data-item="' + esc(i.id) + '"><h4>' + esc(i.name) + tags + '<small>' + (x.at.length ? x.at.map(function (a) { return esc(a.name) + ': ' + n(a.q); }).join(' · ') : 'غير متوفر في أي مخزن') + '</small></h4>' +
-          cell('c1', 'الرصيد الكلي: ', n(x.total) + ' ' + esc(i.base_unit)) + cell('c2', 'الحد الأدنى: ', n(min)) + '<span class="pr">' + m(i.current_sale_price) + EGP + '<i>سعر البيع</i></span></div>';
+        return '<div class="ova-r ova-i" data-item="' + esc(i.id) + '"><h4>' + esc(i.name) + tags + (O ? '' : '<small>' + (x.at.length ? x.at.map(function (a) { return esc(a.name) + ': ' + n(a.q); }).join(' · ') : 'غير متوفر في أي مخزن') + '</small>') + '</h4>' +
+          cell('c1', (O ? 'الرصيد' : 'الرصيد الكلي') + ': ', n(x.total) + ' ' + esc(i.base_unit)) + cell('c2', 'الحد الأدنى: ', n(min)) + '<span class="pr">' + m(i.current_sale_price) + EGP + '<i>سعر البيع</i></span></div>';
       }).join('') + '<div class="ova-ft"><span>' + (norm(ui.q) ? (all.length > FOUND ? 'أول ' + n(FOUND) + ' من ' : '') + n(all.length) + ' نتيجة' : 'أول الأصناف حسب الاسم') + '</span>' + btn('calm-go', 'kpi', 'كل الأصناف', 'items') + '</div>';
     }
     function draw() {
-      shell(hero() + storeCard() + alerts() + '<label class="calm-search">' + svg('find') + '<input type="search" data-ova-q placeholder="ابحث في الأصناف" aria-label="ابحث في أصناف كل المخازن" autocomplete="off" value="' + esc(ui.q) + '"></label>' +
-        '<section class="calm-card" data-box="items"><div class="calm-lh"><h3>ملخص المخزون</h3></div><div class="ova-r ova-i hd"><span>الصنف</span><span>الرصيد الكلي</span><span>الحد الأدنى</span><span>سعر البيع</span></div><div data-rows aria-live="polite">' + itemRows() + '</div></section>');
+      shell(hero() + (O ? '' : storeCard()) + alerts() + '<label class="calm-search">' + svg('find') + '<input type="search" data-ova-q placeholder="ابحث في الأصناف" aria-label="' + (O ? 'ابحث في الأصناف' : 'ابحث في أصناف كل المخازن') + '" autocomplete="off" value="' + esc(ui.q) + '"></label>' +
+        '<section class="calm-card" data-box="items"><div class="calm-lh"><h3>ملخص المخزون</h3></div><div class="ova-r ova-i hd"><span>الصنف</span><span>' + (O ? 'الرصيد' : 'الرصيد الكلي') + '</span><span>الحد الأدنى</span><span>سعر البيع</span></div><div data-rows aria-live="polite">' + itemRows() + '</div></section>' + (O ? '<div hidden>' + O.table + '</div>' : ''));
       el.querySelector('[data-ova-q]').oninput = function (e) { ui.q = e.target.value; el.querySelector('[data-rows]').innerHTML = itemRows(); };
     }
 
@@ -105,8 +108,8 @@
     }
     function menu(rows) { return '<div class="ova-mn">' + rows.join('') + '</div>'; }
     function placeWin() {
-      var rows = places.map(function (l) { return { t: (l.branch_name ? l.branch_name + ' / ' : '') + l.name, h: btn('', 'open', esc((l.branch_name ? l.branch_name + ' / ' : '') + l.name), l.id) }; });
-      var g = win('المكان', (places.length > LONG ? '<div class="calm-dlg-b"><input type="search" class="calm-input" data-find placeholder="اكتب اسم المخزن" aria-label="اكتب اسم المخزن"></div>' : '') + menu(['<button type="button" class="on" data-shut aria-current="true">كل المخازن (' + n(places.length) + ')</button>'].concat(rows.map(function (r) { return r.h; }))));
+      var rows = places.map(function (l) { return { t: (l.branch_name ? l.branch_name + ' / ' : '') + l.name, h: btn(here === l ? 'on' : '', 'open', esc((l.branch_name ? l.branch_name + ' / ' : '') + l.name), l.id) }; });
+      var g = win('المكان', (places.length > LONG ? '<div class="calm-dlg-b"><input type="search" class="calm-input" data-find placeholder="اكتب اسم المخزن" aria-label="اكتب اسم المخزن"></div>' : '') + menu((O ? (places.length > 1 ? [btn('', 'all', 'كل المخازن (' + n(places.length) + ')')] : []) : ['<button type="button" class="on" data-shut aria-current="true">كل المخازن (' + n(places.length) + ')</button>']).concat(rows.map(function (r) { return r.h; }))));
       var f = g.querySelector('[data-find]'); if (f) f.oninput = function () { var q = norm(f.value); g.querySelectorAll('[data-ova="open"]').forEach(function (b, k) { b.hidden = !!q && norm(rows[k].t).indexOf(q) < 0; }); };
     }
     // a figure of several stores: which store?
@@ -116,11 +119,12 @@
       win(ASK[k][1], some.length ? '<div class="calm-dlg-b"><p>اختر المخزن لعرض قائمته.' + (k === 'low' ? ' القائمة تشمل أيضًا الأصناف التي لم تدخل المخزن من قبل.' : '') + '</p></div>' + menu(some.map(function (s) { return btn('', 'open-' + k, '<span>' + named(s) + '</span><b>' + n(s[ASK[k][0]]) + '</b>', s.id); })) : '<div class="calm-empty">لا توجد بيانات في أي مخزن</div>');
     }
     function how() {
+      if (O) return win('شرح الشاشة', '<div class="calm-dlg-b"><p>الرصيد والحركات والجرد تخص المخزن المختار من «المكان».</p>' + (places.length > 1 ? '<p>«كل المخازن» من «المكان» يعرض كل المخازن المسموح لك بها.</p>' : '') + '<p>اضغط أي رقم في الأعلى لعرض قائمته.</p><p>«عند الحد الأدنى» يشمل كل صنف له حد أدنى ورصيده في هذا المخزن مساوٍ له أو أقل، حتى إذا لم يدخل المخزن من قبل.</p><p>«ربح مبيعات مسجل» يُحسب من آخر 500 حركة في المخزن. القيمة والربح لمن لديه صلاحية التكلفة.</p></div>');
       win('شرح الشاشة', '<div class="calm-dlg-b"><p>لكل مخزن صف مستقل، والرقم الكبير في الأعلى هو مجموع الصفوف.</p><p>«عرض المخزن» أو «المكان» يفتح شاشة المخزن وحده. الرصيد والحركات والجرد فيها تخص المخزن المختار.</p>' +
         '<p>«عند الحد الأدنى» يُحسب لكل مخزن على حدة، ويشمل فقط الأصناف التي سبق تسجيل حركة لها فيه. الصنف الذي وصل للحد الأدنى في مخزنين يُحسب مرتين في الإجمالي.</p><p>شاشة المخزن الواحد تحسب أيضًا الأصناف التي لم تدخل المخزن من قبل، لذلك قد يكون رقمها أكبر.</p><p>في ملخص المخزون تُقارن كمية الصنف في كل المخازن معًا بالحد الأدنى.</p><p>«ربح مبيعات مسجل» يُحسب من آخر 500 حركة في كل مخزن.</p><p>تظهر المخازن المسموح لك بها فقط. القيمة والربح لمن لديه صلاحية التكلفة.</p></div>');
     }
     function more() {
-      win('المزيد', menu([btn('', 'excel', svg('down') + 'تصدير Excel'), btn('', 'print', svg('print') + 'طباعة / PDF'), btn('', 'search', svg('find') + 'البحث في كل المخازن')].concat(D.can_setup ? [btn('', 'structure', svg('home') + 'إدارة الفروع والمخازن')] : [])));
+      win('المزيد', menu([btn('', 'excel', svg('down') + 'تصدير Excel'), btn('', 'print', svg('print') + 'طباعة / PDF'), ].concat(places.length > 1 ? [btn('', 'search', svg('find') + 'البحث في كل المخازن')] : []).concat(D.can_setup ? [btn('', 'structure', svg('home') + 'إدارة الفروع والمخازن')] : [])));
     }
     function excel() {
       if (!V) return; if (!w.XLSX && w.SSMPDXlsx && !excel.wait) { excel.wait = 1; w.SSMPDXlsx.ready().then(excel, excel); return; } excel.wait = 0;
@@ -136,14 +140,14 @@
     function act(a, v) {
       if (a === 'back') { if (w.SSMPDBackNav && w.SSMPDBackNav.back()) return; var h = d.querySelector('[data-acs-go="overview"]'); if (h) h.click(); }
       else if (a === 'place') placeWin(); else if (a === 'how') how(); else if (a === 'more') more(); else if (a === 'retry') load();
-      else if (a === 'open') hooks.open(v); else if (/^open-/.test(a)) hooks.open(v, a.slice(5));
-      else if (a === 'kpi') { if (v === 'value') { var s = el.querySelector('[data-box="stores"]'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'start' }); } else if (ASK[v]) askStore(v); else hooks.kpi(v); }
+      else if (a === 'all') hooks.all(); else if (a === 'open') { if (here && here.id === v) return; hooks.open(v); } else if (/^open-/.test(a)) hooks.open(v, a.slice(5));
+      else if (a === 'kpi') { if (O) hooks.kpi(v === 'value' ? 'items' : v); else if (v === 'value') { var s = el.querySelector('[data-box="stores"]'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'start' }); } else if (ASK[v]) askStore(v); else hooks.kpi(v); }
       else if (a === 'alerts') { ui.alerts = true; draw(); }
       else if (a === 'done') c.rpc('inventory_resolve_alert', { p_id: v }).then(c.refresh).catch(c.fail);
-      else if (a === 'excel') excel(); else if (a === 'print') w.print(); else if (a === 'search') hooks.search(); else if (a === 'structure') c.navigate('structure');
+      else if (a === 'excel') { if (O) hooks.excel(); else excel(); } else if (a === 'print') w.print(); else if (a === 'search') hooks.search(); else if (a === 'structure') c.navigate('structure');
     }
     el.onclick = function (e) { var b = e.target.closest('[data-ova]'); if (b && el.contains(b)) act(b.dataset.ova, b.dataset.v); };
-    if (V) draw(); else load();
+    if (O || V) draw(); else load();
   }
   w.SSMPDInventoryOverviewAll = { mount: mount };
 })(window, document);
