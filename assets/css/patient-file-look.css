@@ -164,3 +164,5 @@
 .prv-lead{background:#EEF2FB;color:#0F369D}
 .prv-nocs{background:#F2F4F7;color:#475467}
 .prv-empty{color:#667085;font-size:12px;margin:0}
+/* phones: the «⋯» menu opened past the right edge and its words were cut (seen when «سجل التعديلات» joined it, 2026-12-27) */
+@media(max-width:700px){.pf-look .pf-pop{inset-inline-end:auto;inset-inline-start:0}}

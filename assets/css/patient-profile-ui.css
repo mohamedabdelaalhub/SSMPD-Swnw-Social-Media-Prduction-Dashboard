@@ -16,3 +16,5 @@ button.pp-action:focus-visible{outline:2px solid currentColor;outline-offset:2px
 
 .pp-development{display:contents}.pp-development-empty{grid-column:1/-1}.pp-specialty summary:focus-visible{outline:2px solid #0F369D;outline-offset:-3px}
 .pp-print-options{display:grid;gap:10px}.pp-print-options button{width:100%}
+/* the reason of a removed record (owner 2026-12-27) */
+.pp-reason{display:grid;gap:6px;margin-top:12px;font-weight:700}.pp-reason textarea{font:inherit;font-weight:400;font-size:16px;padding:10px 12px;border:1px solid var(--c-border,#e4e9f2);border-radius:12px;box-sizing:border-box;width:100%;resize:vertical}.pp-confirm .pp-reason-note{font-size:13px;color:var(--c-muted,#6b7480);margin:8px 0 0}.pp-confirm .pp-reason-note[role=alert]{color:var(--c-negative,#d0402a)}
