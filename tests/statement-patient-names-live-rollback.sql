@@ -145,6 +145,17 @@ begin
   return a;
 end $$;
 revoke all on function clinic_finance.statement_entry_details(uuid) from public, anon, authenticated;
+-- since 20261216120000 a new function is born with service_role, and the one it replaces may have other rights: they stay exactly what they were
+do $rights$
+declare g record; o oid := 'clinic_finance.statement_entry_details_invoice(uuid)'::regprocedure; w oid := 'clinic_finance.statement_entry_details(uuid)'::regprocedure;
+begin
+  for g in select distinct x.grantee from pg_proc p cross join lateral aclexplode(p.proacl) x where p.oid = w and x.grantee <> p.proowner loop
+    execute format('revoke all on function clinic_finance.statement_entry_details(uuid) from %s', case when g.grantee = 0 then 'public' else quote_ident(pg_get_userbyid(g.grantee)) end);
+  end loop;
+  for g in select distinct x.grantee from pg_proc p cross join lateral aclexplode(p.proacl) x where p.oid = o and x.grantee <> p.proowner and x.grantee <> 0 loop
+    execute format('grant execute on function clinic_finance.statement_entry_details(uuid) to %I', pg_get_userbyid(g.grantee));
+  end loop;
+end $rights$;
 
 -- «تحصيلات غير نقدية»: a receipt that paid no invoice yet shows the doctor and service of the visit it was taken for
 do $patch$
@@ -165,14 +176,19 @@ end $patch$;
 -- <<< body <<<
 
 select pg_temp.real_(true);
-insert into _r(step, ok, detail)
-select '1 the statement and its helpers only: one body changed, one replaced, five added, nobody can call them, nobody''s rights changed',
-  array_agg(z.sig order by z.sig) = array['clinic_finance.statement_entry_details(uuid)', 'clinic_finance.statement_entry_details_invoice(uuid)', 'clinic_finance.statement_entry_patient(uuid)', 'clinic_finance.statement_orders_people(uuid[])',
-    'clinic_finance.statement_payment_people(uuid)', 'clinic_finance.statement_visit_people(uuid)', max(z.sig) filter (where z.sig ~ 'clinic_finance_account_statement')]
-  and bool_and(case when b.sig is null then not has_function_privilege('authenticated', z.sig, 'execute') and not has_function_privilege('anon', z.sig, 'execute') else z.g is not distinct from b.g end), string_agg(z.sig, ', ' order by z.sig)
+create temp table _chg as select z.sig, b.sig is null fresh, z.d is distinct from b.d body, b.sig is not null and z.g is distinct from b.g rights, b.g was, z.g now_
   from (select p.oid::regprocedure::text sig, md5(pg_get_functiondef(p.oid)) d, (select string_agg(a::text, ',' order by a::text) from unnest(p.proacl) a) g
           from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname in ('public', 'clinic_finance', 'clinic_reception', 'ro_inner') and p.prokind = 'f') z
   left join _defs b using (sig) where z.d is distinct from b.d or z.g is distinct from b.g;
+insert into _r(step, ok, detail)
+select '1a the helpers: one replaced, five added, nothing else in clinic_finance', count(*) = 6 and count(*) filter (where fresh) = 5 and bool_and(sig in ('clinic_finance.statement_entry_details(uuid)', 'clinic_finance.statement_entry_details_invoice(uuid)',
+  'clinic_finance.statement_entry_patient(uuid)', 'clinic_finance.statement_orders_people(uuid[])', 'clinic_finance.statement_payment_people(uuid)', 'clinic_finance.statement_visit_people(uuid)')), string_agg(sig, ', ')
+  from _chg where sig like 'clinic_finance.%'
+union all select '1b outside clinic_finance: the body of the statement, one signature, not a new one', count(*) = 1 and bool_and(body and not fresh and sig ~ '(^|\.)clinic_finance_account_statement\('), string_agg(sig, ', ')
+  from _chg where sig not like 'clinic_finance.%'
+union all select '1c nobody''s rights changed on a function that was there', count(*) = 0, string_agg(sig || ' was ' || coalesce(was, 'default') || ' now ' || coalesce(now_, 'default'), '; ') from _chg where rights
+union all select '1d a new function cannot be called by a signed-in or an anonymous person', count(*) = 5 and bool_and(not has_function_privilege('authenticated', sig, 'execute') and not has_function_privilege('anon', sig, 'execute')),
+  string_agg(sig || ' ' || coalesce(now_, 'default'), '; ') from _chg where fresh;
 create temp table _rows as select s.reg, s.off, k.part, a.n, b.x bx, a.x ax from _st s cross join (values ('rows'), ('noncash')) k(part)
   cross join lateral jsonb_array_elements(case k.part when 'rows' then s.after_ -> 'rows' else s.after_ #> '{noncash,rows}' end) with ordinality a(x, n)
   left join lateral (select case k.part when 'rows' then s.before_ -> 'rows' else s.before_ #> '{noncash,rows}' end -> (a.n - 1)::int x) b on true;

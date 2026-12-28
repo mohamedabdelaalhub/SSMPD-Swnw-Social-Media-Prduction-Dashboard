@@ -111,6 +111,17 @@ begin
   return a;
 end $$;
 revoke all on function clinic_finance.statement_entry_details(uuid) from public, anon, authenticated;
+-- since 20261216120000 a new function is born with service_role, and the one it replaces may have other rights: they stay exactly what they were
+do $rights$
+declare g record; o oid := 'clinic_finance.statement_entry_details_invoice(uuid)'::regprocedure; w oid := 'clinic_finance.statement_entry_details(uuid)'::regprocedure;
+begin
+  for g in select distinct x.grantee from pg_proc p cross join lateral aclexplode(p.proacl) x where p.oid = w and x.grantee <> p.proowner loop
+    execute format('revoke all on function clinic_finance.statement_entry_details(uuid) from %s', case when g.grantee = 0 then 'public' else quote_ident(pg_get_userbyid(g.grantee)) end);
+  end loop;
+  for g in select distinct x.grantee from pg_proc p cross join lateral aclexplode(p.proacl) x where p.oid = o and x.grantee <> p.proowner and x.grantee <> 0 loop
+    execute format('grant execute on function clinic_finance.statement_entry_details(uuid) to %I', pg_get_userbyid(g.grantee));
+  end loop;
+end $rights$;
 
 -- «تحصيلات غير نقدية»: a receipt that paid no invoice yet shows the doctor and service of the visit it was taken for
 do $patch$
