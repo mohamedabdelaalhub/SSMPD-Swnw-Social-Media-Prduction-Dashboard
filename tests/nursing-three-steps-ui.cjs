@@ -40,7 +40,7 @@ async function open(b, width, o = {}) {
       const x = S.today.orders.find(y => y.id === p.order_id); if (o.deferred) return { data: { deferred: true } }; x.status = 'completed'; x.can_execute = false; return { data: { id: x.id, invoice_amount: 420 } };
     }
     if (fn !== 'clinic_reception_nursing') return { error: { message: 'unexpected ' + fn } };
-    if (k === 'day') return { data: S.day }; if (k === 'notifications') return { data: S.notes }; if (k === 'staff_today') return { data: STAFF };
+    if (k === 'day') return { data: o.paid ? { ...S.day, appointments: S.day.appointments.map(a => ({ ...a, paid: a.status === 'booked' ? null : ['a1', 'a5', 'a9'].includes(a.id) })) } : S.day }; if (k === 'notifications') return { data: S.notes }; if (k === 'staff_today') return { data: STAFF };
     if (k === 'notifications_read') { S.notes.items.filter(n => p.ids.includes(n.id)).forEach(n => { n.read = true; S.notes.unread--; }); return { data: {} }; }
     if (k === 'prep_set') { ap.prep = ap.prep.filter(x => x !== p.item).concat(p.done ? p.item : []); return { data: { ok: true } }; }
     if (k === 'triage_get') return { data: { triage: ap.triage === 'none' ? null : { bp_sys: 120, bp_dia: 80, vital_states: { bp: 'measured', sugar: 'refused' }, allergies: 'بنسلين' }, vitals_kit: KIT } };
@@ -81,7 +81,7 @@ async function open(b, width, o = {}) {
       assert.match(await txt('[data-nd-stats]'), /المرضى الحاليون\s*6\s*5 في الانتظار · 1 داخل الكشف · 2 لاحقًا · 4 فحصهم غير مكتمل/); assert.deepEqual(await page.locator('.calm-steps b').allInnerTexts(), ['2', '2', '2']);
       assert.match(await txt('.nd-lead'), /مريض تجريبي 4 تم النداء عليه[\s\S]*رقم 2[\s\S]*الخطوة 2 من 3، والفحص غير مكتمل[\s\S]*استكمال الفحص/);
       assert.deepEqual(await page.locator('[data-nd-list] [data-nd-card]').evaluateAll(l => l.map(x => x.dataset.ndCard)), ['a1', 'a2', 'a3', 'a5', 'a6']); assert.match(await txt('[data-nd-card="a2"]'), /مع التمريض العام · ممرضة تجريبية/);
-      assert.match(await txt('[data-nd-card="a7"]'), /مريض تجريبي 7[\s\S]*التجهيز 1 من 3[\s\S]*تجهيز الحجز/); await fine('list', true); await shot('01-list');
+      assert.match(await txt('[data-nd-card="a7"]'), /مريض تجريبي 7[\s\S]*التجهيز 1 من 3[\s\S]*تجهيز الحجز/); assert.equal(await has('[data-nd-paid]'), 0); await fine('list', true); await shot('01-list');
       await act('only', '[data-v="1"]'); assert.deepEqual(await page.locator('[data-nd-list] [data-nd-card]').evaluateAll(l => l.map(x => x.dataset.ndCard)), ['a1', 'a2']); await act('only', '[data-v="0"]');
       await page.fill('[data-nd-q]', 'TEST-0009'); assert.equal(await page.evaluate(() => document.activeElement.matches('[data-nd-q]')), true, 'typing keeps the box'); assert.equal(await has('[data-nd-card="a9"]'), 1, 'search reaches the finished ones'); await page.fill('[data-nd-q]', '');
       await act('done'); assert.equal(await has('[data-nd-card="a9"] [data-nd="open_file"]'), 1); await fine('finished open', true); await act('done');
@@ -124,6 +124,12 @@ async function open(b, width, o = {}) {
       await act('secs'); await fine('sections', true); await page.click('.nd-win [data-sec="general"]'); await openP(0); await page.waitForSelector('[data-pf-order="o0"]'); assert.equal(await has('.calm-note'), 0); await page.click('[data-pf="exec"]'); await page.waitForSelector('.calm-note.ok'); await act('list'); await page.waitForSelector('[data-nd-stats]');
       await act('leave'); assert.equal(await page.evaluate(() => window.left), 1, '→ of the list leaves the screen'); assert.deepEqual(S.errors, []); await page.close();
     }
+    // «تم التحصيل» / «مبالغ غير محصّلة»: the server's yes / no, in the list and in step 1; no mark without a visit, none from a server that does not send it (every page above)
+    for (const width of [390, 1280]) { const { page, S, openP, fine, shot, act } = await open(b, width, { paid: true }), mark = n => page.locator('[data-nd-card="a' + n + '"] [data-nd-paid]').allInnerTexts();
+      assert.deepEqual([await mark(1), await mark(5), await mark(4), await mark(2), await mark(7)], [['تم التحصيل'], ['تم التحصيل'], ['مبالغ غير محصّلة'], ['مبالغ غير محصّلة'], []]); await fine('paid list', true); await shot('13-paid-list'); await openP(2); assert.match(await page.locator('.nd-kv').innerText(), /التحصيل\s*مبالغ غير محصّلة/); await fine('paid step 1'); await shot('14-paid-step1');
+      // the services list: once when the screen opens, not by the clock; again when step 3 opens
+      const reads = () => S.calls.filter(c => c[0] === 'clinic_reception_performer' && c[1] === 'today').length; assert.equal(reads(), 1); await page.clock.setFixedTime(new Date(at('11:20'))); await page.evaluate(() => window.__SWNWNursingTest.refresh(false)); assert.equal(reads(), 1, 'no read by the clock');
+      await act('list'); await page.waitForSelector('[data-nd-list]'); await openP(6); await page.waitForSelector('.nd [data-nd="force"]'); await page.waitForTimeout(50); assert.equal(reads(), 2, 'step 3 opened'); assert.deepEqual(S.errors, []); await page.close(); }
     // head nursing: the store screens and the kit; an unmark; a service kept until «إنهاء» is not asked for twice; the first load fails
     { const T = await open(b, 390, { roles: ['head_nursing'], deferred: true }), { page, act, openP, last, count } = T;
       await act('tools'); await page.waitForSelector('[data-nh-stores] [data-act="stmoves"]'); await act('kit'); await page.waitForFunction(() => window.toasts || true); await page.close();
