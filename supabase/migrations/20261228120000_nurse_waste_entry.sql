@@ -19,7 +19,7 @@ set local lock_timeout = '5s';
 do $$ begin
   if to_regclass('clinic_reception.nurse_waste_entries') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   if to_regprocedure('public.nursing_stores(text, jsonb)') is null then raise exception 'يلزم تطبيق شاشات المخازن لرئيس التمريض (20261227190000) أولًا'; end if;
-  if to_regprocedure('clinic_reception.performer_locations(uuid, jsonb)') is null or to_regprocedure('public.inventory_allocate_at(uuid, uuid, numeric, boolean, uuid)') is null
+  if to_regprocedure('clinic_reception.performer_locations(uuid, jsonb)') is null or not exists (select 1 from pg_proc x where x.pronamespace = 'public'::regnamespace and x.proname = 'inventory_allocate_at')
      or to_regprocedure('clinic_finance.post_waste()') is null or to_regprocedure('clinic_finance.post_inventory_usage()') is null or to_regprocedure('clinic_finance.lock_day()') is null
     then raise exception 'مكونات المخزون أو الحسابات غير موجودة'; end if;
 end $$;
