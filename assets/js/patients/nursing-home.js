@@ -23,7 +23,7 @@
       .catch(function () { store = { id: id, ok: false, manage: false, loc: null, at: Date.now(), busy: false }; refresh(); });
   }
   /* first match wins: nurses' daily work first (main-chat heatmap: tasks, patient search/visits, «تنفيذ»), «صرف مستلزمات» pinned (owner table 2026-12-03) */
-  var TOP = ['vitals', 'visit', 'patient', 'issue'], PIN = { patient: 1 };
+  var TOP = ['vitals', 'visit', 'patient', 'issue', 'nurwaste'], PIN = { patient: 1 };
   function norm(v) { return String(v == null ? '' : v).trim().toLowerCase().replace(/[٠-٩]/g, function (n) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(n); }).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652]/g, ''); }
   function filter(box) { var q = box.querySelector('[data-nh-more-q]'), t = norm(q && q.value), n = 0; box.querySelectorAll('[data-nh-action]').forEach(function (b) { var ok = !t || norm(b.textContent).indexOf(t) !== -1; b.hidden = !ok; if (ok) n++; }); box.querySelectorAll('[data-nh-grp]').forEach(function (g) { g.hidden = !g.querySelector('[data-nh-action]:not([hidden])'); }); var none = box.querySelector('[data-nh-more-none]'); if (none) none.hidden = n > 0; }
   d.addEventListener('input', function (e) { var q = e.target && e.target.closest && e.target.closest('[data-nh-more-q]'); if (q) filter(q.closest('[data-nh-more]')); });
@@ -44,6 +44,8 @@
       g1 += btn('patient', '', 'i1', '✚', 'صرف مستلزم إضافي لمريض', 'مستلزم زيادة على الخدمة');
       if (manageOk()) g1 += btn('waste', '', 'i2', '✕', 'تسجيل هالك', 'صنف اتلف أو انتهت صلاحيته (من مخزنك، بسبب)');
     }
+    /* 2026-12-28: a nurse records waste herself (nurse-waste.js); nursing-day-ops.js opens it. The storekeeper's «تسجيل هالك» above stays as it is */
+    if (o.waste) g1 += btn('nurwaste', '', 'i2', '✕', 'سجّل هالك', 'حاجة اتكسرت أو اتفتحت أو انتهت، من مخزن قسمك');
     if (o.kit) g1 += btn('kit', '', 'i4', '♥', 'طقم الفيتلة', 'مستلزمات قياس العلامات الحيوية');
     if (inv) {
       g2 += btn('request', '', 'i1', '▦', 'طلب توريد', 'اطلب أصناف ناقصة');

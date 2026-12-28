@@ -1,0 +1,131 @@
+// ci:fast
+// 20261228120000 «سجّل هالك» (public.nurse_waste) on PGlite, over the LIVE reception chain that tests/supplies-performer-vitals-sql.cjs builds (real stock, stores, ledger and people; invented names).
+// Covers: who records, who reviews and who is refused; the stores of a section, of an assigned person and of another branch; stock down at once; the same movement row and the same
+// ledger entry as the keeper's «تسجيل هالك»; two batches; an expired batch; a chosen batch; never below zero; a token used twice; «اتراجع»; «غلط» (reason, part, never more, once);
+// no price key; the closed day; the table and helpers closed; the live dry-run file; the exact rollback.
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict');
+const SRC = fs.readFileSync(path.join(__dirname, 'supplies-performer-vitals-sql.cjs'), 'utf8'), MARK = '// A) gate + scope';
+assert(SRC.includes(MARK) && SRC.includes('async function bodyFn(){'), 'supplies-performer-vitals-sql.cjs markers moved; update this test');
+const scenario = `
+const R=f=>require('fs').readFileSync(f,'utf8'),V='20261228120000_nurse_waste_entry',up=R('supabase/migrations/'+V+'.sql'),down=R('supabase/rollbacks/'+V+'.rollback.sql'),live_=R('tests/nurse-waste-entry-live-rollback.sql');
+const cut=(s,m)=>s.split('-- >>> '+m+' >>>\\n')[1].split('-- <<< '+m+' <<<')[0];
+assert.equal(cut(live_,'body').trim(),cut(up,'body').trim(),'the live test holds the migration body');assert.equal(cut(live_,'rollback').trim(),cut(down,'rollback').trim(),'and the rollback body');
+await db.exec('reset role;'+R('supabase/migrations/20261214120000_dental_open_pack.sql'));await as(1);
+// what this chain does not have yet; the text of the live files where it is short
+await db.exec(\`reset role;
+ alter table clinic_reception.orders add column if not exists performed_by uuid references public.admins(id);
+ alter table clinic_reception.services add column if not exists nursing boolean not null default false;
+ alter table clinic_reception.workspaces add column if not exists branch_id uuid;
+ alter table public.inventory_items add column if not exists pricing_kind text not null default 'supply';
+ create or replace function public.branch_read_ids() returns uuid[] language sql stable as $f$ select nullif(current_setting('t.branch', true), '')::uuid[] $f$;\`);
+if(!(await q("select to_regclass('clinic_reception.patient_supplies') t"))[0].t){const f=R('supabase/migrations/20261017194115_inventory_patient_supply.sql'),i=f.indexOf('create table clinic_reception.patient_supplies');await db.exec('reset role;'+f.slice(i,f.indexOf('\\n);',i)+3));}
+if(!(await q("select to_regclass('clinic_reception.visit_usage') t"))[0].t){const f=R('supabase/migrations/20261122270000_inventory_supplies_flow.sql');await db.exec('reset role;'+f.slice(f.indexOf('create table clinic_reception.visit_usage('),f.indexOf('create function public.clinic_reception_visit_usage(')));}
+if(!(await q("select to_regprocedure('clinic_reception.is_consultation(uuid)') t"))[0].t){const f=R('supabase/migrations/20261127210000_consult_no_approval.sql');await db.exec('reset role;'+f.slice(f.indexOf('create function clinic_reception.is_consultation'),f.indexOf('create function clinic_reception.payer_contract_check(')));}
+await as(1);
+await assert.rejects(()=>db.exec('reset role;'+up),/طبّق شاشات المخازن/);await db.exec('rollback;reset role;'+R('supabase/migrations/20261227190000_head_nurse_stores.sql'));await as(1);
+const snap_=async()=>(await q("select p.oid::regprocedure::text s, md5(pg_get_functiondef(p.oid)) h, p.proacl::text a from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','clinic_reception','clinic_finance') and p.prokind='f' order by 1"));
+const before=await snap_();
+await db.exec('reset role;'+up);await assert.rejects(()=>db.exec('reset role;'+up),/من قبل/);await db.exec('rollback');await as(1);
+const W=async(n,a,p)=>{await as(n);try{return await call('nurse_waste',[a,p||{}]);}finally{await as(1);}};
+const tok=()=>require('crypto').randomUUID(),uuid0='0f000000-0000-4000-8000-000000000001';
+
+// ---------- who: 51 dental nurse, 52 general nurse, 53 / 54 / 56 others of the chain, 55 head nurse
+const roleOf=async n=>(await q('select role from public.admins where id=$1',[id(n)]))[0].role;
+await q("update public.admins set name='ممرضة أسنان تجربة' where id=$1",[id(51)]);
+assert.deepEqual([await roleOf(51),await roleOf(52),await roleOf(55)],['nursing','nursing','head_nursing']);
+const keep53=await roleOf(53);
+for(const ro of ['doctor_assistant','sono_doctor','reception','accountant','financial_manager','general_manager','super_admin']){await q('update public.admins set role=$2 where id=$1',[id(53),ro]);
+ for(const a of ['context','save'])await assert.rejects(()=>W(53,a),/للتمريض/,ro+' '+a);for(const a of ['seen','wrong'])await assert.rejects(()=>W(53,a),/لرئيس التمريض/,ro+' '+a);
+ if(/general|super/.test(ro))assert.equal((await W(53,'list')).can_review,false,ro+' looks only');else await assert.rejects(()=>W(53,'list'),/لرئيس التمريض والمدير/,ro);}
+await q('update public.admins set role=$2 where id=$1',[id(53),keep53]);
+for(const a of ['list','seen','wrong'])await assert.rejects(()=>W(51,a),/لرئيس التمريض/);await assert.rejects(()=>W(55,'delete'),/غير معروف/);await assert.rejects(()=>W(55,null),/غير معروف/);
+await q("insert into public.admin_extra_roles(admin_id,role) values($1,'head_nursing')",[id(52)]);assert.equal((await W(52,'list')).can_review,true,'the extra role is enough');await q("delete from public.admin_extra_roles where admin_id=$1",[id(52)]);
+await q('update public.admins set active=false where id=$1',[id(51)]);await assert.rejects(()=>W(51,'context'),/للتمريض/,'a stopped account');await q('update public.admins set active=true where id=$1',[id(51)]);
+
+// ---------- the stores
+const ST='552cff60-fcad-4f4f-9e0e-5c7df1c3b6b7',NS='0a000000-0000-4000-8000-000000000001',CENTRAL='00000000-0000-4000-8000-000000000001';
+const names=async n=>(await W(n,'context')).stores.map(s=>s.id);
+const dental=await names(51),general=await names(52),all=await names(55);
+assert(dental.includes(ST)&&!dental.includes(NS),'dental: her section only');assert(general.includes(NS),'general');assert(all.includes(ST)&&all.includes(NS),'the head nurse: every nursing store');assert(!all.includes(CENTRAL),'not the central store: nursing does not use it today');
+await q("insert into public.inventory_location_staff values($1,$2,'receiver')",[NS,id(51)]);assert((await names(51)).includes(NS),'a store she is assigned to');await q('delete from public.inventory_location_staff where admin_id=$1',[id(51)]);
+await q("select set_config('t.branch','{0c000000-0000-4000-8000-000000000001}',false)");assert.deepEqual((await names(55)).filter(x=>x===ST||x===NS),[],'another branch');await q("select set_config('t.branch','',false)");
+
+// ---------- an item with two batches and one without
+const today=(await q("select (now() at time zone 'Africa/Cairo')::date::text d"))[0].d,day=n=>new Date(Date.parse(today)+n*864e5).toISOString().slice(0,10);
+const item=async(n,m)=>(await q("insert into public.inventory_items(name,category,base_unit,markup_percent,created_by) values($1,'عام','قطعة',$2,$3) returning id",[n,m||0,id(1)]))[0].id;
+const lot=async(i,no,e,c)=>(await q("insert into public.inventory_lots(item_id,lot_number,expiry_date,received_quantity,unit_cost,created_by) values($1,$2,$3,100,$4,$5) returning id",[i,no,e,c,id(1)]))[0].id;
+const put=(i,st,l,qty,c)=>q("insert into public.inventory_movements(item_id,location_id,lot_id,movement_type,quantity_delta,unit_cost,reference_type,created_by) values($1,$2,$3,'opening_balance',$4,$5,'import',$6)",[i,st,l,qty,c,id(1)]);
+const bal=async(i,st,l)=>Number((await q('select public.inventory_location_balance($1,$2,$3,$4) n',[st,i,l||null,!l]))[0].n);
+const gz=await item('شاش تجربة',20),old=await lot(gz,'OLD',day(-2),3),near=await lot(gz,'NEAR',day(30),4),bare=await item('قطن تجربة');
+await put(gz,ST,old,2,3);await put(gz,ST,near,5,4);await put(gz,NS,near,50,4);await put(bare,ST,null,8,1.25);
+let c=await W(51,'context');const shelf=n=>c.stores.find(s=>s.id===ST).items.find(x=>x.name===n);
+assert.deepEqual([shelf('شاش تجربة').quantity,shelf('شاش تجربة').lots.map(l=>[l.lot,l.quantity,l.expired])],[7,[['OLD',2,true],['NEAR',5,false]]]);assert.deepEqual(shelf('قطن تجربة').lots,[]);assert.deepEqual(c.mine,[]);
+
+// ---------- save: what is refused
+const base={store:ST,item:gz,quantity:3,reason:'broken',note:'العلبة وقعت'},P_=x=>({token:tok(),...base,...x});
+for(const [x,re] of [[{quantity:0},/أكبر من صفر/],[{quantity:-1},/أكبر من صفر/],[{quantity:'NaN'},/أكبر من صفر/],[{quantity:1.2345},/أكبر من صفر/],[{quantity:'x'},/راجع/],[{quantity:null},/أكبر من صفر/],[{quantity:8},/لا يكفي/],[{reason:'theft'},/اختار السبب/],[{reason:null},/اختار السبب/],
+ [{reason:'other',note:' '},/اكتب السبب/],[{note:'x'.repeat(251)},/250/],[{store:NS},/مخازن قسمك/],[{store:CENTRAL},/مخازن قسمك/],[{store:null},/اختار المخزن/],[{token:null},/اختار المخزن/],[{item:bare,lot:near},/مش للصنف/],[{lot:near,quantity:6},/لا يكفي/],[{item:uuid0},/./]])
+ await assert.rejects(()=>W(51,'save',P_(x)),re,JSON.stringify(x));
+assert.equal(await bal(gz,ST),7);assert.equal((await q('select count(*)::int n from clinic_reception.nurse_waste_entries'))[0].n,0,'a refused one leaves nothing');
+
+// ---------- save: the same rows and the same ledger as the keeper's window. Two identical items, one each.
+const cols='movement_type,quantity_delta::text,unit_cost::text,unit_sale_price::text,margin_percent::text,profit_amount::text,patient_invoice_ref,payment_method,note,(lot_id is null) nolot';
+const rows=(i,t)=>q('select '+cols+' from public.inventory_movements where item_id=$1 and movement_type=any($2) order by quantity_delta,unit_cost',[i,t]);
+const books=(i,t)=>q("select e.source,e.description,e.shift_id,l.account,l.debit::text,l.credit::text from public.inventory_movements m join clinic_finance.entries e on e.source_id=m.id join clinic_finance.lines l on l.entry_id=e.id where m.item_id=$1 and m.movement_type=any($2) order by l.account,l.debit,l.credit",[i,t]);
+const twin=async n=>{const i=await item(n,20);await put(i,ST,await lot(i,'A',day(-2),3.33),2,3.33);await put(i,ST,await lot(i,'B',day(30),4),5,4);return i;},i1=await twin('توأم 1'),i2=await twin('توأم 2');
+for(const [k,reason] of [['waste','broken'],['expired','expired']]){
+ const e=await W(51,'save',P_({item:i1,quantity:1.5+(k==='expired'?1:0),reason,note:'كلام'}));await as(1);
+ await call('inventory_consume_at',[ST,i2,1.5+(k==='expired'?1:0),k,e.reason,'','',null]);
+ assert.deepEqual(await rows(i1,[k]),await rows(i2,[k]),k+': the same movements');const b=await books(i1,[k]);assert.deepEqual(b,await books(i2,[k]),k+': the same ledger');
+ assert(b.length>=2&&b.every(x=>x.source==='inventory_waste'&&['5217','1131'].includes(x.account)));}
+assert.equal((await rows(i1,['expired'])).length,2,'taken from two batches, the nearest first');
+// at once, with a chosen batch, by the nurse's name; twice with one token
+const t1=P_({lot:near}),s1=await W(51,'save',t1);assert.deepEqual([s1.status,s1.quantity,s1.lot,s1.reason,s1.who],['new',3,'NEAR','اتقطع أو انكسر — العلبة وقعت','ممرضة أسنان تجربة']);assert.deepEqual([await bal(gz,ST),await bal(gz,ST,near),await bal(gz,ST,old),await bal(gz,NS)],[4,2,2,50]);
+assert.equal((await W(51,'save',t1)).id,s1.id);assert.equal(await bal(gz,ST),4,'once');await assert.rejects(()=>W(51,'save',{...t1,quantity:1}),/ببيانات تانية/);
+const s2=await W(52,'save',{...t1,store:NS,lot:null});assert.notEqual(s2.id,s1.id,'the token belongs to the person');
+await assert.rejects(()=>W(51,'save',P_({quantity:4.001})),/لا يكفي/,'never below zero');const s3=await W(51,'save',P_({quantity:4,reason:'expired',note:''}));assert.equal(await bal(gz,ST),0,'to zero');assert.equal(s3.reason,'الصلاحية انتهت');assert(!(await W(51,'context')).stores.find(s=>s.id===ST).items.some(x=>x.name==='شاش تجربة'),'an empty shelf is not offered');
+assert.deepEqual((await W(51,'context')).mine.map(x=>x.id).slice(0,2),[s3.id,s1.id],'her own, the last first');assert(!(await W(51,'context')).mine.some(x=>x.id===s2.id));
+// the head nurse's screen shows them with the reason, as it shows the keeper's
+{await as(55);const w=await call('nursing_stores',['waste',{}]);await as(1);const l=await W(55,'list'),r=w.rows.find(x=>x.at===l.rows.find(z=>z.id===s1.id).at);assert.deepEqual([r.item,r.store,r.reason,r.quantity],['شاش تجربة','رئيسي أسنان','اتقطع أو انكسر — العلبة وقعت',3],'one screen, matched by the moment');}
+
+// ---------- the review
+let l=await W(55,'list');assert.equal(l.waiting.length,5);assert.equal(l.rows.length,5);await q("update clinic_reception.nurse_waste_entries set created_at=now()-interval '40 days' where id=$1",[s2.id]);l=await W(55,'list');assert.deepEqual([l.waiting.length,l.rows.length],[5,4],'an old one still waits');
+await assert.rejects(()=>W(55,'list',{from:day(-93),to:today}),/3 شهور/);await assert.rejects(()=>W(55,'list',{from:'x'}),/التاريخ/);
+await q("select set_config('t.branch','{0c000000-0000-4000-8000-000000000001}',false)");assert.equal((await W(55,'list')).waiting.length,0);await assert.rejects(()=>W(55,'seen',{id:s1.id}),/مش موجود في فرعك/);await assert.rejects(()=>W(55,'wrong',{id:s1.id,reason:'سبب'}),/مش موجود في فرعك/);await q("select set_config('t.branch','',false)");
+await assert.rejects(()=>W(55,'seen',{id:uuid0}),/مش موجود/);await assert.rejects(()=>W(55,'seen',{id:'x'}),/مش موجود/);await assert.rejects(()=>W(55,'seen'),/مش موجود/);
+const n0=(await q('select count(*)::int n from public.inventory_movements'))[0].n;let r=await W(55,'seen',{id:s2.id});assert.equal(r.status,'seen');assert.equal((await W(55,'seen',{id:s2.id})).reviewed_at,r.reviewed_at,'twice is once');assert.equal((await q('select count(*)::int n from public.inventory_movements'))[0].n,n0,'seen moves nothing');
+for(const [x,re] of [[{},/سبب الغلط/],[{reason:' x '},/سبب الغلط/],[{reason:'العبوة سليمة',quantity:3.001},/أكبر من اللي اتسجل/],[{reason:'العبوة سليمة',quantity:0},/أكبر من صفر/],[{reason:'العبوة سليمة',quantity:-1},/أكبر من صفر/],[{reason:'العبوة سليمة',quantity:'NaN'},/أكبر من صفر/]])await assert.rejects(()=>W(55,'wrong',{id:s1.id,...x}),re,JSON.stringify(x));
+r=await W(55,'wrong',{id:s1.id,reason:'العبوة سليمة'});assert.deepEqual([r.status,r.returned,r.review_note],['wrong',3,'العبوة سليمة']);assert.deepEqual([await bal(gz,ST),await bal(gz,ST,near)],[3,3],'back to the same batch');
+await W(55,'wrong',{id:s1.id,reason:'العبوة سليمة'});assert.equal(await bal(gz,ST),3,'once');await assert.rejects(()=>W(55,'seen',{id:s1.id}),/غلط/);
+const link=(e,t)=>q("select m.movement_type,m.quantity_delta::float8 q,m.note from public.inventory_movements m where m.reference_id=$1 and m.reference_type=$2 order by 2",[e,t]);
+assert.deepEqual(await link(s1.id,'nurse_waste'),[{movement_type:'waste',q:-3,note:'اتقطع أو انكسر — العلبة وقعت'}],'the first movement stays');assert.deepEqual(await link(s1.id,'nurse_waste_return'),[{movement_type:'count_adjustment',q:3,note:'رجوع هالك اتسجل غلط: العبوة سليمة'}]);
+const led=async(e,t)=>(await q("select e.source,l.account,(l.debit-l.credit)::float8 v from public.inventory_movements m join clinic_finance.entries e on e.source_id=m.id join clinic_finance.lines l on l.entry_id=e.id where m.reference_id=$1 and m.reference_type=$2 order by v desc",[e,t])).map(x=>[x.source,x.account,x.v]);
+assert.deepEqual(await led(s1.id,'nurse_waste'),[['inventory_waste','5217',12],['inventory_waste','1131',-12]]);assert.deepEqual(await led(s1.id,'nurse_waste_return'),[['inventory_count','1131',12],['inventory_count','4117',-12]],'the entry a count adjustment has always posted');
+// a part of an entry taken from two batches; then after «اتراجع»
+r=await W(55,'seen',{id:s3.id});r=await W(55,'wrong',{id:s3.id,reason:'منهم 3 سليمة',quantity:3});assert.deepEqual([r.returned,await bal(gz,ST),(await link(s3.id,'nurse_waste_return')).reduce((t,x)=>t+x.q,0)],[3,6,3]);
+for(const x of (await q("select m.lot_id,sum(m.quantity_delta)::float8 n from public.inventory_movements m where m.reference_id=$1 group by 1",[s3.id])))assert(x.n<=0,'no batch gets back more than it gave');
+assert.equal((await W(51,'context')).mine.find(x=>x.id===s1.id).review_note,'العبوة سليمة','the nurse sees the answer');
+
+// ---------- a closed day, no money, closed doors
+await q("insert into clinic_finance.periods(closed_through,created_by) select $1,$2 where exists(select 1)",[today,id(1)]).then(async()=>{await assert.rejects(()=>W(51,'save',P_({quantity:1})),/مقفلة/);await assert.rejects(()=>W(55,'wrong',{id:s2.id,reason:'سبب'}),/مقفلة/);await q('delete from clinic_finance.periods where closed_through=$1',[today]);});
+const keys=new Set();(function walk(o){if(Array.isArray(o))o.forEach(walk);else if(o&&typeof o==='object')for(const k in o){keys.add(k);walk(o[k]);}})([await W(51,'context'),await W(55,'list'),r]);
+assert.deepEqual([...keys].sort(),['at','can_review','expired','expiry','id','item','items','lot','lots','mine','name','quantity','reason','returned','review_note','reviewed_at','reviewer','rows','status','store','stores','today','unit','waiting','who'],'exactly these keys, none of them money');
+{const g=(await q("select has_function_privilege('anon','public.nurse_waste(text,jsonb)','execute') a, has_function_privilege('authenticated','public.nurse_waste(text,jsonb)','execute') b, has_function_privilege('authenticated','clinic_reception.nurse_waste_stores()','execute') c, has_table_privilege('authenticated','clinic_reception.nurse_waste_entries','select') d, (select relrowsecurity from pg_class where oid='clinic_reception.nurse_waste_entries'::regclass) e"))[0];assert.deepEqual(g,{a:false,b:true,c:false,d:false,e:true});}
+assert.equal((await q("select count(*)::int n from pg_proc where proname like 'nurse_waste%' and proconfig is null"))[0].n,0,'search_path is pinned');
+
+// ---------- the way back, and the live dry-run file itself
+await assert.rejects(()=>db.exec('reset role;'+down),/هالك متسجل/);await db.exec('rollback;reset role;delete from clinic_reception.nurse_waste_entries;'+down);await as(1);assert.deepEqual(await snap_(),before,'the rollback restores every function and grant');
+await db.exec(\`reset role;alter table public.admins add column if not exists user_id uuid;alter table public.admins add column if not exists email text;
+ create or replace function public.my_admin_id() returns uuid language sql stable security definer as $f$ select id from public.admins where user_id = nullif(current_setting('request.jwt.claim.sub', true), '')::uuid and active $f$;\`);
+{const out=(await db.exec(live_)).flatMap(r=>r.rows||[]).filter(r=>r.result);if(process.env.SHOW)console.table(out);assert(out.length>=20);assert.deepEqual(out.filter(r=>r.result!=='PASS'),[],'every row of the live dry-run passes here');}
+assert.equal((await db.query("select count(*)::int n from public.inventory_items where name like '%rollback%'")).rows[0].n,0,'the live dry-run leaves nothing');
+await db.close();console.log('PASS nurse waste: roles, stores, at once, same rows and ledger as the keeper, batches, never below zero, one token once, seen, wrong once and never more, no money keys, closed day, rollback');
+}`;
+const fnHead = SRC.slice(SRC.indexOf('async function bodyFn(){'), SRC.indexOf(MARK)), src = fnHead + scenario;
+const body = '{' + src.slice(src.indexOf('{') + 1, src.lastIndexOf('}')) + '}})().catch(e=>{console.error(e);process.exit(1);});';
+const da = fs.readFileSync(path.join(__dirname, 'doctor-assistant-nursing-sql.cjs'), 'utf8'), runner = da.slice(da.indexOf('const file=path.join')).replace(/doctor-assistant-run-/g, 'nurse-waste-entry-run-');
+const setupSrc = SRC.slice(0, SRC.indexOf('/* eslint-disable no-undef */'));
+const setup = new Function('require', '__dirname', 'fs', 'path', 'assert', setupSrc.replace("const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');", '') + ';return setup;')(require, __dirname, fs, path, assert);
+const file = path.join(require('os').tmpdir(), 'nurse-waste-entry-' + process.pid + '.cjs');
+fs.writeFileSync(file, setup.replace(/__dirname/g, JSON.stringify(__dirname)) + 'const body=' + JSON.stringify(body) + ';\n' + runner);
+try { require(file); } finally { setTimeout(() => { try { fs.unlinkSync(file); } catch (_) { /* gone already */ } }, 0); }

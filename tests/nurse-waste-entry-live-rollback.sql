@@ -1,0 +1,251 @@
+-- live dry-run of 20261228120000_nurse_waste_entry: everything is undone at the end. Invented people and items in a real store; no real person is signed in.
+-- The rows below say only right or wrong, never a name or a live figure.
+begin;
+set local lock_timeout = '5s';
+create temp table _r(n int, ok boolean, what text) on commit drop;
+create temp table _before on commit drop as select p.oid::regprocedure::text sig, md5(pg_get_functiondef(p.oid)) h, (select array_agg(x::text order by x::text) from unnest(p.proacl) x) acl
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('clinic_reception', 'clinic_finance', 'public') and p.prokind = 'f';
+
+-- >>> body >>>
+do $$ begin
+  if to_regclass('clinic_reception.nurse_waste_entries') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if to_regprocedure('public.nursing_stores(text, jsonb)') is null then raise exception 'طبّق شاشات المخازن لرئيس التمريض (20261227190000) الأول'; end if;
+  if to_regprocedure('clinic_reception.performer_locations(uuid, jsonb)') is null or to_regprocedure('public.inventory_allocate_at(uuid, uuid, numeric, boolean, uuid)') is null
+     or to_regprocedure('clinic_finance.post_waste()') is null or to_regprocedure('clinic_finance.post_inventory_usage()') is null or to_regprocedure('clinic_finance.lock_day()') is null
+    then raise exception 'مكونات المخزون أو الحسابات مش موجودة'; end if;
+end $$;
+
+create table clinic_reception.nurse_waste_entries(
+  id uuid primary key default gen_random_uuid(),
+  token uuid not null, created_by uuid not null references public.admins(id), created_at timestamptz not null default now(),
+  location_id uuid not null references public.inventory_locations(id), item_id uuid not null references public.inventory_items(id),
+  lot_id uuid references public.inventory_lots(id),                    -- null = the nearest expiry first, as «تسجيل هالك» does
+  quantity numeric(14,3) not null check (quantity > 0),
+  reason text not null check (reason in ('broken', 'opened', 'expired', 'other')), note text not null default '' check (length(note) <= 250),
+  status text not null default 'new' check (status in ('new', 'seen', 'wrong')),
+  reviewed_by uuid references public.admins(id), reviewed_at timestamptz, review_note text,
+  returned_quantity numeric(14,3) not null default 0 check (returned_quantity >= 0 and returned_quantity <= quantity),
+  unique (created_by, token),
+  check ((status = 'new') = (reviewed_by is null) and (status = 'wrong') = (returned_quantity > 0) and (status <> 'wrong' or length(review_note) >= 3)));
+create index nurse_waste_entries_waiting on clinic_reception.nurse_waste_entries(created_at) where status = 'new';
+create index nurse_waste_entries_day on clinic_reception.nurse_waste_entries(created_at);
+alter table clinic_reception.nurse_waste_entries enable row level security;
+revoke all on clinic_reception.nurse_waste_entries from public, anon, authenticated;
+
+-- the stores the signed-in person may record waste from
+create function clinic_reception.nurse_waste_stores() returns uuid[] language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare ws uuid; br uuid[] := public.branch_read_ids(); mine uuid[] := '{}';
+begin
+  select w.id into ws from clinic_reception.workspaces w where w.mode = 'live' and coalesce((select s.live_enabled from clinic_reception.settings s where s.id), false);
+  if ws is not null then
+    select coalesce(array_agg(l.inventory_location_id), '{}') into mine
+      from jsonb_array_elements(clinic_reception.performer_locations(ws, clinic_reception.performer_scope(ws))) x join clinic_reception.locations l on l.id = (x->>'id')::uuid
+     where l.inventory_location_id is not null;
+  end if;
+  return (select coalesce(array_agg(l.id), '{}') from public.inventory_locations l
+           where l.active and (br is null or l.branch_id is null or l.branch_id = any(br))
+             and (l.id = any(mine) or public.inventory_location_can(l.id, 'receive') or public.inventory_location_can(l.id, 'manage')));
+end $$;
+revoke all on function clinic_reception.nurse_waste_stores() from public, anon, authenticated;
+
+create function clinic_reception.nurse_waste_reason(p_reason text, p_note text) returns text language sql immutable set search_path = pg_catalog as $$
+  select concat_ws(' — ', case p_reason when 'broken' then 'اتقطع أو انكسر' when 'opened' then 'اتفتح وما استخدمش' when 'expired' then 'الصلاحية انتهت' end, nullif(btrim(p_note), ''))
+$$;
+revoke all on function clinic_reception.nurse_waste_reason(text, text) from public, anon, authenticated;
+
+create function clinic_reception.nurse_waste_row(e clinic_reception.nurse_waste_entries) returns jsonb language sql stable security definer set search_path = pg_catalog, public as $$
+  select jsonb_build_object('id', e.id, 'at', e.created_at, 'item', i.name, 'unit', i.base_unit, 'quantity', e.quantity, 'store', l.name, 'lot', nullif(btrim(t.lot_number), ''),
+      'reason', clinic_reception.nurse_waste_reason(e.reason, e.note), 'who', clinic_reception.stores_name(e.created_by), 'status', e.status,
+      'review_note', e.review_note, 'reviewed_at', e.reviewed_at, 'reviewer', clinic_reception.stores_name(e.reviewed_by), 'returned', e.returned_quantity)
+    from public.inventory_items i join public.inventory_locations l on l.id = e.location_id left join public.inventory_lots t on t.id = e.lot_id where i.id = e.item_id
+$$;
+revoke all on function clinic_reception.nurse_waste_row(clinic_reception.nurse_waste_entries) from public, anon, authenticated;
+
+create function public.nurse_waste(p_action text, p jsonb default '{}') returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
+declare
+  me uuid := public.my_admin_id(); head boolean; e clinic_reception.nurse_waste_entries%rowtype; stores uuid[]; br uuid[]; a record; it public.inventory_items%rowtype;
+  tok uuid; loc uuid; item uuid; lot uuid; q numeric; lft numeric; take numeric; kind text; why text; d1 date; d2 date; t1 timestamptz; t2 timestamptz;
+  today date := (now() at time zone 'Africa/Cairo')::date;
+begin
+  head := public.has_role('head_nursing');
+  p := coalesce(p, '{}');
+
+  if p_action in ('context', 'save') then
+    if me is null or not (head or public.has_role('nursing')) then raise exception 'تسجيل الهالك من هنا للتمريض' using errcode = '42501'; end if;
+  elsif p_action = 'list' then
+    if me is null or not (head or public.has_role('general_manager') or public.has_role('super_admin')) then raise exception 'الشاشة دي لرئيس التمريض والمدير العام' using errcode = '42501'; end if;
+  elsif p_action in ('seen', 'wrong') then
+    if me is null or not head then raise exception 'مراجعة الهالك لرئيس التمريض' using errcode = '42501'; end if;
+  else raise exception 'إجراء غير معروف'; end if;
+
+  if p_action = 'context' then
+    stores := clinic_reception.nurse_waste_stores();
+    return (
+      with b as (select m.location_id, m.item_id, m.lot_id, sum(m.quantity_delta) n from public.inventory_movements m
+                  where m.location_id = any(stores) group by 1, 2, 3 having sum(m.quantity_delta) > 0),
+      shelf as (select b.location_id, b.item_id, i.name, i.base_unit, sum(b.n) n,
+                  coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'lot', nullif(btrim(t.lot_number), ''), 'expiry', t.expiry_date, 'expired', coalesce(t.expiry_date < today, false), 'quantity', b.n)
+                    order by t.expiry_date nulls last, t.id) filter (where t.id is not null), '[]') lots
+                  from b join public.inventory_items i on i.id = b.item_id and i.active left join public.inventory_lots t on t.id = b.lot_id group by 1, 2, 3, 4)
+      select jsonb_build_object('today', today,
+        'stores', coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'name', l.name, 'items', coalesce((select jsonb_agg(jsonb_build_object('id', s.item_id, 'name', s.name, 'unit', s.base_unit,
+            'quantity', s.n, 'lots', s.lots) order by s.name) from shelf s where s.location_id = l.id), '[]')) order by (l.name ~ 'أدوية'), l.name) from public.inventory_locations l where l.id = any(stores)), '[]'),
+        'mine', coalesce((select jsonb_agg(clinic_reception.nurse_waste_row(z) order by z.created_at desc) from (select * from clinic_reception.nurse_waste_entries x where x.created_by = me order by x.created_at desc limit 20) z), '[]')));
+  end if;
+
+  if p_action = 'list' then
+    begin d1 := coalesce(nullif(p->>'from', '')::date, today); d2 := coalesce(nullif(p->>'to', '')::date, d1); exception when others then raise exception 'راجع التاريخ'; end;
+    if d1 > d2 or d2 - d1 > 92 then raise exception 'اختار فترة 3 شهور بالكتير'; end if;
+    t1 := d1::timestamp at time zone 'Africa/Cairo'; t2 := (d2 + 1)::timestamp at time zone 'Africa/Cairo'; br := public.branch_read_ids();
+    return (
+      with x as (select z as entry, z.created_at, z.status from clinic_reception.nurse_waste_entries z join public.inventory_locations l on l.id = z.location_id and (br is null or l.branch_id is null or l.branch_id = any(br)))
+      select jsonb_build_object('can_review', head,
+        'waiting', coalesce((select jsonb_agg(clinic_reception.nurse_waste_row(x.entry) order by x.created_at desc) from x where x.status = 'new'), '[]'),
+        'rows', coalesce((select jsonb_agg(clinic_reception.nurse_waste_row(x.entry) order by x.created_at desc) from x where x.created_at >= t1 and x.created_at < t2), '[]')));
+  end if;
+
+  if p_action = 'save' then
+    begin
+      tok := nullif(p->>'token', '')::uuid; loc := nullif(p->>'store', '')::uuid; item := nullif(p->>'item', '')::uuid; lot := nullif(p->>'lot', '')::uuid; q := nullif(p->>'quantity', '')::numeric;
+    exception when others then raise exception 'راجع الصنف والكمية'; end;
+    kind := p->>'reason'; why := btrim(coalesce(p->>'note', ''));
+    if tok is null or loc is null or item is null then raise exception 'اختار المخزن والصنف'; end if;
+    if q is null or q::text in ('NaN', 'Infinity', '-Infinity') or q <= 0 or q > 1000000 or q <> round(q, 3) then raise exception 'اكتب كمية أكبر من صفر'; end if;
+    if kind is null or kind not in ('broken', 'opened', 'expired', 'other') then raise exception 'اختار السبب'; end if;
+    if length(why) > 250 then raise exception 'الملاحظة طويلة، 250 حرف بالكتير'; end if;
+    if kind = 'other' and length(why) < 3 then raise exception 'اكتب السبب في الملاحظة'; end if;
+    perform clinic_finance.lock_day();
+    perform pg_advisory_xact_lock(hashtextextended('nurse_waste:' || me::text || tok::text, 0));
+    select * into e from clinic_reception.nurse_waste_entries x where x.created_by = me and x.token = tok;
+    if found then
+      if (e.location_id, e.item_id, e.quantity, e.reason, e.note) is distinct from (loc, item, q, kind, why) or e.lot_id is distinct from lot then raise exception 'الطلب ده اتسجل قبل كده ببيانات تانية. افتح الشاشة من جديد'; end if;
+      return clinic_reception.nurse_waste_row(e);
+    end if;
+    if not (loc = any(clinic_reception.nurse_waste_stores())) then raise exception 'المخزن ده مش من مخازن قسمك' using errcode = '42501'; end if;
+    if lot is not null and not exists (select 1 from public.inventory_lots t where t.id = lot and t.item_id = item) then raise exception 'التشغيلة دي مش للصنف ده'; end if;
+    insert into clinic_reception.nurse_waste_entries(token, created_by, location_id, item_id, lot_id, quantity, reason, note) values (tok, me, loc, item, lot, q, kind, why) returning * into e;
+    select * into it from public.inventory_items i where i.id = item and i.active for update;
+    -- the same row clinic_finance.stock_consume_base writes for waste; only the link to this entry is added
+    for a in select * from public.inventory_allocate_at(loc, item, q, true, lot) loop
+      insert into public.inventory_movements(item_id, location_id, lot_id, movement_type, quantity_delta, unit_cost, unit_sale_price, margin_percent, profit_amount, patient_invoice_ref, payment_method, note, created_by, reference_type, reference_id)
+        values (item, loc, a.lot_id, case when kind = 'expired' then 'expired' else 'waste' end, -a.qty, a.unit_cost, 0, it.markup_percent, -round(a.unit_cost * a.qty, 2), '', '',
+                clinic_reception.nurse_waste_reason(kind, why), me, 'nurse_waste', e.id);
+    end loop;
+    return clinic_reception.nurse_waste_row(e);
+  end if;
+
+  -- seen / wrong
+  perform clinic_finance.lock_day();
+  br := public.branch_read_ids();
+  begin select x.* into e from clinic_reception.nurse_waste_entries x join public.inventory_locations l on l.id = x.location_id and (br is null or l.branch_id is null or l.branch_id = any(br))
+         where x.id = nullif(p->>'id', '')::uuid for update of x;
+  exception when invalid_text_representation then e := null; end;
+  if e.id is null then raise exception 'الهالك ده مش موجود في فرعك'; end if;
+  if p_action = 'seen' then
+    if e.status = 'wrong' then raise exception 'الهالك ده اتسجل «غلط» قبل كده'; end if;
+    if e.status = 'new' then update clinic_reception.nurse_waste_entries x set status = 'seen', reviewed_by = me, reviewed_at = now() where x.id = e.id returning * into e; end if;
+    return clinic_reception.nurse_waste_row(e);
+  end if;
+  if e.status = 'wrong' then return clinic_reception.nurse_waste_row(e); end if;       -- pressed twice: the stock came back once
+  why := btrim(coalesce(p->>'reason', ''));
+  if length(why) not between 3 and 250 then raise exception 'اكتب سبب الغلط'; end if;
+  begin q := coalesce(nullif(p->>'quantity', '')::numeric, e.quantity); exception when others then raise exception 'راجع الكمية'; end;
+  if q::text in ('NaN', 'Infinity', '-Infinity') or q <= 0 or q <> round(q, 3) then raise exception 'اكتب كمية أكبر من صفر'; end if;
+  if q > e.quantity then raise exception 'الكمية اللي ترجع أكبر من اللي اتسجل'; end if;
+  perform 1 from public.inventory_items i where i.id = e.item_id for update;
+  lft := q;
+  for a in select m.* from public.inventory_movements m where m.reference_type = 'nurse_waste' and m.reference_id = e.id and m.movement_type in ('waste', 'expired') order by m.lot_id nulls last, m.id loop
+    exit when lft <= 0; take := least(lft, -a.quantity_delta); lft := lft - take;
+    insert into public.inventory_movements(item_id, location_id, lot_id, movement_type, quantity_delta, unit_cost, margin_percent, note, created_by, reference_type, reference_id)
+      values (a.item_id, a.location_id, a.lot_id, 'count_adjustment', take, a.unit_cost, a.margin_percent, 'رجوع هالك اتسجل غلط: ' || why, me, 'nurse_waste_return', e.id);
+  end loop;
+  if lft > 0 then raise exception 'حركة الهالك الأصلية مش كاملة'; end if;
+  update clinic_reception.nurse_waste_entries x set status = 'wrong', reviewed_by = me, reviewed_at = now(), review_note = why, returned_quantity = q where x.id = e.id returning * into e;
+  return clinic_reception.nurse_waste_row(e);
+end $$;
+revoke all on function public.nurse_waste(text, jsonb) from public, anon;
+grant execute on function public.nurse_waste(text, jsonb) to authenticated;
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
+-- <<< body <<<
+
+create temp table _w(k text primary key, a uuid default gen_random_uuid(), u uuid default gen_random_uuid(), role text) on commit drop;
+insert into _w(k, role) values ('head', 'head_nursing'), ('nurse', 'nursing'), ('nurse2', 'nursing'), ('assistant', 'doctor_assistant'), ('owner', 'super_admin'), ('general', 'general_manager'), ('desk', 'reception'), ('accountant', 'accountant'), ('off', 'nursing');
+create function pg_temp.w(p_k text) returns uuid language sql as $$ select a from _w where k = p_k $$;
+create function pg_temp.act(p_k text) returns void language plpgsql as $$
+declare x uuid;
+begin
+  select u into x from _w where k = p_k;
+  perform set_config('request.jwt.claims', case when x is null then '' else jsonb_build_object('sub', x, 'role', 'authenticated')::text end, true), set_config('request.jwt.claim.sub', coalesce(x::text, ''), true);
+end $$;
+create function pg_temp.call(p_k text, p_action text, p jsonb default '{}') returns jsonb language plpgsql as $$
+declare v jsonb;
+begin
+  perform pg_temp.act(p_k);
+  begin v := public.nurse_waste(p_action, p); exception when others then v := jsonb_build_object('error', sqlerrm, 'state', sqlstate); end;
+  perform pg_temp.act(null); return v;
+end $$;
+create function pg_temp.posted(p_entry text, p_type text) returns text language sql as $$
+  select coalesce(string_agg(e.source || ' ' || l.account || ' ' || (l.debit - l.credit)::numeric(14,2), ', ' order by l.debit desc), '') from public.inventory_movements m
+    join clinic_finance.entries e on e.source_id = m.id join clinic_finance.lines l on l.entry_id = e.id where m.reference_type = p_type and m.reference_id = p_entry::uuid
+$$;
+
+do $t$
+declare v jsonb; x jsonb; r record; it uuid; loc uuid; l1 uuid; tok uuid := gen_random_uuid(); d date := (now() at time zone 'Africa/Cairo')::date; e text; n0 numeric; keeper text; base jsonb;
+begin
+  insert into public.admins(id, user_id, name, email, role, active) select a, u, 'تجربة ' || k, k || '-' || left(a::text, 8) || '@example.invalid', role, k <> 'off' from _w;
+  insert into _r select 1, not (pg_temp.call(k, 'context') ? 'error'), 'opens the entry: ' || k from _w where k in ('nurse', 'head');
+  insert into _r select 2, pg_temp.call(k, 'context')->>'state' = '42501' and pg_temp.call(k, 'save')->>'state' = '42501', 'no entry: ' || k from _w where k in ('assistant', 'owner', 'general', 'desk', 'accountant', 'off');
+  insert into _r select 3, (pg_temp.call(k, 'list')->>'state' is not distinct from case when k in ('head', 'owner', 'general') then null else '42501' end) and (k = 'head' or pg_temp.call(k, 'seen')->>'state' = '42501' and pg_temp.call(k, 'wrong')->>'state' = '42501'), 'list and review: ' || k from _w;
+
+  x := pg_temp.call('nurse', 'context'); loc := (x#>>'{stores,0,id}')::uuid;
+  if loc is null then raise exception 'the invented nurse has no store'; end if;
+  insert into _r select 4, not exists (select 1 from jsonb_array_elements(x->'stores') z where not exists (select 1 from public.inventory_locations l where l.id = (z->>'id')::uuid and l.active)), 'only active stores';
+  insert into public.inventory_items(name, category, base_unit, created_by) values ('هالك تجربة rollback', 'عام', 'قطعة', pg_temp.w('owner')) returning id into it;
+  insert into public.inventory_lots(item_id, lot_number, expiry_date, received_quantity, unit_cost, created_by) values (it, 'RB-1', d + 9, 10, 2.5, pg_temp.w('owner')) returning id into l1;
+  perform pg_temp.act('owner');
+  insert into public.inventory_movements(item_id, location_id, lot_id, movement_type, quantity_delta, unit_cost, reference_type, note, created_by) values (it, loc, l1, 'opening_balance', 10, 2.5, 'import', 'تجربة (rollback)', pg_temp.w('owner'));
+
+  base := jsonb_build_object('token', tok, 'store', loc, 'item', it, 'lot', l1, 'quantity', 4, 'reason', 'broken', 'note', 'سبب تجربة');
+  v := pg_temp.call('nurse', 'save', base); e := v->>'id';
+  if e is null then raise exception 'save: %', v->>'error'; end if;
+  insert into _r values (5, v->>'status' = 'new' and public.inventory_location_balance(loc, it) = 6, 'the stock went down at once');
+  insert into _r values (6, pg_temp.call('nurse', 'save', base)->>'id' = e and public.inventory_location_balance(loc, it) = 6, 'the same token twice: once');
+  insert into _r values (7, pg_temp.call('nurse', 'save', base || jsonb_build_object('token', gen_random_uuid(), 'quantity', 7)) ? 'error' and public.inventory_location_balance(loc, it) = 6, 'more than the shelf: refused, nothing moved');
+  insert into _r values (8, pg_temp.posted(e, 'nurse_waste') = 'inventory_waste 5217 10.00, inventory_waste 1131 -10.00', 'posts what «تسجيل هالك» posts: 5217 / 1131');
+  -- the keeper's own window, on the same item
+  perform pg_temp.act('owner'); perform public.inventory_consume_at(loc, it, 1, 'waste', 'سبب تجربة', '', '', l1);
+  insert into _r select 9, count(distinct (movement_type, unit_cost, unit_sale_price, margin_percent, round(profit_amount / quantity_delta, 2), patient_invoice_ref, payment_method)) = 1, 'the same kind of row as «تسجيل هالك»' from public.inventory_movements where item_id = it and movement_type = 'waste';
+
+  x := pg_temp.call('head', 'list', jsonb_build_object('from', d, 'to', d));
+  insert into _r values (10, (x->>'can_review')::boolean and exists (select 1 from jsonb_array_elements(x->'waiting') z where z->>'id' = e), 'the head nurse sees it waiting');
+  insert into _r values (11, pg_temp.call('head', 'wrong', jsonb_build_object('id', e)) ? 'error' and pg_temp.call('head', 'wrong', jsonb_build_object('id', e, 'reason', 'مش هالك', 'quantity', 5)) ? 'error' and public.inventory_location_balance(loc, it) = 5, '«غلط» needs a reason and never more than was recorded');
+  v := pg_temp.call('head', 'wrong', jsonb_build_object('id', e, 'reason', 'مش هالك')); x := pg_temp.call('head', 'wrong', jsonb_build_object('id', e, 'reason', 'مش هالك'));
+  insert into _r values (12, v->>'status' = 'wrong' and x->>'status' = 'wrong' and public.inventory_location_balance(loc, it) = 9 and (select count(*) from public.inventory_movements where reference_id = e::uuid) = 2, '«غلط» brings it back once, and both movements stay');
+  insert into _r values (13, pg_temp.posted(e, 'nurse_waste_return') = 'inventory_count 1131 10.00, inventory_count 4117 -10.00', 'the return posts what a count adjustment posts: 1131 / 4117');
+  v := pg_temp.call('nurse2', 'save', base || jsonb_build_object('token', gen_random_uuid(), 'quantity', 1)); v := pg_temp.call('head', 'seen', jsonb_build_object('id', v->>'id'));
+  insert into _r values (14, v->>'status' = 'seen' and public.inventory_location_balance(loc, it) = 8, '«اتراجع» changes no stock');
+  insert into _r values (15, not (pg_temp.call('nurse', 'context')::text || pg_temp.call('head', 'list')::text) ~* '"[a-z_]*(cost|price|amount|value|sale|profit|margin)[a-z_]*":', 'no money key in any answer');
+exception when others then insert into _r values (99, false, 'stopped: ' || sqlerrm);
+end $t$;
+insert into _r select 16, not has_function_privilege('anon', 'public.nurse_waste(text, jsonb)', 'execute') and not has_function_privilege('authenticated', 'clinic_reception.nurse_waste_stores()', 'execute')
+  and not has_table_privilege('authenticated', 'clinic_reception.nurse_waste_entries', 'select'), 'signed-in people only; the helpers and the table are closed';
+delete from clinic_reception.nurse_waste_entries;
+
+-- >>> rollback >>>
+do $$ begin
+  if to_regclass('clinic_reception.nurse_waste_entries') is null then raise exception 'مش متطبّق'; end if;
+  if exists (select 1 from clinic_reception.nurse_waste_entries) then raise exception 'فيه هالك متسجل من التمريض، والرجوع هيمسح مراجعته'; end if;
+end $$;
+drop function public.nurse_waste(text, jsonb);
+drop function clinic_reception.nurse_waste_row(clinic_reception.nurse_waste_entries);
+drop function clinic_reception.nurse_waste_reason(text, text);
+drop function clinic_reception.nurse_waste_stores();
+drop table clinic_reception.nurse_waste_entries;
+-- <<< rollback <<<
+insert into _r select 17, not exists (
+    (select sig, h, acl from _before except select p.oid::regprocedure::text, md5(pg_get_functiondef(p.oid)), (select array_agg(x::text order by x::text) from unnest(p.proacl) x) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('clinic_reception', 'clinic_finance', 'public') and p.prokind = 'f')
+    union all
+    (select p.oid::regprocedure::text, md5(pg_get_functiondef(p.oid)), (select array_agg(x::text order by x::text) from unnest(p.proacl) x) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('clinic_reception', 'clinic_finance', 'public') and p.prokind = 'f' except select sig, h, acl from _before)),
+  'the rollback restores every function and grant exactly';
+select n, case when ok then 'PASS' else 'FAIL' end result, what from _r order by n;
+rollback;

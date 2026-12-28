@@ -50,7 +50,7 @@ const look = page => page.evaluate(() => {
       await press('step', 'dental'); assert.equal(await box('rows').locator('.ns-r').count(), 2); await press('step', 'all');
       await page.click('.ns-tools [data-ns="filter"]'); await fine('the filter'); await shot('C2-filter'); await page.selectOption('.ns [name="store"]', 'مخزن الأدوية'); await page.selectOption('.ns [name="section"]', 'general'); await page.click('.ns dialog [type="submit"]'); await closed();
       assert.equal(await box('rows').locator('.ns-r').count(), 2); assert.match(await txt('.ns-tools'), /فلترة \(1\)/); assert.equal(await page.getAttribute('[data-ns="step"][data-v="general"]', 'aria-pressed'), 'true'); await page.click('.ns-tools [data-ns="filter"]'); await press('clear'); await page.waitForFunction(() => document.querySelectorAll('[data-box="rows"] .ns-r').length === 7);
-      await press('how'); assert.match(await txt('.ns dialog'), /لسه مفيش مراجعة/); await page.keyboard.press('Escape'); await closed(); await press('close'); await home();
+      await press('how'); assert.match(await txt('.ns dialog'), /المراجعة للي سجله التمريض/); await page.keyboard.press('Escape'); await closed(); await press('close'); await home();
 
       // صلاحية الأدوية
       await go('stexpiry'); await fine('expiry'); await shot('F-medicine-expiry'); assert.match(await txt('[data-note]'), /4 تشغيلات هتنتهي خلال 3 شهور[\s\S]*أقربهم دواء تجربة 2، فاضل 16 يوم/); assert.match(await txt('.calm-hero'), /30 تشغيلة[\s\S]*2 من غير تاريخ/);

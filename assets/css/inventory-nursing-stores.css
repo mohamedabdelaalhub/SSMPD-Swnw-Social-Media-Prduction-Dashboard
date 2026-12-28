@@ -47,3 +47,24 @@ body:has(.ns-host){background:var(--calm-canvas)}
   .ns-t :is(th,td):first-child{padding-inline-start:16px}.ns-t :is(th,td):last-child{padding-inline-end:16px}
   .ns .calm-steps button{padding-inline:4px}
 }
+/* «سجّل هالك» (nurse-waste.js), and the quantity of the review window */
+.nw-f{display:grid;gap:16px;padding:18px 20px}.ns .nw-f.calm-card{overflow:visible}
+.nw-f label,.nw-why{display:grid;gap:6px;font-size:13px;color:var(--calm-mut);min-width:0}.nw-f :is(select,input){min-width:0}
+.nw-pick{position:relative}
+.nw .nw-pick .calm-search{display:flex;min-height:46px;font-size:16px}
+.ns .nw-pick input:is(:focus,:focus-visible){outline:0!important;box-shadow:none!important}   /* the ring is on the box */
+.nw-opts{position:absolute;inset-inline:0;top:100%;z-index:5;margin-top:4px;max-height:320px;overflow:auto;border-radius:var(--calm-r-inner);background:var(--calm-surface);box-shadow:0 1px 2px rgba(22,33,46,.06),0 14px 34px rgba(22,33,46,.16)}
+.nw-opts[hidden]{display:none}
+.nw-opts button{display:block;width:100%;min-height:44px;padding:10px 16px;border:0;border-bottom:1px solid var(--calm-line);background:none;text-align:start;color:var(--calm-ink)}
+.nw-opts b{display:block;font-size:14px;overflow-wrap:anywhere}.nw-opts span{font-size:13px;color:var(--calm-mut)}
+.ns .nw-opts p{padding:12px 16px;font-size:13px;color:var(--calm-mut)}
+.nw-q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.nw-q>b{font-size:16px;color:var(--calm-ink)}.ns .nw-q>p{grid-column:1/-1;font-size:13px;color:var(--calm-mut)}
+.nw-st{display:flex;align-items:center;border:1px solid var(--calm-line);border-radius:var(--calm-r-ctl)}
+.nw-st button{width:44px;height:44px;border:0;background:none;font-size:20px;color:var(--calm-ink)}
+.ns .nw-st input{width:56px;height:44px;border:0;outline:0;background:none;text-align:center;font:800 16px var(--font);color:var(--calm-ink);padding:0}
+.nw-st:focus-within{border-color:var(--calm-blue)}
+.nw-go{display:grid;gap:8px}.ns .nw-go .calm-btn{width:100%;min-height:48px;justify-content:center}.ns .nw-go p{font-size:13px;color:var(--calm-mut);text-align:center}
+.ns-r .acts.two{display:flex;flex-wrap:wrap;gap:0 12px;align-items:center}
+@media(min-width:760px){.nw.calm-one{max-width:640px}}
+@media(max-width:600px){.nw-f{padding:16px}}
