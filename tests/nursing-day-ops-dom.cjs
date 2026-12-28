@@ -32,7 +32,7 @@ function mk(opts){opts=opts||{};const d=new JSDOM('<body><div id="h"></div><butt
  assert.equal(qa('[data-nd-card]').length,1,'only selected section cards');assert(q('#h').textContent.includes('رقم 3'));q('[data-nd="secs"]').click();
  assert.equal(qa('.nd-win [data-nd="tab"]').length,2);assert(q('.nd-win [aria-pressed="true"]').textContent.includes('علاج طبيعي'));q('.nd-win [aria-label="قفل"]').click();assert(!q('.nd-win'),'✕ closes');
  assert(q('[data-nd-card] .calm-word').textContent==='وصل');assert(q('[data-nd="notes"]').textContent.includes('تنبيه جديد'));q('[data-nd="notes"]').click();assert(q('[data-nd-notes]').textContent.includes('مريض حجز علاج طبيعي'));
- q('[data-nd="home"]').click();for(let i=0;i<50&&!q('[data-nd="staff"]');i++)await sleep(10);assert(q('[data-nd="staff"]').textContent.includes('علاج طبيعي: مفيش تمريض حاضر'));q('[data-nd="staff"]').click();
+ q('[data-nd="home"]').click();for(let i=0;i<50&&!q('[data-nd="staff"]');i++)await sleep(10);assert(q('[data-nd="staff"]').textContent.includes('علاج طبيعي: لا يوجد تمريض حاضر'));q('[data-nd="staff"]').click();
  for(let i=0;i<50&&!q('[data-nd-ex]');i++)await sleep(10);
  const sb=q('[data-nd-staff]');assert(sb,'presence board shown');assert(q('[data-nd-ex]'),'manager section change shown when settings_get resolves');
  assert(!q('[data-nd-abs]')&&!q('[data-nd="save_nurse"]'),'no manual absence or save button');
@@ -54,7 +54,7 @@ function mk(opts){opts=opts||{};const d=new JSDOM('<body><div id="h"></div><butt
  assert.deepEqual(calls.find(c=>c[1]==='prep_set')[2],{appointment_id:'a1',item:'الأجهزة جاهزة',done:true});
  // triage form from modal
  await sleep(30);q('[data-nd-modal] [data-nd="triage"]').click();for(let i=0;i<50&&!q('[data-nd-form]');i++)await sleep(10);
- assert(!q('[data-nd-modal]'),'modal closed');assert(q('#h').textContent.includes('بيظهر للدكتور قبل ما المريض يدخل'));
+ assert(!q('[data-nd-modal]'),'modal closed');assert(q('#h').textContent.includes('يظهر للدكتور قبل دخول المريض'));
  const f=()=>q('[data-nd-form]').elements;f().bp_sys.value='120';f().bp_dia.value='80';f().pulse.value='76';f().temp_c.value='36.8';
  q('[data-nd="chronic"][data-name="سكر"]').click();q('[data-nd="yn"][data-name="on_chronic_meds"][data-v="1"]').click();f().chronic_meds.value='ميتفورمين';f().chief_complaint.value='ألم';
  q('[data-nd="save_rec"]').click();for(let i=0;i<50&&!calls.some(c=>c[1]==='triage_save');i++)await sleep(10);

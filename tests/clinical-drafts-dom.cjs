@@ -85,7 +85,7 @@ const live={workspace:'w1',data:{workspace:{mode:'live'}}};
  // ---- nursing hook
  { const {w,calls}=mk({settings:true});const q=s=>w.document.querySelector(s),qa=s=>[...w.document.querySelectorAll(s)];
   w.eval(NURS);q('#h').innerHTML=w.SSMPDReceptionModules.panel('nursing',live);for(let i=0;i<100&&!q('[data-nd-card]');i++)await sleep(10);
-  for(let i=0;i<50&&!/من غير حساب مربوط/.test((q('[data-nd="staff"]')||{}).textContent);i++)await sleep(10);q('[data-nd="staff"]').click();assert(q('[data-nd-unlinked]').textContent.includes('دكاترة أسنان وعلاج طبيعي من غير حساب مربوط')&&q('[data-nd-unlinked]').textContent.includes('د. غير مربوط'));
+  for(let i=0;i<50&&!/بدون حساب مرتبط/.test((q('[data-nd="staff"]')||{}).textContent);i++)await sleep(10);q('[data-nd="staff"]').click();assert(q('[data-nd-unlinked]').textContent.includes('أطباء أسنان وعلاج طبيعي بدون حساب مرتبط')&&q('[data-nd-unlinked]').textContent.includes('د. غير مربوط'));
   q('[data-nd="home"]').click();q('[data-nd-card]').click();q('.nd-win [data-nd="more"]').click();const b=q('.nd-win [data-nd="draft"]');assert(b&&b.querySelector('b').textContent==='مسودة جلسة الأسنان');b.click();for(let i=0;i<50&&!q('[data-cd-modal]');i++)await sleep(10);assert(q('[data-cd-modal]'));assert(calls.some(c=>c[0]==='clinical_drafts'&&c[1]==='list_mine'&&c[2].appointment_id==='a1'));
   q('[data-cd="close"]').click();assert(!q('[data-cd-modal]'));
   q('[data-nd="notes"]').click();q('[data-nd="note"]').click();for(let i=0;i<50&&!q('[data-cd-modal]');i++)await sleep(10);assert(q('[data-cd-modal]'),'returned notice opens the draft');w.close(); }

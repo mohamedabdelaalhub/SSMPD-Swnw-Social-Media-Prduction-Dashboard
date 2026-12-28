@@ -75,11 +75,11 @@ for(const [w,h] of [[1280,900],[390,844]]){
  // 2) triage vitals
  await p.click('[data-nd-card="a1"] [data-nd="more"]');await p.click('.nd-win [data-nd="triage"]');await p.waitForSelector('[data-nd-vital="sugar"]');
  assert.equal(await p.getAttribute('[data-nd-vital="bp"]','data-state'),'measured');
- assert.match(await p.textContent('[data-nd-kit]'),/هتتخصم من[\s\S]*مش على فاتورة المريض/);
+ assert.match(await p.textContent('[data-nd-kit]'),/تُخصم من[\s\S]*لا تُضاف إلى فاتورة المريض/);
  await p.fill('[name="sugar_mgdl"]','140');await p.click('[data-nd-vital="sugar"] [data-v="refused"]');
  assert.equal(await p.locator('[name="sugar_mgdl"]').isDisabled(),true);assert.equal(await p.inputValue('[name="sugar_mgdl"]'),'');
- assert.match(await p.textContent('[data-nd-kitrow="sugar"]'),/مش هيتخصم، رفض/);
- await p.click('[data-nd-vital="spo2"] [data-v="not_done"]');assert.match(await p.textContent('[data-nd-kitrow="spo2"]'),/مش هيتخصم، متعملش/);
+ assert.match(await p.textContent('[data-nd-kitrow="sugar"]'),/لا يُخصم: رفض/);
+ await p.click('[data-nd-vital="spo2"] [data-v="not_done"]');assert.match(await p.textContent('[data-nd-kitrow="spo2"]'),/لا يُخصم: لم يتم/);
  await p.click('[data-nd-vital="temp"] [data-v="measured"]');await p.fill('[name="temp_c"]','37.2');
  await p.selectOption('[data-nd-kitloc]','L-M');assert(await fit(p),'no sideways scroll on the triage form at '+w);
  if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'vitals-'+w+'.png'),fullPage:true});

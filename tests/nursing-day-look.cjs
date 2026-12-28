@@ -17,9 +17,9 @@ await p.addScriptTag({content:`window.__D=${JSON.stringify({DAY,NOTES})};window.
 await p.addScriptTag({content:fs.readFileSync(R+'assets/js/patients/nursing-day-ops.js','utf8')});
 await p.evaluate(()=>{document.querySelector('#m').innerHTML=SSMPDReceptionModules.panel('nursing',{workspace:'w',data:{workspace:{mode:'live'}}});});await p.waitForSelector('.nd-pc');
 assert.deepEqual(await p.$$eval('.nd-pc',els=>els.map(e=>e.dataset.ndCard+':'+e.dataset.ndGroup+':'+e.dataset.ndStep)),['a3:now:2','a2:now:1','a1:in:3','a4:later:0','a5:later:0'],'the called one without a check first, then step 1, then inside; the later ones on the side');
-const go=id=>p.locator('[data-nd-card="'+id+'"] [data-nd="open"]').innerText();assert.equal(await go('a3'),'كمّل الفحص');assert.equal(await go('a2'),'استلمه');assert.equal(await go('a1'),'سجّل المستلزمات');
-assert.match(await p.locator('[data-nd-card="a4"]').innerText(),/التجهيز 0 من 3[\s\S]*جهّز الحجز/);
-assert.match(await p.locator('[data-nd-stats]').innerText(),/2 مستنيين · 1 جوه الكشف · 2 جايين · 2 فحصهم ناقص/,'two arrived without a recorded triage');
+const go=id=>p.locator('[data-nd-card="'+id+'"] [data-nd="open"]').innerText();assert.equal(await go('a3'),'استكمال الفحص');assert.equal(await go('a2'),'استلام');assert.equal(await go('a1'),'تسجيل المستلزمات');
+assert.match(await p.locator('[data-nd-card="a4"]').innerText(),/التجهيز 0 من 3[\s\S]*تجهيز الحجز/);
+assert.match(await p.locator('[data-nd-stats]').innerText(),/2 في الانتظار · 1 داخل الكشف · 2 لاحقًا · 2 فحصهم غير مكتمل/,'two arrived without a recorded triage');
 await p.locator('[data-nd-card="a2"] [data-nd="more"]').click();assert(await p.locator('.nd-win [data-nd="details"]').isVisible());await p.keyboard.press('Escape');assert.equal(await p.locator('.nd-win').count(),0);
 await p.locator('[data-nd-card="a2"] [data-nd="more"]').click();await p.mouse.click(5,5);assert.equal(await p.locator('.nd-win').count(),0,'outside click closes');
 const fit=await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);assert(fit,'no sideways scroll at '+w);
