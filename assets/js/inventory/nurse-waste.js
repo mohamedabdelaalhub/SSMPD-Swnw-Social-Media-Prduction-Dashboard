@@ -53,7 +53,7 @@
     }
     function form() {
       var p = f.pick;
-      return '<form class="calm-card nw-f" novalidate><div class="nw-pick"><label>الصنف<span class="calm-search">' + svg('find') + '<input name="q" type="search" autocomplete="off" placeholder="اكتب اسم الصنف" value="' + esc(f.q) + '"></span></label><div class="nw-opts" data-nw-opts' + (f.open ? '' : ' hidden') + '>' + options() + '</div></div>' + lots() +
+      return '<form class="calm-card nw-f" novalidate><div class="nw-pick"><label>الصنف<span class="calm-search">' + svg('find') + '<input name="q" type="search" autocomplete="off" placeholder="اسم الصنف اللي اتلف" value="' + esc(f.q) + '"></span></label><div class="nw-opts" data-nw-opts' + (f.open ? '' : ' hidden') + '>' + options() + '</div></div>' + lots() +
         '<div class="nw-q"><b>الكمية</b><span class="nw-st"><button type="button" data-nw="less" aria-label="أقل">−</button><input name="qty" inputmode="decimal" autocomplete="off" aria-label="الكمية" value="' + esc(f.qty) + '"><button type="button" data-nw="plus" aria-label="أكتر">+</button></span><p data-nw-left>' + avail(p) + '</p></div>' +
         '<div class="nw-why" role="group" aria-label="السبب"><span>السبب</span><div class="ns-ch">' + WHY.map(function (x) { return '<button type="button" data-nw="why" data-v="' + x[0] + '" aria-pressed="' + (x[0] === f.why) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
         '<label><span data-nw-note>' + noteLabel() + '</span><input class="calm-input" name="note" maxlength="250" autocomplete="off" value="' + esc(f.note) + '"></label>' +
@@ -103,7 +103,7 @@
     root.addEventListener('input', function (e) {
       var t = e.target; f.err = ''; put('[data-nw-err]', '');
       if (t.name === 'q') { f.q = t.value; if (f.pick) { f.pick = null; f.lot = ''; put('[data-nw-left]', avail(null)); var s = root.querySelector('[name="lot"]'); if (s) s.closest('label').remove(); } list(true); }
-      else if (t.name === 'qty') f.qty = t.value; else if (t.name === 'note') f.note = t.value;
+      else if (t.name === 'qty') { if (/[٠-٩٫]/.test(t.value)) t.value = latin(t.value); f.qty = t.value; } else if (t.name === 'note') f.note = t.value;
     });
     root.addEventListener('change', function (e) { if (e.target.name === 'lot') { f.lot = e.target.value; put('[data-nw-left]', avail(f.pick)); } });
     root.addEventListener('submit', function (e) { e.preventDefault(); save(); });
