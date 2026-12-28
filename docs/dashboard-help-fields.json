@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2847,
-    "labels": 2089,
-    "files": 279,
-    "groups": 2190
+    "definitions": 2835,
+    "labels": 2076,
+    "files": 281,
+    "groups": 2187
   },
   "fields": [
     {
@@ -14962,16 +14962,6 @@
     },
     {
       "file": "patient-medical-report.js",
-      "label": "اكتب نص التقرير زي ما هيتطبع بالظبط…",
-      "name": "",
-      "kind": "placeholder",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "c45da686451892e2a5f59ac4a11b8a17fef0ff633953858b696cf0685b9e7702"
-    },
-    {
-      "file": "patient-medical-report.js",
       "label": "نص التقرير بالعربي",
       "name": "",
       "kind": "label",
@@ -15019,6 +15009,36 @@
       "tab": "patients",
       "article": "patient-records",
       "text_sha256": "2de899129758bc8330595d10ddb753060eabee7b4c1cafda0efb1586f4a8f017"
+    },
+    {
+      "file": "patient-my-files.js",
+      "label": "بحث في حالاتي",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "81628cc9eccfa81427a29b9dedf130726c5885e0d9d3f4a416f894f9164744bf"
+    },
+    {
+      "file": "patient-my-files.js",
+      "label": "ابحث بالاسم أو رقم الملف",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "7ca8d202025375499b397242b5eb5ff4c1515166d7fbaf103503b41cc616479a"
+    },
+    {
+      "file": "patient-profile-ui.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "patient-rx-form.js",
@@ -24235,26 +24255,6 @@
     },
     {
       "file": "render-patients.js",
-      "label": "التخصص (اختياري — لتمييز التقارير لو أكتر من تقرير لنفس المريض)",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "8781afaef1012c14a5b9f99b05513e1852e02bb6c191b2fc0b339518d671a4a9"
-    },
-    {
-      "file": "render-patients.js",
-      "label": "اكتب نص التقرير كامل زي ما هيتطبع بالظبط...",
-      "name": "",
-      "kind": "placeholder",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "4a68e9a4c5b23bf1b5e7199e0a7a4df7665c2b67c40579e3ebb77c9594e00893"
-    },
-    {
-      "file": "render-patients.js",
       "label": "نص التقرير",
       "name": "",
       "kind": "label",
@@ -24315,16 +24315,6 @@
     },
     {
       "file": "render-patients.js",
-      "label": "اكتب تفاصيل الروشتة كاملة زي ما هتتطبع بالظبط...",
-      "name": "",
-      "kind": "placeholder",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "db17bea990bbcf8004ee28861423335729c3d5a592769d18d0d44e9160ded178"
-    },
-    {
-      "file": "render-patients.js",
       "label": "الروشتة",
       "name": "",
       "kind": "label",
@@ -24342,16 +24332,6 @@
       "tab": "patients",
       "article": "patient-records",
       "text_sha256": "5f70f810fe5030dc7c88aabac6c51bcebdc1ec45b32d129e05e0fe097667d4ab"
-    },
-    {
-      "file": "render-patients.js",
-      "label": "تحاليل تانية غير موجودة في القائمة",
-      "name": "",
-      "kind": "placeholder",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "086edc879a42bc64066812afcd33fe0d721d46736ffb8be97961bf54590d2cf2"
     },
     {
       "file": "render-patients.js",
@@ -24375,16 +24355,6 @@
     },
     {
       "file": "render-patients.js",
-      "label": "أشعة تانية غير موجودة في القائمة",
-      "name": "",
-      "kind": "placeholder",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "086edc879a42bc64066812afcd33fe0d721d46736ffb8be97961bf54590d2cf2"
-    },
-    {
-      "file": "render-patients.js",
       "label": "أي ملاحظات من العميل",
       "name": "",
       "kind": "placeholder",
@@ -24392,26 +24362,6 @@
       "tab": "patients",
       "article": "patient-records",
       "text_sha256": "6365196497a1f93d8ecea8093e7c9251e26127b2e4d3ffcf5875a9e0497e9db5"
-    },
-    {
-      "file": "render-patients.js",
-      "label": "كومنت العميل (اختياري)",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "aec7b4dbad8010d51882e180234bea9c6ed3f801f88e9d03335ebb9660debd5f"
-    },
-    {
-      "file": "render-patients.js",
-      "label": "الاسم زي ما هيتطبع",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "63020fdf117fb40c808842463241f829410837bd3102a2e4fa9a1af1ab064e80"
     },
     {
       "file": "render-patients.js",
@@ -24445,16 +24395,6 @@
     },
     {
       "file": "render-patients.js",
-      "label": "سطر عادي = عنوان بولد (➢)، وسطر يبدأ بـ - = تفصيل تحته (•)",
-      "name": "",
-      "kind": "placeholder",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "d61444ddfcb1c05ea49f8620c8027900696572696fbd75276279afa99de8b6b4"
-    },
-    {
-      "file": "render-patients.js",
       "label": "Summary",
       "name": "",
       "kind": "label",
@@ -24485,16 +24425,6 @@
     },
     {
       "file": "render-patients.js",
-      "label": "صور الأشعة المرفقة (عدد مفتوح — اختار كذا صورة مرة واحدة)",
-      "name": "",
-      "kind": "html",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "9afd10078fc14060dde11f8671c74f6f627a1d984356d82b4f53ec0f0d197a0c"
-    },
-    {
-      "file": "render-patients.js",
       "label": "رقم السن",
       "name": "",
       "kind": "placeholder",
@@ -24502,16 +24432,6 @@
       "tab": "patients",
       "article": "patient-records",
       "text_sha256": "bc5edf167a7ad9e4f493b5b87cfc6d2d182f879a9145bbc504df70e3ed6aa984"
-    },
-    {
-      "file": "render-patients.js",
-      "label": "الخدمة اللي اتعملت",
-      "name": "",
-      "kind": "placeholder",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "253bc13cd0794dba5ceeaba1c8e71431fb1a49ddc6dc838732d20324c3f347e3"
     },
     {
       "file": "render-patients.js",
@@ -24572,16 +24492,6 @@
       "tab": "patients",
       "article": "patient-records",
       "text_sha256": "2d0553fa7268fa451fc791c7b5713e52fd94cc8928fae26ba566c28ca6f1b4dc"
-    },
-    {
-      "file": "render-patients.js",
-      "label": "أشعة الأسنان المرفقة (عدد مفتوح — اختار كذا صورة مرة واحدة)",
-      "name": "",
-      "kind": "html",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "9afd10078fc14060dde11f8671c74f6f627a1d984356d82b4f53ec0f0d197a0c"
     },
     {
       "file": "render-patients.js",
@@ -24655,16 +24565,6 @@
     },
     {
       "file": "render-patients.js",
-      "label": "تشخيص الحالة العام — منفصل عن تحديد نقط الـ area على الرسم",
-      "name": "",
-      "kind": "placeholder",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "1721ac86ce9bb6cb56de0d7740204c1eb244e37194ab8d217a7e3bb659261e39"
-    },
-    {
-      "file": "render-patients.js",
       "label": "Diagnosis (تشخيص الحالة بشكل عام)",
       "name": "",
       "kind": "label",
@@ -24672,16 +24572,6 @@
       "tab": "patients",
       "article": "patient-records",
       "text_sha256": "65560ed6844fb4bb21ea6782e00ce2502f895313976a2fd7d3474e6233b90a32"
-    },
-    {
-      "file": "render-patients.js",
-      "label": "صور أشعة/فحوصات مرفقة (عدد مفتوح — اختار كذا صورة مرة واحدة)",
-      "name": "",
-      "kind": "html",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "9afd10078fc14060dde11f8671c74f6f627a1d984356d82b4f53ec0f0d197a0c"
     },
     {
       "file": "render-patients.js",
@@ -24722,16 +24612,6 @@
       "tab": "patients",
       "article": "patient-records",
       "text_sha256": "9c8a4a21e98784a51947b11755ed8797fcabe75a4c6d3f115561ffcf744f276b"
-    },
-    {
-      "file": "render-patients.js",
-      "label": "التشخيص (الحالة اللي الجدول ده مناسب لها)",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "65560ed6844fb4bb21ea6782e00ce2502f895313976a2fd7d3474e6233b90a32"
     },
     {
       "file": "render-patients.js",
