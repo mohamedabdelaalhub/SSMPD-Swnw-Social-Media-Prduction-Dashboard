@@ -1,19 +1,38 @@
--- Live rollback dry-run for 20261229400000_reports_branch_lock.sql. ONE transaction ending with ROLLBACK: nothing is kept.
--- It prints report codes, keys and run times only: no names, no amounts.
---  1) whoever sees all branches: every report the same before and after, for all branches and for each branch
---  2) one existing person is locked inside the transaction to: the default branch / another branch / a temporary extra branch / two branches.
---     No branch asked for = own branch; a branch outside their own = refused; own branch = what the owner sees for it
-begin;
-set local statement_timeout = '900s';
+-- Live rollback dry-run 1 of 3 for 20261229400000_reports_branch_lock.sql: the ledger reports, whoever sees all branches, before and after.
+-- The three files are independent. Each is ONE transaction ending with ROLLBACK: nothing is kept. Output: report codes, keys and run times, no names and no amounts.
+-- A failure does not stop the file: every FAIL is listed, and the last line is RESULT.
+-- One snapshot for the whole file (repeatable read), so work saved by others meanwhile does not enter the comparison. Two answers with the
+-- same rows in another order count as the same and are named: a report that sorts by an amount has no fixed order between equal amounts.
+begin isolation level repeatable read;
+set local statement_timeout = '120s';
 create temp table t_res(run text, who text, br uuid, fn text, ok boolean, ms numeric, o jsonb) on commit drop;
 create temp table t_ids(k text, id uuid) on commit drop;
-grant select on t_ids to authenticated;
-create function pg_temp.run_reports(p_run text, p_who text, p_user uuid, p_brs uuid[]) returns void language plpgsql as $f$
+create temp table t_fail(n serial, msg text) on commit drop;
+create temp table t_start(t timestamptz) on commit drop;
+insert into t_start values (clock_timestamp());
+create function pg_temp.fail(p text) returns void language plpgsql as $f$ begin insert into t_fail(msg) values (p); raise notice 'FAIL %', p; end $f$;
+-- the same content with every list in one fixed order
+create function pg_temp.canon(j jsonb) returns jsonb language plpgsql as $f$
+begin
+  if jsonb_typeof(j) = 'array' then return (select coalesce(jsonb_agg(x order by x), '[]'::jsonb) from (select pg_temp.canon(e) x from jsonb_array_elements(j) e) s); end if;
+  if jsonb_typeof(j) = 'object' then return (select coalesce(jsonb_object_agg(key, pg_temp.canon(value)), '{}'::jsonb) from jsonb_each(j)); end if;
+  return j;
+end $f$;
+-- same = identical / order = the same rows in another order / else the keys that differ
+create function pg_temp.diff(x jsonb, y jsonb) returns text language plpgsql as $f$
+begin
+  if x is not distinct from y then return 'same'; end if;
+  if pg_temp.canon(x) is not distinct from pg_temp.canon(y) then return 'order'; end if;
+  if jsonb_typeof(x) <> 'object' or jsonb_typeof(y) <> 'object' then return 'answer'; end if;
+  return (select string_agg(k, '+' order by k) from jsonb_object_keys(x || y) k where pg_temp.canon(x->k) is distinct from pg_temp.canon(y->k));
+end $f$;
+create function pg_temp.run_reports(p_run text, p_who text, p_user uuid, p_brs uuid[], p_only text[], p_not text[]) returns void language plpgsql as $f$
 declare f record; b uuid; j jsonb; q text; good boolean; t timestamptz;
 begin
   perform set_config('request.jwt.claim.sub', p_user::text, true), set_config('request.jwt.claims', jsonb_build_object('sub', p_user, 'role', 'authenticated')::text, true);
   for f in select p.oid, p.proname, p.proargnames from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'report\_%'
-             and 'p_branch' = any(p.proargnames) and has_function_privilege('authenticated', p.oid, 'execute') loop
+             and 'p_branch' = any(p.proargnames) and has_function_privilege('authenticated', p.oid, 'execute')
+             and (p_only is null or p.proname = any(p_only)) and (p_not is null or p.proname <> all(p_not)) order by p.proname loop
     foreach b in array p_brs loop
       q := format('select public.%I(%s)', f.proname, (select string_agg(case a when 'p_from' then 'p_from => current_date - 6' when 'p_to' then 'p_to => current_date'
         when 'p_as_of' then 'p_as_of => current_date' when 'p_day' then 'p_day => current_date - 1' when 'p_month' then 'p_month => current_date'
@@ -26,21 +45,26 @@ begin
   end loop;
 end $f$;
 insert into t_ids select 'owner', user_id from (select user_id from public.admins where active and user_id is not null and role = 'super_admin' order by id limit 1) x;
-insert into t_ids select 'person', user_id from (select user_id from public.admins a where active and user_id is not null and role <> 'super_admin' and role <> 'ai_assistant'
-   and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role in ('super_admin', 'financial_manager')) and role <> 'financial_manager'
+insert into t_ids select 'person', user_id from (select user_id from public.admins a where active and user_id is not null and role not in ('super_admin', 'financial_manager', 'ai_assistant')
+   and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role in ('super_admin', 'financial_manager'))
    order by (role = 'general_manager') desc, id limit 1) x;
 insert into t_ids select 'person_admin', a.id from public.admins a join t_ids i on i.k = 'person' and i.id = a.user_id;
 insert into t_ids values ('main', public.default_branch_id()), ('extra', gen_random_uuid());
 insert into t_ids select 'other', id from (select id from clinic_finance.branch_list where active and id <> public.default_branch_id() order by sort limit 1) x;
 do $$ begin if (select count(*) from t_ids where id is not null) <> 6 then raise exception 'FAIL 0: an owner, one more person and two branches are needed'; end if; end $$;
+-- the temporary branch; once branches carry an entity (20261229500000) it takes the entity of the main branch
 insert into public.inventory_branches(id, name, active) select id, 'فرع مؤقت للاختبار', true from t_ids where k = 'extra';
-insert into public.branch_settings(branch_id, is_default, sort, kind) select id, false, 999, 'branch' from t_ids where k = 'extra';
+do $$ declare x uuid := (select id from t_ids where k = 'extra'); begin
+  if exists (select 1 from pg_attribute where attrelid = 'public.branch_settings'::regclass and attname = 'entity_id' and not attisdropped) then
+    execute 'insert into public.branch_settings(branch_id, is_default, sort, kind, entity_id) select $1, false, 999, ''branch'', entity_id from public.branch_settings where is_default' using x;
+  else insert into public.branch_settings(branch_id, is_default, sort, kind) values (x, false, 999, 'branch'); end if;
+end $$;
 delete from public.admin_branches where admin_id = (select id from t_ids where k = 'person_admin');
 delete from public.admin_active_branch where admin_id in (select id from t_ids where k = 'person_admin' union all select id from public.admins where user_id = (select id from t_ids where k = 'owner'));
 insert into public.report_access(report_code, admin_id) select g.code, i.id from public.report_registry g, t_ids i where i.k = 'person_admin'
    and not exists (select 1 from public.report_access a where a.report_code = g.code and a.admin_id = i.id);
-select pg_temp.run_reports('before', 'owner', (select id from t_ids where k = 'owner'), (select array_agg(id) || null::uuid from t_ids where k in ('main', 'other', 'extra')));
-select pg_temp.run_reports('before', 'main', (select id from t_ids where k = 'person'), array[null::uuid]);
+select pg_temp.run_reports('before', 'owner', (select id from t_ids where k = 'owner'), (select array_agg(id) || null::uuid from t_ids where k in ('main', 'other', 'extra')), array['report_branch_pnl', 'report_balance_sheet', 'report_gna_expenses', 'report_cash_flow', 'report_fixed_assets', 'report_tax_position'], null);
+select pg_temp.run_reports('before', 'main', (select id from t_ids where k = 'person'), array[null::uuid], array['report_branch_pnl', 'report_balance_sheet', 'report_gna_expenses', 'report_cash_flow', 'report_fixed_assets', 'report_tax_position'], null);
 -- >>> body >>>
 set local lock_timeout = '5s';
 
@@ -218,43 +242,29 @@ end $patch$;
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 notify pgrst, 'reload schema';
 -- <<< body <<<
-select pg_temp.run_reports('after', 'owner', (select id from t_ids where k = 'owner'), (select array_agg(id) || null::uuid from t_ids where k in ('main', 'other', 'extra')));
+select pg_temp.run_reports('after', 'owner', (select id from t_ids where k = 'owner'), (select array_agg(id) || null::uuid from t_ids where k in ('main', 'other', 'extra')), array['report_branch_pnl', 'report_balance_sheet', 'report_gna_expenses', 'report_cash_flow', 'report_fixed_assets', 'report_tax_position'], null);
+select pg_temp.run_reports('after', 'main', (select id from t_ids where k = 'person'), array[null::uuid], array['report_branch_pnl', 'report_balance_sheet', 'report_gna_expenses', 'report_cash_flow', 'report_fixed_assets', 'report_tax_position'], null);
 do $$
-declare p uuid := (select id from t_ids where k = 'person'); pa uuid := (select id from t_ids where k = 'person_admin'); brs uuid[]; k_ text;
+declare r record; d text; n int; c int := 0; bad int := 0;
 begin
-  select array_agg(id) || null::uuid into brs from t_ids where k in ('main', 'other', 'extra');
-  foreach k_ in array array['main', 'other', 'extra', 'two'] loop
-    delete from public.admin_branches where admin_id = pa;
-    insert into public.admin_branches(admin_id, branch_id) select pa, id from t_ids where k = k_ or (k_ = 'two' and k in ('other', 'extra'));
-    perform pg_temp.run_reports('after', k_, p, brs);
+  for r in select a.fn, a.br, a.ok ok1, b.ok ok2, a.o o1, b.o o2, i.k from t_res a left join t_res b on b.run = 'after' and b.who = 'owner' and b.fn = a.fn and b.br is not distinct from a.br
+            left join t_ids i on i.id = a.br where a.run = 'before' and a.who = 'owner' order by a.fn loop
+    c := c + 1; d := case when r.ok2 is distinct from r.ok1 then 'answer' else pg_temp.diff(r.o1, r.o2) end;
+    if d = 'order' then raise notice 'INFO owner: % (%) same rows, another order', r.fn, coalesce(r.k, 'all');
+    elsif d <> 'same' then bad := bad + 1; perform pg_temp.fail(format('1 owner before / after: %s (%s) differs in %s', r.fn, coalesce(r.k, 'all'), d)); end if;
+    if not r.ok1 then raise notice 'INFO owner: % (%) gave no answer before the change, state %', r.fn, coalesce(r.k, 'all'), r.o1; end if;
   end loop;
-end $$;
-do $$
-declare bad text; r record; own uuid[];
-begin
-  select string_agg(distinct a.fn, ', ') into bad from t_res a join t_res b on b.run = 'after' and b.who = 'owner' and b.fn = a.fn and b.br is not distinct from a.br
-   where a.run = 'before' and a.who = 'owner' and (a.ok <> b.ok or a.o is distinct from b.o);
-  if bad is not null then raise exception 'FAIL 1: the owner''s report changed: %', bad; end if;
-  raise notice 'PASS 1: % reports, the owner''s answers are identical for all branches and for each branch', (select count(distinct fn) from t_res where run = 'after');
-  for r in select w.who, array_agg(i.id) ids from (values ('main','main'),('other','other'),('extra','extra'),('two','other'),('two','extra')) w(who, k) join t_ids i on i.k = w.k group by w.who loop
-    own := r.ids;
-    select string_agg(distinct fn, ', ') into bad from t_res where run = 'after' and who = r.who and br is not null and not br = any(own) and (ok or o <> to_jsonb('42501'::text));
-    if bad is not null then raise exception 'FAIL 2 (%): a branch outside their own was answered: %', r.who, bad; end if;
-    select string_agg(distinct a.fn, ', ') into bad from t_res a where a.run = 'after' and a.who = r.who and a.br is null
-       and not exists (select 1 from t_res b where b.run = 'after' and b.who = r.who and b.fn = a.fn and b.br = any(own) and b.o is not distinct from a.o);
-    if bad is not null then raise exception 'FAIL 3 (%): no branch asked for is not their own branch: %', r.who, bad; end if;
-    select string_agg(distinct a.fn, ', ') into bad from t_res a join t_res b on b.run = 'after' and b.who = 'owner' and b.fn = a.fn and b.br = a.br
-     where a.run = 'after' and a.who = r.who and a.br = any(own) and a.ok and a.o is distinct from b.o;
-    raise notice 'PASS 2+3 (%): refused outside, own branch inside. Reports that differ from the owner''s view of the branch (expected: adjustments, attendance, statements, stock of the main branch, cost columns): %', r.who, coalesce(bad, 'none');
+  if c = 0 then perform pg_temp.fail('1 nothing was compared'); elsif bad = 0 then raise notice 'PASS 1: % answers of the owner are the same before and after (% reports; all branches and each branch)', c, (select count(distinct fn) from t_res where who = 'owner'); end if;
+  for r in select a.fn, a.ok ok1, b.ok ok2, a.o o1, b.o o2 from t_res a join t_res b on b.run = 'after' and b.who = 'main' and b.fn = a.fn and b.br is null where a.run = 'before' and a.who = 'main' order by a.fn loop
+    d := case when r.ok1 <> r.ok2 then 'answer' else pg_temp.diff(r.o1, r.o2) end;
+    if d not in ('same', 'order') then raise notice 'INFO person of the main branch, default view, before / after: % differs in %', r.fn, d; end if;
   end loop;
-  if exists (select 1 from t_res where run = 'after' and who <> 'owner' and fn = 'report_branch_pnl' and ok and coalesce(o->'unallocated', 'null') <> 'null'::jsonb) then raise exception 'FAIL 4: totals of other branches were sent'; end if;
-  raise notice 'PASS 4: no totals outside the branch in the income statement of a locked person';
-  for r in select a.fn, (select string_agg(k, ', ') from jsonb_object_keys(a.o || b.o) k where a.o->k is distinct from b.o->k) keys from t_res a join t_res b on b.run = 'after' and b.who = 'main' and b.fn = a.fn and b.br is null
-            where a.run = 'before' and a.who = 'main' and a.ok and b.ok and jsonb_typeof(a.o) = 'object' and a.o is distinct from b.o loop
-    raise notice 'INFO main branch person, default view, before / after: % differs in: %', r.fn, r.keys;
-  end loop;
-  for r in select b.fn, max(b.ms) filter (where b.run = 'before') before_ms, max(b.ms) filter (where b.run = 'after') after_ms from t_res b where who = 'owner' group by 1 order by 2 desc limit 10 loop
+  for r in select b.fn, max(b.ms) filter (where b.run = 'before') before_ms, max(b.ms) filter (where b.run = 'after') after_ms from t_res b group by 1 order by greatest(max(b.ms) filter (where b.run = 'before'), max(b.ms) filter (where b.run = 'after')) desc limit 8 loop
     raise notice 'INFO slowest call: % % ms -> % ms', r.fn, r.before_ms, r.after_ms;
   end loop;
+end $$;
+do $$ declare r record; begin
+  for r in select msg from t_fail order by n loop raise notice 'LIST FAIL %', r.msg; end loop;
+  raise notice 'RESULT: % FAIL, % calls, % s', (select count(*) from t_fail), (select count(*) from t_res), (select round(extract(epoch from clock_timestamp() - t))::int from t_start);
 end $$;
 rollback;

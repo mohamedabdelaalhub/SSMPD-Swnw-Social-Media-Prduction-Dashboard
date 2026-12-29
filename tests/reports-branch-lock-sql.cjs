@@ -6,9 +6,9 @@
 const fs = require('node:fs'), assert = require('node:assert/strict'), { PGlite } = require('@electric-sql/pglite');
 const R = f => fs.readFileSync(f, 'utf8');
 const MIG = R('supabase/migrations/20261229400000_reports_branch_lock.sql'), RB = R('supabase/rollbacks/20261229400000_reports_branch_lock.rollback.sql');
-const LIVE = R('tests/reports-branch-lock-live-rollback.sql');
+const LIVES = ['', '-2', '-3'].map(n => R('tests/reports-branch-lock' + n + '-live-rollback.sql'));
 const cut = s => s.slice(s.indexOf('-- >>> body >>>'), s.indexOf('-- <<< body <<<'));
-assert.equal(cut(LIVE), cut(MIG), 'the live dry-run carries the exact body'); assert.match(LIVE.trim(), /\nrollback;$/); assert.ok(!/^commit;/m.test(LIVE));
+for (const l of LIVES) { assert.equal(cut(l), cut(MIG), 'each live dry-run carries the exact body'); assert.match(l.trim(), /\nrollback;$/); assert.ok(!/^commit;/m.test(l)); assert.match(l, /entity_id/); }
 const U = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const B = { main: U(901), other: U(902), extra: U(903) }, P = { owner: U(1), main: U(2), other: U(3), two: U(4) };
 (async () => {
