@@ -67,8 +67,8 @@
   function away() { return S.data && S.data.elsewhere || []; }
   function awayHtml() { return away().length && R().elseHtml ? R().elseHtml(away(), 'question') : ''; }
   function tag(q, many) { return R().branchTag ? R().branchTag(q.branch, many) : ''; }
-  function moved() { turn++; S.all = null; if (S.data) S.data = { me: S.data.me, is_owner: S.data.is_owner, open: [], answered: [], wait: true }; S.err = ''; S.errId = ''; paintCard(); if (S.pop && !S.pop.hidden) { paint(); load(); } }
-  var turn = 0, want = '';   /* want: the question the phone notification asked for, when it is in another branch */
+  function moved() { epoch++; S.all = null; if (S.data) S.data = { me: S.data.me, is_owner: S.data.is_owner, open: [], answered: [], wait: true }; S.err = ''; S.errId = ''; paintCard(); if (S.pop && !S.pop.hidden) { paint(); load(); } }
+  var epoch = 0 /* another branch was picked: an answer asked for before it is not shown */, want = '';   /* want: the question the phone notification asked for, when it is in another branch */
   /* ---------- the card on the first screen ---------- */
   function tabNow() { var b = d.querySelector('#tabs-bar .tab-btn.active'); return b ? b.getAttribute('data-tab') : ''; }
   function paintCard() {
@@ -121,8 +121,8 @@
   /* opened from the phone notification: that question, wherever it is in the list */
   function toQuestion(id) { var el = [].filter.call(panel().querySelectorAll('[data-ask-q],[data-ask-done]'), function (x) { return (x.getAttribute('data-ask-q') || x.getAttribute('data-ask-done')) === id; })[0]; if (el && el.previousElementSibling && !el.previousElementSibling.matches('.mr-head,.mr-tabs')) el.scrollIntoView({ block: 'start' }); }
   function load() {
-    var my = turn, go = S.view === 'all' ? rpc('claude_questions_all').then(function (r) { if (my === turn) S.all = r; }) : rpc('claude_questions').then(function (r) { if (my !== turn) return; S.data = r; if (w.SSMPDModRequest && w.SSMPDModRequest.askSet) w.SSMPDModRequest.askSet(r); if (open_().length) rpc('claude_questions_seen').catch(function () {}); });
-    return Promise.all([go, files(), ourDocs()]).then(function () { return S.view === 'mine' && S.data && S.data.shared && S.data.shared.length && !w.SSMPDTalk ? Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-dfaef68597e8')]) : null; }).then(function () { S.err = ''; }, function (e) { S.err = e.message; S.errId = ''; }).then(function () { if (my !== turn) return; paint(); paintCard(); if (want && find(want)) { toQuestion(want); want = ''; } });
+    var my = epoch, go = S.view === 'all' ? rpc('claude_questions_all').then(function (r) { if (my === epoch) S.all = r; }) : rpc('claude_questions').then(function (r) { if (my !== epoch) return; S.data = r; if (w.SSMPDModRequest && w.SSMPDModRequest.askSet) w.SSMPDModRequest.askSet(r); if (open_().length) rpc('claude_questions_seen').catch(function () {}); });
+    return Promise.all([go, files(), ourDocs()]).then(function () { return S.view === 'mine' && S.data && S.data.shared && S.data.shared.length && !w.SSMPDTalk ? Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-dfaef68597e8')]) : null; }).then(function () { S.err = ''; }, function (e) { S.err = e.message; S.errId = ''; }).then(function () { if (my !== epoch) return; paint(); paintCard(); if (want && find(want)) { toQuestion(want); want = ''; } });
   }
   function head() {
     var own = S.view === 'all' || S.data && S.data.is_owner;
@@ -401,7 +401,7 @@
   /* called with the server's answer: changed = it was read just now; fresh = a question arrived while the page is open → the card shows on this screen too */
   function show(data, changed, fresh) {
     S.data = data; if (fresh) S.extra = tabNow(); watch(); paintCard();
-    if (changed && S.pop && !S.pop.hidden && S.view === 'all') { var my = turn; rpc('claude_questions_all').then(function (r) { if (my !== turn) return; S.all = r; paint(); }, function () {}); return; }
+    if (changed && S.pop && !S.pop.hidden && S.view === 'all') { var my = epoch; rpc('claude_questions_all').then(function (r) { if (my !== epoch) return; S.all = r; paint(); }, function () {}); return; }
     if (S.pop && !S.pop.hidden && !S.busy && S.view === 'mine' && !(d.activeElement && d.activeElement.tagName === 'TEXTAREA')) paint(); }
   w.SSMPDAsk = { show: show, open: openWindow, close: close, moved: moved, _state: S };
 })(window, document);
