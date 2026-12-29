@@ -1,0 +1,330 @@
+-- «السداد قبل الفحص» (owner 2026-12-29, agreed with the medical director): a test is not carried out before it is paid.
+-- One setting per branch, super admin only: off / tests (laboratory and radiology) / all services. OFF everywhere here, so applying this changes nothing.
+-- ONE check, clinic_reception.pay_first_state(order), read by every path:
+--   * a trigger on clinic_reception.orders when a service becomes «completed»: reception, «تنفيذ الكل», the performer screen (nursing, doctor assistant, doctor),
+--     «إنهاء الزيارة» — they all end in that one update. Refused before anything is posted, issued from the store or written;
+--   * a trigger when a patient's turn starts (queue_entries / dept_tickets → in_service) and nothing else on the visit may be done;
+--   * public.clinic_reception_pay_first('check'): what the screens show. No amount in the answer.
+-- It asks about THIS service only. The money of a visit is not written per service, so clinic_reception.pay_first_paid(order) follows the visit in time order:
+--   what is paid covers the services that were on the visit at that moment. The exact price of one service → that service. Otherwise the tests first, so the
+--   debt of a consultation never stops a paid test. What is left over covers what is added later. A consultation's money does not cover a test asked for after it.
+-- Goes through: nothing left on the patient (free, 100% discount, the payer's approved share), a package session, an emergency, a correction the accounts
+--   approved (late_add / service_swap), an inpatient's open account, a visit opened before the switch was turned on, less than one pound of rounding.
+-- Emergency: Swnw has no reliable sign today, so a doctor / head nurse / manager records «حالة طارئة» with the name of who decided. The amount stays on the visit
+--   and shows in the manager's list until it is paid.
+-- Nothing existing is replaced or removed: only new tables, functions and triggers. It stops when a function it reads is not the reviewed text.
+-- grant-decision: public.clinic_reception_pay_first(text,jsonb) — authenticated; every action checks the caller itself.
+-- Rollback: supabase/rollbacks/20261229700000_pay_before_exam.rollback.sql · Live dry-run: tests/pay-before-exam-live-rollback.sql
+begin;
+-- >>> body >>>
+set local lock_timeout = '5s';
+
+do $$
+declare x text[]; n int; t text;
+begin
+  if to_regclass('clinic_reception.pay_first_settings') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  foreach t in array array['clinic_reception.pre_service_holds', 'clinic_reception.payment_visits', 'clinic_reception.credit_uses', 'clinic_reception.late_adds',
+      'clinic_reception.service_swaps', 'clinic_reception.queue_entries', 'clinic_reception.dept_tickets', 'clinic_finance.employee_debts', 'public.inventory_branches', 'public.branch_settings'] loop
+    if to_regclass(t) is null then raise exception 'ناقص: % — طبّق الملفات الأقدم الأول', t; end if;
+  end loop;
+  -- the functions this reads, by their text (blanks folded): another text = review before applying
+  foreach x slice 1 in array array[
+      ['clinic_reception.order_patient_estimate(uuid)', '86fc78f2a590cb6fe35f09e826aaa5a1'],
+      ['clinic_reception.due(uuid)', '70bdc6effa0006a08380abf80f0b5c1c'],
+      ['clinic_reception.payment_left(uuid)', 'db2607dc905eb6e715f3367374bba537'],
+      ['clinic_reception.credit_for_visit(uuid,uuid,uuid)', 'd316df17c04b3c2a3b049d196e6c565c'],
+      ['clinic_reception.visit_to_collect(uuid)', '945069d79469c0e22156259efc8e3d4c']] loop
+    if to_regprocedure(x[1]) is null then raise exception 'ناقص: % — طبّق الملفات الأقدم الأول', x[1]; end if;
+    select md5(btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g'))) into t from pg_proc p where p.oid = to_regprocedure(x[1]);
+    if t <> x[2] then raise exception '% نصها اتغيّر (md5 %) — راجع قبل التطبيق', x[1], t; end if;
+  end loop;
+  -- one place marks a service as done. A second one would mean a path nobody reviewed
+  select count(*) into n from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+   where s.nspname in ('public', 'clinic_reception', 'clinic_finance', 'ro_inner') and p.prosrc ~* 'update\s+clinic_reception\.orders\s+(o\s+)?set\s+status\s*=\s*''completed''';
+  if n <> 1 then raise exception 'تنفيذ الخدمة بيتسجل من % مكان (المتوقع واحد) — راجع قبل التطبيق', n; end if;
+end $$;
+
+create table clinic_reception.pay_first_settings (
+  branch_id uuid primary key references public.inventory_branches(id),
+  scope text not null default 'off' check (scope in ('off', 'tests', 'all')),
+  since timestamptz not null default now(),      -- visits opened before this moment are not asked
+  updated_by uuid references public.admins(id));
+create table clinic_reception.pay_first_log (
+  id bigint generated always as identity primary key,
+  branch_id uuid not null references public.inventory_branches(id),
+  old_scope text not null, new_scope text not null,
+  actor_id uuid not null references public.admins(id),
+  at timestamptz not null default now());
+create table clinic_reception.pay_first_emergencies (
+  order_id uuid primary key references clinic_reception.orders(id) on delete cascade,
+  workspace_id uuid not null references clinic_reception.workspaces(id),
+  visit_id uuid not null references clinic_reception.visits(id) on delete cascade,
+  reason text not null default 'حالة طارئة',
+  decided_by text not null check (length(btrim(decided_by)) between 3 and 120),
+  note text check (note is null or length(note) <= 300),
+  recorded_by uuid not null references public.admins(id),
+  recorded_at timestamptz not null default now());
+create index pay_first_emergencies_ws on clinic_reception.pay_first_emergencies(workspace_id, recorded_at desc);
+create index pay_first_emergencies_visit on clinic_reception.pay_first_emergencies(visit_id);
+alter table clinic_reception.pay_first_settings enable row level security;
+alter table clinic_reception.pay_first_log enable row level security;
+alter table clinic_reception.pay_first_emergencies enable row level security;
+revoke all on clinic_reception.pay_first_settings, clinic_reception.pay_first_log, clinic_reception.pay_first_emergencies from public, anon, authenticated;
+
+-- 'lab' / 'radiology' / null, from the department the service was ordered under. The names (any spelling of أ / ة / ى), or the category's group in the contract
+-- pricing groups, so a new department of another branch is recognised without a change here.
+create function clinic_reception.pay_first_kind(p_department text) returns text
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare f text := btrim(regexp_replace(translate(coalesce(p_department, ''), 'أإآةى', 'اااهي'), '\s+', ' ', 'g')); g text;
+begin
+  if f ~ '(^| )(ال)?(معمل|معامل|تحاليل|تحليل|مختبر)( |$)' then return 'lab'; end if;
+  if f ~ '(^| )(ال)?(اشعه|اشعات)( |$)' then return 'radiology'; end if;
+  if f = '' or to_regclass('clinic_prices.service_group_categories') is null then return null; end if;
+  execute 'select group_code from clinic_prices.service_group_categories where category = $1 and group_code in (''lab'', ''radiology'')' into g using p_department;
+  return g;
+end $$;
+
+-- an inpatient's open account. There are no inpatient accounts yet: the file that builds them replaces this one function
+create function clinic_reception.pay_first_open_account(p_visit uuid) returns boolean
+language sql stable security definer set search_path = pg_catalog, public as $$ select false $$;
+
+-- how much of the patient's part of THIS service his money covers
+create function clinic_reception.pay_first_paid(p_order uuid) returns numeric
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare v clinic_reception.visits%rowtype; sc text; since_ timestamptz; e record; t0 timestamptz; cap numeric; named numeric; pool numeric := 0; part numeric;
+  ids uuid[] := '{}'; needs numeric[] := '{}'; cls int[] := '{}'; got numeric[] := '{}'; k int; i int; amt numeric; one_test boolean; all_tests boolean; plain boolean; ord int[];
+begin
+  select x.* into v from clinic_reception.visits x join clinic_reception.orders o on o.visit_id = x.id where o.id = p_order;
+  if v.id is null then return 0; end if;
+  select s.scope, s.since into sc, since_ from clinic_reception.workspaces w join clinic_reception.pay_first_settings s on s.branch_id = coalesce(w.branch_id, public.default_branch_id())
+   where w.id = v.workspace_id;
+  select min(created_at) + interval '2 minutes' into t0 from clinic_reception.orders where visit_id = v.id;   -- what was booked together was there when he paid at the desk
+  select clinic_reception.credit_for_visit(v.workspace_id, v.patient_id, v.id)
+       + coalesce((select sum(a.amount) from clinic_reception.allocations a join clinic_reception.invoices j on j.id = a.invoice_id where j.visit_id = v.id and a.source = 'credit'), 0) into cap;
+
+  begin
+    for e in
+      with pay as (   -- receipts that became the patient's credit: what is left of them + what this visit used
+        select greatest(p.created_at, t0) at, sum(x.amount) amount
+          from clinic_reception.payments p left join clinic_reception.payment_visits t on t.payment_id = p.id
+          cross join lateral (select case when t.visit_id = v.id or t.visit_id is null then clinic_reception.payment_left(p.id) else 0 end
+              + coalesce((select sum(u.amount) from clinic_reception.credit_uses u join clinic_reception.allocations a on a.id = u.allocation_id
+                            join clinic_reception.invoices j on j.id = a.invoice_id where u.payment_id = p.id and j.visit_id = v.id), 0) amount) x
+         where p.workspace_id = v.workspace_id and p.patient_id = v.patient_id and p.credit_amount > 0 and x.amount > 0
+         group by p.id, greatest(p.created_at, t0)),
+      ev as (
+        select o.created_at at, 0 kind, o.id oid,
+               case when o.status = 'ordered' then clinic_reception.order_patient_estimate(o.id)
+                    else coalesce((select greatest(clinic_reception.due(j.id), 0) + coalesce((select sum(a.amount) from clinic_reception.allocations a where a.invoice_id = j.id and a.source = 'credit'), 0)
+                                     from clinic_reception.invoices j where j.order_id = o.id), 0) end amount,
+               case when o.id = p_order then 2
+                    when exists (select 1 from clinic_reception.pay_first_emergencies m where m.order_id = o.id) then 4
+                    when sc <> 'all' and clinic_reception.pay_first_kind(o.snapshot->>'department') is null then 4
+                    when o.status = 'completed' then case when v.opened_at < since_ then 4 else 1 end   -- it went through paid: its money is not counted twice
+                    else 3 end c
+          from clinic_reception.orders o where o.visit_id = v.id and o.status in ('ordered', 'completed') and o.entitlement_id is null
+        union all select pay.at, 1, null, pay.amount, null from pay
+        union all select t0, 1, null, cap - coalesce((select sum(pay.amount) from pay), 0), null      -- credit from somewhere else (a cancelled invoice)
+        union all select greatest(h.created_at, t0), 2, null, h.amount, null from clinic_reception.pre_service_holds h   -- cash with the employee, no receipt yet
+         where h.workspace_id = v.workspace_id and h.status = 'pending' and (h.visit_id = v.id or (h.visit_id is null and h.appointment_id = v.appointment_id)
+               or (h.visit_id is null and h.appointment_id is null and h.patient_id = v.patient_id))
+        union all select greatest(d.requested_at, t0), 2, null, d.amount, null from clinic_finance.employee_debts d      -- «على حساب الموظف» asked for at arrival
+         where d.visit_id = v.id and d.kind = 'service' and d.status = 'pending' and d.invoice_id is null)
+      select * from ev where kind = 0 or amount > 0 order by at, kind, amount desc, oid
+    loop
+      if e.kind = 0 then
+        ids := ids || e.oid; needs := needs || round(e.amount, 2); cls := cls || e.c; k := cardinality(ids);
+        part := least(pool, needs[k]); got := got || part; pool := pool - part; continue;
+      end if;
+      amt := e.amount;
+      if e.kind = 1 then amt := least(amt, cap); cap := cap - amt; end if;                              -- never more than the credit he really has
+      continue when amt <= 0;
+      -- the exact price of one service is that service's money (a test before another service of the same price). The exact total of what is not a test goes
+      -- there too. Anything else: the tests first, this one before the others that are still waiting
+      select bool_or(z.c < 4 and abs(z.r - amt) < 1), abs(sum(z.r) filter (where z.c < 4) - amt) < 1,
+             bool_or(z.c = 4 and abs(z.r - amt) < 1) or abs(sum(z.r) filter (where z.c = 4) - amt) < 1
+        into one_test, all_tests, plain from (select cls[g] c, needs[g] - got[g] r from generate_series(1, cardinality(ids)) g) z where z.r > 0;
+      one_test := coalesce(one_test, false); plain := coalesce(plain, false) and not one_test and not coalesce(all_tests, false);
+      select array_agg(g order by case when one_test and cls[g] < 4 and abs(needs[g] - got[g] - amt) < 1 then case when cls[g] = 2 then -3 else -2 end
+                                       when plain and cls[g] = 4 then case when abs(needs[g] - got[g] - amt) < 1 then -2 else -1 end
+                                       else cls[g] end, g)
+        into ord from generate_series(1, cardinality(ids)) g;
+      pool := pool + amt;
+      foreach i in array coalesce(ord, '{}'::int[]) loop
+        exit when pool <= 0;
+        part := least(pool, greatest(needs[i] - got[i], 0)); got[i] := got[i] + part; pool := pool - part;
+      end loop;
+    end loop;
+  end;
+  k := array_position(ids, p_order);
+  return case when k is null then 0 else got[k] end;
+end $$;
+
+-- THE check. 'unpaid' = may not be done yet; every other word says why it may
+create function clinic_reception.pay_first_state(p_order uuid) returns text
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare o clinic_reception.orders%rowtype; v clinic_reception.visits%rowtype; s record; share numeric; paid numeric; pulse boolean := false;
+begin
+  select * into o from clinic_reception.orders where id = p_order;
+  if o.id is null or o.status <> 'ordered' then return 'done'; end if;
+  select f.scope, f.since into s from clinic_reception.workspaces w join clinic_reception.pay_first_settings f on f.branch_id = coalesce(w.branch_id, public.default_branch_id())
+   where w.id = o.workspace_id and w.mode = 'live';
+  if not found or s.scope = 'off' then return 'off'; end if;
+  if s.scope = 'tests' and clinic_reception.pay_first_kind(o.snapshot->>'department') is null then return 'other'; end if;
+  select * into v from clinic_reception.visits where id = o.visit_id;
+  if v.opened_at < s.since then return 'before_switch'; end if;
+  if exists (select 1 from clinic_reception.pay_first_emergencies e where e.order_id = o.id) then return 'emergency'; end if;
+  if o.entitlement_id is not null then return 'package'; end if;
+  if exists (select 1 from clinic_reception.late_adds x where x.visit_id = v.id and x.service_id = o.service_id and x.status in ('approved', 'reopened'))
+     or exists (select 1 from clinic_reception.service_swaps x where x.visit_id = v.id and x.new_service_id = o.service_id and x.status in ('voided', 'reopened')) then return 'correction'; end if;
+  if clinic_reception.pay_first_open_account(v.id) then return 'open_account'; end if;
+  share := clinic_reception.order_patient_estimate(o.id);
+  if coalesce(share, 0) < 1 then return 'nothing_due'; end if;
+  paid := clinic_reception.pay_first_paid(o.id);
+  if share - paid < 1 then return 'paid'; end if;
+  -- priced per pulse: the final price is known only after the session, so the difference is collected after it
+  if paid > 0 and to_regclass('clinic_reception.laser_pulse_services') is not null then
+    execute 'select exists (select 1 from clinic_reception.laser_pulse_services where service_code = $1)' into pulse using o.snapshot->>'code';
+    if pulse then return 'paid'; end if;
+  end if;
+  return 'unpaid';
+end $$;
+
+create function clinic_reception.pay_first_gate() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  -- the replay at «إنهاء الزيارة» (20261214210000) posts a service that was checked when it was done
+  if coalesce(current_setting('clinic_reception.paf_replay', true), '') = '1' then return new; end if;
+  if clinic_reception.pay_first_state(old.id) = 'unpaid' then
+    raise exception 'هذه الخدمة بانتظار السداد. يُرجى تحصيل قيمتها في الاستقبال أولًا، ثم تنفيذها.' using errcode = 'P0001', hint = 'pay_first', detail = old.id::text; end if;
+  return new;
+end $$;
+create trigger pay_first_gate before update of status on clinic_reception.orders for each row
+  when (old.status = 'ordered' and new.status = 'completed') execute function clinic_reception.pay_first_gate();
+
+create function clinic_reception.pay_first_start() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare vis uuid; waits int; free_ int;
+begin
+  select v.id into vis from clinic_reception.visits v where v.appointment_id = new.appointment_id and v.status = 'open';
+  if vis is null then return new; end if;
+  select count(*) filter (where o.status = 'ordered' and z.s = 'unpaid'), count(*) filter (where o.status = 'completed' or z.s <> 'unpaid') into waits, free_
+    from clinic_reception.orders o cross join lateral (select clinic_reception.pay_first_state(o.id) s) z where o.visit_id = vis and o.status in ('ordered', 'completed');
+  if waits > 0 and free_ = 0 then
+    raise exception 'لا يمكن بدء الفحص قبل السداد. يُرجى تحصيل قيمته في الاستقبال أولًا.' using errcode = 'P0001', hint = 'pay_first'; end if;
+  return new;
+end $$;
+create trigger pay_first_start before update of status on clinic_reception.queue_entries for each row
+  when (new.status = 'in_service' and old.status is distinct from new.status) execute function clinic_reception.pay_first_start();
+create trigger pay_first_start before update of status on clinic_reception.dept_tickets for each row
+  when (new.status = 'in_service' and old.status is distinct from new.status) execute function clinic_reception.pay_first_start();
+
+create function clinic_reception.pay_first_may_decide() returns boolean
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select exists (select 1 from public.admins a where a.id = public.my_admin_id() and a.active)
+     and (public.has_role('sono_doctor') or public.has_role('head_nursing') or public.has_role('general_manager') or public.has_role('super_admin'))
+$$;
+
+create function public.clinic_reception_pay_first(p_action text, p_payload jsonb default '{}') returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare me uuid := public.my_admin_id(); p jsonb := coalesce(p_payload, '{}'::jsonb); ws uuid; br uuid; ids uuid[]; vid uuid; old_ text; new_ text; who text; n int; collect_ boolean := false;
+begin
+  if me is null or not exists (select 1 from public.admins a where a.id = me and a.active) then raise exception 'سجل الدخول' using errcode = '42501'; end if;
+  if jsonb_typeof(p) <> 'object' then raise exception 'طلب غير صالح'; end if;
+
+  -- the setting: super admin. Anybody else gets null, and his control panel shows no card
+  if p_action in ('setting', 'setting_save') then
+    if not public.has_role('super_admin') then
+      if p_action = 'setting' then return null; end if;
+      raise exception 'هذا الإعداد متاح للسوبر أدمن فقط' using errcode = '42501'; end if;
+    if p_action = 'setting_save' then
+      br := nullif(p->>'branch_id', '')::uuid; new_ := p->>'scope';
+      if new_ is null or new_ not in ('off', 'tests', 'all') then raise exception 'اختر أحد الاختيارات الثلاثة'; end if;
+      if not exists (select 1 from public.inventory_branches b join public.branch_settings s on s.branch_id = b.id and s.kind = 'branch' where b.id = br and b.active) then raise exception 'الفرع غير متاح'; end if;
+      insert into clinic_reception.pay_first_settings(branch_id, scope, since, updated_by) values (br, 'off', now(), me) on conflict (branch_id) do nothing;
+      select scope into old_ from clinic_reception.pay_first_settings where branch_id = br for update;
+      if old_ <> new_ then
+        update clinic_reception.pay_first_settings set scope = new_, since = clock_timestamp(), updated_by = me where branch_id = br;
+        insert into clinic_reception.pay_first_log(branch_id, old_scope, new_scope, actor_id) values (br, old_, new_, me);
+      end if;
+    end if;
+    return jsonb_build_object(
+      'branches', (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name, 'scope', coalesce(f.scope, 'off'), 'since', case when f.scope <> 'off' then f.since end) order by s.sort, b.name), '[]')
+                     from public.inventory_branches b join public.branch_settings s on s.branch_id = b.id and s.kind = 'branch' left join clinic_reception.pay_first_settings f on f.branch_id = b.id where b.active),
+      'departments', (select coalesce(jsonb_agg(distinct z.department), '[]') from clinic_reception.services z join clinic_reception.workspaces w on w.id = z.workspace_id and w.mode = 'live'
+                       where z.active and clinic_reception.pay_first_kind(z.department) is not null),
+      'log', (select coalesce(jsonb_agg(jsonb_build_object('at', l.at, 'branch', l.name, 'from', l.old_scope, 'to', l.new_scope, 'by', l.who) order by l.id desc), '[]')
+                from (select g.*, b.name, coalesce(nullif(to_jsonb(a)->>'name', ''), 'موظف') who from clinic_reception.pay_first_log g join public.inventory_branches b on b.id = g.branch_id
+                        join public.admins a on a.id = g.actor_id order by g.id desc limit 5) l));
+  end if;
+
+  -- the manager's list: done as an emergency before payment, and still not paid
+  if p_action = 'emergencies' then
+    if not (public.has_role('super_admin') or public.has_role('general_manager') or public.has_role('financial_manager')) then raise exception 'هذه القائمة متاحة للإدارة فقط' using errcode = '42501'; end if;
+    br := nullif(p->>'branch_id', '')::uuid;
+    return (with r as (
+        select e.*, o.snapshot->>'name' service, o.status, pt.name patient, pt.file_no, b.name branch, coalesce(nullif(to_jsonb(a)->>'name', ''), 'موظف') recorder,
+               case when o.status = 'completed' then least(coalesce((select greatest(clinic_reception.due(i.id), 0) from clinic_reception.invoices i where i.order_id = o.id), 0), clinic_reception.visit_to_collect(e.visit_id)) end due
+          from clinic_reception.pay_first_emergencies e join clinic_reception.orders o on o.id = e.order_id join clinic_reception.visits v on v.id = e.visit_id
+          join clinic_reception.patients pt on pt.id = v.patient_id join clinic_reception.workspaces w on w.id = e.workspace_id
+          left join public.inventory_branches b on b.id = w.branch_id join public.admins a on a.id = e.recorded_by
+         where o.status = 'completed' and public.can_see_branch(coalesce(w.branch_id, public.default_branch_id())) and (br is null or coalesce(w.branch_id, public.default_branch_id()) = br))
+      select jsonb_build_object('today', (now() at time zone 'Africa/Cairo')::date, 'count', count(*), 'total', coalesce(sum(r.due), 0),
+          'rows', coalesce(jsonb_agg(jsonb_build_object('order_id', r.order_id, 'visit_id', r.visit_id, 'day', (r.recorded_at at time zone 'Africa/Cairo')::date, 'at', r.recorded_at, 'service', r.service,
+            'patient', r.patient, 'file_no', r.file_no, 'branch', r.branch, 'decided_by', r.decided_by, 'recorded_by', r.recorder, 'note', r.note, 'due', r.due) order by r.recorded_at desc), '[]')) from r where r.due >= 1);
+  end if;
+
+  if p_action not in ('check', 'emergency') then raise exception 'إجراء غير معروف'; end if;
+  begin
+    ws := nullif(p->>'workspace_id', '')::uuid; vid := nullif(p->>'visit_id', '')::uuid;
+    if nullif(p->>'appointment_id', '') is not null then select v.id into vid from clinic_reception.visits v where v.appointment_id = (p->>'appointment_id')::uuid; end if;
+    if vid is not null then select array_agg(o.id) into ids from clinic_reception.orders o where o.visit_id = vid and o.status = 'ordered';
+    else select array_agg(distinct z::uuid) into ids from jsonb_array_elements_text(coalesce(p->'order_ids', '[]'::jsonb)) z; end if;
+  exception when invalid_text_representation then raise exception 'طلب غير صالح'; end;
+  ids := ids[1:200];
+  if ws is null then select o.workspace_id into ws from clinic_reception.orders o where o.id = ids[1]; end if;
+  if ws is null then return jsonb_build_object('on', false, 'rows', '[]'::jsonb); end if;
+  select coalesce(w.branch_id, public.default_branch_id()) into br from clinic_reception.workspaces w where w.id = ws;
+  if not public.can_see_branch(br) then raise exception 'هذا الفرع غير متاح لحسابك' using errcode = '42501'; end if;
+
+  if p_action = 'emergency' then
+    if not clinic_reception.pay_first_may_decide() then raise exception 'تسجيل «حالة طارئة» متاح للطبيب ورئيس التمريض والمدير فقط' using errcode = '42501'; end if;
+    who := left(nullif(btrim(coalesce(p->>'decided_by', '')), ''), 120);
+    if who is null or length(who) < 3 then raise exception 'اكتب اسم صاحب القرار'; end if;
+    if ids is null then raise exception 'اختر الخدمة'; end if;
+    perform 1 from clinic_reception.orders o where o.id = any(ids) and o.workspace_id = ws for update;
+    insert into clinic_reception.pay_first_emergencies(order_id, workspace_id, visit_id, decided_by, note, recorded_by)
+      select o.id, ws, o.visit_id, who, left(nullif(btrim(coalesce(p->>'note', '')), ''), 300), me from clinic_reception.orders o join clinic_reception.visits v on v.id = o.visit_id and v.status = 'open'
+       where o.id = any(ids) and o.workspace_id = ws and clinic_reception.pay_first_state(o.id) = 'unpaid'
+      on conflict (order_id) do nothing;
+    get diagnostics n = row_count;
+    if n = 0 and not exists (select 1 from clinic_reception.pay_first_emergencies e where e.order_id = any(ids)) then raise exception 'الخدمة ليست بانتظار السداد. يُرجى تحديث الشاشة.'; end if;
+    -- the same audit line «تنفيذ من غير تحصيل» writes, so its reports count it too
+    if n > 0 then
+      insert into clinic_reception.audit(workspace_id, actor_id, action, entity_id, detail)
+        select ws, me, 'unpaid_execute_reason', e.order_id, jsonb_build_object('unpaid_execute_reason', e.reason, 'decided_by', e.decided_by, 'context', 'pay_first')
+          from clinic_reception.pay_first_emergencies e where e.order_id = any(ids) and e.recorded_by = me and e.recorded_at = now();
+    end if;
+  end if;
+
+  begin perform clinic_reception.access(ws, 'collect'); collect_ := true; exception when others then collect_ := false; end;
+  return (select jsonb_build_object('on', coalesce((select f.scope <> 'off' from clinic_reception.pay_first_settings f where f.branch_id = br), false),
+      'can_collect', collect_, 'can_emergency', clinic_reception.pay_first_may_decide(), 'me', coalesce((select to_jsonb(a)->>'name' from public.admins a where a.id = me), ''),
+      'rows', coalesce(jsonb_agg(jsonb_build_object('order_id', o.id, 'visit_id', o.visit_id, 'name', o.snapshot->>'name', 'kind', clinic_reception.pay_first_kind(o.snapshot->>'department'),
+        'state', clinic_reception.pay_first_state(o.id)) order by o.created_at, o.id), '[]'))
+    from clinic_reception.orders o where o.id = any(ids) and o.workspace_id = ws and o.status = 'ordered');
+end $$;
+
+revoke all on function clinic_reception.pay_first_kind(text) from public, anon, authenticated;
+revoke all on function clinic_reception.pay_first_open_account(uuid) from public, anon, authenticated;
+revoke all on function clinic_reception.pay_first_paid(uuid) from public, anon, authenticated;
+revoke all on function clinic_reception.pay_first_state(uuid) from public, anon, authenticated;
+revoke all on function clinic_reception.pay_first_gate() from public, anon, authenticated;
+revoke all on function clinic_reception.pay_first_start() from public, anon, authenticated;
+revoke all on function clinic_reception.pay_first_may_decide() from public, anon, authenticated;
+revoke all on function public.clinic_reception_pay_first(text, jsonb) from public, anon;
+grant execute on function public.clinic_reception_pay_first(text, jsonb) to authenticated;
+-- <<< body <<<
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
+notify pgrst, 'reload schema';
+commit;

@@ -281,7 +281,7 @@
       '<div class="dd-row"><div><div class="dd-nm" style="font-size:17px">' + esc(p.patient) + ' <span class="dd-fno">· ' + esc(p.file_no) + '</span></div>' +
       '<div class="dd-sv">' + esc(r ? (r.service || '') + ' · ' + r.time : '') + (r ? ' <span class="dd-c ' + (CHIP[st] || 'mu') + '">' + esc(LABEL[st] || st) + '</span> <span class="dd-c ' + (r.paid ? 'ok' : 'no') + '">' + (r.paid ? 'تم التحصيل ✓' : 'لم يُحصَّل') + '</span>' : '') + '</div></div>' +
       '<button type="button" class="dd-x" data-dd-close aria-label="إغلاق">✕</button></div>' +
-      triageHtml(p.triage) +
+      triageHtml(p.triage) + '<div data-dd-payfirst></div>' +
       '<div data-dd-allergy>' + allergyWas(p) + '</div>' +
       (smokingLine(p) ? '<div class="dd-flag c" data-dd-smoking>' + esc(smokingLine(p)) + '</div>' : '') +
       (chronicOf(p, p.chronic || []).length ? '<div class="dd-flag c" data-dd-chronic>أمراض مزمنة: ' + esc(conditions(chronicOf(p, p.chronic))) + '</div>' : '') +
@@ -332,6 +332,8 @@
       bindClose();
       var patient = { id: p.archive_patient_id, full_name: p.full_name || p.patient };
       adherence(sh.querySelector('[data-dd-adherence]'), patient);
+      // «السداد قبل الفحص» (owner 2026-12-29, pay-first.js): the tests of this visit that wait for their payment; no amount, nothing when the setting is off
+      if (w.SSMPDLazy) w.SSMPDLazy.script('assets/js/pay-first.js?v=1').then(function () { return w.SSMPDPayFirst.attach(sh.querySelector('[data-dd-payfirst]'), { appointment_id: id }); }).catch(function () {});
       allergyLoad(sh, p || {}); wirePast(sh, id);
       // the whole file, read only (owner 2026-12-27 «الدكتور المعالج يقراه»); what was typed and not saved keeps the sheet open
       var file = sh.querySelector('[data-dd-file]');

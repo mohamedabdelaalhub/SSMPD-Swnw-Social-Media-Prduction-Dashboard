@@ -1,0 +1,31 @@
+/* «السداد قبل الفحص» (assets/js/pay-first.js): the calm pieces of swnw-calm.css (docs/SWNW-CALM-STYLE.md); here only what they do not have. */
+.pf-root.calm-one{display:contents}
+.pf-line.calm-one{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;max-width:none;margin:0;padding:0;flex:1 0 100%;grid-column:1/-1;min-width:0}
+.pf-line.calm-one .calm-btn.quiet{color:var(--calm-ink-2);font-weight:700}
+.pf-line .calm-word{flex:1 1 170px;line-height:1.6}
+.pf-line .calm-btn,.pf-line .calm-go{margin:0;flex:none}
+.pf-card.calm-one{max-width:none;margin:0;padding:0;font-family:var(--font)}
+.pf-card .calm-card{padding:6px 0 8px;margin-top:10px}
+.pf-card .calm-lh{padding:10px 16px 4px}
+.pf-card .calm-row{grid-template-columns:minmax(0,1fr);padding:10px 16px}
+.pf-card .calm-row .calm-acts,.pf-card .calm-row>p{grid-column:1;grid-row:auto}
+.pf-root .pf-list{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.pf-root .pf-list li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--calm-line);font-size:14px;font-weight:700}
+.pf-root .pf-list li:first-child{border-top:0}
+.pf-root .pf-mut{color:var(--calm-mut);font-size:13px}
+.pf-root .pf-err:empty{display:none}
+.pf-root .pf-branch{border:0;margin:0;padding:14px 0 6px;border-top:1px solid var(--calm-line);min-width:0}
+.pf-root .pf-branch:first-of-type{border-top:0;padding-top:0}
+.pf-root .pf-branch legend{padding:0;font-size:16px;font-weight:700;float:inline-start;width:100%}
+.pf-root .pf-branch legend+*{clear:both}
+.pf-root .calm-dlg-b .pf-opt{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;color:var(--calm-ink);cursor:pointer}
+.pf-root .pf-opt input{width:20px;height:20px;margin:0;accent-color:var(--calm-blue);flex:none}
+.pf-root .pf-opt small{font-size:13px;color:var(--calm-mut)}
+.pf-root .calm-dlg-b .calm-row{margin:0 -20px;padding-inline:20px}
+.pf-root .calm-dlg-f[hidden]{display:none}
+.pf-root .calm-dlg:focus{outline:none}
+.pf-root .calm-dlg-b .calm-row:first-of-type{border-top:0}
+@media (min-width:601px){.pf-root .calm-dlg-b .calm-row{grid-template-columns:minmax(0,1fr) auto}.pf-root .calm-dlg-b .calm-row .calm-amt{grid-column:2;grid-row:1}.pf-root .calm-dlg-b .calm-row>p{grid-column:1/-1;grid-row:auto}}
+.pf-root details summary{display:inline-flex;align-items:center;min-height:44px;font-size:13px;color:var(--calm-mut);cursor:pointer;list-style:none}
+.pf-root details summary::-webkit-details-marker{display:none}
+.pf-root details p{margin:0 0 8px;font-size:13px;color:var(--calm-mut)}
