@@ -114,11 +114,11 @@
     var all = S.view === 'all'; if (S.view !== 'mine' && !all) return;
     return rpc('modification_request_talks', { p_all: all }).then(function (r) {
       if (!r || !r.items || (S.view === 'all') !== all) return; var m = {}; r.items.forEach(function (i) { m[i.id] = i; }); S.talk = { m: m, decider: r.decider, can: r.can_write, all: all }; S.talkErr = false;
-      return w.SSMPDTalk || Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-d42b3c3e9a3b')]);
+      return w.SSMPDTalk || Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-394525723a76')]);
     }).catch(function (e) { if (S.talk && S.talk.all === all && w.SSMPDTalk) return; S.talk = null; S.talkErr = !/could not find the function|function not found/i.test(e && e.message); });
   }
   /* the typing sign (support-typing.js); its file loads with the first list that is drawn */
-  function typing(P) { if (w.SSMPDTyping) return w.SSMPDTyping.put(P); if (!w.SSMPDLazy || typing.on) return; typing.on = true; Promise.all([w.SSMPDLazy.css('assets/css/support-typing.css?v=1'), w.SSMPDLazy.script('assets/js/support-typing.js?v=1')]).then(function () { if (w.SSMPDTyping) w.SSMPDTyping.put(P); }).catch(function () { typing.on = false; }); }
+  function typing(P) { if (w.SSMPDTyping) return w.SSMPDTyping.put(P); if (!w.SSMPDLazy || typing.on) return; typing.on = true; Promise.all([w.SSMPDLazy.css('assets/css/support-typing.css?v=h-ddf4d23c1027'), w.SSMPDLazy.script('assets/js/support-typing.js?v=h-636f92c17950')]).then(function () { if (w.SSMPDTyping) w.SSMPDTyping.put(P); }).catch(function () { typing.on = false; }); }
   /* every word of the typing sign and of «it arrived», in one place (support-typing.js, ask-staff.js and item-talk.js read them here). The bell always gets the reply; a phone only when it is switched on. */
   var WORDS = { typing: 'الدعم الفني يكتب الآن', review: 'تتم مراجعة رسالتك', told: 'وصلت رسالتك. يمكنك إغلاق الشاشة، وسيظهر الرد في الإشعارات.' };
   function talkBox(id) { return S.talk && w.SSMPDTalk ? '<div data-itk="request:' + esc(id) + '"></div>' : ''; }
@@ -397,7 +397,7 @@
   /* ---------- «كلود بيسألك» (ask-staff.js, owner 2026-12-24): one small read; its files load only when there is something to show.
      The hidden button is the one the menu row clicks (header-layout.js). ---------- */
   var askAt = 0, askFor = '', askTimer = 0;
-  function askLoad() { return w.SSMPDAsk ? Promise.resolve(w.SSMPDAsk) : Promise.all([w.SSMPDLazy.css('assets/css/ask-staff.css?v=h-9bf6057a25ee'), w.SSMPDLazy.script('assets/js/ask-staff.js?v=h-33f31256559f')]).then(function () { return w.SSMPDAsk; }); }
+  function askLoad() { return w.SSMPDAsk ? Promise.resolve(w.SSMPDAsk) : Promise.all([w.SSMPDLazy.css('assets/css/ask-staff.css?v=h-9bf6057a25ee'), w.SSMPDLazy.script('assets/js/ask-staff.js?v=h-c250ed14060e')]).then(function () { return w.SSMPDAsk; }); }
   function askOpen(view, id) { return askLoad().then(function (A) { if (askData) A.show(askData); return A.open(view, id); }, function (e) { toast(e.message); }); }
   function askButton(data) {
     var tools = d.querySelector('.topbar .topbar-tools'), b = d.getElementById('askq-btn'), n = data.open.length;
