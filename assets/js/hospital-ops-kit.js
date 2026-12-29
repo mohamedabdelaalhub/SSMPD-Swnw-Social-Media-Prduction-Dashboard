@@ -1,6 +1,7 @@
 /* The common frame of the hospital's working screens (owner 2026-12-29): header, tabs, lists, windows, pictures, the server's clock. No rule and no right is here:
    every screen reads hospital_<service> and writes hospital_<service>_act, which answers with the new board. Nothing here knows a branch: name and colour come with the board.
    SSMPDHospKit.screen(host, { branch, name, close, back }, def) → def: { service, title, tabs: [[key, label]], view: { key: fn(K) → html }, go: { action: fn(K, id, value) }, more: [[action, label, right]] }
+   def.live(K, field, F) → true when a typed field changes the window's fields (the number of bags).
    A window: K.win(name, fn) — fn(K, F) returns { t, b, ok, a, p, no, off }. A choice draws it again from F, so nothing typed is lost. */
 (function (w, d) {
   'use strict';
@@ -130,13 +131,13 @@
       if (m) { var k = m.dataset.name; F[k] = Math.max(0, (F[k] || 0) + +m.dataset.n); dlg.querySelector('[data-cnt="' + k + '"]').textContent = F[k]; clear(); return; }
       a = e.target.closest('[data-a]'); if (!a || a.disabled || S.busy) return; var g = def.go[a.dataset.a] || GO[a.dataset.a]; if (g) g(def.go[a.dataset.a] ? K : a.dataset.id, a.dataset.id, F);
     });
-    root.addEventListener('input', function (e) { var t = e.target, k = t.dataset.f; if (!k) return; if (dlg.contains(t)) { F[k] = t.value; clear(); if (t.tagName !== 'SELECT') outs(); } else if (def.type) def.type(K, k, t.value); });
+    root.addEventListener('input', function (e) { var t = e.target, k = t.dataset.f; if (!k) return; if (dlg.contains(t)) { F[k] = t.value; clear(); if (def.live && def.live(K, k, F)) { var at = t.selectionStart; draw(); var g = dlg.querySelector('[data-f="' + k + '"]'); g.focus({ preventScroll: true }); try { g.setSelectionRange(at, at); } catch (x) {} } else if (t.tagName !== 'SELECT') outs(); } else if (def.type) def.type(K, k, t.value); });
     root.addEventListener('change', function (e) {
       var t = e.target, k = t.dataset.file; if (t.tagName === 'SELECT' && dlg.contains(t)) { draw(); var s = dlg.querySelector('[data-f="' + t.dataset.f + '"]'); if (s) s.focus({ preventScroll: true }); return; } if (t.dataset.f && t.tagName === 'SELECT' && def.change) return def.change(K, t.dataset.f, t.value);
       if (!k || !t.files || !t.files[0]) return; var file = t.files[0], mine = F; clear();
       picture(file).then(function (p) { if (mine !== F) return; F[k] = p; draw(); }, function () { if (mine === F) K.fail('الصورة غير مقبولة. اختر صورة JPG أو PNG.'); });
     });
-    dlg.addEventListener('cancel', function (e) { if (S.busy) e.preventDefault(); }); dlg.addEventListener('close', function () { W = null; F = {}; if (dirty) { dirty = false; paint(); } });
+    dlg.addEventListener('cancel', function (e) { if (S.busy) e.preventDefault(); }); dlg.addEventListener('close', function () { if (dlg.open) return; W = null; F = {}; if (dirty) { dirty = false; paint(); } });
     function stop() { clearInterval(timer); timer = 0; }
     timer = setInterval(function () { if (!root.isConnected) return stop(); if (d.hidden || dlg.open || S.busy || !S.b || S.edit) return; K.load(true); }, 60000);
     paint(); K.load(); return K;

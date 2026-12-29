@@ -97,6 +97,10 @@ create function hospital.issue_places(p_branch uuid) returns table(name text, so
 create function hospital.issue_place(p_branch uuid, p text) returns text language plpgsql stable security definer set search_path = pg_catalog, public as $$
 begin if not exists (select 1 from hospital.issue_places(p_branch) n where n.name = p) then raise exception 'اختر القسم أو الدور'; end if; return p; end $$;
 
+-- a temperature the person typed (a freezer is below zero)
+create function hospital.degrees(p text, p_message text) returns numeric language plpgsql immutable set search_path = pg_catalog as $$
+begin if coalesce(btrim(p), '') !~ '^-?\d{1,2}(\.\d)?$' then raise exception '%', p_message; end if; return btrim(p)::numeric; end $$;
+
 -- ───────────────────────── cleaning supplies: reading ─────────────────────────
 -- what is left: the store's own balance + what was recorded here and is not entered in the stores yet
 create function hospital.supply_left(p_item integer) returns numeric language sql stable security definer set search_path = pg_catalog, public as $$
