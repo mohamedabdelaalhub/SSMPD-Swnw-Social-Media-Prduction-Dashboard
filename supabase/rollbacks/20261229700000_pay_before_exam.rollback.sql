@@ -18,7 +18,7 @@ drop function clinic_reception.pay_first_state(uuid);
 drop function clinic_reception.pay_first_paid(uuid);
 drop function clinic_reception.pay_first_kind(text);
 drop function clinic_reception.pay_first_open_account(uuid);
-drop function clinic_reception.pay_first_may_decide();
+drop function clinic_reception.pay_first_may_record(uuid);
 drop table clinic_reception.pay_first_emergencies;
 drop table clinic_reception.pay_first_log;
 drop table clinic_reception.pay_first_settings;

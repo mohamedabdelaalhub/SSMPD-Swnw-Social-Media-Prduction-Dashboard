@@ -21,7 +21,7 @@ async function mineFn(){/* eslint-disable no-undef */
  const perf=async(n,o)=>{await as(n);try{return await call('clinic_reception_performer',[live,'execute',{order_id:o,no_materials:true,material_note:'تجربة'}]);}finally{await as(1);}};
  const refuse=(f,re)=>assert.rejects(f,re||/بانتظار السداد\. يُرجى تحصيل قيمتها في الاستقبال أولًا/);
  const st=async o=>(await q('select status s from clinic_reception.orders where id=$1',[o]))[0].s,moves=async()=>(await q('select count(*)::int n from public.inventory_movements'))[0].n;
- const sw=async s=>{await as(1);await call('clinic_reception_pay_first',['setting_save',{branch_id:PF.HOME,scope:s}]);};
+ const sw=async s=>{await PF.at(db,(await q('select id from public.admins where role=$1 order by id',['super_admin']))[0].id,PF.HOME);await as(1);await call('clinic_reception_pay_first',['setting_save',{branch_id:PF.HOME,scope:s}]);};
  const pay=async(x,amt)=>q("insert into clinic_reception.pre_service_holds(workspace_id,patient_id,visit_id,amount) select $1,patient_id,id,$3 from clinic_reception.visits where id=$2",[live,x.v,amt]);
  const NM={materials:[],material_note:'تجربة'};
  // the performer path does not ask for a cash shift; the desk commands below run as the super admin

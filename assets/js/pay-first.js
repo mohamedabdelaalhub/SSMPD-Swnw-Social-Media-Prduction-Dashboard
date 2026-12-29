@@ -1,10 +1,12 @@
 /* «السداد قبل الفحص» (owner 2026-12-29; help 'pay-before-exam'): what the screens show when a service waits for its payment. Server: 20261229700000,
    public.clinic_reception_pay_first (check / emergency / emergencies / setting / setting_save). The server refuses by itself; nothing here decides.
    - check(ask): which services of a visit wait. No amount comes with the answer. A branch with the setting off is asked once in five minutes.
-   - line(row, answer): one line per waiting service. «تحصيل» for whoever may collect; the others see «بانتظار السداد في الاستقبال»; «حالة طارئة» for a doctor,
-     the head nurse or a manager.
+   - line(row, answer): one line per waiting service. «تحصيل» for whoever may collect; the others see «بانتظار السداد في الاستقبال». «حالة طارئة»
+     is recorded by the reception employee only (medical director 2026-12-29): nursing and the doctor see the state and have no button.
    - visit(root, c, id) the visit window of reception · attach(host, ask) the doctor's patient sheet · ask(answer) the window when «تنفيذ» is refused.
    - setting() the control panel window (super admin) · list() the manager's list: done as an emergency and still not paid.
+   One branch on a screen, never two (medical director 2026-12-29): the branch picked at the top of the page, its name in the title line, its colour. With «كل الفروع» the
+   setting and the list only ask for a branch. here() = what is sent; the server compares it with its own record of the branch the person works in.
    Loaded by the screen that needs it (SSMPDLazy). → and ✕ and Esc close every window; nothing is saved without its button. */
 (function (w, d) {
   'use strict';
@@ -21,6 +23,18 @@
   }
   function css() { return w.SSMPDLazy ? w.SSMPDLazy.css('assets/css/pay-first.css?v=1').catch(function () {}) : Promise.resolve(); }
 
+  /* the branch the person is working in: → Promise<id | null>; null = «كل الفروع» */
+  function here() {
+    var B = w.SSMPDBranches; if (!B || !B.load) return Promise.resolve(null);
+    return Promise.resolve(B.load()).then(function (c) { c = (B.context && B.context()) || c || {}; var l = c.branches || []; return c.active_branch_id || (l.length === 1 ? l[0].id : null); });
+  }
+  function at(name) { return name ? ' <span class="pf-at" data-pf-at>' + esc(name) + '</span>' : ''; }
+
+  function mark(el, r) {   // the title of the screen this sits in says the branch, while something on it waits or was an emergency
+    var c = el.closest && el.closest('.calm'), h = c && c.querySelector('.calm-top h2'); if (!h) return; var old = h.querySelector('[data-pf-at]'); if (old) old.remove();
+    if ((r.rows || []).some(function (x) { return x.state === 'unpaid' || x.state === 'emergency'; })) h.insertAdjacentHTML('beforeend', at(r.branch));
+  }
+
   /* ask: {workspace_id?, order_ids | visit_id | appointment_id}. null = off, or no answer: the screen stays as it was and the server still refuses what it must */
   function check(ask) {
     var k = ask.workspace_id || ''; if (k && off[k] && Date.now() - off[k] < 300000) return Promise.resolve(null);
@@ -29,7 +43,7 @@
   function waiting(r) { return ((r && r.rows) || []).filter(function (x) { return x.state === 'unpaid'; }); }
 
   function line(x, r, noName) {
-    if (x.state === 'emergency') return '<div class="calm calm-one pf-line" data-pf-line="' + esc(x.order_id) + '"><span class="calm-word wait">حالة طارئة: تُنفَّذ الآن ويبقى المبلغ على الزيارة</span></div>';
+    if (x.state === 'emergency') return '<div class="calm calm-one pf-line" data-pf-line="' + esc(x.order_id) + '"><span class="calm-word wait">حالة طارئة: تُنفَّذ الآن' + (r.can_collect ? '، ويبقى المبلغ على الزيارة' : '') + '</span></div>';
     return '<div class="calm calm-one pf-line" data-pf-line="' + esc(x.order_id) + '"><span class="calm-word wait">' + (noName ? '' : esc(x.name) + ': ') + (r.can_collect ? WAIT : WAIT_THERE) + '</span>' +
       (r.can_collect ? '<button type="button" class="calm-go" data-pf-do="collect" data-o="' + esc(x.order_id) + '">تحصيل</button>' : '') +
       (r.can_emergency ? '<button type="button" class="calm-btn quiet" data-pf-do="emergency" data-o="' + esc(x.order_id) + '">حالة طارئة</button>' : '') + '</div>';
@@ -37,11 +51,11 @@
 
   // ------------------------------------------------------------------ windows
   function dialog(id, title, onClose) {
-    var root = d.createElement('div'), from = d.activeElement, dlg; root.className = 'calm calm-one pf-root';
+    var root = d.createElement('div'), from = d.activeElement, dlg; root.className = 'calm calm-one pf-root'; root.setAttribute('data-pf-open', id);
     root.innerHTML = '<dialog class="calm-dlg" data-pf-dlg="' + id + '" aria-labelledby="pf-' + id + '-t"><div class="calm-dlg-h"><button type="button" class="calm-icon-btn" data-pf-x aria-label="رجوع" title="رجوع">' + BACK + '</button><h3 id="pf-' + id + '-t">' + esc(title) +
       '</h3><button type="button" class="calm-icon-btn" data-pf-x aria-label="قفل" title="قفل">' + X + '</button></div><div class="calm-dlg-b"></div><div class="calm-dlg-f" hidden></div></dialog>';
     d.body.appendChild(root); dlg = root.firstChild;
-    var o = { root: root, dlg: dlg, body: dlg.querySelector('.calm-dlg-b'), foot: dlg.querySelector('.calm-dlg-f'), back: null, close: function () { if (dlg.open && dlg.close) dlg.close(); else end(); } }, ended = false;
+    var o = { root: root, dlg: dlg, body: dlg.querySelector('.calm-dlg-b'), foot: dlg.querySelector('.calm-dlg-f'), back: null, title: function (t, name) { dlg.querySelector('h3').innerHTML = esc(t) + at(name); }, close: function () { if (dlg.open && dlg.close) dlg.close(); else end(); } }, ended = false;
     function end() { if (ended) return; ended = true; root.remove(); if (from && from.isConnected && from.focus) from.focus(); if (onClose) onClose(); }
     dlg.addEventListener('close', end);
     dlg.addEventListener('cancel', function (e) { if (o.back) { e.preventDefault(); o.back(); } });
@@ -51,19 +65,20 @@
   }
   function names(rows) { return '<ul class="pf-list">' + rows.map(function (x) { return '<li><span>' + esc(x.name) + '</span></li>'; }).join('') + '</ul>'; }
 
-  /* «حالة طارئة»: the name of who decided. → Promise<true | false> */
+  /* «حالة طارئة», at reception: the service and the name of the doctor who decided. → Promise<true | false> */
   function emergency(rows, r, dlg) {
     return new Promise(function (resolve) {
       var own = !dlg, o = dlg || dialog('emergency', 'حالة طارئة', function () { resolve(false); }), busy = false;
-      if (dlg) { o.dlg.querySelector('h3').textContent = 'حالة طارئة'; o.back = function () { o.back = null; resolve(false); }; }
+      if (dlg) { o.back = function () { o.back = null; resolve(false); }; }
+      o.title('حالة طارئة', r.branch);
       o.body.innerHTML = names(rows) + '<p>تُنفَّذ الخدمة الآن، ويبقى المبلغ على زيارة المريض ويظهر للإدارة حتى يُسدَّد.</p>' +
-        '<label>صاحب القرار<input class="calm-input" name="decided_by" maxlength="120" value="' + esc(r.me || '') + '" aria-label="اسم صاحب القرار في الحالة الطارئة"></label>' +
+        '<label>الطبيب صاحب القرار<input class="calm-input" name="decided_by" maxlength="120" required aria-label="اسم الطبيب صاحب القرار في الحالة الطارئة"></label>' +
         '<label>ملاحظة (اختياري)<input class="calm-input" name="note" maxlength="300" aria-label="ملاحظة على الحالة الطارئة"></label><p class="calm-word no pf-err" role="alert"></p>';
       o.foot.hidden = false; o.foot.innerHTML = '<button type="button" class="calm-btn primary" data-pf-save>تسجيل الحالة الطارئة</button><button type="button" class="calm-btn outline" data-pf-no>رجوع</button>';
       var who = o.body.querySelector('[name=decided_by]'), err = o.body.querySelector('.pf-err'), go = o.foot.querySelector('[data-pf-save]');
       o.foot.querySelector('[data-pf-no]').onclick = function () { if (o.back) o.back(); else o.close(); };
       go.onclick = function () {
-        if (busy) return; if (who.value.trim().length < 3) { err.textContent = 'اكتب اسم صاحب القرار'; who.focus(); return; }
+        if (busy) return; if (who.value.trim().length < 3) { err.textContent = 'اكتب اسم الطبيب صاحب القرار'; who.focus(); return; }
         busy = true; go.disabled = true; err.textContent = '';
         rpc('emergency', { order_ids: rows.map(function (x) { return x.order_id; }), decided_by: who.value.trim(), note: o.body.querySelector('[name=note]').value.trim() }).then(function () {
           resolve(true); toast('سُجّلت الحالة الطارئة'); o.back = null; if (own) o.close();
@@ -80,7 +95,7 @@
       return new Promise(function (resolve) {
         var o = dialog('wait', 'السداد قبل الفحص', function () { resolve(null); });
         function first() {
-          o.dlg.querySelector('h3').textContent = 'السداد قبل الفحص';
+          o.title('السداد قبل الفحص', r.branch);
           o.body.innerHTML = names(rows) + '<p><span class="calm-word wait">' + (r.can_collect ? WAIT : WAIT_THERE) + '</span></p><p>' + (rows.length > 1 ? 'تُنفَّذ هذه الخدمات' : 'تُنفَّذ الخدمة') + ' بعد تحصيل قيمتها.</p>';
           o.foot.hidden = false;
           o.foot.innerHTML = (r.can_collect ? '<button type="button" class="calm-btn primary" data-pf-do="collect">تحصيل</button>' : '') + (r.can_emergency ? '<button type="button" class="calm-btn outline" data-pf-do="emergency">حالة طارئة</button>' : '') +
@@ -125,6 +140,7 @@
     return check({ workspace_id: ws, visit_id: id }).then(function (r) {
       if (!r || !root.isConnected) return null;
       return css().then(function () {
+        var top = r.rows.some(function (x) { return x.state === 'unpaid' || x.state === 'emergency'; }) && (root.querySelector('h2,h3') || (root.closest && root.closest('.rx-modal') || root).querySelector('h2,h3')); if (top && !top.querySelector('[data-pf-at]')) top.insertAdjacentHTML('beforeend', at(r.branch));
         r.rows.forEach(function (x) {
           var b = root.querySelector('[data-rx-action="execute"][data-id="' + x.order_id + '"]'), row = b && b.closest('.rv-orow'), old = row && row.querySelector('[data-pf-line]'); if (old) old.remove();
           if (!row) return; b.hidden = x.state === 'unpaid'; if (x.state !== 'unpaid' && x.state !== 'emergency') return;
@@ -142,7 +158,7 @@
       var rows = ((r && r.rows) || []).filter(function (x) { return x.state === 'unpaid' || x.state === 'emergency'; }); if (!host || !host.isConnected) return null;
       if (!rows.length) { host.innerHTML = ''; return null; }
       return css().then(function () {
-        host.innerHTML = '<div class="calm calm-one pf-card"><section class="calm-card"><div class="calm-lh"><h3>السداد قبل الفحص</h3></div>' + rows.map(function (x) { return '<div class="calm-row"><h4>' + esc(x.name) + '</h4>' + line(x, r, true) + '</div>'; }).join('') + '</section></div>';
+        host.innerHTML = '<div class="calm calm-one pf-card"><section class="calm-card"><div class="calm-lh"><h3>السداد قبل الفحص' + at(r.branch) + '</h3></div>' + rows.map(function (x) { return '<div class="calm-row"><h4>' + esc(x.name) + '</h4>' + line(x, r, true) + '</div>'; }).join('') + '</section></div>';
         wire(host, r, null, null, function () { attach(host, q); }); return r;
       });
     });
@@ -152,33 +168,37 @@
   var OPT = [['off', 'متوقف', 'السداد قبل الفحص أو بعده'], ['tests', 'المعمل والأشعة', 'باقي الخدمات كما هي'], ['all', 'كل الخدمات', '']];
   function word(k) { return (OPT.filter(function (x) { return x[0] === k; })[0] || ['', k])[1]; }
   function when(v) { var x = new Date(v); return isNaN(x) ? '' : new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(x); }
+  /* «كل الفروع»: nothing of any branch, nothing to save; the button opens the branch list at the top of the page */
+  function pick(o, title, text) {
+    o.title(title); o.foot.hidden = true; o.body.innerHTML = '<div class="calm-empty" data-pf-pick><b>اختر الفرع أولًا</b>' + esc(text) + '</div><button type="button" class="calm-btn primary" data-pf-choose>اختيار الفرع</button>';
+    o.body.querySelector('[data-pf-choose]').onclick = function () { o.close(); var t = d.querySelector('[data-br-top]'); if (t) setTimeout(function () { t.click(); }, 0); };
+  }
   function setting() {
     return css().then(function () {
-      var o = dialog('setting', 'السداد قبل الفحص'), now = null, set = {}, busy = false, note = '';
-      function changed() { return now.branches.filter(function (b) { return set[b.id] !== b.scope; }); }
+      var T = 'السداد قبل الفحص', o = dialog('setting', T), now = null, mine = null, set = '', busy = false, note = '';
       function foot() {
-        o.foot.hidden = !now; o.foot.innerHTML = '<p class="pf-err" role="status" style="flex:1 0 100%">' + note + '</p><button type="button" class="calm-btn primary" data-pf-save' + (busy || !changed().length ? ' disabled' : '') + '>حفظ</button>';
+        o.foot.hidden = !now; o.foot.innerHTML = '<p class="pf-err" role="status" style="flex:1 0 100%">' + note + '</p><button type="button" class="calm-btn primary" data-pf-save' + (busy || set === now.branch.scope ? ' disabled' : '') + '>حفظ</button>';
         o.foot.querySelector('[data-pf-save]').onclick = save;
       }
       function paint() {
-        o.body.innerHTML = '<p>لا يُنفَّذ الفحص قبل سداد قيمته. اختر لكل فرع:</p><div>' + now.branches.map(function (b) {
-          return '<fieldset class="pf-branch" data-pf-branch="' + esc(b.id) + '"><legend>' + esc(b.name) + '</legend>' + OPT.map(function (x) {
-            return '<label class="pf-opt"><input type="radio" name="pf-' + esc(b.id) + '" value="' + x[0] + '"' + (set[b.id] === x[0] ? ' checked' : '') + '><span>' + x[1] + (x[2] ? ' <small>' + x[2] + '</small>' : '') + '</span></label>';
-          }).join('') + (b.since ? '<p class="pf-mut">يعمل منذ ' + esc(when(b.since)) + '</p>' : '') + '</fieldset>';
-        }).join('') + '</div><details><summary>شرح</summary><p>يُطبَّق على الزيارات التي تبدأ بعد الحفظ. الزيارات المفتوحة الآن تستمر كما هي.</p><p>المعمل والأشعة: ' + esc((now.departments || []).join('، ') || 'لا توجد أقسام مسجلة') +
-          '</p><p>الحالة الطارئة تُنفَّذ فورًا باسم صاحب القرار، ويبقى المبلغ على الزيارة. حصة جهة التعاقد المعتمدة تُعد مدفوعة، ويُحصَّل نصيب المريض.</p></details>' +
-          (now.log.length ? '<details><summary>آخر التغييرات</summary>' + now.log.map(function (l) { return '<p>' + esc(l.branch) + ': من «' + word(l.from) + '» إلى «' + word(l.to) + '»، ' + esc(l.by) + '، ' + esc(when(l.at)) + '</p>'; }).join('') + '</details>' : '');
-        o.body.querySelectorAll('.pf-branch input').forEach(function (i) { i.onchange = function () { set[i.closest('.pf-branch').getAttribute('data-pf-branch')] = i.value; note = ''; foot(); }; }); foot();
+        var b = now.branch; o.title(T, b.name);
+        o.body.innerHTML = '<p>لا يُنفَّذ الفحص قبل سداد قيمته.</p><fieldset class="pf-branch" data-pf-branch="' + esc(b.id) + '"><legend>يُطبَّق على</legend>' + OPT.map(function (x) {
+          return '<label class="pf-opt"><input type="radio" name="pf-scope" value="' + x[0] + '"' + (set === x[0] ? ' checked' : '') + '><span>' + x[1] + (x[2] ? ' <small>' + x[2] + '</small>' : '') + '</span></label>';
+        }).join('') + (b.since ? '<p class="pf-mut">يعمل منذ ' + esc(when(b.since)) + '</p>' : '') + '</fieldset><details><summary>شرح</summary><p>يُطبَّق على الزيارات التي تبدأ بعد الحفظ. الزيارات المفتوحة الآن تستمر كما هي.</p><p>المعمل والأشعة: ' + esc((now.departments || []).join('، ') || 'لا توجد أقسام مسجلة') +
+          '</p><p>الحالة الطارئة يسجّلها الاستقبال باسم الطبيب صاحب القرار، فتُنفَّذ فورًا ويبقى المبلغ على الزيارة. حصة جهة التعاقد المعتمدة تُعد مدفوعة، ويُحصَّل نصيب المريض.</p></details>' +
+          (now.log.length ? '<details><summary>آخر التغييرات</summary>' + now.log.map(function (l) { return '<p>من «' + word(l.from) + '» إلى «' + word(l.to) + '»، ' + esc(l.by) + '، ' + esc(when(l.at)) + '</p>'; }).join('') + '</details>' : '');
+        o.body.querySelectorAll('.pf-branch input').forEach(function (i) { i.onchange = function () { set = i.value; note = ''; foot(); }; }); foot();
       }
-      function take(r) { now = r; set = {}; r.branches.forEach(function (b) { set[b.id] = b.scope; }); off = {}; }
+      function take(r) { now = r; set = r.branch.scope; off = {}; }
       function save() {
-        if (busy) return; busy = true; note = ''; var todo = changed().map(function (b) { return { branch_id: b.id, scope: set[b.id] }; }); foot();
-        todo.reduce(function (p, x) { return p.then(function () { return rpc('setting_save', x); }); }, Promise.resolve(null)).then(function (r) { busy = false; take(r); note = '<span class="calm-word ok">تم الحفظ</span>'; if (o.root.isConnected) paint(); })
+        if (busy || set === now.branch.scope) return; busy = true; note = ''; foot();
+        rpc('setting_save', { branch_id: mine, scope: set }).then(function (r) { busy = false; take(r); note = '<span class="calm-word ok">تم الحفظ</span>'; if (o.root.isConnected) paint(); })
           .catch(function (e) { busy = false; note = '<span class="calm-word no">' + esc(say(e, 'لم يُحفظ. تحقق من الاتصال ثم أعد المحاولة.')) + '</span>'; if (o.root.isConnected) foot(); });
       }
       function load() {
-        o.body.innerHTML = '<p class="pf-mut" role="status">جارٍ التحميل…</p>';
-        return rpc('setting').then(function (r) { if (!r) throw new Error('هذا الإعداد متاح للسوبر أدمن فقط'); take(r); if (o.root.isConnected) paint(); }).catch(function (e) {
+        now = null; o.foot.hidden = true; o.body.innerHTML = '<p class="pf-mut" role="status">جارٍ التحميل…</p>';
+        return here().then(function (id) { mine = id; return rpc('setting', id ? { branch_id: id } : {}); }).then(function (r) { if (!r) throw new Error('هذا الإعداد متاح للسوبر أدمن فقط'); if (!o.root.isConnected) return;
+          if (r.pick) return pick(o, T, 'لكل فرع إعداده الخاص.'); take(r); paint(); }).catch(function (e) {
           o.body.innerHTML = '<p class="calm-word no" role="alert">' + esc(say(e, 'تعذر تحميل الإعداد.')) + '</p><button type="button" class="calm-btn outline" data-pf-again>إعادة المحاولة</button>'; o.body.querySelector('[data-pf-again]').onclick = load; });
       }
       return load().then(function () { return o; });
@@ -188,15 +208,15 @@
   // ------------------------------------------------------------------ the manager's list
   function list() {
     return css().then(function () {
-      var o = dialog('list', 'حالات طارئة لم تُسدَّد');
+      var T = 'حالات طارئة لم تُسدَّد', o = dialog('list', T);
       function money(n) { return w.SSMPDMoney ? w.SSMPDMoney.format(n) : String(n); }
       function load() {
         o.body.innerHTML = '<p class="pf-mut" role="status">جارٍ التحميل…</p>';
-        return rpc('emergencies').then(function (r) {
-          if (!o.root.isConnected) return; var rows = r.rows || [], many = rows.some(function (x) { return x.branch !== rows[0].branch; });
+        return here().then(function (id) { return rpc('emergencies', id ? { branch_id: id } : {}); }).then(function (r) {
+          if (!o.root.isConnected) return; if (r.pick) return pick(o, T, 'لكل فرع قائمته الخاصة.'); var rows = r.rows || []; o.title(T, r.branch && r.branch.name);
           o.body.innerHTML = rows.length ? '<p>' + (rows.length === 1 ? 'خدمة واحدة' : rows.length === 2 ? 'خدمتان' : '<b>' + rows.length + '</b> ' + (rows.length > 10 ? 'خدمة' : 'خدمات')) + '، الإجمالي <b>' + money(r.total) + '</b> <span class="calm-u">ج.م</span></p><div>' + rows.map(function (x) {
-            return '<div class="calm-row" data-pf-row="' + esc(x.order_id) + '"><h4>' + esc(x.patient) + ' <span class="calm-u"><bdi>' + esc(x.file_no) + '</bdi></span></h4><div class="calm-amt">' + money(x.due) + ' <span class="calm-u">ج.م</span></div><p>' + esc(x.service) + (many ? ' · ' + esc(x.branch) : '') + '<br>' +
-              (x.day === r.today ? 'اليوم، ' : '') + esc(when(x.at)) + '<br>صاحب القرار: ' + esc(x.decided_by) + ' · سجّلها: ' + esc(x.recorded_by) + (x.note ? '<br>' + esc(x.note) : '') + '</p></div>'; }).join('') + '</div>'
+            return '<div class="calm-row" data-pf-row="' + esc(x.order_id) + '"><h4>' + esc(x.patient) + ' <span class="calm-u"><bdi>' + esc(x.file_no) + '</bdi></span></h4><div class="calm-amt">' + money(x.due) + ' <span class="calm-u">ج.م</span></div><p>' + esc(x.service) + '<br>' +
+              (x.day === r.today ? 'اليوم، ' : '') + esc(when(x.at)) + '<br>الطبيب صاحب القرار: ' + esc(x.decided_by) + ' · سجّلها: ' + esc(x.recorded_by) + (x.note ? '<br>' + esc(x.note) : '') + '</p></div>'; }).join('') + '</div>'
             : '<div class="calm-empty"><span class="calm-cir">' + OKAY + '</span><b>لا توجد حالات بانتظار السداد</b>كل الحالات الطارئة المسجلة سُدِّدت.</div>';
         }).catch(function (e) { o.body.innerHTML = '<p class="calm-word no" role="alert">' + esc(say(e, 'تعذر تحميل القائمة.')) + '</p><button type="button" class="calm-btn outline" data-pf-again>إعادة المحاولة</button>'; o.body.querySelector('[data-pf-again]').onclick = load; });
       }
@@ -204,5 +224,7 @@
     });
   }
 
-  w.SSMPDPayFirst = { check: check, waiting: waiting, line: line, ask: ask, emergency: emergency, collect: collect, wire: wire, visit: visit, attach: attach, setting: setting, list: list, css: css, reset: function () { off = {}; } };
+  // another branch picked: nothing of the previous one stays
+  w.addEventListener('ssmpd:branch-change', function () { off = {}; d.querySelectorAll('[data-pf-open] [data-pf-dlg]').forEach(function (x) { if (x.open) x.close(); }); });
+  w.SSMPDPayFirst = { check: check, waiting: waiting, line: line, mark: mark, ask: ask, emergency: emergency, collect: collect, wire: wire, visit: visit, attach: attach, setting: setting, list: list, here: here, css: css, reset: function () { off = {}; } };
 })(window, document);

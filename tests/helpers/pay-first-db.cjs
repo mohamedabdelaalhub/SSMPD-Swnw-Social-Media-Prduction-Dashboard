@@ -22,6 +22,9 @@ async function stand(db){
   alter table clinic_reception.workspaces add column if not exists branch_id uuid references public.inventory_branches(id);`);
  if(!(await fn('public.default_branch_id()')))await db.exec("create function public.default_branch_id() returns uuid language sql stable as $f$select branch_id from public.branch_settings where is_default$f$");
  if(!(await fn('public.can_see_branch(uuid)')))await db.exec("create function public.can_see_branch(p_branch uuid) returns boolean language sql stable security definer as $f$select public.has_role('super_admin') or public.has_role('general_manager') or p_branch=any(coalesce((select array_agg(branch_id) from public.admin_branches where admin_id=public.my_admin_id()),array[public.default_branch_id()]))$f$");
+ // the branch a person is working in, as 20261204230000: the one he picked, or his only one (super admin and general manager: none until they pick)
+ await db.exec("create table if not exists public.admin_active_branch(admin_id uuid primary key,branch_id uuid,updated_at timestamptz not null default now())");
+ if(!(await fn('public.active_branch_id()')))await db.exec("create function public.active_branch_id() returns uuid language sql stable security definer as $f$select coalesce((select a.branch_id from public.admin_active_branch a where a.admin_id=public.my_admin_id() and public.can_see_branch(a.branch_id)),(select case when public.has_role('super_admin') or public.has_role('general_manager') then null when count(*)=0 then public.default_branch_id() when count(*)=1 then (array_agg(branch_id))[1] end from public.admin_branches where admin_id=public.my_admin_id()))$f$");
  // the columns 20261215540000, 20261214140000, 20261208150000 and 20261120060000 give their tables
  await db.exec(`create table if not exists clinic_reception.late_adds(request_id uuid primary key default gen_random_uuid(),visit_id uuid not null,service_id uuid not null,status text not null);
   create table if not exists clinic_reception.service_swaps(request_id uuid primary key default gen_random_uuid(),visit_id uuid not null,new_service_id uuid not null,status text not null);
@@ -37,4 +40,6 @@ async function stand(db){
   for(const n of ['payment_left','visit_need','credit_kept','credit_for_visit'])await db.exec(fnText('20261224340000','clinic_reception.'+n));}
  await db.exec('set check_function_bodies=on');
 }
-module.exports={stand,mig,fnText,MIG,NAME,HOME,ZAM,THIRD,ROOT};
+// as public.set_active_branch: null = «كل الفروع»
+const at=async(db,admin,branch)=>{await db.exec('reset role');await db.query('insert into public.admin_active_branch(admin_id,branch_id) values($1,$2) on conflict(admin_id) do update set branch_id=excluded.branch_id',[admin,branch]);};
+module.exports={stand,at,mig,fnText,MIG,NAME,HOME,ZAM,THIRD,ROOT};
