@@ -299,30 +299,57 @@
       var no = back.querySelector('[data-live-no]'); if (no && no.focus) no.focus();
     });
   }
-  function renderPricingScreen(subView, container) {
-    var html = "";
-    if (state.section === "supplies") {
-    html += '<div class="acc-card acc-cost">' +
-      '<div class="acc-card-head"><div><span class="acc-eyebrow">ضلع التكلفة</span><h3>مستلزمات وإضافات طبية</h3></div>' +
-      '<div class="acc-actions"><button class="btn" id="acc-print-supplies">🖨 طباعة</button> ' +
-      '<button class="btn" id="acc-export-supplies">⬇ Excel</button> ' +
-      '<button class="btn" id="acc-import-supplies">رفع مستلزمات وأدوية Excel</button> '+
-      '<button class="btn btn-primary" id="acc-add-supply">+ إضافة مستلزم</button></div></div>' +
-      (state.supplies.length ?
-        '<div style="overflow-x:auto;"><table class="simple acc-table"><thead><tr>' +
+  /* «المستلزمات» calm look (owner 2026-12-29 «التلاتة مناسبين», approved mockup). Same table, ids, figures and number format; the head counts are
+     the ones its cards head showed before. */
+  var IC = { back: '<path d="M5 12h14M13 6l6 6-6 6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="2.6"/>', find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',
+    print: '<path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/>', down: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', up: '<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>' };
+  function svg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + '</svg>'; }
+  function iconBtn(k, label, attr) { return '<button type="button" class="calm-icon-btn" aria-label="' + label + '" ' + attr + '>' + svg(k) + '</button>'; }
+  function dialog(name, title, inner) { return '<dialog class="calm-dlg" data-sup-dlg="' + name + '" aria-label="' + title + '"><div class="calm-dlg-h">' + iconBtn('back', 'رجوع', 'data-sup-x') + '<h3>' + title + '</h3>' + iconBtn('x', 'إغلاق', 'data-sup-x') + '</div>' + inner + '</dialog>'; }
+  function cash(n) { return numSpan(n) + ' <span class="calm-u">ج.م</span>'; }
+  function suppliesHtml(inShell) {
+    var list = state.supplies, types = {}, used = 0;
+    list.forEach(function (s) { types[s.unit_type || "—"] = 1; if (num(s.consumption_per_patient) > 0) used++; });
+    return '<div class="calm calm-one fcl" dir="rtl" data-fcl data-supplies-calm>' +
+      '<header class="calm-top">' + (inShell ? iconBtn('back', 'رجوع', 'data-sup-back') : '') + '<div class="fcl-tt"><h2 tabindex="-1"' + (inShell ? ' data-acc-heading' : '') + '>المستلزمات والإضافات الطبية</h2><small>الحسابات › التسعير · التكلفة</small></div>' +
+      '<div class="fcl-hx"><button type="button" class="calm-btn quiet" data-sup-open="how">شرح</button><button type="button" class="calm-btn primary" id="acc-add-supply">+ إضافة مستلزم</button></div>' + iconBtn('more', 'المزيد', 'data-sup-open="more"') + '</header>' +
+      liveNote('top') +
+      '<section class="calm-card calm-hero"><small>عدد المستلزمات</small><b>' + list.length + '</b><p></p><div class="calm-steps"><span><b>' + Object.keys(types).length + '</b>أنواع الوحدات</span><span><b>' + used + '</b>لها استهلاك افتراضي</span></div></section>' +
+      (list.length ? '<label class="calm-search">' + svg('find') + '<input type="search" data-sup-q data-ac-search placeholder="ابحث باسم المستلزم" aria-label="بحث في المستلزمات" autocomplete="off"></label>' : '') +
+      '<section class="calm-card"><div class="calm-lh"><h3>مستلزمات وإضافات طبية</h3></div>' +
+      (list.length ?
+        '<div class="fcl-tw"><table class="simple acc-table"><thead><tr>' +
         "<th> <!--ssmpd-i18n:%D8%A7%D9%84%D8%A7%D8%B3%D9%85-->الاسم</th><th>نوع الوحدة</th><th>عدد الوحدات/عبوة</th><th>سعر العبوة</th>" +
         "<th> <!--ssmpd-i18n:%D8%AA%D9%83%D9%84%D9%81%D8%A9%20%D8%A7%D9%84%D9%88%D8%AD%D8%AF%D8%A9-->تكلفة الوحدة</th><th>استهلاك افتراضي/مريض</th><th></th></tr></thead><tbody>" +
-        state.supplies.map(function (s) {
-          return '<tr><td>' + s.name + '</td><td>' + (s.unit_type || "—") + '</td>' +
-            '<td class="acc-col-num">' + numSpan(s.units_per_package) + '</td><td class="acc-col-num">' + numSpan(s.package_price) + '</td>' +
-            '<td class="acc-col-num">' + pill("acc-margin", fmt(unitCost(s))) + '</td><td class="acc-col-num">' + numSpan(s.consumption_per_patient) + '</td>' +
-            '<td><button class="btn-link" data-edit-supply="' + s.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button> " +
-            '<button class="btn-link" data-del-supply="' + s.id + "\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button></td></tr>";
+        list.map(function (s) {
+          return '<tr data-sup-row><td>' + s.name + '</td><td>' + (s.unit_type || "—") + '</td>' +
+            '<td class="acc-col-num">' + numSpan(s.units_per_package) + '</td><td class="acc-col-num">' + cash(s.package_price) + '</td>' +
+            '<td class="acc-col-num">' + cash(unitCost(s)) + '</td><td class="acc-col-num">' + numSpan(s.consumption_per_patient) + '</td>' +
+            '<td class="fcl-acts"><button class="calm-btn quiet" data-edit-supply="' + s.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button> " +
+            '<button class="calm-btn quiet" data-del-supply="' + s.id + "\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button></td></tr>";
         }).join("") + '</tbody></table></div>'
-        : '<div class="acc-empty"><span class="acc-empty-icon">🧾</span>لسه مفيش مستلزمات مضافة — ابدأ بإضافة أول مستلزم عشان تقدر تربطه بالخدمات</div>') +
+        : '<div class="acc-empty calm-empty">لا توجد مستلزمات بعد. ابدأ بإضافة أول مستلزم لربطه بالخدمات.</div>') +
+      '</section>' +
+      dialog('how', 'شرح', '<div class="calm-dlg-b"><p>تكلفة العبوة والوحدة واستهلاك المستلزمات.</p><p>تكلفة الوحدة = سعر العبوة ÷ عدد الوحدات في العبوة.</p></div>') +
+      dialog('more', 'المزيد', '<div class="fcl-mn"><button type="button" id="acc-print-supplies">' + svg('print') + 'طباعة</button><button type="button" id="acc-export-supplies">' + svg('down') + 'تنزيل Excel</button><button type="button" id="acc-import-supplies">' + svg('up') + 'رفع مستلزمات وأدوية Excel</button></div>') +
       '</div>';
-
-    }
+  }
+  function wireSupplies(root) {
+    if (window.SSMPDLazy) window.SSMPDLazy.css('assets/css/finance-calm-screens.css?v=1').catch(function () {});
+    function shut(x) { if (x.open && x.close) x.close(); else x.removeAttribute('open'); }
+    root.querySelectorAll('[data-sup-open]').forEach(function (b) { b.onclick = function () { var x = root.querySelector('[data-sup-dlg="' + b.getAttribute('data-sup-open') + '"]'); if (x.showModal) x.showModal(); else x.setAttribute('open', ''); }; });
+    root.querySelectorAll('[data-sup-x]').forEach(function (b) { b.onclick = function () { shut(b.closest('dialog')); }; });
+    /* a press on «طباعة / Excel / رفع» closes the «المزيد» window first; the button's own handler follows */
+    root.querySelectorAll('[data-sup-dlg="more"] .fcl-mn button').forEach(function (b) { b.addEventListener('click', function () { shut(b.closest('dialog')); }); });
+    var back = root.querySelector('[data-sup-back]'); if (back) back.onclick = function () { if (window.SSMPDBackNav) window.SSMPDBackNav.back(); else window.history.back(); };
+    var q = root.querySelector('[data-sup-q]');
+    if (q) q.oninput = function () { var t = q.value.trim(); root.querySelectorAll('[data-sup-row]').forEach(function (r) { r.hidden = !!t && r.textContent.indexOf(t) < 0; }); };
+    if (root.querySelector('[data-supplies-calm] [data-acc-heading]')) { var old = root.parentElement && root.parentElement.querySelector(':scope>.fc-section-head'); if (old) old.remove(); }
+  }
+  function renderPricingScreen(subView, container) {
+    var html = "";
+    var calmSupplies = state.section === "supplies";
+    if (calmSupplies) html += suppliesHtml(!!subView.closest(".acs"));
     if (state.section === "services") {
     var uncategorized = state.services.filter(function(s){return !String(s.category || "").trim();});
     var visibleServices = state.serviceFilter === "uncategorized" ? uncategorized : state.services;
@@ -349,8 +376,10 @@
       '</div>';
 
     }
-    subView.innerHTML = liveNote('top') + html;
-    setTimeout(function () { if (window.SSMPDAccountsCards && subView.isConnected) window.SSMPDAccountsCards.decorate(subView, 'pricing-' + state.section); }, 0);
+    /* «المستلزمات» carries the warning inside its own screen and has its own head counts and search, so no cards layer on top */
+    subView.innerHTML = (calmSupplies ? '' : liveNote('top')) + html;
+    if (!calmSupplies) setTimeout(function () { if (window.SSMPDAccountsCards && subView.isConnected) window.SSMPDAccountsCards.decorate(subView, 'pricing-' + state.section); }, 0);
+    else wireSupplies(subView);
     wirePricingScreen(subView, container);
   }
 
