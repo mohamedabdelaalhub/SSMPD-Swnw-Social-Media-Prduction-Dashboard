@@ -15,8 +15,8 @@
   var KIND = { office: ['الغرف الإدارية', 'فحص الأمن اليومي للأبواب والإضاءة'], area: ['المناطق العامة', 'خريطة النظافة: الاستقبال والممرات'], floor: ['الأدوار', 'المرور اليومي للنظافة'], department: ['الأقسام', 'حركة المواد والطلبات'], machine: ['ماكينات المغسلة', 'دورات الغسيل'] };
 
   /* cleaning supplies, waste, kitchen, hotel prices, produce and the summary: their own frame (hospital-ops-kit.js) and one file each */
-  ['supplies', 'waste', 'kitchen', 'prices', 'produce'].forEach(function (c) { SRC[c] = ['assets/js/hospital-ops-kit.js?v=1', 'assets/js/hospital-' + c + '.js?v=1']; });
-  ICON.supplies = 'drop'; KIND.fridge = ['ثلاجات المطبخ', 'حرارة الثلاجات كل يوم'];
+  ['supplies', 'waste', 'kitchen', 'prices', 'produce', 'summary'].forEach(function (c) { SRC[c] = ['assets/js/hospital-ops-kit.js?v=1', 'assets/js/hospital-' + c + '.js?v=1']; });
+  ICON.supplies = 'drop'; ICON.summary = 'bed'; KIND.fridge = ['ثلاجات المطبخ', 'حرارة الثلاجات كل يوم'];
 
   function open(host, b, code, o, view) {
     var s = b.services.find(function (x) { return x.code === code; });
