@@ -40,6 +40,7 @@ async function reception(b, width, ent) {
     }
     await db.exec('reset role'); await db.exec('alter table admins add column if not exists email text');
     await db.exec(PF.mig('20261204090000').match(/create function clinic_reception\.auto_credit_apply\(\)[\s\S]*?\$\$;/)[0] + 'create constraint trigger invoices_auto_credit after insert on clinic_reception.invoices deferrable initially deferred for each row execute function clinic_reception.auto_credit_apply();');
+    await db.exec(PF.mig('20261116230000'));   // the live «execute» reads the doctor's agreement by the Cairo day: without it nothing is performed between 00:00 and 02:00
     await PF.stand(db); await db.exec("create table if not exists clinic_reception.arrival_pay_later(visit_id uuid primary key,reason_code text,reason_text text,created_at timestamptz);create or replace function public.money_scope() returns text language sql stable as $f$select 'reception'$f$");
     await db.exec(PF.fnText('20261205100000', 'public.clinic_reception_arrival')); await db.exec('grant execute on function public.clinic_reception_arrival(uuid,text,jsonb) to authenticated');
     { const t = PF.mig('20261127140000'), i = t.search(/create (or replace )?function public\.clinic_reception_collect_review/); await db.exec('set check_function_bodies=off'); await db.exec(t.slice(i, t.indexOf('$$;', t.indexOf('$$', i) + 2) + 3)); await db.exec('grant execute on function public.clinic_reception_collect_review(uuid,uuid) to authenticated;set check_function_bodies=on'); }
