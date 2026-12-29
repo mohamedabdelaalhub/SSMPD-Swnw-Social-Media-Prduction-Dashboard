@@ -114,7 +114,9 @@ begin
     perform hospital.log(p_branch, 'mortuary', me, 'wash', c.id::text, to_jsonb(w), p - 'bracelet');
   elsif p_action = 'release' then
     if exists (select 1 from hospital.mortuary_releases where case_id = c.id and not refused) then raise exception 'التسليم مسجل وبانتظار توقيع المشرف'; end if;
-    if exists (select 1 from hospital.mortuary_washing where case_id = c.id and ended_at is null) then raise exception 'سجل انتهاء التغسيل أولًا'; end if;
+    select * into w from hospital.mortuary_washing where case_id = c.id;
+    if not found then raise exception 'لا يتم التسليم قبل تسجيل التغسيل'; end if;
+    if w.ended_at is null then raise exception 'سجل انتهاء التغسيل أولًا'; end if;
     t := hospital.need(p->>'receiver', 2, 120, 'اكتب اسم المستلِم');
     perform hospital.need(p->>'belongings', 2, 1000, 'اكتب جرد الأمانات، أو «لا توجد»'), hospital.need(p->>'relation', 2, 40, 'اكتب صلة القرابة'), hospital.need(p->>'paper_no', 2, 60, 'اكتب رقم تصريح الدفن أو شهادة الوفاة'), hospital.sig(p->>'sig');
     f := hospital.file_add(p_branch, 'mortuary', 'id', 'مستلِم: ' || t, p->'picture', me); v := gen_random_uuid();
@@ -182,6 +184,8 @@ begin
   perform pg_temp.me(1); c := public.hospital_mortuary(z)->>'next_code'; b := public.hospital_mortuary_act(z, 'receive', jsonb_build_object('bracelet', c, 'name', 'حالة تجربة', 'national_no', '00000000004321', 'source', 'outside', 'died_at', now_, 'in_at', now_)); k := (b->'cases'->0->>'id')::uuid;
   insert into dry(step, ok, actual) values ('the national number is masked in the board', position('00000000004321' in b::text) = 0, b->'cases'->0->>'national');
   insert into dry(step, ok, actual) select 'its opening is refused without the duty', x = '', x from pg_temp.refused(format('select public.hospital_mortuary_identity(%L, %L, %L, %L)', z, k, 'number', 'مطابقة الهوية')) x;
+  insert into dry(step, ok, actual) select 'no release before the washing is recorded', x = '', x from pg_temp.refused(format('select public.hospital_mortuary_act(%L, %L, %L)', z, 'release', jsonb_build_object('id', k, 'bracelet', c)), 'P0001') x;
+  perform public.hospital_mortuary_act(z, 'wash', jsonb_build_object('id', k, 'bracelet', c, 'washer', 'مغسل تجربة', 'started_at', now_, 'ended_at', now_));
   perform public.hospital_mortuary_act(z, 'release', jsonb_build_object('id', k, 'bracelet', c, 'belongings', 'لا توجد', 'receiver', 'مستلم تجربة', 'relation', 'أخ', 'paper_no', '000', 'picture', pic, 'sig', s));
   insert into dry(step, ok, actual) select 'the one who wrote the release cannot sign it', x = '', x from pg_temp.refused(format('select public.hospital_mortuary_act(%L, %L, %L)', z, 'sign', jsonb_build_object('id', k, 'bracelet', c, 'ok', true, 'sig', s))) x;
   perform pg_temp.me(2); b := public.hospital_mortuary_act(z, 'sign', jsonb_build_object('id', k, 'bracelet', c, 'ok', true, 'sig', s)); insert into dry(step, ok, actual) values ('the supervisor''s signature completes it', b->'cases'->0->>'out_at' is not null, null);
