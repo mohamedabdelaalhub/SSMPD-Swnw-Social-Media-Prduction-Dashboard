@@ -15,6 +15,11 @@ const EXTRA = `
   create table public.patient_radiology_requests(id uuid primary key default gen_random_uuid(), patient_id uuid references public.patients(id), report_date date default current_date, doctor_name text default '', diagnosis text default '', items jsonb default '[]', others_text text default '', created_at timestamptz default now());
   create table public.patient_files(id uuid primary key default gen_random_uuid(), patient_id uuid references public.patients(id), category text, file_name text, mime_type text);
   create table public.patient_echo_reports(id uuid primary key default gen_random_uuid(), patient_id uuid references public.patients(id), report_date date default current_date, doctor_name text);
+  create table public.inventory_items(id uuid primary key default gen_random_uuid(), name text, base_unit text default 'وحدة', active boolean default true);
+  create table public.inventory_locations(id uuid primary key default gen_random_uuid(), branch_id uuid, name text, active boolean default true);
+  create table public.inventory_movements(id uuid primary key default gen_random_uuid(), item_id uuid, location_id uuid, movement_type text, quantity_delta numeric, occurred_at timestamptz default now());
+  create table public.inventory_count_sessions(id uuid primary key default gen_random_uuid(), location_id uuid, status text, approved_at timestamptz);
+  create table public.inventory_count_lines(id uuid primary key default gen_random_uuid(), session_id uuid, item_id uuid, counted_quantity numeric);
   insert into public.admins(id, user_id, name, role) values ${Object.entries(PEOPLE).map(([k, n]) => `('${id(n)}', '${id(100 + n)}', '${NAME[k]}', 'nursing')`)};
   insert into public.admin_branches select id, '${ZM}' from public.admins where role = 'nursing';`;
 async function boot({ clock = false, parts = PARTS.length } = {}) {
@@ -54,7 +59,7 @@ async function common(db, assert) {
   const pub = f.filter(x => x.s === 'public' && x.f !== 'lab_rad_branches');
   // no account, the wrong branch, no duty, and the clinics where the module does not exist: refused by every door
   for (const [who, br] of [[null, ZM], ['recSwnw', ZM], ['nobody', ZM], ['gmSwnw', ZM], ['fm', ZM], ['owner', SONO], ['manager', SONO]]) { await db.as(who);
-    for (const x of pub) { const a = { p_branch: br }; if (/p_q/.test(x.a)) a.p_q = 'مريض'; if (/p_action/.test(x.a)) { a.p_action = 'view'; a.p = {}; } if (/p_id/.test(x.a)) a.p_id = id(1); await assert.rejects(() => db.rpc(x.f, a), e => e.code === '42501', `${who} is refused by ${x.f} at ${br === ZM ? 'Zamzam' : 'Swnw'}`); } }
+    for (const x of pub) { const a = { p_branch: br }; if (/p_q/.test(x.a)) a.p_q = 'مريض'; if (/p_action/.test(x.a)) { a.p_action = 'view'; a.p = {}; } await assert.rejects(() => db.rpc(x.f, a), e => e.code === '42501', `${who} is refused by ${x.f} at ${br === ZM ? 'Zamzam' : 'Swnw'}`); } }
   return { tables: t.length, doors: pub.length + 1 };
 }
 // everything outside the module: functions, columns, triggers, rows

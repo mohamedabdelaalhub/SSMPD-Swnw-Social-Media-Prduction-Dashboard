@@ -11,8 +11,9 @@
   /* area · its tabs: [key, words, the switch it needs, its file, only for this right, true = opened from inside, not in the bar] */
   var RAD = ['assets/js/lab-rad-samples.js?v=1', 'assets/js/lab-rad-results.js?v=1', 'assets/js/lab-rad-reports.js?v=1', 'assets/js/lab-rad-radiology.js?v=1'];
   var AREAS = [
-    { key: 'lab', name: 'المعمل', text: 'العينات', icon: 'lab', tabs: [['samples', 'العينات', 'lab_on', 'assets/js/lab-rad-samples.js?v=1'], ['results', 'النتائج', 'lab_on', 'assets/js/lab-rad-results.js?v=1'], ['reports', 'التقارير', 'lab_on', ['assets/js/lab-rad-results.js?v=1', 'assets/js/lab-rad-reports.js?v=1']]] },
+    { key: 'lab', name: 'المعمل', text: 'العينات', icon: 'lab', tabs: [['samples', 'العينات', 'lab_on', 'assets/js/lab-rad-samples.js?v=1'], ['results', 'النتائج', 'lab_on', 'assets/js/lab-rad-results.js?v=1'], ['reports', 'التقارير', 'lab_on', ['assets/js/lab-rad-results.js?v=1', 'assets/js/lab-rad-reports.js?v=1']], ['quality', 'الجودة', 'quality_on', 'assets/js/lab-rad-quality.js?v=1']] },
     { key: 'rad', name: 'الأشعة', text: 'قائمة العمل', icon: 'rad', tabs: [['exams', 'قائمة العمل', 'radiology_on', RAD], ['templates', 'القوالب', 'radiology_on', RAD, 'report']] },
+    { key: 'dev', name: 'الأجهزة والمستلزمات', text: 'صيانة الأجهزة ومكونات الفحوصات', icon: 'dev', tabs: [['devices', 'صيانة الأجهزة', 'devices_on', 'assets/js/lab-rad-quality.js?v=1'], ['supplies', 'الاستهلاك', 'supplies_on', 'assets/js/lab-rad-quality.js?v=1']] },
     { key: 'setup', name: 'إعداد المعمل والأشعة', text: 'الأجزاء المفتوحة والموظفون والفحوصات والأجهزة', icon: 'setup', tabs: [['setup', 'الإعداد', null, 'assets/js/lab-rad-samples.js?v=1', 'tests'], ['ranges', 'المؤشرات والمدى المرجعي', 'lab_on', 'assets/js/lab-rad-results.js?v=1', 'tests', true]] }
   ];
   var KIND = { lab: 'معمل', xray: 'أشعة عادية', sonar: 'سونار', doppler: 'دوبلر', echo: 'إيكو', fridge: 'ثلاجة' }, UNIT = { chemistry: 'كيمياء', hematology: 'أمراض الدم', hormones: 'هرمونات', microbiology: 'ميكروبيولوجي', other: 'أخرى' };
