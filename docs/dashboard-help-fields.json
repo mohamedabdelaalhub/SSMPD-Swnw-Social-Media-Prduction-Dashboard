@@ -1,9 +1,9 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2852,
-    "labels": 2087,
-    "files": 284,
+    "definitions": 2855,
+    "labels": 2085,
+    "files": 285,
     "groups": 2197
   },
   "fields": [
@@ -13049,6 +13049,36 @@
       "text_sha256": "cf82373c06f9353b1f3a856bf642827abe5ad8f9693f7034f21f5a1966f3e179"
     },
     {
+      "file": "inventory-missing-items.js",
+      "label": "المخزن",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "inventory-count",
+      "text_sha256": "e122379738ad3d6afb3e24b51be69e2a0279dc6d4ec7ce5089532ae9d80bf4ad"
+    },
+    {
+      "file": "inventory-missing-items.js",
+      "label": "اسم الصنف الناقص",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "inventory",
+      "article": "missing-items-request",
+      "text_sha256": "3cc974c48232225c9be1df708f5e5635f0bc31743bc54e474846fc9e531061fc"
+    },
+    {
+      "file": "inventory-missing-items.js",
+      "label": "ملاحظة (اختياري)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
       "file": "inventory-nursing-stores.js",
       "label": "من يوم",
       "name": "",
@@ -13489,6 +13519,19 @@
       "tab": "inventory",
       "article": "supply-map",
       "text_sha256": "2e0b4f805a08925026535a1b41a17475c806152215285d42cc2eeb1901a937f5"
+    },
+    {
+      "file": "inventory-supplies.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "رفض طلب النواقص",
+        "الموافقة على طلب النواقص"
+      ],
+      "tab": "inventory",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "inventory-supplies.js",
@@ -14852,43 +14895,13 @@
     },
     {
       "file": "nursing-day-ops.js",
-      "label": "ملاحظات التمريض",
-      "name": "",
-      "kind": "aria",
-      "forms": [],
-      "tab": "production",
-      "article": "nursing-triage",
-      "text_sha256": "2f5484611e5f45f0aa08e0184477b8ff327dda450bff9535c2147af8ba43dbd7"
-    },
-    {
-      "file": "nursing-day-ops.js",
-      "label": "لو أخرى، اكتب هنا",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "production",
-      "article": "nursing-triage",
-      "text_sha256": "87520ff18cb9891a44ac389aa4b4a43a8d66263e0a9b54ebbeb051a41a52c3b3"
-    },
-    {
-      "file": "nursing-day-ops.js",
       "label": "حساسية",
       "name": "",
-      "kind": "label",
+      "kind": "html",
       "forms": [],
       "tab": "production",
       "article": "nursing-triage",
       "text_sha256": "f002d99f7e2bc62cb1b740e1d4f7c8e56d2312b3e15f8fd2e4156b8e7fddfef4"
-    },
-    {
-      "file": "nursing-day-ops.js",
-      "label": "الشكوى الرئيسية",
-      "name": "",
-      "kind": "aria",
-      "forms": [],
-      "tab": "production",
-      "article": "nursing-triage",
-      "text_sha256": "4e478ffd5542800f0b62bc21cc9c46fb1297efdb58b2c7f069d70643ede38950"
     },
     {
       "file": "nursing-home.js",
@@ -15459,6 +15472,26 @@
       "tab": "production",
       "article": "supplies-performer-vitals",
       "text_sha256": "c237d77c6c4d30ca34bcfb9928b0fad1413fefac00216fc8bfd28f5fb8c829c7"
+    },
+    {
+      "file": "performer-supplies.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "performer-supplies.js",
+      "label": "مخزن الصرف",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "internal-issue",
+      "text_sha256": "3343a357f4c350f37b8beb9fb760bfa9acde12c3f966e57e7340af82807677ea"
     },
     {
       "file": "pharmacy-buy.js",

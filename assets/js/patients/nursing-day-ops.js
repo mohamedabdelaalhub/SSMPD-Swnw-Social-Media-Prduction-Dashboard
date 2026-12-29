@@ -44,7 +44,7 @@ function cardBox(title,n,body,side,attrs){return '<section class="calm-card"'+(a
 function note(cls,ic,title,text,acts){return '<section class="calm-note '+cls+'" role="'+(cls==='no'?'alert':'status')+'"><span class="calm-cir">'+svg(ic)+'</span><h3>'+title+'</h3><p>'+text+'</p>'+(acts?'<div class="calm-acts">'+acts+'</div>':'')+'</section>';}
 function top(title,sub,extra,back){return '<header class="calm-top">'+icon(back||'home','back','رجوع')+'<div class="ttl"><h2>'+title+'</h2>'+(sub?'<small>'+sub+'</small>':'')+'</div>'+(extra||'')+'</header>';}
 function subTop(title,sub){return top(title,sub,icon('home','x','قفل'));}
-function css(){if(window.SSMPDLazy)window.SSMPDLazy.css('assets/css/nursing-day.css?v=1').catch(function(){});}
+function css(){if(window.SSMPDLazy)window.SSMPDLazy.css('assets/css/nursing-day.css?v=h-34f1e685b859').catch(function(){});}
 function dot(l){return l.filter(Boolean).join(' · ');}
 /* ---------------- windows: outside the screen, so the 15-second refresh never closes one */
 function closeWin(){modalId=null;var h=winEl;winEl=null;if(h)h.remove();}
