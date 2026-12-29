@@ -225,7 +225,7 @@
 
   /* ---------- form ---------- */
   function most() { return Number(S.me && S.me.max_chars) || MAX_CHARS; }   // a person whose limits were opened: no daily count and a very long text
-  function count() { return num(S.text.length) + (most() > MAX_CHARS ? '' : ' / ' + num(MAX_CHARS)); }
+  function letters() { return num(S.text.length) + (most() > MAX_CHARS ? '' : ' / ' + num(MAX_CHARS)); }
   function left() { return S.me && S.me.daily_limit !== null ? Math.max(0, Number(S.me.daily_limit || 0) - Number(S.me.used_today || 0)) : null; }
   function formHtml() {
     var c = S.ctx || context(), l = left(), full = l === 0;
@@ -235,7 +235,7 @@
       (full ? '<p class="mr-err" role="note" data-mr-full>وصلت إلى الحد اليومي للطلبات الجديدة (' + num(S.me.daily_limit) + ')، لذلك خانة الكتابة متوقفة حتى الغد. للإضافة على طلب سابق، اكتب تعليقًا تحته. <button type="button" class="mr-link" data-mr-go="mine">فتح طلباتي</button></p>' : '') +
       '<label class="mr-lbl" for="mr-body">إيه المشكلة أو التعديل المطلوب؟</label>' +
       '<textarea id="mr-body" data-mr-body rows="5" maxlength="' + most() + '" placeholder="مثلاً: زرار «احفظ» في الشاشة دي مش بيعمل حاجة لما أدوس عليه"' + (full ? ' disabled' : '') + '></textarea>' +
-      '<div class="mr-count" data-mr-count>' + count() + '</div>' +
+      '<div class="mr-count" data-mr-count>' + letters() + '</div>' +
       '<div class="mr-file"><label class="mr-lbl" for="mr-file">سكرين شوت (اختياري — PNG أو JPG، 2 ميجا بالكتير)</label>' +
       (S.file ? '<div class="mr-chip">' + esc(S.file.name) + ' — ' + num(Math.ceil(S.file.size / 1024)) + ' KB <button type="button" class="mr-link" data-mr-act="clear-img">شيل الصورة</button></div>'
         : '<input id="mr-file" type="file" accept="image/png,image/jpeg" data-fdp-image data-mr-file' + (canAdd() ? ' data-fdp-other' : '') + (full ? ' disabled' : '') + '>') + '</div>' +
@@ -395,7 +395,7 @@
   }
   function onInput(e) {
     var t = e.target;
-    if (t.hasAttribute('data-mr-body')) { S.text = t.value.slice(0, most()); var c = panel().querySelector('[data-mr-count]'); if (c) c.textContent = count(); }
+    if (t.hasAttribute('data-mr-body')) { S.text = t.value.slice(0, most()); var c = panel().querySelector('[data-mr-count]'); if (c) c.textContent = letters(); }
     if (t.hasAttribute('data-mr-still')) S.askText = t.value.slice(0, 20000);
     if (t.hasAttribute('data-mr-q')) { S.q = t.value; applyFilter(); }
   }
