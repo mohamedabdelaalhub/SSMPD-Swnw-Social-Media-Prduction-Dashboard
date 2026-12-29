@@ -58,12 +58,12 @@
   }
   function row(i) {
     var me = i.who.me, s = i.state, note = i.why_changed && (s === 'ok' || s === 'review') ? (i.why_changed === 'asked_again' ? '' : i.why_changed === 'action' ? 'اللي هيتعمل اتغيّر' : 'الرد اتغيّر') : s === 'team' && i.answer && i.open && !(i.last && i.last.after) ? 'لسه بيكتب' : s === 'run' ? (i.started_at ? 'بدأ' : 'لسه ما بدأش') : '';
-    return '<div class="calm-row qd-row"><div class="qd-meta"><span>' + (me ? 'سؤال ليك' : (i.answer && s !== 'team' ? 'رد ' : 'سؤال لـ') + esc(i.who.name)) + ' · ' + esc(s === 'run' && i.decided_at ? 'اعتمدته ' + ago(i.decided_at) : ago(i.turn_at)) + (i.messages ? ' · ' + count(i.messages, 'رسالة', 'رسالتين', 'رسايل', 'رسالة') : '') + '</span>' + (note ? '<span class="calm-word wait">' + note + '</span>' : '') + '</div>' +
+    return '<div class="calm-row qd-row"><div class="qd-meta"><span>' + (me ? 'سؤال ليك' : (i.answer && s !== 'team' ? 'رد ' : 'سؤال لـ') + esc(i.who.name)) + ' · ' + esc(s === 'run' && i.decided_at ? 'اعتمدته ' + ago(i.decided_at) : ago(i.turn_at)) + (i.branch ? ' · ' + esc(i.branch) : '') + (i.messages ? ' · ' + count(i.messages, 'رسالة', 'رسالتين', 'رسايل', 'رسالة') : '') + '</span>' + (note ? '<span class="calm-word wait">' + note + '</span>' : '') + '</div>' +
       '<h4>' + esc(i.body) + '</h4><p class="qd-two">' + heard(i) + '</p><div class="calm-acts">' + (s === 'ok' ? goOk(i) : '<button type="button" class="calm-go" data-o="' + esc(i.id) + '">' + (s === 'me' ? 'رد دلوقتي' : 'التفاصيل') + '</button>') + '</div></div>';
   }
   function line(i, found) {
     var h = found && i.hit, second = h && h['in'] !== 'answer' ? { action: 'الدعم الفني هيعمل: ', note: 'سبب الرفض: ', result: 'النتيجة: ', message: 'من المحادثة: ' }[h['in']] + '' : '', t = h ? h.text : i.answer;
-    return '<button type="button" class="qd-ln" data-o="' + esc(i.id) + '"><span class="qd-meta"><span>' + (i.who.me ? 'سؤال ليك' : esc(i.who.name)) + (found ? ' · ' + esc(dayName(dayKey(i.when))) : '') + '</span>' + word(i) + '</span><b>' + (found ? hit(i.body) : esc(i.body)) + '</b>' + (t ? '<span class="qd-two">' + second + (found ? hit(t) : esc(t)) + '</span>' : '') + '</button>';
+    return '<button type="button" class="qd-ln" data-o="' + esc(i.id) + '"><span class="qd-meta"><span>' + (i.who.me ? 'سؤال ليك' : esc(i.who.name)) + (i.branch ? ' · ' + esc(i.branch) : '') + (found ? ' · ' + esc(dayName(dayKey(i.when))) : '') + '</span>' + word(i) + '</span><b>' + (found ? hit(i.body) : esc(i.body)) + '</b>' + (t ? '<span class="qd-two">' + second + (found ? hit(t) : esc(t)) + '</span>' : '') + '</button>';
   }
   function empty(icon, b, p) { return '<div class="calm-empty"><span class="calm-cir">' + icon + '</span><b>' + b + '</b>' + p + '</div>'; }
   function trouble(m, act) { return '<section class="calm-note no" role="alert"><span class="calm-cir">' + I.bad + '</span><h3>ما قدرناش نفتح <em>الأسئلة</em></h3><p>' + esc(m) + '</p><div class="calm-acts"><button type="button" class="calm-go" data-a="' + act + '">جرّب تاني</button></div></section>'; }
@@ -162,7 +162,7 @@
   function err() { return S.derr ? '<p class="qd-err" role="alert">' + esc(S.derr) + '</p>' : ''; }
   function show() {
     var q = S.cur; if (!q) return;
-    var own = q.who.me, s = q.state, b = '<div><p class="qd-lab">' + (own ? 'الدعم الفني بيسألك' : 'الدعم الفني سأل ' + esc(q.who.name)) + ' · ' + esc(at(q.created_at)) + (q.source_note ? ' · ' + esc(q.source_note) : '') + '</p><p class="qd-q">' + esc(q.body) + '</p>' + (q.why ? '<p class="qd-lab">' + esc(q.why) + '</p>' : '') +
+    var own = q.who.me, s = q.state, b = '<div><p class="qd-lab">' + (own ? 'الدعم الفني بيسألك' : 'الدعم الفني سأل ' + esc(q.who.name)) + (q.branch ? ' · ' + esc(q.branch) : '') + ' · ' + esc(at(q.created_at)) + (q.source_note ? ' · ' + esc(q.source_note) : '') + '</p><p class="qd-q">' + esc(q.body) + '</p>' + (q.why ? '<p class="qd-lab">' + esc(q.why) + '</p>' : '') +
       (q.pictures || []).map(function (p, i) { return photo(p, 'صورة ' + (i + 1)) + ' '; }).join('') + files(q.docs) + (q.about ? '<button type="button" class="qd-link" data-o="' + esc(q.about.id) + '">بخصوص سؤال ' + q.about.number + '</button>' : '') + '</div>', f = '', busy = S.busy ? ' disabled' : '';
     if (S.mode) {
       b += answers(q) + '<textarea data-text aria-label="' + (S.mode === 'ask' ? 'سؤالك' : 'السبب') + '" placeholder="' + (S.mode === 'ask' ? 'عايز تسأل عن إيه؟' : 'السبب، لو تحب') + '">' + esc(S.text) + '</textarea>';
@@ -188,7 +188,7 @@
   }
   /* «ضيف شخص» on this question (item-talk.js); a server without 20261226130000 sends no people and shows nothing */
   function people(q) {
-    if (!w.SSMPDTalk) { Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-394525723a76')]).then(function () { if (S.cur === q) people(q); }, function () {}); return; }
+    if (!w.SSMPDTalk) { Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-9589fde08275'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-be50a5ad5794')]).then(function () { if (S.cur === q) people(q); }, function () {}); return; }
     var x = {}; x['question:' + q.id] = { people: q.people, decider: true }; w.SSMPDTalk.fill(dlg, x, function () { return get(q.id, true); }, { only: 'people' });
   }
   function on(a, yes) { var b = dlg.querySelector('[data-a="' + a + '"]'); if (b) b.disabled = !yes || S.busy; }
