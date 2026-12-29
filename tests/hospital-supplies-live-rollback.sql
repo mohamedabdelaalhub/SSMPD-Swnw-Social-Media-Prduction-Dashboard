@@ -337,7 +337,7 @@ begin
   update hospital.branches set support_on = true where branch_id = z; insert into hospital.branch_services(branch_id, service, is_on) values (z, 'supplies', true);
   perform pg_temp.duty(1, 'supplies_supervisor'), pg_temp.duty(2, 'room_worker'), pg_temp.duty(3, 'hotel_accounts');
   -- a throwaway patient on a throwaway bed
-  insert into public.patients(full_name, phone, age, branch_id, created_by) values ('مريض تجربة مستلزمات', '010' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'), 30, z, (select a from tp where n = 1)) returning id into p;
+  perform pg_temp.me(1); insert into public.patients(full_name, phone, age, branch_id, created_by) values ('مريض تجربة مستلزمات', '010' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'), 30, z, (select a from tp where n = 1)) returning id into p;
   insert into inpatient.beds(branch_id, unit_id, name, sort) select z, id, 'سرير تجربة مستلزمات', 999 from inpatient.units where branch_id = z and code = 'emergency' returning id into bed;
   insert into inpatient.stays(branch_id, patient_id, kind, started_at, expected_end, doctor, source, payer, order_reviewed, is_test, created_by) values (z, p, 'stay', now(), now() + interval '1 day', 'د. تجربة', 'direct', 'cash', true, true, (select a from tp where n = 1)) returning id into v_stay;
   insert into inpatient.stay_beds(branch_id, stay_id, bed_id, started_at, created_by) values (z, v_stay, bed, now(), (select a from tp where n = 1));
