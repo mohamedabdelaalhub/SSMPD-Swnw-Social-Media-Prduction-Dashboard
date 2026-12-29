@@ -3,6 +3,7 @@
 --     document goes to: public.write_branch_id()).
 --   * Lists, counts, files, the bell's lines and «seen» follow the picked branch, by the existing helpers (branch_read_ids, my_branch_ids, sees_all_branches). «كل الفروع» shows all, with the name.
 --     The read-only supervisor is limited like everywhere else: the branches of the account.
+--   * The typing sign (support_typing_now) follows the picked branch too.
 --   * Answering, commenting, files and follow-ups are checked against the branches the person may see, not the picked one: what was being written is still sent after a switch.
 --   * modreq.elsewhere(): how many wait in a branch that is not on the screen, and where. Never the words.
 --   * modreq.ask / modreq.ask_files take one more optional parameter, p_branch. Without it a question goes to the branch of what it follows, else to the main branch, as today.
@@ -281,9 +282,9 @@ $t$,
 $t$,
         $t$where modreq.in_here(z.branch_id, here) and (z.added or z.request_id$t$,
         $t$where p.admin_id = me and p.removed_at is null and modreq.in_here(modreq.item_branch(p.question_id, p.request_id), here) and p.added_at$t$]),
-    ('public.support_typing_now()', 'public.support_typing_now()', '054cf3ab108b2ceceece0e6afdf946ff', '26bf539896be3a0c1721564cc0675469',
+    ('public.support_typing_now()', 'public.support_typing_now()', '054cf3ab108b2ceceece0e6afdf946ff', 'bad137948acc73d377da92cf0339129e',
       array[$t$where t.until > now() and ($t$],
-      array[$t$where t.until > now() and modreq.branch_ok(coalesce(q.branch_id, r.branch_id)) and ($t$]),
+      array[$t$where t.until > now() and modreq.in_here(coalesce(q.branch_id, r.branch_id), (select modreq.branches_here())) and ($t$]),
     ('modreq.push_reminders(uuid)', 'modreq.push_reminders(uuid)', '03db95e542d8e1dca067951625024e28', 'f6955b5344e7ae87d1db7f5749dad90e',
       array[$t$then j := modreq.ask_inbox_merge('{"notices":[],"unread":0}'); end if;$t$],
       array[$t$then perform set_config('modreq.every_branch', 'on', true); j := modreq.ask_inbox_merge('{"notices":[],"unread":0}'); perform set_config('modreq.every_branch', '', true); end if;$t$]),
