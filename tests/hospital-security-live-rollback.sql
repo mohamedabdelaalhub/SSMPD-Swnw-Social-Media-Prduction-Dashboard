@@ -26,7 +26,7 @@ insert into hospital.setting_keys(key, service, label, kind, unit, lo, hi, start
   ('round_times', 'security', 'مواعيد جولة غرف الإقامة', 'times', '', null, null, '["08:00", "20:00"]', true, '', 8801),
   ('round_late_minutes', 'security', 'تُعد الجولة متأخرة بعد', 'int', 'دقيقة', 1, 600, null, false, 'بدون قيمة لا تُوصف جولة بأنها متأخرة', 8802),
   ('office_check_time', 'security', 'موعد فحص الغرف الإدارية', 'times', '', null, null, null, false, 'بعد انتهاء الدوام', 8803),
-  ('shift_times', 'security', 'مواعيد تسليم وردية الأمن', 'times', '', null, null, null, false, '', 8804);
+  ('shift_times', 'security', 'مواعيد تسليم وردية الأمن', 'times', '', null, null, '["08:00", "20:00"]', false, 'وردية الأمن 12 ساعة: من 08:00 إلى 20:00، ومن 20:00 إلى 08:00', 8804);
 
 create table hospital.gate_entries (
   id uuid primary key default gen_random_uuid(), branch_id uuid not null references hospital.branches(branch_id),

@@ -22,7 +22,7 @@ async function scene() {
 run('hospital-security-ui', async (browser, width) => {
   const db = await scene(), P = await open(browser, width, db), { page, $, dlg, txt, W, press, chip, fill, row, save, closed, check, foot } = P, tasks = async () => (await $('.hsp .task').allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
   // ── the day ──
-  await $('.hsp .task').first().waitFor(); const t = await tasks(); assert.equal(t.length, 8); assert.match(t[0], /إذن دخول وخروج المرضى 1 بانتظار الخروج · 1 بانتظار الدخول الآن/); assert.match(t[1], /2 داخل المبنى/); assert.match(t[3], /جولة غرف الإقامة موعدها 08:00 حان الموعد/); assert.match(t[6], /المواعيد لم تُحدد بعد/); assert.match(t[7], /1 مفتوحة/);
+  await $('.hsp .task').first().waitFor(); const t = await tasks(); assert.equal(t.length, 8); assert.match(t[0], /إذن دخول وخروج المرضى 1 بانتظار الخروج · 1 بانتظار الدخول الآن/); assert.match(t[1], /2 داخل المبنى/); assert.match(t[3], /جولة غرف الإقامة موعدها 08:00 حان الموعد/); assert.match(t[6], /التالي 20:00/); assert.match(t[7], /1 مفتوحة/);
   assert.match(await txt('.hsp .calm-hero'), /مهام تحتاج إجراء شرح \d من 8/); assert.match(await txt('.hsp .calm-note'), /خروج مريض بانتظار البوابة مريض تجريبي 12/); assert.match(await txt('.hsp .calm-top'), /زمزم · الآن 10:30/); assert.match(await txt('[data-setup-mode]'), /وضع التجهيز/);
   const pos = await page.evaluate(() => ['back', 'close'].map(a => document.querySelector('.hsp .calm-top [data-a="' + a + '"]').getBoundingClientRect().x)); assert(pos[0] > pos[1], W + 'back on the right, ✕ on the left'); assert(await $('.hsp .task').first().evaluate(e => e.getBoundingClientRect().height >= 44)); await check('88-1-today');
   // ── the gate ──

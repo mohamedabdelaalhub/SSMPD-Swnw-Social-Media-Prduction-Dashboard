@@ -7,6 +7,7 @@
 --   The entry: a bed booking IS the entry permit; its number is the booking's order in the branch. The gate's check never stops an emergency.
 --   A companion's permit is the patient's stay: it ends with it. An identity picture is opened by id_viewer only, with a reason.
 --   A round is «not done» when the next one's time comes. When it counts as late is not decided: the setting has no value, so nothing is called late.
+--   The guards' shifts start as 12 hours, 08:00 to 20:00 and 20:00 to 08:00; the super admin can change the times.
 -- Rollback: supabase/rollbacks/20261230110000_hospital_security.rollback.sql · PGlite: tests/hospital-security-sql.cjs · Live dry-run: tests/hospital-security-live-rollback.sql
 begin;
 -- >>> body >>>
@@ -24,7 +25,7 @@ insert into hospital.setting_keys(key, service, label, kind, unit, lo, hi, start
   ('round_times', 'security', 'مواعيد جولة غرف الإقامة', 'times', '', null, null, '["08:00", "20:00"]', true, '', 8801),
   ('round_late_minutes', 'security', 'تُعد الجولة متأخرة بعد', 'int', 'دقيقة', 1, 600, null, false, 'بدون قيمة لا تُوصف جولة بأنها متأخرة', 8802),
   ('office_check_time', 'security', 'موعد فحص الغرف الإدارية', 'times', '', null, null, null, false, 'بعد انتهاء الدوام', 8803),
-  ('shift_times', 'security', 'مواعيد تسليم وردية الأمن', 'times', '', null, null, null, false, '', 8804);
+  ('shift_times', 'security', 'مواعيد تسليم وردية الأمن', 'times', '', null, null, '["08:00", "20:00"]', false, 'وردية الأمن 12 ساعة: من 08:00 إلى 20:00، ومن 20:00 إلى 08:00', 8804);
 
 create table hospital.gate_entries (
   id uuid primary key default gen_random_uuid(), branch_id uuid not null references hospital.branches(branch_id),

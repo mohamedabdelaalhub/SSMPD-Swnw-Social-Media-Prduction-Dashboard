@@ -3,6 +3,7 @@
 -- New tables in the private schema «hospital» and three public functions. No existing table, function or policy changes.
 --   The national number and the receiver's identity picture are never in a list: masked, and opened by the duty mortuary_id_viewer with a reason; each opening is logged.
 --   The bracelet must match the case at every step. The release is written by one person and completed by the supervisor's signature from another account.
+--   Nobody is released before the washing is recorded, from its start to its end.
 --   Not decided, so nothing is assumed: which papers the law asks for, whether a number alone is enough, how long records and identity copies are kept.
 --   The supplies are written here only: the stores are not touched by this file.
 -- Rollback: supabase/rollbacks/20261230125000_hospital_mortuary.rollback.sql · PGlite: tests/hospital-mortuary-sql.cjs · Live dry-run: tests/hospital-mortuary-live-rollback.sql
@@ -110,7 +111,9 @@ begin
     perform hospital.log(p_branch, 'mortuary', me, 'wash', c.id::text, to_jsonb(w), p - 'bracelet');
   elsif p_action = 'release' then
     if exists (select 1 from hospital.mortuary_releases where case_id = c.id and not refused) then raise exception 'التسليم مسجل وبانتظار توقيع المشرف'; end if;
-    if exists (select 1 from hospital.mortuary_washing where case_id = c.id and ended_at is null) then raise exception 'سجل انتهاء التغسيل أولًا'; end if;
+    select * into w from hospital.mortuary_washing where case_id = c.id;
+    if not found then raise exception 'لا يتم التسليم قبل تسجيل التغسيل'; end if;
+    if w.ended_at is null then raise exception 'سجل انتهاء التغسيل أولًا'; end if;
     t := hospital.need(p->>'receiver', 2, 120, 'اكتب اسم المستلِم');
     perform hospital.need(p->>'belongings', 2, 1000, 'اكتب جرد الأمانات، أو «لا توجد»'), hospital.need(p->>'relation', 2, 40, 'اكتب صلة القرابة'), hospital.need(p->>'paper_no', 2, 60, 'اكتب رقم تصريح الدفن أو شهادة الوفاة'), hospital.sig(p->>'sig');
     f := hospital.file_add(p_branch, 'mortuary', 'id', 'مستلِم: ' || t, p->'picture', me); v := gen_random_uuid();

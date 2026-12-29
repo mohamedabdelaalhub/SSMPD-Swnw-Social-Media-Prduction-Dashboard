@@ -24,12 +24,12 @@
     function wash() {
       return head('wash') + K.list('wash', 'الحالات', B().cases.map(function (c) { var x = c.wash || {}; return { t: c.name, p: code(c), w: x.ended_at ? ['اكتمل', 'ink'] : x.started_at ? ['بدأ', 'ink'] : ['لم يبدأ', ''], k: [['المغسِّل', x.washer], ['البدء', full(x.started_at)], ['الانتهاء', full(x.ended_at)], ['المستلزمات المصروفة', c.wash ? goods(x) : '', 1]], g: c.out_at || !work() ? '' : x.ended_at ? K.go('v:release', 'التسليم والأمانات') : K.go('f:wash', x.started_at ? 'تسجيل الانتهاء' : 'تسجيل البدء', c.id) }; }), 'لا توجد حالات.');
     }
-    function state(c) { var r = c.release; return c.out_at ? ['تم التسليم', ''] : r ? ['بانتظار توقيع المشرف', 'ink'] : c.wash && !c.wash.ended_at ? ['تحت التغسيل', ''] : ['جاهز للتسليم', 'ink']; }
+    function state(c) { var r = c.release; return c.out_at ? ['تم التسليم', ''] : r ? ['بانتظار توقيع المشرف', 'ink'] : !c.wash ? ['لم يُسجَّل التغسيل', ''] : !c.wash.ended_at ? ['تحت التغسيل', ''] : ['جاهز للتسليم', 'ink']; }
     function release() {
       return head('release') + K.list('rel', 'الحالات', B().cases.map(function (c) {
         var r = c.release || {}, sign = c.release && !c.out_at && r.approval.steps[0].can;
         return { t: c.name, p: code(c) + (!c.release && c.refused ? ' · أُعيد للتصحيح: ' + c.refused : ''), w: state(c), k: [['الأمانات', c.out_at ? 'سُلِّمت: ' + r.belongings : r.belongings], ['المستلِم', r.receiver], ['صلة القرابة', r.relation], ['صورة البطاقة', { h: c.release ? 'مرفقة' + (can('mortuary_id_viewer') ? ' ' + K.btn('f:see-card', 'عرض', 'quiet lnk', c.id) : ' · للمصرح لهم') : 'لم تُرفق' }], ['تصريح الدفن / شهادة الوفاة', r.paper_no ? 'رقم ' + r.paper_no : '', 1], ['وقت الخروج', full(c.out_at)]],
-          g: c.out_at ? '' : sign ? K.go('f:sign', 'توقيع المشرف', c.id) : !c.release && work() && !(c.wash && !c.wash.ended_at) ? K.go('f:release', 'تسجيل التسليم', c.id) : '', q: c.out_at ? K.btn('f:see-record', 'عرض السجل', 'quiet', c.id) : can('mortuary_supervisor') && !c.release ? K.btn('f:correct', 'تصحيح البيانات', 'quiet', c.id) : '' };
+          g: c.out_at ? '' : sign ? K.go('f:sign', 'توقيع المشرف', c.id) : c.release || !work() ? '' : c.wash && c.wash.ended_at ? K.go('f:release', 'تسجيل التسليم', c.id) : K.go('f:wash', c.wash ? 'تسجيل انتهاء التغسيل' : 'تسجيل التغسيل', c.id), q: c.out_at ? K.btn('f:see-record', 'عرض السجل', 'quiet', c.id) : can('mortuary_supervisor') && !c.release ? K.btn('f:correct', 'تصحيح البيانات', 'quiet', c.id) : '' };
       }), 'لا توجد حالات.');
     }
     var VIEW = { receive: receive, wash: wash, release: release };
@@ -40,7 +40,7 @@
     function match(F, c) { return F.bracelet.trim() === c.code ? '' : F.bracelet.trim() ? 'كود السوار لا يطابق هذه الحالة' : 'اكتب كود السوار'; }
     return {
       rpc: 'hospital_mortuary', home: 'receive', neutral: true, view: function () { return VIEW[K.S.view](); }, up: function (v) { return v === 'receive' ? null : 'receive'; },
-      how: function () { return '<p>لكل حالة كود واحد على السوار، ويُطابق في كل خطوة.</p><p>الرقم القومي وصورة بطاقة المستلِم لا يظهران في القوائم. يفتحهما المصرح له فقط، ويُسجَّل السبب.</p><p>التسليم يكتمل بتوقيع المستلِم، ثم توقيع المشرف من حسابه.</p>'; },
+      how: function () { return '<p>لكل حالة كود واحد على السوار، ويُطابق في كل خطوة.</p><p>الرقم القومي وصورة بطاقة المستلِم لا يظهران في القوائم. يفتحهما المصرح له فقط، ويُسجَّل السبب.</p><p>لا يتم التسليم قبل تسجيل التغسيل حتى انتهائه.</p><p>التسليم يكتمل بتوقيع المستلِم، ثم توقيع المشرف من حسابه.</p>'; },
       acts: {
         'open-number': look('number', function (c, r) { K.show('الرقم القومي', K.kv([['الحالة', c.code + ' · ' + c.name, 1], ['الرقم القومي', { h: '<bdi dir="ltr" data-number>' + esc(r.number) + '</bdi>' }, 1]])); }),
         'open-card': look('card', function (c, r) { K.show('صورة بطاقة المستلِم', '<img class="pic" alt="صورة بطاقة المستلِم" src="data:' + r.mime + ';base64,' + r.b64 + '">'); }),
