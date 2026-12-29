@@ -5,6 +5,7 @@
   'use strict';
   var H = w.SSMPDHospital, K = H.K, esc = K.esc;
   var SRC = {
+    security: 'assets/js/hospital/security.js?v=1',
   };
   var ICON = { security: 'shield', housekeeping: 'spark', laundry: 'wash', mortuary: 'doc', kitchen: 'meal', produce: 'leaf', cleaning_supplies: 'drop', waste: 'bag' };
   /* names a hospital adds itself, and where they are used */
