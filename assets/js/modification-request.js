@@ -117,6 +117,9 @@
       return w.SSMPDTalk || Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-dfaef68597e8')]);
     }).catch(function (e) { if (S.talk && S.talk.all === all && w.SSMPDTalk) return; S.talk = null; S.talkErr = !/could not find the function|function not found/i.test(e && e.message); });
   }
+  /* the typing sign (support-typing.js); its file loads with the first list that is drawn */
+  function typing(P) { if (w.SSMPDTyping) return w.SSMPDTyping.put(P); if (!w.SSMPDLazy || typing.on) return; typing.on = true; Promise.all([w.SSMPDLazy.css('assets/css/support-typing.css?v=1'), w.SSMPDLazy.script('assets/js/support-typing.js?v=1')]).then(function () { if (w.SSMPDTyping) w.SSMPDTyping.put(P); }).catch(function () { typing.on = false; }); }
+  var TOLD = 'وصلت رسالتك. يمكنك إغلاق الشاشة، وسيصلك إشعار عند وجود رد.';
   function talkBox(id) { return S.talk && w.SSMPDTalk ? '<div data-itk="request:' + esc(id) + '"></div>' : ''; }
   function fillTalks(P) {
     if (!S.talk || !w.SSMPDTalk) return; var x = {};
@@ -200,7 +203,7 @@
     P.innerHTML = h;
     var t = P.querySelector('[data-mr-body]'); if (t) t.value = S.text;
     var s = P.querySelector('[data-mr-still]'); if (s) s.value = S.askText;
-    applyFilter(); fillTalks(P);
+    applyFilter(); fillTalks(P); typing(P);
   }
 
   /* ---------- form ---------- */
@@ -226,7 +229,7 @@
     var r = S.last || {};
     return '<div class="mr-done"><p class="mr-big">طلبك اتسجّل — رقم <b>#' + esc(r.number) + '</b></p>' +
       '<p data-mr-mail>' + esc(r.mail === 'sent' ? 'واتبعت إشعار للمراجعة ✓' : r.mail === 'failed' ? 'الطلب محفوظ، بس الإشعار ما اتبعتش دلوقتي — الإدارة هتعيد إرساله.' : 'بيتبعت إشعار للمراجعة…') + '</p>' +
-      '<p class="mr-hint">تقدر تتابع حالته من «طلباتي».</p>' +
+      '<p class="mr-hint">تقدر تتابع حالته من «طلباتي».</p><p class="mr-hint" data-sup-told>' + TOLD + '</p>' +
       '<div class="mr-actions"><button type="button" class="btn btn-primary" data-mr-go="mine">طلباتي</button><button type="button" class="btn ghost" data-mr-act="new">طلب تاني</button>' +
       '<button type="button" class="btn ghost" data-mr-close>قفل</button></div></div>';
   }
@@ -459,5 +462,5 @@
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mount); else mount();
 
   d.addEventListener('visibilitychange', function () { if (!d.hidden) { peek(); askPeek(); askPulse(); } });
-  w.SSMPDModRequest = { open: open, close: close, mount: mount, place: place, ask: askOpen, askGo: askGo, askSet: askSet, signingOut: signingOut, openAt: openAt, hold: hold, _state: S };
+  w.SSMPDModRequest = { open: open, close: close, mount: mount, place: place, ask: askOpen, askGo: askGo, askSet: askSet, signingOut: signingOut, openAt: openAt, hold: hold, typing: typing, TOLD: TOLD, _state: S };
 })(window);

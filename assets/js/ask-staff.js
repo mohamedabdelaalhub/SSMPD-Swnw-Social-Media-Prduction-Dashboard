@@ -106,7 +106,7 @@
   function panel() { return ensure().firstChild; }
   function close() { if (!S.pop || S.pop.hidden) return; if (V.el) V.el.hidden = true; S.pop.hidden = true; S.hist = []; if (S.from && S.from.isConnected && S.from.focus) S.from.focus(); }
   function openWindow(v, id) {
-    S.view = v || 'mine'; S.hist = []; S.err = ''; S.done = {}; S.from = d.activeElement; var p = ensure(); if (d.body.lastElementChild !== p) d.body.appendChild(p); /* above «طلب تعديل» when that one is open */ p.hidden = false; paint(); panel().focus();
+    S.view = v || 'mine'; S.hist = []; S.err = ''; S.told = ''; S.done = {}; S.from = d.activeElement; var p = ensure(); if (d.body.lastElementChild !== p) d.body.appendChild(p); /* above «طلب تعديل» when that one is open */ p.hidden = false; paint(); panel().focus();
     return id ? load().then(function () { toQuestion(id); }) : load();
   }
   /* opened from the phone notification: that question, wherever it is in the list */
@@ -212,9 +212,11 @@
     var last = Math.max.apply(null, cs.map(function (c) { return Date.parse(c.at); }));
     return !(q.talk || []).some(function (m) { return Date.parse(m.at) > last; });
   }
+  /* after sending: it arrived, and he may leave */
+  function told(q) { return S.told === q.id && w.SSMPDModRequest && w.SSMPDModRequest.TOLD ? '<p class="sup-told" data-sup-told role="status">' + w.SSMPDModRequest.TOLD + '</p>' : ''; }
   function received(q) {
     var id = esc(q.id), busy = S.busy === q.id;
-    return '<div class="ask-sent" data-ask-sent role="status"><b>✓ ' + say('تم استلام ردك', 'وصل ردّك') + '</b><p>' + say('إن لم تكن لديك إضافة، اضغط «إغلاق السؤال».', 'إن لم تكن لديك إضافة، اضغط «إغلاق السؤال».') + '</p></div>' +
+    return '<div class="ask-sent" data-ask-sent role="status"><b>✓ ' + say('تم استلام ردك', 'وصل ردّك') + '</b><p>' + say('إن لم تكن لديك إضافة، اضغط «إغلاق السؤال».', 'إن لم تكن لديك إضافة، اضغط «إغلاق السؤال».') + '</p>' + told(q) + '</div>' +
       (S.err && S.errId === q.id ? '<p class="mr-err" role="alert">' + esc(S.err) + '</p>' : '') +
       '<div class="ask-do"><button type="button" class="btn btn-primary" data-ask-finish data-id="' + id + '"' + (busy ? ' disabled' : '') + '>' + (busy ? 'جارٍ الإغلاق…' : 'إغلاق السؤال') + '</button>' +
       '<button type="button" class="mr-link ask-more" data-ask-reopen data-id="' + id + '"' + (busy ? ' disabled' : '') + '>' + say('إضافة رد', 'إضافة رد') + '</button></div></article>';
@@ -225,6 +227,7 @@
     var photo_ = adding(q) ? 'إضافة صورة أو ملف' : 'إضافة صورة', hint = cs.length ? 'اكتب إضافتك…' : q.choices.length ? 'اكتب التفاصيل (اختياري)…' : 'اكتب ردك هنا…';
     var h = '<article class="ask-q ask-live" data-ask-q="' + id + '"><span class="ask-pill wait">بانتظار ردك</span>' + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + (q.why ? '<p class="ask-s">' + esc(q.why) + '</p>' : '') + pics(q) + docRows(q) + thread(q) + (q.people && q.people.length ? '<p class="ask-s">مضاف للتعليق: ' + q.people.map(function (p) { return esc(p.name); }).join('، ') + '</p>' : '');
     if (arrived(q)) return h.replace('<span class="ask-pill wait">بانتظار ردك</span>', '') + received(q);
+    h += told(q);
     if (q.choices.length) h += '<div class="ask-ch" role="group" aria-label="ردود جاهزة">' + q.choices.map(function (c, i) { var on = x.choice === c; return '<button type="button" class="ask-c' + (on ? ' on' : '') + '" data-ask-choice="' + i + '" data-id="' + id + '" aria-pressed="' + on + '"' + (busy ? ' disabled' : '') + '>' + (on ? '✓ ' : '') + esc(c) + '</button>'; }).join('') + '</div>';
     if (more) h += '<textarea class="ask-in" data-ask-text="' + id + '" rows="3" aria-label="' + hint + '" placeholder="' + hint + '"' + (busy ? ' disabled' : '') + '>' + esc(x.text) + '</textarea><div class="ask-cnt" data-ask-cnt></div>';
     else h += '<button type="button" class="mr-link" data-ask-more data-id="' + id + '">' + (q.allow_photo ? 'كتابة تفاصيل أو إضافة صورة' : 'كتابة تفاصيل') + '</button>';
@@ -279,7 +282,7 @@
     var h = qs.length ? qs.map(function (q, i) { return form(q, i === 0); }).join('') : '<p class="mr-empty">لا توجد أسئلة بانتظارك ✓</p>';
     h += shared();
     if (done.length) h += '<h4 class="ask-h">ردودك الأخيرة</h4>' + done.map(function (q) {
-      return '<article class="ask-q" data-ask-done="' + esc(q.id) + '">' + fate(q) + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + pics(q, true) + docRows(q) + thread(q) + (q.people && q.people.length ? '<p class="ask-s">مضاف للتعليق: ' + q.people.map(function (p) { return esc(p.name); }).join('، ') + '</p>' : '') + remark(q) + '</article>';
+      return '<article class="ask-q" data-ask-done="' + esc(q.id) + '">' + fate(q) + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + pics(q, true) + docRows(q) + thread(q) + (q.people && q.people.length ? '<p class="ask-s">مضاف للتعليق: ' + q.people.map(function (p) { return esc(p.name); }).join('، ') + '</p>' : '') + told(q) + remark(q) + '</article>';
     }).join('');
     /* no box to write in here: say where */
     if (done.length >= 10) h += '<p class="ask-note" data-ask-older>تظهر هنا آخر 10 ردود. للإضافة على سؤال أقدم، أرسلها في «طلب تعديل».</p>';
@@ -309,7 +312,7 @@
   function paint() { if (!S.pop || S.pop.hidden) return; var R = w.SSMPDModRequest; if (R && R.hold) R.hold(panel(), draw); else draw(); }
   function draw() {
     var P = panel(), y = S.pop.scrollTop; P.innerHTML = head() + (S.view === 'all' ? everyone() : mine());
-    P.querySelectorAll('[data-ask-q]').forEach(function (el) { var q = find(el.getAttribute('data-ask-q')); if (q) sendState(q); }); S.pop.scrollTop = y; nearPics(); if (S.view === 'mine') fillShared(P);
+    P.querySelectorAll('[data-ask-q]').forEach(function (el) { var q = find(el.getAttribute('data-ask-q')); if (q) sendState(q); }); S.pop.scrollTop = y; nearPics(); if (S.view === 'mine') fillShared(P); if (S.view === 'mine' && S.data && w.SSMPDModRequest && w.SSMPDModRequest.typing) w.SSMPDModRequest.typing(P);
   }
 
   /* ---------- the photo: any phone photo → a JPG of 1600 at most, under the bucket's 2 MB ---------- */
@@ -341,7 +344,7 @@
     if (x.file) { var path = 'ask/' + S.data.me + '/' + uuid() + '.jpg'; up = late(c.storage.from(BUCKET).upload(path, x.file, { upsert: false, contentType: 'image/jpeg' }), 60000).then(function (r) { if (r.error) throw new Error('لم يتم رفع الصورة — حاول مرة أخرى'); x.path = path; x.file = null; x.sig = ''; keyOf(x); x.key = key; }); }
     return up.then(function () { return count(x) ? late(w.SSMPDFiles.send(x.files, S.data.me, live(q)), 300000) : []; })
       .then(function (fs) { return rpc('claude_question_comment', { p_id: q.id, p_key: key, p_choice: x.choice || null, p_text: x.text.trim(), p_photo: x.path || null, p_files: fs }); })
-      .then(function () { S.busy = ''; forget(q); S.done[q.id] = true; return load().then(function () { var el = panel().querySelector('[data-ask-q="' + q.id + '"] [data-ask-sent]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); return true; }); }, function (e) { S.busy = ''; fail(q, e.shown ? '' : e.message || 'لم يُرسل الرد — حاول مرة أخرى'); return false; });
+      .then(function () { S.busy = ''; S.told = q.id; forget(q); S.done[q.id] = true; return load().then(function () { var el = panel().querySelector('[data-ask-q="' + q.id + '"] [data-ask-sent]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); return true; }); }, function (e) { S.busy = ''; fail(q, e.shown ? '' : e.message || 'لم يُرسل الرد — حاول مرة أخرى'); return false; });
   }
   /* «اسأل كلود» / a comment: the same key when it is tried again, so the server takes it once */
   function message(q, kind, x, text) {
@@ -350,11 +353,11 @@
   }
   function clarify(q) {
     var x = draft(q), t = x.text.trim(); if (S.busy || !t) return; S.busy = q.id; S.err = ''; S.errId = ''; paint();
-    return message(q, 'ask', x, t).then(function () { S.busy = ''; forget(q); return load(); }, function (e) { S.busy = ''; fail(q, e.message || 'لم يُرسل سؤالك. حاول مرة أخرى.'); });
+    return message(q, 'ask', x, t).then(function () { S.busy = ''; S.told = q.id; forget(q); return load(); }, function (e) { S.busy = ''; fail(q, e.message || 'لم يُرسل سؤالك. حاول مرة أخرى.'); });
   }
   function sendRemark(q) {
     var v = S.note, t = v && v.text.trim(), id = v && v.id; if (!t || v.busy) return; v.busy = true; v.err = ''; paint();
-    return message(q, 'comment', v, t).then(function () { delete S.notes[id]; if (S.note === v) S.note = null; return load(); }, function (e) { v.busy = false; v.err = e.message || 'لم يُرسل التعليق. حاول مرة أخرى.'; paint(); });
+    return message(q, 'comment', v, t).then(function () { delete S.notes[id]; if (S.note === v) S.note = null; S.told = id; return load(); }, function (e) { v.busy = false; v.err = e.message || 'لم يُرسل التعليق. حاول مرة أخرى.'; paint(); });
   }
   /* «خلصت»: what is still in the box is sent first */
   function finish(q) {
