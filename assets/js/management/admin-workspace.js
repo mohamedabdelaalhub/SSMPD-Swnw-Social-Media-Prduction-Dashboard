@@ -44,7 +44,7 @@ function mount(container,admins){
  function payFirstCard(){var db=root.SSMPDDb&&root.SSMPDDb.client;if(!db||!db.rpc||!root.SSMPDLazy)return;Promise.resolve().then(function(){return db.rpc('clinic_reception_pay_first',{p_action:'setting',p_payload:{}});}).then(function(r){
   if(!r||r.error||!r.data||!r.data.branches||grid.querySelector('[data-pay-first-card]'))return;var c=node('button','aw-section-card'),on=r.data.branches.some(function(b){return b.scope!=='off';});c.type='button';c.setAttribute('data-pay-first-card','');
   c.append(icon('budget'),node('strong','','السداد قبل الفحص'),node('span','','لا يُنفَّذ الفحص قبل سداد قيمته. الاختيار لكل فرع.'),node('small','',on?'يعمل الآن':'متوقف'));
-  c.onclick=function(){root.SSMPDLazy.script('assets/js/pay-first.js?v=1').then(function(){return root.SSMPDPayFirst.setting();}).catch(function(e){if(root.SSMPDToast)root.SSMPDToast.error(e.message);});};
+  c.onclick=function(){root.SSMPDLazy.script(['assets/js/pay-first.js?v=1']).then(function(){return root.SSMPDPayFirst.setting();}).catch(function(e){if(root.SSMPDToast)root.SSMPDToast.error(e.message);});};
   grid.appendChild(c);}).catch(function(){});}
  // «مواعيد الإشعارات» (owner 2026-12-27, push-hours.js, 20261227180000): the server answers the owner's account only; for anybody else, or without the server part, there is no card
  function pushHoursCard(){var db=root.SSMPDDb&&root.SSMPDDb.client;if(!db||!db.rpc||!root.SSMPDLazy)return;Promise.resolve().then(function(){return db.rpc('claude_push_hours');}).then(function(r){
