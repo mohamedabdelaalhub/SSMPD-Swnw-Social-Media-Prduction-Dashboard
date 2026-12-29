@@ -1,6 +1,6 @@
 /* Reviewed operational help; no patient records, network calls or generated AI answers. */
 window.SSMPDHelpData={
-  "version": "h-418136d095db",
+  "version": "h-868891c3bd6a",
   "articles": [
     {
         "id": "statement-excel-export",
@@ -15600,7 +15600,7 @@ window.SSMPDHelpData={
     {
       "match": "إيه اللي لسه بيحصل؟",
       "title": "إيه اللي لسه بيحصل",
-      "text": "لو المشكلة ما اتحلتش، اكتب اللي لسه بيحصل (من 3 لـ 500 حرف) وهيرجع على نفس رقم الطلب. ممنوع أي بيانات مرضى.",
+      "text": "لو المشكلة ما اتحلتش، اكتب اللي لسه بيحصل (3 حروف على الأقل) وهيرجع على نفس رقم الطلب. ممنوع أي بيانات مرضى.",
       "article": "modification-request"
     },
     {
