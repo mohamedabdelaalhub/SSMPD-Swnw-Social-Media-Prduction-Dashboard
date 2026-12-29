@@ -1,4 +1,4 @@
--- Exact rollback of 20261229320000_stores_entry_branch: the saved text of every function goes back (checked by md5). No data is touched.
+-- Exact rollback of 20261229620000_stores_entry_branch: the saved text of every function goes back (checked by md5). No data is touched.
 begin;
 set local lock_timeout = '5s';
 

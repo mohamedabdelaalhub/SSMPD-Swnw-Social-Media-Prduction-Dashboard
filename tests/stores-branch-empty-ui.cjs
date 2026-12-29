@@ -1,5 +1,5 @@
 // ci:fast
-// The stores screen follows the branch picked at the top (20261229300000), on the REAL dashboard (index.html with every script and stylesheet), at 390 and 1280. Fake server, sample data.
+// The stores screen follows the branch picked at the top (20261229600000), on the REAL dashboard (index.html with every script and stylesheet), at 390 and 1280. Fake server, sample data.
 //  - a branch without stores: «لا توجد مخازن لهذا الفرع», not a loading failure and no error message; the stores of the branch before it leave the screen;
 //  - back to the first branch: its stores again, and the store chosen under the other branch is not asked for;
 //  - any other failure still shows the failure card.

@@ -1,14 +1,14 @@
--- DRAFT for the owner, not applied. Stores of the branches, step 4 of 4: THE ENTRY FOLLOWS THE STORE. Needs 20261229300000.
+-- DRAFT for the owner, not applied. Stores of the branches, step 4 of 4: THE ENTRY FOLLOWS THE STORE. Needs 20261229600000.
 -- Buying, using, counting and wasting stock write an entry without a shift, so its branch was the one PICKED on the screen of whoever saved it. It is now the store's branch.
 -- Amounts, accounts and descriptions are the same. Entries already written are not touched (step 1 counts the ones on another branch).
 -- The direct supplier invoice is entered on the central store and moved afterwards, so it accepts only a main store of the same branch until step 5.
--- Rollback: supabase/rollbacks/20261229320000_stores_entry_branch.rollback.sql · Live dry-run of the three files: tests/stores-branch-split-live-rollback.sql
+-- Rollback: supabase/rollbacks/20261229620000_stores_entry_branch.rollback.sql · Live dry-run of the three files: tests/stores-branch-split-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 
 -- >>> body >>>
 do $$ begin
-  if to_regprocedure('public.inventory_store_branch(uuid)') is null then raise exception 'طبّق 20261229300000 أولًا'; end if;
+  if to_regprocedure('public.inventory_store_branch(uuid)') is null then raise exception 'طبّق 20261229600000 أولًا'; end if;
   if to_regprocedure('clinic_finance.post_stock_entry(uuid,text,uuid,text,uuid,text,text,numeric)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
 end $$;
 

@@ -1,4 +1,4 @@
--- Live dry-run of the three draft files 20261229300000, 20261229310000 and 20261229320000 together. Everything is undone at the end.
+-- Live dry-run of the three draft files 20261229600000, 20261229610000 and 20261229620000 together. Everything is undone at the end.
 -- Invented people, stores, goods and amounts (marks SWMARK / ZZMARK / TTMARK / HHMARK). Four branches: the main one, another real one (z), and two invented: a second branch of Swnw (t)
 -- and a second hospital (h). Real accounts that work with the stores are only read, before and after, and only counted.
 -- The output says right or wrong, never a name, a quantity or an amount. Run it after hours: the policies lock the stores tables until the rollback (the last rows give the time taken).
@@ -54,14 +54,21 @@ declare v jsonb; seq bigint; e jsonb; begin
 end $$;
 
 do $s$
-declare o uuid := (select a from _w where k = 'owner'); d uuid := public.default_branch_id(); z uuid; ws uuid; cen uuid; it uuid; r record; x uuid;
+declare o uuid := (select a from _w where k = 'owner'); d uuid := public.default_branch_id(); z uuid; ws uuid; cen uuid; it uuid; r record; x uuid; en uuid;
 begin
   select id into z from clinic_finance.branch_list where active and id <> d order by (id = 'b0000000-0000-4000-8000-000000000002') desc, sort limit 1;
   select id into ws from clinic_reception.workspaces where mode = 'live'; select id into cen from public.inventory_locations where kind = 'central';
   if d is null or z is null or ws is null or cen is null then raise exception 'two branches, the live workspace and the central store are needed'; end if;
   -- a second branch of Swnw and a second hospital, for this run only
   for r in select * from (values ('c.t', 'فرع تجربة ثاني'), ('c.h', 'مستشفى تجربة ثانية')) q(k, nm) loop
-    insert into public.inventory_branches(name) values (r.nm || ' ' || left(gen_random_uuid()::text, 8)) returning id into x; insert into public.branch_settings(branch_id, is_default, sort) values (x, false, 90); insert into _v values (r.k, x); end loop;
+    insert into public.inventory_branches(name) values (r.nm || ' ' || left(gen_random_uuid()::text, 8)) returning id into x; 
+    -- with the entity level (20261229500000) a branch belongs to an entity: the second branch of Swnw to Swnw's, the second hospital to a new one
+    if exists (select 1 from pg_attribute where attrelid = 'public.branch_settings'::regclass and attname = 'entity_id' and not attisdropped) then
+      if r.k = 'c.t' then execute 'select entity_id from public.branch_settings where branch_id = $1' into en using d;
+      else execute 'insert into public.org_entities(name_ar, kind, sort) values ($1, ''hospital'', 90) returning id' into en using 'كيان تجربة ' || left(gen_random_uuid()::text, 8); end if;
+      execute 'insert into public.branch_settings(branch_id, is_default, sort, entity_id) values ($1, false, 90, $2)' using x, en;
+    else insert into public.branch_settings(branch_id, is_default, sort) values (x, false, 90); end if;
+    insert into _v values (r.k, x); end loop;
   insert into _v values ('c.d', d), ('c.z', z), ('c.ws', ws), ('c.cen', cen);
   insert into auth.users(id, aud, role, email, created_at, updated_at) select u, 'authenticated', 'authenticated', 'sbs-' || left(u::text, 8) || '@invalid.test', now(), now() from _w;
   insert into public.admins(id, user_id, name, email, role, active) select a, u, 'تجربة ' || k || ' (rollback)', 'sbs-' || left(u::text, 8) || '@invalid.test', role, true from _w;
@@ -213,18 +220,19 @@ declare w record; c record; j jsonb; p text; begin
   perform pg_temp.act(null);
 end $$;
 select pg_temp.answers('before'); insert into _t(k) values ('answers before');
--- today's gap, to show the test can see one: another branch is picked, and the entry of a Swnw store goes there
+-- the test must see a wrong branch when there is one: before the files, with another branch picked
 do $g$ declare j jsonb; begin perform pg_temp.pick('owner', pg_temp.v('c.z')); perform pg_temp.act('owner'); j := pg_temp.try(pg_temp.fill((select sql from _c where fn = 'inventory_consume_at issue'), 's'));
-  insert into _r values (10, j#>>'{entries,0,1}' = (select v from _v where k = 'c.z'), 'BEFORE: a stock entry of the main branch lands on the picked branch (the gap)');
+  insert into _r values (10, j#>>'{entries,0,1}' = (select v from _v where k = 'c.z'), 'the test sees the difference: before the files the entry follows the branch picked');
   perform pg_temp.pick('owner', null); perform pg_temp.act(null); end $g$;
 
--- 20261229300000_stores_branch_gate
--- >>> body 20261229300000_stores_branch_gate >>>
+-- 20261229600000_stores_branch_gate
+-- >>> body 20261229600000_stores_branch_gate >>>
 do $$ begin
   if to_regprocedure('public.inventory_store_branch(uuid)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   if to_regprocedure('public.branch_read_ids()') is null or to_regprocedure('public.my_branch_ids()') is null or public.default_branch_id() is null then raise exception 'نظام الفروع غير مكتمل'; end if;
 end $$;
 
+-- scope-decision: public.inventory_store_branch = shared
 -- THE ONE PLACE that says which branch a store belongs to. No branch (the central store, or no store at all) = the main branch.
 -- Any number of branches: nothing here knows a branch by its id. A level above the branch would be added here and in inventory_branch_act / inventory_branch_read.
 create function public.inventory_store_branch(p_location uuid) returns uuid language sql stable security definer set search_path = pg_catalog, public as $$
@@ -312,18 +320,19 @@ begin
     if m <> f.after_ then raise exception 'نص الدالة % بعد التعديل غير مطابق (%). لم يُطبَّق شيء', f.sig, m; end if;
   end loop;
 end $patch$;
--- <<< body 20261229300000_stores_branch_gate <<<
--- 20261229310000_stores_branch_side_doors
--- >>> body 20261229310000_stores_branch_side_doors >>>
+-- <<< body 20261229600000_stores_branch_gate <<<
+-- 20261229610000_stores_branch_side_doors
+-- >>> body 20261229610000_stores_branch_side_doors >>>
 do $$ begin
-  if to_regprocedure('public.inventory_store_read(uuid)') is null then raise exception 'طبّق 20261229300000 أولًا'; end if;
+  if to_regprocedure('public.inventory_store_read(uuid)') is null then raise exception 'طبّق 20261229600000 أولًا'; end if;
   if to_regprocedure('clinic_finance.ws_branch(uuid)') is null or to_regprocedure('clinic_finance.supplier_opening_branch_ok()') is null then raise exception 'نظام الفروع غير مكتمل'; end if;
   if to_regprocedure('public.inventory_lot_seen(uuid,uuid[],boolean)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
 end $$;
 
 -- Direct reads of the tables (the functions above them do not pass through these rules).
--- store-branch: public.inventory_lot_seen — compares with the stores the policy hands it (inventory_read_stores)
--- store-branch: public.inventory_audit_seen — compares with the stores the policy hands it (inventory_read_stores)
+-- Both compare with the stores the policies hand them, public.inventory_read_stores():
+-- scope-decision: public.inventory_lot_seen = delegated
+-- scope-decision: public.inventory_audit_seen = delegated
 -- a batch is seen by whoever reads a branch it moved in; one that never moved belongs to the main branch
 create function public.inventory_lot_seen(p_lot uuid, p_stores uuid[], p_main boolean) returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
   select exists (select 1 from public.inventory_movements m where m.lot_id = p_lot and m.location_id = any(p_stores))
@@ -530,11 +539,11 @@ $x$),
     if m <> f.after_ then raise exception 'نص الدالة % بعد التعديل غير مطابق (%). لم يُطبَّق شيء', f.sig, m; end if;
   end loop;
 end $patch$;
--- <<< body 20261229310000_stores_branch_side_doors <<<
--- 20261229320000_stores_entry_branch
--- >>> body 20261229320000_stores_entry_branch >>>
+-- <<< body 20261229610000_stores_branch_side_doors <<<
+-- 20261229620000_stores_entry_branch
+-- >>> body 20261229620000_stores_entry_branch >>>
 do $$ begin
-  if to_regprocedure('public.inventory_store_branch(uuid)') is null then raise exception 'طبّق 20261229300000 أولًا'; end if;
+  if to_regprocedure('public.inventory_store_branch(uuid)') is null then raise exception 'طبّق 20261229600000 أولًا'; end if;
   if to_regprocedure('clinic_finance.post_stock_entry(uuid,text,uuid,text,uuid,text,text,numeric)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
 end $$;
 
@@ -587,7 +596,7 @@ begin
     if m <> f.after_ then raise exception 'نص الدالة % بعد التعديل غير مطابق (%). لم يُطبَّق شيء', f.sig, m; end if;
   end loop;
 end $patch$;
--- <<< body 20261229320000_stores_entry_branch <<<
+-- <<< body 20261229620000_stores_entry_branch <<<
 insert into _t(k) values ('three files applied');
 
 -- ---------- Swnw after: every answer the same
@@ -661,8 +670,7 @@ declare j jsonb; k jsonb; q text; w text; n1 text; c record; begin
     for c in select fn, sql from _c where kind = 'act' loop
       perform pg_temp.pick(w, null), pg_temp.act(w); j := pg_temp.try(pg_temp.fill(c.sql, 's')) - 'v' - 'marked';
       perform pg_temp.pick(w, pg_temp.v('c.z')), pg_temp.act(w); k := pg_temp.try(pg_temp.fill(c.sql, 's')) - 'v' - 'marked';
-      -- a sale at the desk goes through clinic_reception.post(), which still books an entry without a shift on the picked branch, before these files and after them (debt in the register):
-      -- the sale itself, its accounts and its amounts are compared, not the branch of its entries
+      -- for a sale at the desk: the sale itself, its accounts and its amounts. These files do not change how the reception writes its entries
       if c.fn = 'supply_sale sell' then j := replace(j::text, pg_temp.v('c.z')::text, pg_temp.v('c.d')::text)::jsonb; k := replace(k::text, pg_temp.v('c.z')::text, pg_temp.v('c.d')::text)::jsonb; end if;
       if pg_temp.canon(j) is distinct from pg_temp.canon(k) then n1 := concat_ws(', ', n1, c.fn); end if;
     end loop;
@@ -702,7 +710,7 @@ declare j jsonb; k jsonb; q text; w text; n1 text; c record; begin
   insert into _r select 9, count(*) = 8 and not bool_or(has_function_privilege('anon', p.oid, 'execute')), 'the eight helpers are not for the public' from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('inventory_store_branch', 'inventory_store_act', 'inventory_store_read', 'inventory_branch_act', 'inventory_branch_read', 'inventory_read_stores', 'inventory_lot_seen', 'inventory_audit_seen');
 end $p$;
 
--- >>> rollback 20261229320000_stores_entry_branch >>>
+-- >>> rollback 20261229620000_stores_entry_branch >>>
 do $$ begin if to_regprocedure('clinic_finance.post_stock_entry(uuid,text,uuid,text,uuid,text,text,numeric)') is null then raise exception 'الملف غير مطبّق'; end if; end $$;
 do $patch$
 declare f record; e record; o oid; d text; m text;
@@ -742,8 +750,8 @@ begin
   end loop;
 end $patch$;
 drop function clinic_finance.post_stock_entry(uuid, text, uuid, text, uuid, text, text, numeric);
--- <<< rollback 20261229320000_stores_entry_branch <<<
--- >>> rollback 20261229310000_stores_branch_side_doors >>>
+-- <<< rollback 20261229620000_stores_entry_branch <<<
+-- >>> rollback 20261229610000_stores_branch_side_doors >>>
 do $$ begin if to_regprocedure('public.inventory_lot_seen(uuid,uuid[],boolean)') is null then raise exception 'الملف غير مطبّق'; end if; end $$;
 drop policy inventory_branch_scope on public.inventory_requests;
 drop policy inventory_branch_scope on public.inventory_lots;
@@ -935,11 +943,11 @@ $x$)) t(sig, i, times, old_, new_) where t.sig = f.sig order by t.i loop
 end $patch$;
 drop function public.inventory_lot_seen(uuid, uuid[], boolean);
 drop function public.inventory_audit_seen(uuid, uuid[], boolean);
--- <<< rollback 20261229310000_stores_branch_side_doors <<<
--- >>> rollback 20261229300000_stores_branch_gate >>>
+-- <<< rollback 20261229610000_stores_branch_side_doors <<<
+-- >>> rollback 20261229600000_stores_branch_gate >>>
 do $$ begin
   if to_regprocedure('public.inventory_store_branch(uuid)') is null then raise exception 'الملف غير مطبّق'; end if;
-  if to_regprocedure('public.inventory_lot_seen(uuid,uuid[],boolean)') is not null or to_regprocedure('clinic_finance.post_stock_entry(uuid,text,uuid,text,uuid,text,text,numeric)') is not null then raise exception 'ارجع عن 20261229320000 و20261229310000 أولًا'; end if;
+  if to_regprocedure('public.inventory_lot_seen(uuid,uuid[],boolean)') is not null or to_regprocedure('clinic_finance.post_stock_entry(uuid,text,uuid,text,uuid,text,text,numeric)') is not null then raise exception 'ارجع عن 20261229620000 و20261229610000 أولًا'; end if;
 end $$;
 do $patch$
 declare f record; e record; o oid; d text; m text;
@@ -999,7 +1007,7 @@ drop function public.inventory_branch_read(uuid);
 drop function public.inventory_store_act(uuid);
 drop function public.inventory_branch_act(uuid);
 drop function public.inventory_store_branch(uuid);
--- <<< rollback 20261229300000_stores_branch_gate <<<
+-- <<< rollback 20261229600000_stores_branch_gate <<<
 insert into _r select 11, not exists (
   (select sig, h, acl from _before except select p.oid::regprocedure::text, md5(pg_get_functiondef(p.oid)), (select array_agg(x::text order by x::text) from unnest(p.proacl) x) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('clinic_reception', 'clinic_finance', 'public') and p.prokind = 'f')
   union all

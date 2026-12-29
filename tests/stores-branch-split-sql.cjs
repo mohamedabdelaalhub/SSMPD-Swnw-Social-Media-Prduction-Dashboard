@@ -1,5 +1,5 @@
 // ci:fast
-// Stores of the branches (20261229300000, 20261229310000, 20261229320000) on PGlite: the whole live dry-run runs here, on the real text of the functions.
+// Stores of the branches (20261229600000, 20261229610000, 20261229620000) on PGlite: the whole live dry-run runs here, on the real text of the functions.
 // tests/fixtures/stores-branch-split.json holds the tables, and for each function its header and the migration its text comes from. The text is read from that migration and must have
 // the md5 the fixture and the three files expect; a text that main builds by changing an older one is written out in the fixture (key «body»).
 // Only what the stores need is in this copy, so some screens of the reception and the accounts answer «does not exist», before and after alike. ABSENT lists them: they are proved by the
@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), assert = require('node:assert/strict');
 const { PGlite } = require('@electric-sql/pglite');
 const root = path.resolve(__dirname, '..'), R = f => fs.readFileSync(path.join(root, f), 'utf8'), md5 = s => crypto.createHash('md5').update(s).digest('hex');
-const V = ['20261229300000_stores_branch_gate', '20261229310000_stores_branch_side_doors', '20261229320000_stores_entry_branch'];
+const V = ['20261229600000_stores_branch_gate', '20261229610000_stores_branch_side_doors', '20261229620000_stores_entry_branch'];
 const live = R('tests/stores-branch-split-live-rollback.sql'), F = JSON.parse(R('tests/fixtures/stores-branch-split.json'));
 const block = (s, a, b) => { const i = s.indexOf(a + '\n'), j = s.indexOf(b, i); assert(i >= 0 && j > i, a); return s.slice(i + a.length + 1, j); };
 const up = V.map(v => R('supabase/migrations/' + v + '.sql')), down = V.map(v => R('supabase/rollbacks/' + v + '.rollback.sql'));
@@ -23,7 +23,8 @@ function text(f) {
   throw Error('the text of the function is no longer in ' + f.file + ': ' + f.head.split('\n')[0]);
 }
 const SHOW = !!process.env.SHOW, ABSENT = new Set(['clinic_finance_supplier_invoices', 'clinic_finance_supplier_invoices statement', 'clinic_finance_supplier_page', 'clinic_review_inbox', 'report_stock_shortage_expiry', 'report_stock_shortage_expiry (branch)', 'supply_sale sell']);
-(async () => {
+// once as the branches are today, once with the entity level above them (20261229500000), where a branch cannot have settings without an entity
+async function run(entities) {
   const db = new PGlite(), q = async (s, a) => (await db.query(s, a || [])).rows;
   await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create schema storage;create schema clinic_reception;create schema clinic_finance;
     create schema clinic_prices;create schema clinic_people;set check_function_bodies=off;grant usage on schema public,auth to authenticated;
@@ -44,6 +45,9 @@ const SHOW = !!process.env.SHOW, ABSENT = new Set(['clinic_finance_supplier_invo
     insert into public.inventory_location_staff(location_id,admin_id,responsibility) values('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','storekeeper');
     insert into clinic_reception.workspaces(id,name,mode,owner_id,branch_id) values('40000000-0000-4000-8000-000000000001','الاستقبال','live','10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002');
     insert into clinic_reception.settings(id,live_enabled,cutover_at) values(true,true,now());insert into public.report_registry(code,title,area) values('stock_shortage_expiry','x','stock');set session_replication_role=origin;`);
+  if (entities) await db.exec(`create table public.org_entities(id uuid primary key default gen_random_uuid(),name_ar text not null unique,kind text not null check(kind in('clinic','hospital','management')),sort integer not null default 50);
+    insert into public.org_entities(name_ar,kind,sort) values('كيان أ','clinic',1),('كيان ب','hospital',2);alter table public.branch_settings add column entity_id uuid references public.org_entities(id);
+    update public.branch_settings s set entity_id=e.id from public.org_entities e where e.kind=case when s.is_default then 'clinic' else 'hospital' end;alter table public.branch_settings alter column entity_id set not null;`);
   const state = async () => (await q(`select (select md5(string_agg(p.oid::regprocedure::text||md5(pg_get_functiondef(p.oid))||coalesce((select string_agg(x::text,',' order by x::text) from unnest(p.proacl) x),''),'|' order by p.oid::regprocedure::text)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
       where p.prokind='f' and n.nspname in('public','clinic_reception','clinic_finance')) f, (select md5(string_agg(x::text,'|' order by x.tablename,x.policyname)) from pg_policies x) p, (select count(*) from public.inventory_movements) m, (select count(*) from clinic_finance.entries) e`))[0];
   const before = await state();
@@ -57,12 +61,13 @@ const SHOW = !!process.env.SHOW, ABSENT = new Set(['clinic_finance_supplier_invo
 
   // ---------- the files themselves: in order, once, stopped by a text that is not the expected one, exact rollback
   const refuse = async (s, re, want) => { await assert.rejects(() => db.exec(s), re); await db.exec('rollback'); assert.deepEqual(await state(), want || before); };
-  await refuse(up[1], /20261229300000/); await refuse(up[2], /20261229300000/); await refuse(down[0], /غير مطبّق/);
+  await refuse(up[1], /20261229600000/); await refuse(up[2], /20261229600000/); await refuse(down[0], /غير مطبّق/);
   const was = (await q("select pg_get_functiondef('public.inventory_prepare_count(uuid)'::regprocedure) d"))[0].d;
   await db.exec(was.replace('begin', 'begin -- another change')); await refuse(up[0], /مختلف عن المتوقع/, await state()); await db.exec(was); assert.deepEqual(await state(), before);
   for (const s of up) await db.exec(s);
   const all = await state(); await refuse(up[0], /من قبل/, all); await refuse(down[0], /أولًا/, all);
   for (const s of [...down].reverse()) await db.exec(s);
   assert.deepEqual(await state(), before, 'the rollback is exact');
-  console.log('stores-branch-split-sql passed (' + rows.length + ' checks)'); await db.close();
-})().catch(e => { console.error(e); process.exit(1); });
+  await db.close(); return rows.length;
+}
+(async () => { const a = await run(false), b = await run(true); console.log('stores-branch-split-sql passed (' + a + ' checks, and ' + b + ' with entities)'); })().catch(e => { console.error(e); process.exit(1); });

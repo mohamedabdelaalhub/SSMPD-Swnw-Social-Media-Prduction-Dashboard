@@ -1,22 +1,22 @@
--- DRAFT for the owner, not applied. Stores of the branches, step 3 of 4: THE SIDE DOORS. Needs 20261229300000 and 20261228130000 (missing items: it changed three of these functions).
+-- DRAFT for the owner, not applied. Stores of the branches, step 3 of 4: THE SIDE DOORS. Needs 20261229600000 and 20261228130000 (missing items: it changed three of these functions).
 -- Functions and tables that reach the stores without the gate: requests, batches, alerts, the review inbox, store structure and people, stock of a transfer's source,
 -- the head nurse's screens, the stock reports, supplier invoices / returns / discounts, and the stores linked to a reception workspace.
 -- Purchase and issue requests have no branch yet (step 6), so they belong to the main branch and are refused from another one.
--- What stays open on purpose, and what is still debt: tests/fixtures/store-branch-register.json
--- Rollback: supabase/rollbacks/20261229310000_stores_branch_side_doors.rollback.sql · Live dry-run of the three files: tests/stores-branch-split-live-rollback.sql
+-- Rollback: supabase/rollbacks/20261229610000_stores_branch_side_doors.rollback.sql · Live dry-run of the three files: tests/stores-branch-split-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 
 -- >>> body >>>
 do $$ begin
-  if to_regprocedure('public.inventory_store_read(uuid)') is null then raise exception 'طبّق 20261229300000 أولًا'; end if;
+  if to_regprocedure('public.inventory_store_read(uuid)') is null then raise exception 'طبّق 20261229600000 أولًا'; end if;
   if to_regprocedure('clinic_finance.ws_branch(uuid)') is null or to_regprocedure('clinic_finance.supplier_opening_branch_ok()') is null then raise exception 'نظام الفروع غير مكتمل'; end if;
   if to_regprocedure('public.inventory_lot_seen(uuid,uuid[],boolean)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
 end $$;
 
 -- Direct reads of the tables (the functions above them do not pass through these rules).
--- store-branch: public.inventory_lot_seen — compares with the stores the policy hands it (inventory_read_stores)
--- store-branch: public.inventory_audit_seen — compares with the stores the policy hands it (inventory_read_stores)
+-- Both compare with the stores the policies hand them, public.inventory_read_stores():
+-- scope-decision: public.inventory_lot_seen = delegated
+-- scope-decision: public.inventory_audit_seen = delegated
 -- a batch is seen by whoever reads a branch it moved in; one that never moved belongs to the main branch
 create function public.inventory_lot_seen(p_lot uuid, p_stores uuid[], p_main boolean) returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
   select exists (select 1 from public.inventory_movements m where m.lot_id = p_lot and m.location_id = any(p_stores))

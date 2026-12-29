@@ -1,11 +1,11 @@
--- Exact rollback of 20261229300000_stores_branch_gate: the saved text of every function goes back (checked by md5). No data is touched.
+-- Exact rollback of 20261229600000_stores_branch_gate: the saved text of every function goes back (checked by md5). No data is touched.
 begin;
 set local lock_timeout = '5s';
 
 -- >>> rollback >>>
 do $$ begin
   if to_regprocedure('public.inventory_store_branch(uuid)') is null then raise exception 'الملف غير مطبّق'; end if;
-  if to_regprocedure('public.inventory_lot_seen(uuid,uuid[],boolean)') is not null or to_regprocedure('clinic_finance.post_stock_entry(uuid,text,uuid,text,uuid,text,text,numeric)') is not null then raise exception 'ارجع عن 20261229320000 و20261229310000 أولًا'; end if;
+  if to_regprocedure('public.inventory_lot_seen(uuid,uuid[],boolean)') is not null or to_regprocedure('clinic_finance.post_stock_entry(uuid,text,uuid,text,uuid,text,text,numeric)') is not null then raise exception 'ارجع عن 20261229620000 و20261229610000 أولًا'; end if;
 end $$;
 do $patch$
 declare f record; e record; o oid; d text; m text;

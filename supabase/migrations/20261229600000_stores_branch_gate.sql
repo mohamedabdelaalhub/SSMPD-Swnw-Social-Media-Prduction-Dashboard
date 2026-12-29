@@ -5,7 +5,7 @@
 -- A store without a branch (the central store) = the main branch. Super admin and financial manager act in every branch, as today.
 -- Swnw's answers do not change: every store of today belongs to the main branch. No table, row, price or balance changes.
 -- Run docs/one-off-sql/stores-branch-split-measure.READONLY.sql first (step 1).
--- Rollback: supabase/rollbacks/20261229300000_stores_branch_gate.rollback.sql · Live dry-run of the three files: tests/stores-branch-split-live-rollback.sql
+-- Rollback: supabase/rollbacks/20261229600000_stores_branch_gate.rollback.sql · Live dry-run of the three files: tests/stores-branch-split-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 
@@ -15,6 +15,7 @@ do $$ begin
   if to_regprocedure('public.branch_read_ids()') is null or to_regprocedure('public.my_branch_ids()') is null or public.default_branch_id() is null then raise exception 'نظام الفروع غير مكتمل'; end if;
 end $$;
 
+-- scope-decision: public.inventory_store_branch = shared
 -- THE ONE PLACE that says which branch a store belongs to. No branch (the central store, or no store at all) = the main branch.
 -- Any number of branches: nothing here knows a branch by its id. A level above the branch would be added here and in inventory_branch_act / inventory_branch_read.
 create function public.inventory_store_branch(p_location uuid) returns uuid language sql stable security definer set search_path = pg_catalog, public as $$
