@@ -89,7 +89,7 @@
   function warnText(it) {
     var p = priceOf(it), out = [];
     if (p > 0 && p < n(it.cost)) out.push('سعر البيع أقل من سعر الشراء بمقدار <bdi>' + money(n(it.cost) - p) + '</bdi> ج.م');
-    if (boxLike(it)) out.push('سعر الشراء أعلى من سعر البيع الحالي: راجع، قد يكون سعر العلبة مسجلًا على القطعة');
+    if (boxLike(it)) out.push('سعر الشراء أعلى من سعر البيع الحالي: قد يكون سعر الشراء للوحدة الكبيرة (العلبة) وسعر البيع للوحدة الصغيرة (القطعة). راجع عدد القطع في العلبة');
     return out.join(' · ');
   }
   function result(it) {
@@ -100,6 +100,7 @@
   function itemHtml(it) {
     var fixed = it.mode === 'fixed';
     return '<div class="spr-item" data-spr-item="' + esc(it.id) + '"><div class="spr-id"><div><h4>' + esc(it.name) + '</h4></div><div class="spr-buy"><small>سعر شراء الوحدة (' + esc(it.unit) + ')</small><b>' + egp(it.cost) + '</b>' +
+      (n(it.per_big) > 1 ? '<em>العلبة = <bdi>' + money(it.per_big) + '</bdi> ' + esc(it.unit) + '</em>' : '') +
       (r2(it.last_cost) !== r2(it.cost) ? '<em>أعلى سعر شراء · آخر شراء <bdi>' + money(it.last_cost) + '</bdi></em>' : '') + '</div></div>' +
       '<div class="spr-set"><div class="spr-seg" role="group" aria-label="طريقة التسعير"><button type="button" data-spr-mode="percent" aria-pressed="' + !fixed + '">نسبة</button><button type="button" data-spr-mode="fixed" aria-pressed="' + fixed + '">سعر ثابت</button></div>' +
       '<label><span data-spr-label>' + label(it) + '</span><input class="calm-input" inputmode="decimal" data-spr-val value="' + esc(fixed ? it.price : it.pct) + '"></label></div>' +
@@ -178,6 +179,8 @@
       var upp = it ? n(it.units_per_pack) || 1 : 1, pack = per > 0 ? r2(price / per * upp) : 0, qty = Math.round(boxes * per * 1000) / 1000;
       return { it: it, box: box, per: per, boxes: boxes, price: price, piece: per > 0 ? price / per : 0, qty: qty, pack: pack, total: r2(boxes * price), recorded: r2(qty * pack / upp), upp: upp };
     }
+    /* the store counts this item in the big unit itself: splitting it here would multiply the stock */
+    function bigStock(g) { return !!g.it && g.box && g.per > 1 && /علبة|عبوة|كرتونة/.test(g.it.unit); }
     function sync() {
       var g = figures(), name = g.it ? g.it.unit : 'قطعة', p = g.it && st.prices[g.it.id];
       body.querySelector('[data-spr-per]').hidden = !g.box;
@@ -188,7 +191,8 @@
       body.querySelector('[data-spr-piecelabel]').textContent = 'تكلفة الوحدة الواحدة (' + name + ')';
       body.querySelector('[data-spr-sum]').innerHTML = g.total > 0 ? (g.box ? '<bdi>' + money(g.price) + '</bdi> ج.م ÷ <bdi>' + money(g.per) + '</bdi><br>' : '') + 'الإجمالي: <bdi>' + money(g.recorded) + '</bdi> ج.م · <bdi>' + money(g.qty) + '</bdi> ' + esc(name) : '';
       var warn = [];
-      if (p && n(p.sale_price) > 0 && g.piece > n(p.sale_price)) warn.push('تكلفة الوحدة أعلى من سعر البيع الحالي (' + money(p.sale_price) + ' ج.م). راجع: هل كتبت سعر العلبة على القطعة؟');
+      if (p && n(p.sale_price) > 0 && g.piece > n(p.sale_price)) warn.push('تكلفة الوحدة أعلى من سعر البيع الحالي (' + money(p.sale_price) + ' ج.م): قد يكون سعر الشراء للوحدة الكبيرة (العلبة) وسعر البيع للوحدة الصغيرة (القطعة). اختر «علبة» واكتب عدد القطع فيها.');
+      if (bigStock(g)) warn.push('وحدة هذا الصنف في المخزن «' + g.it.unit + '»، وهي الوحدة الكبيرة. صحّح وحدة الصنف إلى الوحدة الصغيرة أولًا.');
       if (g.total > 0 && g.recorded !== g.total) warn.push('الإجمالي المسجل يختلف عن إجمالي الفاتورة (' + money(g.total) + ' ج.م) بسبب التقريب.');
       if (g.it && g.box && g.per > 0 && g.upp > 1 && g.per !== g.upp) warn.push('العبوة المسجلة للصنف فيها ' + money(g.upp) + '. تأكد من العدد.');
       var w0 = body.querySelector('[data-spr-pwarn]'); w0.textContent = warn.join(' '); w0.hidden = !warn.length;
@@ -214,6 +218,7 @@
       if (!g.it) return toast('اختر الصنف من القائمة', true);
       if (!(g.per > 0)) return toast('اكتب عدد القطع في العلبة', true);
       if (!(g.boxes > 0)) return toast('اكتب العدد', true);
+      if (bigStock(g)) return toast('صحّح وحدة الصنف في المخزن إلى الوحدة الصغيرة أولًا', true);
       if (!(g.price > 0) || !(g.pack > 0)) return toast('اكتب سعر الشراء', true);
       if (!f('supplier').value) return toast('اختر المورد', true);
       if (f('reference').value.trim().length < 2) return toast('اكتب رقم فاتورة المورد', true);
@@ -221,6 +226,10 @@
       st.busy = true; button.disabled = true;
       rpc('inventory_direct_invoice', { p_action: 'save', p_payload: { supplier_id: f('supplier').value, location_id: f('location').value, reference: f('reference').value.trim(), invoice_date: f('date').value, document_url: '', token: st.token,
         lines: [{ item_id: g.it.id, quantity: g.qty, package_cost: g.pack, lot_number: lot, lot_code_missing: !!g.it.track_lots && !lot, expiry_date: expiry }] } })
+        .then(function () {
+          /* how many small units the box holds, kept with the waiting item (nothing to keep for a medicine) */
+          return g.box ? review('pack', { item_id: g.it.id, per_big: g.per }).catch(function () { toast('لم يُسجَّل عدد القطع في العلبة', true); }) : null;
+        })
         .then(function () {
           var kind = (st.prices[g.it.id] || {}).pricing_kind;
           toast(kind === 'medicine' || kind === 'shortage' ? 'تم الحفظ. الدواء لا يحتاج إلى اعتماد سعر.' : 'تم الحفظ وإرسال الصنف للتسعير');

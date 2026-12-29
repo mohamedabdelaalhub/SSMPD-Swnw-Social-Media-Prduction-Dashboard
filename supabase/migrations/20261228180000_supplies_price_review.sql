@@ -8,7 +8,7 @@
 --     writes the price through public.inventory_set_fixed_price (same history, audit and reception follow): no second price path.
 --   * Who approves: the existing price setter's manager check (public.inventory_is_manager: super admin / general manager)
 --     or the financial manager. A storekeeper cannot approve here.
---   * Proposed percentages live in ONE place: clinic_finance.supply_price_tiers (a proposal until the owner confirms).
+--   * Proposed percentages live in ONE place: clinic_finance.supply_price_tiers (Dr. Dina's values, request 101, 2026-12-29).
 --     Dental items are proposed at their own current percentage.
 --   * No ledger entry, no stock change.
 -- Rollback: supabase/rollbacks/20261228180000_supplies_price_review.rollback.sql
@@ -25,7 +25,7 @@ create table clinic_finance.supply_price_tiers(
   min_cost numeric(14,2) primary key check (min_cost >= 0),
   percent numeric(8,3) not null check (percent between 0 and 1000)
 );
-insert into clinic_finance.supply_price_tiers(min_cost, percent) values (0, 150), (5, 75), (50, 50), (200, 40);
+insert into clinic_finance.supply_price_tiers(min_cost, percent) values (0, 150), (5, 100), (50, 75), (200, 40);
 alter table clinic_finance.supply_price_tiers enable row level security;
 revoke all on clinic_finance.supply_price_tiers from public, anon, authenticated;
 
@@ -35,6 +35,7 @@ create table clinic_finance.supply_price_reviews(
   unit_cost numeric(14,4) not null check (unit_cost > 0),
   quantity numeric(14,3) not null check (quantity > 0),
   held_price numeric(14,2) not null,
+  per_big numeric(14,3) check (per_big is null or per_big >= 1),   -- small units in one big unit (box), as typed at purchase
   status text not null default 'pending' check (status in ('pending', 'approved')),
   created_by uuid references public.admins(id),
   created_at timestamptz not null default now(),
@@ -71,7 +72,7 @@ begin
   insert into clinic_finance.supply_price_reviews as r (item_id, unit_cost, quantity, held_price, created_by)
     values (i.id, round(p_cost, 4), p_qty, i.current_sale_price, public.my_admin_id())
     on conflict (item_id) where status = 'pending'
-    do update set unit_cost = excluded.unit_cost, quantity = r.quantity + excluded.quantity, created_by = excluded.created_by, created_at = now();
+    do update set per_big = null, unit_cost = excluded.unit_cost, quantity = r.quantity + excluded.quantity, created_by = excluded.created_by, created_at = now();
 end $$;
 revoke all on function clinic_finance.supply_price_hold(uuid, numeric, numeric) from public, anon, authenticated;
 
@@ -116,6 +117,16 @@ returns jsonb language plpgsql security definer set search_path = pg_catalog, pu
 declare me uuid := public.my_admin_id(); x jsonb; r clinic_finance.supply_price_reviews%rowtype; i public.inventory_items%rowtype;
   base numeric; v_price numeric; v_pct numeric; v_mode text; done int := 0;
 begin
+  -- the person who recorded the purchase adds how many small units the big one holds (same permission as the purchase)
+  if p_action = 'pack' then
+    if me is null or not public.inventory_location_can('00000000-0000-4000-8000-000000000001', 'manage') then
+      raise exception 'تسجيل الشراء لمسؤول المخزن الرئيسي' using errcode = '42501';
+    end if;
+    update clinic_finance.supply_price_reviews set per_big = (p_payload->>'per_big')::numeric
+     where item_id = (p_payload->>'item_id')::uuid and status = 'pending' and created_by = me;
+    return jsonb_build_object('saved', found);
+  end if;
+
   if me is null or not (public.inventory_is_manager() or public.has_role('financial_manager')) then
     raise exception 'اعتماد سعر البيع للمدير العام أو المدير المالي' using errcode = '42501';
   end if;
@@ -127,10 +138,10 @@ begin
 
   if p_action = 'list' then
     return (select coalesce(jsonb_agg(to_jsonb(y) order by y.created_at, y.name), '[]') from (
-      select s.id, s.item_id, s.name, s.unit, s.units_per_pack, s.quantity, s.created_at, s.by_name, s.current_price, s.cost, s.last_cost, s.dental,
+      select s.id, s.item_id, s.name, s.unit, s.units_per_pack, s.per_big, s.quantity, s.created_at, s.by_name, s.current_price, s.cost, s.last_cost, s.dental,
              s.percent, case when s.percent is not null then clinic_prices.round_unit(round(s.cost * (1 + s.percent / 100), 2)) end suggested_price
         from (
-          select q.id, it.id item_id, it.name, it.base_unit unit, it.units_per_pack, q.quantity, q.created_at, a.name by_name,
+          select q.id, it.id item_id, it.name, it.base_unit unit, it.units_per_pack, q.per_big, q.quantity, q.created_at, a.name by_name,
                  it.current_sale_price current_price, q.unit_cost last_cost, c.cost, d.dental,
                  case when d.dental then nullif(it.markup_percent, 0)
                       else (select t.percent from clinic_finance.supply_price_tiers t where t.min_cost <= c.cost order by t.min_cost desc limit 1) end percent

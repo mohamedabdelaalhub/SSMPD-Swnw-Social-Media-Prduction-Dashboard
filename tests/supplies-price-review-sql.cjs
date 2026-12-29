@@ -52,6 +52,10 @@ const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@e
  let L=await call('financial_manager','list');const by=x=>L.find(r=>r.item_id===x);
  assert.deepEqual([+by(A).percent,+by(A).suggested_price],[150,6]);assert.deepEqual([+by(B).percent,+by(B).suggested_price],[40,364]);
  assert.deepEqual([by(DEN).dental,+by(DEN).percent,+by(DEN).suggested_price],[true,20,16.75],'dental: its own %, quarter rounding (16.80)');
+ const pc=async cost=>+(await one('select percent from clinic_finance.supply_price_tiers where min_cost<=$1 order by min_cost desc limit 1',[cost])).percent;
+ assert.deepEqual([await pc(4.99),await pc(5),await pc(49.99),await pc(50),await pc(199.99),await pc(200)],[150,100,100,75,75,40],'Dr. Dina\'s percentages');
+ assert.equal((await call('storekeeper','pack',{item_id:A,per_big:100})).saved,true);assert.equal(+(await call('financial_manager','list')).find(r=>r.item_id===A).per_big,100,'box size recorded');
+ await assert.rejects(call('reception','pack',{item_id:A,per_big:2}),/لمسؤول المخزن/);
  await assert.rejects(call('financial_manager','approve',{items:[{id:by(A).id,mode:'percent',percent:150,cost:9}]}),/اتغيّر/,'stale cost');
  await assert.rejects(call('financial_manager','approve',{items:[{id:by(A).id,mode:'fixed',price:0,cost:2.4}]}),/أكبر من صفر/);
  assert.equal(await price(A),5,'a refused approval changes nothing');
