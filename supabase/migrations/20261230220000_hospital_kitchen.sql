@@ -14,7 +14,7 @@ set local lock_timeout = '5s';
 
 do $$ begin
   if to_regclass('hospital.diet_orders') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
-  if to_regclass('hospital.charges') is null or to_regprocedure('public.inventory_location_cost(uuid,uuid,uuid,boolean)') is null then raise exception 'طبّق 20261230200000 الأول'; end if;
+  if to_regclass('hospital.charges') is null or not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'inventory_location_cost') then raise exception 'طبّق 20261230200000 الأول'; end if;
 end $$;
 
 insert into hospital.services(code, name, sort) values ('kitchen', 'المطبخ والتغذية', 91), ('prices', 'أسعار خدمات الفندقة', 92);
