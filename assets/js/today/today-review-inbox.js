@@ -432,8 +432,9 @@
       e: 'عند الاعتماد يُنشأ باكج خاص بهذا المريض وحده، يُباع مرة واحدة خلال 30 يومًا بالسعر المعتمد. الرفض لا يُنشئ شيئًا.',
       call: function (it, ok, note) { return rpc('clinic_reception_custom_package', { p_workspace: it.workspace_id, p_action: 'review', p_payload: { id: it.id, approve: ok, note: note } }); } },
     line_relief: { t: function (it) { return it.kind === 'waiver' ? 'تنازل طبيب عن أتعابه — ' + (it.doctor || '') : 'خصم استثنائي ' + money(it.percent) + '%'; }, tone: 'd',
-      s: function (it) { return [it.service, it.file_no ? 'ملف ' + it.file_no : '', 'قيمة الخدمة ' + money(it.gross)].filter(Boolean).join(' · '); },
-      e: 'عند الاعتماد يُطبَّق الخصم (أو تنازل الطبيب عن نصيبه) على الخدمة قبل تحصيلها. الرفض يُبقي سعر الخدمة كما هو.',
+      /* 20261228140000: the price before and after in the one line; a request that still waits on a booking says its day */
+      s: function (it) { return [it.service, it.file_no ? 'ملف ' + it.file_no : '', it.price_after != null ? 'قبل الخصم ' + money(it.price_before) + '، بعده ' + money(it.price_after) : 'قيمة الخدمة ' + money(it.gross), it.for_booking ? 'حجز يوم ' + (it.visit_day || '') : ''].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد يُطبَّق الخصم (أو تنازل الطبيب عن نصيبه) على الخدمة قبل تحصيلها، وإذا كان الطلب على حجز يُطبَّق عند وصول المريض. الرفض يُبقي سعر الخدمة كما هو.',
       call: function (it, ok, note) {
         var p = { id: it.id, approve: ok, note: note };
         if (ok && it.confirm_ref_required) {
