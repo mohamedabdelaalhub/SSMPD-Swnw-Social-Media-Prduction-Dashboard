@@ -21,7 +21,22 @@
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function admin() { return w.SSMPDAuth && w.SSMPDAuth.currentAdmin; }
   function client() { return w.SSMPDDb && w.SSMPDDb.client; }
-  function rpc(n, a) { var c = client(); return c && c.rpc ? c.rpc(n, a || {}).then(function (r) { if (r.error) throw new Error(r.error.message || 'حصل خطأ'); return r.data; }) : Promise.reject(new Error('مفيش اتصال بالسيرفر')); }
+  function rpc(n, a) { var c = client(); return c && c.rpc ? late(c.rpc(n, a || {}), READS.test(n) ? 20000 : 0).then(function (r) { if (r.error) throw new Error(r.error.message || 'حصل خطأ'); return r.data; }) : Promise.reject(new Error('مفيش اتصال بالسيرفر')); }
+  /* a server that never answers (2026-12-29): a READ is given up after 20 seconds, so a window never waits for ever without its boxes. Sending a new request has no key, so it is not cut. */
+  var READS = /^(claude_questions(_pulse)?|modification_request_(mine|list|followups|talks))$/;
+  function late(p, ms) { return !ms ? Promise.resolve(p) : new Promise(function (ok, no) { var t = w.setTimeout(function () { no(new Error('تعذّر الاتصال بالخادم. أعد المحاولة.')); }, ms); Promise.resolve(p).then(function (v) { w.clearTimeout(t); ok(v); }, function (e) { w.clearTimeout(t); no(e); }); }); }
+  /* drawing a window again never takes the box from under the person's hands (2026-12-29: the letters after it went nowhere): the same box gets the cursor back, and the window its place */
+  var BOX = ['data-ask-text', 'data-ask-note-text', 'data-i-com', 'data-i-q', 'data-mr-body', 'data-mr-still', 'data-mr-q', 'data-mr-note'];
+  function mark(el) { var k = el.closest('[data-itk]'); return (k ? k.getAttribute('data-itk') : '') + BOX.map(function (n) { return el.hasAttribute(n) ? n + '=' + el.getAttribute(n) : ''; }).join('|'); }
+  function hold(P, draw) {
+    var a = d.activeElement, on = a && P.contains(a) && /^(TEXTAREA|INPUT)$/.test(a.tagName) && BOX.some(function (n) { return a.hasAttribute(n); }), k = on && mark(a), at = on && [a.selectionStart, a.selectionEnd], v = on && a.value, O = P.parentNode, y = P.scrollTop, z = O.scrollTop;
+    draw();
+    if (on && !P.contains(d.activeElement)) {
+      var n = [].filter.call(P.querySelectorAll(a.tagName), function (x) { return mark(x) === k; })[0];
+      if (n && !n.disabled) { if (n.hasAttribute('data-mr-note')) n.value = v; n.focus({ preventScroll: true }); try { n.setSelectionRange(at[0], at[1]); } catch (e) { /* a box without a selection */ } }
+    }
+    if (P.scrollTop !== y) P.scrollTop = y; if (O.scrollTop !== z) O.scrollTop = z;
+  }
   function notify(id) {
     var c = client(); if (!c || !c.functions) return Promise.resolve({ status: 'failed' });
     return c.functions.invoke('modification-request-notify', { body: { id: id } }).then(function (r) {
@@ -70,7 +85,8 @@
   function open(view) {
     if (!admin()) return Promise.resolve(false);
     S.ctx = context(); S.view = view || 'form'; S.ff = ''; S.ask = null; S.askText = ''; S.hist = []; S.err = ''; S.note = ''; S.last = null; S.q = '';
-    ensurePop().hidden = false;
+    var p = ensurePop(); if (d.body.lastElementChild !== p) d.body.appendChild(p);   /* above «أسئلة الدعم الفني» when that one is open */
+    p.hidden = false;
     return load().then(function () { try { panel().focus(); } catch (e) {} return true; });
   }
   function load() {
@@ -80,7 +96,8 @@
       if (!S.me || !S.me.is_manager) { S.view = 'form'; return; }
       return rpc('modification_request_list', { p_status: S.filter || null }).then(function (r) { S.all = r; }, function (e) { S.all = null; S.err = e.message; });
     });
-    return p.then(followups).then(files).then(talks).then(paint).then(toAt);
+    /* the list first; the rest beside each other, so one slow answer does not hold the others */
+    return p.then(function () { if (S.view !== 'form') paint(); return Promise.all([followups(), files(), talks()]); }).then(paint).then(toAt);
   }
 
   /* ---------- «مشكلتك اتحلت؟» (due is computed by the server; a server without the RPC just shows nothing) ---------- */
@@ -96,9 +113,9 @@
   function talks() {
     var all = S.view === 'all'; if (S.view !== 'mine' && !all) return;
     return rpc('modification_request_talks', { p_all: all }).then(function (r) {
-      if (!r || !r.items || (S.view === 'all') !== all) return; var m = {}; r.items.forEach(function (i) { m[i.id] = i; }); S.talk = { m: m, decider: r.decider, can: r.can_write };
+      if (!r || !r.items || (S.view === 'all') !== all) return; var m = {}; r.items.forEach(function (i) { m[i.id] = i; }); S.talk = { m: m, decider: r.decider, can: r.can_write, all: all }; S.talkErr = false;
       return w.SSMPDTalk || Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-dfaef68597e8')]);
-    }).catch(function () { S.talk = null; });
+    }).catch(function (e) { if (S.talk && S.talk.all === all && w.SSMPDTalk) return; S.talk = null; S.talkErr = !/could not find the function|function not found/i.test(e && e.message); });
   }
   function talkBox(id) { return S.talk && w.SSMPDTalk ? '<div data-itk="request:' + esc(id) + '"></div>' : ''; }
   function fillTalks(P) {
@@ -109,7 +126,7 @@
   /* opened from the bell: that request, in «طلباتي» or in the managers' list */
   function toAt() { var id = S.at, el = id && S.pop && S.pop.querySelector('[data-itk="request:' + id + '"]'); if (!id) return; if (!el && S.view === 'mine' && S.me && S.me.is_manager) { S.view = 'all'; return load(); } S.at = ''; if (el) el.closest('li').scrollIntoView({ block: 'center' }); }
   function openAt(id) { S.at = String(id || ''); S.filter = ''; return open('mine'); }
-  function talkHeard() { if (S.pop && !S.pop.hidden && (S.view === 'mine' || S.view === 'all') && !S.busy && !S.ask && S.talk && !(w.SSMPDTalk && w.SSMPDTalk.writing())) { var f = d.activeElement; if (f && S.pop.contains(f) && /^(TEXTAREA|INPUT|SELECT)$/.test(f.tagName)) return; Promise.resolve(talks()).then(function () { fillTalks(panel()); }); } }
+  function talkHeard() { if (S.pop && !S.pop.hidden && (S.view === 'mine' || S.view === 'all') && !S.busy && !S.ask && S.talk && !(w.SSMPDTalk && w.SSMPDTalk.writing())) { var f = d.activeElement; if (f && S.pop.contains(f) && /^(TEXTAREA|INPUT|SELECT)$/.test(f.tagName)) return; Promise.resolve(talks()).then(function () { hold(panel(), function () { fillTalks(panel()); }); }); } }
   /* ---------- files (request-files.js loads with the window; without it or without the server's list there is no button) ---------- */
   function files() {
     var all = S.view === 'all';
@@ -170,10 +187,11 @@
     return '<div class="mr-head">' + (S.hist.length ? '<button type="button" class="mr-x" data-mr-back aria-label="رجوع" title="رجوع">→</button>' : '') +
       '<h3>' + esc(title) + '</h3><button type="button" class="mr-x" data-mr-close aria-label="إغلاق" title="إغلاق">✕</button></div>' +
       '<div class="mr-tabs">' + tab('form', 'طلب جديد') + tab('mine', 'طلباتي') + (S.me && S.me.is_manager ? tab('all', 'كل الطلبات') : '') + '</div>' +
-      (S.err ? '<p class="mr-err" role="alert">' + esc(S.err) + '</p>' : '') + (S.note ? '<p class="mr-ok" role="status">' + esc(S.note) + '</p>' : '');
+      (S.err ? '<p class="mr-err" role="alert">' + esc(S.err) + '</p>' : '') + (S.talkErr && (S.view === 'mine' || S.view === 'all') ? '<p class="mr-err" role="alert" data-mr-talk-err>تعذّر تحميل خانة التعليقات. <button type="button" class="mr-link" data-mr-act="talks">إعادة المحاولة</button></p>' : '') + (S.note ? '<p class="mr-ok" role="status">' + esc(S.note) + '</p>' : '');
   }
   function tab(v, t) { return '<button type="button" class="mr-tab' + (S.view === v || (v === 'form' && S.view === 'sent') ? ' on' : '') + '" data-mr-go="' + v + '">' + t + '</button>'; }
-  function paint() {
+  function paint() { hold(panel(), draw); }
+  function draw() {
     var P = panel(), h;
     if (S.view === 'sent') h = head('طلب تعديل') + sentHtml();
     else if (S.view === 'mine') h = head('طلباتي') + mineHtml();
@@ -192,6 +210,7 @@
     return '<div class="mr-warn" role="note"><b>ممنوع بيانات مرضى.</b> ماتكتبش ولا ترفق أسماء مرضى أو أرقام تليفونات أو أرقام قومية أو تقارير أو صور فيها بيانات مريض. اوصف المشكلة في الشاشة بس.</div>' +
       '<dl class="mr-ctx"><div><dt>الموظف</dt><dd>' + esc(c.name || '—') + '</dd></div><div><dt>الشاشة</dt><dd>' + esc(c.label || '—') + '</dd></div>' +
       '<div><dt>الفرع</dt><dd>' + esc(c.branch || 'بيتسجّل من السيرفر') + '</dd></div><div><dt>الوقت</dt><dd>' + esc(when(c.at)) + '</dd></div></dl>' +
+      (full ? '<p class="mr-err" role="note" data-mr-full>وصلت إلى الحد اليومي للطلبات الجديدة (' + num(S.me.daily_limit) + ')، لذلك خانة الكتابة متوقفة حتى الغد. للإضافة على طلب سابق، اكتب تعليقًا تحته. <button type="button" class="mr-link" data-mr-go="mine">فتح طلباتي</button></p>' : '') +
       '<label class="mr-lbl" for="mr-body">إيه المشكلة أو التعديل المطلوب؟</label>' +
       '<textarea id="mr-body" data-mr-body rows="5" maxlength="' + MAX_CHARS + '" placeholder="مثلاً: زرار «احفظ» في الشاشة دي مش بيعمل حاجة لما أدوس عليه"' + (full ? ' disabled' : '') + '></textarea>' +
       '<div class="mr-count" data-mr-count>' + num(S.text.length) + ' / ' + num(MAX_CHARS) + '</div>' +
@@ -348,6 +367,7 @@
     if (act === 'save') return save(id);
     if (act === 'resend') return resend(id);
     if (act === 'img') return image(id);
+    if (act === 'talks') { S.talkErr = false; paint(); return Promise.resolve(talks()).then(paint); }
   }
   function onInput(e) {
     var t = e.target;
@@ -439,5 +459,5 @@
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mount); else mount();
 
   d.addEventListener('visibilitychange', function () { if (!d.hidden) { peek(); askPeek(); askPulse(); } });
-  w.SSMPDModRequest = { open: open, close: close, mount: mount, place: place, ask: askOpen, askGo: askGo, askSet: askSet, signingOut: signingOut, openAt: openAt, _state: S };
+  w.SSMPDModRequest = { open: open, close: close, mount: mount, place: place, ask: askOpen, askGo: askGo, askSet: askSet, signingOut: signingOut, openAt: openAt, hold: hold, _state: S };
 })(window);
