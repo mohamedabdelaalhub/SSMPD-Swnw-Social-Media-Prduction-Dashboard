@@ -332,7 +332,7 @@
   function uuid() { return w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
   /* the same comment tried again keeps its key, so the server takes it once; anything changed → a new one */
   function keyOf(x) {
-    var sig = JSON.stringify([x.choice, x.text.trim(), x.path, x.file && x.file.size, x.files && x.files.items.map(function (f) { return [f.name, f.file.size]; })]);
+    var sig = JSON.stringify([x.choice, x.text.trim(), x.path, x.file && x.file.size, x.files ? x.files.items.map(function (f) { return [f.name, f.file.size]; }) : []]);   /* no list yet = an empty list: the key stays */
     if (x.sig !== sig) { x.sig = sig; x.key = uuid(); }
     return x.key;
   }
