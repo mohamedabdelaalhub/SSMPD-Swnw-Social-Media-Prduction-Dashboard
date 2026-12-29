@@ -1,0 +1,17 @@
+/* Laboratory and radiology (assets/js/lab-rad*.js). It uses the pieces of swnw-calm.css and inpatient-beds.css (the root carries .ibd too); here only what is missing there. */
+.lrd .tabs{overflow-x:auto}.lrd .tabs button{flex:1 0 auto;padding-inline:12px}
+.lrd .areas{display:grid;gap:14px}.lrd .areas button{display:grid;grid-template-columns:48px minmax(0,1fr);gap:2px 14px;align-items:center;min-height:84px;padding:14px 20px;border:0;border-radius:20px;background:var(--calm-surface);box-shadow:var(--calm-shadow);color:var(--calm-ink);text-align:start}.lrd .areas .calm-cir{grid-row:1/3}.lrd .areas b{font-size:16px;align-self:end}.lrd .areas small{font-size:13px;color:var(--calm-mut);align-self:start}
+.lrd .ac{flex-wrap:wrap}.lrd .warn{font-size:13px;color:var(--calm-orange-ink);font-weight:700;margin:0;grid-column:1/-1}
+.lrd .label{border:1px solid var(--calm-line);border-radius:12px;padding:14px 16px;display:grid;gap:4px;color:var(--calm-ink)}.lrd .label b{font-size:16px}.lrd .label div{display:flex;justify-content:space-between;gap:12px;font-size:14px}.lrd .label .no{display:block;text-align:center;font-size:20px;font-weight:800;direction:ltr;border-top:1px solid var(--calm-line);padding-top:8px;margin-top:4px}
+.lrd .val{border-top:1px solid var(--calm-line);padding-top:12px;display:grid;gap:4px}.lrd .val:first-child{border-top:0;padding-top:0}.lrd .val h4{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.lrd .tb{width:100%;border-collapse:collapse;font-size:14px;color:var(--calm-ink)}.lrd .tb :is(th,td){padding:8px 4px;border-top:1px solid var(--calm-line);text-align:start;vertical-align:top;overflow-wrap:anywhere}.lrd .tb th{font-size:12px;font-weight:400;color:var(--calm-mut);border-top:0}
+.lrd .old{border-top:1px solid var(--calm-line);padding-top:12px;display:grid;gap:8px}.lrd .old .tb{color:var(--calm-mut)}
+.lrd .pair{display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:8px}
+.lrd .sw{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;border:0;border-top:1px solid var(--calm-line);background:none;color:var(--calm-ink);font-size:16px;text-align:start;padding:6px 0}
+.lrd .calm-dlg-b h4{overflow-wrap:anywhere}.lrd .calm-dlg-b .kv{grid-column:auto}
+.lrd .org{border-top:1px solid var(--calm-line);padding-top:12px}
+@media(min-width:1000px){.lrd .areas{grid-template-columns:repeat(2,minmax(0,1fr))}.lrd .has .rw{grid-template-columns:200px minmax(0,1fr) 130px 190px}}
+.lrd .kv .nw{white-space:nowrap;text-align:right;font-size:12px;line-height:1.75}.lrd .calm-dlg-b>.err{color:var(--calm-red)}
+/* a number is typed left to right («<5» must not turn round); its unit keeps its own place on the left */
+.lrd .fl input[dir=ltr]{text-align:right}.lrd .un input[dir=ltr]{padding:0 12px 0 96px}.lrd .un small{max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrd .calm-dlg-b>.calm-btn.quiet,.lrd .val .calm-btn.quiet{justify-self:start;margin-inline-start:-10px}

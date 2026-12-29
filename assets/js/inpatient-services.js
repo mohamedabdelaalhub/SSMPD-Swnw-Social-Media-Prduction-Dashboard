@@ -40,4 +40,9 @@ function board(container,host,b){
   return w.SSMPDInpatientBeds.render(host,{branch:b.id,name:b.name,close:close,text:function(){text(container,function(){render(container);});},fallback:function(){text(container);}});
  },function(){if(host.isConnected)text(container);});}
 w.SSMPDInpatientServices={render:render,parts:PARTS.slice()};
+/* «المعمل والأشعة» (request 98): only the door is here; the screen and each of its parts load when they open (assets/js/lab-rad.js) */
+w.SSMPDLabRadiology={render:function(container){if(!container)return;var B=w.SSMPDBranchScope,s=B&&B.current(),list=(B&&B.labs?B.labs():[]).filter(function(b){return !s||s.all||s.id===b.id;});
+ container.innerHTML='<div data-lab-radiology><p role="status" style="padding:24px 16px">جاري التحميل…</p></div>';var host=container.firstChild;if(!list.length)return close();
+ w.SSMPDLazy.css(['assets/css/inpatient-beds.css?v=1','assets/css/lab-rad.css?v=1']).catch(function(){});
+ return w.SSMPDLazy.script('assets/js/lab-rad.js?v=1').then(function(){if(host.isConnected)w.SSMPDLabRad.render(host,{branches:list,close:close});},function(e){if(host.isConnected)host.firstChild.textContent=e.message;});}};
 })(window,document);
