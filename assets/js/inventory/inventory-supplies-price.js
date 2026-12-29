@@ -203,8 +203,8 @@
         '<label><span data-spr-pricelabel></span><input class="calm-input" name="price" inputmode="decimal"></label>' +
         '<div class="spr-two" data-spr-lots hidden><label>رقم التشغيلة (إن وجد)<input class="calm-input" name="lot"></label><label>تاريخ الانتهاء<input class="calm-input" type="date" name="expiry"></label></div></section>' +
         '<section class="calm-card spr-card"><label>المورد<select class="calm-input" name="supplier"><option value="">اختر المورد</option>' + opts(c.suppliers) + '</select></label>' +
-        '<div class="spr-two"><label>رقم فاتورة المورد<input class="calm-input" name="reference" maxlength="120"></label><label>تاريخ الفاتورة<input class="calm-input" type="date" name="date" value="' + today() + '" max="' + today() + '"></label></div>' +
-        '<label>يدخل على مخزن<select class="calm-input" name="location">' + opts(c.locations) + '</select></label></section></div>' +
+        '<div class="spr-two"><label>رقم فاتورة المورد<input class="calm-input" name="reference" maxlength="120"></label><label>تاريخ فاتورة الشراء<input class="calm-input" type="date" name="date" value="' + today() + '" max="' + today() + '"></label></div>' +
+        '<label>المخزن المستلم للبضاعة<select class="calm-input" name="location">' + opts(c.locations) + '</select></label></section></div>' +
         '<div><section class="calm-card spr-card spr-cost" style="gap:0"><small data-spr-piecelabel></small><b><span data-spr-piece></span> <span class="calm-u">ج.م</span></b><p data-spr-sum></p><p class="spr-warn" role="alert" data-spr-pwarn hidden></p></section>' +
         '<button type="button" class="calm-btn primary spr-wide" data-spr-save>حفظ وإرسال للتسعير</button><p class="spr-hint">يزيد رصيد المخزن ويُسجَّل المبلغ على حساب المورد. يحدد المدير المالي سعر البيع.</p></div></div>';
       sync();
