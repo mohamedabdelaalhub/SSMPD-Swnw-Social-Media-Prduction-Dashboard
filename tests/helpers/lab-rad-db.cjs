@@ -13,6 +13,8 @@ const EXTRA = `
   update public.patients set age = 30 + (right(patient_code, 2)::int % 40), gender = case when right(patient_code, 1)::int % 2 = 0 then 'female' else 'male' end;
   create table public.patient_lab_requests(id uuid primary key default gen_random_uuid(), patient_id uuid references public.patients(id), report_date date default current_date, doctor_name text default '', diagnosis text default '', tests jsonb default '[]', others_text text default '', created_at timestamptz default now());
   create table public.patient_radiology_requests(id uuid primary key default gen_random_uuid(), patient_id uuid references public.patients(id), report_date date default current_date, doctor_name text default '', diagnosis text default '', items jsonb default '[]', others_text text default '', created_at timestamptz default now());
+  create table public.patient_files(id uuid primary key default gen_random_uuid(), patient_id uuid references public.patients(id), category text, file_name text, mime_type text);
+  create table public.patient_echo_reports(id uuid primary key default gen_random_uuid(), patient_id uuid references public.patients(id), report_date date default current_date, doctor_name text);
   insert into public.admins(id, user_id, name, role) values ${Object.entries(PEOPLE).map(([k, n]) => `('${id(n)}', '${id(100 + n)}', '${NAME[k]}', 'nursing')`)};
   insert into public.admin_branches select id, '${ZM}' from public.admins where role = 'nursing';`;
 async function boot({ clock = false, parts = PARTS.length } = {}) {

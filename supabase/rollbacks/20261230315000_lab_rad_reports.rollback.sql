@@ -3,7 +3,7 @@ begin;
 -- >>> rollback >>>
 set local lock_timeout = '5s';
 do $$ begin
-  if to_regprocedure('public.lab_rad_exams(uuid)') is not null then raise exception 'ارجع في الأجزاء الأحدث أولًا'; end if;
+  if to_regprocedure('public.lab_rad_exams(uuid,text)') is not null then raise exception 'ارجع في الأجزاء الأحدث أولًا'; end if;
   if exists (select 1 from lab_rad.deliveries d join lab_rad.orders o on o.id = d.order_id where not o.is_test) then raise exception 'توجد تقارير حقيقية سُلّمت: احفظها أولًا'; end if;
 end $$;
 drop function public.lab_rad_reports(uuid, text), public.lab_rad_report_act(uuid, text, jsonb);

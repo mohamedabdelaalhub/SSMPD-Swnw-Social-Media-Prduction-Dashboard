@@ -9,8 +9,10 @@
   var I = { back: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'), x: svg('<path d="M6 6l12 12M18 6L6 18"/>'), more: svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="2.6"/>'), bad: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5M12 16h.01"/>'), ok: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
     lab: svg('<path d="M9 3h6M10 3v6l-5 9a2 2 0 001.8 3h10.4a2 2 0 001.8-3l-5-9V3M7.5 15h9"/>'), rad: svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 7v10M8.5 9.500h7M8.5 12.500h7M9 15.500h6"/>'), dev: svg('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.1 2.100M16.3 16.300l2.1 2.100M5.6 18.400l2.1-2.100M16.3 7.700l2.1-2.1"/>'), setup: svg('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>') };
   /* area · its tabs: [key, words, the switch it needs, its file, only for this right, true = opened from inside, not in the bar] */
+  var RAD = ['assets/js/lab-rad-samples.js?v=1', 'assets/js/lab-rad-results.js?v=1', 'assets/js/lab-rad-reports.js?v=1', 'assets/js/lab-rad-radiology.js?v=1'];
   var AREAS = [
     { key: 'lab', name: 'المعمل', text: 'العينات', icon: 'lab', tabs: [['samples', 'العينات', 'lab_on', 'assets/js/lab-rad-samples.js?v=1'], ['results', 'النتائج', 'lab_on', 'assets/js/lab-rad-results.js?v=1'], ['reports', 'التقارير', 'lab_on', ['assets/js/lab-rad-results.js?v=1', 'assets/js/lab-rad-reports.js?v=1']]] },
+    { key: 'rad', name: 'الأشعة', text: 'قائمة العمل', icon: 'rad', tabs: [['exams', 'قائمة العمل', 'radiology_on', RAD], ['templates', 'القوالب', 'radiology_on', RAD, 'report']] },
     { key: 'setup', name: 'إعداد المعمل والأشعة', text: 'الأجزاء المفتوحة والموظفون والفحوصات والأجهزة', icon: 'setup', tabs: [['setup', 'الإعداد', null, 'assets/js/lab-rad-samples.js?v=1', 'tests'], ['ranges', 'المؤشرات والمدى المرجعي', 'lab_on', 'assets/js/lab-rad-results.js?v=1', 'tests', true]] }
   ];
   var KIND = { lab: 'معمل', xray: 'أشعة عادية', sonar: 'سونار', doppler: 'دوبلر', echo: 'إيكو', fridge: 'ثلاجة' }, UNIT = { chemistry: 'كيمياء', hematology: 'أمراض الدم', hormones: 'هرمونات', microbiology: 'ميكروبيولوجي', other: 'أخرى' };
@@ -133,7 +135,7 @@
 
   function render(host, o) {
     stop(); host.innerHTML = '<div class="calm calm-one ibd lrd"><div data-body style="display:grid;gap:14px;grid-template-columns:minmax(0,1fr)"></div><dialog class="calm-dlg" aria-labelledby="lrd-t"></dialog></div>'; root = host.firstChild; dlg = root.querySelector('dialog');
-    root.addEventListener('click', click); root.addEventListener('input', function (e) { type(e); if (e.target.dataset.f === 'pq') find(); }); root.addEventListener('change', type); dlg.addEventListener('cancel', function () { win = null; });
+    root.addEventListener('click', click); root.addEventListener('input', function (e) { type(e); if (e.target.dataset.f === 'pq') find(); }); root.addEventListener('change', type); dlg.addEventListener('cancel', function (e) { e.preventDefault(); var x = part(); (x && x.on && x.on.x || close)(); });
     S = { o: o, list: o.branches }; timer = setInterval(function () { if (!root.isConnected) return stop(); if (S.v && S.area && !d.hidden && !dlg.open && !(part() && part().busy && part().busy())) load(true); }, 60000);
     return o.branches.length === 1 ? begin(o.branches[0]) : pick();
   }
