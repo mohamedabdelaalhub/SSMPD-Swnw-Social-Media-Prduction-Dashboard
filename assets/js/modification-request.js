@@ -117,6 +117,10 @@
       return w.SSMPDTalk || Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-d42b3c3e9a3b')]);
     }).catch(function (e) { if (S.talk && S.talk.all === all && w.SSMPDTalk) return; S.talk = null; S.talkErr = !/could not find the function|function not found/i.test(e && e.message); });
   }
+  /* the typing sign (support-typing.js); its file loads with the first list that is drawn */
+  function typing(P) { if (w.SSMPDTyping) return w.SSMPDTyping.put(P); if (!w.SSMPDLazy || typing.on) return; typing.on = true; Promise.all([w.SSMPDLazy.css('assets/css/support-typing.css?v=1'), w.SSMPDLazy.script('assets/js/support-typing.js?v=1')]).then(function () { if (w.SSMPDTyping) w.SSMPDTyping.put(P); }).catch(function () { typing.on = false; }); }
+  /* every word of the typing sign and of «it arrived», in one place (support-typing.js, ask-staff.js and item-talk.js read them here). The bell always gets the reply; a phone only when it is switched on. */
+  var WORDS = { typing: 'الدعم الفني يكتب الآن', review: 'تتم مراجعة رسالتك', told: 'وصلت رسالتك. يمكنك إغلاق الشاشة، وسيظهر الرد في الإشعارات.' };
   function talkBox(id) { return S.talk && w.SSMPDTalk ? '<div data-itk="request:' + esc(id) + '"></div>' : ''; }
   function fillTalks(P) {
     if (!S.talk || !w.SSMPDTalk) return; var x = {};
@@ -126,7 +130,7 @@
   /* opened from the bell: that request, in «طلباتي» or in the managers' list */
   function toAt() { var id = S.at, el = id && S.pop && S.pop.querySelector('[data-itk="request:' + id + '"]'); if (!id) return; if (!el && S.view === 'mine' && S.me && S.me.is_manager) { S.view = 'all'; return load(); } S.at = ''; if (el) el.closest('li').scrollIntoView({ block: 'center' }); }
   function openAt(id) { S.at = String(id || ''); S.filter = ''; return open('mine'); }
-  function talkHeard() { if (S.pop && !S.pop.hidden && (S.view === 'mine' || S.view === 'all') && !S.busy && !S.ask && S.talk && !(w.SSMPDTalk && w.SSMPDTalk.writing())) { var f = d.activeElement; if (f && S.pop.contains(f) && /^(TEXTAREA|INPUT|SELECT)$/.test(f.tagName)) return; Promise.resolve(talks()).then(function () { hold(panel(), function () { fillTalks(panel()); }); }); } }
+  function talkHeard() { if (S.pop && !S.pop.hidden && (S.view === 'mine' || S.view === 'all') && !S.busy && !S.ask && S.talk) { var f = d.activeElement; if (f && S.pop.contains(f) && /^(TEXTAREA|INPUT|SELECT)$/.test(f.tagName) && (f.value || f.tagName !== 'TEXTAREA')) return;   /* an empty box keeps its cursor through a redraw */ Promise.resolve(talks()).then(function () { hold(panel(), function () { fillTalks(panel()); }); }); } }
   /* ---------- files (request-files.js loads with the window; without it or without the server's list there is no button) ---------- */
   function files() {
     var all = S.view === 'all';
@@ -200,7 +204,7 @@
     P.innerHTML = h;
     var t = P.querySelector('[data-mr-body]'); if (t) t.value = S.text;
     var s = P.querySelector('[data-mr-still]'); if (s) s.value = S.askText;
-    applyFilter(); fillTalks(P);
+    applyFilter(); fillTalks(P); if (P.querySelector('[data-itk]')) typing(P);
   }
 
   /* ---------- form ---------- */
@@ -226,7 +230,7 @@
     var r = S.last || {};
     return '<div class="mr-done"><p class="mr-big">طلبك اتسجّل — رقم <b>#' + esc(r.number) + '</b></p>' +
       '<p data-mr-mail>' + esc(r.mail === 'sent' ? 'واتبعت إشعار للمراجعة ✓' : r.mail === 'failed' ? 'الطلب محفوظ، بس الإشعار ما اتبعتش دلوقتي — الإدارة هتعيد إرساله.' : 'بيتبعت إشعار للمراجعة…') + '</p>' +
-      '<p class="mr-hint">تقدر تتابع حالته من «طلباتي».</p>' +
+      '<p class="mr-hint">تقدر تتابع حالته من «طلباتي».</p><p class="mr-hint" data-sup-told>' + WORDS.told + '</p>' +
       '<div class="mr-actions"><button type="button" class="btn btn-primary" data-mr-go="mine">طلباتي</button><button type="button" class="btn ghost" data-mr-act="new">طلب تاني</button>' +
       '<button type="button" class="btn ghost" data-mr-close>قفل</button></div></div>';
   }
@@ -459,5 +463,5 @@
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mount); else mount();
 
   d.addEventListener('visibilitychange', function () { if (!d.hidden) { peek(); askPeek(); askPulse(); } });
-  w.SSMPDModRequest = { open: open, close: close, mount: mount, place: place, ask: askOpen, askGo: askGo, askSet: askSet, signingOut: signingOut, openAt: openAt, hold: hold, _state: S };
+  w.SSMPDModRequest = { open: open, close: close, mount: mount, place: place, ask: askOpen, askGo: askGo, askSet: askSet, signingOut: signingOut, openAt: openAt, hold: hold, typing: typing, WORDS: WORDS, heard: function () { askPeek(true); }, _state: S };
 })(window);
