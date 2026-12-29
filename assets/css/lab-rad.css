@@ -15,3 +15,4 @@
 /* a number is typed left to right («<5» must not turn round); its unit keeps its own place on the left */
 .lrd .fl input[dir=ltr]{text-align:right}.lrd .un input[dir=ltr]{padding:0 12px 0 96px}.lrd .un small{max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lrd .calm-dlg-b>.calm-btn.quiet,.lrd .val .calm-btn.quiet{justify-self:start;margin-inline-start:-10px}
+.lrd .rw p.warn{color:var(--calm-orange-ink)}

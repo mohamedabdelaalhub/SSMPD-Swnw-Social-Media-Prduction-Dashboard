@@ -10,7 +10,7 @@
     lab: svg('<path d="M9 3h6M10 3v6l-5 9a2 2 0 001.8 3h10.4a2 2 0 001.8-3l-5-9V3M7.5 15h9"/>'), rad: svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 7v10M8.5 9.500h7M8.5 12.500h7M9 15.500h6"/>'), dev: svg('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.1 2.100M16.3 16.300l2.1 2.100M5.6 18.400l2.1-2.100M16.3 7.700l2.1-2.1"/>'), setup: svg('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>') };
   /* area · its tabs: [key, words, the switch it needs, its file, only for this right, true = opened from inside, not in the bar] */
   var AREAS = [
-    { key: 'lab', name: 'المعمل', text: 'العينات', icon: 'lab', tabs: [['samples', 'العينات', 'lab_on', 'assets/js/lab-rad-samples.js?v=1'], ['results', 'النتائج', 'lab_on', 'assets/js/lab-rad-results.js?v=1']] },
+    { key: 'lab', name: 'المعمل', text: 'العينات', icon: 'lab', tabs: [['samples', 'العينات', 'lab_on', 'assets/js/lab-rad-samples.js?v=1'], ['results', 'النتائج', 'lab_on', 'assets/js/lab-rad-results.js?v=1'], ['reports', 'التقارير', 'lab_on', ['assets/js/lab-rad-results.js?v=1', 'assets/js/lab-rad-reports.js?v=1']]] },
     { key: 'setup', name: 'إعداد المعمل والأشعة', text: 'الأجزاء المفتوحة والموظفون والفحوصات والأجهزة', icon: 'setup', tabs: [['setup', 'الإعداد', null, 'assets/js/lab-rad-samples.js?v=1', 'tests'], ['ranges', 'المؤشرات والمدى المرجعي', 'lab_on', 'assets/js/lab-rad-results.js?v=1', 'tests', true]] }
   ];
   var KIND = { lab: 'معمل', xray: 'أشعة عادية', sonar: 'سونار', doppler: 'دوبلر', echo: 'إيكو', fridge: 'ثلاجة' }, UNIT = { chemistry: 'كيمياء', hematology: 'أمراض الدم', hormones: 'هرمونات', microbiology: 'ميكروبيولوجي', other: 'أخرى' };
@@ -45,7 +45,7 @@
   function choice(l, name, o, v, cls) { var many = Array.isArray(v); return '<fieldset class="fl"><legend>' + l + '</legend><div class="ch" data-ch="' + name + '"' + (many ? ' data-many' : '') + '>' + Object.keys(o).map(function (k) { return '<button type="button" class="' + ((cls || {})[k] || '') + '" data-v="' + esc(k) + '" aria-pressed="' + (many ? v.indexOf(k) >= 0 : k === String(v)) + '">' + esc(o[k]) + '</button>'; }).join('') + '</div></fieldset>'; }
   function auto(l, v, c) { return '<div class="fl ' + (c || '') + '">' + l + '<div class="auto"><span>' + esc(v) + '</span><small>تلقائي</small></div></div>'; }
   function input(l, name, o) { o = o || {}; return '<label class="fl ' + (o.c || '') + '">' + l + (o.u ? '<span class="un">' : '') + '<input data-f="' + name + '" value="' + esc(F[name]) + '" maxlength="' + (o.max || 120) + '" ' + (o.x || '') + '>' + (o.u ? '<small>' + esc(o.u) + '</small></span>' : '') + '</label>'; }
-  function drop(l, name, opts, c) { return '<label class="fl ' + (c || '') + '">' + l + '<select data-f="' + name + '"><option value="">اختر</option>' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(F[name]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>'; }
+  function drop(l, name, opts, c, blank) { return '<label class="fl ' + (c || '') + '">' + l + '<select data-f="' + name + '"><option value="">' + (blank || 'اختر') + '</option>' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(F[name]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>'; }
   function area(l, name, max) { return '<label class="fl">' + l + '<textarea data-f="' + name + '" maxlength="' + (max || 500) + '">' + esc(F[name]) + '</textarea></label>'; }
   function age(o) { return (o.age_value != null ? o.age_value + ' ' + AGE[o.age_unit] : 'السن غير مسجل') + ' · ' + (SEX[o.sex] || 'النوع غير مسجل'); }
 
@@ -140,5 +140,5 @@
   var K = { I: I, KIND: KIND, UNIT: UNIT, SOURCE: SOURCE, PRIORITY: PRIORITY, PAYER: PAYER, AGE: AGE, SEX: SEX, LOG: {}, F: F, esc: esc, rpc: function (n, a) { return rpc(n, Object.assign({ p_branch: S.branch }, a)); }, say: say, now: now, hm: hm, day: day, date: date, when: when, field: field, word: word, kv: kv, btn: btn, go: go, hero: hero, note: note, row: row, list: list, empty: empty, choice: choice, auto: auto, input: input, drop: drop, area: area, age: age,
     open: open, draw: draw, error: error, close: close, act: act, load: load, paint: function () { paint(); }, print: print, patientBox: patientBox, show: show, view: function () { return S.v; }, can: function (a) { return !!(S.v && S.v.can[a]); }, on: function (p) { return !!(S.v && S.v.parts[p]); },
     why: function (t, ls) { open(function () { return { t: t, b: ls.map(function (l) { return '<p>' + l + '</p>'; }).join('') }; }); } };
-  w.SSMPDLabRad = { render: render, part: function (k, x) { P[k] = x; }, K: K };
+  w.SSMPDLabRad = { render: render, part: function (k, x) { P[k] = x; return x; }, K: K };
 })(window, document);

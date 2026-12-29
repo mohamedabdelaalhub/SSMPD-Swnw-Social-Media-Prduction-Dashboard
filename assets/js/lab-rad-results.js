@@ -9,7 +9,7 @@
   function find(id) { return K.view().orders.find(function (o) { return o.id === id; }); }
   function span(v) { return v.low != null && v.high != null ? 'من ' + v.low + ' إلى ' + v.high : v.low != null ? v.low + ' أو أكثر' : v.high != null ? 'حتى ' + v.high : ''; }
   function crit(v) { return [v.crit_low != null ? v.crit_low + ' أو أقل' : '', v.crit_high != null ? v.crit_high + ' أو أكثر' : ''].filter(Boolean).join('، '); }
-  function shown(v) { return v.flag === 'skipped' ? 'لم يُقَس' : v.flag === 'text' ? v.words : (v.sign ? '\u2066' + v.sign + v.value + '\u2069' : v.value) + (v.unit ? ' ' + v.unit : ''); }
+  function shown(v) { return v.flag === 'skipped' ? 'لم يُقَس' : v.flag === 'text' ? v.words : (v.sign === '<' ? 'أقل من ' : v.sign === '>' ? 'أكثر من ' : '') + v.value + (v.unit ? ' ' + v.unit : ''); }
   function open(o) { return o.result && o.result.values.filter(function (v) { return v.flag === 'critical' && !v.notice; }) || []; }
   function table(r) { return '<table class="tb"><thead><tr><th>المؤشر</th><th>النتيجة</th><th>المدى المرجعي</th><th>الحالة</th></tr></thead><tbody>' + r.values.map(function (v) { var f = FLAG[v.flag]; return '<tr><td>' + esc(v.name) + '</td><td><b>' + esc(shown(v)) + '</b></td><td>' + esc(v.flag === 'none' ? 'لا يوجد مدى مرجعي مسجل' : span(v) || '—') + '</td><td>' + (v.flag === 'none' || v.flag === 'skipped' ? '—' : K.word(f[0], f[1])) + '</td></tr>'; }).join('') + '</tbody></table>'; }
   L.result = { table: table, shown: shown, span: span, FLAG: FLAG, ROLE: ROLE };
@@ -35,7 +35,7 @@
   function enter(id, fix) {
     var o = find(id), dev = K.view().devices, base = fix ? o.approved[0] : o.result || o.returned, f = { id: id, device_id: base ? base.device_id ? String(base.device_id) : 'hand' : '', note: base && !fix ? base.note : '', reason: base && base.version > 1 ? base.reason : '', skip: {} };
     if (!dev.length) f.device_id = 'hand';
-    o.analytes.forEach(function (a) { var v = base && base.values.find(function (x) { return x.analyte_id === a.id; }); f['v' + a.id] = v && v.flag !== 'skipped' ? v.flag === 'text' ? v.words : v.sign + v.value : ''; f['k' + a.id] = v && v.flag === 'skipped' ? 'yes' : ''; });
+    o.analytes.forEach(function (a) { var v = base && base.values.find(function (x) { return x.analyte_id === a.id; }); f['v' + a.id] = v && v.flag !== 'skipped' ? v.flag === 'text' ? v.words : String(v.value) : ''; f['s' + a.id] = v && v.sign || ''; f['k' + a.id] = v && v.flag === 'skipped' ? 'yes' : ''; });
     K.open(function () {
       var F = K.F, d = {}; dev.forEach(function (x) { d[x.id] = x.name; }); d.hand = 'يدوي'; var st = dev.find(function (x) { return String(x.id) === F.device_id; });
       return { t: esc(o.test), p: o.analytes.length ? ['enter-ok', fix ? 'حفظ التصحيح' : 'حفظ النتيجة'] : null, s: o.analytes.length ? null : ['x', 'رجوع'],
@@ -44,8 +44,8 @@
           (o.analytes.length ? '' : '<p class="warn">لا توجد مؤشرات مسجلة لهذا الفحص. يضيفها مدير المعمل من «إعداد المعمل والأشعة» ثم «الفحوصات».</p>') +
           o.analytes.map(function (a) { var g = a.range, off = F['k' + a.id] === 'yes';
             return '<div class="val"><h4>' + esc(a.name) + '</h4>' + (a.kind === 'number' ? '<p>' + (g ? (span(g) ? 'المدى المرجعي: ' + esc(span(g)) : 'لا يوجد مدى طبيعي مسجل') + (crit(g) ? ' · الحد الحرج: ' + esc(crit(g)) : ' · لا يوجد حد حرج مسجل') : 'لا يوجد مدى مرجعي مسجل' + (a.other_ranges ? ' لهذا السن أو النوع' : '')) + '</p>' : '') +
-              (off ? '' : a.kind === 'number' ? K.input('النتيجة', 'v' + a.id, { u: a.unit || 'بدون وحدة', x: 'inputmode="decimal" dir="ltr"', max: 20 }) : K.area('النتيجة', 'v' + a.id)) + '<button type="button" class="calm-btn quiet" data-a="skip" data-id="' + a.id + '" aria-pressed="' + off + '">' + (off ? 'لم يُقَس · إدخال قيمة' : 'لم يُقَس') + '</button></div>'; }).join('') +
-          (fix || base && base.version > 1 ? K.area('سبب التصحيح', 'reason') : '') + K.area('ملاحظة (اختياري)', 'note', 1000), foot: 'يُختار المدى حسب السن والنوع. إذا كان الجهاز لا يقيس أبعد من حد معيّن، اكتب قبل الرقم \u2066<\u2069 (أقل من) أو \u2066>\u2069 (أكثر من).' };
+              (off ? '' : a.kind === 'number' ? '<div class="pair">' + K.input('النتيجة', 'v' + a.id, { u: a.unit || 'بدون وحدة', x: 'inputmode="decimal" dir="ltr"', max: 20 }) + K.drop('القراءة', 's' + a.id, [['<', 'أقل من'], ['>', 'أكثر من']], '', 'تساوي') + '</div>' : K.area('النتيجة', 'v' + a.id)) + '<button type="button" class="calm-btn quiet" data-a="skip" data-id="' + a.id + '" aria-pressed="' + off + '">' + (off ? 'لم يُقَس · إدخال قيمة' : 'لم يُقَس') + '</button></div>'; }).join('') +
+          (fix || base && base.version > 1 ? K.area('سبب التصحيح', 'reason') : '') + K.area('ملاحظة (اختياري)', 'note', 1000), foot: 'يُختار المدى حسب السن والنوع. اختر «أقل من» أو «أكثر من» فقط إذا كان الجهاز لا يقيس أبعد من هذا الرقم.' };
     }, f);
   }
   function told(id) {
@@ -69,7 +69,7 @@
     how: function () { K.why('النتائج', ['تظهر العينة هنا بعد استلامها. الفني يُدخل القيم، ثم يعتمدها مدير المعمل. من أدخل لا يعتمد.', 'المدى المرجعي والحد الحرج يسجلهما مدير المعمل لكل مؤشر حسب السن والنوع. إذا لم يُسجَّل مدى، تُحفظ القيمة دون حكم عليها.', 'القيمة الحرجة لا تُعتمد قبل توثيق من تم تبليغه ومتى ومن بلّغه.', 'التصحيح بعد الاعتماد نسخة جديدة لها سبب، وتمر بالاعتماد من جديد.']); },
     enter: function (id) { enter(id); }, look: look, tell: told, approve: approve, fix: function () { enter(K.F.id, true); }, again: function () { enter(K.F.id); },
     skip: function (id) { K.F['k' + id] = K.F['k' + id] === 'yes' ? '' : 'yes'; K.draw(); },
-    'enter-ok': function () { var F = K.F, o = find(F.id); if (!F.device_id) return K.error('اختر الجهاز أو «يدوي»'); K.act('enter', { id: F.id, device_id: F.device_id === 'hand' ? null : F.device_id, by_hand: F.device_id === 'hand', note: F.note, reason: F.reason, values: o.analytes.map(function (a) { return { analyte_id: a.id, value: F['v' + a.id], skip: F['k' + a.id] === 'yes' }; }) }, 'حُفظت النتيجة').then(function (v) { if (v && open(find(F.id)).length) told(F.id); }); },
+    'enter-ok': function () { var F = K.F, o = find(F.id); if (!F.device_id) return K.error('اختر الجهاز أو «يدوي»'); K.act('enter', { id: F.id, device_id: F.device_id === 'hand' ? null : F.device_id, by_hand: F.device_id === 'hand', note: F.note, reason: F.reason, values: o.analytes.map(function (a) { return { analyte_id: a.id, value: (a.kind === 'number' && F['v' + a.id].trim() ? F['s' + a.id] : '') + F['v' + a.id], skip: F['k' + a.id] === 'yes' }; }) }, 'حُفظت النتيجة').then(function (v) { if (v && open(find(F.id)).length) told(F.id); }); },
     'tell-ok': function () { var F = K.F; if (!F.read_back) return K.error('اختر إذا كان أعاد قراءة القيمة'); K.act('notice', { value_id: F.value_id, told_name: F.told_name, told_role: F.told_role, told_at: F.told_at, method: F.method, read_back: F.read_back === 'yes', note: F.note }, 'سُجّل التبليغ').then(function (v) { if (v && open(find(F.id)).length) told(F.id); }); },
     'approve-ok': function () { K.act('approve', { result_id: find(K.F.id).result.id, note: K.F.note }, 'اعتُمدت النتيجة'); },
     'back-to-tech': function () { var id = K.F.id; K.open(function () { return { t: 'إرجاع للفني', b: K.area('سبب الإرجاع', 'reason'), p: ['return-ok', 'تأكيد الإرجاع'] }; }, { id: id, reason: '' }); },
