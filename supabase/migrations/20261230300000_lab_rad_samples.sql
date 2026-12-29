@@ -290,6 +290,7 @@ begin
       select * into s from lab_rad.samples where order_id = o.id and rejected_at is null;
       if not found then raise exception 'لا توجد عينة مسحوبة'; end if;
       if p_action = 'receive' then
+        if o.route = 'outside' then raise exception 'هذه العينة تُرسل إلى المعمل الخارجي'; end if;
         if o.status <> 'collected' then raise exception 'استُلمت العينة من قبل'; end if;
         if p->>'code' is distinct from s.code then raise exception 'رقم العينة لا يطابق الملصق'; end if;
         update lab_rad.samples set received_by = me, received_at = now() where id = s.id; update lab_rad.orders set status = 'received' where id = o.id;

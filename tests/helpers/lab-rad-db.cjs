@@ -20,6 +20,9 @@ const EXTRA = `
   create table public.inventory_movements(id uuid primary key default gen_random_uuid(), item_id uuid, location_id uuid, movement_type text, quantity_delta numeric, occurred_at timestamptz default now());
   create table public.inventory_count_sessions(id uuid primary key default gen_random_uuid(), location_id uuid, status text, approved_at timestamptz);
   create table public.inventory_count_lines(id uuid primary key default gen_random_uuid(), session_id uuid, item_id uuid, counted_quantity numeric);
+  create schema clinic_labs; create table clinic_labs.price_versions(id uuid primary key default gen_random_uuid(), lab_name text); insert into clinic_labs.price_versions(lab_name) values ('معمل خارجي تجريبي 1');
+  create table public.pricing_services(id uuid primary key default gen_random_uuid(), name text, base_price numeric, category text, active boolean default true); insert into public.pricing_services(name, base_price, category) values ('خدمة تحليل تجريبية', 100, 'التحاليل');
+  create function clinic_labs.service_cost(p_service uuid) returns numeric language sql stable as $$ select case when p_service is not null then 50::numeric end $$;
   insert into public.admins(id, user_id, name, role) values ${Object.entries(PEOPLE).map(([k, n]) => `('${id(n)}', '${id(100 + n)}', '${NAME[k]}', 'nursing')`)};
   insert into public.admin_branches select id, '${ZM}' from public.admins where role = 'nursing';`;
 async function boot({ clock = false, parts = PARTS.length } = {}) {
@@ -38,6 +41,7 @@ async function scene(db, on = ['lab_on', 'radiology_on', 'quality_on', 'devices_
   const set = (a, p) => db.rpc('lab_rad_setup', { p_branch: ZM, p_action: a, p });
   for (const k of on) await set('part', { part: k, on: true });
   for (const [k, d] of Object.entries(DUTY)) await set('staff_add', { admin_id: id(PEOPLE[k]), duty: d });
+  if ((await db.q(`select to_regprocedure('public.lab_rad_mode(uuid,text,jsonb)') f`))[0].f) await db.rpc('lab_rad_mode', { p_branch: ZM, p_action: 'mode', p: { mode: 'inside' } });
   const T = [['lab', 'hematology', 'صورة دم تجريبية', 'F-001', 'أنبوبة تجريبية 1', 'CBC'], ['lab', 'chemistry', 'تحليل تجريبي أ', 'F-002', 'أنبوبة تجريبية 2', ''], ['lab', 'chemistry', 'تحليل تجريبي ب', 'F-003', 'أنبوبة تجريبية 2', ''], ['lab', 'hormones', 'هرمون تجريبي', 'F-004', 'أنبوبة تجريبية 3', ''],
     ['xray', null, 'تصوير تجريبي', 'X-001', '', 'Chest X-Ray'], ['sonar', null, 'سونار تجريبي', 'U-001', '', ''], ['doppler', null, 'دوبلر تجريبي', 'D-001', '', ''], ['echo', null, 'إيكو تجريبي', 'E-001', '', '']];
   let v; for (const [kind, lab_unit, name, code, tube, request_names] of T) v = await set('test', { kind, lab_unit, name, code, tube, request_names });
