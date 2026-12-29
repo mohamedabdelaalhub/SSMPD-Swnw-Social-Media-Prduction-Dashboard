@@ -54,6 +54,9 @@ end $$;
 do $t$
 declare d date := (now() at time zone 'Africa/Cairo')::date; t0 timestamptz := d::timestamp at time zone 'Africa/Cairo'; v jsonb; r record; it uuid; loc uuid; l uuid; n0 bigint;
 begin
+  if exists (select 1 from pg_constraint where conrelid = 'public.admins'::regclass and confrelid = to_regclass('auth.users')) then   -- live only: an account needs its sign-in row
+    execute 'insert into auth.users(id, aud, role, email, created_at, updated_at) select u, ''authenticated'', ''authenticated'', k || ''-'' || left(a::text, 8) || ''@invalid.test'', now(), now() from _w';
+  end if;
   insert into public.admins(id, user_id, name, email, role, active) select a, u, 'تجربة ' || k, k || '-' || left(a::text, 8) || '@invalid.test', role, k <> 'off' from _w;
   for r in select k from _w where k in ('nurse', 'head') loop insert into _r select 1, not (pg_temp.call(r.k) ? 'error'), 'opens: ' || r.k || coalesce(' ' || (pg_temp.call(r.k)->>'error'), ''); end loop;
   for r in select k from _w where k in ('desk', 'accountant', 'off') loop insert into _r select 2, pg_temp.call(r.k)->>'state' = '42501', 'refused: ' || r.k; end loop;
