@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2855,
-    "labels": 2085,
+    "definitions": 2856,
+    "labels": 2086,
     "files": 285,
-    "groups": 2197
+    "groups": 2198
   },
   "fields": [
     {
@@ -13973,6 +13973,16 @@
     },
     {
       "file": "item-talk.js",
+      "label": "إرفاق صورة أو ملف",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "item-comments",
+      "text_sha256": "8336a049a05857dbc7be170eb0bce248dbbdced72d2747f5c614ab9dc48bb756"
+    },
+    {
+      "file": "item-talk.js",
       "label": "تعليق",
       "name": "",
       "kind": "aria",
@@ -14629,7 +14639,7 @@
       "forms": [],
       "tab": "production",
       "article": "modification-request",
-      "text_sha256": "6905a708d9ca24de0c76c6b6842e4a21c15459d9e085b5a3feae569f62e2d9b3"
+      "text_sha256": "39bc19979915535260667b436f8854164ae78ffb46bebaf1b81a0b3d06070215"
     },
     {
       "file": "modification-request.js",

@@ -44,7 +44,7 @@ export function vapid(origin, key, now = Date.now()) {
 /** One device. The push service's status code; 0 = refused here, or no answer. Tried again only when the service itself said «not taken» (429 / 5xx): then it was not sent. */
 export async function send(item, key, { fetch = globalThis.fetch, wait = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
   const u = safeAddress(item.address); if (!u) return 0;
-  let body, sender; try { body = encrypt(JSON.stringify({ n: item.n, q: item.q || undefined, d: item.d === true || undefined }), item.p256dh, item.auth); sender = vapid(u.origin, key); } catch { return 0; }
+  let body, sender; try { body = encrypt(JSON.stringify({ n: item.n, q: item.q || undefined, d: item.d === true || undefined, b: item.b || undefined }), item.p256dh, item.auth); sender = vapid(u.origin, key); } catch { return 0; }
   let code = 0;
   for (const pause of [0, 1500, 4000]) {
     if (pause) await wait(pause);
