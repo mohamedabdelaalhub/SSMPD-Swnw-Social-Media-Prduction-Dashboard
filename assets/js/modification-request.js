@@ -7,7 +7,7 @@
    «مشكلتك اتحلت؟» (owner 2026-12-22): 10 minutes after «اتعمل» the sender is asked on the same request; a small number on the button.
    Branches (20261229710000): the lists and numbers follow the branch picked in the top bar, by the server; «كل الفروع» → each row says its branch;
    what waits in another branch is one line without its words (elseHtml), and a press switches the branch. An unsent draft stays.
-   Files (owner 2026-12-24): up to 3 (PDF / Excel / Word / picture) with the request and with «لسه فيه مشكلة» — request-files.js, mig 20261224430000.
+   Files (owner 2026-12-24): up to 3 (PDF / Excel / Word / picture) with the request and with «لسه فيه مشكلة» — request-files.js, mig 20261224430000. With a comment: item-talk.js, mig 20261229830000.
    Server: modification_request_* RPCs (supabase/migrations/20261215400000_modification_requests.sql), bucket 'modification-requests'.
    Rule 9: the managers' tab shows only when the server says is_manager; every refusal shows the server's words. */
 (function (w) {
@@ -140,7 +140,7 @@
   function talkBox(id) { return S.talk && w.SSMPDTalk ? '<div data-itk="request:' + esc(id) + '"></div>' : ''; }
   function fillTalks(P) {
     if (!S.talk || !w.SSMPDTalk) return; var x = {};
-    [].forEach.call(P.querySelectorAll('[data-itk]'), function (el) { var k = el.getAttribute('data-itk'), i = S.talk.m[k.slice(8)] || {}; x[k] = { talk: i.talk, people: i.people, decider: S.talk.decider, can: S.talk.can }; });
+    [].forEach.call(P.querySelectorAll('[data-itk]'), function (el) { var k = el.getAttribute('data-itk'), i = S.talk.m[k.slice(8)] || {}; x[k] = { talk: i.talk, people: i.people, decider: S.talk.decider, can: S.talk.can, files: canAdd() && !!S.att.comments }; });
     w.SSMPDTalk.fill(P, x, talks);
   }
   /* opened from the bell: that request, in «طلباتي» or in the managers' list */
