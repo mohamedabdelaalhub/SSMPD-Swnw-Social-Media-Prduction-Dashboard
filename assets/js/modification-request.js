@@ -187,7 +187,7 @@
     var id = esc(r.id);
     return h + '<div class="mr-ask"><b>مشكلتك اتحلت؟</b><div class="mr-two"><button type="button" class="btn btn-primary" data-mr-act="solved" data-id="' + id + '"' + (S.busy ? ' disabled' : '') + '>أيوه، اتحلت</button>' +
       '<button type="button" class="btn ghost" data-mr-act="still" data-id="' + id + '">لسه فيه مشكلة</button></div>' +
-      (S.ask === r.id ? '<label class="mr-lbl" for="mr-still">إيه اللي لسه بيحصل؟</label><textarea id="mr-still" data-mr-still rows="3" maxlength="500"></textarea><p class="mr-hint">ممنوع بيانات مرضى.</p>' + (canAdd() ? w.SSMPDFiles.html(S.askFiles, 'still', w.SSMPDFiles.COUNT, { busy: S.busy }) : '') +
+      (S.ask === r.id ? '<label class="mr-lbl" for="mr-still">إيه اللي لسه بيحصل؟</label><textarea id="mr-still" data-mr-still rows="3" maxlength="20000"></textarea><p class="mr-hint">ممنوع بيانات مرضى.</p>' + (canAdd() ? w.SSMPDFiles.html(S.askFiles, 'still', w.SSMPDFiles.COUNT, { busy: S.busy }) : '') +
         '<div class="mr-two"><button type="button" class="btn btn-primary" data-mr-act="send-still" data-id="' + id + '"' + (S.busy ? ' disabled' : '') + '>ابعت على نفس الطلب</button><button type="button" class="btn ghost" data-mr-act="cancel-still">رجوع</button></div>' : '') + '</div>';
   }
   function answer(id, v) {
@@ -394,7 +394,7 @@
   function onInput(e) {
     var t = e.target;
     if (t.hasAttribute('data-mr-body')) { S.text = t.value.slice(0, MAX_CHARS); var c = panel().querySelector('[data-mr-count]'); if (c) c.textContent = num(S.text.length) + ' / ' + num(MAX_CHARS); }
-    if (t.hasAttribute('data-mr-still')) S.askText = t.value.slice(0, 500);
+    if (t.hasAttribute('data-mr-still')) S.askText = t.value.slice(0, 20000);
     if (t.hasAttribute('data-mr-q')) { S.q = t.value; applyFilter(); }
   }
   function onChange(e) { var t = e.target; if (t.hasAttribute('data-mr-file')) pickFile(t.files && t.files[0]); if (t.hasAttribute('data-rf-file')) w.SSMPDFiles.pick(t.getAttribute('data-rf-file') === 'still' ? S.askFiles : S.files, t.files, w.SSMPDFiles.COUNT, paint); }
