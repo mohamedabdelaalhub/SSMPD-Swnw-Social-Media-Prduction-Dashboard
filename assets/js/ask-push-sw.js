@@ -1,6 +1,7 @@
 /* «إشعار على الموبايل» for «كلود بيسألك» (owner 2026-12-26): this service worker shows the notification and opens the question on a tap. NOTHING else:
    no fetch handler and no cache, and its scope is a folder that does not exist (assets/js/ask-push/), so it never stands between the dashboard and the network (tests/ask-push-worker.cjs).
-   The words are fixed here. What arrives is a number, the question's id and a flag (d: the owner's «الأسئلة والقرارات»). */
+   The words are fixed here. What arrives is a number, the question's id and a flag (d: the owner's «الأسئلة والقرارات»), and the branch
+   name (b, 20261229520000), shown as plain text. */
 'use strict';
 var ROOT = new URL('../../', self.location.href).href;
 self.addEventListener('install', function () { self.skipWaiting(); });
@@ -29,7 +30,8 @@ var APPLE = /iPhone|iPad|Macintosh/.test(self.navigator.userAgent) && !/Chrome|F
 
 self.addEventListener('push', function (e) {
   var p = {}; try { p = e.data && e.data.json() || {}; } catch (x) { p = {}; }
-  var w = words(Math.max(1, Math.min(99, Math.floor(Number(p.n)) || 1)));
+  var w = words(Math.max(1, Math.min(99, Math.floor(Number(p.n)) || 1))), b = typeof p.b === 'string' ? p.b.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+  if (b) w[1] = 'الفرع: ' + b + '\n' + w[1];
   e.waitUntil((APPLE ? Promise.resolve(null) : first({ ssmpdPush: 'here' }, function (c) { return c.visibilityState === 'visible'; })).catch(function () { return null; }).then(function (open) {
     if (open) return;   // the dashboard is open in front of him on this phone: its own signal is enough
     return self.registration.showNotification(w[0], { body: w[1], tag: 'claude-ask', renotify: true, lang: 'ar', dir: 'rtl', icon: ROOT + 'assets/img/app-icon-192.png', data: { go: target(p) } });

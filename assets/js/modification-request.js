@@ -5,6 +5,8 @@
      (من غير الصورة). لو الإيميل فشل الطلب بيفضل محفوظ، والإدارة تدوس «أعد الإرسال».
    - الموظف بيشوف طلباته هو بس («طلباتي»)؛ المالك والإدارة (سوبر أدمن / مدير عام) بيشوفوا «كل الطلبات» ويغيّروا الحالة ويعيدوا الإرسال.
    «مشكلتك اتحلت؟» (owner 2026-12-22): 10 minutes after «اتعمل» the sender is asked on the same request; a small number on the button.
+   Branches (20261229520000): the lists and numbers follow the branch picked in the top bar, by the server; «كل الفروع» → each row says its branch;
+   what waits in another branch is one line without its words (elseHtml), and a press switches the branch. An unsent draft stays.
    Files (owner 2026-12-24): up to 3 (PDF / Excel / Word / picture) with the request and with «لسه فيه مشكلة» — request-files.js, mig 20261224430000.
    Server: modification_request_* RPCs (supabase/migrations/20261215400000_modification_requests.sql), bucket 'modification-requests'.
    Rule 9: the managers' tab shows only when the server says is_manager; every refusal shows the server's words. */
@@ -73,20 +75,22 @@
     ensurePop().hidden = false;
     return load().then(function () { try { panel().focus(); } catch (e) {} return true; });
   }
+  var turn = 0;   /* another branch was picked: an answer that was asked for before it is not shown */
   function load() {
-    paint();
-    var p = rpc('modification_request_mine').then(function (m) { S.me = m; }, function (e) { S.err = e.message; });
+    paint(); var my = turn;
+    var p = rpc('modification_request_mine').then(function (m) { if (my === turn) S.me = m; }, function (e) { S.err = e.message; });
     if (S.view === 'all') p = p.then(function () {
       if (!S.me || !S.me.is_manager) { S.view = 'form'; return; }
-      return rpc('modification_request_list', { p_status: S.filter || null }).then(function (r) { S.all = r; }, function (e) { S.all = null; S.err = e.message; });
+      return rpc('modification_request_list', { p_status: S.filter || null }).then(function (r) { if (my === turn) S.all = r; }, function (e) { S.all = null; S.err = e.message; });
     });
     return p.then(followups).then(files).then(talks).then(paint).then(toAt);
   }
 
   /* ---------- «مشكلتك اتحلت؟» (due is computed by the server; a server without the RPC just shows nothing) ---------- */
   function followups() {
-    var all = S.view === 'all';
+    var all = S.view === 'all', my = turn;
     return rpc('modification_request_followups', { p_all: all }).then(function (r) {
+      if (my !== turn) return; if (!all) S.away = r && r.elsewhere || [];
       var m = {}; (r && r.items || []).forEach(function (i) { m[i.id] = i; });
       S.fu = m; S.fc = r && r.counts || null;
       if (!all) dot_(S.fc && S.fc.due);
@@ -100,6 +104,16 @@
       return w.SSMPDTalk || Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-dfaef68597e8')]);
     }).catch(function () { S.talk = null; });
   }
+  /* ---------- branches: a small word on the row, and one quiet line for what waits in another branch ---------- */
+  function brTag(name, many) { return many && name ? '<span class="mr-br">' + esc(name) + '</span>' : ''; }
+  function count(n, w) { return n === 1 ? w[0] : n === 2 ? w[1] : num(n) + ' ' + (n <= 10 ? w[2] : w[3]); }
+  var WORDS = { question: { w: ['سؤال مفتوح واحد', 'سؤالان مفتوحان', 'أسئلة مفتوحة', 'سؤالًا مفتوحًا'], end: '' }, request: { w: ['طلب واحد', 'طلبان', 'طلبات', 'طلبًا'], end: ' بانتظار تأكيدك' } };
+  function elseHtml(list, kind) {
+    var K = WORDS[kind]; return (list || []).map(function (x) {
+      return '<button type="button" class="br-else" data-br-else="' + esc(x.branch_id || '') + '"><span>لديك ' + count(Number(x.n), K.w) + ' في ' + esc(x.name) + K.end + '</span><b>' + (x.branch_id ? 'الانتقال إلى الفرع' : 'عرض كل الفروع') + '</b></button>';
+    }).join('');
+  }
+  function elseGo(b) { var B = w.SSMPDBranches; if (!B || !B.pick || b.disabled) return Promise.resolve(false); b.disabled = true; return B.pick(b.getAttribute('data-br-else')).then(function () { return true; }, function (e) { b.disabled = false; toast(e.message || 'تعذّر تغيير الفرع'); return false; }); }
   function talkBox(id) { return S.talk && w.SSMPDTalk ? '<div data-itk="request:' + esc(id) + '"></div>' : ''; }
   function fillTalks(P) {
     if (!S.talk || !w.SSMPDTalk) return; var x = {};
@@ -130,8 +144,8 @@
   function peek() {
     var a = admin(); if (!a || !client()) return;
     if (seenFor === a.id && Date.now() - seen < 300000) return dot_(S.due);
-    seenFor = a.id; seen = Date.now();
-    rpc('modification_request_followups', { p_all: false }).then(function (r) { dot_(r && r.counts && r.counts.due); }, function () {});
+    seenFor = a.id; seen = Date.now(); var my = turn;
+    rpc('modification_request_followups', { p_all: false }).then(function (r) { if (my === turn) dot_(r && r.counts && r.counts.due); }, function () {});
   }
   function thread(f, mine) {
     var rounds = f && f.rounds || [];
@@ -191,7 +205,7 @@
     var c = S.ctx || context(), l = left(), full = l === 0;
     return '<div class="mr-warn" role="note"><b>ممنوع بيانات مرضى.</b> ماتكتبش ولا ترفق أسماء مرضى أو أرقام تليفونات أو أرقام قومية أو تقارير أو صور فيها بيانات مريض. اوصف المشكلة في الشاشة بس.</div>' +
       '<dl class="mr-ctx"><div><dt>الموظف</dt><dd>' + esc(c.name || '—') + '</dd></div><div><dt>الشاشة</dt><dd>' + esc(c.label || '—') + '</dd></div>' +
-      '<div><dt>الفرع</dt><dd>' + esc(c.branch || 'بيتسجّل من السيرفر') + '</dd></div><div><dt>الوقت</dt><dd>' + esc(when(c.at)) + '</dd></div></dl>' +
+      '<div><dt>الفرع</dt><dd>' + esc(c.branch && c.branch !== 'كل الفروع' ? c.branch : S.me && S.me.branch || 'بيتسجّل من السيرفر') + '</dd></div><div><dt>الوقت</dt><dd>' + esc(when(c.at)) + '</dd></div></dl>' +
       '<label class="mr-lbl" for="mr-body">إيه المشكلة أو التعديل المطلوب؟</label>' +
       '<textarea id="mr-body" data-mr-body rows="5" maxlength="' + MAX_CHARS + '" placeholder="مثلاً: زرار «احفظ» في الشاشة دي مش بيعمل حاجة لما أدوس عليه"' + (full ? ' disabled' : '') + '></textarea>' +
       '<div class="mr-count" data-mr-count>' + num(S.text.length) + ' / ' + num(MAX_CHARS) + '</div>' +
@@ -250,10 +264,11 @@
   function badge(s) { return '<span class="mr-st mr-st-' + esc(s) + '">' + esc(ST[s] || s) + '</span>'; }
   function mineHtml() {
     var items = S.me && S.me.items || [];
-    if (!S.me) return '<p class="mr-hint">بيحمّل…</p>';
-    if (!items.length) return '<p class="mr-empty">مفيش طلبات منك لسه.</p>';
-    return '<ul class="mr-list">' + items.map(function (r) {
-      return '<li class="mr-item"><div class="mr-row"><b>#' + esc(r.number) + '</b>' + badge(r.status) + '<span class="mr-when">' + esc(when(r.created_at)) + '</span></div>' +
+    if (!S.me || !S.me.items) return '<p class="mr-hint">بيحمّل…</p>';
+    var away = elseHtml(S.away, 'request');
+    if (!items.length) return away + '<p class="mr-empty">' + (away ? 'لا توجد طلبات منك في هذا الفرع.' : 'مفيش طلبات منك لسه.') + '</p>';
+    return away + '<ul class="mr-list">' + items.map(function (r) {
+      return '<li class="mr-item"><div class="mr-row"><b>#' + esc(r.number) + '</b>' + badge(r.status) + brTag(r.branch_name, S.me.many) + '<span class="mr-when">' + esc(when(r.created_at)) + '</span></div>' +
         '<div class="mr-meta">' + esc(r.screen_label || r.screen || '—') + '</div><p class="mr-text">' + esc(r.body) + '</p>' + sentFiles(r.id) +
         (r.status_note ? '<p class="mr-reply"><b>رد الإدارة:</b> ' + esc(r.status_note) + '</p>' : '') + askHtml(r) + talkBox(r.id) + '</li>';
     }).join('') + '</ul><details class="mr-how"><summary>إزاي؟</summary>بعد رد الإدارة بـ10 دقايق هيظهر لك سؤال على نفس الطلب. «أيوه، اتحلت» بيقفل المتابعة. «لسه فيه مشكلة» بيرجّع نفس الطلب (نفس الرقم) للإدارة ومعاه كلامك. ولو ما رديتش، الطلب بيفضل «من غير تأكيد» ومش بيتحسب محلول.</details>';
@@ -274,10 +289,10 @@
     if (!items.length) return f + '<p class="mr-empty">مفيش طلبات هنا.</p>';
     return f + q + '<p class="mr-empty" data-mr-none hidden>مفيش طلب بالكلام ده.</p><ul class="mr-list">' + items.map(function (r) {
       var hay = ['#' + r.number, r.number, r.created_by_name, r.created_by_title, r.screen_label, r.screen, r.branch_name, r.body].join(' ');
-      return '<li class="mr-item" data-mr-item data-hay="' + esc(norm(hay)) + '"><div class="mr-row"><b>#' + esc(r.number) + '</b>' + badge(r.status) +
+      return '<li class="mr-item" data-mr-item data-hay="' + esc(norm(hay)) + '"><div class="mr-row"><b>#' + esc(r.number) + '</b>' + badge(r.status) + brTag(r.branch_name, A.many) +
         '<span class="mr-when">' + esc(when(r.created_at)) + '</span>' + (fkey(S.fu[r.id]) ? '<span class="mr-tag mr-tag-' + fkey(S.fu[r.id]) + '">' + FU[fkey(S.fu[r.id])] + '</span>' : '') + '</div>' +
         '<div class="mr-who">طلب من: <b>' + esc(r.created_by_name || '—') + '</b>' + (r.created_by_title ? ' <span>— ' + esc(r.created_by_title) + '</span>' : '') + '</div>' +
-        '<div class="mr-meta">' + esc(r.screen_label || r.screen || '—') + (r.branch_name ? ' · ' + esc(r.branch_name) : '') + '</div>' +
+        '<div class="mr-meta">' + esc(r.screen_label || r.screen || '—') + (r.branch_name && !A.many ? ' · ' + esc(r.branch_name) : '') + '</div>' +
         '<p class="mr-text">' + esc(r.body) + '</p>' + sentFiles(r.id) + thread(S.fu[r.id], false) +
         (r.image_path ? '<button type="button" class="mr-link" data-mr-act="img" data-id="' + esc(r.id) + '">شوف السكرين شوت</button>' : '') +
         '<div class="mr-edit"><select data-mr-status="' + esc(r.id) + '" aria-label="حالة الطلب">' + Object.keys(ST).map(function (k) { return '<option value="' + k + '"' + (k === r.status ? ' selected' : '') + '>' + ST[k] + '</option>'; }).join('') + '</select>' +
@@ -314,7 +329,7 @@
     }, function (e) { S.busy = false; S.err = e.message; paint(); });
   }
   function reloadAll() {
-    return rpc('modification_request_list', { p_status: S.filter || null }).then(function (r) { S.all = r; return followups().then(files).then(talks).then(paint); }, function (e) { S.err = e.message; paint(); });
+    var my = turn; return rpc('modification_request_list', { p_status: S.filter || null }).then(function (r) { if (my === turn) S.all = r; return followups().then(files).then(talks).then(paint); }, function (e) { S.err = e.message; paint(); });
   }
   function image(id) {
     var r = find(id), c = client();
@@ -331,6 +346,7 @@
     var t = e.target.closest('button'); if (!t) return;
     if (t.hasAttribute('data-mr-close')) return close();
     if (t.hasAttribute('data-mr-back')) return back();
+    if (t.hasAttribute('data-br-else')) return elseGo(t);
     var v = t.getAttribute('data-mr-go'); if (v) return go(v);
     if (t.hasAttribute('data-mr-filter')) { S.filter = t.getAttribute('data-mr-filter'); S.q = ''; return reloadAll(); }
     if (t.hasAttribute('data-mr-ff')) { var k = t.getAttribute('data-mr-ff'); S.ff = S.ff === k ? '' : k; S.filter = ''; S.q = ''; return reloadAll(); }
@@ -377,7 +393,7 @@
   function askOpen(view, id) { return askLoad().then(function (A) { if (askData) A.show(askData); return A.open(view, id); }, function (e) { toast(e.message); }); }
   function askButton(data) {
     var tools = d.querySelector('.topbar .topbar-tools'), b = d.getElementById('askq-btn'), n = data.open.length;
-    if (!tools || !(n || data.answered.length || data.is_owner || (data.shared || []).length)) { if (b) b.remove(); return; }
+    if (!tools || !(n || (data.elsewhere || []).length || data.answered.length || data.is_owner || (data.shared || []).length)) { if (b) b.remove(); return; }
     if (!b) { b = d.createElement('button'); b.type = 'button'; b.id = 'askq-btn'; b.style.display = 'none'; tools.appendChild(b); }
     b.title = 'أسئلة الدعم الفني'; b.setAttribute('data-note', n ? num(n) + ' مستني ردك' : '');
     b.onclick = function () { askOpen(data.is_owner && !n ? 'all' : 'mine'); };
@@ -392,16 +408,16 @@
     if (!force && askFor === a.id && Date.now() - askAt < 300000) { if (askData) { askButton(askData); if (w.SSMPDAsk) w.SSMPDAsk.show(askData); } return; }
     if (askFor !== a.id) { askData = null; askMax = null; askN = null; askMsg = null; }
     if (askBusy === a.id) { askAgain = true; return; }
-    askFor = a.id; askAt = Date.now(); askBusy = a.id;
+    askFor = a.id; askAt = Date.now(); askBusy = a.id; var my = turn;
     rpc('claude_questions').then(function (r) {
-      if (!r || !r.open || !r.answered || askFor !== a.id) return;
+      if (!r || !r.open || !r.answered || askFor !== a.id || my !== turn) return;
       var before = askMax, fresh = before !== null && r.open.some(function (q) { return Number(q.number) > before; });
       var msg = askLastMsg(r), told = askMsg !== null && msg > askMsg; askMsg = msg;
       askSet(r); if (w.SSMPDDecisions) w.SSMPDDecisions.changed(); if (before !== null) talkHeard();
       if (!askTimer) askTimer = w.setInterval(askTick, 60000);
       if (fresh) toast('سؤال جديد من الدعم الفني'); else if (told) toast('فيه كلام جديد تحت سؤالك في «أسئلة الدعم الفني»');   /* never the words themselves */
-      if (r.open.length || w.SSMPDAsk) return askLoad().then(function (A) { A.show(r, true, fresh); });
-    }).catch(function () { if (askData && askFor === a.id) { askAt = 0; askN = -1; } /* it worked before: the next minute tries again */ }).then(function () { if (askBusy === a.id) askBusy = false; if (askAgain) { askAgain = false; askPeek(true); } });
+      if (r.open.length || (r.elsewhere || []).length || w.SSMPDAsk) return askLoad().then(function (A) { A.show(r, true, fresh); });
+    }).catch(function () { if ((askData || turn) && askFor === a.id) { askAt = 0; askN = -1; } /* it worked before: the next minute tries again */ }).then(function () { if (askBusy === a.id) askBusy = false; if (askAgain) { askAgain = false; askPeek(true); } });
   }
   /* near-instant (owner 2026-12-24, mig 20261224310000): a row with only my id and a counter arrives by realtime → read my list again. When realtime is
      down: the counter alone (one number) each minute while the page is seen, and at once on returning to it. */
@@ -438,6 +454,13 @@
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mount); else mount();
 
+  /* another branch was picked: the server is asked again. What was being written stays: in S here, per question in ask-staff.js. A new number is not «a new question». */
+  w.addEventListener('ssmpd:branch-change', function (e) {
+    if (e && e.detail && e.detail.scope || !admin()) return;
+    turn++; seen = 0; askData = null; askMax = null; askMsg = null; S.all = null; S.me = S.me && Object.assign({}, S.me, { items: null }); S.away = []; S.fu = {}; S.fc = null;
+    peek(); askPeek(true); if (w.SSMPDAsk) w.SSMPDAsk.moved();
+    if (S.pop && !S.pop.hidden && !S.busy) { var was = S.ctx || {}, now = context(); S.ctx = { screen: was.screen, label: was.label, name: now.name, branch: now.branch, at: was.at || now.at }; S.err = ''; S.note = ''; load(); }
+  });
   d.addEventListener('visibilitychange', function () { if (!d.hidden) { peek(); askPeek(); askPulse(); } });
-  w.SSMPDModRequest = { open: open, close: close, mount: mount, place: place, ask: askOpen, askGo: askGo, askSet: askSet, signingOut: signingOut, openAt: openAt, _state: S };
+  w.SSMPDModRequest = { open: open, close: close, mount: mount, place: place, ask: askOpen, askGo: askGo, askSet: askSet, branchTag: brTag, elseHtml: elseHtml, elseGo: elseGo, signingOut: signingOut, openAt: openAt, _state: S };
 })(window);

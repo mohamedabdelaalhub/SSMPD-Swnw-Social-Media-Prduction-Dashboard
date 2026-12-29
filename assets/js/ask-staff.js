@@ -11,6 +11,8 @@
    - Files with the answer (owner 2026-12-24, 20261224430000): up to 3 for a question that accepts a picture — request-files.js.
    - 20261226120000 (owner 2026-12-26): what is sent with «إرسال الرد» is an ANSWER (the server calls the row 'comment'). «اسأل كلود» and a comment under a finished question are
      messages (claude_question_message): never an answer; Claude and the owner write in the same thread. Each finished question says in one word what became of the answer.
+   - Branches (20261229520000): only the picked branch's questions, by the server. «كل الفروع» → each says its branch. Questions of mine that wait in another branch: one quiet line
+     (on the first screen and here) with how many and where, never the words; a press switches the branch. Drafts are kept per question, so they are there again on coming back.
    Server: claude_questions / _seen / _all (20261224290000), _comment / _done (20261226070000), _message (20261226120000). An answer runs nothing anywhere. */
 (function (w, d) {
   'use strict';
@@ -60,19 +62,29 @@
   }
   function forget(q) { delete S.drafts[q.id]; keep(q); }
 
+  /* ---------- branches ---------- */
+  function R() { return w.SSMPDModRequest || {}; }
+  function away() { return S.data && S.data.elsewhere || []; }
+  function awayHtml() { return away().length && R().elseHtml ? R().elseHtml(away(), 'question') : ''; }
+  function tag(q, many) { return R().branchTag ? R().branchTag(q.branch, many) : ''; }
+  function moved() { turn++; S.all = null; if (S.data) S.data = { me: S.data.me, is_owner: S.data.is_owner, open: [], answered: [], wait: true }; S.err = ''; S.errId = ''; paintCard(); if (S.pop && !S.pop.hidden) { paint(); load(); } }
+  var turn = 0, want = '';   /* want: the question the phone notification asked for, when it is in another branch */
   /* ---------- the card on the first screen ---------- */
   function tabNow() { var b = d.querySelector('#tabs-bar .tab-btn.active'); return b ? b.getAttribute('data-tab') : ''; }
   function paintCard() {
     var host = d.getElementById('view-container'), n = open_().length, t = tabNow();
     if (S.landing === null && t) S.landing = t;
-    if (!n) S.extra = null;
-    if (!host || !n || (t && t !== S.landing && t !== 'home' && t !== S.extra)) { if (card) { card.remove(); card = null; } return; }
+    if (!n) S.extra = null; var line = n ? '' : awayHtml();
+    if (!host || !(n || line) || (t && t !== S.landing && t !== 'home' && t !== S.extra)) { if (card) { card.remove(); card = null; } return; }
     if (!card || !card.isConnected) {
       card = d.createElement('section'); card.className = 'ask-card'; card.setAttribute('data-ask-card', ''); card.setAttribute('aria-label', 'أسئلة الدعم الفني');
       card.innerHTML = '<div><b data-ask-n></b><span>الإجابة بضغطة واحدة، دون مكالمة</span></div><button type="button" class="btn btn-primary" data-ask-open>عرض الأسئلة</button>';
       card.querySelector('[data-ask-open]').onclick = function () { openWindow('mine'); };
+      card.addEventListener('click', function (e) { var g = e.target.closest('[data-br-else]'); if (g) R().elseGo(g); });
       host.parentNode.insertBefore(card, host);
     }
+    var quiet = card.querySelector('.ask-else'); if (!quiet) { quiet = d.createElement('div'); quiet.className = 'ask-else'; card.appendChild(quiet); }
+    line = awayHtml(); if (quiet.__h !== line) { quiet.innerHTML = line; quiet.__h = line; } card.classList.toggle('quiet', !n);
     var b = card.querySelector('[data-ask-n]'), txt = 'أسئلة الدعم الفني — ' + title(n); if (b.textContent !== txt) b.textContent = txt;
   }
   function watch() {
@@ -101,16 +113,16 @@
     if (rest.length) return w.SSMPDFiles.pick(chosen(q), rest, w.SSMPDFiles.COUNT - had(q).length, paint);
   }
   function panel() { return ensure().firstChild; }
-  function close() { if (!S.pop || S.pop.hidden) return; if (V.el) V.el.hidden = true; S.pop.hidden = true; S.hist = []; if (S.from && S.from.isConnected && S.from.focus) S.from.focus(); }
+  function close() { if (!S.pop || S.pop.hidden) return; if (V.el) V.el.hidden = true; S.pop.hidden = true; S.hist = []; want = ''; if (S.from && S.from.isConnected && S.from.focus) S.from.focus(); }
   function openWindow(v, id) {
     S.view = v || 'mine'; S.hist = []; S.err = ''; S.done = {}; S.from = d.activeElement; ensure().hidden = false; paint(); panel().focus();
-    return id ? load().then(function () { toQuestion(id); }) : load();
+    want = id || ''; return load().then(function () { if (id) toQuestion(id); });
   }
   /* opened from the phone notification: that question, wherever it is in the list */
   function toQuestion(id) { var el = [].filter.call(panel().querySelectorAll('[data-ask-q],[data-ask-done]'), function (x) { return (x.getAttribute('data-ask-q') || x.getAttribute('data-ask-done')) === id; })[0]; if (el && el.previousElementSibling && !el.previousElementSibling.matches('.mr-head,.mr-tabs')) el.scrollIntoView({ block: 'start' }); }
   function load() {
-    var go = S.view === 'all' ? rpc('claude_questions_all').then(function (r) { S.all = r; }) : rpc('claude_questions').then(function (r) { S.data = r; if (w.SSMPDModRequest && w.SSMPDModRequest.askSet) w.SSMPDModRequest.askSet(r); if (open_().length) rpc('claude_questions_seen').catch(function () {}); });
-    return Promise.all([go, files(), ourDocs()]).then(function () { return S.view === 'mine' && S.data && S.data.shared && S.data.shared.length && !w.SSMPDTalk ? Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-dfaef68597e8')]) : null; }).then(function () { S.err = ''; }, function (e) { S.err = e.message; S.errId = ''; }).then(function () { paint(); paintCard(); });
+    var my = turn, go = S.view === 'all' ? rpc('claude_questions_all').then(function (r) { if (my === turn) S.all = r; }) : rpc('claude_questions').then(function (r) { if (my !== turn) return; S.data = r; if (w.SSMPDModRequest && w.SSMPDModRequest.askSet) w.SSMPDModRequest.askSet(r); if (open_().length) rpc('claude_questions_seen').catch(function () {}); });
+    return Promise.all([go, files(), ourDocs()]).then(function () { return S.view === 'mine' && S.data && S.data.shared && S.data.shared.length && !w.SSMPDTalk ? Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-dfaef68597e8')]) : null; }).then(function () { S.err = ''; }, function (e) { S.err = e.message; S.errId = ''; }).then(function () { if (my !== turn) return; paint(); paintCard(); if (want && find(want)) { toQuestion(want); want = ''; } });
   }
   function head() {
     var own = S.view === 'all' || S.data && S.data.is_owner;
@@ -220,7 +232,7 @@
   function form(q, big) {
     var x = draft(q), id = esc(q.id), busy = S.busy === q.id, cs = comments(q), more = big || x.more || !q.choices.length || cs.length || (q.talk || []).length || x.text || x.file || x.path || count(x);
     var photo_ = adding(q) ? 'إضافة صورة أو ملف' : 'إضافة صورة', hint = cs.length ? 'اكتب إضافتك…' : q.choices.length ? 'اكتب التفاصيل (اختياري)…' : 'اكتب ردك هنا…';
-    var h = '<article class="ask-q ask-live" data-ask-q="' + id + '"><span class="ask-pill wait">بانتظار ردك</span>' + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + (q.why ? '<p class="ask-s">' + esc(q.why) + '</p>' : '') + pics(q) + docRows(q) + thread(q) + (q.people && q.people.length ? '<p class="ask-s">مضاف للتعليق: ' + q.people.map(function (p) { return esc(p.name); }).join('، ') + '</p>' : '');
+    var h = '<article class="ask-q ask-live" data-ask-q="' + id + '">' + tag(q, S.data.many) + '<span class="ask-pill wait">بانتظار ردك</span>' + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + (q.why ? '<p class="ask-s">' + esc(q.why) + '</p>' : '') + pics(q) + docRows(q) + thread(q) + (q.people && q.people.length ? '<p class="ask-s">مضاف للتعليق: ' + q.people.map(function (p) { return esc(p.name); }).join('، ') + '</p>' : '');
     if (arrived(q)) return h.replace('<span class="ask-pill wait">بانتظار ردك</span>', '') + received(q);
     if (q.choices.length) h += '<div class="ask-ch" role="group" aria-label="ردود جاهزة">' + q.choices.map(function (c, i) { var on = x.choice === c; return '<button type="button" class="ask-c' + (on ? ' on' : '') + '" data-ask-choice="' + i + '" data-id="' + id + '" aria-pressed="' + on + '"' + (busy ? ' disabled' : '') + '>' + (on ? '✓ ' : '') + esc(c) + '</button>'; }).join('') + '</div>';
     if (more) h += '<textarea class="ask-in" data-ask-text="' + id + '" rows="3" aria-label="' + hint + '" placeholder="' + hint + '"' + (busy ? ' disabled' : '') + '>' + esc(x.text) + '</textarea><div class="ask-cnt" data-ask-cnt></div>';
@@ -271,11 +283,11 @@
   }
   function mine() {
     var qs = open_(), done = S.data && S.data.answered || [];
-    if (!S.data) return S.err ? '' : '<p class="mr-hint">جارٍ التحميل…</p>';
-    var h = qs.length ? qs.map(function (q, i) { return form(q, i === 0); }).join('') : '<p class="mr-empty">لا توجد أسئلة بانتظارك ✓</p>';
-    h += shared();
+    if (!S.data || S.data.wait) return S.err ? '' : '<p class="mr-hint">جارٍ التحميل…</p>';
+    var h = qs.length ? qs.map(function (q, i) { return form(q, i === 0); }).join('') : '<p class="mr-empty">' + (away().length ? 'لا توجد أسئلة بانتظارك في هذا الفرع.' : 'لا توجد أسئلة بانتظارك ✓') + '</p>';
+    h = awayHtml() + h + shared();
     if (done.length) h += '<h4 class="ask-h">ردودك الأخيرة</h4>' + done.map(function (q) {
-      return '<article class="ask-q" data-ask-done="' + esc(q.id) + '">' + fate(q) + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + pics(q, true) + docRows(q) + thread(q) + (q.people && q.people.length ? '<p class="ask-s">مضاف للتعليق: ' + q.people.map(function (p) { return esc(p.name); }).join('، ') + '</p>' : '') + remark(q) + '</article>';
+      return '<article class="ask-q" data-ask-done="' + esc(q.id) + '">' + fate(q) + tag(q, S.data.many) + about(q) + '<p class="ask-t">' + esc(q.body) + '</p>' + pics(q, true) + docRows(q) + thread(q) + (q.people && q.people.length ? '<p class="ask-s">مضاف للتعليق: ' + q.people.map(function (p) { return esc(p.name); }).join('، ') + '</p>' : '') + remark(q) + '</article>';
     }).join('');
     return h;
   }
@@ -283,7 +295,7 @@
   function shared() {
     var l = S.data && S.data.shared || []; if (!l.length) return '';
     return '<section class="ask-shared"><h4 class="ask-h">أضافك المدير للتعليق</h4>' + l.map(function (i) {
-      return '<article class="ask-q" data-ask-shared="' + esc(i.id) + '"><p class="ask-s">' + (i.type === 'request' ? 'طلب تعديل ' + esc(i.number) + ' من ' : 'سؤال ' + esc(i.number) + ' لـ') + esc(i.who) + ' · ' + esc(stamp(i.at)) + '</p><p class="ask-t">' + esc(i.body) + '</p>' + (i.why ? '<p class="ask-s">' + esc(i.why) + '</p>' : '') + pics({ pictures: i.pictures }, true) +
+      return '<article class="ask-q" data-ask-shared="' + esc(i.id) + '">' + tag(i, S.data.many) + '<p class="ask-s">' + (i.type === 'request' ? 'طلب تعديل ' + esc(i.number) + ' من ' : 'سؤال ' + esc(i.number) + ' لـ') + esc(i.who) + ' · ' + esc(stamp(i.at)) + '</p><p class="ask-t">' + esc(i.body) + '</p>' + (i.why ? '<p class="ask-s">' + esc(i.why) + '</p>' : '') + pics({ pictures: i.pictures }, true) +
         (i.image_path ? '<button type="button" class="mr-link" data-ask-photo="' + esc(i.image_path) + '">عرض صورة الشاشة</button>' : '') + (w.SSMPDFiles ? w.SSMPDFiles.sent((i.docs || []).concat(i.files || [])) : '') +
         ((i.answers || []).length ? '<div class="ask-thread">' + i.answers.map(function (a) { return '<div class="ask-cm"><small><b>رد ' + esc(i.who) + '</b> · ' + esc(stamp(a.at)) + '</small><p>' + esc(a.text || 'صورة') + '</p>' + (a.photo_path ? '<button type="button" class="mr-link" data-ask-photo="' + esc(a.photo_path) + '">عرض الصورة</button>' : '') + '</div>'; }).join('') + '</div>' : '') +
         '<div data-itk="' + (i.type === 'request' ? 'request' : 'question') + ':' + esc(i.id) + '"></div></article>';
@@ -295,7 +307,7 @@
     var note = '<article class="ask-q"><p class="ask-t">القرارات والأمور المالية بموافقتك وحدك</p><p class="ask-s">ردودهم للعلم، ولا يُنفَّذ منها شيء دون موافقتك.</p></article>', it = S.all.items || [];
     return (it.length ? it.map(function (q) {
       var a = q.answered_at, open = q.status === 'new', said = comments(q).length;
-      return '<article class="ask-q" data-ask-row="' + esc(q.id) + '"><span class="ask-pill ' + (!open ? 'ok">' + (a ? 'تم الرد' : 'مغلق') : 'wait">' + (said ? 'جارٍ الرد' : 'بانتظار ' + esc(ago(q.created_at)))) + '</span>' + about(q, true) + '<p class="ask-t">' + esc(q.name) + ': ' + esc(q.body) + '</p>' + pics(q) + docRows(q) +
+      return '<article class="ask-q" data-ask-row="' + esc(q.id) + '"><span class="ask-pill ' + (!open ? 'ok">' + (a ? 'تم الرد' : 'مغلق') : 'wait">' + (said ? 'جارٍ الرد' : 'بانتظار ' + esc(ago(q.created_at)))) + '</span>' + tag(q, S.all.many) + about(q, true) + '<p class="ask-t">' + esc(q.name) + ': ' + esc(q.body) + '</p>' + pics(q) + docRows(q) +
         (said ? thread(q) : q.status === 'closed' ? '<p class="ask-s">أُغلق دون رد</p>' : '<p class="ask-s">' + (q.seen_at ? 'تم الاطلاع على السؤال' : 'لم يُفتح السؤال بعد') + (q.reminders ? ' · أُرسل تذكير مرة' : '') + '</p>') + (said ? '' : sentFiles(had(q))) + '</article>';
     }).join('') : '<p class="mr-empty">لا توجد أسئلة مرسلة حتى الآن.</p>') + note;
   }
@@ -365,6 +377,7 @@
   function onClick(e) {
     var t = e.target.closest('button'); if (!t) return;
     if (t.hasAttribute('data-ask-close')) return close();
+    if (t.hasAttribute('data-br-else')) return R().elseGo(t);
     if (t.hasAttribute('data-ask-back')) { S.view = S.hist.pop() || 'mine'; paint(); return load(); }
     var v = t.getAttribute('data-ask-go'); if (v) { if (v !== S.view) { S.hist.push(S.view); S.view = v; S.err = ''; paint(); load(); } return; }
     if (t.hasAttribute('data-rf-open')) return w.SSMPDFiles.open(t);
@@ -388,7 +401,7 @@
   /* called with the server's answer: changed = it was read just now; fresh = a question arrived while the page is open → the card shows on this screen too */
   function show(data, changed, fresh) {
     S.data = data; if (fresh) S.extra = tabNow(); watch(); paintCard();
-    if (changed && S.pop && !S.pop.hidden && S.view === 'all') { rpc('claude_questions_all').then(function (r) { S.all = r; paint(); }, function () {}); return; }
+    if (changed && S.pop && !S.pop.hidden && S.view === 'all') { var my = turn; rpc('claude_questions_all').then(function (r) { if (my !== turn) return; S.all = r; paint(); }, function () {}); return; }
     if (S.pop && !S.pop.hidden && !S.busy && S.view === 'mine' && !(d.activeElement && d.activeElement.tagName === 'TEXTAREA')) paint(); }
-  w.SSMPDAsk = { show: show, open: openWindow, close: close, _state: S };
+  w.SSMPDAsk = { show: show, open: openWindow, close: close, moved: moved, _state: S };
 })(window, document);
