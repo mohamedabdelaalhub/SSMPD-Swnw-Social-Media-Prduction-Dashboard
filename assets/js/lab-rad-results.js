@@ -16,9 +16,9 @@
   function state(o) { return open(o).length ? ['قيمة حرجة', 'no'] : o.status === 'received' ? [o.returned ? 'أُرجعت للفني' : 'بانتظار النتيجة', 'wait'] : o.status === 'entered' ? [o.result.version > 1 ? 'تصحيح بانتظار الاعتماد' : 'بانتظار الاعتماد', 'ink'] : ['معتمدة', 'ok']; }
   function line(o) {
     var s = state(o), c = open(o), r = o.result, mine = r && r.entered_by_id === K.view().me;
-    var a = c.length && K.can('result') ? K.go('tell', 'توثيق التبليغ', o.id) : o.status === 'received' && K.can('result') ? K.go('enter', 'إدخال النتيجة', o.id) : o.status === 'entered' && K.can('approve') && !mine ? K.go('approve', 'مراجعة واعتماد', o.id) : '<span></span>';
+    var a = c.length && K.can('result') ? K.go('tell', 'توثيق التبليغ', o.id) : o.status === 'received' && K.can('result') ? K.go('enter', 'إدخال النتيجة', o.id) : o.status === 'entered' && K.can('sign') && !mine ? K.go('approve', 'مراجعة واعتماد', o.id) : '<span></span>';
     if (o.status !== 'received') a += K.btn('look', 'عرض النتيجة', 'quiet', o.id);
-    return K.row(o.test, esc(o.patient) + ' · ' + esc(o.file_no), K.word(s[0], s[1]), [['رقم العينة', o.sample.code, 1], ['الاستلام', K.when(o.sample.received_at)], r ? ['أدخلها', r.entered_by] : o.approved[0] && o.status === 'approved' ? ['اعتمدها', o.approved[0].approved_by] : ['المصدر', K.SOURCE[o.source]], ['الأولوية', K.PRIORITY[o.priority]]], a, o.returned ? 'سبب الإرجاع: ' + esc(o.returned.return_reason) : o.status === 'entered' && mine && K.can('approve') ? 'يعتمدها شخص غير من أدخلها' : '');
+    return K.row(o.test, esc(o.patient) + ' · ' + esc(o.file_no), K.word(s[0], s[1]), [['رقم العينة', o.sample.code, 1], ['الاستلام', K.when(o.sample.received_at)], r ? ['أدخلها', r.entered_by] : o.approved[0] && o.status === 'approved' ? ['اعتمدها', o.approved[0].approved_by] : ['المصدر', K.SOURCE[o.source]], ['الأولوية', K.PRIORITY[o.priority]]], a, o.returned ? 'سبب الإرجاع: ' + esc(o.returned.return_reason) : o.status === 'entered' && mine && K.can('sign') ? 'يعتمدها شخص غير من أدخلها' : '');
   }
   function paint(v) {
     if (!unit) unit = (v.orders[0] || {}).lab_unit || 'chemistry';
@@ -54,7 +54,7 @@
       { id: id, value_id: v.id, told_name: '', told_role: '', told_at: K.field(K.now()), method: '', read_back: '', note: '' });
   }
   function notices(r) { return r.values.filter(function (v) { return v.notice; }).map(function (v) { var n = v.notice; return '<p>قيمة حرجة: ' + esc(v.name) + '. أُبلغ ' + esc(n.told_name) + ' (' + ROLE[n.told_role] + ') ' + K.when(n.told_at) + '، ' + METHOD[n.method] + '، بلّغه ' + esc(n.told_by) + (n.read_back ? '، وأعاد قراءة القيمة' : '، ولم يُعد قراءة القيمة') + '.</p>'; }).join(''); }
-  function signs(r) { return '<div class="f"><div class="h">' + K.auto('1. فني المعمل', r.entered_by + ' · ' + K.when(r.entered_at)) + '</div><div class="h">' + (r.approved_at ? K.auto('2. مدير المعمل', r.approved_by + ' · ' + K.when(r.approved_at)) : '<div class="fl">2. مدير المعمل<div class="auto"><span>لم يُعتمد بعد</span></div></div>') + '</div></div>'; }
+  function signs(r) { return '<div class="f"><div class="h">' + K.auto('1. فني المعمل', r.entered_by + ' · ' + K.when(r.entered_at)) + '</div><div class="h">' + (r.approved_at ? K.auto('2. مدير المعمل أو نائبه', r.approved_by + ' · ' + K.when(r.approved_at)) : '<div class="fl">2. مدير المعمل أو نائبه<div class="auto"><span>لم يُعتمد بعد</span></div></div>') + '</div></div>'; }
   function older(l) { return l.map(function (r) { return '<div class="old"><b>النسخة ' + r.version + ' · اعتُمدت ' + K.when(r.approved_at) + '</b>' + table(r) + notices(r) + '</div>'; }).join(''); }
   L.result.notices = notices; L.result.signs = signs; L.result.older = older;
   function look(id) {
@@ -66,7 +66,7 @@
   }
   L.part('results', { read: 'lab_rad_results', act: 'lab_rad_result_act', paint: paint, on: {
     unit: function (id) { unit = id; K.paint(); },
-    how: function () { K.why('النتائج', ['تظهر العينة هنا بعد استلامها. الفني يُدخل القيم، ثم يعتمدها مدير المعمل. من أدخل لا يعتمد.', 'المدى المرجعي والحد الحرج يسجلهما مدير المعمل لكل مؤشر حسب السن والنوع. إذا لم يُسجَّل مدى، تُحفظ القيمة دون حكم عليها.', 'القيمة الحرجة لا تُعتمد قبل توثيق من تم تبليغه ومتى ومن بلّغه.', 'التصحيح بعد الاعتماد نسخة جديدة لها سبب، وتمر بالاعتماد من جديد.']); },
+    how: function () { K.why('النتائج', ['تظهر العينة هنا بعد استلامها. الفني يُدخل القيم، ثم يعتمدها مدير المعمل، أو نائبه المناوب ليلًا. من أدخل لا يعتمد.', 'المدى المرجعي والحد الحرج يسجلهما مدير المعمل لكل مؤشر حسب السن والنوع. إذا لم يُسجَّل مدى، تُحفظ القيمة دون حكم عليها.', 'القيمة الحرجة لا تُعتمد قبل توثيق من تم تبليغه ومتى ومن بلّغه.', 'التصحيح بعد الاعتماد نسخة جديدة لها سبب، وتمر بالاعتماد من جديد.']); },
     enter: function (id) { enter(id); }, look: look, tell: told, approve: approve, fix: function () { enter(K.F.id, true); }, again: function () { enter(K.F.id); },
     skip: function (id) { K.F['k' + id] = K.F['k' + id] === 'yes' ? '' : 'yes'; K.draw(); },
     'enter-ok': function () { var F = K.F, o = find(F.id); if (!F.device_id) return K.error('اختر الجهاز أو «يدوي»'); K.act('enter', { id: F.id, device_id: F.device_id === 'hand' ? null : F.device_id, by_hand: F.device_id === 'hand', note: F.note, reason: F.reason, values: o.analytes.map(function (a) { return { analyte_id: a.id, value: (a.kind === 'number' && F['v' + a.id].trim() ? F['s' + a.id] : '') + F['v' + a.id], skip: F['k' + a.id] === 'yes' }; }) }, 'حُفظت النتيجة').then(function (v) { if (v && open(find(F.id)).length) told(F.id); }); },

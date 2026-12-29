@@ -2,7 +2,8 @@
 -- NO range, critical limit or unit is written here: the tables start EMPTY. Only the lab manager enters them; a range is never edited: it ends and a new one starts, so the
 --   history stays. A value takes a copy of the range that fits the patient's age and sex on that day. No fitting range = no judgement («لا يوجد مدى مرجعي مسجل»), never a guess.
 -- A critical value cannot be approved before its notice is recorded: who was told, his role, when, how, whether he read it back, and who told him.
--- Two signatures: the technician who entered (level 1), then the lab manager (level 2). The one who entered never approves, whatever duties he has.
+-- Two signatures: the technician who entered (level 1), then the lab manager or, at night, his deputy on duty (level 2). The one who entered never approves, whatever duties he has.
+--   The deputy signs and returns only: ranges, critical limits and tests stay with the lab manager. The hours of the night are not written: no clock stops the deputy.
 -- An approved result is never changed or deleted (triggers): a correction is a new version with a reason, and the old one stays visible.
 -- Rollback: supabase/rollbacks/20261230310000_lab_rad_results.rollback.sql · PGlite: tests/lab-rad-results-sql.cjs · Live dry-run (all parts): tests/lab-rad-live-rollback.sql
 begin;
@@ -144,7 +145,7 @@ begin perform lab_rad.access(p_branch, 'view', 'lab_on'); return lab_rad.results
 create function public.lab_rad_result_act(p_branch uuid, p_action text, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid; o lab_rad.orders; r lab_rad.results; a lab_rad.analytes; g lab_rad.ranges; x jsonb; v_id uuid; v_ver integer; v text; m text; v_told timestamptz; val lab_rad.result_values; n integer := 0;
 begin
-  me := lab_rad.access(p_branch, case when p_action in ('approve', 'return') then 'approve' else 'result' end, 'lab_on'); p := coalesce(p, '{}');
+  me := lab_rad.access(p_branch, case when p_action in ('approve', 'return') then 'sign' else 'result' end, 'lab_on'); p := coalesce(p, '{}');
   if p_action in ('enter', 'age') then
     select q.* into o from lab_rad.orders q join lab_rad.tests t on t.id = q.test_id where q.id = nullif(p->>'id', '')::uuid and q.branch_id = p_branch and t.kind = 'lab' and q.route = 'inside' for update of q;
     if not found then raise exception 'الطلب غير موجود'; end if;

@@ -39,7 +39,7 @@ create table lab_rad.settings (
 );
 create table lab_rad.staff (
   branch_id uuid not null references lab_rad.settings(branch_id), admin_id uuid not null references public.admins(id),
-  duty text not null check (duty in ('lab_tech', 'lab_manager', 'rad_tech', 'rad_doctor', 'device_officer', 'storekeeper')),
+  duty text not null check (duty in ('lab_tech', 'lab_manager', 'lab_deputy', 'rad_tech', 'rad_doctor', 'device_officer', 'storekeeper')),
   added_by uuid not null references public.admins(id), added_at timestamptz not null default now(), primary key (branch_id, admin_id, duty)
 );
 create table lab_rad.tests (
@@ -115,7 +115,8 @@ create function lab_rad.may(p_branch uuid, p_action text) returns boolean langua
       when 'order' then array['lab_tech', 'lab_manager', 'rad_tech', 'rad_doctor']
       when 'sample' then array['lab_tech', 'lab_manager']
       when 'result' then array['lab_tech', 'lab_manager']
-      when 'approve' then array['lab_manager']                                 -- the second signature, ranges and critical limits
+      when 'sign' then array['lab_manager', 'lab_deputy']                      -- the second signature: the lab manager, or his deputy on duty at night
+      when 'approve' then array['lab_manager']                                 -- ranges and critical limits
       when 'exam' then array['rad_tech', 'rad_doctor']
       when 'report' then array['rad_doctor']                                   -- writing, approving and the ready texts
       when 'tests' then array['lab_manager', 'rad_doctor']
@@ -168,7 +169,7 @@ create function lab_rad.route(p_branch uuid) returns text language sql stable se
 create function lab_rad.base(p_branch uuid) returns jsonb language sql stable security definer set search_path = pg_catalog, public as $$
   select jsonb_build_object('now', now(), 'me', public.my_admin_id(), 'branch', jsonb_build_object('id', l.id, 'name', l.name_ar, 'color', s.color), 'setup_mode', s.setup_mode,
     'parts', (select jsonb_object_agg(k, v) from jsonb_each(to_jsonb(s)) e(k, v) where k like '%\_on'),
-    'can', (select jsonb_object_agg(a, lab_rad.may(p_branch, a)) from unnest(array['setup', 'order', 'sample', 'result', 'approve', 'exam', 'report', 'tests', 'quality', 'device', 'supply']) a))
+    'can', (select jsonb_object_agg(a, lab_rad.may(p_branch, a)) from unnest(array['setup', 'order', 'sample', 'result', 'sign', 'approve', 'exam', 'report', 'tests', 'quality', 'device', 'supply']) a))
   from lab_rad.settings s join clinic_finance.branch_list l on l.id = s.branch_id where s.branch_id = p_branch $$;
 create function lab_rad.tests_json(p_branch uuid, p_all boolean) returns jsonb language sql stable security definer set search_path = pg_catalog, public as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'lab_unit', lab_unit, 'name', name, 'code', code, 'tube', tube, 'request_names', request_names, 'active', active) order by sort, name), '[]')
@@ -327,7 +328,7 @@ begin
     execute format('update lab_rad.settings set %I = $1, updated_by = $2, updated_at = now() where branch_id = $3', k) using (p->>'on')::boolean, me, p_branch;
     perform lab_rad.log(p_branch, me, 'part', k, null, jsonb_build_object('part', k, 'on', p->'on'));
   elsif p_action = 'staff_add' then
-    if coalesce(p->>'duty', '') not in ('lab_tech', 'lab_manager', 'rad_tech', 'rad_doctor', 'device_officer', 'storekeeper') then raise exception 'اختر الدور'; end if;
+    if coalesce(p->>'duty', '') not in ('lab_tech', 'lab_manager', 'lab_deputy', 'rad_tech', 'rad_doctor', 'device_officer', 'storekeeper') then raise exception 'اختر الدور'; end if;
     if not exists (select 1 from jsonb_array_elements(lab_rad.setup_view(p_branch)->'people') x where x->>'id' = p->>'admin_id') then raise exception 'اختر موظفًا له هذا الفرع'; end if;
     insert into lab_rad.staff(branch_id, admin_id, duty, added_by) values (p_branch, (p->>'admin_id')::uuid, p->>'duty', me) on conflict do nothing;
     if found then perform lab_rad.log(p_branch, me, 'staff_add', p->>'admin_id', null, jsonb_build_object('name', lab_rad.who((p->>'admin_id')::uuid), 'duty', p->>'duty')); end if;

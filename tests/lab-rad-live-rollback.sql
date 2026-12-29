@@ -45,7 +45,7 @@ create table lab_rad.settings (
 );
 create table lab_rad.staff (
   branch_id uuid not null references lab_rad.settings(branch_id), admin_id uuid not null references public.admins(id),
-  duty text not null check (duty in ('lab_tech', 'lab_manager', 'rad_tech', 'rad_doctor', 'device_officer', 'storekeeper')),
+  duty text not null check (duty in ('lab_tech', 'lab_manager', 'lab_deputy', 'rad_tech', 'rad_doctor', 'device_officer', 'storekeeper')),
   added_by uuid not null references public.admins(id), added_at timestamptz not null default now(), primary key (branch_id, admin_id, duty)
 );
 create table lab_rad.tests (
@@ -121,7 +121,8 @@ create function lab_rad.may(p_branch uuid, p_action text) returns boolean langua
       when 'order' then array['lab_tech', 'lab_manager', 'rad_tech', 'rad_doctor']
       when 'sample' then array['lab_tech', 'lab_manager']
       when 'result' then array['lab_tech', 'lab_manager']
-      when 'approve' then array['lab_manager']                                 -- the second signature, ranges and critical limits
+      when 'sign' then array['lab_manager', 'lab_deputy']                      -- the second signature: the lab manager, or his deputy on duty at night
+      when 'approve' then array['lab_manager']                                 -- ranges and critical limits
       when 'exam' then array['rad_tech', 'rad_doctor']
       when 'report' then array['rad_doctor']                                   -- writing, approving and the ready texts
       when 'tests' then array['lab_manager', 'rad_doctor']
@@ -174,7 +175,7 @@ create function lab_rad.route(p_branch uuid) returns text language sql stable se
 create function lab_rad.base(p_branch uuid) returns jsonb language sql stable security definer set search_path = pg_catalog, public as $$
   select jsonb_build_object('now', now(), 'me', public.my_admin_id(), 'branch', jsonb_build_object('id', l.id, 'name', l.name_ar, 'color', s.color), 'setup_mode', s.setup_mode,
     'parts', (select jsonb_object_agg(k, v) from jsonb_each(to_jsonb(s)) e(k, v) where k like '%\_on'),
-    'can', (select jsonb_object_agg(a, lab_rad.may(p_branch, a)) from unnest(array['setup', 'order', 'sample', 'result', 'approve', 'exam', 'report', 'tests', 'quality', 'device', 'supply']) a))
+    'can', (select jsonb_object_agg(a, lab_rad.may(p_branch, a)) from unnest(array['setup', 'order', 'sample', 'result', 'sign', 'approve', 'exam', 'report', 'tests', 'quality', 'device', 'supply']) a))
   from lab_rad.settings s join clinic_finance.branch_list l on l.id = s.branch_id where s.branch_id = p_branch $$;
 create function lab_rad.tests_json(p_branch uuid, p_all boolean) returns jsonb language sql stable security definer set search_path = pg_catalog, public as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'lab_unit', lab_unit, 'name', name, 'code', code, 'tube', tube, 'request_names', request_names, 'active', active) order by sort, name), '[]')
@@ -333,7 +334,7 @@ begin
     execute format('update lab_rad.settings set %I = $1, updated_by = $2, updated_at = now() where branch_id = $3', k) using (p->>'on')::boolean, me, p_branch;
     perform lab_rad.log(p_branch, me, 'part', k, null, jsonb_build_object('part', k, 'on', p->'on'));
   elsif p_action = 'staff_add' then
-    if coalesce(p->>'duty', '') not in ('lab_tech', 'lab_manager', 'rad_tech', 'rad_doctor', 'device_officer', 'storekeeper') then raise exception 'اختر الدور'; end if;
+    if coalesce(p->>'duty', '') not in ('lab_tech', 'lab_manager', 'lab_deputy', 'rad_tech', 'rad_doctor', 'device_officer', 'storekeeper') then raise exception 'اختر الدور'; end if;
     if not exists (select 1 from jsonb_array_elements(lab_rad.setup_view(p_branch)->'people') x where x->>'id' = p->>'admin_id') then raise exception 'اختر موظفًا له هذا الفرع'; end if;
     insert into lab_rad.staff(branch_id, admin_id, duty, added_by) values (p_branch, (p->>'admin_id')::uuid, p->>'duty', me) on conflict do nothing;
     if found then perform lab_rad.log(p_branch, me, 'staff_add', p->>'admin_id', null, jsonb_build_object('name', lab_rad.who((p->>'admin_id')::uuid), 'duty', p->>'duty')); end if;
@@ -551,7 +552,7 @@ begin perform lab_rad.access(p_branch, 'view', 'lab_on'); return lab_rad.results
 create function public.lab_rad_result_act(p_branch uuid, p_action text, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid; o lab_rad.orders; r lab_rad.results; a lab_rad.analytes; g lab_rad.ranges; x jsonb; v_id uuid; v_ver integer; v text; m text; v_told timestamptz; val lab_rad.result_values; n integer := 0;
 begin
-  me := lab_rad.access(p_branch, case when p_action in ('approve', 'return') then 'approve' else 'result' end, 'lab_on'); p := coalesce(p, '{}');
+  me := lab_rad.access(p_branch, case when p_action in ('approve', 'return') then 'sign' else 'result' end, 'lab_on'); p := coalesce(p, '{}');
   if p_action in ('enter', 'age') then
     select q.* into o from lab_rad.orders q join lab_rad.tests t on t.id = q.test_id where q.id = nullif(p->>'id', '')::uuid and q.branch_id = p_branch and t.kind = 'lab' and q.route = 'inside' for update of q;
     if not found then raise exception 'الطلب غير موجود'; end if;
@@ -1284,14 +1285,20 @@ create table lab_rad.outside_arrivals (
   check (not critical or (length(btrim(critical_text)) >= 2 and length(btrim(told_name)) between 2 and 120 and told_role is not null and told_at is not null and method is not null and read_back is not null)),
   foreign key (order_id, branch_id) references lab_rad.orders(id, branch_id)
 );
+create table lab_rad.outside_approvals (                                        -- written once, by another person than the one who recorded the arrival
+  order_id uuid primary key references lab_rad.outside_arrivals(order_id), branch_id uuid not null, approved_by uuid not null references public.admins(id), approved_at timestamptz not null default now(),
+  note text not null default '' check (length(note) <= 1000), foreign key (order_id, branch_id) references lab_rad.orders(id, branch_id)
+);
+alter table lab_rad.outside_approvals enable row level security;
 alter table lab_rad.test_services enable row level security;
 alter table lab_rad.outside_costs enable row level security;
 alter table lab_rad.outside_sends enable row level security;
 alter table lab_rad.outside_arrivals enable row level security;
-revoke all on lab_rad.test_services, lab_rad.outside_costs, lab_rad.outside_sends, lab_rad.outside_arrivals from public, anon, authenticated;
+revoke all on lab_rad.test_services, lab_rad.outside_costs, lab_rad.outside_sends, lab_rad.outside_arrivals, lab_rad.outside_approvals from public, anon, authenticated;
 create trigger end_only before update or delete on lab_rad.outside_costs for each row execute function lab_rad.end_only();
 create trigger frozen before update or delete on lab_rad.outside_sends for each row execute function lab_rad.frozen();
 create trigger frozen before update or delete on lab_rad.outside_arrivals for each row execute function lab_rad.frozen();
+create trigger frozen before update or delete on lab_rad.outside_approvals for each row execute function lab_rad.frozen();
 
 create or replace function lab_rad.route(p_branch uuid) returns text language plpgsql stable security definer set search_path = pg_catalog, public as $$
 declare m text := (select lab_mode from lab_rad.settings where branch_id = p_branch);
@@ -1299,22 +1306,23 @@ begin if m is null then raise exception 'نوع المعمل في هذا الف�
 create or replace function lab_rad.base(p_branch uuid) returns jsonb language sql stable security definer set search_path = pg_catalog, public as $$
   select jsonb_build_object('now', now(), 'me', public.my_admin_id(), 'branch', jsonb_build_object('id', l.id, 'name', l.name_ar, 'color', s.color), 'setup_mode', s.setup_mode, 'lab_mode', s.lab_mode, 'lab_name', s.outside_lab,
     'lab_ways', jsonb_build_object('inside', s.lab_mode is distinct from 'outside' or exists (select 1 from lab_rad.orders o join lab_rad.tests t on t.id = o.test_id where o.branch_id = p_branch and t.kind = 'lab' and o.route = 'inside' and o.status in ('collected', 'rejected', 'received', 'entered')),
-      'outside', s.lab_mode = 'outside' or exists (select 1 from lab_rad.orders o where o.branch_id = p_branch and o.route = 'outside' and o.status in ('waiting', 'collected', 'rejected', 'started'))),
+      'outside', s.lab_mode = 'outside' or exists (select 1 from lab_rad.orders o where o.branch_id = p_branch and o.route = 'outside' and (o.status in ('waiting', 'collected', 'rejected', 'started') or (o.status = 'reported' and not exists (select 1 from lab_rad.outside_approvals x where x.order_id = o.id))))),
     'parts', (select jsonb_object_agg(k, v) from jsonb_each(to_jsonb(s)) e(k, v) where k like '%\_on'),
-    'can', (select jsonb_object_agg(a, lab_rad.may(p_branch, a)) from unnest(array['setup', 'order', 'sample', 'result', 'approve', 'exam', 'report', 'tests', 'quality', 'device', 'supply']) a))
+    'can', (select jsonb_object_agg(a, lab_rad.may(p_branch, a)) from unnest(array['setup', 'order', 'sample', 'result', 'sign', 'approve', 'exam', 'report', 'tests', 'quality', 'device', 'supply']) a))
   from lab_rad.settings s join clinic_finance.branch_list l on l.id = s.branch_id where s.branch_id = p_branch $$;
 
 -- ───────────────────────── sending and receiving ─────────────────────────
 create function lab_rad.outside_view(p_branch uuid) returns jsonb language sql stable security definer set search_path = pg_catalog, public as $$
   select lab_rad.base(p_branch) || jsonb_build_object('orders', (select coalesce(jsonb_agg(lab_rad.order_json(o) || jsonb_build_object('sample', lab_rad.sample_json(o.id), 'files', lab_rad.files_json(o.id),
       'sent', (select jsonb_build_object('lab', x.lab_name, 'carrier', x.carrier, 'at', x.sent_at, 'by', lab_rad.who(x.sent_by)) from lab_rad.outside_sends x join lab_rad.samples s on s.id = x.sample_id where x.order_id = o.id and s.rejected_at is null),
-      'arrived', (select jsonb_build_object('at', a.added_at, 'by', lab_rad.who(a.added_by), 'critical', a.critical, 'critical_text', a.critical_text, 'told_name', a.told_name, 'told_role', a.told_role, 'told_at', a.told_at, 'read_back', a.read_back) from lab_rad.outside_arrivals a where a.order_id = o.id))
-      order by (o.status = 'reported'), (o.priority <> 'emergency'), o.created_at), '[]')
-    from lab_rad.orders o where o.branch_id = p_branch and o.route = 'outside' and (o.status in ('collected', 'started') or (o.status = 'reported' and exists (select 1 from lab_rad.outside_arrivals a where a.order_id = o.id and a.added_at > now() - interval '7 days'))))) $$;
+      'arrived', (select jsonb_build_object('at', a.added_at, 'by', lab_rad.who(a.added_by), 'critical', a.critical, 'critical_text', a.critical_text, 'told_name', a.told_name, 'told_role', a.told_role, 'told_at', a.told_at, 'read_back', a.read_back, 'mine', a.added_by = public.my_admin_id()) from lab_rad.outside_arrivals a where a.order_id = o.id),
+      'approved', (select jsonb_build_object('at', y.approved_at, 'by', lab_rad.who(y.approved_by), 'note', y.note) from lab_rad.outside_approvals y where y.order_id = o.id))
+      order by exists (select 1 from lab_rad.outside_approvals y where y.order_id = o.id), (o.status <> 'reported'), (o.priority <> 'emergency'), o.created_at), '[]')
+    from lab_rad.orders o where o.branch_id = p_branch and o.route = 'outside' and (o.status in ('collected', 'started') or (o.status = 'reported' and not exists (select 1 from lab_rad.outside_approvals y where y.order_id = o.id and y.approved_at <= now() - interval '7 days'))))) $$;
 create function public.lab_rad_outside(p_branch uuid) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public as $$
 begin perform lab_rad.access(p_branch, 'view', 'lab_on'); return lab_rad.outside_view(p_branch); end $$;
 create function public.lab_rad_outside_act(p_branch uuid, p_action text, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
-declare me uuid := lab_rad.access(p_branch, 'sample', 'lab_on'); o lab_rad.orders; s lab_rad.samples; v_told timestamptz; c boolean;
+declare me uuid := lab_rad.access(p_branch, case when p_action = 'approve' then 'sign' else 'sample' end, 'lab_on'); o lab_rad.orders; s lab_rad.samples; v_told timestamptz; c boolean;
 begin
   p := coalesce(p, '{}');
   select * into o from lab_rad.orders where id = nullif(p->>'id', '')::uuid and branch_id = p_branch and route = 'outside' for update; if not found then raise exception 'الطلب غير موجود'; end if;
@@ -1340,6 +1348,12 @@ begin
     insert into lab_rad.outside_arrivals(order_id, branch_id, file_id, critical, critical_text, told_name, told_role, told_at, method, read_back, added_by)
       values (o.id, p_branch, (p->>'file_id')::uuid, c, case when c then left(btrim(p->>'critical_text'), 500) else '' end, case when c then left(btrim(p->>'told_name'), 120) else '' end, case when c then p->>'told_role' end, v_told, case when c then p->>'method' end, case when c then (p->>'read_back')::boolean end, me);
     update lab_rad.orders set status = 'reported' where id = o.id; perform lab_rad.log(p_branch, me, 'outside_arrived', o.id::text, null, jsonb_build_object('critical', c, 'name', p->>'told_name'));
+  elsif p_action = 'approve' then
+    if o.status <> 'reported' then raise exception 'النتيجة لم تصل بعد'; end if;
+    if exists (select 1 from lab_rad.outside_approvals where order_id = o.id) then raise exception 'اعتُمدت النتيجة من قبل'; end if;
+    if (select added_by from lab_rad.outside_arrivals where order_id = o.id) = me then raise exception 'من سجّل وصول النتيجة لا يعتمدها'; end if;
+    insert into lab_rad.outside_approvals(order_id, branch_id, approved_by, note) values (o.id, p_branch, me, left(btrim(coalesce(p->>'note', '')), 1000));
+    perform lab_rad.log(p_branch, me, 'outside_approved', o.id::text, null, null, p->>'note');
   else raise exception 'إجراء غير معروف'; end if;
   return lab_rad.outside_view(p_branch);
 end $$;
@@ -1505,11 +1519,11 @@ drop function lab_rad.outside_view(uuid), lab_rad.mode_view(uuid);
 create or replace function lab_rad.base(p_branch uuid) returns jsonb language sql stable security definer set search_path = pg_catalog, public as $$
   select jsonb_build_object('now', now(), 'me', public.my_admin_id(), 'branch', jsonb_build_object('id', l.id, 'name', l.name_ar, 'color', s.color), 'setup_mode', s.setup_mode,
     'parts', (select jsonb_object_agg(k, v) from jsonb_each(to_jsonb(s)) e(k, v) where k like '%\_on'),
-    'can', (select jsonb_object_agg(a, lab_rad.may(p_branch, a)) from unnest(array['setup', 'order', 'sample', 'result', 'approve', 'exam', 'report', 'tests', 'quality', 'device', 'supply']) a))
+    'can', (select jsonb_object_agg(a, lab_rad.may(p_branch, a)) from unnest(array['setup', 'order', 'sample', 'result', 'sign', 'approve', 'exam', 'report', 'tests', 'quality', 'device', 'supply']) a))
   from lab_rad.settings s join clinic_finance.branch_list l on l.id = s.branch_id where s.branch_id = p_branch $$;
 create or replace function lab_rad.route(p_branch uuid) returns text language sql stable security definer set search_path = pg_catalog, public as $$ select 'inside'::text $$;
 revoke all on function lab_rad.base(uuid), lab_rad.route(uuid) from public, anon, authenticated;
-drop table lab_rad.outside_arrivals, lab_rad.outside_sends, lab_rad.outside_costs, lab_rad.test_services;
+drop table lab_rad.outside_approvals, lab_rad.outside_arrivals, lab_rad.outside_sends, lab_rad.outside_costs, lab_rad.test_services;
 update lab_rad.orders set route = 'inside', status = 'collected' where route = 'outside' and status = 'started';
 alter table lab_rad.settings drop constraint settings_outside_named, drop column lab_mode, drop column outside_lab;
 notify pgrst, 'reload schema';

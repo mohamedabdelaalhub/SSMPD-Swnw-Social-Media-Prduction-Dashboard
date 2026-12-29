@@ -5,9 +5,9 @@ const R = f => fs.readFileSync(path.join(__dirname, '..', '..', f), 'utf8'), { Z
 const DIR = path.join(__dirname, '..', '..', 'supabase', 'migrations');
 const PARTS = fs.readdirSync(DIR).filter(f => /^202612303\d+_lab_rad_.*\.sql$/.test(f)).sort().map(f => ({ name: f.replace('.sql', ''), up: R('supabase/migrations/' + f), down: R('supabase/rollbacks/' + f.replace('.sql', '.rollback.sql')) }));
 // the duties are given by the module itself; the accounts have ordinary roles
-const PEOPLE = { tech1: 21, tech2: 22, manager: 23, manager2: 24, radTech: 25, radDoctor: 26, radDoctor2: 27, officer: 28, store: 29, nobody: 30 };
-const DUTY = { tech1: 'lab_tech', tech2: 'lab_tech', manager: 'lab_manager', manager2: 'lab_manager', radTech: 'rad_tech', radDoctor: 'rad_doctor', radDoctor2: 'rad_doctor', officer: 'device_officer', store: 'storekeeper' };
-const NAME = { tech1: 'فني تجريبي 1', tech2: 'فني تجريبي 2', manager: 'مدير معمل تجريبي 1', manager2: 'مدير معمل تجريبي 2', radTech: 'فني تجريبي 3', radDoctor: 'د. تجريبي 5', radDoctor2: 'د. تجريبي 6', officer: 'مسؤول أجهزة تجريبي', store: 'أمين مخزن تجريبي', nobody: 'موظف تجريبي 30' };
+const PEOPLE = { tech1: 21, tech2: 22, manager: 23, manager2: 24, radTech: 25, radDoctor: 26, radDoctor2: 27, officer: 28, store: 29, nobody: 30, deputy: 31 };
+const DUTY = { tech1: 'lab_tech', tech2: 'lab_tech', manager: 'lab_manager', manager2: 'lab_manager', radTech: 'rad_tech', radDoctor: 'rad_doctor', radDoctor2: 'rad_doctor', officer: 'device_officer', store: 'storekeeper', deputy: 'lab_deputy' };
+const NAME = { tech1: 'فني تجريبي 1', tech2: 'فني تجريبي 2', manager: 'مدير معمل تجريبي 1', manager2: 'مدير معمل تجريبي 2', radTech: 'فني تجريبي 3', radDoctor: 'د. تجريبي 5', radDoctor2: 'د. تجريبي 6', officer: 'مسؤول أجهزة تجريبي', store: 'أمين مخزن تجريبي', nobody: 'موظف تجريبي 30', deputy: 'نائب معمل تجريبي' };
 const EXTRA = `
   alter table public.patients add column age int, add column gender text, add column created_by uuid, alter column id set default gen_random_uuid();
   update public.patients set age = 30 + (right(patient_code, 2)::int % 40), gender = case when right(patient_code, 1)::int % 2 = 0 then 'female' else 'male' end;

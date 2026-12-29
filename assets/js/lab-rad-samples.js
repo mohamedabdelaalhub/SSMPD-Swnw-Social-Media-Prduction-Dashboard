@@ -72,7 +72,7 @@
 
   /* ---------- the setup ---------- */
   var PART = { lab_on: 'المعمل: العينات والنتائج والتقارير', radiology_on: 'الأشعة', quality_on: 'جودة المعمل وثلاجة الكواشف', devices_on: 'صيانة الأجهزة ومعايرتها', supplies_on: 'مكونات الفحوصات والاستهلاك' };
-  var DUTY = { lab_tech: 'فني المعمل', lab_manager: 'مدير المعمل', rad_tech: 'فني الأشعة', rad_doctor: 'طبيب التقارير', device_officer: 'مسؤول الأجهزة', storekeeper: 'أمين المخزن' };
+  var DUTY = { lab_tech: 'فني المعمل', lab_manager: 'مدير المعمل', lab_deputy: 'نائب مدير المعمل (مناوبة الليل)', rad_tech: 'فني الأشعة', rad_doctor: 'طبيب التقارير', device_officer: 'مسؤول الأجهزة', storekeeper: 'أمين المخزن' };
   var sec = '';
   function setup(v) {
     var own = v.can.setup;
