@@ -188,7 +188,7 @@
   }
   /* «ضيف شخص» on this question (item-talk.js); a server without 20261226130000 sends no people and shows nothing */
   function people(q) {
-    if (!w.SSMPDTalk) { Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-394525723a76')]).then(function () { if (S.cur === q) people(q); }, function () {}); return; }
+    if (!w.SSMPDTalk) { Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-9589fde08275'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-be50a5ad5794')]).then(function () { if (S.cur === q) people(q); }, function () {}); return; }
     var x = {}; x['question:' + q.id] = { people: q.people, decider: true }; w.SSMPDTalk.fill(dlg, x, function () { return get(q.id, true); }, { only: 'people' });
   }
   function on(a, yes) { var b = dlg.querySelector('[data-a="' + a + '"]'); if (b) b.disabled = !yes || S.busy; }
