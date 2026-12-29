@@ -13,7 +13,8 @@
     'doctor-accounts': 'body', doctors: 'body', suppliers: 'body',
     bank: 'head', 'approval-cases': 'body', 'drawer-float': 'head', intermediate: 'head', corrections: 'head', cases: 'head', 'shift-expenses': 'head',
     ledger: 'head', manual: 'head', chart: 'head', assets: 'head', partners: 'head', taxes: 'head',
-    reports: 'head', 'masa-payments': 'head', 'masa-net': 'head', audit: 'head', 'instapay-report': 'head', settings: 'head', 'instapay-accounts': 'head'
+    reports: 'head', 'masa-payments': 'head', 'masa-net': 'head', audit: 'head', 'instapay-report': 'head', settings: 'head', 'instapay-accounts': 'head',
+    services: 'head', packages: 'head'
   };
   var IC = { back: '<path d="M5 12h14M13 6l6 6-6 6"/>', re: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>' };
   function svg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + '</svg>'; }
