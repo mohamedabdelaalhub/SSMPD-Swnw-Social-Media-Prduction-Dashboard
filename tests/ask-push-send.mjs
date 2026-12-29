@@ -33,6 +33,7 @@ let x = net([]); assert.equal(await send(item({ address: 'https://10.0.0.5/x' })
 x = net([201]); assert.equal(await send(item(), key, x), 201); const [url, o] = x.calls[0]; assert.deepEqual([url, o.method, o.redirect, o.headers.TTL, o.headers['Content-Encoding'], o.headers.Topic], [item().address, 'POST', 'manual', '43200', 'aes128gcm', 'claude-ask']); assert(o.signal);
 assert.deepEqual(A.open(o.body), { n: 1, q: Q }); assert.throws(() => B.open(o.body), 'another phone can not read it');
 x = net([]); await send(item({ q: null, d: true, n: 3 }), key, x); assert.deepEqual(A.open(x.calls[0][1].body), { n: 3, d: true });
+x = net([]); await send(item({ b: 'فرع تجربة' }), key, x); assert.deepEqual(A.open(x.calls[0][1].body), { n: 1, q: Q, b: 'فرع تجربة' }, 'the branch, inside the encrypted part');
 for (const [codes, want, calls] of [[[429, 503, 201], 201, 3], [[500, 500, 500, 201], 500, 3], [[410], 410, 1], [[404], 404, 1], [[403], 403, 1], [[307], 307, 1], [[new Error('timeout'), 201], 0, 1]]) { x = net([...codes]); assert.equal(await send(item(), key, x), want); assert.equal(x.calls.length, calls, String(codes)); }
 x = net([]); assert.equal(await send(item({ p256dh: b64(Buffer.concat([Buffer.from([4]), Buffer.alloc(64)])) }), key, x), 0, 'a broken phone key'); assert.equal(x.calls.length, 0);
 

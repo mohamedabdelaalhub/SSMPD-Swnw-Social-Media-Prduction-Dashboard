@@ -1,0 +1,35 @@
+// ci:fast
+// 20261229830000 pictures and files with a comment under «طلب تعديل», on the real functions of these screens and of the branches (PGlite, invented people and texts). The live dry-run file runs here;
+// then the file itself: an upload through the storage rule, two presses at once, the read-only account, a second branch, the bell and the signal, text that differs, applying twice, the way back.
+const {openBranches,mig,U,A,B}=require('./helpers/support-branch-db.cjs'),fs=require('fs'),assert=require('node:assert/strict'),key=()=>require('crypto').randomUUID();
+const N='20261229830000_request_comment_files',rd=p=>fs.readFileSync(p,'utf8'),MIG=mig(N),RB=rd(`supabase/rollbacks/${N}.rollback.sql`),LIVE=rd('tests/request-comment-files-live-rollback.sql');
+const part=(s,k)=>s.split(`-- >>> ${k} >>>\n`)[1].split(`\n-- <<< ${k} <<<`)[0];assert.equal(part(LIVE,'body'),part(MIG,'body'));assert.equal(part(LIVE,'rollback'),part(RB,'rollback'));assert.match(LIVE.trim(),/\nrollback;$/);assert.doesNotMatch(LIVE,/^commit/m);assert.doesNotMatch(MIG+LIVE,/-0000-4000-8000-/,'no branch is known by its id');
+(async()=>{const D=await openBranches({entity:true}),{db,q,one,as,pick,people}=D;try{
+ for(const m of ['20261229710000_support_by_branch','20261229810000_still_long_text'])await db.exec(mig(m));
+ const sigs=()=>q("select p.oid::regprocedure::text||md5(pg_get_functiondef(p.oid))||coalesce(p.proacl::text,'') f from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname in ('modreq','public') and p.prokind='f' order by 1"),pols=()=>q("select policyname,qual,with_check from pg_policies order by 1"),before=await sigs(),rules=await pols();
+ const lr=(await db.exec(LIVE)).filter(r=>r.fields&&r.fields.some(f=>f.name==='chk')).pop().rows;if(process.env.SHOW)console.table(lr);for(const r of lr)assert.equal(r.ok,true,r.chk+' / '+r.detail);assert.equal(lr.length,Number(LIVE.match(/Expect (\d+) rows/)[1]));assert.deepEqual(await sigs(),before,'the dry run left nothing');
+ await people([[1,'reception','موظف',A],[2,'reception','موظف الفرع الثاني',B],[3,'accountant','مضاف',A,B],[4,'super_admin','المالك'],[5,'general_manager','مدير الفرع الثاني',B],[6,'system_supervisor','مشرف',A]]);await one('select modreq.set_decider($1)',[U(4)]);
+ const no=async(p,re)=>assert.rejects(()=>p,e=>re.test(e.message)||assert.fail(e.message));
+ // live text that differs stops everything
+ const def=await one("select pg_get_functiondef('modreq.talk(uuid,uuid,uuid)'::regprocedure)");await db.exec(def.replace("'kind', m.kind","'kind', m.kind , 'x', 1"));await assert.rejects(()=>db.exec(MIG),/modreq\.talk.*مش زي المتوقع/);await db.exec('rollback');await db.exec(def);assert.deepEqual(await sigs(),before);
+ await db.exec(MIG);await assert.rejects(()=>db.exec(MIG),/من قبل/);await db.exec('rollback');
+ const up=async(n,ext='pdf',mime='application/pdf',who=n)=>{const p=`${U(who)}/${key()}.${ext}`;await as(n,"insert into storage.objects(bucket_id,name,metadata) values('modification-request-files',$1,$2)",[p,{mimetype:mime,size:900}]);return p;},fl=(...p)=>JSON.stringify(p.map((x,i)=>({path:x,name:`ورقة ${i+1}\u202e.exe.pdf`})));
+ const say=(n,id,k,t,f)=>as(n,'select public.modification_request_comment_files($1,$2,$3,$4)',[id,k,t,f]),opens=(n,p)=>as(n,"select count(*)::int from storage.objects where bucket_id='modification-request-files' and name=$1",[p]);
+ await pick(2,B);const r2=(await as(2,'select public.modification_request_submit($1)',[{body:'طلب من الفرع الثاني'}])).id,r1=(await as(1,'select public.modification_request_submit($1)',[{body:'طلب من الفرع الأول'}])).id;
+ // through the storage rule: only into the folder of the person; two presses at once are one comment
+ await no(up(1,'pdf','application/pdf',2),/row-level security/);const f1=await up(2),f2=await up(2,'png','image/png'),k=key();const two=await Promise.all([say(2,r2,k,'مرتين',fl(f1,f2)),say(2,r2,k,'مرتين',fl(f1,f2))]);assert.equal(two[0],two[1]);assert.equal(await one('select count(*)::int from modreq.messages'),1);assert.equal(await one('select count(*)::int from modreq.files where message_id=$1',[two[0]]),2);
+ assert.deepEqual((await q('select name from modreq.files order by id')).map(x=>x.name),['ورقة 1.exe.pdf','ورقة 2.exe.png'],'the shown name ends with the real type');
+ await no(say(2,r2,null,'بلا مفتاح',fl()),/مش مفهوم/);await no(say(2,r2,key(),'x','{}'),/مش مفهومة/);await no(say(2,r2,key(),'x',fl(`${U(2)}/${key()}.pdf`)),/ما اترفعش/);assert.match(String(await say(2,r2,key(),'بلا ملفات',null)),/^\d+$/);
+ // the other branch sees nothing; the owner sees and opens; the read-only account of the first branch neither sees nor writes
+ for(const n of [1,3,6])assert.equal(await opens(n,f1),0,'person '+n);for(const n of [2,4,5])assert.equal(await opens(n,f1),1,'person '+n);
+ const g1=await up(1);await say(1,r1,key(),'للاطلاع',fl(g1));assert.equal(await opens(6,g1),1,'the read-only account reads this conversation already');assert.equal(await opens(5,g1),0);await no(say(6,r1,key(),'لا',fl()),/./);
+ // added by the owner: the files of the comments, then nothing after the removal; the bell line has no words of the comment
+ const set=on=>as(4,"select public.claude_person_set('request',$1,$2,$3)",[r2,U(3),on]),n0=await one('select n from public.claude_ask_signals where recipient_admin_id=$1',[U(2)])||0;await set(true);assert.equal(await opens(3,f1),1);const p3=await up(3);await say(3,r2,key(),'',fl(p3));assert.equal(await opens(2,p3),1);assert(Number(await one('select n from public.claude_ask_signals where recipient_admin_id=$1',[U(2)]))>Number(n0),'an open dashboard hears it');
+ await pick(2,B);const bell=(await as(2,'select public.personal_home_inbox()')).notices.filter(x=>x.type==='modreq_msg');assert.equal(bell.length,1);assert.doesNotMatch(JSON.stringify(bell),/ورقة|مرفق/);await set(false);assert.equal(await opens(3,f1),0);assert.equal(await opens(3,p3),0);await no(say(3,r2,key(),'لا',fl()),/مش موجود/);
+ // a person whose branch was taken away
+ await q('update public.admin_branches set branch_id=$1 where admin_id=$2',[A,U(2)]);assert.equal(await opens(2,f1),0);await no(say(2,r2,key(),'لا',fl()),/مش موجود/);
+ // the file of a comment is not one of «لسه فيه مشكلة» or of the request
+ await assert.rejects(()=>q('update modreq.files set followup_id=1 where message_id is not null'),/files_message|foreign key/);assert.deepEqual((await as(4,'select public.modification_request_files(true)')).items,[]);
+ const c=await one('select count(*)::int from modreq.files');await db.exec(RB);assert.deepEqual(await sigs(),before);assert.deepEqual(await pols(),rules);assert.equal(await one('select count(*)::int from modreq.files'),c);await assert.rejects(()=>db.exec(RB),/مش مطبق/);await db.exec('rollback');await db.exec(MIG);
+ console.log('PASS request comment files SQL: dry-run '+lr.length+' rows, own folder, two presses, branches, read-only, added and removed, bell, md5 stop, rollback and again.');
+}catch(e){console.error('FAIL',e.message,(e.where||'').slice(0,600),(e.stack||'').split('\n').filter(x=>x.includes('comment-files')).join(' '));process.exitCode=1;}finally{await db.close();}})();
