@@ -9,13 +9,14 @@
 --   * The phone notification carries the branch name ('b' in modreq.push_due(); shown by assets/js/ask-push-sw.js, passed on by server/ask-push/ask-push.mjs).
 --   * «الأسئلة والقرارات» (claude_decisions_*) is the owner's own board and is not changed here.
 -- A function whose md5 is not the expected one stops the file and nothing is applied.
--- After 20261227200000.  Rollback: supabase/rollbacks/20261229520000_support_by_branch.rollback.sql · Live dry-run: tests/support-by-branch-live-rollback.sql · PGlite: tests/support-by-branch-sql.cjs
+-- After 20261229600000.  Rollback: supabase/rollbacks/20261229710000_support_by_branch.rollback.sql · Live dry-run: tests/support-by-branch-live-rollback.sql · PGlite: tests/support-by-branch-sql.cjs
 begin;
 -- >>> body >>>
 set local lock_timeout = '3s';
 do $$ begin
   if to_regprocedure('modreq.branches_here()') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   if to_regprocedure('modreq.push_window(boolean,timestamptz)') is null or to_regprocedure('modreq.can_read_all()') is null then raise exception 'ملفات الأسئلة والطلبات السابقة الأول'; end if;
+  if to_regprocedure('public.support_typing_now()') is null then raise exception 'طبّق 20261229600000 الأول'; end if;
   if to_regclass('public.inventory_branches') is null or to_regclass('public.branch_settings') is null or to_regprocedure('public.branch_read_ids()') is null or to_regprocedure('public.my_branch_ids()') is null or to_regprocedure('public.sees_all_branches()') is null
      or to_regprocedure('public.can_see_branch(uuid)') is null or to_regprocedure('public.write_branch_id()') is null or public.default_branch_id() is null then raise exception 'مكونات الفروع غير مكتملة'; end if;
 end $$;
@@ -280,6 +281,9 @@ $t$,
 $t$,
         $t$where modreq.in_here(z.branch_id, here) and (z.added or z.request_id$t$,
         $t$where p.admin_id = me and p.removed_at is null and modreq.in_here(modreq.item_branch(p.question_id, p.request_id), here) and p.added_at$t$]),
+    ('public.support_typing_now()', 'public.support_typing_now()', '054cf3ab108b2ceceece0e6afdf946ff', '26bf539896be3a0c1721564cc0675469',
+      array[$t$where t.until > now() and ($t$],
+      array[$t$where t.until > now() and modreq.branch_ok(coalesce(q.branch_id, r.branch_id)) and ($t$]),
     ('modreq.push_reminders(uuid)', 'modreq.push_reminders(uuid)', '03db95e542d8e1dca067951625024e28', 'f6955b5344e7ae87d1db7f5749dad90e',
       array[$t$then j := modreq.ask_inbox_merge('{"notices":[],"unread":0}'); end if;$t$],
       array[$t$then perform set_config('modreq.every_branch', 'on', true); j := modreq.ask_inbox_merge('{"notices":[],"unread":0}'); perform set_config('modreq.every_branch', '', true); end if;$t$]),

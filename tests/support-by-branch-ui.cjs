@@ -1,12 +1,12 @@
 // ci:fast
-// «أسئلة الدعم الفني» and «طلب تعديل» by branch (20261229520000) on the REAL page at 390 and 1440 against the REAL functions in a PGlite database, invented people and texts. One person of two
+// «أسئلة الدعم الفني» and «طلب تعديل» by branch (20261229710000) on the REAL page at 390 and 1440 against the REAL functions in a PGlite database, invented people and texts. One person of two
 // branches: only the picked branch is on the card, in the window and in the header number; the quiet line says how many wait in the other branch and no word of them; a press switches the branch and
 // a draft is still there on coming back. The owner: «كل الفروع» with the branch on each row, one branch picked = its rows. A person of one branch: no line and no label. The phone
 // notification of the other branch leads there. ✕ and back stay. SHOTS=<dir> writes PNGs.
 const assert=require('node:assert/strict'),path=require('path'),fs=require('fs'),{chromium}=require('./helpers/page-playwright.cjs'),{openRealHome}=require('./helpers/real-home.cjs'),{openBranches,mig,U,A,G}=require('./helpers/support-branch-db.cjs');
 const SHOTS=process.env.SHOTS,Z=fs.readFileSync(path.join(__dirname,'../assets/js/branch-scope.js'),'utf8').match(/ZAMZAM='([0-9a-f-]{36})'/)[1];
 async function run(browser,width){const D=await openBranches({ids:[A,Z,G],entity:true}),{q,one,as,db,people,pick}=D;try{
- await people([[1,'reception','سارة تجربة',A,Z],[2,'super_admin','المالك تجربة'],[3,'reception','منى تجربة',A],[4,'reception','هدى تجربة',Z]]);await one('select modreq.set_decider($1)',[U(2)]);await db.exec(mig('20261229520000_support_by_branch'));
+ await people([[1,'reception','سارة تجربة',A,Z],[2,'super_admin','المالك تجربة'],[3,'reception','منى تجربة',A],[4,'reception','هدى تجربة',Z]]);await one('select modreq.set_decider($1)',[U(2)]);await db.exec(mig('20261229710000_support_by_branch'));
  const ask=(n,b,x,c=[])=>one('select modreq.ask($1,$2,$3,$4,p_branch=>$5)',[U(n),x,'',c,b]),id=n=>one('select id from modreq.questions where number=$1',[n]);
  const s1=await id(await ask(1,A,'هل تظهر قائمة المواعيد كاملة عند فتح الشاشة؟',['نعم','لا']));await ask(1,A,'أي تقرير تحتاجون إليه في بداية اليوم؟');await ask(1,A,'هل زر الطباعة في مكان مناسب؟',['نعم','لا']);
  const z1=await id(await ask(1,Z,'هل تم تجهيز شاشة الاستقبال الجديدة؟',['نعم','ليس بعد']));await ask(3,A,'هل يفتح التقرير الشهري بسرعة؟');await ask(4,Z,'كم جهازًا يستخدم الداشبورد في الاستقبال؟');await ask(2,A,'هل نعرض ملخص الأسبوع يوم السبت؟');

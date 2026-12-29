@@ -1,7 +1,7 @@
 /* «إشعار على الموبايل» for «كلود بيسألك» (owner 2026-12-26): this service worker shows the notification and opens the question on a tap. NOTHING else:
    no fetch handler and no cache, and its scope is a folder that does not exist (assets/js/ask-push/), so it never stands between the dashboard and the network (tests/ask-push-worker.cjs).
    The words are fixed here. What arrives is a number, the question's id and a flag (d: the owner's «الأسئلة والقرارات»), and the branch
-   name (b, 20261229520000), shown as plain text. */
+   name (b, 20261229710000), shown as plain text. */
 'use strict';
 var ROOT = new URL('../../', self.location.href).href;
 self.addEventListener('install', function () { self.skipWaiting(); });

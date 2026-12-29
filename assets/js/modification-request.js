@@ -5,7 +5,7 @@
      (من غير الصورة). لو الإيميل فشل الطلب بيفضل محفوظ، والإدارة تدوس «أعد الإرسال».
    - الموظف بيشوف طلباته هو بس («طلباتي»)؛ المالك والإدارة (سوبر أدمن / مدير عام) بيشوفوا «كل الطلبات» ويغيّروا الحالة ويعيدوا الإرسال.
    «مشكلتك اتحلت؟» (owner 2026-12-22): 10 minutes after «اتعمل» the sender is asked on the same request; a small number on the button.
-   Branches (20261229520000): the lists and numbers follow the branch picked in the top bar, by the server; «كل الفروع» → each row says its branch;
+   Branches (20261229710000): the lists and numbers follow the branch picked in the top bar, by the server; «كل الفروع» → each row says its branch;
    what waits in another branch is one line without its words (elseHtml), and a press switches the branch. An unsent draft stays.
    Files (owner 2026-12-24): up to 3 (PDF / Excel / Word / picture) with the request and with «لسه فيه مشكلة» — request-files.js, mig 20261224430000.
    Server: modification_request_* RPCs (supabase/migrations/20261215400000_modification_requests.sql), bucket 'modification-requests'.
@@ -118,15 +118,19 @@
     var all = S.view === 'all', my = turn; if (S.view !== 'mine' && !all) return;
     return rpc('modification_request_talks', { p_all: all }).then(function (r) {
       if (!r || !r.items || (S.view === 'all') !== all || my !== turn) return; var m = {}; r.items.forEach(function (i) { m[i.id] = i; }); S.talk = { m: m, decider: r.decider, can: r.can_write, all: all }; S.talkErr = false;
-      return w.SSMPDTalk || Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-d42b3c3e9a3b')]);
+      return w.SSMPDTalk || Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-394525723a76')]);
     }).catch(function (e) { if (S.talk && S.talk.all === all && w.SSMPDTalk) return; S.talk = null; S.talkErr = !/could not find the function|function not found/i.test(e && e.message); });
   }
+  /* the typing sign (support-typing.js); its file loads with the first list that is drawn */
+  function typing(P) { if (w.SSMPDTyping) return w.SSMPDTyping.put(P); if (!w.SSMPDLazy || typing.on) return; typing.on = true; Promise.all([w.SSMPDLazy.css('assets/css/support-typing.css?v=h-ddf4d23c1027'), w.SSMPDLazy.script('assets/js/support-typing.js?v=h-636f92c17950')]).then(function () { if (w.SSMPDTyping) w.SSMPDTyping.put(P); }).catch(function () { typing.on = false; }); }
+  /* every word of the typing sign and of «it arrived», in one place (support-typing.js, ask-staff.js and item-talk.js read them here). The bell always gets the reply; a phone only when it is switched on. */
+  var WORDS = { typing: 'الدعم الفني يكتب الآن', review: 'تتم مراجعة رسالتك', told: 'وصلت رسالتك. يمكنك إغلاق الشاشة، وسيظهر الرد في الإشعارات.' };
   /* ---------- branches: a small word on the row, and one quiet line for what waits in another branch ---------- */
   function brTag(name, many) { return many && name ? '<span class="mr-br">' + esc(name) + '</span>' : ''; }
   function count(n, w) { return n === 1 ? w[0] : n === 2 ? w[1] : num(n) + ' ' + (n <= 10 ? w[2] : w[3]); }
-  var WORDS = { question: { w: ['سؤال مفتوح واحد', 'سؤالان مفتوحان', 'أسئلة مفتوحة', 'سؤالًا مفتوحًا'], end: '' }, request: { w: ['طلب واحد', 'طلبان', 'طلبات', 'طلبًا'], end: ' بانتظار تأكيدك' } };
+  var AWAY = { question: { w: ['سؤال مفتوح واحد', 'سؤالان مفتوحان', 'أسئلة مفتوحة', 'سؤالًا مفتوحًا'], end: '' }, request: { w: ['طلب واحد', 'طلبان', 'طلبات', 'طلبًا'], end: ' بانتظار تأكيدك' } };
   function elseHtml(list, kind) {
-    var K = WORDS[kind]; return (list || []).map(function (x) {
+    var K = AWAY[kind]; return (list || []).map(function (x) {
       return '<button type="button" class="br-else" data-br-else="' + esc(x.branch_id || '') + '"><span>لديك ' + count(Number(x.n), K.w) + ' في ' + esc(x.name) + K.end + '</span><b>' + (x.branch_id ? 'الانتقال إلى الفرع' : 'عرض كل الفروع') + '</b></button>';
     }).join('');
   }
@@ -140,7 +144,7 @@
   /* opened from the bell: that request, in «طلباتي» or in the managers' list */
   function toAt() { var id = S.at, el = id && S.pop && S.pop.querySelector('[data-itk="request:' + id + '"]'); if (!id) return; if (!el && S.view === 'mine' && S.me && S.me.is_manager) { S.view = 'all'; return load(); } S.at = ''; if (el) el.closest('li').scrollIntoView({ block: 'center' }); }
   function openAt(id) { S.at = String(id || ''); S.filter = ''; return open('mine'); }
-  function talkHeard() { if (S.pop && !S.pop.hidden && (S.view === 'mine' || S.view === 'all') && !S.busy && !S.ask && S.talk && !(w.SSMPDTalk && w.SSMPDTalk.writing())) { var f = d.activeElement; if (f && S.pop.contains(f) && /^(TEXTAREA|INPUT|SELECT)$/.test(f.tagName)) return; Promise.resolve(talks()).then(function () { hold(panel(), function () { fillTalks(panel()); }); }); } }
+  function talkHeard() { if (S.pop && !S.pop.hidden && (S.view === 'mine' || S.view === 'all') && !S.busy && !S.ask && S.talk) { var f = d.activeElement; if (f && S.pop.contains(f) && /^(TEXTAREA|INPUT|SELECT)$/.test(f.tagName) && (f.value || f.tagName !== 'TEXTAREA')) return;   /* an empty box keeps its cursor through a redraw */ Promise.resolve(talks()).then(function () { hold(panel(), function () { fillTalks(panel()); }); }); } }
   /* ---------- files (request-files.js loads with the window; without it or without the server's list there is no button) ---------- */
   function files() {
     var all = S.view === 'all';
@@ -214,7 +218,7 @@
     P.innerHTML = h;
     var t = P.querySelector('[data-mr-body]'); if (t) t.value = S.text;
     var s = P.querySelector('[data-mr-still]'); if (s) s.value = S.askText;
-    applyFilter(); fillTalks(P);
+    applyFilter(); fillTalks(P); if (P.querySelector('[data-itk]')) typing(P);
   }
 
   /* ---------- form ---------- */
@@ -240,7 +244,7 @@
     var r = S.last || {};
     return '<div class="mr-done"><p class="mr-big">طلبك اتسجّل — رقم <b>#' + esc(r.number) + '</b></p>' +
       '<p data-mr-mail>' + esc(r.mail === 'sent' ? 'واتبعت إشعار للمراجعة ✓' : r.mail === 'failed' ? 'الطلب محفوظ، بس الإشعار ما اتبعتش دلوقتي — الإدارة هتعيد إرساله.' : 'بيتبعت إشعار للمراجعة…') + '</p>' +
-      '<p class="mr-hint">تقدر تتابع حالته من «طلباتي».</p>' +
+      '<p class="mr-hint">تقدر تتابع حالته من «طلباتي».</p><p class="mr-hint" data-sup-told>' + WORDS.told + '</p>' +
       '<div class="mr-actions"><button type="button" class="btn btn-primary" data-mr-go="mine">طلباتي</button><button type="button" class="btn ghost" data-mr-act="new">طلب تاني</button>' +
       '<button type="button" class="btn ghost" data-mr-close>قفل</button></div></div>';
   }
@@ -409,7 +413,7 @@
   /* ---------- «كلود بيسألك» (ask-staff.js, owner 2026-12-24): one small read; its files load only when there is something to show.
      The hidden button is the one the menu row clicks (header-layout.js). ---------- */
   var askAt = 0, askFor = '', askTimer = 0;
-  function askLoad() { return w.SSMPDAsk ? Promise.resolve(w.SSMPDAsk) : Promise.all([w.SSMPDLazy.css('assets/css/ask-staff.css?v=h-9bf6057a25ee'), w.SSMPDLazy.script('assets/js/ask-staff.js?v=h-33f31256559f')]).then(function () { return w.SSMPDAsk; }); }
+  function askLoad() { return w.SSMPDAsk ? Promise.resolve(w.SSMPDAsk) : Promise.all([w.SSMPDLazy.css('assets/css/ask-staff.css?v=h-9bf6057a25ee'), w.SSMPDLazy.script('assets/js/ask-staff.js?v=h-c250ed14060e')]).then(function () { return w.SSMPDAsk; }); }
   function askOpen(view, id) { return askLoad().then(function (A) { if (askData) A.show(askData); return A.open(view, id); }, function (e) { toast(e.message); }); }
   function askButton(data) {
     var tools = d.querySelector('.topbar .topbar-tools'), b = d.getElementById('askq-btn'), n = data.open.length;
@@ -482,5 +486,5 @@
     if (S.pop && !S.pop.hidden && !S.busy) { var was = S.ctx || {}, now = context(); S.ctx = { screen: was.screen, label: was.label, name: now.name, branch: now.branch, at: was.at || now.at }; S.err = ''; S.note = ''; load(); }
   });
   d.addEventListener('visibilitychange', function () { if (!d.hidden) { peek(); askPeek(); askPulse(); } });
-  w.SSMPDModRequest = { open: open, close: close, mount: mount, place: place, ask: askOpen, askGo: askGo, askSet: askSet, branchTag: brTag, elseHtml: elseHtml, elseGo: elseGo, signingOut: signingOut, openAt: openAt, hold: hold, _state: S };
+  w.SSMPDModRequest = { open: open, close: close, mount: mount, place: place, ask: askOpen, askGo: askGo, askSet: askSet, branchTag: brTag, elseHtml: elseHtml, elseGo: elseGo, signingOut: signingOut, openAt: openAt, hold: hold, typing: typing, WORDS: WORDS, heard: function () { askPeek(true); }, _state: S };
 })(window);

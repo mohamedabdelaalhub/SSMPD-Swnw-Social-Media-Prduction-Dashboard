@@ -1,4 +1,4 @@
--- Rollback of 20261229520000_support_by_branch: every function letter by letter as before (checked by md5), the branch column of the questions and the helpers go, and a request that had no branch has none again.
+-- Rollback of 20261229710000_support_by_branch: every function letter by letter as before (checked by md5), the branch column of the questions and the helpers go, and a request that had no branch has none again.
 -- Requests and questions written in between stay; the branch of those questions is lost.
 begin;
 -- >>> rollback >>>
@@ -155,6 +155,9 @@ $t$,
         $t$where not own and q.admin_id = me$t$,
         $t$own := modreq.is_decider() is true;$t$,
         $t$nine timestamptz; w int := 0;$t$]),
+    ('public.support_typing_now()', 'public.support_typing_now()', '26bf539896be3a0c1721564cc0675469', '054cf3ab108b2ceceece0e6afdf946ff',
+      array[$t$where t.until > now() and modreq.branch_ok(coalesce(q.branch_id, r.branch_id)) and ($t$],
+      array[$t$where t.until > now() and ($t$]),
     ('modreq.push_reminders(uuid)', 'modreq.push_reminders(uuid)', 'f6955b5344e7ae87d1db7f5749dad90e', '03db95e542d8e1dca067951625024e28',
       array[$t$then perform set_config('modreq.every_branch', 'on', true); j := modreq.ask_inbox_merge('{"notices":[],"unread":0}'); perform set_config('modreq.every_branch', '', true); end if;$t$],
       array[$t$then j := modreq.ask_inbox_merge('{"notices":[],"unread":0}'); end if;$t$]),

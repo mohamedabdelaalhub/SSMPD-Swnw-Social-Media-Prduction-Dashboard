@@ -1,10 +1,10 @@
 // questions-db.cjs (the real migrations of «طلب تعديل» and «أسئلة الدعم الفني») plus the REAL branch functions on three invented branches, the read-only supervisor's change to three
-// of the functions, and every later migration of these screens up to but not including 20261229520000. people([[n, role, branches…]]) adds invented accounts; pick(n, branch) = the top-bar picker.
+// of the functions, and every later migration of these screens up to but not including 20261229710000. people([[n, role, branches…]]) adds invented accounts; pick(n, branch) = the top-bar picker.
 // ids: other ids for the three (the page knows Zamzam's colours by its id). entity: true = branch_settings also needs entity_id, as in the draft of the entity level: whoever adds a branch must give it.
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{open,mig,U}=require('./questions-db.cjs');
 const R=f=>fs.readFileSync(path.resolve(__dirname,'..','..','supabase/migrations',f+'.sql'),'utf8'),cut=(f,re)=>{const m=R(f).match(re);assert(m,f+' '+re);return m[0];};
 const A='0a000000-0000-4000-8000-00000000000a',B='0b000000-0000-4000-8000-00000000000b',G='0c000000-0000-4000-8000-00000000000c',NAMES={[A]:'سونو',[B]:'زمزم',[G]:'إدارة المجموعة'};
-const LATER=['20261226120000_questions_decisions','20261226130000_item_people','20261227120000_claude_ask_push','20261227180000_claude_push_hours','20261227200000_support_questions_name'];
+const LATER=['20261226120000_questions_decisions','20261226130000_item_people','20261227120000_claude_ask_push','20261227180000_claude_push_hours','20261227200000_support_questions_name','20261229600000_support_typing'];
 async function openBranches({entity=false,names=NAMES,ids=[A,B,G]}={}){
  const D=await open(),{db,q,one,as}=D,base='20261204230000_branches_foundation',speed='20261224070000_branch_check_speed',wall='20261218610000_system_supervisor';
  await db.exec(`create schema clinic_finance;create function public.is_supervisor() returns boolean language sql stable security definer as $$select public.ro_is_sup_user()$$;create function clinic_finance.allowed(t text) returns boolean language sql as $$select false$$;

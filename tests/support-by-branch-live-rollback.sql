@@ -1,4 +1,4 @@
--- LIVE dry-run of 20261229520000_support_by_branch. ONE transaction ending in ROLLBACK, run as postgres AFTER 20261227200000 and BEFORE this migration: nothing is kept, nobody is asked or told anything.
+-- LIVE dry-run of 20261229710000_support_by_branch. ONE transaction ending in ROLLBACK, run as postgres AFTER 20261229600000 and BEFORE this migration: nothing is kept, nobody is asked or told anything.
 -- THROWAWAY accounts (@invalid.test), a throwaway branch and invented texts; no real question, request or account is read out. Output: ONE table, FAILURES FIRST. Expect 20 rows, all PASS;
 -- the rows starting with «count» carry numbers only. tests/support-by-branch-sql.cjs runs this file on PGlite and fails if the two bodies differ from the migration and the rollback.
 begin;
@@ -10,7 +10,7 @@ create temp table who(k text primary key, id uuid, u uuid) on commit drop;
 create temp table br(k text primary key, id uuid) on commit drop;
 create function pg_temp.now_defs() returns table(sig text, d text, a text) language sql as $f$
   select p.oid::regprocedure::text, md5(pg_get_functiondef(p.oid)), coalesce((select string_agg(x::text, ' ' order by x::text) from unnest(p.proacl) x), '') || ' ' || p.proowner::regrole || ' ' || p.prosecdef || ' ' || coalesce(p.proconfig::text, '')
-    from pg_proc p join pg_namespace s on s.oid = p.pronamespace where p.prokind = 'f' and (s.nspname = 'modreq' or s.nspname = 'public' and (p.proname like 'claude\_%' or p.proname like 'modification\_%' or p.proname like 'personal\_home%' or p.proname like '%branch%')) $f$;
+    from pg_proc p join pg_namespace s on s.oid = p.pronamespace where p.prokind = 'f' and (s.nspname = 'modreq' or s.nspname = 'public' and (p.proname like 'claude\_%' or p.proname like 'modification\_%' or p.proname like 'personal\_home%' or p.proname like 'support\_typing%' or p.proname like '%branch%')) $f$;
 create temp table defs on commit drop as select * from pg_temp.now_defs();
 create temp table rows_before on commit drop as select 'q' t, id, md5(q::text) h from modreq.questions q union all select 'r', id, md5(r::text) from modreq.requests r;
 create temp table no_branch on commit drop as select id from modreq.requests where branch_id is null;
@@ -57,6 +57,7 @@ set local lock_timeout = '3s';
 do $$ begin
   if to_regprocedure('modreq.branches_here()') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   if to_regprocedure('modreq.push_window(boolean,timestamptz)') is null or to_regprocedure('modreq.can_read_all()') is null then raise exception 'ملفات الأسئلة والطلبات السابقة الأول'; end if;
+  if to_regprocedure('public.support_typing_now()') is null then raise exception 'طبّق 20261229600000 الأول'; end if;
   if to_regclass('public.inventory_branches') is null or to_regclass('public.branch_settings') is null or to_regprocedure('public.branch_read_ids()') is null or to_regprocedure('public.my_branch_ids()') is null or to_regprocedure('public.sees_all_branches()') is null
      or to_regprocedure('public.can_see_branch(uuid)') is null or to_regprocedure('public.write_branch_id()') is null or public.default_branch_id() is null then raise exception 'مكونات الفروع غير مكتملة'; end if;
 end $$;
@@ -321,6 +322,9 @@ $t$,
 $t$,
         $t$where modreq.in_here(z.branch_id, here) and (z.added or z.request_id$t$,
         $t$where p.admin_id = me and p.removed_at is null and modreq.in_here(modreq.item_branch(p.question_id, p.request_id), here) and p.added_at$t$]),
+    ('public.support_typing_now()', 'public.support_typing_now()', '054cf3ab108b2ceceece0e6afdf946ff', '26bf539896be3a0c1721564cc0675469',
+      array[$t$where t.until > now() and ($t$],
+      array[$t$where t.until > now() and modreq.branch_ok(coalesce(q.branch_id, r.branch_id)) and ($t$]),
     ('modreq.push_reminders(uuid)', 'modreq.push_reminders(uuid)', '03db95e542d8e1dca067951625024e28', 'f6955b5344e7ae87d1db7f5749dad90e',
       array[$t$then j := modreq.ask_inbox_merge('{"notices":[],"unread":0}'); end if;$t$],
       array[$t$then perform set_config('modreq.every_branch', 'on', true); j := modreq.ask_inbox_merge('{"notices":[],"unread":0}'); perform set_config('modreq.every_branch', '', true); end if;$t$]),
@@ -559,6 +563,9 @@ $t$,
         $t$where not own and q.admin_id = me$t$,
         $t$own := modreq.is_decider() is true;$t$,
         $t$nine timestamptz; w int := 0;$t$]),
+    ('public.support_typing_now()', 'public.support_typing_now()', '26bf539896be3a0c1721564cc0675469', '054cf3ab108b2ceceece0e6afdf946ff',
+      array[$t$where t.until > now() and modreq.branch_ok(coalesce(q.branch_id, r.branch_id)) and ($t$],
+      array[$t$where t.until > now() and ($t$]),
     ('modreq.push_reminders(uuid)', 'modreq.push_reminders(uuid)', 'f6955b5344e7ae87d1db7f5749dad90e', '03db95e542d8e1dca067951625024e28',
       array[$t$then perform set_config('modreq.every_branch', 'on', true); j := modreq.ask_inbox_merge('{"notices":[],"unread":0}'); perform set_config('modreq.every_branch', '', true); end if;$t$],
       array[$t$then j := modreq.ask_inbox_merge('{"notices":[],"unread":0}'); end if;$t$]),
