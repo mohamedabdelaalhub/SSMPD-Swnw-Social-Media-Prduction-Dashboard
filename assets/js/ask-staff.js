@@ -311,7 +311,7 @@
         '<div data-itk="' + (i.type === 'request' ? 'request' : 'question') + ':' + esc(i.id) + '"></div></article>';
     }).join('') + '</section>';
   }
-  function fillShared(P) { if (!w.SSMPDTalk || !S.data) return; var x = {}; (S.data.shared || []).forEach(function (i) { x[(i.type === 'request' ? 'request' : 'question') + ':' + i.id] = { talk: i.talk, people: i.people, can: i.can !== false }; }); w.SSMPDTalk.fill(P, x, load); }
+  function fillShared(P) { if (!w.SSMPDTalk || !S.data) return; var x = {}; (S.data.shared || []).forEach(function (i) { x[(i.type === 'request' ? 'request' : 'question') + ':' + i.id] = { talk: i.talk, people: i.people, can: i.can !== false, files: i.type === 'request' && !!(att && att.can_add && att.comments) }; }); w.SSMPDTalk.fill(P, x, load); }
   function everyone() {
     if (!S.all) return S.err ? '' : '<p class="mr-hint">جارٍ التحميل…</p>';
     var note = '<article class="ask-q"><p class="ask-t">القرارات والأمور المالية بموافقتك وحدك</p><p class="ask-s">ردودهم للعلم، ولا يُنفَّذ منها شيء دون موافقتك.</p></article>', it = S.all.items || [];
