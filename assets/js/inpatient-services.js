@@ -1,5 +1,6 @@
-/* «خدمات الإقامة الداخلية — مستشفى زمزم» (Zamzam step 2, owner 2026-12-09 «تمام كمل»): a placeholder tab for super_admin + general_manager only.
-   Read-only text — no data, no RPC, no writes. Each part appears here only after the owner approves it. */
+/* «خدمات الإقامة الداخلية» (owner 2026-12-09 «تمام كمل»): super_admin + general_manager only (roles.js), only for a branch the server says has inpatient (branch-scope.js).
+   Opens the bed board (owner 2026-12-29, assets/js/inpatient-beds.js, loaded with the tab). The text of the coming steps stays: from «المزيد», and by itself when the
+   server does not have the board yet. */
 (function(w,d){'use strict';
 var PARTS=['لوحة الأسرّة','دخول جديد والحجز','ملف الحالة والحساب المفتوح','العمليات','الفاتورة وإذن الخروج','الموافقات والمطالبات'];
 var CSS='.ips-wrap{max-width:760px;margin:16px auto;padding:0 16px;box-sizing:border-box}'+
@@ -12,17 +13,31 @@ var CSS='.ips-wrap{max-width:760px;margin:16px auto;padding:0 16px;box-sizing:bo
 '.ips-sub{margin:0 0 8px;font-size:.95rem;color:#16212E;opacity:.75}'+
 '.ips-parts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}'+
 '.ips-parts li{padding:12px 14px;border-radius:12px;background:rgba(15,54,157,.05);color:#16212E;line-height:1.6;overflow-wrap:anywhere}'+
-'.ips-parts li span{display:inline-block;min-width:22px;color:#0F369D;font-weight:700}';
+'.ips-parts li span{display:inline-block;min-width:22px;color:#0F369D;font-weight:700}'+
+'.ips-pick{display:grid;gap:8px;margin-top:14px}.ips-pick button{min-height:48px;border:1px solid rgba(15,54,157,.2);border-radius:12px;background:#fff;color:#16212E;font:inherit;font-weight:700;text-align:start;padding:0 14px;cursor:pointer}';
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function style(){if(d.getElementById('ips-style'))return;var s=d.createElement('style');s.id='ips-style';s.textContent=CSS;d.head.appendChild(s);}
 function close(){var B=w.SSMPDBackNav;if(B&&B.canBack&&B.canBack()&&B.back())return;if(w.SSMPDGotoTab)w.SSMPDGotoTab('home');}
-function render(container){if(!container)return;style();
+function branchName(){var s=w.SSMPDBranchScope&&w.SSMPDBranchScope.current();return s&&!s.all&&s.name?' — '+s.name:'';}
+function text(container,back){if(!container)return;style();
  container.innerHTML='<section class="ips-wrap" data-inpatient-services><div class="ips-card">'+
-  '<div class="ips-head"><h2 class="ips-title">خدمات الإقامة الداخلية — مستشفى زمزم</h2>'+
+  '<div class="ips-head"><h2 class="ips-title">خدمات الإقامة الداخلية'+esc(branchName())+'</h2>'+
   '<button type="button" class="ips-close" data-ips-close aria-label="قفل" title="قفل">✕</button></div>'+
   '<p class="ips-lead">الشاشة دي بتتجهز خطوة بخطوة. أول ما كل جزء يتعتمد هيظهر هنا.</p>'+
   '<p class="ips-sub">الأجزاء الجاية:</p><ol class="ips-parts">'+PARTS.map(function(p,i){return '<li><span>'+(i+1)+'.</span> '+esc(p)+'</li>';}).join('')+'</ol>'+
  '</div></section>';
- container.querySelector('[data-ips-close]').onclick=close;}
+ container.querySelector('[data-ips-close]').onclick=back||close;}
+function render(container){if(!container)return;var c=w.SSMPDDb&&w.SSMPDDb.client,B=w.SSMPDBranchScope;
+ if(!w.SSMPDLazy||!c||typeof c.rpc!=='function'||!B||!B.inpatient)return text(container);
+ container.innerHTML='<div data-inpatient-services><p role="status" style="padding:24px 16px">جاري التحميل…</p></div>';var host=container.firstChild;
+ return B.inpatient().then(function(list){if(!host.isConnected)return;var s=B.current();list=(list||[]).filter(function(b){return !s||s.all||s.id===b.id;});
+  if(!list.length)return text(container);if(list.length===1)return board(container,host,list[0]);
+  host.innerHTML='<section class="ips-wrap"><div class="ips-card"><div class="ips-head"><h2 class="ips-title">اختر المستشفى</h2><button type="button" class="ips-close" data-ips-close aria-label="قفل" title="قفل">✕</button></div><div class="ips-pick">'+list.map(function(b,i){return '<button type="button" data-ips-branch="'+i+'">'+esc(b.name)+'</button>';}).join('')+'</div></div></section>';
+  style();host.querySelector('[data-ips-close]').onclick=close;host.querySelectorAll('[data-ips-branch]').forEach(function(b){b.onclick=function(){board(container,host,list[+b.dataset.ipsBranch]);};});});}
+function board(container,host,b){
+ w.SSMPDLazy.css('assets/css/inpatient-beds.css?v=1').catch(function(){});
+ return w.SSMPDLazy.script('assets/js/inpatient-beds.js?v=1').then(function(){if(!host.isConnected)return;
+  return w.SSMPDInpatientBeds.render(host,{branch:b.id,name:b.name,close:close,text:function(){text(container,function(){render(container);});},fallback:function(){text(container);}});
+ },function(){if(host.isConnected)text(container);});}
 w.SSMPDInpatientServices={render:render,parts:PARTS.slice()};
 })(window,document);
