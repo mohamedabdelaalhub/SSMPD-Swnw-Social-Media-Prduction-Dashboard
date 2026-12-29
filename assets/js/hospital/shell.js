@@ -7,6 +7,7 @@
   var SRC = {
     security: 'assets/js/hospital/security.js?v=1',
     housekeeping: 'assets/js/hospital/housekeeping.js?v=1',
+    laundry: 'assets/js/hospital/laundry.js?v=1',
   };
   var ICON = { security: 'shield', housekeeping: 'spark', laundry: 'wash', mortuary: 'doc', kitchen: 'meal', produce: 'leaf', cleaning_supplies: 'drop', waste: 'bag' };
   /* names a hospital adds itself, and where they are used */
