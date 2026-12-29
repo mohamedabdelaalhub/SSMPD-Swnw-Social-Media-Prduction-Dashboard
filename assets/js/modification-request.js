@@ -100,6 +100,8 @@
       return rpc('modification_request_list', { p_status: S.filter || null }).then(function (r) { if (my === turn) S.all = r; }, function (e) { S.all = null; S.err = e.message; });
     });
     /* the list first; the rest beside each other, so one slow answer does not hold the others */
+    /* what this list shows is not new any more */
+    p.then(function () { if (my === turn && S.view !== 'form' && S.me && S.me.at) rpc('support_replies_seen', { p_kind: 'request', p_at: S.me.at }).catch(function () {}); });
     return p.then(function () { if (S.view !== 'form') paint(); return Promise.all([followups(), files(), talks()]); }).then(paint).then(toAt);
   }
 
@@ -128,13 +130,13 @@
   /* ---------- branches: a small word on the row, and one quiet line for what waits in another branch ---------- */
   function brTag(name, many) { return many && name ? '<span class="mr-br">' + esc(name) + '</span>' : ''; }
   function count(n, w) { return n === 1 ? w[0] : n === 2 ? w[1] : num(n) + ' ' + (n <= 10 ? w[2] : w[3]); }
-  var AWAY = { question: { w: ['سؤال مفتوح واحد', 'سؤالان مفتوحان', 'أسئلة مفتوحة', 'سؤالًا مفتوحًا'], end: '' }, request: { w: ['طلب واحد', 'طلبان', 'طلبات', 'طلبًا'], end: ' بانتظار تأكيدك' } };
+  var REPLY = ['رد جديد واحد', 'ردّان جديدان', 'ردود جديدة', 'ردًا جديدًا'], AWAY = { question: { w: ['سؤال مفتوح واحد', 'سؤالان مفتوحان', 'أسئلة مفتوحة', 'سؤالًا مفتوحًا'], end: '' }, request: { w: ['طلب واحد', 'طلبان', 'طلبات', 'طلبًا'], end: ' بانتظار تأكيدك' } };
   function elseHtml(list, kind) {
     var K = AWAY[kind]; return (list || []).map(function (x) {
-      return '<button type="button" class="br-else" data-br-else="' + esc(x.branch_id || '') + '"><span>لديك ' + count(Number(x.n), K.w) + ' في ' + esc(x.name) + K.end + '</span><b>' + (x.branch_id ? 'الانتقال إلى الفرع' : 'عرض كل الفروع') + '</b></button>';
+      return '<button type="button" class="br-else" data-br-else="' + esc(x.branch_id || '') + '" data-br-go="' + (Number(x.n) ? '' : esc(x.go || '')) + '"><span>لديك ' + [Number(x.n) && count(Number(x.n), K.w) + K.end, Number(x.replies) && count(Number(x.replies), REPLY)].filter(Boolean).join(' و') + ' في ' + esc(x.name) + '</span><b>' + (x.branch_id ? 'الانتقال إلى الفرع' : 'عرض كل الفروع') + '</b></button>';
     }).join('');
   }
-  function elseGo(b) { var B = w.SSMPDBranches; if (!B || !B.pick || b.disabled) return Promise.resolve(false); b.disabled = true; return B.pick(b.getAttribute('data-br-else')).then(function () { return true; }, function (e) { b.disabled = false; toast(e.message || 'تعذّر تغيير الفرع'); return false; }); }
+  function elseGo(b) { var B = w.SSMPDBranches; if (!B || !B.pick || b.disabled) return Promise.resolve(false); b.disabled = true; var go = b.getAttribute('data-br-go'); /* nothing but new replies there: the window that shows them opens */ return B.pick(b.getAttribute('data-br-else')).then(function () { if (go === 'request' && !(S.pop && !S.pop.hidden)) open('mine'); else if (go === 'question') askOpen('mine'); return true; }, function (e) { b.disabled = false; toast(e.message || 'تعذّر تغيير الفرع'); return false; }); }
   function talkBox(id) { return S.talk && w.SSMPDTalk ? '<div data-itk="request:' + esc(id) + '"></div>' : ''; }
   function fillTalks(P) {
     if (!S.talk || !w.SSMPDTalk) return; var x = {};

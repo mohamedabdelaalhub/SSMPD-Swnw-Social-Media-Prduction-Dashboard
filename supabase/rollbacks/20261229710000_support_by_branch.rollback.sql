@@ -8,6 +8,9 @@ do $p$ declare r record; d text; h text; i int; begin
     ('modreq.ask_json(modreq.questions)', 'modreq.ask_json(modreq.questions)', '67ab97ee13c7e1f2e02dcf596b04e741', '20157e16875857512f6435e1fc28a0fb',
       array[$t$jsonb_build_object('branch', modreq.branch_name(q.branch_id), 'id', q.id, 'number', q.number, 'body', q.body, 'why'$t$],
       array[$t$jsonb_build_object('id', q.id, 'number', q.number, 'body', q.body, 'why'$t$]),
+    ('modreq.q_line(modreq.questions)', 'modreq.q_line(modreq.questions)', '78a97cd933c27d327f4296a033a7d51f', '2ea2aa2257378eb24996b286e632f2d7',
+      array[$t$jsonb_build_object('branch', modreq.branch_name(q.branch_id), 'id', q.id, 'number', q.number, 'who'$t$],
+      array[$t$jsonb_build_object('id', q.id, 'number', q.number, 'who'$t$]),
     ('modreq.row_json(modreq.requests,boolean)', 'modreq.row_json(modreq.requests,boolean)', '5bf092684d581de23163913b82c18f04', '915cd5ae95085d246657f95ce43d79d1',
       array[$t$'branch_name', coalesce(nullif(r.branch_name, ''), modreq.branch_name(r.branch_id))$t$],
       array[$t$'branch_name', r.branch_name$t$]),
@@ -21,10 +24,10 @@ do $p$ declare r record; d text; h text; i int; begin
     ('modreq.on_item(uuid,uuid)', 'modreq.on_item(uuid,uuid)', '30bb292b0302eb7a3af483353307bcac', '1149ea9758bd986e9e50493844e851ea',
       array[$t$(p.question_id = p_question or p.request_id = p_request) and modreq.branch_ok(modreq.item_branch(p_question, p_request)))$t$],
       array[$t$(p.question_id = p_question or p.request_id = p_request))$t$]),
-    ('public.claude_questions()', 'public.claude_questions()', '3b871717c59a01d160cae6dfdd614b18', '284975b8c845ed25e15c8ccea028dc10',
+    ('public.claude_questions()', 'public.claude_questions()', '03e7f832ea622a5ba94217d77fe96db6', '284975b8c845ed25e15c8ccea028dc10',
       array[$t$x.status <> 'new' and not x.search_only and modreq.in_here(x.branch_id, here) order$t$,
         $t$q.status = 'new' and not q.search_only and modreq.in_here(q.branch_id, here))$t$,
-        $t$'shared', modreq.shared_items(me), 'many', here is null or cardinality(here) > 1, 'elsewhere', modreq.elsewhere('question'),$t$,
+        $t$'shared', modreq.shared_items(me), 'many', here is null or cardinality(here) > 1, 'elsewhere', modreq.elsewhere('question'), 'at', now(),$t$,
         $t$declare me uuid := public.my_admin_id(); here uuid[] := modreq.branches_here();$t$],
       array[$t$x.status <> 'new' and not x.search_only order$t$,
         $t$q.status = 'new' and not q.search_only)$t$,
@@ -114,9 +117,9 @@ begin$t$],
     'counts'$t$,
         $t$AS $function$
 begin$t$]),
-    ('public.modification_request_mine()', 'public.modification_request_mine()', '7acce38806e0916279a332153fe03881', '28c91d7dc2fed3e7231cf0f8972bea7b',
+    ('public.modification_request_mine()', 'public.modification_request_mine()', '8775b2b9ddf748a9982d6bd8ba721883', '28c91d7dc2fed3e7231cf0f8972bea7b',
       array[$t$where created_by = me and modreq.in_here(branch_id, here) order$t$,
-        $t$return jsonb_build_object('many', here is null or cardinality(here) > 1, 'branch', modreq.branch_name(public.write_branch_id()), 'is_manager'$t$,
+        $t$return jsonb_build_object('at', now(), 'many', here is null or cardinality(here) > 1, 'branch', modreq.branch_name(public.write_branch_id()), 'is_manager'$t$,
         $t$declare me uuid := public.my_admin_id(); here uuid[] := modreq.branches_here();$t$],
       array[$t$where created_by = me order$t$,
         $t$return jsonb_build_object('is_manager'$t$,
@@ -215,10 +218,13 @@ $t$,
 end $p$;
 drop index modreq.requests_branch, modreq.questions_branch;
 drop trigger a_branch on modreq.questions;
+drop trigger status_signal on modreq.requests;
 alter table modreq.questions drop column branch_id;
 alter table modreq.requests alter column branch_id drop not null, alter column branch_id drop default;
 update modreq.requests set branch_id = null where branch_name = '';
-drop function modreq.branch_name(uuid), modreq.branch_names(uuid[]), modreq.in_here(uuid, uuid[]), modreq.branches_here(), modreq.branch_ok(uuid), modreq.branches_of(uuid), modreq.item_branch(uuid, uuid), modreq.file_ok(text), modreq.question_branch(uuid, text, uuid), modreq.ask_branch(uuid, text, uuid, uuid), modreq.question_branch_fill(), modreq.elsewhere(text);
+drop function modreq.branch_name(uuid), modreq.branch_names(uuid[]), modreq.in_here(uuid, uuid[]), modreq.branches_here(), modreq.branch_ok(uuid), modreq.branches_of(uuid), modreq.item_branch(uuid, uuid), modreq.file_ok(text), modreq.question_branch(uuid, text, uuid), modreq.ask_branch(uuid, text, uuid, uuid), modreq.question_branch_fill(), modreq.new_replies(uuid), public.support_replies_seen(text, timestamptz), modreq.status_signal(), modreq.elsewhere(text), modreq.replies_since();
+drop table modreq.looked;
+do $$ begin if to_regclass('public.branch_rules') is not null then delete from public.branch_rules where table_name = 'modreq.looked'; end if; end $$;
 notify pgrst, 'reload schema';
 -- <<< rollback <<<
 commit;

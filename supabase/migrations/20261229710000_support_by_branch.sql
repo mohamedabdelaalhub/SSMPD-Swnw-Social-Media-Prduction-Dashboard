@@ -5,10 +5,11 @@
 --     The read-only supervisor is limited like everywhere else: the branches of the account.
 --   * The typing sign (support_typing_now) follows the picked branch too.
 --   * Answering, commenting, files and follow-ups are checked against the branches the person may see, not the picked one: what was being written is still sent after a switch.
---   * modreq.elsewhere(): how many wait in a branch that is not on the screen, and where. Never the words.
+--   * modreq.elsewhere(): how many wait in a branch that is not on the screen, and where: open questions, and questions or requests with something new since the person looked in that branch
+--     (modreq.looked, public.support_replies_seen()). Never the words.
 --   * modreq.ask / modreq.ask_files take one more optional parameter, p_branch. Without it a question goes to the branch of what it follows, else to the main branch, as today.
 --   * The phone notification carries the branch name ('b' in modreq.push_due(); shown by assets/js/ask-push-sw.js, passed on by server/ask-push/ask-push.mjs).
---   * «الأسئلة والقرارات» (claude_decisions_*) is the owner's own board and is not changed here.
+--   * «الأسئلة والقرارات» (claude_decisions_*) is the owner's own board: it still shows every branch, and each row says which.
 -- A function whose md5 is not the expected one stops the file and nothing is applied.
 -- After 20261229600000.  Rollback: supabase/rollbacks/20261229710000_support_by_branch.rollback.sql · Live dry-run: tests/support-by-branch-live-rollback.sql · PGlite: tests/support-by-branch-sql.cjs
 begin;
@@ -89,15 +90,66 @@ end $$;
 create function modreq.question_branch_fill() returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
 begin new.branch_id := coalesce(new.branch_id, modreq.question_branch(new.admin_id, new.body, new.about_id)); return new; end $$;
 
--- what waits for me in a branch that is not on the screen now: how many and where, never the words. branch_id null = it opens with «كل الفروع» only
+-- when the person last looked at the support window of a kind in a branch. question = «أسئلة الدعم الفني» (also what they were added to), request = «طلب تعديل»
+create table modreq.looked(
+  admin_id uuid not null references public.admins(id) on delete cascade,
+  branch_id uuid not null references public.inventory_branches(id) on delete cascade,
+  kind text not null check (kind in ('question', 'request')),
+  at timestamptz not null,
+  primary key (admin_id, branch_id, kind));
+alter table modreq.looked enable row level security;
+revoke all on modreq.looked from public, anon, authenticated, service_role;
+do $$ begin
+  if to_regprocedure('public.branch_rule_set(text,text,text)') is not null then perform public.branch_rule_set('modreq.looked', 'branch'); end if;
+  if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if;
+  -- what arrived before this file is not counted as new
+  execute format('create function modreq.replies_since() returns timestamptz language sql immutable as $f$ select %L::timestamptz $f$', now());
+end $$;
+
+-- what somebody else wrote or changed since then: my requests (a reply, a comment, another status), my finished questions, and what I was added to or wrote under. The same people as the
+-- bell's lines (modreq.ask_inbox_merge). An open question is not here: it is counted as open. The owner's own board shows every branch, so comments under other people's questions are left to it.
+create function modreq.new_replies(p_me uuid) returns table(branch_id uuid, kind text, id uuid) language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare own boolean := modreq.is_decider() is true; boss boolean := modreq.mgr(); since timestamptz := modreq.replies_since();
+begin
+  return query select distinct x.b, x.k, x.i from (
+      select r.branch_id b, case when r.created_by = p_me or own or boss then 'request' else 'question' end k, r.id i, m.at
+        from modreq.messages m join modreq.requests r on r.id = m.request_id cross join lateral (select exists (select 1 from modreq.messages y where y.request_id = r.id and y.admin_id = p_me and y.id < m.id) did) w
+        where m.at > since and m.admin_id is distinct from p_me and (r.created_by = p_me or (m.kind <> 'reply' or w.did) and (own or modreq.on_item(null, r.id) or boss and w.did))
+      union all select r.branch_id, 'request', r.id, r.status_at from modreq.requests r where r.created_by = p_me and r.status_at > since and r.status_by is distinct from p_me
+      union all select q.branch_id, 'question', q.id, m.at
+        from modreq.messages m join modreq.questions q on q.id = m.question_id
+        where m.at > since and m.admin_id is distinct from p_me and not q.search_only and (q.admin_id = p_me and q.status <> 'new' or q.admin_id <> p_me and not own and modreq.on_item(q.id, null)
+          and (m.kind <> 'reply' or exists (select 1 from modreq.messages y where y.question_id = q.id and y.admin_id = p_me and y.id < m.id)))) x
+    where x.at > coalesce((select l.at from modreq.looked l where l.admin_id = p_me and l.branch_id = x.b and l.kind = x.k), '-infinity');
+end $$;
+
+-- the window was opened: what it showed (p_at = the server's time in its list) is not new any more, in the picked branch only
+create function public.support_replies_seen(p_kind text, p_at timestamptz) returns void language plpgsql security definer set search_path = pg_catalog, public as $$
+declare me uuid := public.my_admin_id(); here uuid[] := modreq.branches_here();
+begin
+  if me is null then raise exception 'سجل الدخول الأول' using errcode = '42501'; end if;
+  if p_kind is null or p_kind not in ('question', 'request') or p_at is null then raise exception 'الطلب غير مفهوم'; end if;
+  if public.ro_is_sup_user() then return; end if;   -- a read-only account writes nothing
+  insert into modreq.looked as l (admin_id, branch_id, kind, at) select me, b.id, p_kind, least(p_at, now()) from public.inventory_branches b where modreq.in_here(b.id, here) and (public.sees_all_branches() or b.id = any(public.my_branch_ids()))
+    on conflict (admin_id, branch_id, kind) do update set at = greatest(l.at, excluded.at);
+end $$;
+
+-- another status of a request reaches an open dashboard at once, like a reply does
+create function modreq.status_signal() returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
+begin perform modreq.signal(array[new.created_by]); return null; end $$;
+
+-- what waits for me in a branch that is not on the screen now: how many and where, never the words. branch_id null = it opens with «كل الفروع» only.
+-- n = my open questions (or, for the requests window, my requests that wait for confirmation); replies = other questions and requests with something new; go = the window that shows them
 create function modreq.elsewhere(p_kind text) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public as $$
 declare me uuid := public.my_admin_id(); here uuid[] := modreq.branches_here(); mine uuid[] := public.my_branch_ids(); every boolean := public.sees_all_branches();
 begin
   if me is null or here is null then return '[]'; end if;
-  return coalesce((select jsonb_agg(jsonb_build_object('branch_id', case when g.b = any(mine) then g.b end, 'name', modreq.branch_name(g.b), 'n', g.n, 'ids', g.ids) order by array_position(mine, g.b), g.b) from (
-    select x.b, count(*) n, jsonb_agg(x.id) ids from (
-        select q.branch_id b, q.id from modreq.questions q where p_kind = 'question' and q.admin_id = me and q.status = 'new' and not q.search_only
-        union all select r.branch_id, r.id from modreq.requests r where p_kind = 'request' and r.created_by = me and r.status = 'done' and modreq.followup_json(r) ->> 'state' = 'ask') x
+  return coalesce((select jsonb_agg(jsonb_build_object('branch_id', case when g.b = any(mine) then g.b end, 'name', modreq.branch_name(g.b), 'n', g.n, 'ids', g.ids, 'replies', g.replies, 'go', g.go) order by array_position(mine, g.b), g.b) from (
+    select x.b, count(*) filter (where x.k is null) n, coalesce(jsonb_agg(x.id) filter (where x.k is null), '[]') ids, count(*) filter (where x.k is not null) replies, case when bool_or(x.k = 'request') then 'request' else 'question' end go from (
+        with w as (select q.branch_id b, q.id from modreq.questions q where p_kind = 'question' and q.admin_id = me and q.status = 'new' and not q.search_only
+          union all select r.branch_id, r.id from modreq.requests r where p_kind = 'request' and r.created_by = me and r.status = 'done' and modreq.followup_json(r) ->> 'state' = 'ask')
+        select w.b, w.id, null::text k from w
+        union all select n.branch_id, n.id, n.kind from modreq.new_replies(me) n where (p_kind = 'question' or n.kind = 'request') and not exists (select 1 from w where w.id = n.id)) x
       where not (x.b = any(here)) and (every or x.b = any(mine)) group by x.b) g), '[]');
 end $$;
 
@@ -112,7 +164,12 @@ revoke all on function modreq.file_ok(text) from public, anon, authenticated, se
 revoke all on function modreq.question_branch(uuid, text, uuid) from public, anon, authenticated, service_role;
 revoke all on function modreq.ask_branch(uuid, text, uuid, uuid) from public, anon, authenticated, service_role;
 revoke all on function modreq.question_branch_fill() from public, anon, authenticated, service_role;
+revoke all on function modreq.new_replies(uuid) from public, anon, authenticated, service_role;
+revoke all on function public.support_replies_seen(text, timestamptz) from public, anon, authenticated, service_role;
+revoke all on function modreq.status_signal() from public, anon, authenticated, service_role;
 revoke all on function modreq.elsewhere(text) from public, anon, authenticated, service_role;
+revoke all on function modreq.replies_since() from public, anon, authenticated, service_role;
+grant execute on function public.support_replies_seen(text, timestamptz) to authenticated;
 
 -- ---------- the rows of today ----------
 -- requests: the recorded branch stays. One sent while «كل الفروع» was picked has none: the main branch (its empty branch_name marks it for the rollback)
@@ -126,6 +183,7 @@ do $$ declare r record; begin
 end $$;
 alter table modreq.questions alter column branch_id set not null;
 create trigger a_branch before insert on modreq.questions for each row execute function modreq.question_branch_fill();
+create trigger status_signal after update of status on modreq.requests for each row when (new.status is distinct from old.status) execute function modreq.status_signal();
 create index questions_branch on modreq.questions(branch_id, status);
 create index requests_branch on modreq.requests(branch_id, created_at desc);
 
@@ -135,6 +193,9 @@ do $p$ declare r record; d text; h text; i int; begin
     ('modreq.ask_json(modreq.questions)', 'modreq.ask_json(modreq.questions)', '20157e16875857512f6435e1fc28a0fb', '67ab97ee13c7e1f2e02dcf596b04e741',
       array[$t$jsonb_build_object('id', q.id, 'number', q.number, 'body', q.body, 'why'$t$],
       array[$t$jsonb_build_object('branch', modreq.branch_name(q.branch_id), 'id', q.id, 'number', q.number, 'body', q.body, 'why'$t$]),
+    ('modreq.q_line(modreq.questions)', 'modreq.q_line(modreq.questions)', '2ea2aa2257378eb24996b286e632f2d7', '78a97cd933c27d327f4296a033a7d51f',
+      array[$t$jsonb_build_object('id', q.id, 'number', q.number, 'who'$t$],
+      array[$t$jsonb_build_object('branch', modreq.branch_name(q.branch_id), 'id', q.id, 'number', q.number, 'who'$t$]),
     ('modreq.row_json(modreq.requests,boolean)', 'modreq.row_json(modreq.requests,boolean)', '915cd5ae95085d246657f95ce43d79d1', '5bf092684d581de23163913b82c18f04',
       array[$t$'branch_name', r.branch_name$t$],
       array[$t$'branch_name', coalesce(nullif(r.branch_name, ''), modreq.branch_name(r.branch_id))$t$]),
@@ -148,13 +209,13 @@ do $p$ declare r record; d text; h text; i int; begin
     ('modreq.on_item(uuid,uuid)', 'modreq.on_item(uuid,uuid)', '1149ea9758bd986e9e50493844e851ea', '30bb292b0302eb7a3af483353307bcac',
       array[$t$(p.question_id = p_question or p.request_id = p_request))$t$],
       array[$t$(p.question_id = p_question or p.request_id = p_request) and modreq.branch_ok(modreq.item_branch(p_question, p_request)))$t$]),
-    ('public.claude_questions()', 'public.claude_questions()', '284975b8c845ed25e15c8ccea028dc10', '3b871717c59a01d160cae6dfdd614b18',
+    ('public.claude_questions()', 'public.claude_questions()', '284975b8c845ed25e15c8ccea028dc10', '03e7f832ea622a5ba94217d77fe96db6',
       array[$t$declare me uuid := public.my_admin_id();$t$,
         $t$'shared', modreq.shared_items(me),$t$,
         $t$q.status = 'new' and not q.search_only)$t$,
         $t$x.status <> 'new' and not x.search_only order$t$],
       array[$t$declare me uuid := public.my_admin_id(); here uuid[] := modreq.branches_here();$t$,
-        $t$'shared', modreq.shared_items(me), 'many', here is null or cardinality(here) > 1, 'elsewhere', modreq.elsewhere('question'),$t$,
+        $t$'shared', modreq.shared_items(me), 'many', here is null or cardinality(here) > 1, 'elsewhere', modreq.elsewhere('question'), 'at', now(),$t$,
         $t$q.status = 'new' and not q.search_only and modreq.in_here(q.branch_id, here))$t$,
         $t$x.status <> 'new' and not x.search_only and modreq.in_here(x.branch_id, here) order$t$]),
     ('public.claude_questions_all()', 'public.claude_questions_all()', '2eb8ddc08f612318c8f5fcabb5de1591', 'a195481a23e9e59e9e0e112faf52fee4',
@@ -241,12 +302,12 @@ begin$t$,
     'counts'$t$,
         $t$from modreq.requests where modreq.in_here(branch_id, here)),$t$,
         $t$where (p_status is null or status = p_status) and modreq.in_here(branch_id, here) order$t$]),
-    ('public.modification_request_mine()', 'public.modification_request_mine()', '28c91d7dc2fed3e7231cf0f8972bea7b', '7acce38806e0916279a332153fe03881',
+    ('public.modification_request_mine()', 'public.modification_request_mine()', '28c91d7dc2fed3e7231cf0f8972bea7b', '8775b2b9ddf748a9982d6bd8ba721883',
       array[$t$declare me uuid := public.my_admin_id();$t$,
         $t$return jsonb_build_object('is_manager'$t$,
         $t$where created_by = me order$t$],
       array[$t$declare me uuid := public.my_admin_id(); here uuid[] := modreq.branches_here();$t$,
-        $t$return jsonb_build_object('many', here is null or cardinality(here) > 1, 'branch', modreq.branch_name(public.write_branch_id()), 'is_manager'$t$,
+        $t$return jsonb_build_object('at', now(), 'many', here is null or cardinality(here) > 1, 'branch', modreq.branch_name(public.write_branch_id()), 'is_manager'$t$,
         $t$where created_by = me and modreq.in_here(branch_id, here) order$t$]),
     ('public.modification_request_talks(boolean)', 'public.modification_request_talks(boolean)', '826d6dc1ea8431471fca6028abf9aa43', '8f9963cfa53bf2ca1e9ec7bbbec0518c',
       array[$t$where every or x.created_by = me order$t$],
