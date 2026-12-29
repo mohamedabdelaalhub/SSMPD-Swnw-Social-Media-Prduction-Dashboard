@@ -8,6 +8,7 @@ const PIC = 'data:image/jpeg;base64,', JPG = Buffer.concat([Buffer.from([0xff, 0
 const mig = f => fs.readFileSync(DIR + f, 'utf8'), rollback = f => fs.readFileSync('supabase/rollbacks/' + f.replace('.sql', '.rollback.sql'), 'utf8');
 async function boot({ clock = false, upTo = '99', open = null } = {}) {
   const db = await base.boot({ clock }), T = s => clock ? s.replace(/\bnow\(\)/g, 'public.tnow()') : s;
+  await require('./hospital-stores.cjs')(db);   // the stores the services read
   const roles = ['reception', 'nursing', 'customer_service'];
   await db.exec(`insert into public.admins(id, user_id, name, role) values ${Array.from({ length: 12 }, (_, i) => `('${id(21 + i)}', '${id(121 + i)}', 'موظف تجريبي ${21 + i}', '${roles[i % 3]}')`)};
     insert into public.admin_branches select id, '${ZM}' from public.admins where name ~ ' (2[1-9]|3[0-2])$'`);
