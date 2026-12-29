@@ -1415,6 +1415,7 @@ begin
   update lab_rad.settings set enabled = true, lab_on = true, radiology_on = true, quality_on = true, devices_on = true, supplies_on = true where branch_id = zm;
   insert into dry(step, ok) values ('no lab order before the way is chosen', pg_temp.refused(format('select lab_rad.route(%L)', zm), 'لم يُحدَّد')); update lab_rad.settings set lab_mode = 'inside' where branch_id = zm;
   insert into lab_rad.staff(branch_id, admin_id, duty, added_by) select zm, a, case k when 'manager' then 'lab_manager' when 'tech' then 'lab_tech' when 'raddoc' then 'rad_doctor' else 'rad_tech' end, a from who where k in ('manager', 'tech', 'raddoc', 'radtech');
+  perform pg_temp.me(null);   -- a signed-in hospital account would have the clinics' patient stamped with its own branch
   insert into public.patients(full_name, phone, age, gender, branch_id, created_by) values ('مريض تجربة معمل زمزم', '010' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'), 30, 'male', zm, (select a from who where k = 'tech')) returning id into pz;
   insert into public.patients(full_name, phone, age, gender, branch_id, created_by) values ('مريض تجربة معمل سونو', '010' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'), 30, 'male', sw, (select a from who where k = 'tech')) returning id into ps;
   insert into keep values ('patient', pz::text);
