@@ -215,6 +215,7 @@ $x$),
   end loop;
   if k <> 26 then raise exception 'عدد التعديلات % غير المتوقع. لم يُطبَّق شيء', k; end if;
 end $patch$;
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 notify pgrst, 'reload schema';
 -- <<< body <<<
 select pg_temp.run_reports('after', 'owner', (select id from t_ids where k = 'owner'), (select array_agg(id) || null::uuid from t_ids where k in ('main', 'other', 'extra')));
