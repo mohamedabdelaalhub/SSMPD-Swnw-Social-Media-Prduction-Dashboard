@@ -24,6 +24,9 @@
 @media(min-width:760px){.cbn .g.two{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.cbn .g.half{grid-template-columns:repeat(2,minmax(0,1fr))}.cbn .r{column-gap:36px}
   .cbn .bn .r{grid-template-columns:220px minmax(0,1fr) 130px}.cbn .bn .r .full{grid-column:2;grid-row:1}.cbn .bn .r .c{grid-column:3;grid-row:1}
   .cbn .g>.foot{grid-template-columns:minmax(0,1fr) 300px;align-items:center}.cbn .foot p{text-align:start}}
-@media(max-width:600px){.cbn.calm-one{padding-inline:0}.cbn :is(.r,.sec,.sum,.find){padding-inline:16px}.cbn .r{column-gap:16px}.cbn .parts{margin:0 -16px}.cbn .parts>div{padding:12px 6px 14px}.cbn .parts>div:first-child{padding-inline-start:16px}.cbn .parts>div:last-child{padding-inline-end:16px}
+@media(max-width:600px){.cbn.calm-one{padding-inline:0}.cbn :is(.r,.sec,.sum,.find){padding-inline:16px}.cbn .r{column-gap:16px}.cbn .parts{margin:0 -16px}.cbn .parts>div{padding:12px 6px 14px}.cbn .parts>div:first-child{padding-inline-start:16px}.cbn .parts>div:last-child{padding-inline-end:16px}.cbn .parts b{font-size:14px}
   .cbn .calm-dlg{inset:auto 0 0 0;width:100%}.cbn .f3 .val .calm-input{padding-inline:8px 28px}.cbn .f3 .val i{inset-inline-end:8px}}
 @media(prefers-reduced-motion:reduce){.cbn *{transition:none!important}}
+/* phones: the round «الأدوات» button (floating-dock.js) floats over the bottom left corner, where the amounts are. On this screen it stays at the end of the page, in the space
+   the shelf already keeps under the content, so no figure is ever under it */
+@media(max-width:768px){body:has(.cbn){position:relative;min-height:100dvh}body:has(.cbn):not(.fd-open) .fd-item.fd-toggle{position:absolute!important}}

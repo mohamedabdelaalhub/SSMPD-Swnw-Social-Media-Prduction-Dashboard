@@ -33,7 +33,7 @@ set local lock_timeout = '5s';
 do $$ declare f text; begin
   if to_regnamespace('contracting_bonus') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   if to_regclass('public.org_entities') is null or to_regprocedure('public.entity_of(uuid)') is null then raise exception 'طبّق مستوى الكيان (20261229500000) أولًا'; end if;
-  foreach f in array array['public.my_admin_id()', 'public.has_role(text)', 'public.can_see_branch(uuid)', 'public.default_branch_id()', 'public.report_target_is_approver()',
+  foreach f in array array['public.my_admin_id()', 'public.has_role(text)', 'public.can_see_branch(uuid)', 'public.default_branch_id()', 'public.active_branch_id()', 'public.report_target_is_approver()',
       'public.staff_bd_lo(date)', 'clinic_reception.business_day(timestamptz)', 'clinic_finance.order_direct_costs(uuid)', 'clinic_finance.claim_due(uuid)', 'clinic_finance.desk_claim_branch(uuid)'] loop
     if to_regprocedure(f) is null then raise exception 'ناقص: %', f; end if;
   end loop;
@@ -159,7 +159,7 @@ create function contracting_bonus.org_branches(p_org uuid) returns uuid[] langua
   select coalesce(array_agg(b.id), '{}') from public.inventory_branches b where public.entity_of(b.id) = p_org $$;
 
 -- 'manager' = a general manager or super admin who sees a branch of this entity; 'member' = in the team; null = nothing. OFF: a super admin only.
-create function contracting_bonus.role_in(p_org uuid) returns text language plpgsql stable security definer set search_path = pg_catalog, public as $$
+create function contracting_bonus.right_in(p_org uuid) returns text language plpgsql stable security definer set search_path = pg_catalog, public as $$
 declare me uuid := public.my_admin_id(); s contracting_bonus.settings%rowtype; b uuid;
 begin
   if me is null then return null; end if;
@@ -171,8 +171,14 @@ begin
   return null;
 end $$;
 
+-- One entity at a time (medical director 2026-12-29): a right is used only while the person works in a branch of that entity (public.active_branch_id()). Every reading and
+-- every change asks here, so a screen left open from another branch is refused. With «all branches» chosen there is no entity: the screen asks for a branch.
+create function contracting_bonus.role_in(p_org uuid) returns text language sql stable security definer set search_path = pg_catalog, public as $$
+  select case when public.entity_of(public.active_branch_id()) = p_org then contracting_bonus.right_in(p_org) end $$;
+
 create function contracting_bonus.need_manager(p_org uuid) returns uuid language plpgsql stable security definer set search_path = pg_catalog, public as $$
 begin
+  if contracting_bonus.role_in(p_org) is null and contracting_bonus.right_in(p_org) is not null then raise exception 'هذا الكيان ليس كيان الفرع الذي تعمل عليه الآن. اختر فرعه من «الفرع» أعلى الصفحة أولًا.' using errcode = '42501'; end if;
   if contracting_bonus.role_in(p_org) is distinct from 'manager' then raise exception 'هذه الشاشة لمدير الكيان فقط' using errcode = '42501'; end if;
   return public.my_admin_id();
 end $$;
@@ -359,15 +365,18 @@ end $$;
 
 -- ───────────────────────── what the screens read ─────────────────────────
 -- scope-decision: public.contracting_bonus_state = delegated
+-- the entity of the branch he works in; «all branches» → only that a branch must be chosen, and nothing about any entity
 create function public.contracting_bonus_state() returns jsonb language sql stable security definer set search_path = pg_catalog, public as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'name', e.name_ar, 'kind', e.kind, 'enabled', s.enabled, 'role', r.role, 'member', exists (select 1 from contracting_bonus.members m where m.org_id = e.id and m.admin_id = public.my_admin_id() and m.active),
+  select case when public.active_branch_id() is null then (select coalesce(jsonb_agg(jsonb_build_object('pick', true)), '[]') from (select 1 from contracting_bonus.settings s where contracting_bonus.right_in(s.org_id) is not null limit 1) z)
+  else (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'name', e.name_ar, 'kind', e.kind, 'enabled', s.enabled, 'role', r.role, 'member', exists (select 1 from contracting_bonus.members m where m.org_id = e.id and m.admin_id = public.my_admin_id() and m.active),
            'branches', contracting_bonus.org_branches(e.id)) order by e.sort, e.name_ar), '[]')
-    from contracting_bonus.settings s join public.org_entities e on e.id = s.org_id cross join lateral (select contracting_bonus.role_in(e.id) role) r where r.role is not null $$;
+    from contracting_bonus.settings s join public.org_entities e on e.id = s.org_id cross join lateral (select contracting_bonus.role_in(e.id) role) r where r.role is not null) end $$;
 
 -- scope-decision: public.contracting_bonus_my = own
 create function public.contracting_bonus_my(p_org uuid, p_month date default null) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public as $$
 declare me uuid := public.my_admin_id(); mo date := contracting_bonus.month_arg(p_month); f date; k jsonb; b jsonb;
 begin
+  if contracting_bonus.role_in(p_org) is null and contracting_bonus.right_in(p_org) is not null then raise exception 'هذا الكيان ليس كيان الفرع الذي تعمل عليه الآن. اختر فرعه من «الفرع» أعلى الصفحة أولًا.' using errcode = '42501'; end if;
   if contracting_bonus.role_in(p_org) is null or not exists (select 1 from contracting_bonus.members where org_id = p_org and admin_id = me and active) then raise exception 'لست ضمن فريق تعاقدات هذا الكيان' using errcode = '42501'; end if;
   f := contracting_bonus.first_month(p_org);
   b := jsonb_build_object('month', mo, 'this_month', contracting_bonus.this_month(), 'first_month', f);
@@ -552,6 +561,7 @@ end $$;
 
 -- the inner functions: for nobody but the five public ones
 -- grant-decision: contracting_bonus.org_branches
+-- grant-decision: contracting_bonus.right_in
 -- grant-decision: contracting_bonus.role_in
 -- grant-decision: contracting_bonus.need_manager
 -- grant-decision: contracting_bonus.this_month
@@ -621,7 +631,8 @@ do $p$ declare x record; a uuid; u uuid; other uuid; begin
     if x.b is null then continue; end if; a := gen_random_uuid(); u := gen_random_uuid();
     insert into auth.users(id, aud, role, email, created_at, updated_at) values (u, 'authenticated', 'authenticated', 'cbn-' || left(u::text, 8) || '@invalid.test', now(), now());
     insert into public.admins(id, user_id, name, email, role, active) values (a, u, 'تجربة ' || x.k || ' (rollback)', 'cbn-' || left(u::text, 8) || '@invalid.test', x.r, true);
-    insert into public.admin_branches(admin_id, branch_id) values (a, x.b); insert into _v values ('u.' || x.k, u), ('a.' || x.k, a);
+    insert into public.admin_branches(admin_id, branch_id) values (a, x.b); insert into public.admin_active_branch(admin_id, branch_id) values (a, x.b);   -- the branch he works in
+    insert into _v values ('u.' || x.k, u), ('a.' || x.k, a);
   end loop; insert into public.report_target_approvers(admin_id) select v from _v where k = 'a.boss'; end $p$;
 create function pg_temp.v(p text) returns uuid language sql as $$ select v from _v where k = p $$;
 create function pg_temp.act(a text, p jsonb) returns text language plpgsql as $$ begin perform public.contracting_bonus_act(pg_temp.v('org'), a, p); return 'ok'; exception when raise_exception or insufficient_privilege then return sqlerrm; end $$;
@@ -629,7 +640,10 @@ create function pg_temp.board(m date) returns jsonb language sql as $$ select pu
 
 do $x$ declare mo date := contracting_bonus.this_month(); pm date := (contracting_bonus.this_month() - interval '1 month')::date; b jsonb; r record; got numeric; t numeric; bad int := 0; done int := 0; e uuid; st text; tot numeric; s jsonb; t0 timestamptz; begin
   perform pg_temp.sign(pg_temp.v('u.one')); insert into _r(ok, what) values (public.contracting_bonus_state() = '[]', 'OFF: the team sees nothing');
-  perform pg_temp.sign(pg_temp.v('u.boss')); insert into _r(ok, what) values (jsonb_array_length(public.contracting_bonus_state()) >= 1, 'OFF: a super admin can prepare it');
+  perform pg_temp.sign(pg_temp.v('u.boss')); insert into _r(ok, what) values (jsonb_array_length(public.contracting_bonus_state()) = 1 and public.contracting_bonus_state()->0->>'id' = pg_temp.v('org')::text, 'OFF: a super admin can prepare it, for the entity of his branch only');
+  if pg_temp.v('other') is not null then begin perform public.contracting_bonus_setup(pg_temp.v('other')); st := 'opened'; exception when insufficient_privilege then st := 'refused'; end; insert into _r(ok, what) values (st = 'refused', 'the other entity is refused while he works in this one'); end if;
+  update public.admin_active_branch set branch_id = null where admin_id = pg_temp.v('a.boss'); insert into _r(ok, what) values (public.contracting_bonus_state() = '[{"pick": true}]' and pg_temp.act('switch', '{"on": true}') <> 'ok', 'all branches: choose one first, nothing is saved');
+  update public.admin_active_branch set branch_id = public.default_branch_id() where admin_id = pg_temp.v('a.boss');
   perform pg_temp.act('rates_save', jsonb_build_object('starts_on', pm, 'steps', '[{"from":75,"cash":1,"credit":0.5},{"from":90,"cash":2,"credit":1},{"from":100,"cash":3,"credit":1.5}]'::jsonb, 'deduct_fees', false, 'deduct_supplies', false, 'activation_min', 10, 'activation_max', 20, 'activation_after', 1000000000));
   st := pg_temp.act('rates_decide', jsonb_build_object('id', (select id from contracting_bonus.versions where status = 'pending'), 'ok', true)); insert into _r(ok, what) values (st = 'ok', 'rates proposed and approved');
   insert into _r(ok, what) values (pg_temp.act('member', jsonb_build_object('admin_id', pg_temp.v('a.one'))) = 'ok' and pg_temp.act('member', jsonb_build_object('admin_id', pg_temp.v('a.two'))) = 'ok', 'two members added');

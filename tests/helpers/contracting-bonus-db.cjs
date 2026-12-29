@@ -35,6 +35,9 @@ async function boot({ migrate = true } = {}) {
     create table public.admin_branches(admin_id uuid, branch_id uuid);
     insert into public.admin_branches values ('${id('a', 3)}', '${B2}'), ('${id('a', 4)}', '${H1}'), ('${id('a', 5)}', '${B1}'), ('${id('a', 7)}', '${B2}'), ('${id('a', 8)}', '${H1}');
     create function public.can_see_branch(p uuid) returns boolean language sql stable security definer as $$ select public.has_role('super_admin') or exists (select 1 from public.admin_branches where admin_id = public.my_admin_id() and branch_id = p) $$;
+    create table public.admin_active_branch(admin_id uuid primary key, branch_id uuid);
+    create function public.active_branch_id() returns uuid language sql stable security definer as $$ select coalesce((select a.branch_id from public.admin_active_branch a where a.admin_id = public.my_admin_id() and public.can_see_branch(a.branch_id)),
+      case when public.has_role('super_admin') or public.my_admin_id() is null then null else (select case when count(*) = 0 then public.default_branch_id() when count(*) = 1 then (array_agg(branch_id))[1] end from public.admin_branches where admin_id = public.my_admin_id()) end) $$;
     create table public.contracting_entities(id uuid primary key, name text, branch_id uuid, entity_kind text, merged_into uuid);
     create table public.contracting_entity_contracts(id uuid primary key default gen_random_uuid(), entity_id uuid, start_date date, status text default 'active');
     create function clinic_reception.business_day(p timestamptz) returns date language sql immutable as $$ select ((p at time zone 'Africa/Cairo') - interval '4 hours')::date $$;
@@ -66,8 +69,10 @@ async function boot({ migrate = true } = {}) {
   db.q = async (s, a) => (await db.query(s, a)).rows;
   db.at = d => db.query(`select set_config('test.now', $1, false)`, [new Date(at(d) + ':00Z').toISOString()]);
   db.as = who => db.query(`select set_config('test.uid', $1, false)`, [who ? id('d', WHO[who]) : '']);
+  // the branch picked at the top of the page (null = all). db.follow: a call that names an entity is made from a branch of it, as the page does; false = the branch stays as picked
+  db.pick = (who, branch) => db.query('insert into public.admin_active_branch values ($1, $2) on conflict (admin_id) do update set branch_id = excluded.branch_id', [id('a', WHO[who]), branch]); db.follow = true;
   // as a signed-in browser: the role «authenticated» and only the public functions
-  db.rpc = async (name, args) => { args = args || {}; const k = Object.keys(args); await db.exec('set role authenticated');
+  db.rpc = async (name, args) => { args = args || {}; const k = Object.keys(args); if (db.follow && args.p_org) await db.query('insert into public.admin_active_branch select public.my_admin_id(), (select b.branch_id from public.branch_settings b where b.entity_id = $1 and public.can_see_branch(b.branch_id) limit 1) where public.has_role($2) on conflict (admin_id) do update set branch_id = excluded.branch_id', [args.p_org, 'super_admin']); await db.exec('set role authenticated');
     try { return (await db.query(`select public.${name}(${k.map((x, i) => `${x} => $${i + 1}`).join(', ')}) v`, k.map(x => (args[x] && typeof args[x] === 'object' ? JSON.stringify(args[x]) : args[x])))).rows[0].v; } finally { await db.exec('reset role'); } };
   db.act = (org, a, p) => db.rpc('contracting_bonus_act', { p_org: org, p_action: a, p: p || {} });
   db.board = (org, m) => db.rpc('contracting_bonus_board', { p_org: org, p_month: m || null });

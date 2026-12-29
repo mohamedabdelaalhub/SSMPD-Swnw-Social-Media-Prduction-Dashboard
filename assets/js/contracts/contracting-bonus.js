@@ -1,5 +1,5 @@
 /* The contracting team's target and bonus (owner and medical director 2026-12-29; the look was approved from pictures). Loaded by contract-navigation.js when it is opened.
-   Every rule, right and figure is on the server (20261229900000_contracting_bonus.sql): _state = the entities I may open and as what, _my = my own month only, _board = the team of one entity,
+   Every rule, right and figure is on the server (20261229900000_contracting_bonus.sql): _state = the entity of the branch I work in and as what (another one is never on this screen; «كل الفروع» → choose a branch first), _my = my own month only, _board = the team of one entity,
    _setup = rates, targets and who follows which entity, _act = changes. No rate is written here, and nothing here approves or pays a bonus: a closed month says «waiting for approval». */
 (function (w, d) {
   'use strict';
@@ -126,9 +126,9 @@
     month: function (id) { S.month = id; load(); },
     more: function () {
       var b = S.b, l = [], x = b.this_month; for (var i = 0; i < 12 && (i === 0 || (b.first_month && x >= b.first_month)); i++, x = add(x, -1)) l.push(x);
-      var g = win('المزيد', (S.list.length > 1 ? '<div><h4>الكيان</h4><div class="mn">' + S.list.map(function (o, i) { return '<button type="button" data-org="' + i + '" aria-pressed="' + (o === S.org) + '">' + esc(o.name) + '</button>'; }).join('') + '</div></div>' : '') + '<div><h4>الشهر</h4><div class="mn">' + l.map(function (v) { return '<button type="button" data-m="' + v + '" aria-pressed="' + (v === b.month) + '">' + mon(v) + '</button>'; }).join('') + '</div></div>' +
+      var g = win('المزيد', '<div><h4>الشهر</h4><div class="mn">' + l.map(function (v) { return '<button type="button" data-m="' + v + '" aria-pressed="' + (v === b.month) + '">' + mon(v) + '</button>'; }).join('') + '</div></div>' +
         (S.org.role === 'manager' ? '<div class="mn">' + (S.org.member ? '<button type="button" data-v="' + (S.view === 'my' ? 'board' : 'my') + '">' + (S.view === 'my' ? 'تارجت الفريق' : 'تارجتي') + '</button>' : '') + '<button type="button" data-v="setup">إعداد التارجت والبونص</button></div>' : ''));
-      g.querySelectorAll('.mn button').forEach(function (e) { e.onclick = function () { g.close(); if (e.dataset.org) { pick(S.list[+e.dataset.org]); S.month = null; } else if (e.dataset.m) S.month = e.dataset.m === b.this_month ? null : e.dataset.m; else { S.view = e.dataset.v; S.f = null; } load(); }; });
+      g.querySelectorAll('.mn button').forEach(function (e) { e.onclick = function () { g.close(); if (e.dataset.m) S.month = e.dataset.m === b.this_month ? null : e.dataset.m; else { S.view = e.dataset.v; S.f = null; } load(); }; });
     },
     person: function (id) { var p = S.b.people.filter(function (x) { return x.admin_id === id; })[0]; win(esc(p.name), '<p>' + (p.target == null ? 'لا يوجد تارجت معتمد' : pc(p.percent) + ' من تارجت ' + n(p.target) + ' ج.م') + '</p>' + eq(p) + '<div class="sum" style="padding-inline:0"><span>المتوقع</span><b>' + m(p.target == null ? 0 : p.total) + '</b></div>' + (p.next ? '<p>يتبقى ' + n(p.next.left) + ' ج.م للشريحة التالية.</p>' : '')); },
     amount: function (id) { var x = S.b.activations.filter(function (a) { return a.contract_id === id; })[0], v = S.b.version; win('مكافأة ' + esc(x.entity), '<p>من ' + n(v.activation_min) + ' إلى ' + n(v.activation_max) + ' ج.م</p>' + fld('المكافأة', 'amt', x.amount, 'ج.م'), 'حفظ', function (g) { return act('activation_amount', { contract_id: id, month: S.b.month, amount: g.querySelector('[name=amt]').value }); }); },
@@ -153,15 +153,20 @@
     var q = h.querySelector('[data-q]'); if (q) q.oninput = function () { read(); S.q = q.value; var at = q.selectionStart; paint(); var z = root.querySelector('[data-q]'); z.focus(); z.setSelectionRange(at, at); };
     w.scrollTo(0, y);
   }
-  function pick(o) { S.org = o; S.view = o.role === 'manager' ? 'board' : 'my'; S.f = null; S.q = ''; S.all = false; }
   function load() {
     var k = S.tick = (S.tick || 0) + 1, v = S.view, me = S; read(); root.setAttribute('aria-busy', 'true');
     return rpc(v === 'setup' ? 'setup' : v, v === 'setup' ? { p_org: S.org.id } : { p_org: S.org.id, p_month: S.month || null }).then(function (r) { if (me !== S || k !== S.tick) return; S.err = ''; if (v === 'setup') { S.s = r; S.f = S.f || draft(); } else S.b = r; }, function (e) { if (me !== S || k !== S.tick) return; S.err = e.message; }).then(function () { if (me !== S || k !== S.tick || !root.isConnected) return; root.removeAttribute('aria-busy'); paint(); });
   }
-  /* o: { list: what _state answered, close(), follow()? , branch: the picked branch or null } */
+  /* «كل الفروع»: no entity, no figure; the button opens the branch list at the top of the page */
+  function choose(o) {
+    root.firstChild.innerHTML = '<div class="g"><header class="calm-top"><button type="button" class="calm-icon-btn" data-a="close" aria-label="رجوع">' + I.back + '</button><div class="tt"><h2>التارجت والبونص</h2></div><button type="button" class="calm-icon-btn" data-a="close" aria-label="إغلاق">' + I.x + '</button></header><div class="calm-card calm-empty" data-pick><span class="calm-cir">' + I.clock + '</span><b>اختر الفرع أولًا</b>لكل فرع فريقه وتارجته.</div><div class="foot"><p></p><button type="button" class="calm-btn primary" data-a="choose">اختيار الفرع</button></div></div>';
+    root.querySelectorAll('[data-a=close]').forEach(function (b) { b.onclick = function () { o.close(); }; }); root.querySelector('[data-a=choose]').onclick = function () { var t = d.querySelector('[data-br-top]'); if (t) setTimeout(function () { t.click(); }, 0); };
+  }
+  /* o: { list: what _state answered, close(), follow()? } */
   function render(host, o) {
     host.innerHTML = '<div class="calm calm-one cbn" dir="rtl"><div data-body><p role="status">جاري التحميل…</p></div><dialog class="calm-dlg"></dialog></div>'; root = host.firstChild;
-    S = { o: o, list: o.list, month: null, q: '' }; pick(o.list.filter(function (x) { return o.branch && x.branches.indexOf(o.branch) >= 0; })[0] || o.list[0]); return load();
+    if (o.list[0].pick) { S = null; choose(o); return Promise.resolve(); }
+    var g = o.list[0]; S = { o: o, org: g, view: g.role === 'manager' ? 'board' : 'my', month: null, q: '', all: false }; return load();
   }
   w.SSMPDContractingBonus = { render: render };
 })(window, document);

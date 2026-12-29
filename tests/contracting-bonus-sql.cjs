@@ -103,13 +103,17 @@ async function entities() {
   // a third entity and a new branch: rows only
   const N = id('c', 9), NB = id('b', 9); await db.query(`insert into public.org_entities values ($1, 'كيان ثالث', 'hospital', 9)`, [N]); await db.query('insert into contracting_bonus.settings(org_id) values ($1)', [N]); await db.query(`insert into public.inventory_branches values ($1, 'جديد')`, [NB]);
   await db.query('insert into public.branch_settings values ($1, $2)', [NB, CLINIC]); await db.query(`insert into clinic_reception.workspaces values ($1, 'live', $1)`, [NB]); await db.visit(a, 200, 200, '2027-01-07', { ws: NB }); ok((await db.board(CLINIC)).people[0].collected, 1200, 'a new branch of the clinic counts by its row');
-  ok((await db.rpc('contracting_bonus_state')).map(x => x.id), [CLINIC, HOSPITAL], 'an entity without a branch is not shown; the office is not in the list');
+  // one entity at a time: the one of the branch he works in. The other is refused in every call, read or write; «all branches» names none and saves nothing
+  db.follow = false; const OTHER = /ليس كيان الفرع الذي تعمل عليه الآن/, st = async b => { await db.pick('owner', b); return (await db.rpc('contracting_bonus_state')).map(x => x.id || x); };
+  ok([await st(B1), await st(NB), await st(H1), await st(null)], [[CLINIC], [CLINIC], [HOSPITAL], [{ pick: true }]], 'the state follows the branch');
+  for (const [b, o] of [[B1, HOSPITAL], [H1, CLINIC], [null, CLINIC]]) { await db.pick('owner', b); await no(db.board(o), OTHER); await no(db.rpc('contracting_bonus_setup', { p_org: o }), OTHER); await no(db.act(o, 'switch', { on: false }), OTHER); await no(db.act(o, 'rates_save', { starts_on: '2027-03-01' }), OTHER); }
+  await db.query('insert into public.admin_branches values ($1, $2)', [db.admin('e1'), H1]); await db.as('e1'); await db.pick('e1', H1); ok(await db.rpc('contracting_bonus_state'), [], 'a member sees nothing of it from another branch'); await no(db.my(CLINIC), OTHER); await db.pick('e1', null); ok(await db.rpc('contracting_bonus_state'), [{ pick: true }]); await db.pick('e1', B1); ok((await db.my(CLINIC)).me.collected, 1200); await db.as('owner'); db.follow = true;
   await db.at('2027-02-03'); await db.act(CLINIC, 'close', { month: '2027-01-01', total: '36' }); ok((await db.board(HOSPITAL, '2027-01-01')).closed_at, undefined, 'closing one leaves the other open'); await db.close();
 }
 async function rights() {
   const db = await boot(), a = await db.entity('جهة 1'), state = async w => { await db.as(w); return (await db.rpc('contracting_bonus_state')).map(x => [x.id === CLINIC ? 'c' : 'h', x.role]); };
   await db.start(CLINIC, { e1: 1000, e2: 1000 }, { on: false }); await db.give(CLINIC, a, 'e1');
-  ok([await state('owner'), await state('gm'), await state('e1'), await state('nurse'), await state(null)], [[['c', 'manager'], ['h', 'manager']], [], [], [], []], 'OFF: super admins only'); await db.as('e1'); await no(db.my(CLINIC), /لست ضمن/);
+  ok([await state('owner'), await state('gm'), await state('e1'), await state('nurse'), await state(null)], [[['c', 'manager']], [], [], [], []], 'OFF: super admins only, for the entity of the branch'); await db.as('e1'); await no(db.my(CLINIC), /لست ضمن/);
   await db.as('owner'); await no(db.act(HOSPITAL, 'switch', { on: true }), /اعتمد نسب/); await db.act(CLINIC, 'switch', { on: true });
   ok([await state('gm'), await state('gmH'), await state('e1'), await state('e3'), await state('h1'), await state('nurse')], [[['c', 'manager']], [], [['c', 'member']], [], [], []], 'ON: the managers of this entity and its team');
   await db.visit(a, 1000, 1000, '2027-01-05'); await db.as('e1'); const m = await db.my(CLINIC); ok([m.me.name, m.me.total, JSON.stringify(m).includes('موظف تجريبي 2')], ['موظف تجريبي 1', 30, false], 'the employee sees only his own');
