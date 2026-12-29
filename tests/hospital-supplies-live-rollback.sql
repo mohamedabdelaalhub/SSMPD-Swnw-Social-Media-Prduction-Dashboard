@@ -27,7 +27,7 @@ insert into hospital.setting_keys(key, service, label, kind, unit, lo, hi, start
 
 -- ───────────────────────── what may be charged (cleaning supplies, kitchen) ─────────────────────────
 create table hospital.charges (
-  id uuid primary key default gen_random_uuid(), branch_id uuid not null references hospital.branches(branch_id), service text not null, source text not null, item_id integer not null,
+  id uuid primary key default gen_random_uuid(), branch_id uuid not null references hospital.branches(branch_id), service text not null, source text not null, item_id integer,
   stay_id uuid not null, patient_id uuid not null references public.patients(id), place text not null, for_companion boolean not null default false,
   name text not null, unit text not null default '', qty numeric(12,3) not null check (qty > 0),
   unit_price numeric(12,2) check (unit_price >= 0),                            -- null = accounts have not set a price yet
@@ -75,15 +75,16 @@ create table hospital.supply_standards (
   primary key (item_id, place), foreign key (item_id, branch_id) references hospital.supply_items(id, branch_id)
 );
 
-create table hospital.supply_store (branch_id uuid primary key references hospital.branches(branch_id), location_id uuid not null references public.inventory_locations(id));   -- the hospital's own cleaning store
+-- the hospital's own store of a service (cleaning, hotel): its balance and cost are read
+create table hospital.service_stores (branch_id uuid not null references hospital.branches(branch_id), service text not null references hospital.services(code), location_id uuid not null references public.inventory_locations(id), primary key (branch_id, service));
 
 alter table hospital.charges enable row level security;
 alter table hospital.supply_items enable row level security;
 alter table hospital.supply_moves enable row level security;
 alter table hospital.supply_requests enable row level security;
 alter table hospital.supply_standards enable row level security;
-alter table hospital.supply_store enable row level security;
-revoke all on hospital.charges, hospital.supply_items, hospital.supply_moves, hospital.supply_requests, hospital.supply_standards, hospital.supply_store from public, anon, authenticated;
+alter table hospital.service_stores enable row level security;
+revoke all on hospital.charges, hospital.supply_items, hospital.supply_moves, hospital.supply_requests, hospital.supply_standards, hospital.service_stores from public, anon, authenticated;
 
 -- ───────────────────────── who lies where, and the places to issue to (kitchen uses the first too) ─────────────────────────
 -- the place = the room's name (with the bed when the room has more than one), else unit · bed
@@ -106,12 +107,12 @@ begin if coalesce(btrim(p), '') !~ '^-?\d{1,2}(\.\d)?$' then raise exception '%'
 -- ───────────────────────── cleaning supplies: reading ─────────────────────────
 -- what is left: the store's own balance + what was recorded here and is not entered in the stores yet
 create function hospital.supply_left(p_item integer) returns numeric language sql stable security definer set search_path = pg_catalog, public as $$
-  select coalesce(case when i.stock_item_id is not null then (select public.inventory_location_balance(z.location_id, i.stock_item_id) from hospital.supply_store z where z.branch_id = i.branch_id) end, 0)
+  select coalesce(case when i.stock_item_id is not null then (select public.inventory_location_balance(z.location_id, i.stock_item_id) from hospital.service_stores z where z.branch_id = i.branch_id and z.service = 'supplies') end, 0)
        + coalesce((select sum(case when m.kind = 'receipt' then m.qty else -m.qty end) from hospital.supply_moves m where m.item_id = i.id and m.stored_at is null and m.cancelled_at is null), 0)
     from hospital.supply_items i where i.id = p_item $$;
 create function hospital.supplies_board(p_branch uuid, p jsonb) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public as $$
 declare money boolean := hospital.has_duty(p_branch, array['hotel_accounts']); setup boolean := hospital.has_duty(p_branch, array['supplies_supervisor']); keeper boolean := hospital.has_duty(p_branch, array['supplies_keeper', 'supplies_supervisor']);
-  today date := hospital.day(now()); near integer := hospital.setting_int(p_branch, 'supplies_expiry_days'); store uuid := (select location_id from hospital.supply_store where branch_id = p_branch); v_month date; v_item integer;
+  today date := hospital.day(now()); near integer := hospital.setting_int(p_branch, 'supplies_expiry_days'); store uuid := (select location_id from hospital.service_stores where branch_id = p_branch and service = 'supplies'); v_month date; v_item integer;
 begin
   v_month := case when coalesce(p->>'use_month', '') ~ '^20\d{2}-(0[1-9]|1[0-2])$' then ((p->>'use_month') || '-01')::date else date_trunc('month', today)::date end;
   select i.id into v_item from hospital.supply_items i where i.branch_id = p_branch and i.active order by (i.id::text = p->>'use_item') desc, i.for_room, i.id limit 1;
@@ -233,7 +234,7 @@ begin
   elsif p_action = 'item' then
     t := hospital.need(p->>'name', 2, 120, 'اكتب اسم الصنف'); x := hospital.need(p->>'unit', 1, 30, 'اكتب الوحدة');
     v_price := case when coalesce(p->>'minimum', '') = '' then null else hospital.num(p->>'minimum', 0, 999999, 'اكتب الحد الأدنى بالأرقام') end;
-    if coalesce(p->>'stock_item', '') <> '' and not exists (select 1 from public.inventory_movements z where z.item_id::text = p->>'stock_item' and z.location_id = (select location_id from hospital.supply_store where branch_id = p_branch))
+    if coalesce(p->>'stock_item', '') <> '' and not exists (select 1 from public.inventory_movements z where z.item_id::text = p->>'stock_item' and z.location_id = (select location_id from hospital.service_stores where branch_id = p_branch and service = 'supplies'))
       then raise exception 'الصنف غير موجود في مخزن المستشفى'; end if;
     if exists (select 1 from hospital.supply_items z where z.branch_id = p_branch and z.name = t and z.id::text is distinct from p->>'id') then raise exception 'يوجد صنف بنفس الاسم'; end if;
     if coalesce(p->>'id', '') = '' then
@@ -262,10 +263,10 @@ begin
 
   elsif p_action = 'store' then
     if not exists (select 1 from public.inventory_locations z where z.id::text = p->>'store' and z.branch_id = p_branch and z.active) then raise exception 'اختر مخزنًا من مخازن المستشفى'; end if;
-    select to_jsonb(z.location_id) into was from hospital.supply_store z where z.branch_id = p_branch;
+    select to_jsonb(z.location_id) into was from hospital.service_stores z where z.branch_id = p_branch and z.service = 'supplies';
     if was #>> '{}' is distinct from p->>'store' then
       if exists (select 1 from hospital.supply_moves where branch_id = p_branch and stored_at is not null) then raise exception 'سُجِّلت حركات في هذا المخزن. لا يمكن تغييره'; end if;
-      insert into hospital.supply_store(branch_id, location_id) values (p_branch, (p->>'store')::uuid) on conflict (branch_id) do update set location_id = excluded.location_id;
+      insert into hospital.service_stores(branch_id, service, location_id) values (p_branch, 'supplies', (p->>'store')::uuid) on conflict (branch_id, service) do update set location_id = excluded.location_id;
       perform hospital.log(p_branch, 'supplies', me, 'store', p_branch::text, was, p->'store');
     end if;
 
@@ -274,7 +275,7 @@ begin
     if not found or m.cancelled_at is not null or m.stored_at is not null then raise exception 'الحركة غير موجودة أو أُغلقت من قبل'; end if;
     select * into i from hospital.supply_items where id = m.item_id for update;
     if p_action = 'stored' then
-      if i.stock_item_id is null or not exists (select 1 from hospital.supply_store where branch_id = p_branch) then raise exception 'اربط الصنف بمخزن المستشفى أولًا'; end if;
+      if i.stock_item_id is null or not exists (select 1 from hospital.service_stores where branch_id = p_branch and service = 'supplies') then raise exception 'اربط الصنف بمخزن المستشفى أولًا'; end if;
       update hospital.supply_moves set stored_at = now(), stored_by = me where id = m.id;
       perform hospital.log(p_branch, 'supplies', me, 'stored', m.id::text, null, null);
     else
@@ -359,7 +360,7 @@ do $$ begin
   if exists (select 1 from hospital.services where code in ('waste', 'kitchen', 'prices', 'produce', 'summary')) then raise exception 'ارجع عن ملفات الخدمات التالية الأول'; end if;
 end $$;
 drop function public.hospital_supplies(uuid, jsonb), public.hospital_supplies_act(uuid, text, jsonb), hospital.supplies_board(uuid, jsonb), hospital.supply_item(uuid, text), hospital.supply_left(integer), hospital.issue_place(uuid, text), hospital.issue_places(uuid), hospital.stays_now(uuid), hospital.degrees(text, text);
-drop table hospital.charges, hospital.supply_store, hospital.supply_standards, hospital.supply_requests, hospital.supply_moves, hospital.supply_items;
+drop table hospital.charges, hospital.service_stores, hospital.supply_standards, hospital.supply_requests, hospital.supply_moves, hospital.supply_items;
 delete from hospital.audit where service = 'supplies'; delete from hospital.notice_seen where notice_id in (select id from hospital.notices where service = 'supplies'); delete from hospital.notices where service = 'supplies';
 delete from hospital.files where service = 'supplies'; delete from hospital.settings where key like 'supplies\_%'; delete from hospital.setting_history where key like 'supplies\_%'; delete from hospital.setting_keys where service = 'supplies';
 delete from hospital.assignments where duty in ('supplies_keeper', 'supplies_supervisor', 'room_worker', 'hotel_accounts'); delete from hospital.duties where code in ('supplies_keeper', 'supplies_supervisor', 'room_worker', 'hotel_accounts');

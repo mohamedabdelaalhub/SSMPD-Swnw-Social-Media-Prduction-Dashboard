@@ -14,11 +14,15 @@
   /* names a hospital adds itself, and where they are used */
   var KIND = { office: ['الغرف الإدارية', 'فحص الأمن اليومي للأبواب والإضاءة'], area: ['المناطق العامة', 'خريطة النظافة: الاستقبال والممرات'], floor: ['الأدوار', 'المرور اليومي للنظافة'], department: ['الأقسام', 'حركة المواد والطلبات'], machine: ['ماكينات المغسلة', 'دورات الغسيل'] };
 
-  function open(host, b, code, o) {
+  /* cleaning supplies, waste, kitchen, hotel prices, produce and the summary: their own frame (hospital-ops-kit.js) and one file each */
+  ['supplies', 'waste', 'kitchen', 'prices'].forEach(function (c) { SRC[c] = ['assets/js/hospital-ops-kit.js?v=1', 'assets/js/hospital-' + c + '.js?v=1']; });
+  ICON.supplies = 'drop'; KIND.fridge = ['ثلاجات المطبخ', 'حرارة الثلاجات كل يوم'];
+
+  function open(host, b, code, o, view) {
     var s = b.services.find(function (x) { return x.code === code; });
     function back() { home(host, b, o); }
     if (!SRC[code]) return Promise.resolve();
-    return w.SSMPDLazy.script(SRC[code]).then(function () { if (host.isConnected) return H.start(host, { code: code, branch: b.id, name: b.name, title: s ? s.name : '', back: b.services.length > 1 || b.setup ? back : o.close, close: o.close }); },
+    return w.SSMPDLazy.script(SRC[code]).then(function () { if (!host.isConnected) return; var X = w.SSMPDHospOps && w.SSMPDHospOps[code]; if (X) return X.render(host, { branch: b.id, name: b.name, back: b.services.length > 1 || b.setup ? back : o.close, close: o.close, open: function (c, view) { open(host, b, c, o, view); }, view: view }); return H.start(host, { code: code, branch: b.id, name: b.name, title: s ? s.name : '', back: b.services.length > 1 || b.setup ? back : o.close, close: o.close }); },
       function (e) { if (w.SSMPDToast) w.SSMPDToast.error(e.message); });
   }
   function home(host, b, o) {
