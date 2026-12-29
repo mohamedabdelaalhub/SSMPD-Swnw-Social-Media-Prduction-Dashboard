@@ -10,8 +10,8 @@
     lab: svg('<path d="M9 3h6M10 3v6l-5 9a2 2 0 001.8 3h10.4a2 2 0 001.8-3l-5-9V3M7.5 15h9"/>'), rad: svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 7v10M8.5 9.500h7M8.5 12.500h7M9 15.500h6"/>'), dev: svg('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.1 2.100M16.3 16.300l2.1 2.100M5.6 18.400l2.1-2.100M16.3 7.700l2.1-2.1"/>'), setup: svg('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>') };
   /* area · its tabs: [key, words, the switch it needs, its file, only for this right, true = opened from inside, not in the bar] */
   var AREAS = [
-    { key: 'lab', name: 'المعمل', text: 'العينات', icon: 'lab', tabs: [['samples', 'العينات', 'lab_on', 'assets/js/lab-rad-samples.js?v=1']] },
-    { key: 'setup', name: 'إعداد المعمل والأشعة', text: 'الأجزاء المفتوحة والموظفون والفحوصات والأجهزة', icon: 'setup', tabs: [['setup', 'الإعداد', null, 'assets/js/lab-rad-samples.js?v=1', 'tests']] }
+    { key: 'lab', name: 'المعمل', text: 'العينات', icon: 'lab', tabs: [['samples', 'العينات', 'lab_on', 'assets/js/lab-rad-samples.js?v=1'], ['results', 'النتائج', 'lab_on', 'assets/js/lab-rad-results.js?v=1']] },
+    { key: 'setup', name: 'إعداد المعمل والأشعة', text: 'الأجزاء المفتوحة والموظفون والفحوصات والأجهزة', icon: 'setup', tabs: [['setup', 'الإعداد', null, 'assets/js/lab-rad-samples.js?v=1', 'tests'], ['ranges', 'المؤشرات والمدى المرجعي', 'lab_on', 'assets/js/lab-rad-results.js?v=1', 'tests', true]] }
   ];
   var KIND = { lab: 'معمل', xray: 'أشعة عادية', sonar: 'سونار', doppler: 'دوبلر', echo: 'إيكو', fridge: 'ثلاجة' }, UNIT = { chemistry: 'كيمياء', hematology: 'أمراض الدم', hormones: 'هرمونات', microbiology: 'ميكروبيولوجي', other: 'أخرى' };
   var SOURCE = { clinics: 'العيادات', inpatient: 'الداخلي', emergency: 'الطوارئ' }, PRIORITY = { normal: 'عادي', inpatient: 'داخلي', emergency: 'طوارئ' }, PAYER = { cash: 'نقدي', insurance: 'تأمين', entity: 'جهة متعاقدة' }, AGE = { day: 'يوم', month: 'شهر', year: 'سنة' }, SEX = { male: 'ذكر', female: 'أنثى' };
