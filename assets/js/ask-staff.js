@@ -213,7 +213,7 @@
     return !(q.talk || []).some(function (m) { return Date.parse(m.at) > last; });
   }
   /* after sending: it arrived, and he may leave */
-  function told(q) { return S.told === q.id && w.SSMPDModRequest && w.SSMPDModRequest.TOLD ? '<p class="sup-told" data-sup-told role="status">' + w.SSMPDModRequest.TOLD + '</p>' : ''; }
+  function told(q) { var m = (q.talk || []).slice(-1)[0], over = m && m.by !== 'me' && !comments(q).some(function (c) { return Date.parse(c.at) > Date.parse(m.at); }); /* the reply is here */ return S.told === q.id && !over && w.SSMPDModRequest && w.SSMPDModRequest.WORDS ? '<p class="sup-told" data-sup-told role="status">' + w.SSMPDModRequest.WORDS.told + '</p>' : ''; }
   function received(q) {
     var id = esc(q.id), busy = S.busy === q.id;
     return '<div class="ask-sent" data-ask-sent role="status"><b>✓ ' + say('تم استلام ردك', 'وصل ردّك') + '</b><p>' + say('إن لم تكن لديك إضافة، اضغط «إغلاق السؤال».', 'إن لم تكن لديك إضافة، اضغط «إغلاق السؤال».') + '</p>' + told(q) + '</div>' +
@@ -402,6 +402,6 @@
   function show(data, changed, fresh) {
     S.data = data; if (fresh) S.extra = tabNow(); watch(); paintCard();
     if (changed && S.pop && !S.pop.hidden && S.view === 'all') { rpc('claude_questions_all').then(function (r) { S.all = r; paint(); }, function () {}); return; }
-    if (S.pop && !S.pop.hidden && !S.busy && S.view === 'mine' && !(d.activeElement && d.activeElement.tagName === 'TEXTAREA')) paint(); }
+    if (S.pop && !S.pop.hidden && !S.busy && S.view === 'mine' && !(d.activeElement && d.activeElement.tagName === 'TEXTAREA' && d.activeElement.value)) paint(); }
   w.SSMPDAsk = { show: show, open: openWindow, close: close, _state: S };
 })(window, document);

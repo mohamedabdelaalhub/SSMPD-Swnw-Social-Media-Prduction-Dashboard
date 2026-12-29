@@ -5,14 +5,14 @@
 (function (w, d) {
   'use strict';
   if (w.SSMPDTyping) return;
-  var EVERY = 5000, SLOW = 20000, SAY = { typing: 'الدعم الفني يكتب الآن…', review: 'تتم مراجعة رسالتك' };
+  var EVERY = 5000, SLOW = 20000, SAY = w.SSMPDModRequest.WORDS;
   var now = {} /* 'question:<id>' → { state, end } */, timer = 0, gone = 0, asking = false, off = false, last = 0, voice = null;
   function client() { return w.SSMPDDb && w.SSMPDDb.client; }
   function lists() { return [].filter.call(d.querySelectorAll('.mr-pop:not([hidden])'), function (p) { return p.querySelector('[data-ask-q],[data-ask-done],[data-itk^="request:"]'); }); }
   function keyOf(el) { return el.hasAttribute('data-itk') ? el.getAttribute('data-itk') : 'question:' + (el.getAttribute('data-ask-q') || el.getAttribute('data-ask-done')); }
   function sign(state) {
     var p = d.createElement('p'); p.className = 'sup-type'; p.setAttribute('data-sup-type', state);
-    p.innerHTML = '<span>' + SAY[state].replace('…', '') + '</span><i aria-hidden="true"><b></b><b></b><b></b></i>'; return p;
+    p.innerHTML = '<span>' + SAY[state] + '</span><i aria-hidden="true"><b></b><b></b><b></b></i>'; return p;
   }
   /* under the conversation, above the box */
   function put(root) {
@@ -33,9 +33,14 @@
   }
   function take(r) {
     var t = Date.now(), next = {}, said = '';
-    (r && r.items || []).forEach(function (i) { if (!SAY[i.state] || !(i.left > 0)) return; var k = i.type + ':' + i.id; next[k] = { state: i.state, end: t + i.left * 1000 }; said = said || SAY[i.state]; });
-    now = next; speak(said); everywhere(); w.clearTimeout(gone);
-    var ends = Object.keys(now).map(function (k) { return now[k].end; }); if (ends.length) gone = w.setTimeout(function () { everywhere(); if (!Object.keys(now).some(function (k) { return now[k].end > Date.now(); })) speak(''); }, Math.max.apply(null, ends) - t + 50);
+    (r && r.items || []).forEach(function (i) { if (i.state !== 'typing' && i.state !== 'review' || !(i.left > 0)) return; var k = i.type + ':' + i.id; next[k] = { state: i.state, end: t + i.left * 1000 }; said = said || SAY[i.state]; });
+    var over = Object.keys(now).some(function (k) { return !next[k] && now[k].end > t + 1500; });   /* gone before its time: the answer is there */
+    now = next; speak(said); ended(); if (over && w.SSMPDModRequest.heard) w.SSMPDModRequest.heard();
+  }
+  /* draw, and again when the next one ends */
+  function ended() {
+    w.clearTimeout(gone); everywhere(); var t = Date.now(), ends = Object.keys(now).map(function (k) { return now[k].end; }).filter(function (e) { return e > t; });
+    if (ends.length) gone = w.setTimeout(ended, Math.min.apply(null, ends) - t + 50); else speak('');
   }
   function ask() {
     timer = 0; if (off || asking || d.hidden || !lists().length || !client()) return; asking = true; last = Date.now(); var wait = EVERY, done = false;
