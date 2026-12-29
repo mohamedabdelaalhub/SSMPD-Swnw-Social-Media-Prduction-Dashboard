@@ -177,7 +177,7 @@
     }).join(''));
     return h + dialogs + '</div>';
   }
-  function looks() { return w.SSMPDLazy ? w.SSMPDLazy.css('assets/css/finance-calm-screens.css?v=1').catch(function () {}) : Promise.resolve(); }
+  function looks() { return w.SSMPDLazy ? w.SSMPDLazy.css('assets/css/finance-calm-screens.css?v=h-ce5ff3198f64').catch(function () {}) : Promise.resolve(); }
   /* the head's own buttons: back, refresh, «إزاي؟», «⋯» */
   function frame(box) {
     box.querySelectorAll('[data-pcu-back]').forEach(function (b) { b.onclick = function () { w.history.back(); }; });

@@ -335,7 +335,7 @@
       '</div>';
   }
   function wireSupplies(root) {
-    if (window.SSMPDLazy) window.SSMPDLazy.css('assets/css/finance-calm-screens.css?v=1').catch(function () {});
+    if (window.SSMPDLazy) window.SSMPDLazy.css('assets/css/finance-calm-screens.css?v=h-ce5ff3198f64').catch(function () {});
     function shut(x) { if (x.open && x.close) x.close(); else x.removeAttribute('open'); }
     root.querySelectorAll('[data-sup-open]').forEach(function (b) { b.onclick = function () { var x = root.querySelector('[data-sup-dlg="' + b.getAttribute('data-sup-open') + '"]'); if (x.showModal) x.showModal(); else x.setAttribute('open', ''); }; });
     root.querySelectorAll('[data-sup-x]').forEach(function (b) { b.onclick = function () { shut(b.closest('dialog')); }; });

@@ -78,8 +78,8 @@
     var a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; if (!a || !w.SSMPDLazy || supplies) return;
     var roles = w.SSMPDRoles && w.SSMPDRoles.rolesOf ? w.SSMPDRoles.rolesOf(a) : [a.role];
     if (!d.querySelector('[data-inv-direct-invoice]') && !roles.some(function (r) { return /^(super_admin|general_manager|financial_manager)$/.test(r); })) return;
-    supplies = w.SSMPDLazy.css('assets/css/inventory-supplies-price.css?v=1')
-      .then(function () { return w.SSMPDLazy.script('assets/js/inventory/inventory-supplies-price.js?v=1'); })
+    supplies = w.SSMPDLazy.css('assets/css/inventory-supplies-price.css?v=h-d6dddf281910')
+      .then(function () { return w.SSMPDLazy.script('assets/js/inventory/inventory-supplies-price.js?v=h-356b19358895'); })
       .catch(function () { supplies = null; });
   }
   var timer = null;

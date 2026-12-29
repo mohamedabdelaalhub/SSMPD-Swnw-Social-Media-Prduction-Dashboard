@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2835,
-    "labels": 2076,
-    "files": 281,
-    "groups": 2187
+    "definitions": 2852,
+    "labels": 2087,
+    "files": 284,
+    "groups": 2197
   },
   "fields": [
     {
@@ -7916,6 +7916,26 @@
       "text_sha256": "ff17e2736733279b0b80ec2b7d6cb828e291ab7db867d24423ad69e38fafbc43"
     },
     {
+      "file": "finance-insurance-look.js",
+      "label": "بحث في الصفوف",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounts-cards",
+      "text_sha256": "e7e362af6aba23eb7a01e64c74a29ed275469c03b2157fb028c5c4a810b179f3"
+    },
+    {
+      "file": "finance-insurance-look.js",
+      "label": "ابحث في الصفوف…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounts-cards",
+      "text_sha256": "e7e362af6aba23eb7a01e64c74a29ed275469c03b2157fb028c5c4a810b179f3"
+    },
+    {
       "file": "finance-intermediate.js",
       "label": "تنبيه لو الصرفة فوق (ج)",
       "name": "",
@@ -8199,13 +8219,13 @@
     },
     {
       "file": "finance-platform-custody.js",
-      "label": "كاش لمندوب المنصة",
+      "label": "نقدًا لمندوب المنصة",
       "name": "",
       "kind": "label",
       "forms": [],
       "tab": "accounting",
       "article": "accounting-platform-custody",
-      "text_sha256": "dac33b6adbc4a2132626bb61ce55fdb13905221fccdaa72e9b46c35ba0e0b823"
+      "text_sha256": "41a39d69181ae59be326a7fc85c6b6a07cfec73c2c9f363e6fa676349abcdbd2"
     },
     {
       "file": "finance-platform-custody.js",
@@ -8229,7 +8249,7 @@
     },
     {
       "file": "finance-platform-custody.js",
-      "label": "مثلاً: أحمد — إيصال 7781",
+      "label": "مثال: أحمد — إيصال 7781",
       "name": "",
       "kind": "placeholder",
       "forms": [],
@@ -8239,17 +8259,17 @@
     },
     {
       "file": "finance-platform-custody.js",
-      "label": "اسم المندوب ورقم إيصاله (إجباري)",
+      "label": "اسم المندوب ورقم إيصاله (مطلوب)",
       "name": "",
       "kind": "label",
       "forms": [],
       "tab": "accounting",
       "article": "accounting-platform-custody",
-      "text_sha256": "3d41c6990a2236fa89c4fb88b49542f73ef3ce8aa9f7f889a80688c7d7007922"
+      "text_sha256": "e94022901c427cf19f282141aad7b5ef3787a0da3b2a87fcc7ebb217c600c0f8"
     },
     {
       "file": "finance-platform-custody.js",
-      "label": "مثلاً: خصم مراجعة الفترة / تصحيح مصدر",
+      "label": "مثال: خصم مراجعة الفترة / تصحيح مصدر",
       "name": "",
       "kind": "placeholder",
       "forms": [],
@@ -8259,33 +8279,33 @@
     },
     {
       "file": "finance-platform-custody.js",
-      "label": "السبب (إجباري)",
+      "label": "السبب (مطلوب)",
       "name": "",
       "kind": "label",
       "forms": [],
       "tab": "accounting",
-      "article": "accounting-platform-custody",
-      "text_sha256": "60c89babff4a7069e8796cc7cc00bc4cce68305162c7174cb92861042ea9567a"
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "finance-platform-custody.js",
-      "label": "صاحبة العهدة",
+      "label": "صاحب العهدة",
       "name": "",
       "kind": "html",
       "forms": [],
       "tab": "accounting",
       "article": "accounting-platform-custody",
-      "text_sha256": "22bf53364a6bfc698ec3917c78f5fa5b1413c86578a51a44acc8404cf5f67912"
+      "text_sha256": "878a940bc382ec947ff01113c2f3d46fc5d0b4ed875c0782a4a20b6c0031a15d"
     },
     {
       "file": "finance-platform-custody.js",
-      "label": "من يوم",
+      "label": "تاريخ البداية",
       "name": "",
       "kind": "html",
       "forms": [],
       "tab": "accounting",
-      "article": "head-nurse-stores",
-      "text_sha256": "6cdb47f29fad2494a6b9fd3a076eb7e621eed12dc3330a3f70e0fe64c8242418"
+      "article": "accounting-platform-custody",
+      "text_sha256": "5fe2b744a56121596788f05a33f5a5a35f24de32ca7d5ee88c0288f2de71f374"
     },
     {
       "file": "finance-recurring.js",
@@ -9562,6 +9582,26 @@
       "tab": "accounting",
       "article": "requests",
       "text_sha256": "00135b5d6cd282bea537fb8658c57e3e41f428900b403396c1ff4fef0b2d6095"
+    },
+    {
+      "file": "finance-treasury.js",
+      "label": "بحث في الطلبات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounts-cards",
+      "text_sha256": "5f99251e44cfe6b3ee32221fbb93f905f9d63ec3cfefa1c1ab9a8066e2498fef"
+    },
+    {
+      "file": "finance-treasury.js",
+      "label": "ابحث بالاسم أو السبب أو رقم المستند",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounts-cards",
+      "text_sha256": "5f99251e44cfe6b3ee32221fbb93f905f9d63ec3cfefa1c1ab9a8066e2498fef"
     },
     {
       "file": "finance-treasury.js",
@@ -13109,6 +13149,26 @@
       "text_sha256": "8836d6508c004012ddc44e3623276fad664afb4ce8efafe0d56a698e4f3a6262"
     },
     {
+      "file": "inventory-overview-all.js",
+      "label": "ابحث في الأصناف",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "inventory",
+      "article": "store-overview-all",
+      "text_sha256": "11ae4f66f2177a26347a15641b3cebb869c86b308b850807ea0dd7d6c034ae4a"
+    },
+    {
+      "file": "inventory-overview-all.js",
+      "label": "اكتب اسم المخزن",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "inventory",
+      "article": "store-overview-all",
+      "text_sha256": "ec35c11ff6413e5a80048bf809e6ede0db97b2d8798467c7f66189b03734ce0f"
+    },
+    {
       "file": "inventory-patient-supplies.js",
       "label": "الصنف",
       "name": "",
@@ -13299,6 +13359,96 @@
       "tab": "inventory",
       "article": "personal",
       "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "inventory-supplies-price.js",
+      "label": "ابحث باسم الصنف",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "inventory",
+      "article": "supplies-price-screens",
+      "text_sha256": "ca9d5c59c9117d537ca4321c2568e3734ba9de79f06de9557a539d32ff8178c9"
+    },
+    {
+      "file": "inventory-supplies-price.js",
+      "label": "الصنف",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "supply-map",
+      "text_sha256": "d7b62ce064f4fcb4219c9bddd102e417c99dc29b286530815f1f199a6d7fd314"
+    },
+    {
+      "file": "inventory-supplies-price.js",
+      "label": "عدد القطع في العلبة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "inventory",
+      "article": "supplies-price-screens",
+      "text_sha256": "66c416eaa9b26dcd365f155862ee514cf644ce5cefc9e601fc0f148d72c9925a"
+    },
+    {
+      "file": "inventory-supplies-price.js",
+      "label": "رقم التشغيلة (إن وجد)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "inventory",
+      "article": "supplies-price-screens",
+      "text_sha256": "f8e6193f3801460a17b2c9eb055835908e867a60c41d49db745df7874de5e60d"
+    },
+    {
+      "file": "inventory-supplies-price.js",
+      "label": "تاريخ الانتهاء",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "inventory",
+      "article": "batch",
+      "text_sha256": "d1eae8062fbe9a5d701b378d09caceaf513b5cc2dfdcc49ad6b20ba53659dc4d"
+    },
+    {
+      "file": "inventory-supplies-price.js",
+      "label": "المورد",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "purchases",
+      "text_sha256": "7d645560abaee108b2cf80de96e5c58ef6836cf210d74a26e87729a1f2b14814"
+    },
+    {
+      "file": "inventory-supplies-price.js",
+      "label": "رقم فاتورة المورد",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "inventory",
+      "article": "purchases",
+      "text_sha256": "2a2c2692cdcd1a329e2a0c89c9d7c0f862d55beb2cff144a8a55df6956c8094d"
+    },
+    {
+      "file": "inventory-supplies-price.js",
+      "label": "تاريخ فاتورة الشراء",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "supplies-price-screens",
+      "text_sha256": "c8a0c50bf8380fe2a7826a61e3879b1127c3bebcab79d0583bb80c3b52ebdd62"
+    },
+    {
+      "file": "inventory-supplies-price.js",
+      "label": "المخزن المستلم للبضاعة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "supplies-price-screens",
+      "text_sha256": "99352fd5c3b344e98e55311380dcff52b863815ac2b5175fb428d59391110359"
     },
     {
       "file": "inventory-supplies.js",
@@ -21925,6 +22075,26 @@
       "tab": "production",
       "article": "design-guide",
       "text_sha256": "09e115fa267c9be9ee2cf0b7bc9ada3964a3a8cb7e7c13237487249ee4ac28f3"
+    },
+    {
+      "file": "render-accounting.js",
+      "label": "بحث في المستلزمات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounts-cards-pricing",
+      "text_sha256": "548f737c0a6329951854665dff3c16fcbd415d2e25fa3427896fc7695117446c"
+    },
+    {
+      "file": "render-accounting.js",
+      "label": "ابحث باسم المستلزم",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounts-cards-pricing",
+      "text_sha256": "548f737c0a6329951854665dff3c16fcbd415d2e25fa3427896fc7695117446c"
     },
     {
       "file": "render-accounting.js",

@@ -147,7 +147,7 @@ function periodSheet(){var f=host&&host.querySelector('.fc-filters');if(!f||f.cl
  document.addEventListener('click',out,true);
  [].forEach.call(h.querySelectorAll('button'),function(b){b.onclick=close;});f.addEventListener('submit',close);document.addEventListener('keydown',key);var i=f.querySelector('input[name="from"]');if(i)i.focus();}
 window.SSMPDPeriodSheet=periodSheet;window.SSMPDPeriodName=periodName;
-function calmCss(){if(window.SSMPDLazy)window.SSMPDLazy.css('assets/css/finance-calm-screens.css?v=1').catch(function(){});}
+function calmCss(){if(window.SSMPDLazy)window.SSMPDLazy.css('assets/css/finance-calm-screens.css?v=h-ce5ff3198f64').catch(function(){});}
 var BACK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',XI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',REI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>';
 /* «طلبات الصرف» calm head (owner 2026-12-29): the section's own button is MOVED into it; the title, path, «آخر إقفال», period and refresh stay */
 function requestsHead(body){var box=body.querySelector('[data-rq]');if(!box)return;calmCss();
@@ -162,7 +162,7 @@ function requestsHead(body){var box=body.querySelector('[data-rq]');if(!box)retu
  head.querySelector('[data-rq-period]').onclick=periodSheet;
  head.querySelector('[data-rq-how]').onclick=function(){if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');};
  [].forEach.call(dlg.querySelectorAll('[data-rq-x]'),function(b){b.onclick=function(){if(dlg.close)dlg.close();else dlg.removeAttribute('open');};});}
-var INSURANCE_LOOK={css:'assets/css/finance-calm-screens.css?v=1',js:['assets/js/finance/finance-insurance-look.js?v=1']};
+var INSURANCE_LOOK={css:'assets/css/finance-calm-screens.css?v=h-ce5ff3198f64',js:['assets/js/finance/finance-insurance-look.js?v=h-77204d5bd7dc']};
 function insuranceLook(body){var mine=body.firstElementChild,status=host.querySelector('[data-fc-status]').textContent;
  function now(){return mine&&mine.isConnected&&tab==='insurance';}
  function go(){window.SSMPDInsuranceLook.dress(body,data,{money:money,period:periodName(),closed:status,openPeriod:periodSheet,reload:function(){if(document.querySelector('.fc-modal'))return;load();}});}
