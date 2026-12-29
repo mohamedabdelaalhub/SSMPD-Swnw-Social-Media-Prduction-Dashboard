@@ -18,7 +18,8 @@ begin
   if not exists (select 1 from public.admins a where a.id = p_admin and a.active) then raise exception 'الحساب ده مش موجود أو موقوف'; end if;
   insert into modreq.open_limits(admin_id) values (p_admin) on conflict do nothing; return 'open';
 end $$;
-revoke all on function modreq.limits_open(uuid), modreq.limits_set(uuid, boolean) from public, anon, authenticated, service_role;
+revoke all on function modreq.limits_open(uuid) from public, anon, authenticated, service_role;
+revoke all on function modreq.limits_set(uuid, boolean) from public, anon, authenticated, service_role;
 alter table modreq.requests drop constraint requests_body_check;
 alter table modreq.requests add constraint requests_body_check check (length(btrim(body)) between 10 and 100000);
 do $p$ declare x record; d text; begin
