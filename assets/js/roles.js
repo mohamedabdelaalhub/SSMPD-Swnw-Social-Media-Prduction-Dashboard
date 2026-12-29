@@ -141,6 +141,12 @@
 
     canReviewArchive: function(a) { a=normalizeAdmin(a); return a.active!==false && (!!a.has_archive_review_access || Roles.hasAnyRole(a,["super_admin","head_nursing"])); },
 
+    // طلب #67 («شيل ده من شاشات التمريض ورئيس التمريض»): اللي أدواره تمريض / رئيس تمريض بس. أي دور تاني معاه = يشوف كارت الاستقبال زي ما هو. إخفاء بس.
+    isNursingOnly: function (a) {
+      a = normalizeAdmin(a);
+      return Roles.hasAnyRole(a, ["nursing", "head_nursing"]) && Roles.rolesOf(a).every(function (r) { return r === "nursing" || r === "head_nursing"; }) && !Roles.isControlledFinance(a);
+    },
+
     // التمريض ورئيس التمريض: «الاستقبال والخدمات» = لوحة «تشغيل اليوم» بس (من غير الحجز والخزينة).
     // المالك وافق وعمّمها 2026-11-08 (بعد معاينة على حساب التجربة).
     isNursingDayOnly: function (a) {
