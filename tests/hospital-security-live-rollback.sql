@@ -366,12 +366,14 @@ delete from hospital.approval_steps where approval_id in (select id from hospita
 delete from hospital.approvals where service = 'security';
 delete from hospital.notice_seen where notice_id in (select id from hospital.notices where service = 'security');
 delete from hospital.notices where service = 'security';
+delete from hospital.audit where service = 'security';
 delete from hospital.settings where key in (select key from hospital.setting_keys where service = 'security');
 delete from hospital.setting_history where key in (select key from hospital.setting_keys where service = 'security');
 delete from hospital.setting_keys where service = 'security';
 update hospital.duties set services = array_remove(services, 'security') where 'security' = any(services) and cardinality(services) > 1;
 delete from hospital.assignments where duty in (select code from hospital.duties where services = array['security']);
 delete from hospital.duties where services = array['security'];
+delete from hospital.numbers where kind = 'exit_permit';
 delete from hospital.branch_services where service = 'security';
 delete from hospital.services where code = 'security';
 notify pgrst, 'reload schema';

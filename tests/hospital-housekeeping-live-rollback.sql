@@ -242,6 +242,7 @@ delete from hospital.approval_steps where approval_id in (select id from hospita
 delete from hospital.approvals where service = 'housekeeping';
 delete from hospital.notice_seen where notice_id in (select id from hospital.notices where service = 'housekeeping');
 delete from hospital.notices where service = 'housekeeping';
+delete from hospital.audit where service = 'housekeeping';
 delete from hospital.settings where key in (select key from hospital.setting_keys where service = 'housekeeping');
 delete from hospital.setting_history where key in (select key from hospital.setting_keys where service = 'housekeeping');
 delete from hospital.setting_keys where service = 'housekeeping';
