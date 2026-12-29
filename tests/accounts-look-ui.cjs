@@ -18,7 +18,9 @@ async function open(browser,width,look){
  await page.goto('https://look.test/');await page.addScriptTag({path:'tests/helpers/accounts-look-fixture.js'});for(const f of JS)await page.addScriptTag({url:'/'+f});
  await page.evaluate(()=>SSMPDRenderAccounting.render(document.querySelector('#view-container')));await page.waitForSelector('.acs [data-acs-go]',{state:'attached'});
  if(look)await page.waitForFunction(()=>!!window.SSMPDAccountsLook);
- page.go=async id=>{await page.evaluate(i=>document.querySelector('[data-acs-go="'+i+'"]').click(),id);await page.waitForTimeout(260);};
+ page.go=async id=>{await page.evaluate(i=>document.querySelector('[data-acs-go="'+i+'"]').click(),id);await page.still();};
+ /* the sections ask the server one after the other: wait until the screen stops changing */
+ page.still=async()=>{let was='',same=0;for(let i=0;i<60&&same<3;i++){await page.waitForTimeout(70);const t=await page.evaluate(()=>document.querySelector('.acs-main').innerHTML.replace(/ data-acs-[a-z]+(="[^"]*")?/g,''));same=t===was?same+1:0;was=t;}};
  page.errors=errors;return page;}
 (async()=>{const browser=await chromium.launch({executablePath:process.env.PW_CHROMIUM||undefined,args:['--no-sandbox']});let n=0;
 try{await Promise.all([1280,390].map(async width=>{const [was,now]=await Promise.all([open(browser,width,false),open(browser,width,true)]);
@@ -26,7 +28,7 @@ try{await Promise.all([1280,390].map(async width=>{const [was,now]=await Promise
  const on=await now.evaluate(()=>SSMPDAccountsLook.on),ids=(await now.$$eval('[data-acs-go]',x=>x.map(b=>b.dataset.acsGo))).filter(i=>on[i]&&!/^instapay/.test(i));for(const d of DONE)assert(!on[d],d+' has its own calm screen');
  for(const id of ids){await Promise.all([was.go(id),now.go(id)]);
   const views=/^inv:/.test(id)?await now.$$eval('.acs-tabs [data-view]',x=>x.map(b=>b.dataset.view)):[''];
-  for(const v of views){if(v)await Promise.all([was,now].map(async p=>{await p.click('.acs-tabs [data-view="'+v+'"]');await p.waitForTimeout(220);}));
+  for(const v of views){if(v)await Promise.all([was,now].map(async p=>{await p.click('.acs-tabs [data-view="'+v+'"]');await p.still();}));
    const name=id+(v?' '+v:'')+' '+width;n++;
    assert.deepEqual(await now.evaluate(read),await was.evaluate(read),name+': the same buttons, fields and figures');
    const s=await now.evaluate(()=>({ak:document.querySelectorAll('.acs-main .ak,.acs-main.ak').length,heads:document.querySelectorAll('[data-ak-head]').length,olds:[...document.querySelectorAll('.acs-main .fc-section-head')].filter(x=>x.offsetParent&&!x.closest('.aco')).length,form:!!(document.querySelector('.fc-v2>.fc-filters')||{}).offsetParent,wide:document.scrollingElement.scrollWidth}));
