@@ -8,7 +8,9 @@
   if (w.SSMPDTalk) return;
   var M = {}, names = null;   /* M: item → { com, key, sig, pick, q, err, busy }; names: whom the owner may add */
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function rpc(n, a) { var c = w.SSMPDDb && w.SSMPDDb.client; return c && c.rpc ? Promise.resolve(c.rpc(n, a || {})).then(function (r) { if (r.error) throw new Error(/[\u0600-\u06ff]/.test(r.error.message) ? r.error.message : ''); return r.data; }) : Promise.reject(new Error('')); }
+  function rpc(n, a) { var c = w.SSMPDDb && w.SSMPDDb.client; return c && c.rpc ? late(c.rpc(n, a || {})).then(function (r) { if (r.error) throw new Error(/[\u0600-\u06ff]/.test(r.error.message) ? r.error.message : ''); return r.data; }) : Promise.reject(new Error('')); }
+  /* no answer in 20 seconds: the box works again with its words; the same words keep their key, so the server takes them once */
+  function late(p) { return new Promise(function (ok, no) { var t = w.setTimeout(function () { no(new Error('')); }, 20000); Promise.resolve(p).then(function (v) { w.clearTimeout(t); ok(v); }, function (e) { w.clearTimeout(t); no(e); }); }); }
   function uuid() { return w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
   function norm(s) { return String(s || '').toLowerCase().replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064b-\u0652\u0640]/g, ''); }
   function when(v) { try { return new Date(v).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }); } catch (e) { return ''; } }
@@ -26,11 +28,12 @@
     if (p.length) h += '<p class="itk-p">' + (i.decider ? 'إنت ضفت' : 'مضاف للتعليق') + ': ' + p.map(function (a) { return '<span>' + esc(a.name) + (i.decider ? ' <button type="button" class="itk-q" data-i-rm="' + esc(a.id) + '" aria-label="شيل ' + esc(a.name) + '"' + (x.busy ? ' disabled' : '') + '>شيل</button>' : '') + '</span>'; }).join('، ') + '</p>';
     if (!only && t.length) h += '<ul class="itk-m">' + t.map(function (m) { return '<li><small><b>' + esc(who(m, i.decider)) + '</b> · ' + esc(when(m.at)) + '</small><p>' + esc(m.text) + '</p></li>'; }).join('') + '</ul>';
     if (!only && i.can) h += '<div class="itk-f"><textarea rows="1" data-i-com aria-label="تعليق" placeholder="اكتب تعليق…"' + (x.busy ? ' disabled' : '') + '>' + esc(x.com) + '</textarea><button type="button" class="itk-s" data-i-send' + (x.com.trim() && !x.busy ? '' : ' disabled') + '>علّق</button></div>';
+    else if (!only && i.can === false) h += '<p class="itk-p" data-i-ro>هذا الحساب للاطلاع فقط، ولا يمكن التعليق منه.</p>';
     return h + (x.err ? '<p class="itk-e" role="alert">' + esc(x.err) + '</p>' : '');
   }
   function mount(el, k, i, o, after) {
     var x = mem(k), kind = k.split(':')[0], id = k.slice(kind.length + 1);
-    function draw() { el.innerHTML = html(k, i, o); }
+    function draw() { el.innerHTML = html(k, i, o); var t = x.com && el.querySelector('[data-i-com]'); if (t && t.scrollHeight) t.style.height = t.scrollHeight + 2 + 'px'; }   /* as tall as its words */
     function call(n, a, done) { if (x.busy) return; x.busy = true; x.err = ''; draw(); return rpc(n, a).then(function (r) { x.busy = false; done(r); draw(); if (after) return after(); }, function (e) { x.busy = false; x.err = e.message || 'النت اتقطع. اللي كتبته لسه موجود، جرّب تاني.'; draw(); }); }
     el.className = 'itk'; draw();
     el.onclick = function (e) {
