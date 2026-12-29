@@ -58,6 +58,7 @@
     metaads: ["page_manager", "approver", "general_manager", "super_admin"],
     mediabuyer: ["page_manager", "approver", "general_manager", "super_admin"],
     inpatient_services: ["super_admin", "general_manager"],
+    hospital_support: Object.keys(ROLES),  // «الخدمات المساندة» (owner 2026-12-29): not a role — the server's «who does what» decides (branch-scope.js → hospital_home)
     reception_services: ["general_manager", "super_admin", "reception", "customer_service", "nursing", "sono_doctor", "accountant", "financial_manager", "doctor_assistant"],
     booking_cash: ["reception", "general_manager", "super_admin"],
     accounting: ["general_manager", "super_admin"],

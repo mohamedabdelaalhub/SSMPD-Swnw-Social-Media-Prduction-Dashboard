@@ -40,4 +40,15 @@ function board(container,host,b){
   return w.SSMPDInpatientBeds.render(host,{branch:b.id,name:b.name,close:close,text:function(){text(container,function(){render(container);});},fallback:function(){text(container);}});
  },function(){if(host.isConnected)text(container);});}
 w.SSMPDInpatientServices={render:render,parts:PARTS.slice()};
+/* «الخدمات المساندة» (owner 2026-12-29): a tab of its own, because the people who use it are not managers. Everything else is loaded when it opens (assets/js/hospital/). */
+function css(){return Promise.all(['assets/css/inpatient-beds.css?v=1','assets/css/hospital-support.css?v=1'].map(function(f){return w.SSMPDLazy.css(f).catch(function(){});}));}
+w.SSMPDHospitalSupport={
+ watch:function(l){if(!w.SSMPDLazy||!l.some(function(b){return b.services.length;}))return;css();w.SSMPDLazy.script('assets/js/hospital/notices.js?v=1').then(function(){w.SSMPDHospitalNotices.start(l);},function(){});},
+ render:function(container){if(!container)return;var B=w.SSMPDBranchScope;container.innerHTML='<div data-hospital-support><p role="status" style="padding:24px 16px">جاري التحميل…</p></div>';var host=container.firstChild;
+  function fail(){if(host.isConnected)host.innerHTML='<section class="ips-wrap"><div class="ips-card"><div class="ips-head"><h2 class="ips-title">الخدمات المساندة</h2><button type="button" class="ips-close" data-ips-close aria-label="قفل" title="قفل">✕</button></div><p class="ips-lead">لم تفتح الشاشة. تأكد من الاتصال، ثم حاول مرة أخرى.</p></div></section>';style();var x=host.querySelector('[data-ips-close]');if(x)x.onclick=close;}
+  return Promise.all([B.hospitalSupport(),w.SSMPDLazy.script(['assets/js/hospital/kit.js?v=1','assets/js/hospital/shell.js?v=1']),css()]).then(function(r){if(!host.isConnected)return;var s=B.current(),l=(r[0]||[]).filter(function(b){return !s||s.all||s.id===b.id;});
+   if(!l.length)return fail();if(l.length===1)return w.SSMPDHospitalShell.render(host,l[0],{close:close});
+   host.innerHTML='<section class="ips-wrap"><div class="ips-card"><div class="ips-head"><h2 class="ips-title">اختر المستشفى</h2><button type="button" class="ips-close" data-ips-close aria-label="قفل" title="قفل">✕</button></div><div class="ips-pick">'+l.map(function(b,i){return '<button type="button" data-ips-branch="'+i+'">'+esc(b.name)+'</button>';}).join('')+'</div></div></section>';
+   style();host.querySelector('[data-ips-close]').onclick=close;host.querySelectorAll('[data-ips-branch]').forEach(function(b){b.onclick=function(){w.SSMPDHospitalShell.render(host,l[+b.dataset.ipsBranch],{close:close});};});
+  },fail);}};
 })(window,document);
