@@ -7,7 +7,7 @@
    «مشكلتك اتحلت؟» (owner 2026-12-22): 10 minutes after «اتعمل» the sender is asked on the same request; a small number on the button.
    Branches (20261229710000): the lists and numbers follow the branch picked in the top bar, by the server; «كل الفروع» → each row says its branch;
    what waits in another branch is one line without its words (elseHtml), and a press switches the branch. An unsent draft stays.
-   Files (owner 2026-12-24): up to 3 (PDF / Excel / Word / picture) with the request and with «لسه فيه مشكلة» — request-files.js, mig 20261224430000.
+   Files (owner 2026-12-24): up to 3 (PDF / Excel / Word / picture) with the request and with «لسه فيه مشكلة» — request-files.js, mig 20261224430000. With a comment: item-talk.js, mig 20261229830000.
    Server: modification_request_* RPCs (supabase/migrations/20261215400000_modification_requests.sql), bucket 'modification-requests'.
    Rule 9: the managers' tab shows only when the server says is_manager; every refusal shows the server's words. */
 (function (w) {
@@ -120,7 +120,7 @@
     var all = S.view === 'all', my = turn; if (S.view !== 'mine' && !all) return;
     return rpc('modification_request_talks', { p_all: all }).then(function (r) {
       if (!r || !r.items || (S.view === 'all') !== all || my !== turn) return; var m = {}; r.items.forEach(function (i) { m[i.id] = i; }); S.talk = { m: m, decider: r.decider, can: r.can_write, all: all }; S.talkErr = false;
-      return w.SSMPDTalk || Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-394525723a76')]);
+      return w.SSMPDTalk || Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-9589fde08275'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-be50a5ad5794')]);
     }).catch(function (e) { if (S.talk && S.talk.all === all && w.SSMPDTalk) return; S.talk = null; S.talkErr = !/could not find the function|function not found/i.test(e && e.message); });
   }
   /* the typing sign (support-typing.js); its file loads with the first list that is drawn */
@@ -140,7 +140,7 @@
   function talkBox(id) { return S.talk && w.SSMPDTalk ? '<div data-itk="request:' + esc(id) + '"></div>' : ''; }
   function fillTalks(P) {
     if (!S.talk || !w.SSMPDTalk) return; var x = {};
-    [].forEach.call(P.querySelectorAll('[data-itk]'), function (el) { var k = el.getAttribute('data-itk'), i = S.talk.m[k.slice(8)] || {}; x[k] = { talk: i.talk, people: i.people, decider: S.talk.decider, can: S.talk.can }; });
+    [].forEach.call(P.querySelectorAll('[data-itk]'), function (el) { var k = el.getAttribute('data-itk'), i = S.talk.m[k.slice(8)] || {}; x[k] = { talk: i.talk, people: i.people, decider: S.talk.decider, can: S.talk.can, files: canAdd() && !!S.att.comments }; });
     w.SSMPDTalk.fill(P, x, talks);
   }
   /* opened from the bell: that request, in «طلباتي» or in the managers' list */
@@ -224,7 +224,9 @@
   }
 
   /* ---------- form ---------- */
-  function left() { return S.me ? Math.max(0, Number(S.me.daily_limit || 0) - Number(S.me.used_today || 0)) : null; }
+  function most() { return Number(S.me && S.me.max_chars) || MAX_CHARS; }   // a person whose limits were opened: no daily count and a very long text
+  function letters() { return num(S.text.length) + (most() > MAX_CHARS ? '' : ' / ' + num(MAX_CHARS)); }
+  function left() { return S.me && S.me.daily_limit !== null ? Math.max(0, Number(S.me.daily_limit || 0) - Number(S.me.used_today || 0)) : null; }
   function formHtml() {
     var c = S.ctx || context(), l = left(), full = l === 0;
     return '<div class="mr-warn" role="note"><b>ممنوع بيانات مرضى.</b> ماتكتبش ولا ترفق أسماء مرضى أو أرقام تليفونات أو أرقام قومية أو تقارير أو صور فيها بيانات مريض. اوصف المشكلة في الشاشة بس.</div>' +
@@ -232,8 +234,8 @@
       '<div><dt>الفرع</dt><dd>' + esc(c.branch && c.branch !== 'كل الفروع' ? c.branch : S.me && S.me.branch || 'بيتسجّل من السيرفر') + '</dd></div><div><dt>الوقت</dt><dd>' + esc(when(c.at)) + '</dd></div></dl>' +
       (full ? '<p class="mr-err" role="note" data-mr-full>وصلت إلى الحد اليومي للطلبات الجديدة (' + num(S.me.daily_limit) + ')، لذلك خانة الكتابة متوقفة حتى الغد. للإضافة على طلب سابق، اكتب تعليقًا تحته. <button type="button" class="mr-link" data-mr-go="mine">فتح طلباتي</button></p>' : '') +
       '<label class="mr-lbl" for="mr-body">إيه المشكلة أو التعديل المطلوب؟</label>' +
-      '<textarea id="mr-body" data-mr-body rows="5" maxlength="' + MAX_CHARS + '" placeholder="مثلاً: زرار «احفظ» في الشاشة دي مش بيعمل حاجة لما أدوس عليه"' + (full ? ' disabled' : '') + '></textarea>' +
-      '<div class="mr-count" data-mr-count>' + num(S.text.length) + ' / ' + num(MAX_CHARS) + '</div>' +
+      '<textarea id="mr-body" data-mr-body rows="5" maxlength="' + most() + '" placeholder="مثلاً: زرار «احفظ» في الشاشة دي مش بيعمل حاجة لما أدوس عليه"' + (full ? ' disabled' : '') + '></textarea>' +
+      '<div class="mr-count" data-mr-count>' + letters() + '</div>' +
       '<div class="mr-file"><label class="mr-lbl" for="mr-file">سكرين شوت (اختياري — PNG أو JPG، 2 ميجا بالكتير)</label>' +
       (S.file ? '<div class="mr-chip">' + esc(S.file.name) + ' — ' + num(Math.ceil(S.file.size / 1024)) + ' KB <button type="button" class="mr-link" data-mr-act="clear-img">شيل الصورة</button></div>'
         : '<input id="mr-file" type="file" accept="image/png,image/jpeg" data-fdp-image data-mr-file' + (canAdd() ? ' data-fdp-other' : '') + (full ? ' disabled' : '') + '>') + '</div>' +
@@ -279,7 +281,7 @@
       })
       .then(function (r) {
         S.busy = false; S.text = ''; S.file = null; if (S.files) S.files = w.SSMPDFiles.list(); S.last = { id: r.id, number: r.number, mail: 'pending' };
-        if (S.me) { S.me.used_today = r.used_today; S.me.daily_limit = r.daily_limit; }
+        if (S.me) { S.me.used_today = r.used_today; S.me.daily_limit = r.daily_limit; S.me.max_chars = r.max_chars; }
         S.hist = []; S.view = 'sent'; paint();
         return notify(r.id).then(function (x) { S.last.mail = x && (x.status === 'sent' || x.status === 'already_sent') ? 'sent' : 'failed'; if (S.view === 'sent') paint(); });
       }, function (e) { S.busy = false; S.err = e.shown ? '' : e.message || 'الطلب ما اتسجّلش'; paint(); });   /* shown: written next to the files */
@@ -393,7 +395,7 @@
   }
   function onInput(e) {
     var t = e.target;
-    if (t.hasAttribute('data-mr-body')) { S.text = t.value.slice(0, MAX_CHARS); var c = panel().querySelector('[data-mr-count]'); if (c) c.textContent = num(S.text.length) + ' / ' + num(MAX_CHARS); }
+    if (t.hasAttribute('data-mr-body')) { S.text = t.value.slice(0, most()); var c = panel().querySelector('[data-mr-count]'); if (c) c.textContent = letters(); }
     if (t.hasAttribute('data-mr-still')) S.askText = t.value.slice(0, 20000);
     if (t.hasAttribute('data-mr-q')) { S.q = t.value; applyFilter(); }
   }
@@ -415,7 +417,7 @@
   /* ---------- «كلود بيسألك» (ask-staff.js, owner 2026-12-24): one small read; its files load only when there is something to show.
      The hidden button is the one the menu row clicks (header-layout.js). ---------- */
   var askAt = 0, askFor = '', askTimer = 0;
-  function askLoad() { return w.SSMPDAsk ? Promise.resolve(w.SSMPDAsk) : Promise.all([w.SSMPDLazy.css('assets/css/ask-staff.css?v=h-9c382da8d191'), w.SSMPDLazy.script('assets/js/ask-staff.js?v=h-872a19cdc839')]).then(function () { return w.SSMPDAsk; }); }
+  function askLoad() { return w.SSMPDAsk ? Promise.resolve(w.SSMPDAsk) : Promise.all([w.SSMPDLazy.css('assets/css/ask-staff.css?v=h-9c382da8d191'), w.SSMPDLazy.script('assets/js/ask-staff.js?v=h-17f4abc5acdb')]).then(function () { return w.SSMPDAsk; }); }
   function askOpen(view, id) { return askLoad().then(function (A) { if (askData) A.show(askData); return A.open(view, id); }, function (e) { toast(e.message); }); }
   function askButton(data) {
     var tools = d.querySelector('.topbar .topbar-tools'), b = d.getElementById('askq-btn'), n = data.open.length;

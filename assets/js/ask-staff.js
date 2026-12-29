@@ -125,7 +125,7 @@
   function toQuestion(id) { var el = [].filter.call(panel().querySelectorAll('[data-ask-q],[data-ask-done]'), function (x) { return (x.getAttribute('data-ask-q') || x.getAttribute('data-ask-done')) === id; })[0]; if (el && el.previousElementSibling && !el.previousElementSibling.matches('.mr-head,.mr-tabs')) el.scrollIntoView({ block: 'start' }); }
   function load() {
     var my = epoch, go = S.view === 'all' ? rpc('claude_questions_all').then(function (r) { if (my === epoch) S.all = r; }) : rpc('claude_questions').then(function (r) { if (my !== epoch) return; S.data = r; if (w.SSMPDModRequest && w.SSMPDModRequest.askSet) w.SSMPDModRequest.askSet(r); if (open_().length) rpc('claude_questions_seen').catch(function () {}); if (r.at) rpc('support_replies_seen', { p_kind: 'question', p_at: r.at }).catch(function () {}); });
-    return Promise.all([go.then(function () { if (my === epoch) paint(); }), files(), ourDocs()]).then(function () { return S.view === 'mine' && S.data && S.data.shared && S.data.shared.length && !w.SSMPDTalk ? Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-f790b94a7b64'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-394525723a76')]) : null; }).then(function () { S.err = ''; }, function (e) { S.err = e.message; S.errId = ''; }).then(function () { if (my !== epoch) return; paint(); paintCard(); if (want && find(want)) { toQuestion(want); want = ''; } });
+    return Promise.all([go.then(function () { if (my === epoch) paint(); }), files(), ourDocs()]).then(function () { return S.view === 'mine' && S.data && S.data.shared && S.data.shared.length && !w.SSMPDTalk ? Promise.all([w.SSMPDLazy.css('assets/css/item-talk.css?v=h-9589fde08275'), w.SSMPDLazy.script('assets/js/item-talk.js?v=h-be50a5ad5794')]) : null; }).then(function () { S.err = ''; }, function (e) { S.err = e.message; S.errId = ''; }).then(function () { if (my !== epoch) return; paint(); paintCard(); if (want && find(want)) { toQuestion(want); want = ''; } });
   }
   function head() {
     var own = S.view === 'all' || S.data && S.data.is_owner;
@@ -311,7 +311,7 @@
         '<div data-itk="' + (i.type === 'request' ? 'request' : 'question') + ':' + esc(i.id) + '"></div></article>';
     }).join('') + '</section>';
   }
-  function fillShared(P) { if (!w.SSMPDTalk || !S.data) return; var x = {}; (S.data.shared || []).forEach(function (i) { x[(i.type === 'request' ? 'request' : 'question') + ':' + i.id] = { talk: i.talk, people: i.people, can: i.can !== false }; }); w.SSMPDTalk.fill(P, x, load); }
+  function fillShared(P) { if (!w.SSMPDTalk || !S.data) return; var x = {}; (S.data.shared || []).forEach(function (i) { x[(i.type === 'request' ? 'request' : 'question') + ':' + i.id] = { talk: i.talk, people: i.people, can: i.can !== false, files: i.type === 'request' && !!(att && att.can_add && att.comments) }; }); w.SSMPDTalk.fill(P, x, load); }
   function everyone() {
     if (!S.all) return S.err ? '' : '<p class="mr-hint">جارٍ التحميل…</p>';
     var note = '<article class="ask-q"><p class="ask-t">القرارات والأمور المالية بموافقتك وحدك</p><p class="ask-s">ردودهم للعلم، ولا يُنفَّذ منها شيء دون موافقتك.</p></article>', it = S.all.items || [];

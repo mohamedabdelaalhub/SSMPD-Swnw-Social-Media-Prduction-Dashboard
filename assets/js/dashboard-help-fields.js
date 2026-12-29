@@ -15690,6 +15690,19 @@
       "reviewed": true
     },
     {
+      "title": "إرفاق صورة أو ملف",
+      "labels": [
+        "إرفاق صورة أو ملف"
+      ],
+      "text": "أضف حتى 3 ملفات مع التعليق: صورة أو PDF أو Excel أو Word، وكل ملف حتى 10 ميجا. تظهر الملفات تحت تعليقك، ويفتحها من يقرأ التعليق فقط. ممنوع إرفاق أي بيانات مرضى.",
+      "article": "item-comments",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "تعليق",
       "labels": [
         "تعليق",
@@ -31764,9 +31777,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2855,
-    "labels": 2085,
+    "definitions": 2856,
+    "labels": 2086,
     "files": 285,
-    "groups": 2197
+    "groups": 2198
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
