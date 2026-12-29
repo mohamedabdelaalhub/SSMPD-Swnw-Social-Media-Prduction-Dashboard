@@ -1,0 +1,359 @@
+{
+ "about": "Functions that touch a store table without asking for the branch. debt: a gap of today, with the step of the plan that closes it; it may only get shorter. fine: open on purpose, with the reason. Read by tests/store-branch-guard.mjs.",
+ "debt": [
+  {
+   "function": "clinic_finance.asset_choice_before_inbox",
+   "why": "step 6: requests, alerts, stock totals and average cost per branch"
+  },
+  {
+   "function": "clinic_finance.asset_choice_row",
+   "why": "step 6: requests, alerts, stock totals and average cost per branch"
+  },
+  {
+   "function": "clinic_finance.doctor_bill_base",
+   "why": "the entry is written without a shift, so its branch is still the one picked on screen (as step 4 did for three others)"
+  },
+  {
+   "function": "clinic_finance.drawer_request_before_pay_less",
+   "why": "step 8: supplier balance per branch"
+  },
+  {
+   "function": "clinic_finance.finance_snapshot_before_purchase_invoice",
+   "why": "step 8: supplier balance per branch"
+  },
+  {
+   "function": "clinic_finance.intermediate_before_available",
+   "why": "step 8: supplier balance per branch"
+  },
+  {
+   "function": "clinic_finance.inventory_highest_purchase",
+   "why": "step 7: minimum and price per branch"
+  },
+  {
+   "function": "clinic_finance.inventory_item_before_pricing",
+   "why": "step 7: minimum and price per branch"
+  },
+  {
+   "function": "clinic_finance.journal_snapshot_base",
+   "why": "step 8: supplier balance per branch"
+  },
+  {
+   "function": "clinic_finance.legacy_manual_base",
+   "why": "step 8: supplier balance per branch"
+  },
+  {
+   "function": "clinic_finance.review_inbox_before_fin2b",
+   "why": "step 8: supplier balance per branch"
+  },
+  {
+   "function": "clinic_finance.supplier_command_pre_opening",
+   "why": "the entry is written without a shift, so its branch is still the one picked on screen (as step 4 did for three others)"
+  },
+  {
+   "function": "clinic_finance.supplier_pay_before_wht",
+   "why": "step 8: supplier balance per branch"
+  },
+  {
+   "function": "clinic_finance.supplier_pay_problem",
+   "why": "step 8: supplier balance per branch"
+  },
+  {
+   "function": "clinic_finance.supplier_wht_post",
+   "why": "step 8: supplier balance per branch"
+  },
+  {
+   "function": "clinic_reception.access",
+   "why": "the live reception workspace opens for anyone with the role, whatever their branch; the store functions above it now ask, the rest of the reception does not"
+  },
+  {
+   "function": "clinic_reception.bridge_command",
+   "why": "a manager can link a store of another branch to the reception workspace by its id (master_link); the screen no longer offers it"
+  },
+  {
+   "function": "clinic_reception.post",
+   "why": "the entry is written without a shift, so what someone who sees every branch does at the desk is booked on the branch picked on screen, not on the branch of the reception workspace"
+  },
+  {
+   "function": "clinic_reception.report_nursing_variance_full",
+   "why": "step 6: requests, alerts, stock totals and average cost per branch"
+  },
+  {
+   "function": "clinic_reception.review_inbox_before_source_fix",
+   "why": "step 8: supplier balance per branch"
+  },
+  {
+   "function": "public.clinic_finance_drawer_request",
+   "why": "step 8: supplier balance per branch"
+  },
+  {
+   "function": "public.clinic_finance_supplier_command",
+   "why": "step 8: supplier balance per branch"
+  },
+  {
+   "function": "public.clinic_finance_supplier_pay",
+   "why": "step 8: supplier balance per branch"
+  },
+  {
+   "function": "public.clinic_reception_pharmacy_buy",
+   "why": "the entry is written without a shift, so its branch is still the one picked on screen (as step 4 did for three others), in the purchases that do not leave a drawer"
+  },
+  {
+   "function": "public.inventory_available",
+   "why": "step 6: requests, alerts, stock totals and average cost per branch"
+  },
+  {
+   "function": "public.inventory_average_cost",
+   "why": "step 6: requests, alerts, stock totals and average cost per branch"
+  },
+  {
+   "function": "public.inventory_items_without_price",
+   "why": "step 7: minimum and price per branch"
+  },
+  {
+   "function": "public.inventory_on_hand",
+   "why": "step 6: requests, alerts, stock totals and average cost per branch"
+  },
+  {
+   "function": "public.inventory_refresh_alerts",
+   "why": "step 6: requests, alerts, stock totals and average cost per branch"
+  },
+  {
+   "function": "public.inventory_set_patient_billable",
+   "why": "step 7: minimum and price per branch"
+  },
+  {
+   "function": "public.inventory_set_standard_markup",
+   "why": "step 7: minimum and price per branch"
+  }
+ ],
+ "fine": [
+  {
+   "function": "clinic_finance.asset_line_free",
+   "why": "inner arithmetic on the store, batch or transfer it is given; the function that calls it has already asked"
+  },
+  {
+   "function": "clinic_finance.beauty_last_supplier",
+   "why": "the beauty supplies of the main branch: beauty_can_report() asks"
+  },
+  {
+   "function": "clinic_finance.beauty_open_request",
+   "why": "the beauty supplies of the main branch: beauty_can_report() asks"
+  },
+  {
+   "function": "clinic_finance.beauty_raise",
+   "why": "the beauty supplies of the main branch: beauty_can_report() asks"
+  },
+  {
+   "function": "clinic_finance.drawer_row",
+   "why": "supplier names are shared between the branches on purpose, the balance is not"
+  },
+  {
+   "function": "clinic_finance.inbox4_block",
+   "why": "inner arithmetic on the store, batch or transfer it is given; the function that calls it has already asked"
+  },
+  {
+   "function": "clinic_finance.inbox4_fresh_stock",
+   "why": "inner arithmetic on the store, batch or transfer it is given; the function that calls it has already asked"
+  },
+  {
+   "function": "clinic_finance.inbox_narrow_member",
+   "why": "the person's own line only"
+  },
+  {
+   "function": "clinic_finance.inventory_receive_before_dates",
+   "why": "inner arithmetic on the store, batch or transfer it is given; the function that calls it has already asked"
+  },
+  {
+   "function": "clinic_finance.stock_opening_waiting",
+   "why": "a one-time opening entry or the test-data tool, for the main branch's management"
+  },
+  {
+   "function": "clinic_finance.supplier_action_rows",
+   "why": "supplier figures read by functions that ask for the main branch"
+  },
+  {
+   "function": "clinic_finance.supplier_invoice_rows",
+   "why": "supplier figures read by functions that ask for the main branch"
+  },
+  {
+   "function": "clinic_finance.supplier_list_rows",
+   "why": "supplier figures read by functions that ask for the main branch"
+  },
+  {
+   "function": "clinic_finance.supplier_month_invoices",
+   "why": "supplier figures read by functions that ask for the main branch"
+  },
+  {
+   "function": "clinic_finance.supplier_return_doc",
+   "why": "supplier figures read by functions that ask for the main branch"
+  },
+  {
+   "function": "clinic_finance.supplier_review_base",
+   "why": "inner arithmetic on the store, batch or transfer it is given; the function that calls it has already asked"
+  },
+  {
+   "function": "clinic_finance.supplier_statement_rows",
+   "why": "supplier figures read by functions that ask for the main branch"
+  },
+  {
+   "function": "clinic_finance.supply_price_is_dental",
+   "why": "inner arithmetic on the store, batch or transfer it is given; the function that calls it has already asked"
+  },
+  {
+   "function": "clinic_finance.tax_doc",
+   "why": "supplier names are shared between the branches on purpose, the balance is not"
+  },
+  {
+   "function": "clinic_finance.test_plan_base",
+   "why": "a one-time opening entry or the test-data tool, for the main branch's management"
+  },
+  {
+   "function": "clinic_finance.xfer_final",
+   "why": "inner arithmetic on the store, batch or transfer it is given; the function that calls it has already asked"
+  },
+  {
+   "function": "clinic_finance.xfer_short",
+   "why": "inner arithmetic on the store, batch or transfer it is given; the function that calls it has already asked"
+  },
+  {
+   "function": "clinic_reception.bridge_snapshot",
+   "why": "only the stores linked to the workspace, and sync_native_links() links those of its branch"
+  },
+  {
+   "function": "clinic_reception.mirror_stock",
+   "why": "only the stores linked to the workspace, and sync_native_links() links those of its branch"
+  },
+  {
+   "function": "clinic_reception.review_inbox_reception_requests",
+   "why": "supplier names are shared between the branches on purpose, the balance is not"
+  },
+  {
+   "function": "clinic_reception.sync_stock",
+   "why": "only the stores linked to the workspace, and sync_native_links() links those of its branch"
+  },
+  {
+   "function": "public.beauty_supplies_card",
+   "why": "the beauty supplies of the main branch: beauty_can_report() asks"
+  },
+  {
+   "function": "public.clinic_reception_pharmacy_review",
+   "why": "supplier names are shared between the branches on purpose, the balance is not"
+  },
+  {
+   "function": "public.inventory_allocate",
+   "why": "inner arithmetic on the store, batch or transfer it is given; the function that calls it has already asked"
+  },
+  {
+   "function": "public.inventory_allocate_at",
+   "why": "inner arithmetic on the store, batch or transfer it is given; the function that calls it has already asked"
+  },
+  {
+   "function": "public.inventory_audit_seen",
+   "why": "the helpers themselves"
+  },
+  {
+   "function": "public.inventory_confirm_transfer",
+   "why": "a wrapper: the function it calls asks"
+  },
+  {
+   "function": "public.inventory_create_request",
+   "why": "a wrapper: the function it calls asks"
+  },
+  {
+   "function": "public.inventory_direct_invoice",
+   "why": "a wrapper: the function it calls asks"
+  },
+  {
+   "function": "public.inventory_dispense_patient",
+   "why": "a wrapper: the function it calls asks"
+  },
+  {
+   "function": "public.inventory_fulfill_issue",
+   "why": "a wrapper: the function it calls asks"
+  },
+  {
+   "function": "public.inventory_generate_due_counts",
+   "why": "runs by itself, for the store of each schedule"
+  },
+  {
+   "function": "public.inventory_location_balance",
+   "why": "inner arithmetic on the store, batch or transfer it is given; the function that calls it has already asked"
+  },
+  {
+   "function": "public.inventory_location_cost",
+   "why": "inner arithmetic on the store, batch or transfer it is given; the function that calls it has already asked"
+  },
+  {
+   "function": "public.inventory_lot_remaining",
+   "why": "inner arithmetic on the store, batch or transfer it is given; the function that calls it has already asked"
+  },
+  {
+   "function": "public.inventory_lot_seen",
+   "why": "the helpers themselves"
+  },
+  {
+   "function": "public.inventory_review_request",
+   "why": "a wrapper: the function it calls asks"
+  },
+  {
+   "function": "public.inventory_review_transfer",
+   "why": "a wrapper: the function it calls asks"
+  },
+  {
+   "function": "public.inventory_save_supplier",
+   "why": "supplier names are shared between the branches on purpose, the balance is not"
+  },
+  {
+   "function": "public.inventory_store_branch",
+   "why": "the helpers themselves"
+  },
+  {
+   "function": "public.inventory_supply_confirm",
+   "why": "the person's own line only"
+  },
+  {
+   "function": "public.inventory_supply_permissions",
+   "why": "super admin only: works in every branch"
+  },
+  {
+   "function": "public.inventory_supply_set_permissions",
+   "why": "super admin only: works in every branch"
+  },
+  {
+   "function": "public.inventory_transfer_approvals_done",
+   "why": "inner arithmetic on the store, batch or transfer it is given; the function that calls it has already asked"
+  },
+  {
+   "function": "public.inventory_transfer_auto_dispatch",
+   "why": "inner arithmetic on the store, batch or transfer it is given; the function that calls it has already asked"
+  },
+  {
+   "function": "public.inventory_transfer_cross_branch",
+   "why": "the helpers themselves"
+  },
+  {
+   "function": "public.inventory_transfer_dismiss",
+   "why": "the person's own line only"
+  },
+  {
+   "function": "public.inventory_transfer_keeper_maker",
+   "why": "inner arithmetic on the store, batch or transfer it is given; the function that calls it has already asked"
+  },
+  {
+   "function": "public.inventory_transfers_list",
+   "why": "store names are shown on purpose: a transfer between branches needs them; quantities are not"
+  },
+  {
+   "function": "public.report_order_costs",
+   "why": "reads through report_locations(), which asks"
+  },
+  {
+   "function": "public.report_stock_out",
+   "why": "reads through report_locations(), which asks"
+  },
+  {
+   "function": "public.report_stock_shortage_expiry",
+   "why": "reads through report_locations(), which asks"
+  }
+ ]
+}
