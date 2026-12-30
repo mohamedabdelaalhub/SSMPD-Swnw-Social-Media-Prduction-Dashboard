@@ -1,5 +1,5 @@
 // ci:fast
-// «تسجيل هالك القسم» and its review in «الهالك» (20261228120000) in a real browser at 1280, 390 and 360, opened from the real «تشغيل اليوم — التمريض» with invented answers.
+// «تسجيل هالك القسم» and its review in «الهالك» (20261230370000) in a real browser at 1280, 390 and 360, opened from the real «تشغيل اليوم — التمريض» with invented answers.
 // Every button is pressed (rule 9), → and ✕ close every screen and window (rule 10), the item by typing (rule 12), who has the button, each refused form, a cut connection with the
 // same token, the empty shelf, the review: «تمت المراجعة», «غير صحيح» with a reason and a part, a manager who only looks, a server without the function, no price, and the one fixed look.
 const assert = require('node:assert/strict'), path = require('path'), { chromium } = require('./helpers/page-playwright.cjs'), F = require('./fixtures/head-nurse-stores.cjs');
@@ -18,19 +18,20 @@ const look = page => page.evaluate(() => {
   return [...new Set(bad)];
 });
 (async () => {
-  const br = await chromium.launch({ args: ['--no-sandbox'] });
+  const br = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined, args: ['--no-sandbox'] });
   try {
     for (const width of [1280, 390, 360]) {
       const mk = async (roles, answer) => {
         const x = await F.open(br, { width, roles, answer, scale: SHOTS ? 2 : 1 }), { page } = x;
         return { ...x, txt: s => page.locator(s).first().innerText(), shot: async n => { if (SHOTS && width !== 360) await page.screenshot({ path: path.join(SHOTS, n + '-' + width + '.png'), fullPage: true }); },
           fine: async what => { await page.mouse.move(0, 0); await page.waitForTimeout(250); assert.deepEqual(await look(page), [], what + ' at ' + width); }, home: () => page.waitForSelector('[data-nh]'),
-          enter: async () => { await page.click('[data-act="nurwaste"]'); await page.waitForSelector('[data-nw-screen] :is([data-box],.calm-note)'); }, last: a => x.nurse.filter(c => c[0] === a).pop() };
+          enter: async () => { await page.click('[data-nd="nurwaste"]'); await page.waitForSelector('[data-nw-screen] :is([data-box],.calm-note)'); }, last: a => x.nurse.filter(c => c[0] === a).pop() };
       };
       { // the nurse
         const { page, errors, nurse, asked, answer, txt, shot, fine, home, enter, last } = await mk(['nursing'], { nurse: F.nurseWaste() });
         const nw = (k, v) => page.click('[data-nw="' + k + '"]' + (v ? '[data-v="' + v + '"]' : '')), err = () => txt('[data-nw-err]'), send = () => page.click('.nw-f [type="submit"]'), qty = () => page.inputValue('[name="qty"]');
         assert.equal(await page.locator('[data-act="vitals"]').count(), 1, 'what was there is there'); assert.ok(!asked.includes(FILE), 'not loaded before it is asked for');
+        { const w = await page.locator('.calm-card [data-nd]').evaluateAll(l => l.map(b => b.dataset.nd)); assert.equal(w.indexOf('nurwaste') + 1, w.indexOf('myuse'), 'beside «استهلاكي اليوم وأمس»: ' + w); const z = await page.locator('[data-nd="nurwaste"]').boundingBox(); assert.ok(z.height >= 44); await shot('E1-stores-of-the-nurse'); }
         await enter(); assert.ok(asked.includes(FILE)); await fine('the entry'); assert.match(await txt('[data-box="mine"]'), /بنج تجربة قيد المراجعة[\s\S]*اليوم 9:35 ص[\s\S]*شاش معقم تجربة تمت المراجعة[\s\S]*جل تجربة غير صحيح[\s\S]*22\/12 4:40 م[\s\S]*أُعيد إلى المخزن 1 عبوة · الرد: العبوة لسه سليمة/);
         await send(); assert.match(await err(), /اختيار الصنف/);
         await page.click('[name="q"]'); assert.equal(await page.locator('.nw-opts button').count(), 8); assert.match(await txt('.nw-opts'), /و5 أصناف أخرى/); await page.keyboard.press('Escape'); assert.equal(await page.locator('.nw-opts:visible').count(), 0);
@@ -57,7 +58,7 @@ const look = page => page.evaluate(() => {
       }
       { // the head nurse
         const { page, errors, answer, txt, shot, fine, home, last, go } = await mk(['head_nursing'], { nurse: F.nurseWaste() }), ns = (k, v) => page.click('[data-ns="' + k + '"]' + (v ? '[data-v="' + v + '"]' : '')), closed = () => page.waitForSelector('.ns dialog', { state: 'detached' }), rows = page.locator('[data-box="rows"] .ns-r'), err = () => txt('.ns dialog [data-ns-err]');
-        assert.equal(await page.locator('[data-act="nurwaste"]').count(), 1, 'she records too'); await go('stwaste'); assert.deepEqual(last('list'), ['list', { from: '2026-12-01', to: F.TODAY }]); await fine('waste'); await shot('C-waste');
+        assert.equal(await page.locator('[data-nd="nurwaste"]').count(), 1, 'she records too'); await go('stwaste'); assert.deepEqual(last('list'), ['list', { from: '2026-12-01', to: F.TODAY }]); await fine('waste'); await shot('C-waste');
         assert.match(await txt('[data-note]'), /2 هالك قيد مراجعتك[\s\S]*آخر تسجيل: ممرضة تجربة 3، 11:10 ص[\s\S]*مراجعة/); assert.deepEqual(await rows.locator('h4').allInnerTexts(), ['جوانتي تجربة قيد المراجعة', 'بنج تجربة قيد المراجعة', 'شاش معقم تجربة تمت المراجعة', 'دواء تجربة 1', 'جل تجربة غير صحيح', 'دواء تجربة 7', 'كريم تجربة'], 'what the store recorded has no word'); assert.match(await rows.nth(4).innerText(), /أُعيد إلى المخزن 1 عبوة · الرد: العبوة لسه سليمة/);
         await rows.nth(1).locator('[data-ns="review"]').click(); assert.equal(await page.locator('.ns dialog .ns-r').count(), 1); assert.match(await txt('.ns dialog'), /تشغيلة T-114/); await page.click('.calm-dlg-h [data-ns] >> nth=1'); await closed();
         await page.click('[data-note] [data-ns="review"]'); assert.equal(await page.locator('.ns dialog .ns-r').count(), 2); await fine('the review'); await shot('C3-review');
@@ -74,11 +75,11 @@ const look = page => page.evaluate(() => {
         assert.deepEqual(errors, []); await page.close();
       }
       { // a manager looks and does not decide
-        const { page, errors, txt, fine, go } = await mk(['general_manager'], { nurse: F.nurseWaste({ can_review: false }) }); assert.equal(await page.locator('[data-act="nurwaste"]').count(), 0); await go('stwaste'); assert.match(await txt('[data-note]'), /قيد مراجعة رئيس التمريض[\s\S]*عرض/); assert.equal(await page.locator('[data-box="rows"] [data-ns="review"]').count(), 0);
+        const { page, errors, txt, fine, go } = await mk(['general_manager'], { nurse: F.nurseWaste({ can_review: false }) }); assert.equal(await page.locator('[data-nd="nurwaste"]').count(), 0); await go('stwaste'); assert.match(await txt('[data-note]'), /قيد مراجعة رئيس التمريض[\s\S]*عرض/); assert.equal(await page.locator('[data-box="rows"] [data-ns="review"]').count(), 0);
         await page.click('[data-ns="review"]'); assert.equal(await page.locator('.ns dialog .ns-r').count(), 2); assert.equal(await page.locator('[data-ns="seen"],[data-ns="wrong"]').count(), 0); await fine('a manager'); await page.keyboard.press('Escape'); assert.deepEqual(errors, []); await page.close();
       }
     }
-    for (const [roles, n] of [[['nursing'], 1], [['reception', 'nursing'], 1], [['doctor_assistant'], 0], [['super_admin'], 0]]) { const { page } = await F.open(br, { width: 390, roles }); assert.equal(await page.locator('[data-act="nurwaste"]').count(), n, roles.join()); await page.close(); }
+    for (const [roles, n] of [[['nursing'], 1], [['reception', 'nursing'], 1], [['doctor_assistant'], 0], [['super_admin'], 0]]) { const { page } = await F.open(br, { width: 390, roles }); assert.equal(await page.locator('[data-nd="nurwaste"]').count(), n, roles.join()); await page.close(); }
     console.log('PASS nurse waste screens: 1280 / 390 / 360, entry, batches, refusals, one token, review, wrong with a reason, roles, → and ✕, the one look');
   } finally { await br.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

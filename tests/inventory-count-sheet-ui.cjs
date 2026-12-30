@@ -34,7 +34,7 @@ SSMPDRenderInventory.render(document.getElementById('r'))</script></body></html>
   const base = 'http://localhost:' + server.address().port, browser = await chromium.launch({ args: ['--no-sandbox'] });
   const shots = process.env.SHOTS ? path.resolve(process.env.SHOTS_DIR || 'tmp/inventory-count-sheet') : null; if (shots) fs.mkdirSync(shots, { recursive: true });
   const openItems = async (page, who) => {
-    await page.goto(base + '/' + who); await page.waitForSelector('[data-w-location]');
+    await page.goto(base + '/' + who); await page.waitForSelector('.ova [data-box="items"]');   // the overview has its own «المكان» (2026-12-28)
     await page.click('[data-group="stock"]');
     if (!await page.$('[data-w-count-sheet]')) await page.click('[data-view="items"]');
     await page.waitForSelector('[data-w-count-sheet]', { timeout: 5000 });

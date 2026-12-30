@@ -1,4 +1,4 @@
--- live dry-run of 20261228120000_nurse_waste_entry: everything is undone at the end. Invented people and items in a real store; no real person is signed in.
+-- live dry-run of 20261230370000_nurse_waste_entry: everything is undone at the end. Invented people and items in a real store; no real person is signed in.
 -- The rows below say only right or wrong, never a name or a live figure.
 begin;
 set local lock_timeout = '5s';
@@ -12,7 +12,11 @@ do $$ begin
   if to_regprocedure('public.nursing_stores(text, jsonb)') is null then raise exception 'يلزم تطبيق شاشات المخازن لرئيس التمريض (20261227190000) أولًا'; end if;
   if to_regprocedure('clinic_reception.performer_locations(uuid, jsonb)') is null or not exists (select 1 from pg_proc x where x.pronamespace = 'public'::regnamespace and x.proname = 'inventory_allocate_at')
      or to_regprocedure('clinic_finance.post_waste()') is null or to_regprocedure('clinic_finance.post_inventory_usage()') is null or to_regprocedure('clinic_finance.lock_day()') is null
+     or to_regprocedure('public.write_branch_id()') is null or to_regprocedure('public.branch_read_ids()') is null
     then raise exception 'مكونات المخزون أو الحسابات غير موجودة'; end if;
+  -- the row of «تسجيل هالك» and its entry are repeated and reversed here: they must still be the ones this file was written on
+  if (select md5(x.prosrc) from pg_proc x where x.oid = to_regprocedure('clinic_finance.post_waste()')) is distinct from '0dae92aa7c44a3ae8814fe976cf6a536' then raise exception 'نص post_waste مختلف عن المتوقع'; end if;
+  if (select md5(x.prosrc) from pg_proc x where x.oid = to_regprocedure('clinic_finance.stock_consume_base(uuid,uuid,numeric,text,text,text,text,uuid)')) is distinct from 'a7437dc1eb2f5b0d6c402944a4e4b6f7' then raise exception 'نص stock_consume_base مختلف عن المتوقع'; end if;
 end $$;
 
 create table clinic_reception.nurse_waste_entries(
@@ -32,9 +36,9 @@ create index nurse_waste_entries_day on clinic_reception.nurse_waste_entries(cre
 alter table clinic_reception.nurse_waste_entries enable row level security;
 revoke all on clinic_reception.nurse_waste_entries from public, anon, authenticated;
 
--- the stores the signed-in person may record waste from
+-- the stores the signed-in person may record waste from: of the branch the person works in now, and no other
 create function clinic_reception.nurse_waste_stores() returns uuid[] language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare ws uuid; br uuid[] := public.branch_read_ids(); mine uuid[] := '{}';
+declare ws uuid; here uuid := public.write_branch_id(); mine uuid[] := '{}';
 begin
   select w.id into ws from clinic_reception.workspaces w where w.mode = 'live' and coalesce((select s.live_enabled from clinic_reception.settings s where s.id), false);
   if ws is not null then
@@ -43,7 +47,7 @@ begin
      where l.inventory_location_id is not null;
   end if;
   return (select coalesce(array_agg(l.id), '{}') from public.inventory_locations l
-           where l.active and (br is null or l.branch_id is null or l.branch_id = any(br))
+           where l.active and l.branch_id = here
              and (l.id = any(mine) or public.inventory_location_can(l.id, 'receive') or public.inventory_location_can(l.id, 'manage')));
 end $$;
 revoke all on function clinic_reception.nurse_waste_stores() from public, anon, authenticated;
@@ -61,7 +65,7 @@ create function clinic_reception.nurse_waste_row(e clinic_reception.nurse_waste_
 $$;
 revoke all on function clinic_reception.nurse_waste_row(clinic_reception.nurse_waste_entries) from public, anon, authenticated;
 
-create function clinic_reception.nurse_waste_clean_reversal() returns boolean language sql immutable set search_path = pg_catalog as $$ select false $$;
+create function clinic_reception.nurse_waste_clean_reversal() returns boolean language sql immutable set search_path = pg_catalog as $$ select true $$;
 revoke all on function clinic_reception.nurse_waste_clean_reversal() from public, anon, authenticated;
 
 create function public.nurse_waste(p_action text, p jsonb default '{}') returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
@@ -93,7 +97,7 @@ begin
       select jsonb_build_object('today', today,
         'stores', coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'name', l.name, 'items', coalesce((select jsonb_agg(jsonb_build_object('id', s.item_id, 'name', s.name, 'unit', s.base_unit,
             'quantity', s.n, 'lots', s.lots) order by s.name) from shelf s where s.location_id = l.id), '[]')) order by (l.name ~ 'أدوية'), l.name) from public.inventory_locations l where l.id = any(stores)), '[]'),
-        'mine', coalesce((select jsonb_agg(clinic_reception.nurse_waste_row(z) order by z.created_at desc) from (select * from clinic_reception.nurse_waste_entries x where x.created_by = me order by x.created_at desc limit 20) z), '[]')));
+        'mine', coalesce((select jsonb_agg(clinic_reception.nurse_waste_row(z) order by z.created_at desc) from (select x.* from clinic_reception.nurse_waste_entries x join public.inventory_locations l on l.id = x.location_id and l.branch_id = public.write_branch_id() where x.created_by = me order by x.created_at desc limit 20) z), '[]')));
   end if;
 
   if p_action = 'list' then
@@ -101,7 +105,7 @@ begin
     if d1 > d2 or d2 - d1 > 92 then raise exception 'الحد الأقصى للفترة 3 شهور'; end if;
     t1 := d1::timestamp at time zone 'Africa/Cairo'; t2 := (d2 + 1)::timestamp at time zone 'Africa/Cairo'; br := public.branch_read_ids();
     return (
-      with x as (select z as entry, z.created_at, z.status from clinic_reception.nurse_waste_entries z join public.inventory_locations l on l.id = z.location_id and (br is null or l.branch_id is null or l.branch_id = any(br)))
+      with x as (select z as entry, z.created_at, z.status from clinic_reception.nurse_waste_entries z join public.inventory_locations l on l.id = z.location_id and (br is null or l.branch_id = any(br)))
       select jsonb_build_object('can_review', head,
         'waiting', coalesce((select jsonb_agg(clinic_reception.nurse_waste_row(x.entry) order by x.created_at desc) from x where x.status = 'new'), '[]'),
         'rows', coalesce((select jsonb_agg(clinic_reception.nurse_waste_row(x.entry) order by x.created_at desc) from x where x.created_at >= t1 and x.created_at < t2), '[]')));
@@ -128,19 +132,21 @@ begin
     if lot is not null and not exists (select 1 from public.inventory_lots t where t.id = lot and t.item_id = item) then raise exception 'هذه التشغيلة لا تخص الصنف المختار'; end if;
     insert into clinic_reception.nurse_waste_entries(token, created_by, location_id, item_id, lot_id, quantity, reason, note) values (tok, me, loc, item, lot, q, kind, why) returning * into e;
     select * into it from public.inventory_items i where i.id = item and i.active for update;
+    perform set_config('clinic_finance.entry_branch', (select l.branch_id::text from public.inventory_locations l where l.id = loc), true);
     -- the same row clinic_finance.stock_consume_base writes for waste; only the link to this entry is added
     for a in select * from public.inventory_allocate_at(loc, item, q, true, lot) loop
       insert into public.inventory_movements(item_id, location_id, lot_id, movement_type, quantity_delta, unit_cost, unit_sale_price, margin_percent, profit_amount, patient_invoice_ref, payment_method, note, created_by, reference_type, reference_id)
         values (item, loc, a.lot_id, case when kind = 'expired' then 'expired' else 'waste' end, -a.qty, a.unit_cost, 0, it.markup_percent, -round(a.unit_cost * a.qty, 2), '', '',
                 clinic_reception.nurse_waste_reason(kind, why), me, 'nurse_waste', e.id);
     end loop;
+    perform set_config('clinic_finance.entry_branch', '', true);
     return clinic_reception.nurse_waste_row(e);
   end if;
 
   -- seen / wrong
   perform clinic_finance.lock_day();
   br := public.branch_read_ids();
-  begin select x.* into e from clinic_reception.nurse_waste_entries x join public.inventory_locations l on l.id = x.location_id and (br is null or l.branch_id is null or l.branch_id = any(br))
+  begin select x.* into e from clinic_reception.nurse_waste_entries x join public.inventory_locations l on l.id = x.location_id and (br is null or l.branch_id = any(br))
          where x.id = nullif(p->>'id', '')::uuid for update of x;
   exception when invalid_text_representation then e := null; end;
   if e.id is null then raise exception 'هذا الهالك غير موجود في فرعك'; end if;
@@ -157,6 +163,7 @@ begin
   if q > e.quantity then raise exception 'الكمية المرتجعة أكبر من الكمية المسجلة'; end if;
   perform 1 from public.inventory_items i where i.id = e.item_id for update;
   lft := q; clean := clinic_reception.nurse_waste_clean_reversal();
+  perform set_config('clinic_finance.entry_branch', (select l.branch_id::text from public.inventory_locations l where l.id = e.location_id), true);
   for a in select m.* from public.inventory_movements m where m.reference_type = 'nurse_waste' and m.reference_id = e.id and m.movement_type in ('waste', 'expired') order by m.lot_id nulls last, m.id loop
     exit when lft <= 0; take := least(lft, -a.quantity_delta); lft := lft - take;
     insert into public.inventory_movements(item_id, location_id, lot_id, movement_type, quantity_delta, unit_cost, margin_percent, note, created_by, reference_type, reference_id)
@@ -167,12 +174,24 @@ begin
         perform clinic_finance.post('inventory_waste_return', mv, 'عكس قيد هالك رقم ' || was.event_no || ' — ' || why, null, '1131', '5217', least(round(take * a.unit_cost, 2), was.amount)); end if;
     end if;
   end loop;
+  perform set_config('clinic_finance.entry_branch', '', true);
   if lft > 0 then raise exception 'حركة الهالك الأصلية غير مكتملة'; end if;
   update clinic_reception.nurse_waste_entries x set status = 'wrong', reviewed_by = me, reviewed_at = now(), review_note = why, returned_quantity = q where x.id = e.id returning * into e;
   return clinic_reception.nurse_waste_row(e);
 end $$;
 revoke all on function public.nurse_waste(text, jsonb) from public, anon;
 grant execute on function public.nurse_waste(text, jsonb) to authenticated;
+
+-- the returned quantity is not a use and not a hand-back
+do $p$ declare h text; d text; begin
+  select md5(p.prosrc) into h from pg_proc p where p.oid = to_regprocedure('clinic_reception.stores_ops(timestamptz,timestamptz,uuid[])');
+  if h is distinct from 'ca978c5f4f326fe4ac14ee0c92173e3c' then raise exception 'نص stores_ops مختلف عن المتوقع (md5 %)', h; end if;
+  d := pg_get_functiondef('clinic_reception.stores_ops(timestamptz,timestamptz,uuid[])'::regprocedure);
+  execute replace(d, $t$not in ('supplier_return', 'asset_classification')$t$, $t$not in ('supplier_return', 'asset_classification', 'nurse_waste_return')$t$);
+  select md5(p.prosrc) into h from pg_proc p where p.oid = to_regprocedure('clinic_reception.stores_ops(timestamptz,timestamptz,uuid[])');
+  if h is distinct from '18c9b257fee599c1236b2b997bf4861b' then raise exception 'نص stores_ops بعد التعديل مختلف عن المتوقع (md5 %)', h; end if;
+end $p$;
+
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
 
@@ -183,6 +202,21 @@ set local session_replication_role = replica;
 insert into auth.users(id, aud, role, email, created_at, updated_at) select u, 'authenticated', 'authenticated', k || '-' || left(a::text, 8) || '@invalid.test', now(), now() from _w;
 insert into public.admins(id, user_id, name, email, role, active) select a, u, 'تجربة ' || k || ' (rollback)', k || '-' || left(a::text, 8) || '@invalid.test', role, k <> 'off' from _w;
 set local session_replication_role = origin;
+-- a second, invented branch: «nurse2» works there and nowhere else, the others have no branch of their own and so belong to the default one
+create temp table _b(k text primary key, id uuid) on commit drop;
+do $b$
+declare b uuid; l uuid; d uuid := public.default_branch_id();
+begin
+  insert into public.inventory_branches(name) values ('فرع تجربة rollback ' || left(gen_random_uuid()::text, 8)) returning id into b;
+  if exists (select 1 from pg_attribute where attrelid = 'public.branch_settings'::regclass and attname = 'entity_id' and not attisdropped) then
+    execute 'insert into public.branch_settings(branch_id, sort, entity_id) select $1, 95, s.entity_id from public.branch_settings s where s.branch_id = $2' using b, d;
+  else insert into public.branch_settings(branch_id, sort) values (b, 95); end if;
+  insert into public.inventory_locations(name, kind, active, branch_id) values ('مخزن تجربة rollback', 'substore', true, b) returning id into l;
+  delete from public.admin_branches where admin_id in (select a from _w);
+  insert into public.admin_branches(admin_id, branch_id) select a, b from _w where k = 'nurse2';
+  insert into public.inventory_location_staff(location_id, admin_id, responsibility) select l, a, 'receiver' from _w where k in ('nurse', 'nurse2');
+  insert into _b values ('home', d), ('second', b), ('store', l);
+end $b$;
 create function pg_temp.w(p_k text) returns uuid language sql as $$ select a from _w where k = p_k $$;
 create function pg_temp.act(p_k text) returns void language plpgsql as $$
 declare x uuid;
@@ -203,7 +237,7 @@ create function pg_temp.posted(p_entry text, p_type text) returns text language 
 $$;
 
 do $t$
-declare v jsonb; x jsonb; r record; it uuid; loc uuid; l1 uuid; tok uuid := gen_random_uuid(); d date := (now() at time zone 'Africa/Cairo')::date; e text; n0 numeric; keeper text; base jsonb;
+declare v jsonb; x jsonb; r record; it uuid; loc uuid; l1 uuid; tok uuid := gen_random_uuid(); d date := (now() at time zone 'Africa/Cairo')::date; e text; base jsonb; sb uuid := (select id from _b where k = 'store'); b2 uuid := (select id from _b where k = 'second'); home uuid := (select id from _b where k = 'home');
 begin
   insert into _r select 1, not (pg_temp.call(k, 'context') ? 'error'), 'opens the entry: ' || k from _w where k in ('nurse', 'head');
   insert into _r select 2, pg_temp.call(k, 'context')->>'state' = '42501' and pg_temp.call(k, 'save')->>'state' = '42501', 'no entry: ' || k from _w where k in ('assistant', 'owner', 'general', 'desk', 'accountant', 'off');
@@ -211,7 +245,7 @@ begin
 
   x := pg_temp.call('nurse', 'context'); loc := (x#>>'{stores,0,id}')::uuid;
   if loc is null then raise exception 'the invented nurse has no store'; end if;
-  insert into _r select 4, not exists (select 1 from jsonb_array_elements(x->'stores') z where not exists (select 1 from public.inventory_locations l where l.id = (z->>'id')::uuid and l.active)), 'only active stores';
+  insert into _r select 4, not exists (select 1 from jsonb_array_elements(x->'stores') z where not exists (select 1 from public.inventory_locations l where l.id = (z->>'id')::uuid and l.active and l.branch_id = home)), 'only active stores of the branch she works in, and not the central store';
   insert into public.inventory_items(name, category, base_unit, created_by) values ('هالك تجربة rollback', 'عام', 'قطعة', pg_temp.w('owner')) returning id into it;
   insert into public.inventory_lots(item_id, lot_number, expiry_date, received_quantity, unit_cost, created_by) values (it, 'RB-1', d + 9, 10, 2.5, pg_temp.w('owner')) returning id into l1;
   perform pg_temp.act('owner');
@@ -233,15 +267,27 @@ begin
   insert into _r values (11, pg_temp.call('head', 'wrong', jsonb_build_object('id', e)) ? 'error' and pg_temp.call('head', 'wrong', jsonb_build_object('id', e, 'reason', 'مش هالك', 'quantity', 5)) ? 'error' and public.inventory_location_balance(loc, it) = 5, '«غير صحيح» needs a reason and never more than was recorded');
   v := pg_temp.call('head', 'wrong', jsonb_build_object('id', e, 'reason', 'مش هالك')); x := pg_temp.call('head', 'wrong', jsonb_build_object('id', e, 'reason', 'مش هالك'));
   insert into _r values (12, v->>'status' = 'wrong' and x->>'status' = 'wrong' and public.inventory_location_balance(loc, it) = 9 and (select count(*) from public.inventory_movements where reference_id = e::uuid) = 2, '«غير صحيح» brings it back once, and both movements stay');
-  insert into _r values (13, not clinic_reception.nurse_waste_clean_reversal() and pg_temp.posted(e, 'nurse_waste_return') = 'inventory_count 1131 10.00, inventory_count 4117 -10.00', 'the return posts what a count adjustment posts: 1131 / 4117');
-  v := pg_temp.call('nurse2', 'save', base || jsonb_build_object('token', gen_random_uuid(), 'quantity', 1)); v := pg_temp.call('head', 'seen', jsonb_build_object('id', v->>'id'));
+  insert into _r select 13, clinic_reception.nurse_waste_clean_reversal() and pg_temp.posted(e, 'nurse_waste_return') = 'inventory_waste_return 1131 10.00, inventory_waste_return 5217 -10.00'
+    and (select count(*) = 1 and bool_and(x.description like '%رقم ' || (select o.event_no from clinic_finance.entries o join public.inventory_movements m on m.id = o.source_id where m.reference_type = 'nurse_waste' and m.reference_id = e::uuid) || ' %')
+           from clinic_finance.entries x join public.inventory_movements m on m.id = x.source_id where m.reference_type = 'nurse_waste_return' and m.reference_id = e::uuid), '«غير صحيح» reverses the waste entry: 1131 / 5217, the same cost, with the number of the first entry';
+  v := pg_temp.call('nurse', 'save', base || jsonb_build_object('token', gen_random_uuid(), 'quantity', 1)); v := pg_temp.call('head', 'seen', jsonb_build_object('id', v->>'id'));
   insert into _r values (14, v->>'status' = 'seen' and public.inventory_location_balance(loc, it) = 8, '«تمت المراجعة» changes no stock');
   insert into _r values (15, not (pg_temp.call('nurse', 'context')::text || pg_temp.call('head', 'list')::text) ~* '"[a-z_]*(cost|price|amount|value|sale|profit|margin)[a-z_]*":', 'no money key in any answer');
-  -- the other choice for the ledger: the waste entry itself is reversed
-  create or replace function clinic_reception.nurse_waste_clean_reversal() returns boolean language sql immutable set search_path = pg_catalog as 'select true';
-  v := pg_temp.call('nurse', 'save', base || jsonb_build_object('token', gen_random_uuid(), 'quantity', 3)); e := v->>'id'; v := pg_temp.call('head', 'wrong', jsonb_build_object('id', e, 'reason', 'مش هالك')); x := pg_temp.call('head', 'wrong', jsonb_build_object('id', e, 'reason', 'مش هالك'));
-  insert into _r values (18, v->>'status' = 'wrong' and public.inventory_location_balance(loc, it) = 8 and pg_temp.posted(e, 'nurse_waste') = 'inventory_waste 5217 7.50, inventory_waste 1131 -7.50'
-    and pg_temp.posted(e, 'nurse_waste_return') = 'inventory_waste_return 1131 7.50, inventory_waste_return 5217 -7.50', 'the clean choice: 1131 / 5217 at the same cost, once, and no 4117');
+  v := pg_temp.call('nurse', 'save', base || jsonb_build_object('token', gen_random_uuid(), 'quantity', 3)); e := v->>'id'; v := pg_temp.call('head', 'wrong', jsonb_build_object('id', e, 'reason', 'جزء سليم', 'quantity', 1));
+  insert into _r values (18, v->>'status' = 'wrong' and public.inventory_location_balance(loc, it) = 6 and pg_temp.posted(e, 'nurse_waste_return') = 'inventory_waste_return 1131 2.50, inventory_waste_return 5217 -2.50', 'a part comes back: only its own cost is reversed');
+  -- two branches
+  perform pg_temp.act('owner');
+  insert into public.inventory_movements(item_id, location_id, lot_id, movement_type, quantity_delta, unit_cost, reference_type, note, created_by) values (it, sb, l1, 'opening_balance', 5, 2.5, 'import', 'تجربة (rollback)', pg_temp.w('owner'));
+  x := pg_temp.call('nurse2', 'context');
+  insert into _r values (19, jsonb_array_length(x->'stores') = 1 and x#>>'{stores,0,id}' = sb::text and not exists (select 1 from jsonb_array_elements(pg_temp.call('nurse', 'context')->'stores') z where z->>'id' = sb::text), 'two branches: each nurse sees the stores of her own branch only, even when assigned to one in the other');
+  insert into _r values (20, pg_temp.call('nurse', 'save', base || jsonb_build_object('token', gen_random_uuid(), 'store', sb, 'quantity', 1))->>'state' = '42501' and pg_temp.call('nurse2', 'save', base || jsonb_build_object('token', gen_random_uuid(), 'quantity', 1))->>'state' = '42501'
+    and public.inventory_location_balance(sb, it) = 5 and public.inventory_location_balance(loc, it) = 6, 'two branches: writing in a store of the other one is refused, both ways');
+  v := pg_temp.call('nurse2', 'save', base || jsonb_build_object('token', gen_random_uuid(), 'store', sb, 'quantity', 2)); x := pg_temp.call('head', 'list', jsonb_build_object('from', d, 'to', d));
+  insert into _r select 21, v ? 'id' and not (x->'rows' @> jsonb_build_array(jsonb_build_object('id', v->>'id'))) and pg_temp.call('head', 'wrong', jsonb_build_object('id', v->>'id', 'reason', 'مش هالك')) ? 'error' and public.inventory_location_balance(sb, it) = 3
+    and (select count(*) = 1 and bool_and(o.branch_id = b2) from clinic_finance.entries o join public.inventory_movements m on m.id = o.source_id where m.reference_type = 'nurse_waste' and m.reference_id = (v->>'id')::uuid), 'two branches: a head nurse of the first neither sees nor reviews the second, and the entry belongs to the branch of the store';
+  -- the screens that count what was used
+  perform pg_temp.act('head'); v := public.nursing_my_use(); x := public.nursing_stores('moves', jsonb_build_object('from', d, 'to', d)); perform pg_temp.act(null);
+  insert into _r values (22, v#>'{days,0,moves}' = '[]' and v#>'{days,0,items}' = '[]' and not exists (select 1 from jsonb_array_elements(x->'moves') z where z->>'item' = 'هالك تجربة rollback' and z->>'kind' = 'back'), 'what came back is not a use of the reviewer in «استهلاكي اليوم وأمس», nor a hand-back in «حركة المخازن»');
 exception when others then insert into _r values (99, false, 'stopped: ' || sqlerrm);
 end $t$;
 insert into _r select 16, not has_function_privilege('anon', 'public.nurse_waste(text, jsonb)', 'execute') and not has_function_privilege('authenticated', 'clinic_reception.nurse_waste_stores()', 'execute')
@@ -259,6 +305,14 @@ drop function clinic_reception.nurse_waste_reason(text, text);
 drop function clinic_reception.nurse_waste_clean_reversal();
 drop function clinic_reception.nurse_waste_stores();
 drop table clinic_reception.nurse_waste_entries;
+do $p$ declare h text; d text; begin
+  select md5(p.prosrc) into h from pg_proc p where p.oid = to_regprocedure('clinic_reception.stores_ops(timestamptz,timestamptz,uuid[])');
+  if h is distinct from '18c9b257fee599c1236b2b997bf4861b' then raise exception 'نص stores_ops مختلف عن المتوقع (md5 %)', h; end if;
+  d := pg_get_functiondef('clinic_reception.stores_ops(timestamptz,timestamptz,uuid[])'::regprocedure);
+  execute replace(d, $t$not in ('supplier_return', 'asset_classification', 'nurse_waste_return')$t$, $t$not in ('supplier_return', 'asset_classification')$t$);
+  select md5(p.prosrc) into h from pg_proc p where p.oid = to_regprocedure('clinic_reception.stores_ops(timestamptz,timestamptz,uuid[])');
+  if h is distinct from 'ca978c5f4f326fe4ac14ee0c92173e3c' then raise exception 'نص stores_ops بعد التعديل مختلف عن المتوقع (md5 %)', h; end if;
+end $p$;
 -- <<< rollback <<<
 insert into _r select 17, not exists (
     (select sig, h, acl from _before except select p.oid::regprocedure::text, md5(pg_get_functiondef(p.oid)), (select array_agg(x::text order by x::text) from unnest(p.proacl) x) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('clinic_reception', 'clinic_finance', 'public') and p.prokind = 'f')

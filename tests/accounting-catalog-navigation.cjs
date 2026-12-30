@@ -10,7 +10,7 @@ if(process.env.CATALOG_QA_SHOTS)await page.screenshot({path:process.env.CATALOG_
 for(const [section,edit,cancel]of [['supplies','supply','sp'],['services','service','sv'],['packages','package','pk']]){
 await page.locator('[data-acc-section="'+section+'"]').focus();await page.keyboard.press('Enter');assert.equal(await page.locator('.acc-table').count(),1);assert.equal(await page.locator('[data-acc-section]').count(),0);
 await page.locator('[data-edit-'+edit+']').click();assert(await page.locator('.modal-backdrop').isVisible());await page.locator('#'+cancel+'-cancel').click();
-await page.locator('#acc-export-'+section).click();await page.locator('[data-acc-back]').click();assert.equal(await page.evaluate(()=>document.activeElement.dataset.accSection),section);
+if(section==='supplies')await page.locator('[data-sup-open="more"]').click();await page.locator('#acc-export-'+section).click();await page.locator('[data-acc-back]').click();assert.equal(await page.evaluate(()=>document.activeElement.dataset.accSection),section);
 }
 assert.equal(await page.evaluate(()=>exports[1][1].at(-1)),144);assert.equal(await page.evaluate(()=>exports[2][1].at(-1)),316.8);
 await page.locator('[data-acc-section="supplies"]').click();await page.locator('[data-edit-supply]').click();await page.locator('#sp-name').fill('مستلزم محدث');await page.locator('#sp-save').click();if(await page.locator('[data-live-yes]').count())await page.locator('[data-live-yes]').click();await page.waitForSelector('td:text("مستلزم محدث")');assert(await page.locator('[data-acc-back]').isVisible());

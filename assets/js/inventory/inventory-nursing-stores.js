@@ -1,6 +1,6 @@
 /* «حركة المخازن»، «الهالك»، «صلاحية الأدوية» for the head nurse (staff request 63, look and content approved 2026-12-27; docs/SWNW-CALM-STYLE.md).
    Without any price: every figure comes from public.nursing_stores (20261227190000), which also refuses everyone but head nursing, the general manager and the
-   super admin. The one thing written here is the review of what a nurse recorded, in «الهالك»: public.nurse_waste (20261228120000), for head nursing. What «لسه ما سجلوش» counts is written there and, for the reader, behind «إزاي؟».
+   super admin. The one thing written here is the review of what a nurse recorded, in «الهالك»: public.nurse_waste (20261230370000), for head nursing. What «لسه ما سجلوش» counts is written there and, for the reader, behind «إزاي؟».
    Opened from «تشغيل اليوم — التمريض» (nursing-day-ops.js), loaded on the first press: SSMPDNursingStores.mount(el, 'moves' | 'waste' | 'expiry', { back: fn }). */
 (function (w, d) {
   'use strict';
@@ -215,7 +215,7 @@
         '«اتصرف» و«هالك» عدد مرات التسجيل، مش عدد القطع. النقل بين المخازن مش محسوب فيهم.',
         'القسم من قسم الخدمة. لو مفيش خدمة: من نوع الصنف، وبعده اسم المخزن، وبعده قسم الممرضة.',
         'اليوم من 12 بالليل لـ 12 بالليل.'],
-      waste: ['كل مرة اتسجل فيها هالك أو صنف انتهت صلاحيته: الصنف والكمية والسبب ومين سجله وامتى ومن أنهي مخزن.', 'يسجل التمريض من «تسجيل هالك القسم»، ومسؤول المخزن من «تسجيل هالك». تُخصم الكمية فورًا في الحالتين.', 'القسم من نوع الصنف، وبعده اسم المخزن، وبعده قسم اللي سجل.', 'المراجعة لما يسجله التمريض من «تسجيل هالك القسم»: «تمت المراجعة» تعني اطلاع رئيس التمريض، و«غير صحيح» تعيد الكمية إلى المخزن بحركة جديدة مع السبب. لا يُحذف التسجيل الأصلي، ويبقى محسوبًا في عدد المرات.'],
+      waste: ['كل مرة اتسجل فيها هالك أو صنف انتهت صلاحيته: الصنف والكمية والسبب ومين سجله وامتى ومن أنهي مخزن.', 'يسجل التمريض من «تسجيل هالك القسم»، ومسؤول المخزن من «تسجيل هالك». تُخصم الكمية فورًا في الحالتين.', 'القسم من نوع الصنف، وبعده اسم المخزن، وبعده قسم اللي سجل.', 'المراجعة لما يسجله التمريض من «تسجيل هالك القسم»: «تمت المراجعة» تعني اطلاع رئيس التمريض، و«غير صحيح» تعيد الكمية إلى المخزن بحركة جديدة مع السبب، ويُعكس قيد الهالك في الحسابات. لا يُحذف التسجيل الأصلي، ويبقى محسوبًا في عدد المرات.'],
       expiry: ['كل تشغيلة لسه ليها رصيد في أي مخزن. نفس الصنف ممكن يظهر أكتر من مرة لو تواريخه مختلفة.', 'التنبيه بيبدأ قبل الانتهاء بـ 3 شهور، واللي انتهى فوق.', 'يوم الصلاحية نفسه لسه ينفع. بعده بيوم يبقى «انتهت».', '«من غير تاريخ»: دخلت المخزن من غير تاريخ. لسه مفيش زرار يكتب التاريخ على تشغيلة قديمة، فالإدارة هي اللي تضيفه.']
     };
     function select(name, label, all, items, on) { return '<label>' + label + '<select class="calm-input" name="' + name + '"><option value="">' + all + '</option>' + items.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (x[0] === on ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></label>'; }

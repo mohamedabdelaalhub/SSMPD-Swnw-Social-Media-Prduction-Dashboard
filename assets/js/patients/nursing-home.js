@@ -1,7 +1,7 @@
 /* «شغل اليوم — التمريض»: the buttons a nurse / storekeeper uses every day, visible on the nursing screen (owner «جميل طبقه» 2026-11-28,
    mockup docs/ui-references/mockups/nursing-home.html, Sonu Glass). No section tree: each button lands straight on its action.
    Nothing new on the server: every button reuses an existing flow (rule 11) and appears ONLY when this role can use it (rule 9):
-   - «استهلاك الزيارة / طقم الفيتلة / العلامات الحيوية»: the nursing screen's own buttons and triage (clicked for you);
+   - «استهلاك الزيارة / طقم الفيتلة / العلامات الحيوية»: the nursing screen's own buttons (clicked for you) and triage (nursing-day-ops.js opens the first patient without a check);
    - «صرف داخلي من مخزني / فتحت عبوة جديدة / صرف مستلزم إضافي / طلب توريد / تحويل واستلام / جرد / رصيد مخزني / سجل الحركات»:
      open the matching view of «المخزون» directly (inventory_consume_at kind issue, as the usage form does). «فتحت عبوة جديدة» pre-fills quantity 1 and the
      purpose «فتح عبوة جديدة — <القسم>». No cost price is shown by this panel. */
@@ -23,7 +23,7 @@
       .catch(function () { store = { id: id, ok: false, manage: false, loc: null, at: Date.now(), busy: false }; refresh(); });
   }
   /* first match wins: nurses' daily work first (main-chat heatmap: tasks, patient search/visits, «تنفيذ»), «صرف مستلزمات» pinned (owner table 2026-12-03) */
-  var TOP = ['vitals', 'visit', 'patient', 'issue', 'nurwaste'], PIN = { patient: 1 };
+  var TOP = ['vitals', 'visit', 'patient', 'issue'], PIN = { patient: 1 };
   function norm(v) { return String(v == null ? '' : v).trim().toLowerCase().replace(/[٠-٩]/g, function (n) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(n); }).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652]/g, ''); }
   function filter(box) { var q = box.querySelector('[data-nh-more-q]'), t = norm(q && q.value), n = 0; box.querySelectorAll('[data-nh-action]').forEach(function (b) { var ok = !t || norm(b.textContent).indexOf(t) !== -1; b.hidden = !ok; if (ok) n++; }); box.querySelectorAll('[data-nh-grp]').forEach(function (g) { g.hidden = !g.querySelector('[data-nh-action]:not([hidden])'); }); var none = box.querySelector('[data-nh-more-none]'); if (none) none.hidden = n > 0; }
   d.addEventListener('input', function (e) { var q = e.target && e.target.closest && e.target.closest('[data-nh-more-q]'); if (q) filter(q.closest('[data-nh-more]')); });
@@ -44,8 +44,6 @@
       g1 += btn('patient', '', 'i1', '✚', 'صرف مستلزم إضافي لمريض', 'مستلزم زيادة على الخدمة');
       if (manageOk()) g1 += btn('waste', '', 'i2', '✕', 'تسجيل هالك', 'صنف اتلف أو انتهت صلاحيته (من مخزنك، بسبب)');
     }
-    /* 2026-12-28: a nurse records waste herself (inventory-nurse-waste.js); nursing-day-ops.js opens it. The storekeeper's «تسجيل هالك» above stays as it is */
-    if (o.waste) g1 += btn('nurwaste', '', 'i2', '✕', 'تسجيل هالك القسم', 'صنف تالف أو منتهي الصلاحية من مخزن قسمك');
     if (o.kit) g1 += btn('kit', '', 'i4', '♥', 'طقم الفيتلة', 'مستلزمات قياس العلامات الحيوية');
     if (inv) {
       g2 += btn('request', '', 'i1', '▦', 'طلب توريد', 'اطلب أصناف ناقصة');
@@ -75,7 +73,7 @@
   }
   var waiter = null;
   function waitFor(fn) { if (waiter) clearInterval(waiter); var n = 0; waiter = setInterval(function () { if (fn() || ++n > 40) { clearInterval(waiter); waiter = null; } }, 150); }
-  function section() { var a = d.querySelector('[data-nd-root] .nd-tab.on,[data-nd-root] [data-nd=tab].on,[data-nd-root] [aria-selected=true]'); return a ? a.textContent.trim() : ''; }
+  function section() { var N = w.SSMPDNursingDay; if (N && N.section) return N.section(); var a = d.querySelector('[data-nd-root] .nd-tab.on,[data-nd-root] [data-nd=tab].on,[data-nd-root] [aria-selected=true]'); return a ? a.textContent.trim() : ''; }
   function act(name, root) {
     root = root || d;
     if (name === 'visit') { var p = root.querySelector('[data-nd=performer]'); if (p) p.click(); return; }

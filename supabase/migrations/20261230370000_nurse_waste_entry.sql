@@ -8,13 +8,14 @@
 --   (inventory_location_can receive / manage). Only active stores of her branch (branch_read_ids) or the central store.
 -- Stock and accounts: the movement row is the one clinic_finance.stock_consume_base writes for «تسجيل هالك» today (same batches order, same columns), so the existing
 --   trigger posts the same entry: inventory_waste, 5217 debit, 1131 credit, at cost. That function itself refuses a nurse, and it is not changed here.
--- «غير صحيح» deletes nothing: a count_adjustment movement of the same batch and cost brings the quantity back, never more than was recorded, and the existing trigger of
---   count_adjustment posts what it always posts (inventory_count, 1131 debit, 4117 credit). This is what runs now.
--- DECISION WAITING (owner and financial manager): clinic_reception.nurse_waste_clean_reversal(). false = the line above. true = the waste entry itself is reversed: the quantity comes
---   back as a «return» movement, which no trigger posts, and one entry inventory_waste_return is made (1131 debit, 5217 credit, same cost, with the number of the first entry).
---   Only «غير صحيح» of a nurse's entry reads it. No trigger and no other posting changes in either choice. To choose the second: write true instead of false before applying.
--- New table clinic_reception.nurse_waste_entries. No existing function, trigger or policy changes.
--- Rollback: supabase/rollbacks/20261228120000_nurse_waste_entry.rollback.sql. Live dry-run: tests/nurse-waste-entry-live-rollback.sql
+-- «غير صحيح» deletes nothing. Decision of the financial manager, 2026-12-30: the waste entry itself is reversed. The quantity comes back to the same batch at the same cost as a «return»
+--   movement, which no trigger posts, never more than was recorded, and one entry inventory_waste_return is made (1131 debit, 5217 credit) whose text holds the number of the first entry.
+--   clinic_reception.nurse_waste_clean_reversal() = true is that decision. (false = the older way: a count_adjustment movement, 1131 debit, 4117 credit.)
+-- Branches: recording is in one branch only, the one the person works in now (write_branch_id), and never in the central store. The review reads the branches the person may see
+--   (branch_read_ids). Both entries are written in the branch of the store itself.
+-- One existing function changes, by one word and only from the text it has now (md5): clinic_reception.stores_ops leaves the returned quantity of a wrong entry out of «حركة المخازن» and
+--   «استهلاكي اليوم وأمس», otherwise the reviewer would read as someone who gave supplies back. New table clinic_reception.nurse_waste_entries. No trigger or policy changes.
+-- Rollback: supabase/rollbacks/20261230370000_nurse_waste_entry.rollback.sql. Live dry-run: tests/nurse-waste-entry-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 
@@ -24,7 +25,11 @@ do $$ begin
   if to_regprocedure('public.nursing_stores(text, jsonb)') is null then raise exception 'يلزم تطبيق شاشات المخازن لرئيس التمريض (20261227190000) أولًا'; end if;
   if to_regprocedure('clinic_reception.performer_locations(uuid, jsonb)') is null or not exists (select 1 from pg_proc x where x.pronamespace = 'public'::regnamespace and x.proname = 'inventory_allocate_at')
      or to_regprocedure('clinic_finance.post_waste()') is null or to_regprocedure('clinic_finance.post_inventory_usage()') is null or to_regprocedure('clinic_finance.lock_day()') is null
+     or to_regprocedure('public.write_branch_id()') is null or to_regprocedure('public.branch_read_ids()') is null
     then raise exception 'مكونات المخزون أو الحسابات غير موجودة'; end if;
+  -- the row of «تسجيل هالك» and its entry are repeated and reversed here: they must still be the ones this file was written on
+  if (select md5(x.prosrc) from pg_proc x where x.oid = to_regprocedure('clinic_finance.post_waste()')) is distinct from '0dae92aa7c44a3ae8814fe976cf6a536' then raise exception 'نص post_waste مختلف عن المتوقع'; end if;
+  if (select md5(x.prosrc) from pg_proc x where x.oid = to_regprocedure('clinic_finance.stock_consume_base(uuid,uuid,numeric,text,text,text,text,uuid)')) is distinct from 'a7437dc1eb2f5b0d6c402944a4e4b6f7' then raise exception 'نص stock_consume_base مختلف عن المتوقع'; end if;
 end $$;
 
 create table clinic_reception.nurse_waste_entries(
@@ -44,9 +49,9 @@ create index nurse_waste_entries_day on clinic_reception.nurse_waste_entries(cre
 alter table clinic_reception.nurse_waste_entries enable row level security;
 revoke all on clinic_reception.nurse_waste_entries from public, anon, authenticated;
 
--- the stores the signed-in person may record waste from
+-- the stores the signed-in person may record waste from: of the branch the person works in now, and no other
 create function clinic_reception.nurse_waste_stores() returns uuid[] language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare ws uuid; br uuid[] := public.branch_read_ids(); mine uuid[] := '{}';
+declare ws uuid; here uuid := public.write_branch_id(); mine uuid[] := '{}';
 begin
   select w.id into ws from clinic_reception.workspaces w where w.mode = 'live' and coalesce((select s.live_enabled from clinic_reception.settings s where s.id), false);
   if ws is not null then
@@ -55,7 +60,7 @@ begin
      where l.inventory_location_id is not null;
   end if;
   return (select coalesce(array_agg(l.id), '{}') from public.inventory_locations l
-           where l.active and (br is null or l.branch_id is null or l.branch_id = any(br))
+           where l.active and l.branch_id = here
              and (l.id = any(mine) or public.inventory_location_can(l.id, 'receive') or public.inventory_location_can(l.id, 'manage')));
 end $$;
 revoke all on function clinic_reception.nurse_waste_stores() from public, anon, authenticated;
@@ -73,7 +78,7 @@ create function clinic_reception.nurse_waste_row(e clinic_reception.nurse_waste_
 $$;
 revoke all on function clinic_reception.nurse_waste_row(clinic_reception.nurse_waste_entries) from public, anon, authenticated;
 
-create function clinic_reception.nurse_waste_clean_reversal() returns boolean language sql immutable set search_path = pg_catalog as $$ select false $$;
+create function clinic_reception.nurse_waste_clean_reversal() returns boolean language sql immutable set search_path = pg_catalog as $$ select true $$;
 revoke all on function clinic_reception.nurse_waste_clean_reversal() from public, anon, authenticated;
 
 create function public.nurse_waste(p_action text, p jsonb default '{}') returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
@@ -105,7 +110,7 @@ begin
       select jsonb_build_object('today', today,
         'stores', coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'name', l.name, 'items', coalesce((select jsonb_agg(jsonb_build_object('id', s.item_id, 'name', s.name, 'unit', s.base_unit,
             'quantity', s.n, 'lots', s.lots) order by s.name) from shelf s where s.location_id = l.id), '[]')) order by (l.name ~ 'أدوية'), l.name) from public.inventory_locations l where l.id = any(stores)), '[]'),
-        'mine', coalesce((select jsonb_agg(clinic_reception.nurse_waste_row(z) order by z.created_at desc) from (select * from clinic_reception.nurse_waste_entries x where x.created_by = me order by x.created_at desc limit 20) z), '[]')));
+        'mine', coalesce((select jsonb_agg(clinic_reception.nurse_waste_row(z) order by z.created_at desc) from (select x.* from clinic_reception.nurse_waste_entries x join public.inventory_locations l on l.id = x.location_id and l.branch_id = public.write_branch_id() where x.created_by = me order by x.created_at desc limit 20) z), '[]')));
   end if;
 
   if p_action = 'list' then
@@ -113,7 +118,7 @@ begin
     if d1 > d2 or d2 - d1 > 92 then raise exception 'الحد الأقصى للفترة 3 شهور'; end if;
     t1 := d1::timestamp at time zone 'Africa/Cairo'; t2 := (d2 + 1)::timestamp at time zone 'Africa/Cairo'; br := public.branch_read_ids();
     return (
-      with x as (select z as entry, z.created_at, z.status from clinic_reception.nurse_waste_entries z join public.inventory_locations l on l.id = z.location_id and (br is null or l.branch_id is null or l.branch_id = any(br)))
+      with x as (select z as entry, z.created_at, z.status from clinic_reception.nurse_waste_entries z join public.inventory_locations l on l.id = z.location_id and (br is null or l.branch_id = any(br)))
       select jsonb_build_object('can_review', head,
         'waiting', coalesce((select jsonb_agg(clinic_reception.nurse_waste_row(x.entry) order by x.created_at desc) from x where x.status = 'new'), '[]'),
         'rows', coalesce((select jsonb_agg(clinic_reception.nurse_waste_row(x.entry) order by x.created_at desc) from x where x.created_at >= t1 and x.created_at < t2), '[]')));
@@ -140,19 +145,21 @@ begin
     if lot is not null and not exists (select 1 from public.inventory_lots t where t.id = lot and t.item_id = item) then raise exception 'هذه التشغيلة لا تخص الصنف المختار'; end if;
     insert into clinic_reception.nurse_waste_entries(token, created_by, location_id, item_id, lot_id, quantity, reason, note) values (tok, me, loc, item, lot, q, kind, why) returning * into e;
     select * into it from public.inventory_items i where i.id = item and i.active for update;
+    perform set_config('clinic_finance.entry_branch', (select l.branch_id::text from public.inventory_locations l where l.id = loc), true);
     -- the same row clinic_finance.stock_consume_base writes for waste; only the link to this entry is added
     for a in select * from public.inventory_allocate_at(loc, item, q, true, lot) loop
       insert into public.inventory_movements(item_id, location_id, lot_id, movement_type, quantity_delta, unit_cost, unit_sale_price, margin_percent, profit_amount, patient_invoice_ref, payment_method, note, created_by, reference_type, reference_id)
         values (item, loc, a.lot_id, case when kind = 'expired' then 'expired' else 'waste' end, -a.qty, a.unit_cost, 0, it.markup_percent, -round(a.unit_cost * a.qty, 2), '', '',
                 clinic_reception.nurse_waste_reason(kind, why), me, 'nurse_waste', e.id);
     end loop;
+    perform set_config('clinic_finance.entry_branch', '', true);
     return clinic_reception.nurse_waste_row(e);
   end if;
 
   -- seen / wrong
   perform clinic_finance.lock_day();
   br := public.branch_read_ids();
-  begin select x.* into e from clinic_reception.nurse_waste_entries x join public.inventory_locations l on l.id = x.location_id and (br is null or l.branch_id is null or l.branch_id = any(br))
+  begin select x.* into e from clinic_reception.nurse_waste_entries x join public.inventory_locations l on l.id = x.location_id and (br is null or l.branch_id = any(br))
          where x.id = nullif(p->>'id', '')::uuid for update of x;
   exception when invalid_text_representation then e := null; end;
   if e.id is null then raise exception 'هذا الهالك غير موجود في فرعك'; end if;
@@ -169,6 +176,7 @@ begin
   if q > e.quantity then raise exception 'الكمية المرتجعة أكبر من الكمية المسجلة'; end if;
   perform 1 from public.inventory_items i where i.id = e.item_id for update;
   lft := q; clean := clinic_reception.nurse_waste_clean_reversal();
+  perform set_config('clinic_finance.entry_branch', (select l.branch_id::text from public.inventory_locations l where l.id = e.location_id), true);
   for a in select m.* from public.inventory_movements m where m.reference_type = 'nurse_waste' and m.reference_id = e.id and m.movement_type in ('waste', 'expired') order by m.lot_id nulls last, m.id loop
     exit when lft <= 0; take := least(lft, -a.quantity_delta); lft := lft - take;
     insert into public.inventory_movements(item_id, location_id, lot_id, movement_type, quantity_delta, unit_cost, margin_percent, note, created_by, reference_type, reference_id)
@@ -179,12 +187,24 @@ begin
         perform clinic_finance.post('inventory_waste_return', mv, 'عكس قيد هالك رقم ' || was.event_no || ' — ' || why, null, '1131', '5217', least(round(take * a.unit_cost, 2), was.amount)); end if;
     end if;
   end loop;
+  perform set_config('clinic_finance.entry_branch', '', true);
   if lft > 0 then raise exception 'حركة الهالك الأصلية غير مكتملة'; end if;
   update clinic_reception.nurse_waste_entries x set status = 'wrong', reviewed_by = me, reviewed_at = now(), review_note = why, returned_quantity = q where x.id = e.id returning * into e;
   return clinic_reception.nurse_waste_row(e);
 end $$;
 revoke all on function public.nurse_waste(text, jsonb) from public, anon;
 grant execute on function public.nurse_waste(text, jsonb) to authenticated;
+
+-- the returned quantity is not a use and not a hand-back
+do $p$ declare h text; d text; begin
+  select md5(p.prosrc) into h from pg_proc p where p.oid = to_regprocedure('clinic_reception.stores_ops(timestamptz,timestamptz,uuid[])');
+  if h is distinct from 'ca978c5f4f326fe4ac14ee0c92173e3c' then raise exception 'نص stores_ops مختلف عن المتوقع (md5 %)', h; end if;
+  d := pg_get_functiondef('clinic_reception.stores_ops(timestamptz,timestamptz,uuid[])'::regprocedure);
+  execute replace(d, $t$not in ('supplier_return', 'asset_classification')$t$, $t$not in ('supplier_return', 'asset_classification', 'nurse_waste_return')$t$);
+  select md5(p.prosrc) into h from pg_proc p where p.oid = to_regprocedure('clinic_reception.stores_ops(timestamptz,timestamptz,uuid[])');
+  if h is distinct from '18c9b257fee599c1236b2b997bf4861b' then raise exception 'نص stores_ops بعد التعديل مختلف عن المتوقع (md5 %)', h; end if;
+end $p$;
+
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
 

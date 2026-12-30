@@ -1,6 +1,7 @@
 /* «كل شاشة تتبع الفرع المختار» (owner 2026-12-10: «فيه خلط بين الفروع … المفروض لما بختار فرع لوحده تظهرلي تفاصيله لوحده»).
    The top-bar branch picker (branch-selector.js → window.SSMPDBranches + «ssmpd:branch-change») now scopes the clinic screens:
-   - «خدمات الإقامة الداخلية» (Zamzam) is visible only when Zamzam — or «كل الفروع» that includes Zamzam — is picked;
+   - «خدمات الإقامة الداخلية» is visible only when a branch that has inpatient is picked, or «كل الفروع» that includes one. The server says which
+     (inpatient_branches, owner 2026-12-29: another hospital or another clinic may come); until it answers: any branch that is not the default or the group office;
    - the outpatient screens whose data lives in the default branch only (Sono, حدائق الأهرام): «خدمات العيادات الخارجية»,
      «خزينة الاستقبال والحجوزات», «أرشيف المرضى» — with another branch picked they show a clear empty state (never Sono's data);
      with «كل الفروع» they show the data with a small «بيانات فرع: …» line. Nothing is removed (rule 11): hidden per branch only.
@@ -14,19 +15,35 @@ var OUTPATIENT={reception_services:'لسه مفيش عيادات خارجية م
   /* owner 2026-12-10 «الحاجات دي كلها المفروض ما تظهرش في زمزم» («كل فرع لوحده ف الليدز والشات بوت والاسعار» + contracts): until each gets
      its own branch column on the server (plan B), their data is Sono's — another branch picked shows a clear empty state instead */
   leads:'لسه مفيش ليدز مسجّلة لـ',contracting_entities:'لسه مفيش جهات تعاقد مسجّلة لـ',price_lists:'لسه مفيش لوائح أسعار وخدمات مسجّلة لـ',clinic_info:'لسه مفيش بيانات شات بوت مسجّلة لـ'};
-var LIMITED={inpatient_services:ZAMZAM};
+var LIMITED={inpatient_services:hasInpatient,hospital_support:function(id){return !!support&&support.some(function(b){return b.id===id;});},lab_radiology:hasLab},hospitals=null,asking=null,support=null,askingSupport=null,labs=null,askingLabs=false;
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function me(){var A=w.SSMPDAuth;return A&&A.currentAdmin||null;}
 function ctx(){var B=w.SSMPDBranches;return B&&B.context?B.context():null;}
 function summary(c){if(!c||!Array.isArray(c.branches)||!c.branches.length)return null;var list=c.branches,id=c.active_branch_id||null;
   if(!id&&list.length===1)id=list[0].id;
   var b=id?list.find(function(x){return x.id===id;}):null,def=list.find(function(x){return x.is_default;})||null;
-  return {all:!id,id:id,name:b?b.name_ar:'كل الفروع',isDefault:!!(b&&b.is_default),ids:list.map(function(x){return x.id;}),defaultName:def?def.name_ar:''};}
+  return {all:!id,id:id,name:b?b.name_ar:'كل الفروع',isDefault:!!(b&&b.is_default),ids:list.map(function(x){return x.id;}),defaultName:def?def.name_ar:'',other:list.filter(function(x){return !x.is_default&&(x.kind||'branch')==='branch';}).map(function(x){return x.id;})};}
+function hasInpatient(id,s){return (hospitals?hospitals.map(function(b){return b.id;}):s.other||[]).indexOf(id)>=0;}
+/* asked once, and only when a branch other than the default is on screen: nothing changes for the default branch. null = the server does not have it yet */
+function inpatient(){if(asking)return asking;var c=w.SSMPDDb&&w.SSMPDDb.client;if(!c||typeof c.rpc!=='function')return Promise.resolve(null);
+  asking=Promise.resolve(c.rpc('inpatient_branches')).then(function(r){if(!r||r.error||!Array.isArray(r.data)){asking=null;return null;}hospitals=r.data;return hospitals;},function(){asking=null;return null;});return asking;}
+function askInpatient(){var s=current(),R=w.SSMPDRoles;if(hospitals||!s||s.isDefault||!R||!R.hasAnyRole(me()||{},['super_admin','general_manager']))return;var was=tabAllowed('inpatient_services');
+  inpatient().then(function(l){if(l&&tabAllowed('inpatient_services')!==was){try{w.dispatchEvent(new CustomEvent('ssmpd:branch-change',{detail:{branch:s.id,scope:true}}));}catch(e){}}});}
+/* «الخدمات المساندة» of a hospital (owner 2026-12-29): the server says which branches and services this account may open (hospital_home). Asked once, by any account,
+   and only when a branch other than the default is on screen; no answer, or an empty one = the tab does not exist. */
+function hospitalSupport(){if(askingSupport)return askingSupport;var c=w.SSMPDDb&&w.SSMPDDb.client;if(!c||typeof c.rpc!=='function')return Promise.resolve(null);
+  askingSupport=Promise.resolve(c.rpc('hospital_home')).then(function(r){askingSupport=null;if(!r||r.error||!Array.isArray(r.data))return support;support=r.data;return support;},function(){askingSupport=null;return support;});return askingSupport;}
+function askSupport(){var s=current();if(support||!s||s.isDefault||!me())return;hospitalSupport().then(function(l){if(!l||!l.length||!w.SSMPDHospitalSupport)return;w.SSMPDHospitalSupport.watch(l);
+  if(tabAllowed('hospital_support')){try{w.dispatchEvent(new CustomEvent('ssmpd:branch-change',{detail:{branch:s.id,scope:true}}));}catch(e){}}});}
+/* «المعمل والأشعة»: the server alone says where it is on and for whom (lab_rad_branches). Until it answers, and when it is off, the tab does not exist */
+function hasLab(id){return !!labs&&labs.some(function(b){return b.id===id;});}
+function askLabs(){var c=w.SSMPDDb&&w.SSMPDDb.client;if(labs||askingLabs||!me()||!c||typeof c.rpc!=='function')return;askingLabs=true;
+  Promise.resolve(c.rpc('lab_rad_branches')).then(function(r){askingLabs=false;if(!r||r.error||!Array.isArray(r.data))return;labs=r.data;var s=current();if(s&&tabAllowed('lab_radiology')){try{w.dispatchEvent(new CustomEvent('ssmpd:branch-change',{detail:{branch:s.id,scope:true}}));}catch(e){}}},function(){askingLabs=false;});}
 function remembered(){try{var r=JSON.parse(localStorage.getItem(KEY)||'null'),a=me();return r&&a&&r.owner===a.id?r.s:null;}catch(e){return null;}}
 function remember(s){try{var a=me();if(a&&s)localStorage.setItem(KEY,JSON.stringify({owner:a.id,s:s}));}catch(e){}}
 /* the selection now: the loaded context, else the last one on this device, else null (unknown → behave as before) */
 function current(){return summary(ctx())||remembered();}
-function sameView(a,b){return JSON.stringify(a&&[a.all,a.id,a.isDefault,a.ids])===JSON.stringify(b&&[b.all,b.id,b.isDefault,b.ids]);}
+function sameView(a,b){return JSON.stringify(a&&[a.all,a.id,a.isDefault,a.ids,a.other])===JSON.stringify(b&&[b.all,b.id,b.isDefault,b.ids,b.other]);}
 /* «ألوان زمزم» (owner 2026-12-10 «وعايز اميز شاشات زمزم بألوان زمزم»): body.branch-zamzam + the Zamzam name in the header while Zamzam is picked */
 function isZamzam(){var s=current();return !!(s&&!s.all&&s.id===ZAMZAM);}
 function brandName(){return isZamzam()?'مستشفى زمزم التخصصي — شبرا الخيمة':null;}
@@ -59,7 +76,7 @@ var mo=null,moT=null,moQ=[];function watchIcons(on){if(!on){if(mo){mo.disconnect
   recolor(d.body);}
 function theme(){if(!d.body)return;var z=isZamzam();d.body.classList.toggle('branch-zamzam',z);watchIcons(z);}
 /* a branch-limited tab: shown only when that branch is picked, or «كل الفروع» includes it. Unknown selection → hidden. */
-function tabAllowed(tab){var need=LIMITED[tab];if(!need)return true;var s=current();if(!s)return false;return s.all?s.ids.indexOf(need)>=0:s.id===need;}
+function tabAllowed(tab){var has=LIMITED[tab];if(!has)return true;var s=current();if(!s)return false;return s.all?s.ids.some(function(id){return has(id,s);}):has(s.id,s);}
 /* an outpatient screen with another branch picked → the empty-state text; else null */
 function blocked(tab){if(!OUTPATIENT[tab])return null;var s=current();if(!s||s.all||s.isDefault)return null;return {text:OUTPATIENT[tab]+s.name+'.',name:s.name,def:s.defaultName};}
 function css(){if(d.getElementById('bsc-css'))return;var s=d.createElement('style');s.id='bsc-css';s.textContent=
@@ -88,10 +105,10 @@ function wrapAll(){wrap(w.SSMPDReception,'reception_services');wrap(w.SSMPDBooki
 function patientBadge(p){var c=ctx(),s=current();if(!p||!c||!s||!s.all||!p.branch_id)return '';var b=(c.branches||[]).find(function(x){return x.id===p.branch_id;});
   if(!b||b.is_default)return '';return ' <span class="bsc-badge" data-branch-badge title="الفرع">'+esc(b.name_ar)+'</span>';}
 /* when the real context arrives (or changes elsewhere) and the view it implies differs from what the screen was drawn with → redraw */
-var shown=null;function settle(){var s=summary(ctx());if(!s)return;var before=shown||remembered();remember(s);shown=s;
+var shown=null;function settle(){var s=summary(ctx());if(!s)return;var before=shown||remembered();remember(s);shown=s;askInpatient();askSupport();askLabs();
   theme();if(!sameView(before,s)){try{w.dispatchEvent(new CustomEvent('ssmpd:branch-change',{detail:{branch:s.id,scope:true}}));}catch(e){}}}
 function start(){wrapAll();theme();var B=w.SSMPDBranches;if(!B||!B.load||!me())return;B.load().then(settle,function(){});}
-w.addEventListener('ssmpd:branch-change',function(e){if(e&&e.detail&&e.detail.scope)return;var s=summary(ctx());if(s){remember(s);shown=s;}theme();});
+w.addEventListener('ssmpd:branch-change',function(e){if(e&&e.detail&&e.detail.scope)return;var s=summary(ctx());if(s){remember(s);shown=s;askInpatient();askSupport();askLabs();}theme();});
 wrapAll();if(d.body)theme();else d.addEventListener('DOMContentLoaded',theme);
-w.SSMPDBranchScope={patientBadge:patientBadge,isBlue:isBlue,blueGradient:blueGradient,recolor:recolor,brandName:brandName,isZamzam:isZamzam,theme:theme,current:current,tabAllowed:tabAllowed,blocked:blocked,start:start,wrapAll:wrapAll,ZAMZAM:ZAMZAM};
+w.SSMPDBranchScope={inpatient:inpatient,hospitalSupport:hospitalSupport,labs:function(){return labs||[];},patientBadge:patientBadge,isBlue:isBlue,blueGradient:blueGradient,recolor:recolor,brandName:brandName,isZamzam:isZamzam,theme:theme,current:current,tabAllowed:tabAllowed,blocked:blocked,start:start,wrapAll:wrapAll,ZAMZAM:ZAMZAM};
 })(window,document);

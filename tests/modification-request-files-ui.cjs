@@ -37,7 +37,7 @@ const SHOTS=process.env.SHOTS,pad=(b,n)=>Buffer.concat([b,Buffer.alloc(n)]),XL='
   const bar=await p.evaluate(()=>__s.bar.filter(x=>/%/.test(x)).map(x=>parseInt(x.replace(/\D/g,''))));assert(bar.length>=2&&bar.at(-1)===100,'the bar moved: '+bar);assert.equal((await p.evaluate(()=>__s.sent))[0][1].p_files.length,2);
   await W.locator('.mr-done [data-mr-go="mine"]').click();await W.locator('[data-rf-open]').nth(1).waitFor();assert(await side());assert.equal(await W.locator('.rf-get').nth(1).evaluate(e=>getComputedStyle(e).borderTopWidth),'1px');await shot('files-sent');await W.locator('[data-mr-close]').first().click();
   // the answer window
-  await p.evaluate(()=>SSMPDModRequest.ask('mine'));const A=p.locator('[data-ask-panel]');await A.locator('[data-rf-file]').waitFor({state:'attached'});await A.locator('[data-rf-file]').setInputFiles([{name:'رد.pdf',mimeType:'application/pdf',buffer:O.pdf}]);await A.getByText('هيتبعت: ملف').waitFor();assert(await side());await shot('files-answer');
+  await p.evaluate(()=>SSMPDModRequest.ask('mine'));const A=p.locator('[data-ask-panel]');await A.locator('[data-rf-file]').waitFor({state:'attached'});await A.locator('[data-rf-file]').setInputFiles([{name:'رد.pdf',mimeType:'application/pdf',buffer:O.pdf}]);await A.getByText('سيُرسل: ملف').waitFor();assert(await side());await shot('files-answer');
   await A.locator('[data-ask-send]').click();await p.waitForFunction(()=>__s.sent.length===2);assert.equal(await p.evaluate(()=>__s.sent[1][0]),'claude_question_comment');assert.deepEqual(h.errors,[]);await h.ctx.close();
  }
  console.log('PASS modification request files UI: 390 + 1440, choose, refuse, bar, failed upload, sent list, answer window');

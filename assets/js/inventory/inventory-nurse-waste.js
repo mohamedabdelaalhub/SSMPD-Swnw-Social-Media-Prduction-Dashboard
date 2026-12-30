@@ -1,5 +1,5 @@
 /* «تسجيل هالك القسم»: a nurse records waste herself (staff request 63; docs/SWNW-CALM-STYLE.md). The stock goes down at once; the head nurse reviews it in «الهالك»
-   (inventory-nursing-stores.js). Everything goes through public.nurse_waste (20261228120000): the stores, the shelves and the rights are decided there, and no price comes back.
+   (inventory-nursing-stores.js). Everything goes through public.nurse_waste (20261230370000): the stores, the shelves and the rights are decided there, and no price comes back.
    Opened from «تشغيل اليوم — التمريض» (nursing-day-ops.js), loaded on the first press: SSMPDNurseWaste.mount(el, { back: fn }). */
 (function (w, d) {
   'use strict';
