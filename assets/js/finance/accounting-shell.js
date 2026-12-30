@@ -71,7 +71,7 @@ function mount(container,opts){
    t.querySelectorAll('tbody tr,tfoot tr').forEach(function(tr){var i=0;[].forEach.call(tr.children,function(td){if(th[i]&&!td.hasAttribute('data-th'))td.setAttribute('data-th',th[i]);i+=+td.getAttribute('colspan')||1;});});});}
  /* the calm look (accounts-look.js): its files load with the accounts, and a section is dressed in the same turn it draws */
  function look(){if(window.SSMPDAccountsLook)window.SSMPDAccountsLook.dress(api.view,active);}
- if(window.SSMPDLazy)window.SSMPDLazy.css(['assets/css/finance-calm-screens.css?v=1','assets/css/accounts-look.css?v=1']).then(function(){return window.SSMPDLazy.script('assets/js/finance/accounts-look.js?v=1');}).then(function(){if(root.isConnected)look();}).catch(function(){});
+ if(window.SSMPDLazy)window.SSMPDLazy.css(['assets/css/finance-calm-screens.css?v=h-ce5ff3198f64','assets/css/accounts-look.css?v=h-df7b8a2dd613']).then(function(){return window.SSMPDLazy.script('assets/js/finance/accounts-look.js?v=h-4be96f45bfbf');}).then(function(){if(root.isConnected)look();}).catch(function(){});
  if(window.MutationObserver){var mo=new MutationObserver(function(){if(!root.isConnected){mo.disconnect();return;}labelTables();look();if(window.SSMPDFinanceLabels)window.SSMPDFinanceLabels.translate(api.view);});mo.observe(api.view,{childList:true,subtree:true});}
  function inner(){var I=window.SSMPDInnerBack;return !!(I&&I.can());}
  /* back arrow (help 298): sections first, then the screen before accounting (SSMPDBackNav) */
