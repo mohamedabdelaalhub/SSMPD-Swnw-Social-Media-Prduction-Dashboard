@@ -30,15 +30,23 @@ function text(container,back){if(!container)return;style();
 function render(container){if(!container)return;var c=w.SSMPDDb&&w.SSMPDDb.client,B=w.SSMPDBranchScope;
  if(!w.SSMPDLazy||!c||typeof c.rpc!=='function'||!B||!B.inpatient)return text(container);
  container.innerHTML='<div data-inpatient-services><p role="status" style="padding:24px 16px">جاري التحميل…</p></div>';var host=container.firstChild;
- return B.inpatient().then(function(list){if(!host.isConnected)return;var s=B.current();list=(list||[]).filter(function(b){return !s||s.all||s.id===b.id;});
+ return Promise.all([B.inpatient(),B.caseFiles?B.caseFiles():[]]).then(function(r){if(!host.isConnected)return;var s=B.current(),here=function(b){return !s||s.all||s.id===b.id;},list=(r[0]||[]).filter(here),files=(r[1]||[]).filter(here);
+  /* a person of «حسابات المرضى» or the hospital's cash is not a manager: no bed board, the case files open at once */
+  if(!list.length&&files.length)return caseFile(host,files[0],null,close);
+  list.forEach(function(b){b.files=files.some(function(f){return f.id===b.id;});});
   if(!list.length)return text(container);if(list.length===1)return board(container,host,list[0]);
   host.innerHTML='<section class="ips-wrap"><div class="ips-card"><div class="ips-head"><h2 class="ips-title">اختر المستشفى</h2><button type="button" class="ips-close" data-ips-close aria-label="قفل" title="قفل">✕</button></div><div class="ips-pick">'+list.map(function(b,i){return '<button type="button" data-ips-branch="'+i+'">'+esc(b.name)+'</button>';}).join('')+'</div></div></section>';
   style();host.querySelector('[data-ips-close]').onclick=close;host.querySelectorAll('[data-ips-branch]').forEach(function(b){b.onclick=function(){board(container,host,list[+b.dataset.ipsBranch]);};});});}
 function board(container,host,b){
  w.SSMPDLazy.css('assets/css/inpatient-beds.css?v=h-64cab09b1d62').catch(function(){});
  return w.SSMPDLazy.script('assets/js/inpatient-beds.js?v=h-cf0a994336f3').then(function(){if(!host.isConnected)return;
-  return w.SSMPDInpatientBeds.render(host,{branch:b.id,name:b.name,close:close,text:function(){text(container,function(){render(container);});},fallback:function(){text(container);}});
+  return w.SSMPDInpatientBeds.render(host,{branch:b.id,name:b.name,close:close,files:b.files?function(stay){caseFile(host,b,stay,function(){board(container,host,b);});}:null,text:function(){text(container,function(){render(container);});},fallback:function(){text(container);}});
  },function(){if(host.isConnected)text(container);});}
+/* «ملفات الحالات والحساب المفتوح» (owner 2026-12-30): loaded only when opened. stay = open this patient's file at once */
+function caseFile(host,b,stay,back){
+ host.innerHTML='<p role="status" style="padding:24px 16px">جاري التحميل…</p>';css();w.SSMPDLazy.css('assets/css/case-file.css?v=1').catch(function(){});
+ return w.SSMPDLazy.script(['assets/js/hospital/kit.js?v=h-6ed1f239d50f','assets/js/case-file.js?v=1']).then(function(){if(host.isConnected)w.SSMPDCaseFile.render(host,{branch:b.id,name:b.name,stay:stay,back:back,close:close});},
+  function(e){if(!host.isConnected)return;if(w.SSMPDToast)w.SSMPDToast.error(e.message);back();});}
 w.SSMPDInpatientServices={render:render,parts:PARTS.slice()};
 /* «الخدمات المساندة» (owner 2026-12-29): a tab of its own, because the people who use it are not managers. Everything else is loaded when it opens (assets/js/hospital/). */
 function css(){return Promise.all(['assets/css/inpatient-beds.css?v=h-64cab09b1d62','assets/css/hospital-support.css?v=h-0b038d182dbe'].map(function(f){return w.SSMPDLazy.css(f).catch(function(){});}));}

@@ -1,5 +1,5 @@
 // The hospital support screens in the REAL page (index.html, every script and stylesheet) with the REAL migrations behind it (hospital-db.cjs: PGlite, invented people, a clock).
-// open(browser, width, db, { role, active }) → { page, dlg, press, chip, fill, shot … }. The account is the one db.me(n) chose; as(n) changes it and opens the tab again.
+// open(browser, width, db, { role, active, tab, first: the selector to wait for, rpc: other functions answered by the database }) → { page, dlg, press, chip, fill, shot … }. The account is the one db.me(n) chose; as(n) changes it and opens the tab again.
 // check(name): no sideways scroll, nothing cut or outside, no blue, every button at least 44px, one filled button per layer. SHOTS=<folder> saves pictures (scale 2).
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict');
 const { chromium } = require('./page-playwright.cjs'), { SONO, ZM } = require('./hospital-db.cjs');
@@ -20,14 +20,14 @@ async function open(browser, width, db, o = {}) {
     function q(t) { const s = { single: false, p: new Proxy({}, { get(_, k) { if (k === 'then') return (ok, no) => Promise.resolve({ data: t === 'admins' ? (s.single ? ME : [ME]) : (s.single ? null : []), error: null }).then(ok, no); if (k === 'single' || k === 'maybeSingle') return () => { s.single = true; return s.p; }; return () => s.p; } }) }; return s.p; }
     localStorage.setItem('ssmpd_usage_notice_v1_admin-1', 'x'); window.print = () => { window.__printed = (window.__printed || 0) + 1; };
     window.__fake = { from: q, auth: { getSession: () => Promise.resolve({ data: { session: { user: { id: ME.user_id, email: ME.email } } } }), signOut: () => Promise.resolve({}), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) },
-      rpc: (n, a) => { if (/^hospital_/.test(n)) return window.__hospital(n, a || {}); if (n === 'set_active_branch') active = a.p_branch || null;
+      rpc: (n, a) => { if (/^hospital_/.test(n) || o.rpc && new RegExp(o.rpc).test(n)) return window.__hospital(n, a || {}); if (n === 'set_active_branch') active = a.p_branch || null;
         return Promise.resolve({ data: n === 'branches_context' || n === 'set_active_branch' ? ctxOf() : n === 'list_admins_basic' ? [ME] : n === 'app_toasts_feed' ? { bookings: [], decisions: [] } : [], error: null }); },
       storage: { from: () => ({}) }, functions: { invoke: () => Promise.resolve({ data: null, error: null }) }, channel() { return { on() { return this; }, subscribe() { return this; } }; }, removeChannel() {} };
-  }, { SONO, ZM, active: o.active === undefined ? ZM : o.active, role: o.role || 'reception' });
+  }, { SONO, ZM, active: o.active === undefined ? ZM : o.active, role: o.role || 'reception', rpc: o.rpc || '' });
   async function start() {
     await page.goto('https://app.test/'); await page.waitForSelector('#view-container', { timeout: 30000 }); await page.addStyleTag({ content: '.usage-notice{display:none!important}' });
     await page.waitForFunction(() => window.SSMPDBranchScope && window.SSMPDBranches && window.SSMPDBranches.context()); if (o.stay) return;
-    await page.waitForFunction(() => window.SSMPDBranchScope.tabAllowed('hospital_support'), null, { timeout: 10000 }); await page.waitForTimeout(250); await page.evaluate(() => window.SSMPDGotoTab('hospital_support')); await page.waitForSelector('.hsp .calm-top');
+    const tab = o.tab || 'hospital_support'; await page.waitForFunction(t => window.SSMPDBranchScope.tabAllowed(t), tab, { timeout: 10000 }); await page.waitForTimeout(250); await page.evaluate(t => window.SSMPDGotoTab(t), tab); await page.waitForSelector(o.first || '.hsp .calm-top');
   }
   await start();
   const $ = (s, x) => page.locator(s, x), dlg = $('.hsp dialog'), txt = async s => (await $(s).first().innerText()).replace(/\s+/g, ' ').trim();

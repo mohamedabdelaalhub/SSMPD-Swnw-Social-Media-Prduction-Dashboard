@@ -180,6 +180,7 @@
       if (Roles.isCommentsOnly(admin)) return tab === "comments" && admin.active !== false;
       /* «كل شاشة تتبع الفرع المختار» (owner 2026-12-10): a branch-limited tab (Zamzam «خدمات الإقامة الداخلية») only with that branch picked — branch-scope.js */
       if(window.SSMPDBranchScope&&!window.SSMPDBranchScope.tabAllowed(tab))return false;
+      if(tab==='inpatient_services'&&window.SSMPDBranchScope&&window.SSMPDBranchScope.hasCases&&window.SSMPDBranchScope.hasCases())return admin.active!==false;  // «ملفات الحالات» (owner 2026-12-30): a duty the server knows, not a role
       if(tab==='questions_decisions')return admin.active!==false&&admin.questions_decider===true;  // one account, told by the server at sign-in (auth.js); not a role
       if(tab==='reception_services'&&Roles.isNursingDayOnly(admin))return true;
       if(tab==='reception_services'&&Roles.isDoctorDayOnly(admin))return false;
