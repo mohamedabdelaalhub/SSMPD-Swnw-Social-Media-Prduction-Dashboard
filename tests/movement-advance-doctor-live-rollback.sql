@@ -123,16 +123,19 @@ select '1 one function replaced, one added, nobody''s rights changed', count(*) 
   and count(*) filter (where body and not fresh and not rights and sig = 'clinic_finance.movement_people(uuid)') = 1, string_agg(sig, ', ') from _chg
 union all select '2 the new function cannot be called by a signed-in or an anonymous person', not has_function_privilege('authenticated', 'clinic_finance.movement_advance_doctor(uuid)', 'execute')
   and not has_function_privilege('anon', 'clinic_finance.movement_advance_doctor(uuid)', 'execute'), null;
-create temp table _rows as select s.br, a.x ax, b.x bx from _st s cross join lateral jsonb_array_elements(s.after_ -> 'movements') with ordinality a(x, n)
-  left join lateral (select s.before_ -> 'movements' -> (a.n - 1)::int x) b on true;
+-- compared as sets, not by position: movements of the same minute-and-second have no fixed order in the report itself
+create temp table _b as select s.br, s.wk, x from _st s cross join lateral jsonb_array_elements(s.before_ -> 'movements') x;
+create temp table _a as select s.br, s.wk, x from _st s cross join lateral jsonb_array_elements(s.after_ -> 'movements') x;
+create temp table _gain as select br, wk, x from _a except all select br, wk, x from _b;   -- the rows that are not letter for letter what they were
 insert into _r(step, ok, detail)
 select '3 real movements, 28 days, every branch: no error, the same rows', coalesce(bool_and(not before_ ? 'error' and not after_ ? 'error' and before_ - 'movements' = after_ - 'movements'
     and jsonb_array_length(before_ -> 'movements') = jsonb_array_length(after_ -> 'movements')), false),
   concat_ws(' / ', count(distinct br) || ' branches', 'errors ' || count(*) filter (where before_ ? 'error' or after_ ? 'error'), max(after_ ->> 'error'), 'slowest week ms ' || round(max(ms))) from _st
-union all select '4 every row is the same but for the doctor, and no doctor that was there changed',
-  coalesce(bool_and(ax - 'doctor_names' = bx - 'doctor_names' and (bx ->> 'doctor_names' is null or bx ->> 'doctor_names' = ax ->> 'doctor_names')), true), count(*) || ' rows' from _rows
-union all select '5 only a receipt that came in with no invoice gained a doctor', coalesce(bool_and(ax ->> 'direction' = 'in' and not exists (select 1 from clinic_reception.allocations l where l.payment_id = (ax ->> 'source_id')::uuid)), true),
-  count(*) || ' rows gained a doctor' from _rows where ax ->> 'doctor_names' is distinct from bx ->> 'doctor_names';
+union all select '4 without the doctor the rows are the same set, and every row that had a doctor is still there letter for letter',
+  not exists (select br, wk, x - 'doctor_names' from _b except all select br, wk, x - 'doctor_names' from _a) and not exists (select br, wk, x - 'doctor_names' from _a except all select br, wk, x - 'doctor_names' from _b)
+  and not exists (select br, wk, x from _b where x ->> 'doctor_names' is not null except all select br, wk, x from _a), (select count(*) from _a) || ' rows'
+union all select '5 only a receipt that came in with no invoice gained a doctor', coalesce(bool_and(x ->> 'direction' = 'in' and x ->> 'doctor_names' is not null and not exists (select 1 from clinic_reception.allocations l where l.payment_id = (x ->> 'source_id')::uuid)), true),
+  count(*) || ' rows gained a doctor' from _gain;
 
 do $$
 declare br uuid[] := array[gen_random_uuid(), gen_random_uuid()]; ws uuid[] := '{}'; who uuid[] := array[(select id from _w where k = 'deskA'), (select id from _w where k = 'deskB')]; g uuid := (select id from _w where k = 'super');
