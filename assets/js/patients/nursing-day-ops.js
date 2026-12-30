@@ -98,7 +98,7 @@ function openMore(a){if(!a)return;var N=window.SSMPDPatientActionsNursing,id=' d
 function openDraftFor(a){var D=window.SWNWClinicalDrafts;if(!D){toast('تعذر فتح المسودة','error');return;}if(!a||(a.section!=='dental'&&a.section!=='physio'))return;D.open({kind:a.section,appointmentId:a.id,patientId:a.archive_patient_id,patientLabel:a.patient_name+(a.service?' — '+a.service:'')});}
 function notesHtml(){var items=(notes&&notes.items)||[];
  return subTop('التنبيهات',esc((notes&&notes.unread)||0)+' تنبيهات جديدة')+'<section class="calm-card" data-nd-notes>'+(items.length?items.slice(0,30).map(function(n){return line2(at('note',n.id,' data-appt="'+esc(n.appointment_id||'')+'" data-kind="'+esc(n.kind||'')+'"'),esc(n.title)+(n.read?'':' <span class="calm-word wait">جديد</span>'),'من الاستقبال · '+esc(ago(n.created_at)));}).join(''):'<p class="nd-line">لا توجد تنبيهات</p>')+'</section>';}
-function storesHtml(){var P=window.SSMPDPerformerSupplies,H=window.SSMPDNursingHome,b=(P?line2(at('performer'),'تنفيذ وتسجيل المستلزمات','كل خدمات القسم اليوم'):'')+(P&&kitManager()?line2(at('kit'),'طقم الفيتلة','مستلزمات قياس العلامات الحيوية'):'')+(P&&window.SSMPDOpenPack?line2(at('openpack'),'العبوة المفتوحة','المتبقي في العبوات والهالك منها'):'');
+function storesHtml(){var P=window.SSMPDPerformerSupplies,H=window.SSMPDNursingHome,b=(P?line2(at('performer'),'تنفيذ وتسجيل المستلزمات','كل خدمات القسم اليوم'):'')+(P&&kitManager()?line2(at('kit'),'طقم الفيتلة','مستلزمات قياس العلامات الحيوية'):'')+(P&&window.SSMPDOpenPack?line2(at('openpack'),'العبوة المفتوحة','المتبقي في العبوات والهالك منها'):'')+(window.SSMPDLazy?line2(at('myuse'),'استهلاكي اليوم وأمس','ما سجّلته من مستلزمات، والخدمات التي لم تُسجَّل بعد'):'');
  return subTop('المستلزمات والمخزن','')+(b?'<section class="calm-card">'+b+'</section>':'')+(H?H.html({performer:!!P,kit:kitManager(),triage:true,stores:kitManager()&&!!window.SSMPDLazy}):'');}
 function secs(){return data.sections||[];}
 function match(a){var t=norm(q0);return (!only||stepOf(a)===only)&&(!t||norm(a.patient_name+' '+(a.file_no||'')).indexOf(t)>=0);}
@@ -162,6 +162,11 @@ function paint(){var r=root();if(!r)return;if(view==='steps'&&cur){paintSteps(r)
  var home=function(){view=from;from=null;paint();refresh(true);};
  if(view==='openpack'){/* «العبوة المفتوحة» (mig 20261214120000, inventory-open-pack.js) */if(r.querySelector('[data-nd-sub="openpack"]'))return;r.innerHTML='<div data-nd-sub="openpack"></div>';var eo=r.querySelector('[data-nd-sub]');
   if(window.SSMPDOpenPack)window.SSMPDOpenPack.mount(eo,{workspace:ws(),back:home});else home();return;}
+ if(view==='myuse'){/* «استهلاكي اليوم وأمس» (request 86, mig 20261229840000): the nurse's own rows, loaded on the first press */
+  if(r.querySelector('[data-nd-sub="myuse"]'))return;r.innerHTML='<div data-nd-sub="myuse"></div>';var em=r.querySelector('[data-nd-sub]');
+  window.SSMPDLazy.css('assets/css/inventory-nursing-stores.css?v=1').catch(function(){});
+  window.SSMPDLazy.script(['assets/js/patients/nursing-my-use.js?v=1']).then(function(){if(em.isConnected)window.SSMPDNursingMyUse.mount(em,{back:home,record:window.SSMPDPerformerSupplies?function(){view='performer';paint();}:null});})
+   .catch(function(e){if(!em.isConnected)return;toast((e&&e.message)||'تعذر فتح الشاشة','error');home();});return;}
  if(STORES[view]){/* «حركة المخازن»، «الهالك»، «صلاحية الأدوية» (request 63, mig 20261227190000): head nursing and the managers, loaded on the first press */
   if(r.querySelector('[data-nd-sub="'+view+'"]'))return;var which=view;r.innerHTML='<div data-nd-sub="'+which+'"></div>';var es=r.querySelector('[data-nd-sub]');
   window.SSMPDLazy.css('assets/css/inventory-nursing-stores.css?v=h-83b50b6aa08f').catch(function(){});
@@ -321,7 +326,7 @@ function act(b){if(busy&&!/^(tab|chronic|other|yn|vs)$/.test(b.dataset.nd))retur
  else if(k==='other'){syncText();form.otherOn=!form.otherOn;paint();}
  else if(k==='yn'){syncText();form.t[b.dataset.name]=b.dataset.v==='1';paint();}
  else if(k==='vs'){syncText();form.vs=form.vs||{};form.vs[b.dataset.k]=b.dataset.v;if(b.dataset.v!=='measured')VIT.filter(function(x){return x[0]===b.dataset.k;})[0][2].forEach(function(n){form.t[n]='';});paint();}
- else if(k==='performer'||k==='kit'||k==='openpack'){from=view;view=k;form=null;paint();}
+ else if(k==='performer'||k==='kit'||k==='openpack'||k==='myuse'){from=view;view=k;form=null;paint();}
  else if(k==='nh'&&STORES[b.dataset.act]){from=view;view=b.dataset.act;form=null;paint();}
  else if(k==='nh'&&b.dataset.act==='vitals'){var w=ranked(secRows(sel).filter(function(a){return group(a)==='now';}));w=w.filter(function(a){return a.triage!=='recorded';})[0]||w[0];if(w)openTriage(w.id);else toast('لا يوجد مريض في الانتظار حاليًا','error');}
  else if(k==='nh'&&window.SSMPDNursingHome)window.SSMPDNursingHome.act(b.dataset.act,root());}
