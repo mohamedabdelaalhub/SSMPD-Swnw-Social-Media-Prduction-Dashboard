@@ -60,7 +60,7 @@
   function two(a, b) { return a && b ? '<div class="g two">' + a + b + '</div>' : (a || '') + (b || ''); }
 
   function screen(host, o, def) {
-    if (w.SSMPDLazy) w.SSMPDLazy.css('assets/css/hospital-ops-kit.css?v=1').catch(function () {});
+    if (w.SSMPDLazy) w.SSMPDLazy.css('assets/css/hospital-ops-kit.css?v=h-bca762d73704').catch(function () {});
     var S = { branch: o.branch, name: o.name, view: o.view || def.tabs && def.tabs[0][0] || 'main', b: null, busy: false, err: '', all: {}, q: {} }, F = {}, W = null, root, dlg, timer = 0, dirty = false;
     host.innerHTML = '<div class="calm calm-one hso" dir="rtl" data-hospital="' + esc(def.service) + '"><div data-body class="g"></div><dialog class="calm-dlg" aria-labelledby="hso-t"></dialog></div>';
     root = host.firstChild; dlg = root.querySelector('dialog');

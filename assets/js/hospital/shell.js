@@ -5,17 +5,17 @@
   'use strict';
   var H = w.SSMPDHospital, K = H.K, esc = K.esc;
   var SRC = {
-    security: 'assets/js/hospital/security.js?v=1',
-    housekeeping: 'assets/js/hospital/housekeeping.js?v=1',
-    laundry: 'assets/js/hospital/laundry.js?v=1',
-    mortuary: 'assets/js/hospital/mortuary.js?v=1',
+    security: 'assets/js/hospital/security.js?v=h-2bde7791de3b',
+    housekeeping: 'assets/js/hospital/housekeeping.js?v=h-da2298aa70b1',
+    laundry: 'assets/js/hospital/laundry.js?v=h-a04e30609439',
+    mortuary: 'assets/js/hospital/mortuary.js?v=h-84b3f56efa9e',
   };
   var ICON = { security: 'shield', housekeeping: 'spark', laundry: 'wash', mortuary: 'doc', kitchen: 'meal', produce: 'leaf', cleaning_supplies: 'drop', waste: 'bag' };
   /* names a hospital adds itself, and where they are used */
   var KIND = { office: ['الغرف الإدارية', 'فحص الأمن اليومي للأبواب والإضاءة'], area: ['المناطق العامة', 'خريطة النظافة: الاستقبال والممرات'], floor: ['الأدوار', 'المرور اليومي للنظافة'], department: ['الأقسام', 'حركة المواد والطلبات'], machine: ['ماكينات المغسلة', 'دورات الغسيل'] };
 
   /* cleaning supplies, waste, kitchen, hotel prices, produce and the summary: their own frame (hospital-ops-kit.js) and one file each */
-  ['supplies', 'waste', 'kitchen', 'prices', 'produce', 'summary'].forEach(function (c) { SRC[c] = ['assets/js/hospital-ops-kit.js?v=1', 'assets/js/hospital-' + c + '.js?v=1']; });
+  ['supplies', 'waste', 'kitchen', 'prices', 'produce', 'summary'].forEach(function (c) { SRC[c] = ['assets/js/hospital-ops-kit.js?v=h-85234ee1919a', 'assets/js/hospital-' + c + '.js?v=1']; });
   ICON.supplies = 'drop'; ICON.summary = 'bed'; KIND.fridge = ['ثلاجات المطبخ', 'حرارة الثلاجات كل يوم'];
 
   function open(host, b, code, o, view) {

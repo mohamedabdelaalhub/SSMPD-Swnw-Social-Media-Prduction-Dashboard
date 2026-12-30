@@ -87,7 +87,7 @@
   w.SSMPDLabRad.part('setup', { read: 'lab_rad_setup', act: 'lab_rad_setup', paint: setup, start: function () { sec = w.SSMPDLabRad.setupSec || ''; w.SSMPDLabRad.setupSec = ''; }, back: function () { if (!sec) return false; sec = ''; return true; }, on: {
     how: function () { K.why('الأجزاء', ['كل جزء مغلق حتى يُفتح هنا، ويُفتح لهذا الفرع وحده.', 'الموظف يرى ما يخص دوره فقط. من أدخل النتيجة لا يعتمدها، حتى لو كان له دوران.', 'السوبر أدمن يفتح ويوزّع الأدوار، ولا يسحب عينة أو يعتمد نتيجة إلا إذا أُضيف له دور.']); },
     sec: function (id) { sec = id; K.paint(); }, 'lab-mode': function () { K.show('setup', 'mode'); },
-    ranges: function (id) { w.SSMPDLazy.script('assets/js/lab-rad-results.js?v=1').then(function () { w.SSMPDLabRad.openRanges(id); }); },
+    ranges: function (id) { w.SSMPDLazy.script('assets/js/lab-rad-results.js?v=h-12c0753115da').then(function () { w.SSMPDLabRad.openRanges(id); }); },
     part: function (id) { var v = K.view(), on = !v.parts[id]; K.open(function () { return { t: on ? 'فتح جزء' : 'إغلاق جزء', b: '<p class="who">' + PART[id] + '</p>', p: ['part-ok', on ? 'فتح' : 'إغلاق'], foot: on ? 'يظهر للموظفين المضافين في هذا الفرع.' : 'يختفي من الشاشات، ولا يُحذف شيء مما سُجّل.' }; }, { part: id, on: on }); },
     'part-ok': function () { K.act('part', { part: K.F.part, on: K.F.on }, 'تم الحفظ'); },
     staff: function () { K.open(function () { return { t: 'إضافة موظف', b: K.drop('الموظف', 'admin_id', K.view().people.map(function (p) { return [p.id, p.name]; })) + K.choice('الدور', 'duty', DUTY, K.F.duty), p: ['staff-ok', 'إضافة الموظف'], foot: 'تظهر الحسابات التي لها هذا الفرع.' }; }, { admin_id: '', duty: '' }); },
