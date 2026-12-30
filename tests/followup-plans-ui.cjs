@@ -1,12 +1,10 @@
 // Follow-up plans end to end at 390 and 1280 (owner 2026-12-24 «موافق على الخمسة»): the REAL doctor-day.js + doctor-day-followups.js + doctor-day-care.js as the doctor (repeated visits, a surgery, requests,
 // physiotherapy with its reminder, laser, the automatic consultation, adherence), then the REAL reception screen as reception, on the real server functions (PGlite). SHOTS=<dir> writes screenshots. Invented data only.
-const assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs'), { openBooking } = require('./helpers/booking-wizard-harness.cjs'), { install, cairo, plus } = require('./helpers/followup-plans-db.cjs');
+const assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs'), { openBooking } = require('./helpers/booking-wizard-harness.cjs'), { install, cairo, plus, visitsIn } = require('./helpers/followup-plans-db.cjs');
 const SHOTS = process.env.SHOTS, WIDTHS = process.env.WIDTH ? [+process.env.WIDTH] : [390, 1280], M = '.rx-modal';
 (async () => { const b = await chromium.launch({ ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}), args: ['--no-sandbox'] }); try { for (const width of WIDTHS) {
   const F = { ap: {} }, T = cairo(), D = n => plus(T, n);
-  // visits every n days for 6 calendar months: how many depends on the day the test runs (13 or 12 every 14 days). A month's missing day = its last day.
-  const [yy, mm, dd] = T.split('-').map(Number), last = new Date(Date.UTC(yy, mm + 6, 0)).getUTCDate(), STOP = new Date(Date.UTC(yy, mm + 5, Math.min(dd, last))).toISOString().slice(0, 10);
-  const times = n => { let k = 0; while (D(n * (k + 1)) <= STOP) k++; return k; }, N14 = times(14), said = n => new RegExp(`(^|\\D)${n} ${n > 10 ? 'زيارة' : 'زيارات'}`);
+  const times = n => visitsIn(T, n, 6), N14 = times(14), said = n => new RegExp(`(^|\\D)${n} ${n > 10 ? 'زيارة' : 'زيارات'}`);
   const h = await openBooking(b, { width, height: width < 500 ? 844 : 900, dpr: SHOTS ? 2 : 1, capacity: { booked: 2, capacity: 12 }, seed: async c => { const { db, cmd, snap, w } = c;
     F.w = w; F.prov = snap.providers[0]; F.p = snap.patients[0].id; F.p2 = snap.patients[1].id;
     F.fus = (await cmd('service', { code: 'FUS', name: 'استشارة تجربة', department: F.prov.department, price: 250, minutes: 15, bom: [] })).id;
