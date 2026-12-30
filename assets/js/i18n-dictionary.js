@@ -18,6 +18,7 @@ window.SSMPD_TRANSLATIONS = {
   "مستشفى زمزم التخصصي — شبرا الخيمة": "Zamzam Specialized Hospital — Shubra El Kheima",
   "خدمات الإقامة الداخلية": "Inpatient services",
   "الخدمات المساندة": "Support services",
+  "المعمل والأشعة": "Laboratory and radiology",
   "خدمات الإقامة الداخلية — مستشفى زمزم": "Inpatient services — Zamzam Hospital",
   "خزينة الاستقبال والحجوزات": "Reception cash and bookings",
   "المهام": "Tasks",

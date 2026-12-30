@@ -15,7 +15,7 @@ var OUTPATIENT={reception_services:'لسه مفيش عيادات خارجية م
   /* owner 2026-12-10 «الحاجات دي كلها المفروض ما تظهرش في زمزم» («كل فرع لوحده ف الليدز والشات بوت والاسعار» + contracts): until each gets
      its own branch column on the server (plan B), their data is Sono's — another branch picked shows a clear empty state instead */
   leads:'لسه مفيش ليدز مسجّلة لـ',contracting_entities:'لسه مفيش جهات تعاقد مسجّلة لـ',price_lists:'لسه مفيش لوائح أسعار وخدمات مسجّلة لـ',clinic_info:'لسه مفيش بيانات شات بوت مسجّلة لـ'};
-var LIMITED={inpatient_services:hasInpatient,hospital_support:function(id){return !!support&&support.some(function(b){return b.id===id;});}},hospitals=null,asking=null,support=null,askingSupport=null;
+var LIMITED={inpatient_services:hasInpatient,hospital_support:function(id){return !!support&&support.some(function(b){return b.id===id;});},lab_radiology:hasLab},hospitals=null,asking=null,support=null,askingSupport=null,labs=null,askingLabs=false;
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function me(){var A=w.SSMPDAuth;return A&&A.currentAdmin||null;}
 function ctx(){var B=w.SSMPDBranches;return B&&B.context?B.context():null;}
@@ -35,6 +35,10 @@ function hospitalSupport(){if(askingSupport)return askingSupport;var c=w.SSMPDDb
   askingSupport=Promise.resolve(c.rpc('hospital_home')).then(function(r){askingSupport=null;if(!r||r.error||!Array.isArray(r.data))return support;support=r.data;return support;},function(){askingSupport=null;return support;});return askingSupport;}
 function askSupport(){var s=current();if(support||!s||s.isDefault||!me())return;hospitalSupport().then(function(l){if(!l||!l.length||!w.SSMPDHospitalSupport)return;w.SSMPDHospitalSupport.watch(l);
   if(tabAllowed('hospital_support')){try{w.dispatchEvent(new CustomEvent('ssmpd:branch-change',{detail:{branch:s.id,scope:true}}));}catch(e){}}});}
+/* «المعمل والأشعة»: the server alone says where it is on and for whom (lab_rad_branches). Until it answers, and when it is off, the tab does not exist */
+function hasLab(id){return !!labs&&labs.some(function(b){return b.id===id;});}
+function askLabs(){var c=w.SSMPDDb&&w.SSMPDDb.client;if(labs||askingLabs||!me()||!c||typeof c.rpc!=='function')return;askingLabs=true;
+  Promise.resolve(c.rpc('lab_rad_branches')).then(function(r){askingLabs=false;if(!r||r.error||!Array.isArray(r.data))return;labs=r.data;var s=current();if(s&&tabAllowed('lab_radiology')){try{w.dispatchEvent(new CustomEvent('ssmpd:branch-change',{detail:{branch:s.id,scope:true}}));}catch(e){}}},function(){askingLabs=false;});}
 function remembered(){try{var r=JSON.parse(localStorage.getItem(KEY)||'null'),a=me();return r&&a&&r.owner===a.id?r.s:null;}catch(e){return null;}}
 function remember(s){try{var a=me();if(a&&s)localStorage.setItem(KEY,JSON.stringify({owner:a.id,s:s}));}catch(e){}}
 /* the selection now: the loaded context, else the last one on this device, else null (unknown → behave as before) */
@@ -101,10 +105,10 @@ function wrapAll(){wrap(w.SSMPDReception,'reception_services');wrap(w.SSMPDBooki
 function patientBadge(p){var c=ctx(),s=current();if(!p||!c||!s||!s.all||!p.branch_id)return '';var b=(c.branches||[]).find(function(x){return x.id===p.branch_id;});
   if(!b||b.is_default)return '';return ' <span class="bsc-badge" data-branch-badge title="الفرع">'+esc(b.name_ar)+'</span>';}
 /* when the real context arrives (or changes elsewhere) and the view it implies differs from what the screen was drawn with → redraw */
-var shown=null;function settle(){var s=summary(ctx());if(!s)return;var before=shown||remembered();remember(s);shown=s;askInpatient();askSupport();
+var shown=null;function settle(){var s=summary(ctx());if(!s)return;var before=shown||remembered();remember(s);shown=s;askInpatient();askSupport();askLabs();
   theme();if(!sameView(before,s)){try{w.dispatchEvent(new CustomEvent('ssmpd:branch-change',{detail:{branch:s.id,scope:true}}));}catch(e){}}}
 function start(){wrapAll();theme();var B=w.SSMPDBranches;if(!B||!B.load||!me())return;B.load().then(settle,function(){});}
-w.addEventListener('ssmpd:branch-change',function(e){if(e&&e.detail&&e.detail.scope)return;var s=summary(ctx());if(s){remember(s);shown=s;askInpatient();askSupport();}theme();});
+w.addEventListener('ssmpd:branch-change',function(e){if(e&&e.detail&&e.detail.scope)return;var s=summary(ctx());if(s){remember(s);shown=s;askInpatient();askSupport();askLabs();}theme();});
 wrapAll();if(d.body)theme();else d.addEventListener('DOMContentLoaded',theme);
-w.SSMPDBranchScope={inpatient:inpatient,hospitalSupport:hospitalSupport,patientBadge:patientBadge,isBlue:isBlue,blueGradient:blueGradient,recolor:recolor,brandName:brandName,isZamzam:isZamzam,theme:theme,current:current,tabAllowed:tabAllowed,blocked:blocked,start:start,wrapAll:wrapAll,ZAMZAM:ZAMZAM};
+w.SSMPDBranchScope={inpatient:inpatient,hospitalSupport:hospitalSupport,labs:function(){return labs||[];},patientBadge:patientBadge,isBlue:isBlue,blueGradient:blueGradient,recolor:recolor,brandName:brandName,isZamzam:isZamzam,theme:theme,current:current,tabAllowed:tabAllowed,blocked:blocked,start:start,wrapAll:wrapAll,ZAMZAM:ZAMZAM};
 })(window,document);

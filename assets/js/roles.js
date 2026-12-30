@@ -65,7 +65,9 @@
     tasks: ["page_manager", "designer", "approver", "general_manager", "super_admin", "reception", "customer_service", "nursing", "head_nursing", "sono_doctor", "contract_manager", "doctor_assistant"],
     contracting_entities: ["contract_manager", "general_manager", "super_admin"],
     inventory: ["general_manager", "super_admin", "nursing", "reception", "sono_doctor"],
-    instinct: INSTINCT_ROLES
+    instinct: INSTINCT_ROLES,
+    // «المعمل والأشعة»: not a role. The server lists the branches where the module is on and this account has a duty (branch-scope.js, lab_rad_branches); nobody else sees it
+    lab_radiology: Object.keys(ROLES)
   };
 
   // بياخد صف admin كامل أو رول كـ string لوحده (توافق مع كود/اختبارات قديمة)
