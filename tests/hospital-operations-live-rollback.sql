@@ -642,7 +642,7 @@ create function pg_temp.refused(p_sql text, p_state text default '42501') return
 -- the invented patients are added while nobody is signed in: a trigger stamps a patient with the signed-in person's own branch
 select set_config('request.jwt.claim.sub', '', true), set_config('request.jwt.claims', '', true);
 create temp table pt(id uuid);
-with x as (insert into public.patients(full_name, phone, age, branch_id, created_by) select 'مريض تجربة عمليات ' || n, '010' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'), 30, 'b0000000-0000-4000-8000-000000000002', (select a from tp where n = 1) from generate_series(1, 2) n returning id) insert into pt select id from x;
+with x as (insert into public.patients(full_name, phone, age, branch_id, created_by) select 'مريض تجربة عمليات ' || case n when 1 then 'أول' else 'ثان' end, '010' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'), 30, 'b0000000-0000-4000-8000-000000000002', (select a from tp where n = 1) from generate_series(1, 2) n returning id) insert into pt select id from x;
 do $$
 declare z constant uuid := 'b0000000-0000-4000-8000-000000000002'; sg constant text := 'M10 60L40 20L70 80L100 40L130 70'; pic jsonb := jsonb_build_object('mime', 'image/jpeg', 'b64', encode(decode('ffd8ffe0', 'hex') || decode(repeat('07', 400), 'hex'), 'base64'));
   b jsonb; x jsonb; op text; op2 text; stay uuid[]; bed int; room int; rec int; v uuid; k text; r record; g int; t0 text := to_char((now() + interval '1 minute') at time zone 'Africa/Cairo', 'YYYY-MM-DD"T"HH24:MI');
