@@ -1,0 +1,10 @@
+{
+  "match": "العملية من الدليل|اسم العملية",
+  "title": "العملية",
+  "text": "اختر العملية من دليل المستشفى. الفئة والمدة المعتادة تُملآن تلقائيًا، ويمكن تعديل المدة.",
+  "article": "hospital-operations",
+  "tabs": [
+    "hospital_support",
+    "inpatient_services"
+  ]
+}
