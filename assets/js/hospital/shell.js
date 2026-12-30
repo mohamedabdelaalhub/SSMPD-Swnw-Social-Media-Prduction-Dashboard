@@ -16,13 +16,15 @@
 
   /* cleaning supplies, waste, kitchen, hotel prices, produce and the summary: their own frame (hospital-ops-kit.js) and one file each */
   ['supplies', 'waste', 'kitchen', 'prices', 'produce', 'summary'].forEach(function (c) { SRC[c] = ['assets/js/hospital-ops-kit.js?v=h-85234ee1919a', 'assets/js/hospital-' + c + '.js?v=1']; });
+  SRC.operations = 'assets/js/hospital/operations.js?v=1'; ICON.operations = 'cal';
   ICON.supplies = 'drop'; ICON.summary = 'bed'; KIND.fridge = ['ثلاجات المطبخ', 'حرارة الثلاجات كل يوم'];
 
   function open(host, b, code, o, view) {
     var s = b.services.find(function (x) { return x.code === code; });
     function back() { home(host, b, o); }
+    var up = o.from || (b.services.length > 1 || b.setup ? back : o.close);             /* o.from: opened from another screen (the bed board) */
     if (!SRC[code]) return Promise.resolve();
-    return w.SSMPDLazy.script(SRC[code]).then(function () { if (!host.isConnected) return; var X = w.SSMPDHospOps && w.SSMPDHospOps[code]; if (X) return X.render(host, { branch: b.id, name: b.name, back: b.services.length > 1 || b.setup ? back : o.close, close: o.close, open: function (c, view) { open(host, b, c, o, view); }, view: view }); return H.start(host, { code: code, branch: b.id, name: b.name, title: s ? s.name : '', back: b.services.length > 1 || b.setup ? back : o.close, close: o.close }); },
+    return w.SSMPDLazy.script(SRC[code]).then(function () { if (!host.isConnected) return; var X = w.SSMPDHospOps && w.SSMPDHospOps[code]; if (X) return X.render(host, { branch: b.id, name: b.name, back: up, close: o.close, open: function (c, view) { open(host, b, c, o, view); }, view: view }); return H.start(host, { code: code, branch: b.id, name: b.name, title: s ? s.name : '', back: up, close: o.close }); },
       function (e) { if (w.SSMPDToast) w.SSMPDToast.error(e.message); });
   }
   function home(host, b, o) {
@@ -76,5 +78,5 @@
   });
 
   /* host · list: hospital_home's answer for the picked branch · o.close */
-  w.SSMPDHospitalShell = { render: function (host, b, o) { var l = b.services.filter(function (s) { return SRC[s.code]; }); if (l.length === 1 && !b.setup) return open(host, b, l[0].code, o); home(host, b, o); } };
+  w.SSMPDHospitalShell = { open: open, render: function (host, b, o) { var l = b.services.filter(function (s) { return SRC[s.code]; }); if (l.length === 1 && !b.setup) return open(host, b, l[0].code, o); home(host, b, o); } };
 })(window, document);

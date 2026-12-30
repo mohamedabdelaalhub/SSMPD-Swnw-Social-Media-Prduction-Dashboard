@@ -2,6 +2,7 @@
    Loaded by shell.js when the tab «الخدمات المساندة» opens. The look is docs/SWNW-CALM-STYLE.md; the styles are inpatient-beds.css (.ibd) + hospital-support.css (.hsp).
    A service is one file: SSMPDHospital.service('code', function (K) { return {
      rpc: 'hospital_x',            the board: hospital_x(p_branch, p_day); a write: hospital_x_act(p_branch, p_action, p) → the new board
+     args: function () → more arguments of the board call (with noDay: true), e.g. the open record,
      home: 'view', view: function (b) → html,   b = the board; K.S.view = the open tab or page
      how: function (view) → html,  acts: { name: function (id) }, neutral: true = no colours (mortuary)
      forms: { name: { open: function (id) → the first values, html: function (F) → K.dlg(…), save: function (F) → 'what is missing' or [action, payload, 'message'], again: ['choice that redraws'] } } }; });
@@ -114,7 +115,7 @@
   /* ---------- data ---------- */
   function take(b) { S.b = b; S.t0 = ms(b.now); S.got = Date.now(); S.err = null; if (!b.day) b.day = b.today; if (/^#[0-9a-f]{6}$/i.test(b.branch.color || '')) { root.style.setProperty('--calm-blue', b.branch.color); root.style.setProperty('--calm-blue-hover', 'color-mix(in srgb,' + b.branch.color + ' 82%,#000)'); } }
   function load(quiet) {
-    var me = S; me.loading = true; var a = { p_branch: S.branch }; if (!S.def.noDay) a.p_day = S.day;
+    var me = S; me.loading = true; var a = { p_branch: S.branch }; if (!S.def.noDay) a.p_day = S.day; if (S.def.args) Object.assign(a, S.def.args());
     return rpc(S.def.rpc, a).then(function (b) { if (S !== me) return; me.loading = false; take(b); if (!quiet || !dlg.open) paint(); else S.dirty = true; }, function (e) { if (S !== me) return; me.loading = false; if (quiet && S.b) return; S.err = say(e); paint(); });
   }
   function act(a, p, done, stay) {

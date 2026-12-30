@@ -95,7 +95,7 @@
     var nt = !k ? '' : k.state === 'soon' ? note('حجز ينتهي', 'بعد ' + span((ms(k.lapses_at) - now()) / 6e4), esc(place(k.bed_id)) + ' · ' + esc(k.patient), go('show', 'متابعة الحجز', k.id)) : note('تأخر الوصول', span((now() - ms(k.arrive_at)) / 6e4), esc(place(k.bed_id)) + ' · ' + esc(k.patient), go('show', 'متابعة الحجز', k.id));
     return '<div class="g ' + (nt ? 'two' : '') + '">' + h + nt + '</div><div class="bd2"><div class="g"><section class="calm-card"><div class="calm-lh"><h3>الأقسام <span class="calm-u">' + counted().length + '</span></h3>' + btn('how', 'شرح', 'quiet') + '</div>' +
       counted().map(function (x) { var c = tally(x.beds); return '<button type="button" class="unit" data-a="unit" data-id="' + x.id + '" aria-pressed="' + (!q && x.id === u.id) + '"><span><h4>' + esc(x.name) + '</h4><small>' + size(x) + '</small></span>' + [['فارغ', c.free, 'fr'], ['مشغول', c.occupied, ''], ['محجوز', c.reserved, ''], ['تنظيف', c.cleaning, '']].map(function (z) { return '<span class="n ' + z[2] + (z[1] ? '' : ' z') + '"><b>' + z[1] + '</b>' + z[0] + '</span>'; }).join('') + '</button>'; }).join('') + '</section>' +
-      th.map(function (x) { return '<section class="calm-card"><div class="calm-lh"><h3>' + esc(x.name) + '</h3></div><div class="bd">' + kv(x.beds.map(function (b) { return [esc(b.name), STATE[b.state][0]]; })) + '<p>لا تدخل في عدد الأسرّة. حالتها تظهر مع خطوة العمليات.</p></div></section>'; }).join('') + '</div>' +
+      th.map(function (x) { return '<section class="calm-card"><div class="calm-lh"><h3>' + esc(x.name) + '</h3></div><div class="bd">' + kv(x.beds.map(function (b) { return [esc(b.name), STATE[b.state][0]]; })) + (S.operations ? '<p>لا تدخل في عدد الأسرّة. حالتها في شاشة العمليات.</p>' + go('operations', 'فتح العمليات') : '<p>لا تدخل في عدد الأسرّة. حالتها تظهر مع خطوة العمليات.</p>') + '</div></section>'; }).join('') + '</div>' +
       '<section class="calm-card" data-beds><div class="calm-lh"><h3>' + (q ? 'نتيجة البحث' : esc(u.name)) + ' <span class="calm-u">' + list.length + '</span></h3><button type="button" class="calm-icon-btn" data-a="find" aria-label="بحث عن مريض أو سرير" aria-expanded="' + S.find + '">' + I.find + '</button></div>' +
       (S.find ? '<div class="find"><label class="calm-search">' + I.find + '<input data-q placeholder="اسم المريض أو رقم الملف أو السرير" aria-label="بحث" value="' + esc(S.q) + '"></label></div>' : '') + (list.length ? beds(list) : '<div class="calm-empty">' + (q ? 'لا توجد نتيجة.' : 'لا توجد أسرّة في هذا القسم.') + '</div>') + '</section></div>';
   }
@@ -275,7 +275,8 @@
   var GO = {
     back: function () { if (S.view !== 'beds' && S.b) { S.view = 'beds'; S.lim = null; paint(); w.scrollTo(0, 0); } else S.close(); }, close: function () { S.close(); }, x: function () { dlg.close(); }, retry: function () { S.err = null; paint(); load(); }, parts: function () { stop(); S.text(); },
     tab: function (id) { S.view = id; paint(); }, unit: function (id) { S.unit = +id; S.q = ''; S.find = false; paint(); if (w.innerWidth < 1000) root.querySelector('[data-beds]').scrollIntoView({ block: 'start' }); }, find: function () { S.find = !S.find; S.q = ''; paint(); if (S.find) root.querySelector('[data-q]').focus(); },
-    more: function () { shell('المزيد', '<div class="menu"><button type="button" data-a="setup">إعداد الوحدات والأسرّة</button>' + (can('beds') ? '<button type="button" data-a="log">سجل التعديلات</button>' : '') + '<button type="button" data-a="parts">الخطوات القادمة</button></div>', '', btn('x', 'رجوع', 'outline')); },
+    operations: function () { if (dlg.open) dlg.close(); stop(); S.operations(); },
+    more: function () { shell('المزيد', '<div class="menu">' + (S.operations ? '<button type="button" data-a="operations">العمليات</button>' : '') + '<button type="button" data-a="setup">إعداد الوحدات والأسرّة</button>' + (can('beds') ? '<button type="button" data-a="log">سجل التعديلات</button>' : '') + '<button type="button" data-a="parts">الخطوات القادمة</button></div>', '', btn('x', 'رجوع', 'outline')); },
     setup: function () { dlg.close(); S.view = 'setup'; S.lim = null; paint(); w.scrollTo(0, 0); }, log: openLog, how: function () { how(false); }, 'how-day': function () { how(true); },
     bed: function (id) { tapBed(S.beds[id]); }, show: function (id) { var k = booking(id); if (k) openReserved(k); }, arrive: function (id) { var k = booking(id); if (k) openArrive(k); }, cancel: function (id) { var k = booking(id); if (k) openCancel(k); }, move: function (id) { openMove(S.beds[id]); }, day: function (id) { openDay(S.beds[id]); },
     pick: function (id) { F.patient = F.hits.find(function (p) { return p.id === id; }); F.pq = F.patient.name + ' · ' + F.patient.file_no; F.hits = null; var i = dlg.querySelector('[data-patient]'); i.value = F.pq; dlg.querySelector('[data-hits]').innerHTML = ''; i.focus(); },
@@ -316,12 +317,12 @@
   function tick() { if (!root || !root.isConnected) return stop(); if (d.hidden || dlg.open || S.lim || S.busy || S.loading || !S.b) return; load(true); }
   function stop() { clearInterval(timer); timer = 0; }
 
-  /* host: where to draw · o.branch, o.name: the branch · o.close: ✕ · o.text: the coming steps · o.fallback: the server does not have the functions yet */
+  /* host: where to draw · o.branch, o.name: the branch · o.close: ✕ · o.text: the coming steps · o.fallback: the server does not have the functions yet · o.operations: asks for the door of «العمليات» (null = this account has none) */
   function render(host, o) {
     stop(); S = { branch: o.branch, name: o.name, close: o.close, text: o.text, fallback: o.fallback, view: 'beds', b: null, unit: 0, sunit: 0, q: '', find: false, full: false, lim: null, busy: false, err: null };
     host.innerHTML = '<div class="calm calm-one ibd" dir="rtl" data-inpatient-beds><div data-body class="g"></div><dialog class="calm-dlg" aria-labelledby="ibd-t"></dialog></div>';
     root = host.firstChild; dlg = root.querySelector('dialog'); root.addEventListener('click', click); root.addEventListener('input', type); dlg.addEventListener('cancel', function (e) { if (S.busy) e.preventDefault(); }); dlg.addEventListener('close', function () { F = {}; if (S.dirty) { S.dirty = false; paint(); } });
-    paint(); timer = setInterval(tick, 60000); return load();
+    paint(); timer = setInterval(tick, 60000); var me = S; if (o.operations) o.operations().then(function (f) { if (S === me && f) { S.operations = f; if (S.b && !dlg.open) paint(); } }, function () {}); return load();
   }
   w.SSMPDInpatientBeds = { render: render };
 })(window, document);
