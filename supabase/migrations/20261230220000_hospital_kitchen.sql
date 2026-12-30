@@ -1,12 +1,14 @@
 -- A hospital's kitchen (request 91) and the sale prices of hotel services (91p), pictures approved 2026-12-29: diets per room, the order of each meal, delivery, extra orders of patients
 -- and companions, food safety; and price lists with versions that a second person approves. Stands on 20261230100000 (the base) and 20261230200000 (rooms, charges, stores).
 -- OFF: two service rows are added, no branch has them switched on. ONLY NEW OBJECTS; the existing price lists and stores do not change.
---   The diet is written by the doctor on duty and confirmed by the supervising consultant, two people. The kitchen sees it at once, with the word that the confirmation is awaited.
+--   The diet is written by the doctor on duty: that IS the approval the kitchen waits for. No diet of his = the meal is held, not prepared and not delivered. A changed diet = the meal is
+--   not delivered before its order is refreshed. The supervising consultant's confirmation (another person) is recorded and holds nothing.
 --   An extra order of a patient is compared with his diet, on the server: an item that is not marked for the diet, a patient without a diet and a patient who fasts wait for the doctor.
---   Money: an order says «now» or «on the bill», unless accounts marked the item «part of the service». hospital.charges keeps the line; a payment is only the number of its receipt.
+--   Money: an order says «now» or «on the bill», unless accounts marked the item «part of the service». hospital.charges keeps the line; a payment is only the number of its receipt, taken by the secretary,
+--     and then her mark that she handed the money to the safe, to whom and when.
 --     Nothing is posted: OPEN STEPS charge_post (the inpatient bill) and cash_post (the cash desk). No price is written here: a price comes from the approved list only.
 --   The hotel store is only read, for the cost. Nothing is taken from it: OPEN STEP hotel_stock.
---   Meal times, minutes until late, the highest fridge temperature and the hours a sample is kept have no value until somebody sets them.
+--   Meal times start as 08:00, 15:00 and 20:00, a setting. The minutes until late, the highest fridge temperature and the hours a sample is kept have no value until somebody sets them.
 -- Rollback: supabase/rollbacks/20261230220000_hospital_kitchen.rollback.sql · PGlite: tests/hospital-kitchen-sql.cjs · Live dry-run: tests/hospital-kitchen-live-rollback.sql
 begin;
 -- >>> body >>>
@@ -19,10 +21,10 @@ end $$;
 
 insert into hospital.services(code, name, sort) values ('kitchen', 'المطبخ والتغذية', 91), ('prices', 'أسعار خدمات الفندقة', 92);
 insert into hospital.duties(code, name, services, sort) values ('kitchen_staff', 'المطبخ', '{kitchen}', 9101), ('duty_doctor', 'الطبيب النوباتجي', '{kitchen}', 9102), ('diet_consultant', 'الاستشاري المشرف', '{kitchen}', 9103),
-  ('price_approver', 'معتمد أسعار الفندقة', '{prices}', 9201);
+  ('secretary', 'السكرتيرة: تحصيل مبالغ الغرف', '{kitchen}', 9104), ('price_approver', 'معتمد أسعار الفندقة', '{prices}', 9201);
 update hospital.duties set services = services || '{kitchen,prices}' where code = 'hotel_accounts';
 insert into hospital.setting_keys(key, service, label, kind, unit, lo, hi, start, sort, note) values
-  ('kitchen_meal_times', 'kitchen', 'مواعيد الوجبات', 'times', '', null, null, null, 9101, 'ثلاثة مواعيد: الفطور والغداء والعشاء'),
+  ('kitchen_meal_times', 'kitchen', 'مواعيد الوجبات', 'times', '', null, null, '["08:00", "15:00", "20:00"]', 9101, 'ثلاثة مواعيد: الفطور والغداء والعشاء'),
   ('kitchen_late_minutes', 'kitchen', 'تُعد الوجبة متأخرة بعد موعدها', 'int', 'دقيقة', 1, 300, null, 9102, ''),
   ('kitchen_fridge_max', 'kitchen', 'أعلى حرارة للثلاجة', 'int', 'درجة', 0, 30, null, 9103, ''),
   ('kitchen_sample_hours', 'kitchen', 'مدة حفظ عينة الطعام', 'int', 'ساعة', 1, 720, null, 9104, '');
@@ -69,7 +71,7 @@ create table hospital.meal_sheets (
 );
 create table hospital.meal_lines (
   id uuid primary key default gen_random_uuid(), branch_id uuid not null, sheet_id uuid not null, kind text not null check (kind in ('patient', 'companion', 'doctors')), stay_id uuid, place text not null default '', diet text, qty integer not null check (qty between 1 and 99),
-  state text not null default 'waiting' check (state in ('waiting', 'delivered', 'postponed')), reason text check (reason in ('fasting', 'theatre', 'other')), note text not null default '' check (length(note) <= 500),
+  state text not null default 'waiting' check (state in ('waiting', 'delivered', 'postponed')), reason text check (reason in ('doctor', 'fasting', 'theatre', 'other')), note text not null default '' check (length(note) <= 500),
   delivered_at timestamptz, delivered_by uuid references public.admins(id), sort integer not null default 0,
   foreign key (sheet_id, branch_id) references hospital.meal_sheets(id, branch_id), foreign key (stay_id, branch_id) references inpatient.stays(id, branch_id),
   check ((kind = 'doctors') = (stay_id is null)), check ((state = 'delivered') = (delivered_at is not null)), check (state <> 'postponed' or reason is not null)
@@ -202,13 +204,13 @@ create function hospital.kitchen_board(p_branch uuid) returns jsonb language plp
 declare today date := hospital.day(now()); lst uuid := hospital.hotel_list(p_branch, hospital.day(now()));
 begin
   return hospital.common(p_branch, 'kitchen') || jsonb_build_object(
-    'can', jsonb_build_object('kitchen', hospital.has_duty(p_branch, array['kitchen_staff']), 'doctor', hospital.has_duty(p_branch, array['duty_doctor']), 'consultant', hospital.has_duty(p_branch, array['diet_consultant']), 'pay', hospital.has_duty(p_branch, array['hotel_accounts'])),
+    'can', jsonb_build_object('kitchen', hospital.has_duty(p_branch, array['kitchen_staff']), 'doctor', hospital.has_duty(p_branch, array['duty_doctor']), 'consultant', hospital.has_duty(p_branch, array['diet_consultant']), 'pay', hospital.has_duty(p_branch, array['secretary'])),
     'rooms', (select coalesce(jsonb_agg(jsonb_build_object('stay', s.stay_id, 'patient', s.patient, 'place', s.place, 'doctor', s.doctor, 'companion_meals', coalesce(k.companion_meals, 0), 'note', coalesce(k.note, ''),
         'diet', case when o.id is not null then jsonb_build_object('id', o.id, 'diet', o.diet, 'allowed', o.allowed, 'forbidden', o.forbidden, 'allergy', o.allergy, 'timing', o.timing, 'fasting_until', o.fasting_until, 'doctor', hospital.who(o.doctor_by), 'at', o.doctor_at, 'mine', o.doctor_by = public.my_admin_id(),
           'consultant', hospital.who(o.consultant_by), 'consultant_at', o.consultant_at, 'seen', o.seen_at is not null) end)), '[]')
       from hospital.stays_now(p_branch) s left join hospital.kitchen_rooms k on k.stay_id = s.stay_id left join lateral (select * from hospital.diet_now(s.stay_id)) o on true),
     'meals', (select jsonb_object_agg(m, jsonb_build_object('at', hospital.meal_at(p_branch, today, m), 'sheet', (select jsonb_build_object('id', h.id, 'doctors', h.doctors, 'by', hospital.who(h.approved_by), 'approved_at', h.approved_at) from hospital.meal_sheets h where h.branch_id = p_branch and h.day = today and h.meal = m),
-        'lines', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'kind', x.kind, 'stay', x.stay_id, 'place', x.place, 'patient', p.full_name, 'diet', x.diet, 'qty', x.qty, 'state', x.state, 'reason', x.reason, 'note', x.note, 'at', x.delivered_at, 'late', hospital.meal_late(p_branch, today, m, x.state)) order by x.sort, x.kind = 'doctors', x.kind = 'companion'), '[]')
+        'lines', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'kind', x.kind, 'stay', x.stay_id, 'place', x.place, 'patient', p.full_name, 'diet', x.diet, 'qty', x.qty, 'state', x.state, 'reason', x.reason, 'note', x.note, 'at', x.delivered_at, 'late', hospital.meal_late(p_branch, today, m, x.state), 'changed', x.kind = 'patient' and x.state <> 'delivered' and (hospital.diet_now(x.stay_id)).diet is distinct from x.diet) order by x.sort, x.kind = 'doctors', x.kind = 'companion'), '[]')
           from hospital.meal_lines x join hospital.meal_sheets h on h.id = x.sheet_id left join inpatient.stays y on y.id = x.stay_id left join public.patients p on p.id = y.patient_id where h.branch_id = p_branch and h.day = today and h.meal = m))) from unnest(array['breakfast', 'lunch', 'dinner']) m),
     'orders', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'who', o.who, 'stay', o.stay_id, 'place', o.place, 'patient', p.full_name, 'name', o.name, 'qty', o.qty, 'price', o.unit_price, 'payer', o.payer, 'diet', o.diet, 'conflict', o.conflict, 'state', o.state, 'at', o.created_at, 'note', o.close_note,
         'doctor', hospital.who(o.doctor_by), 'paid', c.paid_at is not null, 'receipt', c.receipt_no, 'delivered_at', o.delivered_at) order by o.created_at desc), '[]')
@@ -217,7 +219,11 @@ begin
     'menu', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'name', i.name, 'kind', i.kind, 'unit', i.unit, 'diets', i.diets, 'included', i.included, 'price', r.price) order by i.id), '[]') from hospital.hotel_prices r join hospital.hotel_items i on i.id = r.item_id where r.list_id = lst),
     'fridges', (select coalesce(jsonb_agg(jsonb_build_object('id', z.id, 'name', z.name, 'degrees', r.degrees, 'at', r.at) order by z.id), '[]') from hospital.places z left join lateral (select degrees, at from hospital.fridge_readings where fridge_id = z.id and hospital.day(at) = today order by id desc limit 1) r on true where z.branch_id = p_branch and z.kind = 'fridge' and z.active),
     'samples', (select coalesce(jsonb_agg(jsonb_build_object('no', s.no, 'meal', s.meal, 'at', s.at, 'until', s.at + make_interval(hours => hospital.setting_int(p_branch, 'kitchen_sample_hours'))) order by s.id desc), '[]') from (select * from hospital.food_samples where branch_id = p_branch order by id desc limit 12) s),
-    'waste', (select coalesce(jsonb_object_agg(q.reason, q.kg), '{}') from (select reason, sum(kg) kg from hospital.kitchen_waste where branch_id = p_branch and hospital.day(at) = today group by reason) q));
+    'waste', (select coalesce(jsonb_object_agg(q.reason, q.kg), '{}') from (select reason, sum(kg) kg from hospital.kitchen_waste where branch_id = p_branch and hospital.day(at) = today group by reason) q))
+  -- the money taken at the rooms: who holds it, and what went to the safe today
+  || case when hospital.has_duty(p_branch, array['secretary', 'hotel_accounts']) then jsonb_build_object('cash', jsonb_build_object(
+    'waiting', (select coalesce(jsonb_agg(jsonb_build_object('id', c.source, 'name', c.name, 'place', c.place, 'qty', c.qty, 'amount', c.qty * c.unit_price, 'receipt', c.receipt_no, 'at', c.paid_at, 'by', hospital.who(c.paid_by)) order by c.paid_at), '[]') from hospital.charges c where c.branch_id = p_branch and c.service = 'kitchen' and c.paid_at is not null and c.handed_at is null),
+    'handed', (select coalesce(jsonb_agg(jsonb_build_object('at', q.handed_at, 'by', hospital.who(q.handed_by), 'to', q.handed_to, 'amount', q.v, 'receipts', q.l) order by q.handed_at desc), '[]') from (select handed_at, handed_by, handed_to, sum(qty * unit_price) v, jsonb_agg(receipt_no order by paid_at) l from hospital.charges where branch_id = p_branch and service = 'kitchen' and hospital.day(handed_at) = today group by 1, 2, 3) q))) else '{}' end;
 end $$;
 create function public.hospital_kitchen(p_branch uuid, p jsonb default '{}') returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public as $$
 begin perform hospital.access(p_branch, 'kitchen'); return hospital.kitchen_board(p_branch); end $$;
@@ -230,7 +236,7 @@ create function public.hospital_kitchen_act(p_branch uuid, p_action text, p json
 declare me uuid; test boolean; s record; o hospital.hotel_orders; d hospital.diet_orders; h hospital.meal_sheets; x hospital.meal_lines; t text; n integer; v numeric; i hospital.hotel_items; f timestamptz; m text;
 begin
   me := hospital.access(p_branch, 'kitchen', case when p_action in ('room', 'sheet', 'deliver', 'line', 'basic', 'order', 'order_cancel', 'order_deliver', 'safety') then array['kitchen_staff'] when p_action in ('diet', 'order_doctor') then array['duty_doctor'] when p_action = 'consultant' then array['diet_consultant']
-    when p_action = 'pay' then array['hotel_accounts', 'kitchen_staff'] else '{}' end);
+    when p_action in ('pay', 'hand_over') then array['secretary'] else '{}' end);
   select setup_mode into test from hospital.branches where branch_id = p_branch;
   if p_action in ('room', 'diet', 'consultant', 'order', 'basic') then
     select * into s from hospital.stays_now(p_branch) z where z.stay_id::text = p->>'stay';
@@ -244,14 +250,14 @@ begin
       f := (p->>'until')::timestamp at time zone 'Africa/Cairo'; if f <= now() then raise exception 'موعد انتهاء الصيام فات'; end if;
     end if;
     insert into hospital.diet_orders(branch_id, stay_id, diet, allowed, forbidden, allergy, timing, fasting_until, doctor_by) values (p_branch, s.stay_id, p->>'diet', left(btrim(coalesce(p->>'allowed', '')), 500), left(btrim(coalesce(p->>'forbidden', '')), 500), left(btrim(coalesce(p->>'allergy', '')), 500), p->>'timing', f, me) returning * into d;
-    perform hospital.notify(p_branch, 'kitchen', 'kitchen_staff', 'تعديل النظام الغذائي', s.place); perform hospital.notify(p_branch, 'kitchen', 'diet_consultant', 'نظام غذائي بانتظار الاعتماد', s.place);
+    perform hospital.notify(p_branch, 'kitchen', 'kitchen_staff', 'تعديل النظام الغذائي', s.place); perform hospital.notify(p_branch, 'kitchen', 'diet_consultant', 'نظام غذائي بانتظار تأكيدك', s.place);
     perform hospital.log(p_branch, 'kitchen', me, 'diet', s.stay_id::text, null, to_jsonb(d));
 
-  elsif p_action = 'consultant' then
+  elsif p_action = 'consultant' then                                         -- recorded only: the kitchen already works by the diet of the doctor on duty
     d := hospital.diet_now(s.stay_id);
     if d.id is null or d.id::text is distinct from p->>'diet_id' then raise exception 'تغيّر النظام الغذائي. راجعه مرة أخرى'; end if;
-    if d.consultant_by is not null then raise exception 'النظام الغذائي معتمد'; end if;
-    if d.doctor_by = me then raise exception 'الاعتماد من شخص آخر غير من كتب النظام الغذائي' using errcode = '42501'; end if;
+    if d.consultant_by is not null then raise exception 'سُجِّل التأكيد من قبل'; end if;
+    if d.doctor_by = me then raise exception 'التأكيد من شخص آخر غير من كتب النظام الغذائي' using errcode = '42501'; end if;
     update hospital.diet_orders set consultant_by = me, consultant_at = now() where id = d.id;
     perform hospital.log(p_branch, 'kitchen', me, 'diet_confirmed', s.stay_id::text, null, jsonb_build_object('diet', d.id));
 
@@ -268,9 +274,10 @@ begin
     delete from hospital.meal_lines z where z.sheet_id = h.id and z.state <> 'delivered' and (z.kind <> 'doctors' and not exists (select 1 from hospital.stays_now(p_branch) y where y.stay_id = z.stay_id) or z.kind = 'doctors' and h.doctors = 0 or z.kind = 'companion' and not exists (select 1 from hospital.kitchen_rooms k where k.stay_id = z.stay_id and k.companion_meals > 0));
     n := 0;
     for s in select y.*, coalesce(k.companion_meals, 0) meals, (hospital.diet_now(y.stay_id)).* from hospital.stays_now(p_branch) y left join hospital.kitchen_rooms k on k.stay_id = y.stay_id loop
-      n := n + 1; t := case when s.timing = 'theatre' then 'theatre' when s.timing = 'fasting' and s.fasting_until > coalesce(hospital.meal_at(p_branch, hospital.day(now()), m), now()) then 'fasting' end;
+      n := n + 1; t := case when s.diet is null then 'doctor' when s.timing = 'theatre' then 'theatre' when s.timing = 'fasting' and s.fasting_until > coalesce(hospital.meal_at(p_branch, hospital.day(now()), m), now()) then 'fasting' end;
       insert into hospital.meal_lines(branch_id, sheet_id, kind, stay_id, place, diet, qty, state, reason, sort) values (p_branch, h.id, 'patient', s.stay_id, s.place, s.diet, 1, case when t is null then 'waiting' else 'postponed' end, t, n)
-        on conflict (sheet_id, kind, coalesce(stay_id, '00000000-0000-0000-0000-000000000000')) do update set place = excluded.place, diet = excluded.diet, state = excluded.state, reason = excluded.reason, sort = excluded.sort where hospital.meal_lines.state <> 'delivered' and hospital.meal_lines.note = '';
+        on conflict (sheet_id, kind, coalesce(stay_id, '00000000-0000-0000-0000-000000000000')) do update set place = excluded.place, diet = excluded.diet, sort = excluded.sort,
+          state = case when hospital.meal_lines.note = '' then excluded.state else hospital.meal_lines.state end, reason = case when hospital.meal_lines.note = '' then excluded.reason else hospital.meal_lines.reason end where hospital.meal_lines.state <> 'delivered';   -- a state written by hand with a note stays
       if s.meals > 0 then insert into hospital.meal_lines(branch_id, sheet_id, kind, stay_id, place, qty, sort) values (p_branch, h.id, 'companion', s.stay_id, s.place, s.meals, n)
         on conflict (sheet_id, kind, coalesce(stay_id, '00000000-0000-0000-0000-000000000000')) do update set place = excluded.place, qty = excluded.qty, sort = excluded.sort where hospital.meal_lines.state <> 'delivered'; end if;
     end loop;
@@ -293,6 +300,7 @@ begin
           on conflict (service, source) do update set cancelled_at = null, qty = excluded.qty;
       end if;
     else
+      if x.kind = 'patient' and (hospital.diet_now(x.stay_id)).id is null then raise exception 'لا تُجهَّز وجبة المريض قبل اعتماد الطبيب النوباتجي لنظامه الغذائي'; end if;
       perform hospital.pick(p->>'state', array['waiting', 'postponed'], 'اختر الحالة'); t := left(btrim(coalesce(p->>'note', '')), 500);
       if p->>'state' = 'postponed' then perform hospital.pick(p->>'reason', array['fasting', 'theatre', 'other'], 'اختر السبب'); if p->>'reason' = 'other' and length(t) < 3 then raise exception 'اكتب السبب'; end if; end if;
       update hospital.meal_lines set state = p->>'state', reason = case when p->>'state' = 'postponed' then p->>'reason' end, note = t, delivered_at = null, delivered_by = null where id = x.id;
@@ -350,6 +358,14 @@ begin
       update hospital.hotel_orders set state = 'delivered', delivered_at = now(), delivered_by = me where id = o.id;
     end if;
     perform hospital.log(p_branch, 'kitchen', me, p_action, o.id::text, null, p - 'id');
+
+  elsif p_action = 'hand_over' then                                          -- the secretary hands what she took to the safe: exactly the lines she saw, once
+    t := hospital.need(p->>'to', 2, 120, 'اكتب اسم مستلم الخزينة');
+    if jsonb_typeof(p->'ids') is distinct from 'array' or jsonb_array_length(p->'ids') = 0 then raise exception 'لا توجد مبالغ للتسليم'; end if;
+    update hospital.charges set handed_at = now(), handed_by = me, handed_to = t where branch_id = p_branch and service = 'kitchen' and paid_at is not null and handed_at is null and source in (select jsonb_array_elements_text(p->'ids'));
+    get diagnostics n = row_count;
+    if n <> jsonb_array_length(p->'ids') then raise exception 'تغيّرت القائمة. راجعها مرة أخرى'; end if;
+    perform hospital.log(p_branch, 'kitchen', me, 'hand_over', '', null, jsonb_build_object('to', t, 'ids', p->'ids'));
 
   elsif p_action = 'safety' then                                             -- one part is enough
     n := 0;

@@ -11,7 +11,7 @@ drop function public.hospital_supplies(uuid, jsonb), public.hospital_supplies_ac
 drop table hospital.charges, hospital.service_stores, hospital.supply_standards, hospital.supply_requests, hospital.supply_moves, hospital.supply_items;
 delete from hospital.audit where service = 'supplies'; delete from hospital.notice_seen where notice_id in (select id from hospital.notices where service = 'supplies'); delete from hospital.notices where service = 'supplies';
 delete from hospital.files where service = 'supplies'; delete from hospital.settings where key like 'supplies\_%'; delete from hospital.setting_history where key like 'supplies\_%'; delete from hospital.setting_keys where service = 'supplies';
-delete from hospital.assignments where duty in ('supplies_keeper', 'supplies_supervisor', 'room_worker', 'hotel_accounts'); delete from hospital.duties where code in ('supplies_keeper', 'supplies_supervisor', 'room_worker', 'hotel_accounts');
+delete from hospital.assignments where duty in ('supplies_keeper', 'supplies_supervisor', 'room_worker', 'hotel_accounts', 'nursing_head'); delete from hospital.duties where code in ('supplies_keeper', 'supplies_supervisor', 'room_worker', 'hotel_accounts', 'nursing_head');
 delete from hospital.branch_services where service = 'supplies'; delete from hospital.services where code = 'supplies';
 notify pgrst, 'reload schema';
 -- <<< rollback <<<

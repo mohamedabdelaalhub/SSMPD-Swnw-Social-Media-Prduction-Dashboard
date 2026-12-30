@@ -14,7 +14,7 @@ delete from hospital.charges where service = 'kitchen'; delete from hospital.num
 delete from hospital.audit where service in ('kitchen', 'prices'); delete from hospital.notice_seen where notice_id in (select id from hospital.notices where service in ('kitchen', 'prices')); delete from hospital.notices where service in ('kitchen', 'prices');
 delete from hospital.approval_steps where approval_id in (select id from hospital.approvals where service = 'prices'); delete from hospital.approvals where service = 'prices';
 delete from hospital.settings where key like 'kitchen\_%'; delete from hospital.setting_history where key like 'kitchen\_%'; delete from hospital.setting_keys where service = 'kitchen';
-delete from hospital.assignments where duty in ('kitchen_staff', 'duty_doctor', 'diet_consultant', 'price_approver'); delete from hospital.duties where code in ('kitchen_staff', 'duty_doctor', 'diet_consultant', 'price_approver');
+delete from hospital.assignments where duty in ('kitchen_staff', 'duty_doctor', 'diet_consultant', 'secretary', 'price_approver'); delete from hospital.duties where code in ('kitchen_staff', 'duty_doctor', 'diet_consultant', 'secretary', 'price_approver');
 update hospital.duties set services = array_remove(array_remove(services, 'kitchen'), 'prices') where code = 'hotel_accounts';
 delete from hospital.branch_services where service in ('kitchen', 'prices'); delete from hospital.services where code in ('kitchen', 'prices');
 notify pgrst, 'reload schema';

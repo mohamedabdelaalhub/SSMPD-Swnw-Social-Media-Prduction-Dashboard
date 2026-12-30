@@ -1,7 +1,7 @@
 -- The one summary of a hospital's support services (request 96, picture approved 2026-12-29): one card for each service that works, the figures it already keeps, and the way into it.
 -- Stands on 20261230100000 (the base) ONLY. Any other service may be missing, switched off or fail: its card is not there, or says that it could not be read, and the others stay.
 -- OFF: the service row is added, no branch has it switched on. ONLY NEW OBJECTS, no table. It writes nothing.
---   Who: the duty «مدير تشغيل المستشفى». The mortuary's card is only for a person who also has a duty in the mortuary. «فتح» only where the person has a duty.
+--   Who: the administrative manager (the duty the security service already has, given the summary too) and the medical manager, in their branch, and the super admins. The mortuary's card is only for a person who also has a duty in the mortuary. «فتح» only where the person has a duty.
 --   No amount of money: the value of what was wasted needs prices that nobody keeps. It is shown by weight and by pieces.
 -- Rollback: supabase/rollbacks/20261230240000_hospital_summary.rollback.sql · PGlite: tests/hospital-summary-sql.cjs · Live dry-run: tests/hospital-summary-live-rollback.sql
 begin;
@@ -14,7 +14,8 @@ do $$ begin
 end $$;
 
 insert into hospital.services(code, name, sort) values ('summary', 'تشغيل المستشفى', 87);
-insert into hospital.duties(code, name, services, sort) values ('operations_manager', 'مدير تشغيل المستشفى', '{summary}', 8701);
+insert into hospital.duties(code, name, services, sort) values ('admin_manager', 'المدير الإداري', '{summary}', 8803), ('medical_manager', 'المدير الطبي', '{summary}', 8701)
+  on conflict (code) do update set services = hospital.duties.services || excluded.services;
 
 -- the figures of one service, asked in text so that this function stands without the service's tables. null = that service is not on this server
 create function hospital.summary_card(p_branch uuid, p_service text) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public as $$
@@ -37,7 +38,7 @@ begin
       $q$ with x as (select i.name, i.unit, hospital.supply_left(i.id) v, i.minimum m from hospital.supply_items i where i.branch_id = $1 and i.active and i.minimum is not null)
           select jsonb_build_object('low', count(*) filter (where v <= m), 'first', (select jsonb_build_object('name', name, 'left', v, 'unit', unit) from x where v <= m order by v / nullif(m, 0) nulls first, name limit 1)) from x $q$
     when p_service = 'waste' and to_regprocedure('hospital.waste_room(uuid)') is not null then
-      $q$ select coalesce((select jsonb_build_object('weight', t.weight, 'unweighed', t.unweighed, 'must_leave', t.must_leave) from hospital.waste_room($1) t where t.kind is null), '{"weight":0}') || jsonb_build_object('alert_hours', hospital.setting_int($1, 'waste_alert_hours'),
+      $q$ select coalesce((select jsonb_build_object('weight', t.weight, 'unweighed', t.unweighed, 'must_leave', t.must_leave, 'alert_at', t.alert_at) from hospital.waste_room($1) t where t.kind is null), '{"weight":0}') || jsonb_build_object(
             'receipt', (select receipt_no from hospital.waste_disposals where branch_id = $1 order by created_at desc limit 1)) $q$
     when p_service = 'mortuary' and to_regclass('hospital.mortuary_cases') is not null then
       $q$ select jsonb_build_object('inside', count(*), 'oldest', min(in_at)) from hospital.mortuary_cases where branch_id = $1 and out_at is null $q$ end;

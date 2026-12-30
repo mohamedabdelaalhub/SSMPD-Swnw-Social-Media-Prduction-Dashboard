@@ -20,7 +20,8 @@ do $$ begin
 end $$;
 
 insert into hospital.services(code, name, sort) values ('summary', 'تشغيل المستشفى', 87);
-insert into hospital.duties(code, name, services, sort) values ('operations_manager', 'مدير تشغيل المستشفى', '{summary}', 8701);
+insert into hospital.duties(code, name, services, sort) values ('admin_manager', 'المدير الإداري', '{summary}', 8803), ('medical_manager', 'المدير الطبي', '{summary}', 8701)
+  on conflict (code) do update set services = hospital.duties.services || excluded.services;
 
 -- the figures of one service, asked in text so that this function stands without the service's tables. null = that service is not on this server
 create function hospital.summary_card(p_branch uuid, p_service text) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public as $$
@@ -43,7 +44,7 @@ begin
       $q$ with x as (select i.name, i.unit, hospital.supply_left(i.id) v, i.minimum m from hospital.supply_items i where i.branch_id = $1 and i.active and i.minimum is not null)
           select jsonb_build_object('low', count(*) filter (where v <= m), 'first', (select jsonb_build_object('name', name, 'left', v, 'unit', unit) from x where v <= m order by v / nullif(m, 0) nulls first, name limit 1)) from x $q$
     when p_service = 'waste' and to_regprocedure('hospital.waste_room(uuid)') is not null then
-      $q$ select coalesce((select jsonb_build_object('weight', t.weight, 'unweighed', t.unweighed, 'must_leave', t.must_leave) from hospital.waste_room($1) t where t.kind is null), '{"weight":0}') || jsonb_build_object('alert_hours', hospital.setting_int($1, 'waste_alert_hours'),
+      $q$ select coalesce((select jsonb_build_object('weight', t.weight, 'unweighed', t.unweighed, 'must_leave', t.must_leave, 'alert_at', t.alert_at) from hospital.waste_room($1) t where t.kind is null), '{"weight":0}') || jsonb_build_object(
             'receipt', (select receipt_no from hospital.waste_disposals where branch_id = $1 order by created_at desc limit 1)) $q$
     when p_service = 'mortuary' and to_regclass('hospital.mortuary_cases') is not null then
       $q$ select jsonb_build_object('inside', count(*), 'oldest', min(in_at)) from hospital.mortuary_cases where branch_id = $1 and out_at is null $q$ end;
@@ -97,7 +98,7 @@ declare z constant uuid := 'b0000000-0000-4000-8000-000000000002'; r jsonb; m te
 begin
   for i in 1..5 loop perform pg_temp.me(i); m := m || pg_temp.refused(format('select public.hospital_summary(%L)', z)); end loop;
   insert into dry(step, ok, actual) values ('off: refused for everyone', m = '', m);
-  update hospital.branches set support_on = true where branch_id = z; insert into hospital.branch_services(branch_id, service, is_on) select z, code, true from hospital.services; perform pg_temp.duty(1, 'operations_manager');
+  update hospital.branches set support_on = true where branch_id = z; insert into hospital.branch_services(branch_id, service, is_on) select z, code, true from hospital.services; perform pg_temp.duty(1, 'medical_manager');
   perform pg_temp.me(1); r := public.hospital_summary(z);
   insert into dry(step, ok, actual) select 'a card for each service that is here, none failed', count(*) > 0 and bool_and(not c->'data' ? 'failed'), string_agg(c->>'service', ' ') from jsonb_array_elements(r->'cards') c;
   insert into dry(step, ok, actual) select 'no way in and no mortuary without a duty there', bool_and(not (c->>'open')::boolean and c->>'service' <> 'mortuary'), count(*)::text from jsonb_array_elements(r->'cards') c;
@@ -106,7 +107,8 @@ end $$;
 -- the way back
 set local lock_timeout = '5s';
 drop function public.hospital_summary(uuid, jsonb), hospital.summary_card(uuid, text);
-delete from hospital.audit where service = 'summary'; delete from hospital.assignments where duty = 'operations_manager'; delete from hospital.duties where code = 'operations_manager';
+delete from hospital.audit where service = 'summary'; update hospital.duties set services = array_remove(services, 'summary') where 'summary' = any(services) and cardinality(services) > 1;
+delete from hospital.assignments where duty in (select code from hospital.duties where services = array['summary']); delete from hospital.duties where services = array['summary'];
 delete from hospital.branch_services where service = 'summary'; delete from hospital.services where code = 'summary';
 notify pgrst, 'reload schema';
 insert into dry(step, ok, actual) select 'after the way back nothing else changed', (select h from was) = h, null from (select md5(string_agg(x, '|' order by x)) h from (

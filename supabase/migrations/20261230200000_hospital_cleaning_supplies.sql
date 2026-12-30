@@ -6,6 +6,8 @@
 --     OPEN STEP (named) stock_post: the automatic movement in the stores.
 --   Money: hospital.charges keeps what may be charged and how accounts decided it (on the bill / part of the service, and «now» for the kitchen). Nothing reaches a bill, an
 --     account or a cash desk: posted_at stays null. OPEN STEP (named) charge_post: needs the inpatient bill.
+--   A wrong issue to a room is corrected by the head of nursing only, with a reason: the wrong line is cancelled and stays in the log, the right one takes its place.
+--   Money taken at a room (the kitchen): handed_* keeps that the secretary handed it to the safe. A mark, not a posting.
 --   Prices, minimums, standards and days are settings without values. A person without the accounts duty never receives a price.
 -- Rollback: supabase/rollbacks/20261230200000_hospital_cleaning_supplies.rollback.sql · PGlite: tests/hospital-supplies-sql.cjs · Live dry-run: tests/hospital-supplies-live-rollback.sql
 begin;
@@ -20,7 +22,7 @@ end $$;
 insert into hospital.services(code, name, sort) values ('supplies', 'مستلزمات النظافة', 94);
 insert into hospital.duties(code, name, services, sort) values
   ('supplies_keeper', 'أمين مخزن النظافة', '{supplies}', 9401), ('supplies_supervisor', 'مشرف مستلزمات النظافة', '{supplies}', 9402),
-  ('room_worker', 'عامل خدمة الغرف', '{supplies}', 9403), ('hotel_accounts', 'حسابات خدمات الفندقة', '{supplies}', 9404);
+  ('room_worker', 'عامل خدمة الغرف', '{supplies}', 9403), ('hotel_accounts', 'حسابات خدمات الفندقة', '{supplies}', 9404), ('nursing_head', 'رئيس التمريض: تصحيح صرف الغرف', '{supplies}', 9405);
 insert into hospital.setting_keys(key, service, label, kind, unit, lo, hi, start, sort) values ('supplies_expiry_days', 'supplies', 'التنبيه قبل انتهاء الصلاحية', 'int', 'يوم', 0, 365, null, 9401);
 
 -- ───────────────────────── what may be charged (cleaning supplies, kitchen) ─────────────────────────
@@ -31,10 +33,12 @@ create table hospital.charges (
   unit_price numeric(12,2) check (unit_price >= 0),                            -- null = accounts have not set a price yet
   payer text check (payer in ('now', 'bill', 'service')),                      -- paid at once / on the patient's bill / part of the service; null = accounts have not decided yet
   paid_at timestamptz, paid_by uuid references public.admins(id), receipt_no text not null default '',
+  handed_at timestamptz, handed_by uuid references public.admins(id), handed_to text not null default '' check (length(handed_to) <= 120),    -- the money of paid_at went to the safe
   cancelled_at timestamptz, posted_at timestamptz, posted_ref text,            -- posted_*: the open step charge_post. Nothing writes them today
   is_test boolean not null, created_by uuid not null references public.admins(id), created_at timestamptz not null default now(),
   unique (service, source), foreign key (stay_id, branch_id) references inpatient.stays(id, branch_id),
-  check (paid_at is null or (payer = 'now' and paid_by is not null)), check (posted_at is null or cancelled_at is null)
+  check (paid_at is null or (payer = 'now' and paid_by is not null)), check (posted_at is null or cancelled_at is null),
+  check ((handed_at is null) = (handed_by is null)), check (handed_at is null or (paid_at is not null and length(btrim(handed_to)) >= 2))
 );
 create index hospital_charges_stay on hospital.charges(branch_id, stay_id);
 
@@ -115,7 +119,7 @@ begin
   v_month := case when coalesce(p->>'use_month', '') ~ '^20\d{2}-(0[1-9]|1[0-2])$' then ((p->>'use_month') || '-01')::date else date_trunc('month', today)::date end;
   select i.id into v_item from hospital.supply_items i where i.branch_id = p_branch and i.active order by (i.id::text = p->>'use_item') desc, i.for_room, i.id limit 1;
   return hospital.common(p_branch, 'supplies') || jsonb_build_object(
-    'can', jsonb_build_object('receive', keeper, 'issue', keeper, 'stock', keeper, 'room', hospital.has_duty(p_branch, array['room_worker', 'supplies_keeper', 'supplies_supervisor']), 'accounts', money, 'setup', setup),
+    'can', jsonb_build_object('receive', keeper, 'issue', keeper, 'stock', keeper, 'room', hospital.has_duty(p_branch, array['room_worker', 'supplies_keeper', 'supplies_supervisor']), 'accounts', money, 'setup', setup, 'fix', hospital.has_duty(p_branch, array['nursing_head'])),
     'items', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'name', i.name, 'unit', i.unit, 'left', x.v, 'minimum', i.minimum, 'low', coalesce(x.v <= i.minimum, false), 'needs_certificate', i.needs_certificate,
         'needs_batch', i.needs_batch, 'certificate', i.certificate_id, 'for_room', i.for_room, 'linked', i.stock_item_id is not null, 'stock_item', case when setup then i.stock_item_id end,
         'received', exists (select 1 from hospital.supply_moves m where m.item_id = i.id and m.kind = 'receipt' and m.cancelled_at is null),
@@ -149,6 +153,10 @@ begin
     'waiting', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'kind', m.kind, 'name', i.name, 'unit', i.unit, 'qty', m.qty, 'at', m.created_at, 'place', m.place, 'supplier', m.supplier,
         'linked', i.stock_item_id is not null and store is not null) order by m.created_at desc), '[]')
       from (select * from hospital.supply_moves where branch_id = p_branch and stored_at is null and cancelled_at is null order by created_at desc limit 100) m join hospital.supply_items i on i.id = m.item_id)) else '{}' end
+  -- the head of nursing: what was issued to rooms and may still be corrected
+  || case when hospital.has_duty(p_branch, array['nursing_head']) then jsonb_build_object('room_lines', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'visit', m.visit, 'stay', m.stay_id, 'name', i.name, 'unit', i.unit, 'qty', m.qty, 'place', m.place, 'worker', m.worker, 'at', m.created_at,
+        'patient', (select a.full_name from inpatient.stays y join public.patients a on a.id = y.patient_id where y.id = m.stay_id)) order by m.created_at desc, i.id), '[]')
+      from (select * from hospital.supply_moves where branch_id = p_branch and kind = 'room' and stored_at is null and cancelled_at is null order by created_at desc limit 100) m join hospital.supply_items i on i.id = m.item_id)) else '{}' end
   || case when money then jsonb_build_object('charges', (select coalesce(jsonb_agg(jsonb_build_object('stay', c.stay_id, 'place', c.place, 'patient', a.full_name, 'name', c.name, 'qty', c.qty, 'price', c.unit_price, 'payer', c.payer, 'at', c.created_at) order by c.created_at), '[]')
       from hospital.charges c join public.patients a on a.id = c.patient_id where c.branch_id = p_branch and c.service = 'supplies' and c.cancelled_at is null and c.posted_at is null)) else '{}' end;
 end $$;
@@ -167,7 +175,7 @@ create function public.hospital_supplies_act(p_branch uuid, p_action text, p jso
 declare me uuid; test boolean; i hospital.supply_items; m hospital.supply_moves; q numeric; t text; x text; f uuid; l jsonb; v_visit uuid; s record; was jsonb; d date; v_price numeric; n integer := 0;
 begin
   me := hospital.access(p_branch, 'supplies', case when p_action in ('receive', 'certificate', 'request', 'issue', 'stored') then array['supplies_keeper', 'supplies_supervisor']
-    when p_action = 'room' then array['room_worker', 'supplies_keeper', 'supplies_supervisor'] when p_action = 'payer' then array['hotel_accounts']
+    when p_action = 'room' then array['room_worker', 'supplies_keeper', 'supplies_supervisor'] when p_action = 'payer' then array['hotel_accounts'] when p_action = 'room_fix' then array['nursing_head']
     when p_action in ('item', 'item_off', 'standard', 'store', 'cancel') then array['supplies_supervisor'] else '{}' end);
   select setup_mode into test from hospital.branches where branch_id = p_branch;
 
@@ -216,6 +224,28 @@ begin
     end loop;
     if n = 0 then raise exception 'اختر صنفًا واحدًا على الأقل'; end if;
     perform hospital.log(p_branch, 'supplies', me, 'room', v_visit::text, null, jsonb_build_object('stay', s.stay_id, 'place', s.place, 'worker', t, 'lines', p->'lines'));
+
+  elsif p_action = 'room_fix' then                                           -- the right quantity and room; 0 = nothing was issued. Its day, worker, price and payer stay
+    t := hospital.need(p->>'reason', 3, 300, 'اكتب سبب التصحيح'); q := hospital.num(p->>'qty', 0, 999999, 'اكتب الكمية الصحيحة');
+    select * into m from hospital.supply_moves where id::text = p->>'id' and branch_id = p_branch and kind = 'room' for update;
+    if not found or m.cancelled_at is not null then raise exception 'البند غير موجود أو صُحِّح من قبل'; end if;
+    if m.stored_at is not null then raise exception 'سُجِّلت الحركة في المخازن. لا يُصحَّح البند من هنا'; end if;
+    x := coalesce(nullif(p->>'stay', ''), m.stay_id::text);
+    select * into s from hospital.stays_now(p_branch) z where z.stay_id::text = x; if not found and x <> m.stay_id::text then raise exception 'اختر الغرفة الصحيحة'; end if;
+    if q = m.qty and x = m.stay_id::text then raise exception 'لم يتغيّر شيء. اكتب الكمية الصحيحة أو اختر الغرفة الصحيحة'; end if;
+    perform 1 from hospital.supply_items where id = m.item_id for update; v_visit := gen_random_uuid();
+    if exists (select 1 from hospital.charges c where c.service = 'supplies' and c.source = m.id::text and c.posted_at is not null) then raise exception 'أُضيف البند إلى الفاتورة. لا يُصحَّح من هنا'; end if;
+    update hospital.supply_moves set cancelled_at = now(), cancelled_by = me, cancel_reason = t where id = m.id;
+    update hospital.charges set cancelled_at = now() where service = 'supplies' and source = m.id::text;
+    if q > 0 then
+      if q > hospital.supply_left(m.item_id) then raise exception 'الكمية أكبر من المتبقي: %', trim_scale(hospital.supply_left(m.item_id)); end if;
+      insert into hospital.supply_moves(id, branch_id, item_id, kind, qty, place, worker, visit, stay_id, is_test, created_by, created_at)
+        values (v_visit, p_branch, m.item_id, 'room', q, case when x = m.stay_id::text then m.place else s.place end, m.worker, case when x = m.stay_id::text then m.visit else v_visit end, x::uuid, m.is_test, me, m.created_at);
+      insert into hospital.charges(branch_id, service, source, item_id, stay_id, patient_id, place, name, unit, qty, unit_price, payer, is_test, created_by, created_at)
+        select c.branch_id, c.service, v_visit::text, c.item_id, y.id, y.patient_id, case when x = m.stay_id::text then c.place else s.place end, c.name, c.unit, q, c.unit_price, c.payer, c.is_test, me, c.created_at
+          from hospital.charges c, inpatient.stays y where c.service = 'supplies' and c.source = m.id::text and y.id = x::uuid;
+    end if;
+    perform hospital.log(p_branch, 'supplies', me, 'room_fixed', m.id::text, to_jsonb(m), jsonb_build_object('qty', q, 'stay', x, 'line', case when q > 0 then v_visit end), t);
 
   elsif p_action = 'payer' then                                              -- accounts, per item. Later issues only; lines that had no decision or no price yet take the first one
     for l in select * from jsonb_array_elements(case when jsonb_typeof(p->'items') = 'array' then p->'items' else '[]' end) loop
@@ -272,6 +302,7 @@ begin
     select * into m from hospital.supply_moves where id::text = p->>'id' and branch_id = p_branch for update;
     if not found or m.cancelled_at is not null or m.stored_at is not null then raise exception 'الحركة غير موجودة أو أُغلقت من قبل'; end if;
     select * into i from hospital.supply_items where id = m.item_id for update;
+    if p_action = 'cancel' and m.kind = 'room' then raise exception 'صرف الغرفة يصححه رئيس التمريض' using errcode = '42501'; end if;
     if p_action = 'stored' then
       if i.stock_item_id is null or not exists (select 1 from hospital.service_stores where branch_id = p_branch and service = 'supplies') then raise exception 'اربط الصنف بمخزن المستشفى أولًا'; end if;
       update hospital.supply_moves set stored_at = now(), stored_by = me where id = m.id;
