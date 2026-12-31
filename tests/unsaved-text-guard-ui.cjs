@@ -31,6 +31,8 @@ document.addEventListener('keydown',e=>{const b=document.querySelector('.modal-b
     await fresh(); await type('why', 'ن'); await page.evaluate(() => { window.saveCloses = true; }); await page.click('#save'); assert.deepEqual([await asked(), await isOpen()], [false, false], 'a window its own save closes is never stopped');
     await fresh(); await type('why', 'ن'); await page.click('#save'); await ways['✕'](); assert.equal(await asked(), false, 'saved and still open');
     await fresh(true); await type('why', 'ن'); await ways['✕'](); assert.equal(await asked(), false, 'a form with its own question (guardForm) is left to it');
+    await fresh(); await type('why', 'ن'); await page.evaluate(() => { const x = document.createElement('div'); x.innerHTML = '<button type="button" id="small" aria-label="إغلاق">✕</button>'; document.querySelector('.modal').appendChild(x); small.onclick = () => x.remove(); }); await page.click('#small'); assert.deepEqual([await asked(), await isOpen()], [false, true], 'the ✕ of a small box inside the window closes that box only');
+    await fresh(); await page.evaluate(() => { const m = document.querySelector('.modal-backdrop'); m.className = 'mr-panel'; m.setAttribute('role', 'dialog'); }); await page.click('[name=why]'); await page.keyboard.type('ن'); await page.click('.modal-close'); assert.equal(await asked(), false, 'a window that keeps the words itself (طلب تعديل, support questions, meetings) is not asked about');
     assert.deepEqual(errors, []); console.log('PASS typed text asks before Esc, ✕, outside and Back; never after a save, a search or a choice');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
