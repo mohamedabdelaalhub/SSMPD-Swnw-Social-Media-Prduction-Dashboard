@@ -76,7 +76,9 @@ function collectForm(c,info){var ids=(info.invoice_ids||[]).filter(Boolean),M=w.
  if(!ids.length&&openCredit(c,info))return 'credit';
  toast('افتح الزيارة ودوس «حصّل» من هناك','error');return 'none';}
 
-function linesHtml(info){var rows=(info.lines||[]).map(function(l){return '<span>'+esc(l.name||'خدمة')+(+l.discount>0?' (خصم '+money(l.discount)+'%)':'')+(l.covered?' — جهة / باكج':'')+'</span><span>'+money(l.patient)+'</span>';}).join('');
+/* «خدمة خارجية (مبلغ إضافي)»: the server counts it inside the first waiting service (external_extra); here it is a line of its own */
+function parts(info){var out=[];(info.lines||[]).forEach(function(l){var x=+l.external_extra||0;if(!(x>0)){out.push(l);return;}out.push(Object.assign({},l,{patient:Math.round((+l.patient-x)*100)/100}));out.push({name:'خدمة خارجية (مبلغ إضافي)',patient:x});});return out;}
+function linesHtml(info){var rows=parts(info).map(function(l){return '<span>'+esc(l.name||'خدمة')+(+l.discount>0?' (خصم '+money(l.discount)+'%)':'')+(l.covered?' — جهة / باكج':'')+'</span><span>'+money(l.patient)+'</span>';}).join('');
  var paid=+info.paid>0?'<span>اتدفع قبل كده</span><span class="ok">'+money(info.paid)+' ✓</span>':'';
  var credit=+info.credit>0?'<span>مدفوع مقدّم (رصيد)</span><span class="ok">'+money(info.credit)+' ✓</span>':'';
  return '<div class="ac-sum" data-wide><span>'+esc(info.patient_name||'المريض')+(info.file_no?' · '+esc(info.file_no):'')+'</span><span></span>'+rows+(hasShare(info)?'<span data-ac-payer>على الجهة</span><span>'+money(info.payer_total)+'</span>':'')+paid+credit+'<hr><span>المطلوب دلوقتي</span><b>'+money(info.to_collect)+' ج.م</b></div>';}
@@ -117,7 +119,7 @@ var MCSS='.ac-m-sum{display:grid;grid-template-columns:1fr auto;gap:0;font-size:
  '.ac-merged footer .ac-acts{margin:0;display:grid;gap:8px}.ac-merged footer .ac-acts .ac-later{background:#fff;color:#0F369D;border:1px solid #D5DEEE;font-weight:700}'+
  '.ac-merged[data-ac-mode=later] footer [type=submit],.ac-merged[data-ac-mode=later] [data-ac-pay]{display:none}.ac-reason .ac-later-save{justify-self:start}';
 function mcss(){css();if(d.getElementById('ac-m-css'))return;var s=d.createElement('style');s.id='ac-m-css';s.textContent=MCSS;(d.head||d.documentElement).appendChild(s);}
-function mergedSum(info){var rows=(info.lines||[]).map(function(l){return '<span>'+esc(l.name||'خدمة')+(+l.discount>0?' (خصم '+money(l.discount)+'%)':'')+(l.covered?' — جهة / باقة':'')+'</span><span class="num">'+money(l.patient)+' ج.م</span>';}).join('');
+function mergedSum(info){var rows=parts(info).map(function(l){return '<span>'+esc(l.name||'خدمة')+(+l.discount>0?' (خصم '+money(l.discount)+'%)':'')+(l.covered?' — جهة / باقة':'')+'</span><span class="num">'+money(l.patient)+' ج.م</span>';}).join('');
  if(hasShare(info))rows+='<span data-ac-payer>على الجهة</span><span class="num">'+money(info.payer_total)+' ج.م</span>';
  if(+info.paid>0)rows+='<span>مدفوع سابقاً</span><span class="ok">'+money(info.paid)+' ج.م ✓</span>';
  if(+info.credit>0)rows+='<span>رصيد مدفوع مقدّماً</span><span class="ok">'+money(info.credit)+' ج.م ✓</span>';
@@ -210,5 +212,5 @@ function decorateBoard(root,c){if(!root||!c||!canCollect()||!live(c))return;var 
  root.__acCtx=c;}
 
 w.SSMPDArrivalCollect={afterArrive:afterArrive,canOffer:canOffer,openMerged:openMerged,onCommand:onCommand,decorateBoard:decorateBoard,collectVisit:collectVisit,printOffer:printOffer,expectPrint:expectPrint,state:state,
- _t:{REASONS:REASONS,reasonText:reasonText,collectNow:collectNow,collectForm:collectForm,openArrival:openArrival,canCollect:canCollect}};
+ _t:{linesHtml:linesHtml,REASONS:REASONS,reasonText:reasonText,collectNow:collectNow,collectForm:collectForm,openArrival:openArrival,canCollect:canCollect}};
 })(window,document);

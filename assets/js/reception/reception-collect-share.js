@@ -46,7 +46,8 @@
     var L = info.lines || [], mixed = L.some(function (l) { return l.payer_mode; }) && L.some(function (l) { return !l.payer_mode && !l.package; });
     return L.map(function (l) {
       var how = l.package ? 'من الباكدج' : l.payer_mode ? (MODE[l.payer_mode] || MODE.contract) + (mixed && !(+l.patient > 0) ? ' · على الجهة' : '') : 'من غير جواب · على المريض';
-      return '<div class="cs-o" data-cs-line><span><b>' + esc(l.name || 'خدمة') + '</b><small>' + how + '</small></span><b>' + (l.package ? 'مدفوعة' : money(r2(+l.patient + +l.payer))) + '</b></div>';
+      return '<div class="cs-o" data-cs-line><span><b>' + esc(l.name || 'خدمة') + '</b><small>' + how + '</small></span><b>' + (l.package ? 'مدفوعة' : money(r2(+l.patient + +l.payer - (+l.external_extra || 0)))) + '</b></div>' +
+        (+l.external_extra > 0 ? '<div class="cs-o" data-cs-extra><span><b>خدمة خارجية (مبلغ إضافي)</b><small>على المريض</small></span><b>' + money(l.external_extra) + '</b></div>' : '');
     }).join('');
   }
   function top(info) {
