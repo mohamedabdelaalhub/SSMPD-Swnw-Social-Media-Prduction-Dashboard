@@ -116,7 +116,8 @@ function decorate(c,section){if(!c||!c.host||!c.data||!c.data.workspace||c.data.
  rpc('status',{}).then(function(s){if(!s||!s.float||!(s.shift||s.incoming)||!host.isConnected||host.querySelector('[data-rdf]'))return;
   var wrap=d.createElement('div');wrap.innerHTML=cardHtml(s);var card=wrap.firstElementChild;
   var after=host.querySelector('[data-rse]'),anchor=host.querySelector('.rx-actions')||host.firstElementChild;
-  if(after&&after.parentNode)after.parentNode.insertBefore(card,after.nextSibling);else if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(card,anchor);else host.prepend(card);
+  var at=after||anchor,head=at&&at.closest('.rx-header');if(head)after=null;/* .rx-actions sits inside the blue header: the white card goes under it, never in it */
+  if(after&&after.parentNode)after.parentNode.insertBefore(card,after.nextSibling);else if(head&&head.parentNode)head.parentNode.insertBefore(card,head.nextSibling);else if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(card,anchor);else host.prepend(card);
   wire(card,c,section,s);}).catch(function(){});}
 w.SSMPDDrawerFloat={decorate:decorate,source:source,cardHtml:cardHtml,spendModal:spendModal,countModal:countModal,refillModal:refillModal};
 var se=w.SSMPDShiftExpenses;if(se&&se.decorate&&!se._rdf){var orig=se.decorate;se.decorate=function(c,section){orig(c,section);decorate(c,section);};se._rdf=true;}

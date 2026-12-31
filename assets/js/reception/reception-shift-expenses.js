@@ -84,7 +84,8 @@ function decorate(c,section){if(!c||!c.host||!c.data||!c.data.workspace||c.data.
  var host=c.host;if(host.querySelector('[data-rse]'))return;
  rpc('status',{}).then(function(s){return s&&s.open&&(s.expenses||[]).length?selfMine(c).then(function(m){return [s,m];}):[s,{}];}).then(function(r){var s=r[0],mine=r[1];if(!s||!s.open||!(+s.allowance>0||openL(s))||!host.isConnected||host.querySelector('[data-rse]'))return;
   var anchor=host.querySelector('.rx-actions')||host.firstElementChild;var wrap=d.createElement('div');wrap.innerHTML=cardHtml(s,mine);var card=wrap.firstElementChild;
-  if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(card,anchor);else host.prepend(card);
+  var head=anchor&&anchor.closest('.rx-header');/* under the blue header, never in it (white text on white) */
+  if(head&&head.parentNode)head.parentNode.insertBefore(card,head.nextSibling);else if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(card,anchor);else host.prepend(card);
   card.querySelector('[data-rse-spend]').onclick=function(){spendModal(c,s,function(){card.remove();decorate(c,section);});};
   card.querySelectorAll('[data-rse-undo]').forEach(function(b){b.onclick=function(){w.SSMPDFixVisitMoney.selfUi().then(function(u){u.expense(mine[b.getAttribute('data-rse-undo')],c.workspace,function(){card.remove();decorate(c,section);});},function(){toast('تعذر فتح الشاشة، جرّب تاني','error');});};});
   card.querySelectorAll('[data-rse-cancel]').forEach(function(b){b.onclick=function(){b.disabled=true;apRpc('cancel',{id:b.getAttribute('data-rse-cancel')}).then(function(){toast('اتلغى طلب الصرف');card.remove();decorate(c,section);},function(e){b.disabled=false;toast(e.message||'تعذر','error');});};});}).catch(function(){});}
