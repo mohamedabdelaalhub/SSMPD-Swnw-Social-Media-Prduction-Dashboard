@@ -1171,7 +1171,7 @@
     win.document.open();
     win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Lab Request — ' + escapeHtml(patient.full_name) + '</title>' +
       '<style>' + PRINT_FONT_FACE_CSS + '@page{size:A4;margin:0;}body{margin:0;font-size:14px;line-height:1.5;}</style></head>' +
-      '<body>' + letterheadPageHtml("rtl", body) + '</body></html>');
+      '<body>' + letterheadPageHtml("rtl", body, patient) + '</body></html>');
     win.document.close();
     waitForImagesThenPrint(win, 3000);
   }
@@ -1284,7 +1284,7 @@
     win.document.open();
     win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Diagnostic Imaging Request — ' + escapeHtml(patient.full_name) + '</title>' +
       '<style>' + PRINT_FONT_FACE_CSS + '@page{size:A4;margin:0;}body{margin:0;font-size:14px;line-height:1.5;}</style></head>' +
-      '<body>' + letterheadPageHtml("rtl", body) + '</body></html>');
+      '<body>' + letterheadPageHtml("rtl", body, patient) + '</body></html>');
     win.document.close();
     waitForImagesThenPrint(win, 3000);
   }
@@ -2131,7 +2131,7 @@
         return '<div style="page-break-after:always;padding:20px;">' + header + '<p>تعذّرت معاينة الملف "' + escapeHtml(it.name) + '" — نوعه غير مدعوم للطباعة المباشرة.</p></div>';
       }).join("");
       win.document.open();
-      win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>طباعة الملفات</title><style>' + PRINT_FONT_FACE_CSS + '</style></head><body style="margin:0;">' + body + PRINT_FOOTER_HTML + '</body></html>');
+      win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>طباعة الملفات</title><style>' + PRINT_FONT_FACE_CSS + '</style></head><body style="margin:0;">' + body + printFooterHtml() + '</body></html>');
       win.document.close();
       waitForImagesThenPrint(win, 3000);
     }).catch(function (e) {
@@ -2160,7 +2160,9 @@
   // فوتر ثابت (fixed) بيتكرر في أسفل كل صفحة مطبوعة — بديل عملي جوه محتوى الصفحة
   // نفسها لأن هيدر/فوتر المتصفح الافتراضي (اللي فيه "about:blank"/الرابط) إعداد
   // متصفح مش متاح التحكم فيه من الصفحة، فده تكملة داخل الصفحة مش استبدال له
-  var PRINT_FOOTER_HTML = '<div style="position:fixed;bottom:0;left:0;right:0;text-align:center;font-size:10px;color:#888;padding:6px 0;border-top:1px solid #ddd;background:#fff;">التقرير صادر من مركز عيادات سونو التخصصية</div>';
+  function printFooterHtml(patient) {
+    return '<div style="position:fixed;bottom:0;left:0;right:0;text-align:center;font-size:10px;color:#888;padding:6px 0;border-top:1px solid #ddd;background:#fff;">' + (patient ? 'المريض: ' + escapeHtml(patient.full_name) + ' · رقم الملف: <span dir="ltr">' + escapeHtml(patient.patient_code || "—") + '</span> · ' : '') + 'التقرير صادر من مركز عيادات سونو التخصصية</div>';
+  }
 
   function filePrintHeaderHtml(it) {
     var dateLabel = it.issuedAt ? ('تاريخ الإصدار: ' + fmtDate(it.issuedAt)) : ('تاريخ الرفع: ' + fmtDate(it.uploadedAt));
@@ -2171,17 +2173,27 @@
   // إطار صفحة A4 بالهيدر/الفوتر الرسمي (نفس صورة الفورم المطبوع بتاع المركز)،
   // مشترك بين تقرير طبي وEcho — المحتوى بيتحط في المنطقة البيضا النص بينهم
   // الفوتر صورة رسمية جاهزة (بيانات التواصل + الأيقونات مرسومة جوه الصورة نفسها)
-  function letterheadPageHtml(dir, bodyHtml) {
+  function letterheadPageHtml(dir, bodyHtml, patient) {
     // الهيدر والفوتر الاتنين position:fixed (مش absolute) عشان يتكرروا
     // تلقائيًا أعلى/أسفل كل صفحة مطبوعة لو المحتوى طويل وامتد لأكتر من
     // صفحة، مهما كان عدد الصفحات (سلوك موثّق لعناصر fixed عند الطباعة في
-    // Chrome). padding-top مضبوط قد ارتفاع صورة الهيدر (~56mm عند عرض
-    // 210mm) عشان النص يبدأ فورًا تحته من غير فراغ.
-    return '<div style="position:relative;width:210mm;min-height:297mm;margin:0 auto;">' +
+    // Chrome). المحتوى جوه جدول: الـ thead والـ tfoot بيتكرروا في كل ورقة، فبيحجزوا
+    // مكان الهيدر (56mm) والفوتر (58mm) في كل ورقة مش الأولى بس، واسم المريض
+    // ورقم ملفه مكتوبين في كل ورقة (لو الورق اتلخبط، ما تروحش نتيجة مريض لغيره).
+    return '<div style="position:relative;width:210mm;margin:0 auto;">' +
       '<img src="' + PRINT_LETTERHEAD_HEADER_URL + '" style="position:fixed;top:0;left:0;width:210mm;display:block;">' +
       '<img src="' + PRINT_LETTERHEAD_FOOTER_URL + '" style="position:fixed;bottom:0;left:0;width:210mm;display:block;">' +
-      '<div dir="' + dir + '" style="position:relative;padding:56mm 15mm 58mm;box-sizing:border-box;line-height:1.7;' + (dir === "ltr" ? "text-align:left;" : "") + '">' + bodyHtml + '</div>' +
+      '<table data-print-pages style="position:relative;width:210mm;table-layout:fixed;border-collapse:collapse;"><thead><tr><td style="height:56mm;padding:0 15mm 2mm;vertical-align:bottom;">' + sheetOwnerHtml(dir, patient) + '</td></tr></thead>' +
+      '<tbody><tr><td dir="' + dir + '" style="padding:0 15mm;line-height:1.7;' + (dir === "ltr" ? "text-align:left;" : "") + '">' + bodyHtml + '</td></tr></tbody>' +
+      '<tfoot><tr><td style="height:58mm;padding:0;"></td></tr></tfoot></table>' +
       '</div>';
+  }
+  // whose sheet this is: written on every printed page
+  function sheetOwnerHtml(dir, patient) {
+    if (!patient) return "";
+    var code = patient.patient_code ? '<span dir="ltr">' + escapeHtml(patient.patient_code) + '</span>' : "—";
+    return '<div data-sheet-owner dir="' + dir + '" style="font-size:11px;line-height:1.5;font-weight:700;color:#16212E;' + (dir === "ltr" ? "text-align:left;" : "text-align:right;") + '">' +
+      (dir === "ltr" ? "Patient: " : "المريض: ") + '<bdi>' + escapeHtml(patient.full_name) + '</bdi> · ' + (dir === "ltr" ? "File No.: " : "رقم الملف: ") + code + '</div>';
   }
 
   // صور الأشعة المرفقة بتقرير (Echo/أسنان) في صفحات طباعة منفصلة — شبكة
@@ -2210,7 +2222,7 @@
       }).catch(function () { return null; });
     })).then(function (urls) { return urls.filter(Boolean); });
   }
-  function buildXrayImagesPagesHtml(dataUrls, perPage) {
+  function buildXrayImagesPagesHtml(dataUrls, perPage, patient) {
     if (!dataUrls.length || !perPage) return "";
     var rows = Math.ceil(perPage / 2);
     var gapMM = 5;
@@ -2237,6 +2249,7 @@
       var page = '<div style="position:relative;width:210mm;min-height:297mm;margin:0 auto;">' +
         '<img src="' + PRINT_LETTERHEAD_HEADER_URL + '" style="position:fixed;top:0;left:0;width:210mm;display:block;">' +
         '<img src="' + PRINT_LETTERHEAD_FOOTER_URL + '" style="position:fixed;bottom:0;left:0;width:210mm;display:block;">' +
+        '<div style="position:absolute;top:50mm;right:15mm;left:15mm;">' + sheetOwnerHtml("rtl", patient) + '</div>' +
         '<div dir="rtl" style="position:relative;padding:56mm ' + sideMM + 'mm 58mm;box-sizing:border-box;">' + grid + '</div>' +
         '</div>';
       // أول شنك صور مالوش page-break-before إجباري — بيتسيب يكمل تلقائي بعد
@@ -2275,7 +2288,7 @@
     win.document.open();
     win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + escapeHtml(reportTitle) + ' — ' + escapeHtml(patient.full_name) + '</title>' +
       '<style>' + PRINT_FONT_FACE_CSS + '@page{size:A4;margin:0;}body{margin:0;font-size:14px;line-height:1.9;}</style></head>' +
-      '<body>' + letterheadPageHtml("rtl", body) + '</body></html>');
+      '<body>' + letterheadPageHtml("rtl", body, patient) + '</body></html>');
     win.document.close();
     waitForImagesThenPrint(win, 3000);
   }
@@ -2336,7 +2349,7 @@
       win.document.open();
       win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Echocardiography Report — ' + escapeHtml(patient.full_name) + '</title>' +
         '<style>' + PRINT_FONT_FACE_CSS + '@page{size:A4;margin:0;}html,body{direction:ltr;text-align:left;}body{margin:0;font-family:Georgia,\'Times New Roman\',serif;}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;}</style></head>' +
-        '<body>' + letterheadPageHtml("ltr", body) + imagesHtml + '</body></html>');
+        '<body>' + letterheadPageHtml("ltr", body, patient) + imagesHtml + '</body></html>');
       win.document.close();
       waitForImagesThenPrint(win, 4000);
     };
@@ -2344,7 +2357,7 @@
       window.SSMPDDb.listEchoReportImages(report.id).then(function (images) {
         return fetchImagesAsDataUrls(images || []);
       }).then(function (urls) {
-        finishEcho(buildXrayImagesPagesHtml(urls, perPage));
+        finishEcho(buildXrayImagesPagesHtml(urls, perPage, patient));
       }).catch(function () { finishEcho(""); });
     } else {
       finishEcho("");
@@ -2401,7 +2414,7 @@
       win.document.open();
       win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>تقرير أسنان — ' + escapeHtml(patient.full_name) + '</title>' +
         '<style>' + PRINT_FONT_FACE_CSS + '@page{size:A4;margin:0;}body{margin:0;}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;}tr,table{page-break-inside:avoid;}</style></head>' +
-        '<body>' + letterheadPageHtml("rtl", body) + imagesHtml + '</body></html>');
+        '<body>' + letterheadPageHtml("rtl", body, patient) + imagesHtml + '</body></html>');
       win.document.close();
       waitForImagesThenPrint(win, 4000);
     };
@@ -2409,7 +2422,7 @@
       window.SSMPDDb.listDentalReportImages(report.id).then(function (images) {
         return fetchImagesAsDataUrls(images || []);
       }).then(function (urls) {
-        finishDental(buildXrayImagesPagesHtml(urls, perPage));
+        finishDental(buildXrayImagesPagesHtml(urls, perPage, patient));
       }).catch(function () { finishDental(""); });
     } else {
       finishDental("");
@@ -2479,7 +2492,7 @@
       win.document.open();
       win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>تقرير علاج طبيعي — ' + escapeHtml(patient.full_name) + '</title>' +
         '<style>' + PRINT_FONT_FACE_CSS + '@page{size:A4;margin:0;}body{margin:0;}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;}tr,table{page-break-inside:avoid;}</style></head>' +
-        '<body>' + letterheadPageHtml("rtl", body) + imagesHtml + '</body></html>');
+        '<body>' + letterheadPageHtml("rtl", body, patient) + imagesHtml + '</body></html>');
       win.document.close();
       waitForImagesThenPrint(win, 4000);
     };
@@ -2487,7 +2500,7 @@
       window.SSMPDDb.listPhysioReportImages(report.id).then(function (images) {
         return fetchImagesAsDataUrls(images || []);
       }).then(function (urls) {
-        finishPhysio(buildXrayImagesPagesHtml(urls, perPage));
+        finishPhysio(buildXrayImagesPagesHtml(urls, perPage, patient));
       }).catch(function () { finishPhysio(""); });
     } else {
       finishPhysio("");
@@ -2829,7 +2842,7 @@
     win.document.open();
     win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>تقرير تغذية — ' + escapeHtml(patient.full_name) + '</title>' +
       '<style>' + PRINT_FONT_FACE_CSS + '@page{size:A4;margin:0;}body{margin:0;}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;}</style></head>' +
-      '<body>' + letterheadPageHtml("rtl", body) + '</body></html>');
+      '<body>' + letterheadPageHtml("rtl", body, patient) + '</body></html>');
     win.document.close();
     waitForImagesThenPrint(win, 3000);
   }
@@ -2938,7 +2951,7 @@
         return '<div style="page-break-after:always;padding:20px;">' + header + '<p>تعذّرت معاينة الملف "' + escapeHtml(it.name) + '" — نوعه غير مدعوم للطباعة المباشرة.</p></div>';
       }).join("");
       win.document.open();
-      win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>ملف المريض — ' + escapeHtml(patient.full_name) + '</title><style>' + PRINT_FONT_FACE_CSS + '</style></head><body style="margin:0;">' + coverHtml + filesBody + PRINT_FOOTER_HTML + '</body></html>');
+      win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>ملف المريض — ' + escapeHtml(patient.full_name) + '</title><style>' + PRINT_FONT_FACE_CSS + '</style></head><body style="margin:0;">' + coverHtml + filesBody + printFooterHtml(patient) + '</body></html>');
       win.document.close();
       waitForImagesThenPrint(win, 3000);
     }).catch(function (e) {
@@ -2954,7 +2967,7 @@
     if (!win) { T.show(say("المتصفح منع فتح نافذة الطباعة — سمح بالنوافذ المنبثقة وحاول تاني", "منع المتصفح فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة ثم حاول مرة أخرى"), "error"); return; }
     allergyForPrint(patient.id).then(function (allergy) {
       var coverHtml = buildProfileCoverHtml(patient, profile, visits, allergy);
-      win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>بيانات المريض — ' + escapeHtml(patient.full_name) + '</title><style>' + PRINT_FONT_FACE_CSS + '</style></head><body style="margin:0;">' + coverHtml + PRINT_FOOTER_HTML + '</body></html>');
+      win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>بيانات المريض — ' + escapeHtml(patient.full_name) + '</title><style>' + PRINT_FONT_FACE_CSS + '</style></head><body style="margin:0;">' + coverHtml + printFooterHtml(patient) + '</body></html>');
       win.document.close();
       setTimeout(function () { win.focus(); win.print(); }, 400);
     });
