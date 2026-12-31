@@ -119,7 +119,7 @@
     function templatesHtml() {
       var rows = ws.templates.map(function (t) {
         var c = safeColor(t.color);
-        return '<div class="tpl-row" data-shifts-tpl><span class="tpl-sw" style="background:' + c + '">' + esc(shortTime(t.start_time)) + '</span><div class="nm"><span class="t">' + esc(t.name) + (t.active ? '' : ' <small>(متوقفة)</small>') + '</span><small><span class="ltr">' + esc(t.start_time + ' → ' + t.end_time) + '</span>' + (t.overnight ? ' (تعبر منتصف الليل)' : '') + ' · سماح ' + esc(t.grace_minutes) + ' د</small></div>' + btn('tpl', 'تعديل', t.id, 'mini') + '</div>';
+        return '<div class="tpl-row" data-shifts-tpl><span class="tpl-sw" style="background:' + c + '">' + esc(shortTime(t.start_time)) + '</span><div class="nm"><span class="t">' + esc(t.name) + (t.active ? '' : ' <small>(متوقفة)</small>') + '</span><small><span class="ltr">' + esc(t.start_time + ' → ' + t.end_time) + '</span>' + (t.overnight ? ' (تعبر منتصف الليل)' : '') + ' · سماح ' + esc(t.grace_minutes) + ' د' + (t.next ? ' · من <span class="ltr">' + esc(t.next.from) + '</span> تبقى <span class="ltr">' + esc(t.next.start_time + ' → ' + t.next.end_time) + '</span>' : '') + '</small></div>' + btn('tpl', 'تعديل', t.id, 'mini') + '</div>';
       }).join('');
       return '<section class="card" style="margin-top:14px" data-shifts-templates><h4>' + ico('clock') + 'أنواع الورديات <small style="color:var(--muted);font-weight:400">(' + ws.templates.length + ')</small><span style="margin-inline-start:auto">' + btn('tpl', 'إضافة وردية', '', 'mini solid') + '</span></h4>' +
         (rows || '<div class="empty">لا توجد ورديات — أضف مثلًا «صباحي» من 09:00 إلى 17:00</div>') + '</section>';
@@ -142,15 +142,21 @@
     }
 
     function openTemplate(id) {
-      var t = id ? tpl(id) : null;
+      // t.next = a change of hours that has not started yet: the form opens on it, and saving replaces it
+      var t = id ? tpl(id) : null, n = t && t.next || null, h = n || t, from = n ? n.from : ws.today;
       U.modal(t ? 'تعديل وردية' : 'إضافة وردية',
-        U.field('name', 'اسم الوردية', 'text', t ? t.name : '', 'required maxlength="40"') + U.field('start_time', 'تبدأ', 'time', t ? t.start_time : '09:00', 'required') + U.field('end_time', 'تنتهي', 'time', t ? t.end_time : '17:00', 'required') +
-        U.field('grace_minutes', 'دقائق السماح قبل احتساب التأخير', 'number', t ? t.grace_minutes : 10, 'required min="0" max="120"') + U.field('color', 'اللون', 'color', t ? t.color : '#0F369D') +
-        (t ? U.select('active', 'الحالة', [['true', 'مفعّلة'], ['false', 'متوقفة']], String(t.active)) : '') +
+        U.field('name', 'اسم الوردية', 'text', t ? t.name : '', 'required maxlength="40"') + U.field('start_time', 'تبدأ', 'time', h ? h.start_time : '09:00', 'required') + U.field('end_time', 'تنتهي', 'time', h ? h.end_time : '17:00', 'required') +
+        U.field('grace_minutes', 'دقائق السماح قبل احتساب التأخير', 'number', h ? h.grace_minutes : 10, 'required min="0" max="120"') + U.field('color', 'اللون', 'color', t ? t.color : '#0F369D') +
+        (t ? U.select('active', 'الحالة', [['true', 'مفعّلة'], ['false', 'متوقفة']], String(t.active)) + U.field('valid_from', 'المواعيد دي تسري من', 'date', from, 'required') : '') +
+        (n ? '<p class="wp-wide" data-shifts-next>المواعيد الحالية <span class="ltr">' + esc(t.start_time + ' → ' + t.end_time) + '</span> شغالة لحد ما المواعيد الجديدة تبدأ يوم <span class="ltr">' + esc(n.from) + '</span>. أي تعديل هنا بيحل محل المواعيد الجديدة.</p>' : '') +
+        (t ? '<p class="wp-wide">لو غيّرت المواعيد أو السماح، الأيام اللي قبل التاريخ ده بتفضل محسوبة بالمواعيد القديمة.</p>' : '') +
         '<p class="wp-wide">إذا كانت النهاية أقل من البداية (مثل 21:00 → 05:00) تُحتسب وردية ليلية تنتهي في اليوم التالي.</p>',
         function (v) {
           var p = { name: v.name, start_time: v.start_time, end_time: v.end_time, grace_minutes: Number(v.grace_minutes), color: v.color };
-          if (t) { p.id = t.id; p.active = v.active === 'true'; }
+          if (t) {
+            p.id = t.id; p.active = v.active === 'true';
+            if (p.start_time !== h.start_time || p.end_time !== h.end_time || p.grace_minutes !== Number(h.grace_minutes) || n && v.valid_from !== n.from) p.valid_from = v.valid_from;
+          }
           return U.rpc('hr_shifts_command', { p_action: 'template_save', p_payload: p }).then(function () { return load(true); });
         });
     }
