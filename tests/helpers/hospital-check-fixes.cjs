@@ -1,0 +1,34 @@
+// The hospital's check fixes (2027-01-01) over every real hospital, laboratory and case-file migration on PGlite. boot(['lab_age_before_result', …]) applies those of the fixes, in order, after
+// the modules. up/down = one of them; same() = its functions, tables and constraints read before and after the way back. Every person, price and number is invented.
+const assert = require('node:assert/strict'), fs = require('fs'), C = require('./case-file-db.cjs'), L = require('./lab-rad-db.cjs'), O = '20261231300000_operations_to_account.sql', DIR = 'supabase/migrations/';
+const FIX = fs.readdirSync(DIR).filter(f => /^202701013\d+_|^202701014\d+_/.test(f)).sort(), file = n => FIX.find(f => f.endsWith('_' + n + '.sql'));
+const shape = async db => JSON.stringify([
+  await db.q(`select p.oid::regprocedure::text f, md5(pg_get_functiondef(p.oid)) d, p.proacl::text a from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prokind = 'f' and n.nspname not in ('pg_catalog', 'information_schema') order by 1`),
+  await db.q(`select table_schema, table_name, column_name, data_type, column_default from information_schema.columns where table_schema not in ('pg_catalog', 'information_schema') order by 1, 2, 3`),
+  await db.q(`select conrelid::regclass::text t, conname, pg_get_constraintdef(oid) d from pg_constraint where connamespace::regnamespace::text not in ('pg_catalog', 'information_schema') order by 1, 2`),
+  await db.q(`select tgrelid::regclass::text t, tgname from pg_trigger where not tgisinternal order by 1, 2`)]);
+// the way there and back on its own database: twice is refused, the way back is exact, and nothing new is open to a client
+async function way(name) {
+  const db = await C.boot(); await db.exec(C.mig(O)); const f = file(name); for (const x of FIX) if (x < f) await db.exec(C.mig(x));
+  const was = await shape(db); await db.exec(C.mig(f)); const now = await shape(db); assert.notEqual(now, was); await assert.rejects(() => db.exec(C.mig(f))); await db.exec('rollback'); assert.equal(await shape(db), now, 'a second time changes nothing');
+  await db.exec(C.rollback(f)); assert.equal(await shape(db), was, 'the way back'); await db.exec(C.mig(f)); assert.equal(await shape(db), now);
+  const open = await db.q(`select p.oid::regprocedure::text f from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('hospital', 'case_file', 'lab_rad', 'inpatient') and has_function_privilege('authenticated', p.oid, 'execute')`); assert.deepEqual(open, []);
+  assert.deepEqual(await db.q(`select p.oid::regprocedure::text f from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('hospital', 'case_file', 'lab_rad', 'inpatient') and has_function_privilege('anon', p.oid, 'execute')`), []);
+}
+// a hospital at work: a clock, the switches, the operations to the account, then the fixes up to and with `name`
+async function boot(name, { on = [], clock = true } = {}) {
+  const db = await C.boot({ clock }); await db.exec(db.T(C.mig(O))); for (const f of FIX) if (f <= file(name)) await db.exec(db.T(C.mig(f)));
+  if (clock) await db.at('2026-12-28T06:00');
+  await db.exec(`update hospital.branches set support_on = true where branch_id = '${C.ZM}'; update case_file.branches set case_on = true where branch_id = '${C.ZM}'; update lab_rad.settings set enabled = true where branch_id = '${C.ZM}'`);
+  await db.me(1); for (const s of on) await db.admin('service', { service: s, on: true });
+  db.call = async (who, fn, action, p) => { await db.me(who); return db.rpc(fn, { p_branch: C.ZM, p_action: action, p }); };
+  db.no = async (who, fn, action, p, re) => assert.rejects(() => db.call(who, fn, action, p), re, `${fn} ${action} ${re}`);
+  db.val = async (sql, a) => { const r = (await db.q(sql, a))[0]; return r && Object.values(r)[0]; };
+  // the laboratory: 1 opens it · 24 technician · 25 manager · three invented tests; db.t = their ids
+  db.lab = async () => { const S = (a, p) => db.call(1, 'lab_rad_setup', a, p); for (const k of ['lab_on', 'radiology_on']) await S('part', { part: k, on: true }); for (const [n, d] of [[24, 'lab_tech'], [25, 'lab_manager'], [26, 'rad_tech'], [27, 'rad_doctor']]) await S('staff_add', { admin_id: C.id(n), duty: d });
+    await db.call(1, 'lab_rad_mode', 'mode', { mode: 'inside' }); let v; for (const [kind, lab_unit, name, code] of [['lab', 'chemistry', 'تحليل تجريبي أ', 'F-1'], ['lab', 'chemistry', 'تحليل تجريبي ب', 'F-2'], ['xray', null, 'تصوير تجريبي', 'X-1']]) v = await S('test', { kind, lab_unit, name, code, tube: 'أنبوبة', request_names: '' });
+    db.t = Object.fromEntries(v.tests.map(t => [t.code, t.id])); };
+  db.ask = async (n, code, o = {}) => { const x = /^X/.test(code); await db.call(x ? 26 : 24, x ? 'lab_rad_exam_act' : 'lab_rad_sample_act', 'order', { patient_id: C.patient(n), test_ids: [db.t[code]], source: 'emergency', payer: 'cash', doctor: 'د. تجريبي 1', age_value: '', age_unit: '', sex: '', ...o }); return db.val(`select id from lab_rad.orders where patient_id = $1 order by created_at desc, id limit 1`, [C.patient(n)]); };
+  return db;
+}
+module.exports = { way, boot, file, FIX, assert, ZM: C.ZM, id: C.id, patient: C.patient, pic: require('./hospital-db.cjs').pic, SIG: require('./hospital-db.cjs').SIG };

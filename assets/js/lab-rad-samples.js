@@ -10,6 +10,11 @@
 
   /* ---------- ordering, by hand or from the doctor's request: used by radiology too ---------- */
   function choices(v, kinds) { return v.tests.filter(function (t) { return kinds.indexOf(t.kind) >= 0; }); }
+  /* the age or the sex that is typed is not the one in the patient's file: more than a year away, or the other sex (the server asks the same) */
+  function odd(F) {
+    var p = F.request || F.patient, a = +F.age_value, y = { day: a / 365.25, month: a / 12, year: a }[F.age_unit]; if (!p) return false;
+    return !!(F.age_value !== '' && p.age != null && y != null && Math.abs(y - p.age) > 1 || p.sex && F.sex && F.sex !== p.sex);
+  }
   function orderForm(v, kinds, r) {
     var L = choices(v, kinds), pre = [], rest = [];
     if (r) (r.labels || []).forEach(function (x) { var t = L.find(function (y) { return y.request_names.indexOf(String(x).trim()) >= 0; }); if (t) pre.push(String(t.id)); else rest.push(x); });
@@ -18,13 +23,14 @@
       return { t: r ? 'طلب الطبيب' : 'تسجيل طلب فحص', p: ['save-order', 'حفظ الطلب'], b: (r ? K.kv([['المريض', r.patient], ['رقم الملف', r.file_no], ['الطبيب', r.doctor || '—'], ['التشخيص', r.diagnosis || '—'], ['وقت الطلب', K.when(r.at)]]) + '<div class="fl">المطلوب في الطلب<div class="auto"><span>' + esc((r.labels || []).concat(r.others ? [r.others] : []).join('، ') || '—') + '</span></div></div>' : K.patientBox()) +
         (L.length ? K.choice('الفحوصات', 'tests', o, F.tests) : '<p class="warn">لا توجد فحوصات مسجلة. تُضاف من «إعداد المعمل والأشعة».</p>') +
         (r && (rest.length || r.others) ? K.area('ما لن يُنفَّذ هنا من الطلب', 'not_done') : '') + K.choice('المصدر', 'source', K.SOURCE, F.source) + K.choice('نوع الدفع', 'payer', K.PAYER, F.payer) +
-        '<div class="pair">' + K.input('السن وقت الطلب', 'age_value', { x: 'inputmode="numeric"', max: 4 }) + K.drop('الوحدة', 'age_unit', Object.keys(K.AGE).map(function (k) { return [k, K.AGE[k]]; })) + '</div>' + K.choice('النوع', 'sex', K.SEX, F.sex) +
+        '<div class="pair">' + K.input('السن وقت الطلب', 'age_value', { x: 'inputmode="numeric"', max: 4 }) + K.drop('الوحدة', 'age_unit', Object.keys(K.AGE).map(function (k) { return [k, K.AGE[k]]; })) + '</div>' + K.choice('النوع', 'sex', K.SEX, F.sex) + (F.ask && odd(F) ? K.choice('المسجل في ملف المريض: ' + K.age({ age_value: (F.request || F.patient).age, age_unit: 'year', sex: (F.request || F.patient).sex }), 'age_ok', { yes: 'المكتوب هنا هو الصحيح' }, F.age_ok) : '') +
         (r ? '' : K.input('الطبيب', 'doctor')) + K.area('ملاحظة (اختياري)', 'note'), foot: 'السن والنوع يحددان المدى المرجعي للنتيجة. لحديث الولادة اكتب السن بالأيام.' };
-    }, { tests: pre, source: '', payer: '', pq: '', patient: null, request: r || null, doctor: r ? r.doctor : '', not_done: rest.concat(r && r.others ? [r.others] : []).join('، '), note: '', age_value: r && r.age != null ? String(r.age) : '', age_unit: r && r.age != null ? 'year' : '', sex: r && r.sex || '' });
+    }, { tests: pre, source: '', payer: '', pq: '', patient: null, request: r || null, doctor: r ? r.doctor : '', not_done: rest.concat(r && r.others ? [r.others] : []).join('، '), note: '', age_value: r && r.age != null ? String(r.age) : '', age_unit: r && r.age != null ? 'year' : '', sex: r && r.sex || '', ask: false, age_ok: '' });
   }
   function saveOrder() {
     var F = K.F, r = F.request; if (!r && !F.patient) return K.error('اختر المريض'); if (!F.tests.length) return K.error('اختر الفحص'); if (!F.source) return K.error('اختر المصدر'); if (!F.payer) return K.error('اختر نوع الدفع');
-    K.act('order', { patient_id: r ? r.patient_id : F.patient.id, request_id: r ? r.id : null, test_ids: F.tests.map(Number), source: F.source, payer: F.payer, age_value: F.age_value, age_unit: F.age_unit, sex: F.sex, doctor: F.doctor, note: F.note, not_done: F.not_done }, 'تم حفظ الطلب');
+    if (odd(F) && !F.age_ok) { F.ask = true; K.draw(); return K.error('السن أو النوع المكتوب غير المسجل في ملف المريض. راجع المريض، أو أكّد أن المكتوب هو الصحيح'); }
+    K.act('order', { patient_id: r ? r.patient_id : F.patient.id, request_id: r ? r.id : null, test_ids: F.tests.map(Number), source: F.source, payer: F.payer, age_value: F.age_value, age_unit: F.age_unit, sex: F.sex, age_ok: odd(F) && F.age_ok === 'yes', doctor: F.doctor, note: F.note, not_done: F.not_done }, 'تم حفظ الطلب');
   }
   function requests(v) {
     return v.requests.length ? K.list('طلبات الأطباء', v.requests.length, v.requests.map(function (r) { return K.row(r.patient, esc(r.file_no) + ' · ' + K.when(r.at), K.word('لم يُسجَّل بعد', 'wait'), [['المطلوب', (r.labels || []).concat(r.others ? [r.others] : []).join('، ') || '—'], ['الطبيب', r.doctor || '—']], K.can('order') ? K.go('take', 'تسجيل الطلب', r.id) + K.btn('aside', 'لن يُنفَّذ هنا', 'quiet', r.id) : ''); }).join('')) : '';
