@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2869,
-    "labels": 2093,
-    "files": 294,
-    "groups": 2207
+    "definitions": 2871,
+    "labels": 2094,
+    "files": 295,
+    "groups": 2208
   },
   "fields": [
     {
@@ -821,6 +821,26 @@
       "tab": "production",
       "article": "carousel-guide",
       "text_sha256": "7403495bb20faa795d05b2175c92fa428a5b238cc29e5c141ab16dbad4a776ce"
+    },
+    {
+      "file": "case-file.js",
+      "label": "بحث في الملفات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "case-file",
+      "text_sha256": "7e975aaf398bff8d6d33660cf8794aaf6c46c2e6090e2eb25d20a06705dae6d8"
+    },
+    {
+      "file": "case-file.js",
+      "label": "اسم المريض أو رقم الملف أو السرير",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "zamzam-bed-board",
+      "text_sha256": "be1de7cbc53dfb31074e8b6226e9222b18dd4703d24b304e64fabe6c19fe85fb"
     },
     {
       "file": "center-master-review.js",

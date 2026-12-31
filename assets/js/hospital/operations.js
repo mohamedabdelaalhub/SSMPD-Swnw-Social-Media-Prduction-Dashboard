@@ -3,7 +3,7 @@
    S.op = the open operation, S.cal = the day on the calendar. No price is on any of these screens: the server does not send one. */
 (function (w) {
   'use strict';
-  if (w.SSMPDLazy) w.SSMPDLazy.css('assets/css/hospital-operations.css?v=1').catch(function () {});
+  if (w.SSMPDLazy) w.SSMPDLazy.css('assets/css/hospital-operations.css?v=h-2a9798789f09').catch(function () {});
   w.SSMPDHospital.service('operations', function (K) {
     var esc = K.esc, I = K.I;
     var MAIN = { today: 'اليوم', next: 'الأيام القادمة', done: 'المنتهية' }, FILE = { before: 'قبل', safety: 'السلامة', times: 'الأوقات والفريق', items: 'المستلزمات' };

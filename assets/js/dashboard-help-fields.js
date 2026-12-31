@@ -1054,6 +1054,32 @@
       "reviewed": true
     },
     {
+      "title": "بحث في الملفات",
+      "labels": [
+        "بحث في الملفات"
+      ],
+      "text": "اكتب جزءًا من اسم المريض، أو رقم ملفه، أو اسم السرير.",
+      "article": "case-file",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "اسم المريض أو رقم الملف أو السرير",
+      "labels": [
+        "اسم المريض أو رقم الملف أو السرير"
+      ],
+      "text": "اكتب اسم المريض أو رقم ملفه (ZM) أو اسم السرير. البحث في أسرّة مستشفى زمزم فقط.",
+      "article": "zamzam-bed-board",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "القرار",
       "labels": [
         "القرار"
@@ -13943,19 +13969,6 @@
       "article": "tasks-guide",
       "tabs": [
         "indicator_reports"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
-      "title": "اسم المريض أو رقم الملف أو السرير",
-      "labels": [
-        "اسم المريض أو رقم الملف أو السرير"
-      ],
-      "text": "اكتب اسم المريض أو رقم ملفه (ZM) أو اسم السرير. البحث في أسرّة مستشفى زمزم فقط.",
-      "article": "zamzam-bed-board",
-      "tabs": [
-        "production"
       ],
       "forms": [],
       "reviewed": true
@@ -31895,9 +31908,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2869,
-    "labels": 2093,
-    "files": 294,
-    "groups": 2207
+    "definitions": 2871,
+    "labels": 2094,
+    "files": 295,
+    "groups": 2208
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

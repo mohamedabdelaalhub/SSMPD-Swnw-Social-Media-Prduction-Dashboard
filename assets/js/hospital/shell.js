@@ -16,7 +16,7 @@
 
   /* cleaning supplies, waste, kitchen, hotel prices, produce and the summary: their own frame (hospital-ops-kit.js) and one file each */
   ['supplies', 'waste', 'kitchen', 'prices', 'produce', 'summary'].forEach(function (c) { SRC[c] = ['assets/js/hospital-ops-kit.js?v=h-85234ee1919a', 'assets/js/hospital-' + c + '.js?v=1']; });
-  SRC.operations = 'assets/js/hospital/operations.js?v=1'; ICON.operations = 'cal';
+  SRC.operations = 'assets/js/hospital/operations.js?v=h-a92d5cacc925'; ICON.operations = 'cal';
   ICON.supplies = 'drop'; ICON.summary = 'bed'; KIND.fridge = ['ثلاجات المطبخ', 'حرارة الثلاجات كل يوم'];
 
   function open(host, b, code, o, view) {
