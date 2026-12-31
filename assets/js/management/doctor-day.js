@@ -278,7 +278,7 @@
   function sheetHtml(p, r) {
     var st = r ? r.state : '', canDone = ['waiting', 'called', 'on_hold', 'in_visit'].indexOf(st) !== -1, forms = !!(p.archive_patient_id && w.SSMPDRenderPatients && w.SSMPDRenderPatients.clinicalForms);
     var n = p.note || {};
-    return '<div class="dd-sheet" role="dialog" aria-modal="true" aria-label="ملف المريض"><div class="dd-grab"></div>' +
+    return '<div class="dd-sheet" data-form-guard role="dialog" aria-modal="true" aria-label="ملف المريض"><div class="dd-grab"></div>' +
       '<div class="dd-row"><div><div class="dd-nm" style="font-size:17px">' + esc(p.patient) + ' <span class="dd-fno">· ' + esc(p.file_no) + '</span></div>' +
       '<div class="dd-sv">' + esc(r ? (r.service || '') + ' · ' + r.time : '') + (r ? ' <span class="dd-c ' + (CHIP[st] || 'mu') + '">' + esc(LABEL[st] || st) + '</span> <span class="dd-c ' + (r.paid ? 'ok' : 'no') + '">' + (r.paid ? 'تم التحصيل ✓' : 'لم يُحصَّل') + '</span>' : '') + '</div></div>' +
       '<button type="button" class="dd-x" data-dd-close aria-label="إغلاق">✕</button></div>' +

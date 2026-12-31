@@ -68,6 +68,7 @@ const type = (el, v) => { el.value = v; el.dispatchEvent(new w.Event('input', { 
   // the doctor's sheet
   w.SSMPDDoctorDay.open('ap1'); await sleep(60); let sh = $('[data-dd-sheet]'); assert(sh && sh.querySelector('[data-dd-note]'), 'sheet drawn: ' + (sh && sh.textContent)); sh.click(); await sleep(); assert.equal(sh.isConnected, false, 'nothing typed: closes');
   w.SSMPDDoctorDay.open('ap1'); await sleep(60); sh = $('[data-dd-sheet]'); type(sh.querySelector('[data-dd-note]'), 'ملاحظة جديدة');
+  assert(sh.querySelector('[role="dialog"]').hasAttribute('data-form-guard'), 'the sheet asks by itself: the guard of all windows (unsaved-text.js) leaves it alone, or the doctor gets two questions');
   for (const go of [() => sh.click(), () => sh.querySelector('[data-dd-close]').click(), () => w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' }))]) { go(); await sleep(); assert.match($('[data-dd-confirm]').textContent, /ملاحظات لم تُحفظ/); $('[data-dd-yes]').click(); await sleep(); assert.equal(sh.isConnected, true); }
   sh.querySelector('[data-dd-save]').click(); await sleep(60); sh.querySelector('[data-dd-close]').click(); await sleep(); assert.equal(sh.isConnected, false, 'saved: closes without a question');
   w.SSMPDDoctorDay.open('ap1'); await sleep(60); sh = $('[data-dd-sheet]'); type(sh.querySelector('[data-dd-diag]'), 'تشخيص'); sh.querySelector('[data-dd-close]').click(); await sleep(); $('[data-dd-no]').click(); await sleep(); assert.equal(sh.isConnected, false, 'closes once confirmed');
