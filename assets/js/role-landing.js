@@ -74,7 +74,9 @@ function debtData(a){if(!any(a,['financial_manager','super_admin']))return Promi
    out.push(kind==='debt'?{id:x.id,kind:kind,title:'خصم من المرتب — '+(x.person_name||'')+' — '+money(x.amount)+' ج.م — مستني موافقتك',sub:'طلبه: '+(x.by||'—')+(x.visit_no?' · زيارة \u2068'+x.visit_no+'\u2069':'')+(+x.months>1?' · '+x.months+' أقساط':' · مرة واحدة')}
     :{id:x.id,kind:kind,title:'تغيير أقساط — '+(x.person_name||'')+' — '+(CHANGE_KIND[x.kind]||'تغيير الجدول')+' — مستني موافقتك',sub:'طلبه: '+(x.by||'—')+' · المديونية '+money(x.amount)+' ج.م'+(x.reason?' · '+x.reason:'')});});};
   take(r[0],'debt');take(r[1],'change');return out;});}
-function financeData(a){return Promise.all([rpc('clinic_finance_overview',{}),debtData(a)]).then(function(r){var dd=r[0],debts=r[1]||[];if(!dd||typeof dd!=='object')return debts.length?{review:true,tasks:[],debts:debts}:null;var F=w.SSMPDFinanceToday,tasks=F&&F.financeTasks?F.financeTasks(dd,null):[];return {review:!!dd.can_review,debts:debts,tasks:tasks.filter(function(t){return Number(t.count)>0;}).map(function(t){return {title:t.title,count:Number(t.count),sub:t.sub,btn:t.btn};})};});}
+function financeData(a){return Promise.all([rpc('clinic_finance_overview',{}),debtData(a)]).then(function(r){var dd=r[0],debts=r[1]||[];if(!dd||typeof dd!=='object')return debts.length?{review:true,debts:debts}:null;return {review:!!dd.can_review,debts:debts,dd:dd};});}
+/* the waiting tasks, read when the card is drawn: «اعتمادات مستنياك» follows the orange bar's number (approvals-banner.js) */
+function financeRows(v){var F=w.SSMPDFinanceToday;return v&&v.dd&&F&&F.financeTasks?F.financeTasks(v.dd,null).filter(function(t){return Number(t.count)>0;}):[];}
 var flight={};
 function load(k,a){var key=a.id+'|'+k,hit=cache[key];if(hit&&hit.at>Date.now()-CACHE_MS)return Promise.resolve(hit.data);if(flight[key])return flight[key];var p=k==='desk'?deskData():k==='finance'?financeData(a):Promise.resolve({});return flight[key]=p.then(function(v){cache[key]={at:Date.now(),data:v};delete flight[key];return v;});}
 
@@ -86,9 +88,9 @@ function hero(k,a,v){
   var kp=v?'<div class="rl-kp">'+kpi(v.total,'حجز النهارده')+kpi(v.waiting,'مستنيين دلوقتي',v.waiting>0)+kpi(v.late,'متأخرين عن ميعادهم',v.late>0)+kpi(v.done,'خلّصوا الكشف')+'</div>':'';
   return '<h2>تشغيل اليوم — '+esc(dateWords())+'</h2><p class="rl-sub">'+(v?'أرقام النهارده من شاشة تشغيل اليوم.':'افتح تشغيل اليوم علشان تشوف الطابور والحجوزات.')+'</p>'+kp+'<div class="rl-acts">'+acts+'</div><div data-rd-home-slot hidden></div>';}
  if(k==='nurse')return '<h2>تشغيل اليوم — التمريض</h2><p class="rl-sub">مرضى النهارده في كل قسم، والتجهيز قبل الكشف.</p><div class="rl-acts">'+btn('افتح تشغيل اليوم','data-rl-rx="'+(nursingOnly(a)?'nursing':'journey')+'"','rl-main')+'</div>';
- if(k==='finance'){var rows=v&&v.tasks||[],debts=v&&v.debts||[],total=rows.reduce(function(s,t){return s+t.count;},0)+debts.length;
+ if(k==='finance'){var rows=financeRows(v),debts=v&&v.debts||[],total=rows.reduce(function(s,t){return s+t.count;},0)+debts.length;
   return '<h2>شغلي النهارده — الحسابات</h2><p class="rl-sub">'+(v?(total?(total===1?'حاجة واحدة مستنياك':total+' حاجات مستنياك'):'مفيش حاجة مستنياك دلوقتي ✓'):'افتح الحسابات علشان تشوف شغلك.')+'</p>'+
-   (rows.length||debts.length?'<ul class="rl-rows">'+rows.map(function(t){return '<li class="rl-row"><div><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+'</small></div><span class="rl-n">'+esc(t.count)+'</span>'+btn(t.btn,'data-rl-ft')+'</li>';}).join('')+
+   (rows.length||debts.length?'<ul class="rl-rows">'+rows.map(function(t){return '<li class="rl-row"><div><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+'</small></div><span class="rl-n">'+esc(t.count)+'</span>'+btn(t.btn,/^data-ft-approvals/.test(t.attr)?'data-rl-apb':'data-rl-ft')+'</li>';}).join('')+
     debts.map(function(t){return '<li class="rl-row rl-debt" data-rl-debt-row="'+esc(t.kind)+'"><div><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+'</small></div>'+btn('افتح الطلب','data-rl-debt="'+esc(t.id)+'" data-rl-debt-kind="'+esc(t.kind)+'"')+'</li>';}).join('')+'</ul>':'')+
    '<div class="rl-acts">'+btn('افتح شغلي النهارده','data-rl-ft','rl-main')+'</div>';}
  return '';}
@@ -102,6 +104,7 @@ function scMount(host,k,a){var card=k==='desk'&&host.querySelector('[data-rl-sc]
 function wire(host){
  host.querySelectorAll('[data-rl-rx]').forEach(function(b){b.onclick=function(){openReception(b.dataset.rlRx);};});
  host.querySelectorAll('[data-rl-ft]').forEach(function(b){b.onclick=openFinanceToday;});
+ host.querySelectorAll('[data-rl-apb]').forEach(function(b){b.onclick=function(){w.SSMPDApprovalsBanner.open();};});
  host.querySelectorAll('[data-rl-debt]').forEach(function(b){b.onclick=function(){openDebt(b.dataset.rlDebt,b.dataset.rlDebtKind);};});
  host.querySelectorAll('[data-rl-tab]').forEach(function(b){b.onclick=function(){gotoTab(b.dataset.rlTab);};});
  /* «درجي» (reception only, reception-drawer.js) under the desk numbers */
@@ -111,9 +114,10 @@ function wire(host){
 function mount(host,a){
  a=a||me();if(!host||!a||!a.id)return Promise.resolve();
  var k=kind(a),serial=(host.__rl=(host.__rl||0)+1),key=a.id+'|'+k,hit=k&&cache[key];
- function draw(v){if(host.__rl!==serial||!host.isConnected)return;host.innerHTML=(k?'<section class="rl-card rl-hero" data-rl-kind="'+k+'">'+hero(k,a,v)+'</section>':'')+(k==='desk'?'<div data-rl-sc hidden></div>':'')+(any(a,['super_admin','general_manager','owner'])?'<div data-rl-scm hidden></div>':'')+tiles(a);host.hidden=!host.innerHTML;wire(host);scMount(host,k,a);}
+ function draw(v){if(host.__rl!==serial||!host.isConnected)return;host.__rlHero=k==='finance'&&function(){var c=host.querySelector('[data-rl-kind="finance"]');if(c){c.innerHTML=hero(k,a,v);wire(host);}};shown=host;host.innerHTML=(k?'<section class="rl-card rl-hero" data-rl-kind="'+k+'">'+hero(k,a,v)+'</section>':'')+(k==='desk'?'<div data-rl-sc hidden></div>':'')+(any(a,['super_admin','general_manager','owner'])?'<div data-rl-scm hidden></div>':'')+tiles(a);host.hidden=!host.innerHTML;wire(host);scMount(host,k,a);}
  draw(hit?hit.data:null);
  if(!k||k==='nurse')return Promise.resolve();
  return load(k,a).then(draw);}
+var shown=null;d.addEventListener('ssmpd:approvals-count',function(){if(shown&&shown.isConnected&&shown.__rlHero)shown.__rlHero();});
 w.SSMPDRoleLanding={mount:mount,kind:kind,count:count,topTabs:topTabs,openDebt:openDebt,reset:function(){cache={};flight={};}};
 })(window,document);

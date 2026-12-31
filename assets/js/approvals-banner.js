@@ -9,12 +9,14 @@
  * Requests stay until a decision is taken (the server keeps them). */
 (function (w, d) {
   'use strict';
-  var R = function () { return w.SSMPDReviewInbox; }, last = null, el = null, badge = null, modal = null, open = {};
+  var R = function () { return w.SSMPDReviewInbox; }, last = null, told = 0, el = null, badge = null, modal = null, open = {};
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function pending() { var r = R(); if (!r || !r.requests || !r.eligible || !r.eligible()) return []; return r.requests(); }
   function waiting(list) { var r = R(); return list.filter(function (x) { return r && r.actionable ? r.actionable(x) : !x.mine; }); }  /* only what THIS user can decide */
   function ago(iso) { var t = iso ? Date.parse(iso) : NaN; if (isNaN(t)) return ''; var m = Math.max(0, Math.round((Date.now() - t) / 60000));
     if (m < 60) return m <= 1 ? 'من دقيقة' : 'من ' + m + ' دقيقة'; var h = Math.round(m / 60); if (h < 24) return h === 1 ? 'من ساعة' : h === 2 ? 'من ساعتين' : 'من ' + h + ' ساعات'; var dd = Math.round(h / 24); return dd === 1 ? 'من يوم' : 'من ' + dd + ' أيام'; }
+  /* the ONE number of requests waiting for this user's decision: the bar, the home cards and «شغلي النهارده» all read it from here */
+  function count() { return waiting(pending()).length; }
   function oldest(list) { var t = list.map(function (x) { return x.at || x.created_at; }).filter(Boolean).sort()[0]; return t ? ago(t) : ''; }
   function label(n) { return n === 1 ? 'طلب مستني موافقتك' : n === 2 ? 'طلبين مستنيين موافقتك' : n + ' طلبات مستنية موافقتك'; }
   /* ---------- the bar ---------- */
@@ -22,6 +24,7 @@
     var tabs = d.getElementById('tabs-bar'), n = waiting(list).length;
     if (!n || !tabs) { if (el) { el.remove(); el = null; } return; }
     if (!el || !el.isConnected) { el = d.createElement('div'); el.className = 'apb-bar'; el.setAttribute('data-apb-bar', ''); el.setAttribute('role', 'status'); el.setAttribute('dir', 'rtl'); tabs.after(el); }
+    var top = d.querySelector('.topbar'), h = top ? top.offsetHeight + 'px' : ''; if (h && el.style.getPropertyValue('--apb-top') !== h) el.style.setProperty('--apb-top', h);
     var txt = '<span class="apb-ico" aria-hidden="true">⚠</span><b class="apb-n">' + n + '</b><span class="apb-t">' + (n === 1 ? 'طلب مستني موافقتك' : n === 2 ? 'طلبين مستنيين موافقتك' : 'طلبات مستنية موافقتك') + '</span>' +
       (oldest(waiting(list)) ? '<small class="apb-old">· أقدمها ' + esc(oldest(waiting(list))) + '</small>' : '') + '<button type="button" class="apb-open" data-apb-open>افتح الطلبات</button>';
     if (el.__h !== txt) { el.__h = txt; el.innerHTML = txt; el.querySelector('[data-apb-open]').onclick = openWindow; }
@@ -65,6 +68,7 @@
     supplyPrices();
     var list = pending(), n = waiting(list).length;
     bar(list); bell(list); paintWindow();
+    if (n !== told) { told = n; d.dispatchEvent(new w.CustomEvent('ssmpd:approvals-count', { detail: n })); }
     if (last !== null && n > last) {
       try { if (w.SSMPDMotion && w.SSMPDMotion.sound && w.SSMPDMotion.sound.notify) w.SSMPDMotion.sound.notify(); } catch (_) {}
       if (w.SSMPDToast && w.SSMPDToast.show) w.SSMPDToast.show(n - last === 1 ? 'طلب جديد مستني موافقتك' : (n - last) + ' طلبات جديدة مستنية موافقتك', 'info');
@@ -84,6 +88,6 @@
   }
   var timer = null;
   function start() { if (timer) return; tick(); timer = setInterval(tick, 1500); }
-  w.SSMPDApprovalsBanner = { tick: tick, open: openWindow, close: closeWindow, stop: function () { if (timer) clearInterval(timer); timer = null; } };
+  w.SSMPDApprovalsBanner = { count: count, tick: tick, open: openWindow, close: closeWindow, stop: function () { if (timer) clearInterval(timer); timer = null; } };
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
 })(window, document);
