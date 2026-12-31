@@ -23,8 +23,18 @@ const assert=require('node:assert/strict'),{make,def,mig,rollback,id,WS}=require
  await file(`update ${R}orders set status='cancelled' where id='${id(21)}'`);assert.deepEqual([(await est())[21],(await est())[22]],[0,550]);
  await file(`update ${R}orders set status='completed' where id='${id(22)}';insert into ${R}invoices(order_id,amount,payer_amount) values('${id(22)}',550,0);update ${R}appointment_external set applied_invoice_id='${id(77)}' where appointment_id='${id(111)}'`);
  assert.equal((await est())[22],0);assert.equal(+(await share(22)).patient,550,'on the invoice');assert.equal('external_extra' in await share(22),false);
- assert.match((await fns()).find(f=>f.f.includes('cancel_refund_state')).d,/oth\.status = 'ordered'/,'a partial cancellation leaves the extra with the visit');
+ // «إلغاء واسترداد», two waiting services (1000 + the extra 150, and 400): both picked = all of it back; one picked = the extra stays with the one that waits, also when he paid only part
+ await file(`alter table ${R}workspaces add owner_id uuid;alter table ${R}visits add patient_id uuid,add status text default 'open';alter table ${R}orders add service_id uuid,add snapshot jsonb;
+  alter table ${R}invoices add id uuid,add visit_id uuid,add kind text;create table ${R}shifts(id uuid,workspace_id uuid,cashier_id uuid,status text,finance_shift_id uuid,opened_at timestamptz);
+  create table clinic_finance.shifts(id uuid,status text,ended_at timestamptz);create table ${R}services(id uuid,name text);create table public.admins(id uuid,name text);create table ${R}claims(invoice_id uuid);
+  create table ${R}pre_service_holds(workspace_id uuid,visit_id uuid,appointment_id uuid,holder_id uuid,amount numeric,status text);create table paid(n numeric);insert into paid values(1550);
+  create function ${R}credit_for_visit(uuid,uuid,uuid) returns numeric language sql as 'select n from public.paid';create function ${R}visit_money(uuid) returns numeric language sql as 'select n from public.paid';
+  create function ${R}due(uuid) returns numeric language sql as 'select 0::numeric';create function ${R}void_direct_ok(uuid,uuid) returns boolean language sql as 'select false';create function ${R}cancel_refund_receipts(uuid,uuid,uuid,uuid) returns table(method text,left_amount numeric,own boolean) language sql as 'select null::text,0::numeric,false where false';
+  insert into ${R}visits(id,workspace_id,appointment_id) values('${id(16)}','${WS}','${id(116)}');insert into ${R}appointment_external values('${id(116)}',150);
+  insert into ${R}orders(id,visit_id,price,created_at) values('${id(26)}','${id(16)}',1000,now()-interval '2 min'),('${id(27)}','${id(16)}',400,now())`);
+ const back=async(paid,...o)=>{await file('update paid set n='+paid);return +(await val(`select ${R}cancel_refund_state('${WS}','${id(16)}',null,$1::uuid[])`,['{'+o.map(id)+'}'])).quote.amount;};
+ assert.deepEqual([await back(1550,26,27),await back(1550,26),await back(1550,27),await back(1450,26),await back(1450,27)],[1550,1000,400,900,300],'what goes back');
  for(const who of ['anon','authenticated','service_role'])assert.equal(await val(`select has_function_privilege('${who}','${R}order_external_extra(uuid)','execute')`),false,who);
- await file(rollback(N));assert.deepEqual(await fns(),f0,'the exact old text');
+ await file(rollback(N));assert.deepEqual((await fns()).filter(x=>f0.some(y=>y.f===x.f)),f0,'the exact old text');assert.equal((await fns()).some(x=>x.f.includes('order_external_extra')),false);
  console.log('PASS the extra of an outside service is asked for once, at arrival');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

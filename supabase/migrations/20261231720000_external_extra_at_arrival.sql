@@ -4,7 +4,8 @@
 -- Now: until it is on an invoice, it counts once, with the first waiting service of the visit, in clinic_reception.order_patient_estimate, the ONE place every
 --   «how much does the patient pay now» reads (arrival, the collection windows, the board, advance, holds, cancel). Once applied it is on the invoice, as today.
 --   The line also says how much of it is the extra (order_share → external_extra), so the window can write it.
--- «إلغاء واسترداد»: the extra goes back with the last waiting service, not with the first of several.
+-- «إلغاء واسترداد»: the extra goes back with the last waiting service (or with all of them picked together), not with the first of several, and it is kept
+--   for the visit while a service that is not picked still waits, so a patient who paid part gets back only what is above it.
 -- Unchanged: how the extra is written, the invoice, its entry, the doctor's fee, every visit without an extra.
 -- New helper + order_patient_estimate, order_share and cancel_refund_state patched on exact anchors.
 -- Rollback: supabase/rollbacks/20261231720000_external_extra_at_arrival.rollback.sql
@@ -42,9 +43,12 @@ begin
       || case when clinic_reception.order_external_extra(o.id) > 0 then jsonb_build_object('external_extra', clinic_reception.order_external_extra(o.id)) else '{}'::jsonb end$b$),
       (3, '^clinic_reception\.cancel_refund_state',
        $a$share := coalesce(clinic_reception.order_patient_estimate(o.id), 0);$a$,
-       $b$share := coalesce(clinic_reception.order_patient_estimate(o.id), 0)
-             -- the extra stays with the visit while another service of it still waits (20261231720000)
-             - case when exists (select 1 from clinic_reception.orders oth where oth.visit_id = o.visit_id and oth.status = 'ordered' and oth.id <> o.id) then clinic_reception.order_external_extra(o.id) else 0 end;$b$)) v(k, f, a, b) order by k loop
+       $b$share := coalesce(clinic_reception.order_patient_estimate(o.id), 0);
+      -- the extra goes back with the last waiting service: while one that is not picked still waits it is kept for the rest of the visit (20261231720000)
+      if clinic_reception.order_external_extra(o.id) > 0
+         and exists (select 1 from clinic_reception.orders oth where oth.visit_id = o.visit_id and oth.status = 'ordered' and oth.id <> o.id)
+         and (p_orders is null or exists (select 1 from clinic_reception.orders oth where oth.visit_id = o.visit_id and oth.status = 'ordered' and not oth.id = any(p_orders))) then
+        share := share - clinic_reception.order_external_extra(o.id); rest := rest + clinic_reception.order_external_extra(o.id); end if;$b$)) v(k, f, a, b) order by k loop
     select count(*), min(p.oid) into n, g from pg_proc p join pg_namespace s on s.oid = p.pronamespace
      where p.prokind = 'f' and s.nspname || '.' || p.proname ~ r.f and position(r.a in p.prosrc) > 0;
     if n <> 1 then raise exception 'موضع التعديل رقم % موجود في % دالة (المتوقع واحدة) — لم يُطبَّق أي شيء', r.k, n; end if;

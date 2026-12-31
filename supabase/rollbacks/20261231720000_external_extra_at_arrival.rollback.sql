@@ -17,9 +17,12 @@ begin
       || case when clinic_reception.order_external_extra(o.id) > 0 then jsonb_build_object('external_extra', clinic_reception.order_external_extra(o.id)) else '{}'::jsonb end$b$),
       (3, '^clinic_reception\.cancel_refund_state',
        $a$share := coalesce(clinic_reception.order_patient_estimate(o.id), 0);$a$,
-       $b$share := coalesce(clinic_reception.order_patient_estimate(o.id), 0)
-             -- the extra stays with the visit while another service of it still waits (20261231720000)
-             - case when exists (select 1 from clinic_reception.orders oth where oth.visit_id = o.visit_id and oth.status = 'ordered' and oth.id <> o.id) then clinic_reception.order_external_extra(o.id) else 0 end;$b$)) v(k, f, a, b) order by k loop
+       $b$share := coalesce(clinic_reception.order_patient_estimate(o.id), 0);
+      -- the extra goes back with the last waiting service: while one that is not picked still waits it is kept for the rest of the visit (20261231720000)
+      if clinic_reception.order_external_extra(o.id) > 0
+         and exists (select 1 from clinic_reception.orders oth where oth.visit_id = o.visit_id and oth.status = 'ordered' and oth.id <> o.id)
+         and (p_orders is null or exists (select 1 from clinic_reception.orders oth where oth.visit_id = o.visit_id and oth.status = 'ordered' and not oth.id = any(p_orders))) then
+        share := share - clinic_reception.order_external_extra(o.id); rest := rest + clinic_reception.order_external_extra(o.id); end if;$b$)) v(k, f, a, b) order by k loop
     select count(*), min(p.oid) into n, g from pg_proc p join pg_namespace s on s.oid = p.pronamespace
      where p.prokind = 'f' and s.nspname || '.' || p.proname ~ r.f and position(r.b in p.prosrc) > 0;
     if n <> 1 then raise exception 'موضع التعديل رقم % موجود في % دالة (المتوقع واحدة) — لم يُطبَّق أي شيء', r.k, n; end if;
