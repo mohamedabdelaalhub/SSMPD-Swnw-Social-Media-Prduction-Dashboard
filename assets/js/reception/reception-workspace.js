@@ -473,7 +473,13 @@ function applyShiftOpen(){var p=pendingShiftOpen;setTimeout(function(){if(!host|
 function startLeadBooking(result,leadId){workspace=result.workspace;owner=window.SSMPDAuth.currentAdmin.id;section='appointments';pendingBooking={workspace:workspace,patient:result.reception_patient_id,lead:leadId};var nav=document.querySelector('[data-goto="reception_services"]');if(!nav)throw Error('اطلب صلاحية شاشة الحجز من الإدارة');nav.click();}
 async function openForLead(leadId){
  if(!window.SSMPDRoles.canSeeTab(window.SSMPDAuth.currentAdmin,'reception_services'))throw Error('اطلب صلاحية شاشة الحجز من الإدارة');
- var result=await window.SSMPDDb.receptionPrepareLead(leadId,{});
+ leadReady(await window.SSMPDDb.receptionPrepareLead(leadId,{}),leadId);
+}
+/* one phone for a family: when no file carries the lead's name, a person says who the visit is for; the booking never opens on somebody else's file by itself */
+function leadReady(result,leadId){
+ if(result.ask_who){var files=result.files||[],row=function(v,html){return '<label class="rob-chip" style="white-space:normal"><input type="radio" name="who" value="'+esc(v)+'" required> <span>'+html+'</span></label>';};
+  var ask=modal('الحجز لمين؟','<p data-wide>الليد باسم «'+esc(result.full_name)+'»، و'+(files.length>1?'الملفات دي على نفس الرقم':files[0].linked?'الملف المربوط بيه باسم تاني':'الرقم عليه ملف باسم تاني')+'. اختار صاحب الحجز.</p><fieldset class="rob-reasons" data-wide data-lead-who><legend>صاحب الحجز</legend>'+files.map(function(f){return row(f.patient_id,'<b>'+esc(f.full_name)+'</b> — <bdi>'+esc(f.patient_code||'')+'</bdi>'+(f.age==null?'':' — '+esc(f.age)+' سنة'));}).join('')+row('other','حد تاني (ملف جديد، أو ملف من البحث)')+'</fieldset>',function(v){return v.who==='other'?Promise.resolve(Object.assign({},result,{ask_who:false})):window.SSMPDDb.receptionPrepareLead(leadId,{patient_id:v.who});},function(ready){leadReady(ready,leadId);},{ok:'متابعة'});
+  if(ask)ask.classList.add('rob-modal');return;}
  if(!result.needs_details){startLeadBooking(result,leadId);return;}
  var chosen=result.patient_id||null,body='<p data-wide>راجع بيانات المريض قبل الحجز. نستخدم الملف الموجود عند تطابق الاسم والتليفون، وننشئ ملفًا جديدًا لو المريض غير مسجل.</p>'+(fx('SSMPDReceptionPatientSearch','markup')?window.SSMPDReceptionPatientSearch.markup():'')+field('full_name','اسم المريض من كلمتين على الأقل','text',result.full_name,'required maxlength="180"')+field('phone','رقم التليفون','tel',result.phone,'required maxlength="30"')+field('age','السن بالسنوات','number',result.age,'required min="0" max="130" step="1"');
  var root=modal('بيانات المريض قبل حجز الكشف',body,function(v){return window.SSMPDDb.receptionPrepareLead(leadId,{...v,patient_id:chosen});},function(ready){startLeadBooking(ready,leadId);});

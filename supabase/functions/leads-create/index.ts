@@ -79,6 +79,17 @@ function roleIn(caller: { role: string; extra_roles?: string[] }, roles: string[
   return roles.includes(caller.role) || (caller.extra_roles ?? []).some((r) => roles.includes(r));
 }
 
+// One phone may be on several patient files (a family). Same name rule as clinic_reception_prepare_lead: the whole name, or its first words.
+function nameKey(v: unknown): string { return (v ?? "").toString().trim().toLowerCase().replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/\s+/g, " "); }
+function sameName(a: unknown, b: unknown): boolean { const x = nameKey(a) + " ", y = nameKey(b) + " "; return x !== " " && y !== " " && (x.startsWith(y) || y.startsWith(x)); }
+// the file of a lead: the only one on its phone, or the only one with its name; several with no clear one → «existing» with no link, and the booking asks «الحجز لمين؟»
+async function fileOfLead(admin: any, phone: string, branch: string, name: string): Promise<{ id: string | null; type: string }> {
+  const { data, error } = await admin.from("patients").select("id, full_name, status").eq("phone_normalized", phone).eq("branch_id", branch).limit(50);
+  if (error) throw new Error("تعذر البحث عن ملف المريض: " + error.message);
+  const all = data ?? [], active = all.filter((r: any) => r.status === "active"), rows = active.length ? active : all;
+  const fits = rows.filter((r: any) => sameName(r.full_name, name)), one = rows.length === 1 ? rows[0] : fits.length === 1 ? fits[0] : null;
+  return { id: one?.id ?? null, type: rows.length ? "existing" : "new" };
+}
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -160,13 +171,8 @@ Deno.serve(async (req) => {
   }
 
   // 3) مطابقة تلقائية مع جدول المرضى (جديد/قديم)
-  const { data: matchedPatient } = await admin
-    .from("patients")
-    .select("id")
-    .eq("phone_normalized", phoneNormalized)
-    .eq("branch_id", wb)
-    .maybeSingle();
-  const patientType = matchedPatient ? "existing" : "new";
+  let file;
+  try { file = await fileOfLead(admin, phoneNormalized, wb, customerName); } catch (e) { return json({ error: (e as Error).message }, 500); }
 
   // 4) توزيع تلقائي: موظف customer_service الأقل عدد ليدز مفتوحة حالياً — بيشمل
   // برضه أي موظف عنده customer_service كرول إضافي (مش بس أساسي)، من غير تكرار
@@ -208,8 +214,8 @@ Deno.serve(async (req) => {
       interested_service: interestedService,
       requested_department: requestedDepartment,
       acquisition_type: acquisitionType,
-      patient_id: matchedPatient?.id ?? null,
-      patient_type: patientType,
+      patient_id: file.id,
+      patient_type: file.type,
       assigned_to: assignedTo,
       branch_id: wb,
     })
