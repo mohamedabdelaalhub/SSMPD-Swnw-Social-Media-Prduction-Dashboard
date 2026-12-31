@@ -86,6 +86,8 @@
       .then(function () { return w.SSMPDLazy.script('assets/js/inventory/inventory-supplies-price.js?v=h-356b19358895'); })
       .catch(function () { supplies = null; });
   }
+  /* phones: the bar folds to one row while it is stuck under the header (approvals-banner.css) */
+  w.addEventListener('scroll', function () { if (el) el.classList.toggle('is-stuck', w.scrollY > 0 && el.getBoundingClientRect().top <= parseFloat(el.style.getPropertyValue('--apb-top') || 74) + 1); }, { passive: true });
   var timer = null;
   function start() { if (timer) return; tick(); timer = setInterval(tick, 1500); }
   w.SSMPDApprovalsBanner = { count: count, tick: tick, open: openWindow, close: closeWindow, stop: function () { if (timer) clearInterval(timer); timer = null; } };
