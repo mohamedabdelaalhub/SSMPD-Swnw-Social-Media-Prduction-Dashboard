@@ -57,11 +57,13 @@
     }
     function fdate(v) { if (!v) return '—'; var t = Date.parse(String(v).slice(0, 10) + 'T12:00:00Z'); return isNaN(t) ? esc(v) : new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(t)); }
 
+    // accounts without a money role get the list without values (data.money_hidden): say «مخفي», never 0
+    function amt(v) { return v == null && data.money_hidden ? 'مخفي' : money(v); }
     function rows() {
       return visible().map(function (i) {
         return [
           '<b>' + esc(i.item_name) + '</b><br><small>' + esc([i.code, CATEGORY[i.category], i.serial_ref, i.description].filter(Boolean).join(' · ')) + '</small>',
-          money(i.value),
+          amt(i.value),
           i.holder_name ? esc(i.holder_name) : 'المخزن',
           esc(i.came_from_name || i.came_from_note || '—'),
           fdate(i.issued_on),
@@ -74,7 +76,7 @@
     function draw() {
       var items = data.items, held = items.filter(function (i) { return i.status === 'with_holder'; }), bad = items.filter(function (i) { return i.status === 'lost' || i.status === 'damaged'; });
       var sum = function (list) { return list.reduce(function (t, i) { return t + Number(i.value || 0); }, 0); };
-      var cards = [['إجمالي البنود', items.length, ''], ['مع موظفين', held.length, money(sum(held))], ['مفقودة أو تالفة', bad.length, money(sum(bad))], ['في المخزن', items.filter(function (i) { return i.status === 'in_store'; }).length, '']];
+      var cards = [['إجمالي البنود', items.length, ''], ['مع موظفين', held.length, data.money_hidden ? '' : money(sum(held))], ['مفقودة أو تالفة', bad.length, data.money_hidden ? '' : money(sum(bad))], ['في المخزن', items.filter(function (i) { return i.status === 'in_store'; }).length, '']];
       host.innerHTML = '<p>سجل دائم لكل عهدة: من استلمها ومن سلّمها ومتى. العهدة التي لم تُرجع تظهر تلقائيًا في مخالصة الموظف عند إنهاء الخدمة.</p>' +
         '<div class="wp-grid hrl-kpis" data-custody-cards>' + cards.map(function (c) { return '<div class="wp-card"><b>' + esc(c[1]) + '</b><span>' + esc(c[0]) + '</span>' + (c[2] ? '<small>' + esc(c[2]) + ' ج.م</small>' : '') + '</div>'; }).join('') + '</div>' +
         '<div class="wp-actions">' + (data.can_manage ? btn('new', 'إضافة بند عهدة') : '') + U.select('custody_status', 'الحالة', [['', 'الكل']].concat(opts(STATUS)), filter.status) + U.field('custody_q', 'بحث بالبند أو الكود أو الشخص', 'search', filter.q) + '</div>' +
@@ -91,12 +93,13 @@
     }
 
     function itemFields(i) {
+      var hid = !!(i && data.money_hidden && i.value == null);
       i = i || {};
       return U.field('item_name', 'اسم البند', 'text', i.item_name || '', 'required maxlength="200"') +
         U.select('category', 'النوع', opts(CATEGORY), i.category || 'other') +
         U.field('description', 'الوصف', 'text', i.description || '', 'maxlength="2000"') +
         U.field('serial_ref', 'الرقم التسلسلي أو المرجع', 'text', i.serial_ref || '', 'maxlength="200"') +
-        U.field('value', 'القيمة بالجنيه', 'number', i.value == null ? '' : i.value, 'required min="0" step="0.01"');
+        U.field('value', 'القيمة بالجنيه', 'number', i.value == null ? '' : i.value, (hid ? 'placeholder="مخفي — سيبها فاضية علشان تفضل زي ما هي" ' : 'required ') + 'min="0" step="0.01"');
     }
 
     function newItem() {
@@ -124,7 +127,7 @@
         });
       }
       if (action === 'lost' || action === 'damaged') {
-        return U.modal((action === 'lost' ? 'تسجيل فقد: ' : 'تسجيل تلف: ') + i.item_name, '<p class="wp-wide">تبقى العهدة على ' + esc(i.holder_name) + ' وتُحسب قيمتها (' + money(i.value) + ' ج.م) في مخالصته.</p>' + U.field('note', 'السبب', 'text', '', 'required minlength="3"'), function (v) {
+        return U.modal((action === 'lost' ? 'تسجيل فقد: ' : 'تسجيل تلف: ') + i.item_name, '<p class="wp-wide">تبقى العهدة على ' + esc(i.holder_name) + ' وتُحسب قيمتها' + (i.value == null && data.money_hidden ? '' : ' (' + money(i.value) + ' ج.م)') + ' في مخالصته.</p>' + U.field('note', 'السبب', 'text', '', 'required minlength="3"'), function (v) {
           return command(action, { id: id, revision: i.revision, note: v.note });
         });
       }
