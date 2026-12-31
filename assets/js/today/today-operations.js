@@ -548,6 +548,8 @@ function parseActions(html){var box=document.createElement('div');box.innerHTML=
 function pressAction(name,id,v2){var root=currentRoot();if(!root||!name||!id||state.sandbox)return false;var b=document.createElement('button');b.type='button';b.hidden=true;if(v2)b.dataset.journeyV2Action=name;else b.dataset.journeyAction=name;b.dataset.id=id;root.appendChild(b);b.click();if(b.parentNode)b.parentNode.removeChild(b);return true;}
 window.SSMPDTodayOps={context:function(){return state.context;},day:function(){return state.day||cairoDay();},isTrial:function(){return !!state.sandbox;},
  ready:function(){return !!(state.context&&state.data&&!state.sandbox&&!state.loading&&currentRoot());},
+ /* fresh data without the «جاري التحميل» text (reception-card-ops.js, after a saved collection) */
+ reload:function(){return state.context&&state.data&&!state.sandbox&&currentRoot()?load(state.context,true,true):Promise.resolve();},
  appointments:function(){if(!state.data||state.sandbox)return [];return (state.data.appointments||[]).map(function(a){return {id:a.id,visit_id:a.visit_id||null,patient_name:a.patient_name,phone:a.phone,file_no:a.file_no,provider_name:a.provider_name,service_name:a.service_name,queue_status:a.queue_status||'expected',starts_at:a.starts_at,patient_due:a.patient_due,patient_paid:a.patient_paid,can_view_finance:!!a.can_view_finance};});},
  actions:function(id){var a=state.sandbox?null:findAppointment(id);if(!a||!state.context)return [];try{return parseActions(cardActions(a,state.context));}catch(e){return [];}},
  press:pressAction};
