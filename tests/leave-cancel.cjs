@@ -1,12 +1,12 @@
 // ci:fast
-// 20261231650000 + hr-leave-return.js + workforce-prices.js: a leave that did not happen is cancelled as a whole, and a waiting request is taken back.
+// 20261231850000 + hr-leave-return.js + workforce-prices.js: a leave that did not happen is cancelled as a whole, and a waiting request is taken back.
 // PGlite with the REAL hr_leave_return / leave_return_apply / hr_command (old bodies from the rollback) over a small schema, then the real screen in
 // jsdom calling those functions:
 //  - before: «يوم الرجوع لازم يكون بعد أول يوم», a one-day leave had no way out; now HR writes it, ANOTHER HR person approves (a super admin alone), the
 //    balance is whole again, a sent salary gives its deduction back as an addition to review; the early return itself works as before;
 //  - «سحب الطلب»: who wrote it, whose it is, or HR, only while it waits; a stranger is refused; a reviewed one is refused.
 const {PGlite}=require('@electric-sql/pglite'),{JSDOM}=require('jsdom'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),N='20261231650000_leave_cancel',MIG=read('supabase/migrations/'+N+'.sql'),RB=read('supabase/rollbacks/'+N+'.rollback.sql');
+const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),N='20261231850000_leave_cancel',MIG=read('supabase/migrations/'+N+'.sql'),RB=read('supabase/rollbacks/'+N+'.rollback.sql');
 const OLD=RB.slice(RB.indexOf('-- grant-decision'),RB.lastIndexOf('commit;')),id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0'),tick=()=>new Promise(r=>setTimeout(r,60));
 (async()=>{const db=new PGlite();try{
  await db.exec(`create role anon;create role authenticated;create role service_role;create schema clinic_people;create schema clinic_finance;

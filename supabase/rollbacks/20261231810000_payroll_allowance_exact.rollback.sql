@@ -1,4 +1,4 @@
--- Rollback of 20261231610000_payroll_allowance_exact: the additions are worked out by subtraction again. No data is touched.
+-- Rollback of 20261231810000_payroll_allowance_exact: the additions are worked out by subtraction again. No data is touched.
 begin;
 set local lock_timeout = '5s';
 do $$ begin

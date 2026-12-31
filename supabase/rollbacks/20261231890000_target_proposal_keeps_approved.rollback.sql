@@ -1,9 +1,9 @@
--- Rollback of 20261231690000_target_proposal_keeps_approved. The old index allows one row for both: a proposal waiting beside an approved target is refused
+-- Rollback of 20261231890000_target_proposal_keeps_approved. The old index allows one row for both: a proposal waiting beside an approved target is refused
 -- (the approved one stays), as the owner would have to decide it first.
 begin;
 set local lock_timeout = '5s';
 do $$ begin
-  if to_regprocedure('public.report_targets_admin(text,jsonb)') is null or md5(pg_get_functiondef('public.report_targets_admin(text,jsonb)'::regprocedure)) <> 'dd6faf29b20138aa8920ff852327ff26' then raise exception 'نص الدالة public.report_targets_admin على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
+  if to_regprocedure('public.report_targets_admin(text,jsonb)') is null or md5(pg_get_functiondef('public.report_targets_admin(text,jsonb)'::regprocedure)) <> 'aa800afc282c89f641c3100962008a1a' then raise exception 'نص الدالة public.report_targets_admin على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
 end $$;
 update public.report_targets p set status = 'rejected', note = left(p.note || ' (رجوع التحديث)', 300) from public.report_targets a
  where p.status = 'pending' and a.status = 'approved' and a.metric = p.metric and a.period = p.period and a.month is not distinct from p.month and a.branch_id is not distinct from p.branch_id

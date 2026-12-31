@@ -1,11 +1,11 @@
 // ci:fast
-// 20261231640000: closing the file of a person who left. PGlite, the REAL guard_admin_changes / hr_offboarding_command / hr_offboarding_lock_due
+// 20261231840000: closing the file of a person who left. PGlite, the REAL guard_admin_changes / hr_offboarding_command / hr_offboarding_lock_due
 // (old bodies from the rollback) over a small schema:
 //  - HR closes a file on its last day and the account goes off; the automatic lock works for HR and for the accounts; before, both were refused;
 //  - the guard still refuses everything else: another person's account, a leaver whose day has not come, switching on, a role with it, an owner's account;
 //  - the file is not closed while he owes (reference of the collection first) or holds an item the statement does not have (named in the message).
 const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'),N='20261231640000_leaver_file_close',MIG=fs.readFileSync(path.join(root,'supabase/migrations',N+'.sql'),'utf8'),RB=fs.readFileSync(path.join(root,'supabase/rollbacks',N+'.rollback.sql'),'utf8');
+const root=path.resolve(__dirname,'..'),N='20261231840000_leaver_file_close',MIG=fs.readFileSync(path.join(root,'supabase/migrations',N+'.sql'),'utf8'),RB=fs.readFileSync(path.join(root,'supabase/rollbacks',N+'.rollback.sql'),'utf8');
 const OLD=RB.slice(RB.indexOf('-- grant-decision'),RB.indexOf('drop function clinic_people.leaver_account')),id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 (async()=>{const db=new PGlite();try{
  await db.exec(`create role anon;create role authenticated;create role service_role;create schema clinic_people;create schema clinic_finance;

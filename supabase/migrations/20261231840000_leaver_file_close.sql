@@ -8,7 +8,7 @@
 --    after the statement was prepared was not looked at. Now: a settlement that is not zero asks for its reference first (the step that was
 --    already asked for when the center owes him), and an item in his name that the statement does not hold stops the closing and is named.
 -- No new entry, no new right, no old file is touched.
--- Rollback: supabase/rollbacks/20261231640000_leaver_file_close.rollback.sql
+-- Rollback: supabase/rollbacks/20261231840000_leaver_file_close.rollback.sql
 begin;
 set local lock_timeout = '5s';
 do $$ begin
@@ -40,7 +40,7 @@ declare
       k text;
       begin
         if public.is_super() then return new; end if;
-          -- one exception: the account of a person who left is switched off when his closed file reaches its last day (20261231640000)
+          -- one exception: the account of a person who left is switched off when his closed file reaches its last day (20261231840000)
           if new.role is distinct from old.role or (new.active is distinct from old.active
              and not (old.active and not new.active and clinic_people.offboarding_view() and clinic_people.leaver_account(new.id))) then
               raise exception 'غير مسموح بتغيير الدور أو الحالة';

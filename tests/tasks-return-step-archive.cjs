@@ -1,10 +1,10 @@
 // ci:fast
-// 20261231670000 + render-tasks.js. PGlite, the REAL task_set_status / task_review / task_submit_work (old bodies from the rollback), then the real screen:
+// 20261231870000 + render-tasks.js. PGlite, the REAL task_set_status / task_review / task_submit_work (old bodies from the rollback), then the real screen:
 //  - the second hand-in and the second return of the same day reach the manager and the employee again (before: nobody); a progress note stays once a day;
 //  - a main task whose step was cancelled can be handed in; one with an open step still cannot;
 //  - an archived project is listed for whoever manages it, and comes back; a member cannot; the screen shows «عرض المؤرشفة», its page has «إلغاء الأرشفة» only.
 const {PGlite}=require('@electric-sql/pglite'),{JSDOM,VirtualConsole}=require('jsdom'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),N='20261231670000_tasks_return_step_archive',MIG=read('supabase/migrations/'+N+'.sql'),RB=read('supabase/rollbacks/'+N+'.rollback.sql');
+const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),N='20261231870000_tasks_return_step_archive',MIG=read('supabase/migrations/'+N+'.sql'),RB=read('supabase/rollbacks/'+N+'.rollback.sql');
 const OLD=RB.slice(RB.indexOf('-- grant-decision'),RB.indexOf('drop function')),id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 (async()=>{const db=new PGlite();try{
  await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('t.me',true),'')::uuid$$;

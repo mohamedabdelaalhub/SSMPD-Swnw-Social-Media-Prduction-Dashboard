@@ -5,7 +5,7 @@
 -- 3. An archived project could not come back: both project rules read only projects that are not archived, so «عرض المؤرشفة» never showed and restoring
 --    changed nothing. Two new functions, for the people who manage the project anyway: list the archived ones, and restore one.
 --    The two project rules stay as they are: nothing can be added to or changed in an archived project.
--- Rollback: supabase/rollbacks/20261231670000_tasks_return_step_archive.rollback.sql
+-- Rollback: supabase/rollbacks/20261231870000_tasks_return_step_archive.rollback.sql
 begin;
 set local lock_timeout = '5s';
 do $$ begin

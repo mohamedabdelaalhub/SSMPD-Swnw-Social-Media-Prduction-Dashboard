@@ -1,4 +1,4 @@
--- Rollback of 20261231630000_hidden_amounts_not_overwritten: the four functions as they were. No data is touched.
+-- Rollback of 20261231830000_hidden_amounts_not_overwritten: the four functions as they were. No data is touched.
 begin;
 set local lock_timeout = '5s';
 do $$ begin

@@ -1,4 +1,4 @@
--- Rollback of 20261231670000_tasks_return_step_archive. No data is touched.
+-- Rollback of 20261231870000_tasks_return_step_archive. No data is touched.
 begin;
 set local lock_timeout = '5s';
 do $$ begin

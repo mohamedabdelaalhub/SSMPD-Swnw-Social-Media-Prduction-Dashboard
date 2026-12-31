@@ -7,7 +7,7 @@
 --   3. one waiting or running job per item on both tables, like Facebook; a new one replaces an older one that has not started.
 --   4. a signed-in person cannot schedule an item more than 15 minutes in the past. Claude's own runs (service role) are not touched.
 -- Data: only jobs still waiting that would post a wrong or a second copy are cancelled (see below). Nothing published is touched.
--- Rollback: supabase/rollbacks/20261231660000_publish_jobs_follow_item.rollback.sql
+-- Rollback: supabase/rollbacks/20261231860000_publish_jobs_follow_item.rollback.sql
 begin;
 set local lock_timeout = '5s';
 do $$ begin

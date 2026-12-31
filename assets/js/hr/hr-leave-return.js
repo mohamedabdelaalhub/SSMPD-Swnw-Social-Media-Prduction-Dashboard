@@ -48,7 +48,7 @@
   var ICON_BACK = '<span class="calm-halo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></span>';
   var ICON_OK = '<span class="calm-halo green"><svg viewBox="0 0 24 24" style="stroke-width:2.4"><path d="m5 12 5 5L20 7"/></svg></span>';
 
-  /* ---------- «إلغاء الإجازة»: he came to work, the leave did not happen (20261231650000). Same request and same second approval as «رجع بدري», from its first day ---------- */
+  /* ---------- «إلغاء الإجازة»: he came to work, the leave did not happen (20261231850000). Same request and same second approval as «رجع بدري», from its first day ---------- */
   function wholeBack(x) { return !!x && x.return_date === x.from_date; }
   function voidForm(leave) {
     if (!leave) return;

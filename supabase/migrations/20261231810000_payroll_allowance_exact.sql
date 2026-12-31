@@ -4,7 +4,7 @@
 --   employee was paid piasters nobody approved, although paying overtime is switched off.
 -- Now: additions = approved bonuses + approved commissions + (only when paying overtime is on) the approved overtime hours × rate.
 -- Unchanged: the deductions, the approved overtime hours, the recorded hours shown for information, who may call it. No saved salary is touched.
--- Rollback: supabase/rollbacks/20261231610000_payroll_allowance_exact.rollback.sql
+-- Rollback: supabase/rollbacks/20261231810000_payroll_allowance_exact.rollback.sql
 begin;
 set local lock_timeout = '5s';
 do $$ begin

@@ -2,7 +2,7 @@
 -- Before: the screen writes the sign-in and reads its id back in the same request (it needs the id for «last seen» and the sign-out). Only the owner and
 --   the general manager could read login_sessions, so the whole request was refused for the other 18 roles and the login log showed managers only.
 -- Now: a person reads their own rows, and nobody else's. Who reads the whole log, and who may write what, are unchanged.
--- Rollback: supabase/rollbacks/20261231700000_login_own_session.rollback.sql
+-- Rollback: supabase/rollbacks/20261231900000_login_own_session.rollback.sql
 begin;
 set local lock_timeout = '5s';
 do $$ begin

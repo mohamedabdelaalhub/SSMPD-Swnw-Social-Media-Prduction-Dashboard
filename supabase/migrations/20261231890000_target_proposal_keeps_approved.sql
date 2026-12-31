@@ -3,7 +3,7 @@
 --   was left. Now: a proposal replaces only an older proposal still waiting; the approved target is replaced when the owner approves the new one.
 --   A target written by the owner himself still replaces at once.
 -- The «one target» index now counts the approved one and the waiting one apart. No saved target is changed.
--- Rollback: supabase/rollbacks/20261231690000_target_proposal_keeps_approved.rollback.sql
+-- Rollback: supabase/rollbacks/20261231890000_target_proposal_keeps_approved.rollback.sql
 begin;
 set local lock_timeout = '5s';
 do $$ begin
@@ -31,7 +31,7 @@ begin
     if nullif(p_payload->>'admin_id', '') is not null and nullif(p_payload->>'role', '') is not null then raise exception 'اختار شخص أو دور، مش الاتنين'; end if;
     if coalesce((p_payload->>'target')::numeric, -1) < 0 then raise exception 'التارجت لازم رقم موجب'; end if;
     if v_metric = 'campaign_cost_per_booking' and v_campaign is null then raise exception 'اكتب كود الحملة'; end if;
-    -- a proposal replaces a waiting proposal only; the approved target stays in force until the owner approves another (20261231690000)
+    -- a proposal replaces a waiting proposal only; the approved target stays in force until the owner approves another (20261231890000)
     select jsonb_agg(to_jsonb(t) order by t.status) into v_before from public.report_targets t
      where coalesce(t.month, '0001-01-01') = case when v_metric = 'campaign_cost_per_booking' then '0001-01-01'::date else v_start end
        and coalesce(t.branch_id::text, '') = coalesce(p_payload->>'branch_id', '') and coalesce(t.admin_id::text, '') = coalesce(p_payload->>'admin_id', '')

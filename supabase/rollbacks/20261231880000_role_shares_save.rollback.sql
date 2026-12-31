@@ -1,4 +1,4 @@
--- Rollback of 20261231680000_role_shares_save: the function as it was. No data is touched.
+-- Rollback of 20261231880000_role_shares_save: the function as it was. No data is touched.
 begin;
 set local lock_timeout = '5s';
 do $$ begin

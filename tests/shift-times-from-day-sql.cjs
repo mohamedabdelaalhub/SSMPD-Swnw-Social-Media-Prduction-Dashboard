@@ -1,12 +1,12 @@
 // ci:fast
-// 20261231620000: new hours of a shift start from a day; the days before it keep the hours they had. PGlite, the REAL bodies of the five functions
+// 20261231820000: new hours of a shift start from a day; the days before it keep the hours they had. PGlite, the REAL bodies of the five functions
 // (old ones from the rollback) over a small schema:
 //  - the fault: 09:00 → 08:00 on the last day of a month made every past day late; now they stay on time and only the new days use 08:00;
 //  - no date sent (an open old screen) = from today; a coming date leaves today alone and shows as «next»; the next edit replaces it;
 //    a date up to 31 days back is a correction from that day; a name / colour / «متوقفة» edit keeps the hours;
 //  - swaps read the hours of their own day; HR only; a second run is refused; the rollback restores the five bodies and today's hours.
 const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'),N='20261231620000_shift_times_from_day',MIG=fs.readFileSync(path.join(root,'supabase/migrations',N+'.sql'),'utf8'),RB=fs.readFileSync(path.join(root,'supabase/rollbacks',N+'.rollback.sql'),'utf8');
+const root=path.resolve(__dirname,'..'),N='20261231820000_shift_times_from_day',MIG=fs.readFileSync(path.join(root,'supabase/migrations',N+'.sql'),'utf8'),RB=fs.readFileSync(path.join(root,'supabase/rollbacks',N+'.rollback.sql'),'utf8');
 const OLD=RB.slice(RB.indexOf('-- grant-decision'),RB.indexOf('drop function clinic_people.shift_templates_on'));
 const H='00000000-0000-4000-8000-00000000000a',P='00000000-0000-4000-8000-00000000000b';
 (async()=>{const db=new PGlite();try{

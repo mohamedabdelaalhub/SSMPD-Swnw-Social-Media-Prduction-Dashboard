@@ -1,7 +1,7 @@
 -- «توزيع الأدوار الوظيفية» saves (check of the staff and content areas, F-F22 / H-F25).
 -- Before: every save failed with «column reference "x" is ambiguous»: the last insert named its rows x, and so is a variable of the function.
 -- Now: the rows have their own name. The checks, the roles allowed to save and the total of 100 are unchanged.
--- Rollback: supabase/rollbacks/20261231680000_role_shares_save.rollback.sql
+-- Rollback: supabase/rollbacks/20261231880000_role_shares_save.rollback.sql
 begin;
 set local lock_timeout = '5s';
 do $$ begin

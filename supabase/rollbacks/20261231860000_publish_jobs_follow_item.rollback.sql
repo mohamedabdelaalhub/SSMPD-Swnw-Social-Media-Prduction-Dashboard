@@ -1,4 +1,4 @@
--- Rollback of 20261231660000_publish_jobs_follow_item. Jobs cancelled by it stay cancelled.
+-- Rollback of 20261231860000_publish_jobs_follow_item. Jobs cancelled by it stay cancelled.
 begin;
 set local lock_timeout = '5s';
 do $$ begin

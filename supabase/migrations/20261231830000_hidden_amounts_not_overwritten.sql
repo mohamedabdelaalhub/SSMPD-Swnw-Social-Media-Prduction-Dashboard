@@ -5,7 +5,7 @@
 -- Now: leave_balance is shown; in the three «update» actions (insurance, custody, tax) an amount that is not sent stays as it is, and the 0
 --   an open old insurance form still sends from such an account is refused with a clear sentence.
 -- Unchanged: who may see amounts, who may change them, creating a row, the reason asked for a changed amount.
--- Rollback: supabase/rollbacks/20261231630000_hidden_amounts_not_overwritten.rollback.sql
+-- Rollback: supabase/rollbacks/20261231830000_hidden_amounts_not_overwritten.rollback.sql
 begin;
 set local lock_timeout = '5s';
 do $$ begin

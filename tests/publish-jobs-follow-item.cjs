@@ -1,12 +1,12 @@
 // ci:fast
-// 20261231660000 + render-publish.js: TikTok and YouTube jobs follow the item, one waiting job each, and no schedule in the past.
+// 20261231860000 + render-publish.js: TikTok and YouTube jobs follow the item, one waiting job each, and no schedule in the past.
 // PGlite, the REAL guard_prepublication_revision and the two claim functions (old bodies from the rollback):
 //  - before: an edit cancelled the Facebook job only, the other two were claimed with the old text, and a second schedule gave two jobs;
 //  - now the three are cancelled, a started one stops the edit, a due job of an item back in approval is not claimed, a sent one is still followed;
 //  - jobs already waiting wrongly are cancelled once by the migration; a past schedule is refused to staff, not to the service role;
 // then the real schedule() in jsdom: a past date never reaches the review window; a coming one is reviewed with its day, hour and platforms.
 const {PGlite}=require('@electric-sql/pglite'),{JSDOM}=require('jsdom'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),N='20261231660000_publish_jobs_follow_item',MIG=read('supabase/migrations/'+N+'.sql'),RB=read('supabase/rollbacks/'+N+'.rollback.sql');
+const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),N='20261231860000_publish_jobs_follow_item',MIG=read('supabase/migrations/'+N+'.sql'),RB=read('supabase/rollbacks/'+N+'.rollback.sql');
 const OLD=RB.slice(RB.indexOf('-- grant-decision'),RB.indexOf('drop trigger')),ME='00000000-0000-4000-8000-000000000001',T={tiktok:'tiktok_publish_jobs',youtube:'youtube_publish_jobs',meta:'meta_publish_jobs'};
 (async()=>{const db=new PGlite();try{
  await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;

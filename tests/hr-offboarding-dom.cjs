@@ -66,7 +66,7 @@ const tick = () => new Promise(r => setTimeout(r, 25));
   aroot.querySelector('[data-offb=pay]').click(); f = d.querySelector('.wp-modal form'); f.elements.reference.value = 'BANK-77'; await submit();
   assert.deepEqual([calls[4].p_action, calls[4].p_payload.id, calls[4].p_payload.reference], ['record_payment', 'c3', 'BANK-77']); shell.remove();
 
-  // ---- he owes the center (20261231640000): the step is «collect», and a lock that failed is said on the screen, not swallowed
+  // ---- he owes the center (20261231840000): the step is «collect», and a lock that failed is said on the screen, not swallowed
   { ws = fresh({ can_manage: false, can_prepare: true, me: 'acc', cases: [mk('c3', 'signed', { net_amount: -8000 })] }); mode = 'lockfail'; const so = d.createElement('div'); d.body.append(so); w.SSMPDHROffboarding.mount(so, true); await tick(); await tick();
     assert(so.querySelector('[role=alert]').textContent.includes('لسه مفتوح على النظام') && so.querySelector('[role=alert]').textContent.includes('سبب من السيرفر')); mode = 'ok';
     assert(so.textContent.includes('تسجيل تحصيل اللي عليه ثم إغلاق الملف')); so.querySelector('[data-offb=open]').click(); await tick(); const pb = so.querySelector('[data-offb=pay]'); assert.equal(pb.textContent, 'تسجيل تحصيل اللي عليه'); calls.length = 0; pb.click();
