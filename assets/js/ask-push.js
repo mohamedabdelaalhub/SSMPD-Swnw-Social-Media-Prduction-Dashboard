@@ -123,7 +123,8 @@
   }
   function forIphone() {
     if (!ios() || d.querySelector('link[rel="manifest"]')) return;
-    [['link', { rel: 'manifest', href: 'assets/data/app-manifest.json', crossorigin: 'use-credentials' }], ['link', { rel: 'apple-touch-icon', href: 'assets/img/app-icon-180.png' }], ['meta', { name: 'apple-mobile-web-app-title', content: 'سونو' }]].forEach(function (x) { var el = d.createElement(x[0]); Object.keys(x[1]).forEach(function (k) { el.setAttribute(k, x[1][k]); }); d.head.appendChild(el); });
+    // the icon and the name are in the page itself (assets/index/_page.html)
+    var el = d.createElement('link'); el.setAttribute('rel', 'manifest'); el.setAttribute('href', 'assets/data/app-manifest.json'); el.setAttribute('crossorigin', 'use-credentials'); d.head.appendChild(el);
   }
   /* st = the server's answer for this person: { allowed, key, on, phones } */
   function start(id, st) {
