@@ -11,7 +11,7 @@
 -- Four functions change by the lines shown below, only from the text they have now (md5 before and after): three receiving functions accept the order that is being received at this moment by the
 --   person who receives it, and the return request accepts the return that is being recorded at this moment. personal_home_inbox gets one more source. Every other caller sees no difference.
 -- Two triggers do nothing for rows that are not of this cycle. No balance, price, stock or entry that exists is changed.
--- Rollback: supabase/rollbacks/20261231400000_purchase_cycle.rollback.sql · Live dry-run: tests/purchase-cycle-live-rollback.sql
+-- Rollback: supabase/rollbacks/20261231500000_purchase_cycle.rollback.sql · Live dry-run: tests/purchase-cycle-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 

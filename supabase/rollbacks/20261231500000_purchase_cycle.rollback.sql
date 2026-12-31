@@ -1,4 +1,4 @@
--- Rollback of 20261231400000_purchase_cycle: the five functions get back the exact text they had, and the tables and functions of the cycle are dropped.
+-- Rollback of 20261231500000_purchase_cycle: the five functions get back the exact text they had, and the tables and functions of the cycle are dropped.
 -- It refuses when an order was recorded: turn the cycle off instead (public.purchase_cycle('switch', {"branch_id": …, "on": false})), nothing of it is visible then.
 begin;
 set local lock_timeout = '5s';

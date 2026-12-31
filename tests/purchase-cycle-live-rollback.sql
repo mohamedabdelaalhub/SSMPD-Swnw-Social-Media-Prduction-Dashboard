@@ -1,4 +1,4 @@
--- live dry-run of 20261231400000_purchase_cycle: everything is undone at the end. Invented people, supplier, items and amounts; no real person is signed in.
+-- live dry-run of 20261231500000_purchase_cycle: everything is undone at the end. Invented people, supplier, items and amounts; no real person is signed in.
 -- One row per check: n | result | what. All must be PASS, and the last row says how many there are. No name and no live figure is printed.
 begin;
 set local lock_timeout = '5s';
@@ -715,7 +715,7 @@ begin
   v := pg_temp.call('general', 'record', jsonb_build_object('token', gen_random_uuid(), 'supplier_id', sup, 'location_id', store, 'reference', 'RB-101', 'lines', jsonb_build_array(jsonb_build_object('item_id', auto, 'packs', 1, 'package_cost', 32)))); o2 := (v->>'id')::uuid;
   insert into _r values (40, (pg_temp.call('money', 'prices')#>>'{items,0,cost}')::numeric = 32, 'ordered again: the same item waits for a price at the new cost', v->>'error');
   begin
-    perform set_config('session_replication_role', 'replica', true); insert into clinic_finance.periods(closed_through, created_by) values (d, pg_temp.w('owner')) on conflict do nothing; perform set_config('session_replication_role', 'origin', true);
+    execute 'set local session_replication_role = replica'; insert into clinic_finance.periods(closed_through, created_by) values (d, pg_temp.w('owner')) on conflict do nothing; execute 'set local session_replication_role = origin';
     v := pg_temp.call('head', 'receive', jsonb_build_object('order_id', o2, 'token', gen_random_uuid(), 'lines', pg_temp.lines(v, '{}'))); y := pg_temp.call('head', 'return', jsonb_build_object('order_id', o1, 'token', gen_random_uuid(), 'reason', 'يوم مقفل', 'lines', '[]'::jsonb));
     raise exception 'undo';
   exception when others then if sqlerrm <> 'undo' then raise; end if; end;

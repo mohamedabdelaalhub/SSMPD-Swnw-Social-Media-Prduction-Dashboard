@@ -1,11 +1,11 @@
 // ci:fast
-// «دورة الشراء» (20261231400000, public.purchase_cycle) on PGlite: the whole live dry-run runs here, on the real text of the stores and supplier functions.
+// «دورة الشراء» (20261231500000, public.purchase_cycle) on PGlite: the whole live dry-run runs here, on the real text of the stores and supplier functions.
 // tests/fixtures/purchase-cycle.json holds the tables, the triggers and for each function its header and the migration its text comes from; the text is read from there and must have the
 // md5 the fixture says. A text that main builds by changing an older one is written out in the fixture (key «body»). The other sources of the bell are stubs. Invented data only.
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), assert = require('node:assert/strict');
 const { PGlite } = require('@electric-sql/pglite');
 const root = path.resolve(__dirname, '..'), R = f => fs.readFileSync(path.join(root, f), 'utf8'), md5 = s => crypto.createHash('md5').update(s).digest('hex');
-const V = '20261231400000_purchase_cycle', up = R('supabase/migrations/' + V + '.sql'), down = R('supabase/rollbacks/' + V + '.rollback.sql');
+const V = '20261231500000_purchase_cycle', up = R('supabase/migrations/' + V + '.sql'), down = R('supabase/rollbacks/' + V + '.rollback.sql');
 const live = R('tests/purchase-cycle-live-rollback.sql'), F = JSON.parse(R('tests/fixtures/purchase-cycle.json'));
 const block = (s, a, b) => { const i = s.indexOf(a + '\n'), j = s.indexOf(b, i); assert(i >= 0 && j > i, a); return s.slice(i + a.length + 1, j); };
 assert.equal(block(live, '-- >>> body >>>', '-- <<< body'), block(up, '-- >>> body >>>', '-- <<< body'), 'the live dry-run holds the file');
