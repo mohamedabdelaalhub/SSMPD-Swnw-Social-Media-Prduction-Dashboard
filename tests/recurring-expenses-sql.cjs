@@ -41,7 +41,7 @@ const CRON = `create schema if not exists cron; create table cron.job(jobid bigs
   const water = await rx(SA, 'save', { name: 'المية', category: 'water', amount: 300, day_of_month: 10, method: 'bank', reference: 'WTR' });
   await rx(SA, 'pause', { id: water.id });
   // the run: month M = this month
-  const now = new Date(), y = now.getUTCFullYear(), mo = now.getUTCMonth() + 1, M = `${y}-${String(mo).padStart(2, '0')}`;
+  const [y, mo] = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }).split('-').map(Number), M = `${y}-${String(mo).padStart(2, '0')}`;
   const r1 = await run(M + '-04'); assert.deepEqual([r1.created, r1.failed], [1, 0], 'day 4: only the day-1 template (net) is due');
   const r2 = await run(M + '-20'); assert.deepEqual([r2.created, r2.failed], [1, 0], 'day 20: catch-up — rent (day 5) now, net not again, water paused');
   const r3 = await run(M + '-21'); assert.equal(r3.created, 0, 'never twice in a month');

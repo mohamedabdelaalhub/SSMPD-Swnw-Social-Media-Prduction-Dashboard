@@ -68,7 +68,7 @@ const fs = require('fs'), assert = require('node:assert/strict'), { PGlite } = r
     insert into public.media_buyer_plans(title, daily_budget, total_budget, status) values ('خطة', 300, 9000, 'approved');
     insert into public.media_buyer_actions(action_type, proposed_payload, metrics_snapshot, status) values ('increase_budget', '{"new_budget": 400, "reason": "أداء كويس"}', '{"spend": 800, "leads": 13, "cost_per_lead": 60}', 'proposed');
     insert into public.ads_spend_limits(label, period, amount) values ('حد الشهر', 'month', 20000);
-    insert into public.meta_ads_daily values (current_date, null, 700);`);
+    insert into public.meta_ads_daily values ((now() at time zone 'Africa/Cairo')::date, null, 700);`);
   const as = async (who, sql) => { await db.exec(`reset role; select set_config('test.admin','${who}',false); set role authenticated;`); try { return (await db.query(sql)).rows; } finally { await db.exec('reset role'); } };
   const count = async (who, t) => (await as(who, `select count(*)::int n from public.${t}`))[0].n;
   assert.equal(await count(P.pm, 'ad_campaigns'), 2, 'before: page manager reads spend rows');
