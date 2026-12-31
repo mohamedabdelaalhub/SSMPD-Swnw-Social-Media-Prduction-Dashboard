@@ -14,6 +14,8 @@
   var ST = { pending: 'قيد المراجعة', approved: 'معتمد', rejected: 'مرفوض', completed: 'مكتمل', partial: 'استلام جزئي', cancelled: 'ملغي' };
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /* a piece can cost less than a piastre (a ml, a swab): its price keeps up to 4 decimals, so quantity × price is the total written next to it */
+  function piece(n, fmt) { n = Number(n) || 0; return Math.abs(n * 100 - Math.round(n * 100)) < 1e-6 || !w.SSMPDMoney ? fmt(n) : w.SSMPDMoney.format(n, { max: 4 }); }
   function money(n) { return w.SSMPDMoney ? w.SSMPDMoney.format(Number(n) || 0, { fixed: true }) : (Number(n) || 0).toFixed(2); }
   function day(v) { if (!v) return '—'; var s = String(v).slice(0, 10).split('-'); return s.length === 3 ? s[2] + '/' + s[1] + '/' + s[0] : esc(v); }
   function ltr(v) { return '<span class="ltr" dir="ltr">' + esc(v == null || v === '' ? '—' : v) + '</span>'; }
@@ -135,7 +137,7 @@
         (v.has_doc ? '<div><dt>صورة الفاتورة</dt><dd><a href="' + esc(v.document_url) + '" target="_blank" rel="noopener">عرض</a></dd></div>' : '') + '</dl>' +
         '<div class="sinv-scroll"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th>اترجع</th></tr></thead><tbody>' +
         (v.lines || []).map(function (l) {
-          return '<tr><td class="r">' + esc(l.item) + (l.lot ? ' <small>(تشغيلة ' + ltr(l.lot) + ')</small>' : '') + '</td><td>' + ltr(l.quantity) + ' ' + esc(l.unit) + '</td><td>' + money(l.unit_cost) +
+          return '<tr><td class="r">' + esc(l.item) + (l.lot ? ' <small>(تشغيلة ' + ltr(l.lot) + ')</small>' : '') + '</td><td>' + ltr(l.quantity) + ' ' + esc(l.unit) + '</td><td>' + piece(l.unit_cost, money) +
             '</td><td>' + money(l.total) + '</td><td>' + (Number(l.returned) ? ltr(l.returned) : '—') + '</td></tr>';
         }).join('') + '</tbody></table></div>' +
         '<b>المرتجعات على الفاتورة دي</b>' + ((v.returns || []).length ? '<div class="sinv-scroll"><table><thead><tr><th>التاريخ</th><th>الصنف</th><th>الكمية</th><th>القيمة</th><th>الحالة</th><th>المستند</th></tr></thead><tbody>' +
@@ -208,7 +210,7 @@
   function grnHtml(P, v) {
     var rows = (v.lines || []).map(function (l, i) {
       return tdRow([i + 1, P.esc(l.item) + (l.lot ? ' — تشغيلة <span class="ltr">' + P.esc(l.lot) + '</span>' : ''), P.esc(l.unit), l.requested == null ? '—' : '<span class="ltr">' + P.esc(l.requested) + '</span>',
-        '<span class="ltr">' + P.esc(l.quantity) + '</span>', P.money(l.unit_cost), P.money(l.total)]); });
+        '<span class="ltr">' + P.esc(l.quantity) + '</span>', piece(l.unit_cost, P.money), P.money(l.total)]); });
     return P.documentHtml('إذن إضافة ' + v.no, P.page(P.title('إذن إضافة إلى المخزن', 'رقم الإذن', v.no) +
       P.meta([['المورد', v.supplier], ['رقم فاتورة المورد', v.reference, 1], ['تاريخ فاتورة المورد', P.day(v.invoice_date), 1], ['طلب الشراء', v.pr_no || '—', 1],
         ['تاريخ الاستلام', P.stamp(v.received_at), 1], ['المخزن', v.location || '—']]) +
@@ -249,7 +251,7 @@
       P.meta([['المورد', v.supplier], ['على فاتورة المورد', inv.reference || '—', 1], ['تاريخ الفاتورة', P.day(inv.invoice_date), 1], ['إذن الإضافة', inv.no || '—', 1],
         ['تاريخ الإرجاع', P.day(v.at), 1], ['سبب الإرجاع', v.reason || '—']]) +
       P.table(['م', 'الصنف', 'الوحدة', 'الكمية المستلمة', 'الكمية المرتجعة', 'سعر الوحدة', 'القيمة'], lines.map(function (l, k) {
-        return tdRow([k + 1, P.esc(l.item), P.esc(l.unit), '<span class="ltr">' + P.esc(l.received) + '</span>', '<span class="ltr">' + P.esc(l.quantity) + '</span>', P.money(l.unit_cost), P.money(l.amount)]); }),
+        return tdRow([k + 1, P.esc(l.item), P.esc(l.unit), '<span class="ltr">' + P.esc(l.received) + '</span>', '<span class="ltr">' + P.esc(l.quantity) + '</span>', piece(l.unit_cost, P.money), P.money(l.amount)]); }),
         totRow('إجمالي المرتجع', 6, P.money(v.amount))) +
       '<div class="sum" style="margin-top:12px"><div class="box"><h4>أثر الإشعار</h4>' + P.kv('يُخصم من حساب المورد', P.money(v.amount) + ' ج.م', 'big') + P.kv('المبلغ بالحروف', P.esc(P.words(v.amount))) + '</div>' +
       '<div class="box"><h4>الفاتورة بعد المرتجعات</h4>' + P.kv('قيمة الفاتورة', P.money(inv.total)) + P.kv('إجمالي المرتجع عليها', P.money(inv.returns)) +
