@@ -1,8 +1,8 @@
 // ci:fast
-// 20261231580000: the date in the customer's booking messages is in words, not «2026-12-31 20:55», and «المريض» is never said to the customer.
+// 20261231910000: the date in the customer's booking messages is in words, not «2026-12-31 20:55», and «المريض» is never said to the customer.
 // The REAL functions (20261103, the live capture) and the REAL meetings.when_txt (20261215700000), on invented rows.
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { PGlite } = require('@electric-sql/pglite');
-const name = '20261231580000_customer_message_dates', rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const name = '20261231910000_customer_message_dates', rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const M = rd(`supabase/migrations/${name}.sql`), RB = rd(`supabase/rollbacks/${name}.rollback.sql`), L = rd('tests/customer-message-dates-live-rollback.sql');
 const part = (s, n) => s.split(`-- >>> ${n} >>>\n`)[1].split(`\n-- <<< ${n} <<<`)[0], fn = (f, head) => { const s = rd(f), i = s.search(head), a = s.slice(i), q = /as (\$\w*\$)/i.exec(a)[1]; assert(i >= 0, String(head)); return a.slice(0, a.indexOf(q, a.indexOf(q) + q.length) + q.length) + ';'; };
 (async () => {

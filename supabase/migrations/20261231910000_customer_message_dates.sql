@@ -3,7 +3,7 @@
 -- the existing meetings.when_txt(). A booking without a name no longer says «المريض» to the customer (owner 2026-12-31: that word is internal).
 -- Two function bodies change in those pieces only (md5 before and after); signatures, rights, triggers, kinds and versions stay. Messages already prepared are
 -- not rewritten, the doctors' messages stay as they are, and nothing is sent by this file.
--- Rollback: supabase/rollbacks/20261231580000_customer_message_dates.rollback.sql · PGlite: tests/customer-message-dates-sql.cjs
+-- Rollback: supabase/rollbacks/20261231910000_customer_message_dates.rollback.sql · PGlite: tests/customer-message-dates-sql.cjs
 begin;
 -- >>> body >>>
 set local lock_timeout = '5s';

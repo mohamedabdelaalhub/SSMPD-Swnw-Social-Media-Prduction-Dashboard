@@ -1,4 +1,4 @@
--- Live dry-run of 20261231580000_customer_message_dates: ONE transaction that ends in ROLLBACK. Nothing is kept and nothing is sent.
+-- Live dry-run of 20261231910000_customer_message_dates: ONE transaction that ends in ROLLBACK. Nothing is kept and nothing is sent.
 -- The migration body and the rollback body are copied verbatim (tests/customer-message-dates-sql.cjs checks it). No row is read or written.
 begin;
 create temp table _r(n serial, step text, ok boolean, detail text);

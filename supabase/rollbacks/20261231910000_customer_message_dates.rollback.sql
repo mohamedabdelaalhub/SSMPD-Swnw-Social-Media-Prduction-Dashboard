@@ -1,4 +1,4 @@
--- Rollback of 20261231580000_customer_message_dates.sql: both functions go back letter for letter (md5 checked). No data to undo.
+-- Rollback of 20261231910000_customer_message_dates.sql: both functions go back letter for letter (md5 checked). No data to undo.
 begin;
 -- >>> rollback >>>
 set local lock_timeout = '5s';
