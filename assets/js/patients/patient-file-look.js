@@ -139,7 +139,9 @@
     var box = panel.querySelector('.pp-summary'); if (!box) return;
     var visits = (meta.visits || []).slice().sort(byDate('visit_date'));
     var last = visits[0];
-    var next = (meta.visits || []).filter(function (v) { return v.follow_up_date && ['attended', 'no_show'].indexOf(v.follow_up_status) < 0; }).sort(byDate('follow_up_date', -1))[0];
+    var next = (meta.visits || []).filter(function (v) { return v.follow_up_date && ['attended', 'no_show'].indexOf(v.follow_up_status) < 0; }).sort(byDate('follow_up_date', -1));
+    var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });   // the coming one first; a date that passed shows only when nothing is coming
+    next = next.filter(function (v) { return String(v.follow_up_date) >= today; })[0] || next[next.length - 1];
     var files = meta.files || [];
     var created = ['reports', 'prescriptions', 'labRequests', 'radiologyRequests', 'echoReports'].reduce(function (s, k) { return s + ((meta[k] || []).length); }, 0);
     var docsLost = ['reports', 'prescriptions', 'labs', 'radiology', 'echo'].some(function (k) { return lost(meta, k); });

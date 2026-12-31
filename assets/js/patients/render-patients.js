@@ -3851,7 +3851,8 @@
           (canVisitWrite ? '<td style="white-space:nowrap;">' +
             '<button class="btn ghost sm" data-view-visit="' + v.id + "\"> <!--ssmpd-i18n:%D8%B9%D8%B1%D8%B6-->عرض</button> " +
             '<button class="btn ghost sm" data-edit-visit="' + v.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button> " +
-            (v.follow_up_date && (!v.follow_up_status || v.follow_up_status === 'pending' || v.follow_up_status === 'rescheduled') ? '<button class="btn ghost sm" data-followup-attended="' + v.id + '">تم الحضور</button> <button class="btn ghost sm" data-followup-no-show="' + v.id + '">لم يتم الحضور</button> ' : '') +
+            (v.follow_up_date && v.follow_up_status !== 'attended' ? '<button class="btn ghost sm" data-followup-attended="' + v.id + '">تم الحضور</button> ' : '') +
+            (v.follow_up_date && v.follow_up_status !== 'attended' && v.follow_up_status !== 'no_show' ? '<button class="btn ghost sm" data-followup-no-show="' + v.id + '">لم يتم الحضور</button> ' : '') +
             (canVisitDelete ? '<button class="btn danger sm" data-del-visit="' + v.id + "\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button>" : '') + '</td>' : '') + '</tr>';
       });
       html += '</tbody></table>';
