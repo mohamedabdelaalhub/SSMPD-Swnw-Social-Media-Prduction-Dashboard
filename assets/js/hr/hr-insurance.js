@@ -103,7 +103,7 @@
       if (action === 'retry') return load();
       if (action === 'new') {
         var requestId = w.crypto.randomUUID();
-        return U.modal('إضافة اشتراك', U.select('person_id', 'الموظف', data.people.map(function (p) { return [p.id, p.full_name + ' — ' + p.code]; }), '') + U.select('insurance_type', 'النوع', opts(TYPE), 'social') + amountFields() + U.field('started_on', 'تاريخ بدء الاشتراك', 'date', data.today, 'required'), function (v) {
+        return U.modal('إضافة اشتراك', U.person('person_id', 'الموظف', data.people.map(function (p) { return [p.id, p.full_name + ' — ' + p.code]; }), '') + U.select('insurance_type', 'النوع', opts(TYPE), 'social') + amountFields() + U.field('started_on', 'تاريخ بدء الاشتراك', 'date', data.today, 'required'), function (v) {
           return command('create', { request_id: requestId, person_id: v.person_id, insurance_type: v.insurance_type, insurance_number: v.insurance_number, employee_deduction: v.employee_deduction, center_share: v.center_share, started_on: v.started_on });
         });
       }

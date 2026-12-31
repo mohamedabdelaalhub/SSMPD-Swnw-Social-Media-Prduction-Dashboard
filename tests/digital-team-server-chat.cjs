@@ -84,7 +84,7 @@ const wait=()=>new Promise(r=>setTimeout(r,20));
  d.querySelector('[data-sc-save-members]').click();await wait();
  assert(calls.some(c=>c.data?.share_history===false));
  d.querySelector('[data-sc-access]').click();await wait();
- const grant=d.querySelector('[data-sc-grant=codex]');grant.querySelector('[name=chat]').checked=true;grant.querySelector('[data-sc-save-grant]').click();await wait();
+ assert(!d.querySelector('[data-sc-grant=codex]'),'nobody is picked');const gu=d.querySelector('[data-sc-grant-user]');gu.selectedIndex=1;gu.dispatchEvent(new w.Event('change'));const grant=d.querySelector('[data-sc-grant=codex]');grant.querySelector('[name=chat]').checked=true;grant.querySelector('[data-sc-save-grant]').click();await wait();
  assert.equal(savedGrants[0].user_id,'staff');assert(savedGrants[0].chat);
  let saved=null;w.Blob=class{constructor(p,o){this.p=p;this.o=o;saved=this;}};w.URL.createObjectURL=()=>'blob:x';w.URL.revokeObjectURL=()=>{};
  d.querySelector('[data-sc-export]').click();await wait();
