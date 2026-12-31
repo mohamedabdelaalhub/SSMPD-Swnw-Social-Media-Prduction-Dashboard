@@ -48,6 +48,29 @@
   var ICON_BACK = '<span class="calm-halo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></span>';
   var ICON_OK = '<span class="calm-halo green"><svg viewBox="0 0 24 24" style="stroke-width:2.4"><path d="m5 12 5 5L20 7"/></svg></span>';
 
+  /* ---------- «إلغاء الإجازة»: he came to work, the leave did not happen (20261231650000). Same request and same second approval as «رجع بدري», from its first day ---------- */
+  function wholeBack(x) { return !!x && x.return_date === x.from_date; }
+  function voidForm(leave) {
+    if (!leave) return;
+    var sup = !!(data && data.is_super), o = overlay('lr-void', 'إلغاء الإجازة',
+      '<div class="lr-body lr-center">' + X + ICON_BACK + '<h4>إلغاء الإجازة</h4><p>' + esc(leave.name) + ' · إجازة ' + esc(TYPES[leave.leave_type] || '') +
+        ' من ' + esc(fdate(leave.from_date)) + ' لـ ' + esc(fdate(leave.to_date)) + ' · ' + esc(days(leave.units)) + '</p></div>' +
+      '<form class="lr-fields" novalidate><label>السبب<textarea class="calm-input" name="reason" required minlength="3" maxlength="500" rows="2"></textarea></label>' +
+        '<div class="calm-sunk lr-sum">الإجازة كلها هتتلغي، و<b>' + esc(days(leave.units)) + '</b> يرجع للرصيد.<br>أيامها هتبقى شغل عادي: البصمة حضور، ومن غير بصمة غياب.</div><p class="lr-err" role="alert"></p>' +
+        '<div class="lr-foot"><span class="lr-hint">' + (sup ? 'إنت سوبر أدمن: الإلغاء بيتسجل ويتعتمد على طول' : 'مفيش تغيير غير لما حد تاني من الموارد البشرية يعتمد') + '</span><span class="lr-grow"></span>' +
+          '<button type="button" class="calm-btn outline" data-lr-close>رجوع</button><button type="submit" class="calm-btn primary" data-lr-send>' + (sup ? 'الغي الإجازة' : 'ابعت للمراجعة') + '</button></div></form>');
+    var f = o.box.querySelector('form'), err = o.box.querySelector('.lr-err');
+    f.onsubmit = function (e) {
+      e.preventDefault(); var reason = f.elements.reason.value.trim(); err.textContent = '';
+      if (reason.length < 3) { err.textContent = 'اكتب سبب الإلغاء'; return; }
+      var btn = f.querySelector('[data-lr-send]'); btn.disabled = true;
+      call('request', { id: leave.id, return_date: leave.from_date, reason: reason }).then(function (r) {
+        var ok = r && r.status === 'approved'; o.close(); after(ok ? done(leave, r) : null, ok ? 'الإجازة اتلغت' : 'اتبعت للمراجعة — مستني حد تاني من الموارد البشرية يعتمد');
+      }).catch(function (x) { btn.disabled = false; err.textContent = (x && x.message) || 'تعذر الحفظ'; });
+    };
+    return o;
+  }
+
   /* ---------- «رجع بدري» form ---------- */
   function form(leave) {
     if (!leave) return;
@@ -108,8 +131,9 @@
   /* result window after the cut */
   function done(leave, r) {
     return function () {
-      var o = overlay('lr-done', 'الإجازة اتقصّرت', '<div class="lr-body lr-center">' + X + ICON_OK + '<h4>الإجازة اتقصّرت</h4><p>' + esc(leave.name) +
-        ' إجازته بقت لحد ' + esc(fdate(r.to_date)) + '، و' + esc(days(r.units_back)) + ' رجعوا لرصيده. التواريخ القديمة متسجلة في السجل.' +
+      var head = r.cancelled ? 'الإجازة اتلغت' : 'الإجازة اتقصّرت';
+      var o = overlay('lr-done', head, '<div class="lr-body lr-center">' + X + ICON_OK + '<h4>' + head + '</h4><p>' + esc(leave.name) +
+        (r.cancelled ? ' إجازته اتلغت كلها، و' : ' إجازته بقت لحد ' + esc(fdate(r.to_date)) + '، و') + esc(days(r.units_back)) + ' رجعوا لرصيده. التواريخ القديمة متسجلة في السجل.' +
         (Number(r.refund) > 0 ? '<br>مرتب الشهر كان اتبعت للحسابات، فاترجع ' + esc(Number(r.refund).toLocaleString('en-US')) + ' ج.م كإضافة مستنية مراجعة.' : '') + '</p></div>' +
         '<div class="lr-foot"><span class="lr-grow"></span><button type="button" class="calm-btn primary" data-lr-close>تمام</button></div>');
       return o;
@@ -117,10 +141,10 @@
   }
   /* review: approve (note optional) or reject (note required) */
   function review(leave, decision) {
-    var rej = decision === 'rejected';
-    var o = overlay('lr-review', rej ? 'رفض الرجوع' : 'اعتماد الرجوع',
+    var rej = decision === 'rejected', whole = wholeBack(leave);
+    var o = overlay('lr-review', whole ? (rej ? 'رفض الإلغاء' : 'اعتماد الإلغاء') : rej ? 'رفض الرجوع' : 'اعتماد الرجوع',
       '<div class="lr-body lr-center">' + X + (rej ? '<span class="calm-halo red"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg></span>' : ICON_OK) +
-        '<h4>' + (rej ? 'رفض الرجوع بدري' : 'اعتماد الرجوع بدري') + '</h4><p>' + esc(leave.name) + ' رجع ' + esc(fdate(leave.return_date)) + ' · يرجع للرصيد ' + esc(days(leave.return_units_back)) + '</p></div>' +
+        '<h4>' + (whole ? (rej ? 'رفض إلغاء الإجازة' : 'اعتماد إلغاء الإجازة') : rej ? 'رفض الرجوع بدري' : 'اعتماد الرجوع بدري') + '</h4><p>' + esc(leave.name) + (whole ? ' — إلغاء الإجازة كلها' : ' رجع ' + esc(fdate(leave.return_date))) + ' · يرجع للرصيد ' + esc(days(leave.return_units_back)) + '</p></div>' +
       '<form class="lr-fields" novalidate><label>' + (rej ? 'سبب الرفض' : 'ملاحظة (اختياري)') + '<textarea class="calm-input" name="note" rows="2" maxlength="500"></textarea></label>' +
         '<p class="lr-err" role="alert"></p><div class="lr-foot"><span class="lr-grow"></span><button type="button" class="calm-btn outline" data-lr-close>إلغاء</button>' +
         '<button type="submit" class="calm-btn ' + (rej ? 'danger' : 'primary') + '" data-lr-confirm>' + (rej ? 'ارفض' : 'اعتمد') + '</button></div></form>');
@@ -130,7 +154,7 @@
       if (rej && note.length < 3) { err.textContent = 'اكتب سبب الرفض'; return; }
       var btn = f.querySelector('[data-lr-confirm]'); btn.disabled = true;
       call('review', { id: leave.id, decision: decision, note: note }).then(function (r) {
-        o.close(); after(rej ? null : done(leave, r), rej ? 'اترفض طلب الرجوع' : 'الإجازة اتقصّرت');
+        o.close(); after(rej ? null : done(leave, r), rej ? (whole ? 'اترفض طلب الإلغاء' : 'اترفض طلب الرجوع') : r && r.cancelled ? 'الإجازة اتلغت' : 'الإجازة اتقصّرت');
       }).catch(function (x) { btn.disabled = false; err.textContent = (x && x.message) || 'تعذر الحفظ'; });
     };
     return o;
@@ -150,12 +174,13 @@
       '<button type="button" class="calm-btn danger" data-lr-act="reject" data-id="' + esc(x.id) + '">ارفض</button>');
     if (pend && x.can_cancel) acts.push('<button type="button" class="calm-btn outline" data-lr-act="cancel" data-id="' + esc(x.id) + '">إلغاء الطلب</button>');
     if (!pend && x.to_date >= (data.today || '') && x.to_date > x.from_date) acts.push('<button type="button" class="calm-btn outline" data-lr-act="open" data-id="' + esc(x.id) + '">رجع بدري</button>');
+    if (!pend) acts.push('<button type="button" class="calm-btn outline" data-lr-act="void" data-id="' + esc(x.id) + '">إلغاء الإجازة</button>');
     var st = pend ? '<span class="calm-status orange">مستني مراجعة</span>' : x.return_status === 'approved' ? '<span class="calm-status blue">اتقصّرت</span>' : '<span class="calm-status green">معتمدة</span>';
     return '<article class="lr-row" data-lr-row="' + esc(x.id) + '" data-lr-q="' + esc(fold(x.name + ' ' + x.code + ' ' + (x.department || ''))) + '">' +
       '<span class="calm-halo ' + (pend ? 'orange' : 'grey') + '"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span>' +
       '<div class="lr-t"><b>' + esc(x.name) + ' · إجازة ' + esc(TYPES[x.leave_type] || '') + '</b> ' + st +
       '<span>من ' + esc(fdate(x.from_date)) + ' لـ ' + esc(fdate(x.to_date)) + ' · ' + esc(days(x.units)) + (x.original_to_date ? ' (كانت لحد ' + esc(fdate(x.original_to_date)) + ')' : '') + '</span>' +
-      (pend ? '<span>رجع ' + esc(fdate(x.return_date)) + ' · يرجع للرصيد ' + esc(days(x.return_units_back)) + ' · سجّله ' + esc(x.return_by_name || '') + ' · «' + esc(x.return_reason || '') + '»</span>' : '') +
+      (pend ? '<span>' + (wholeBack(x) ? 'إلغاء الإجازة كلها' : 'رجع ' + esc(fdate(x.return_date))) + ' · يرجع للرصيد ' + esc(days(x.return_units_back)) + ' · سجّله ' + esc(x.return_by_name || '') + ' · «' + esc(x.return_reason || '') + '»</span>' : '') +
       (x.return_status === 'rejected' && x.return_review_note ? '<span>آخر طلب رجوع اترفض: ' + esc(x.return_review_note) + '</span>' : '') +
       (acts.length ? '<div class="lr-acts">' + acts.join('') + '</div>' : '') + '</div></article>';
   }
@@ -167,7 +192,7 @@
     panelBox = o.box;
     o.box.addEventListener('click', function (e) {
       var b = e.target.closest('[data-lr-act]'); if (!b) return; var x = byId(b.dataset.id); if (!x) return;
-      if (b.dataset.lrAct === 'open') form(x); else if (b.dataset.lrAct === 'approve') review(x, 'approved');
+      if (b.dataset.lrAct === 'open') form(x); else if (b.dataset.lrAct === 'void') voidForm(x); else if (b.dataset.lrAct === 'approve') review(x, 'approved');
       else if (b.dataset.lrAct === 'reject') review(x, 'rejected'); else if (b.dataset.lrAct === 'cancel') cancel(x);
     });
     o.box.querySelector('[data-lr-search]').oninput = filter;
@@ -204,9 +229,9 @@
     ready().then(function () { refreshEntries(); fillSlots(); });
   }
   function slotHtml(x) {
-    if (x.return_status === 'pending') return '<small>رجع بدري ' + esc(fdate(x.return_date)) + ' — مستني مراجعة</small> <button type="button" class="btn ghost" data-lr-panel>مراجعة الرجوع</button>';
-    if (x.to_date > x.from_date && x.to_date >= (data.today || '')) return '<button type="button" class="btn ghost" data-lr-open="' + esc(x.id) + '">رجع بدري</button>';
-    return '';
+    if (x.return_status === 'pending') return '<small>' + (wholeBack(x) ? 'إلغاء الإجازة' : 'رجع بدري ' + esc(fdate(x.return_date))) + ' — مستني مراجعة</small> <button type="button" class="btn ghost" data-lr-panel>مراجعة الرجوع</button>';
+    return (x.to_date > x.from_date && x.to_date >= (data.today || '') ? '<button type="button" class="btn ghost" data-lr-open="' + esc(x.id) + '">رجع بدري</button> ' : '') +
+      '<button type="button" class="btn ghost" data-lr-void="' + esc(x.id) + '">إلغاء الإجازة</button>';
   }
   function fillSlots(root) {
     var slots = (root || d).querySelectorAll('[data-lr-slot]:not([data-lr-done])'); if (!slots.length) return;
@@ -220,11 +245,11 @@
     return '<span class="lr-slot" data-lr-slot="' + esc(x.id) + '"></span>';
   }
   d.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-lr-open],[data-lr-panel]'); if (!b || b.closest('[data-lr-overlay]')) return;
+    var b = e.target.closest('[data-lr-open],[data-lr-void],[data-lr-panel]'); if (!b || b.closest('[data-lr-overlay]')) return;
     e.preventDefault();
     if (b.hasAttribute('data-lr-panel')) { panel(); return; }
-    var id = b.getAttribute('data-lr-open');
-    load().then(function () { var x = byId(id); if (x) form(x); else toast('الإجازة دي مش متاحة لقطعها'); });
+    var whole = b.hasAttribute('data-lr-void'), id = b.getAttribute(whole ? 'data-lr-void' : 'data-lr-open');
+    load().then(function () { var x = byId(id); if (x) (whole ? voidForm : form)(x); else toast('الإجازة دي مش متاحة لقطعها'); });
   });
   // hook into the leave rows of «الإجازات والطلبات» and the employee file (SSMPDLeaveRules.extra is what both render)
   function hook() {
