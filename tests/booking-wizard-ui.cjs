@@ -48,6 +48,8 @@ const SHOTS=!!process.env.SHOTS,DIR='docs/ui-references/mockups/booking-wizard-b
    await c0.click();assert.equal(await page.locator(`${M} input[name=x_home]`).isChecked(),false);assert.equal(await page.locator(`${M} [data-rxe-home]`).isVisible(),false);
    const db=page.locator(`${M} [data-bw-docbtn]`);assert.equal(await db.textContent(),'اختار ملف');await db.click();assert.equal(await page.locator(`${M} details.rxd`).evaluate(d=>d.open),true,'documents row opens');await db.click();}
   await next();await onStep(2);// no payment type → stays
+  // the missing field by its own name, under its own choices and in sight (screen check 2026-12-31: «كاشالمريض بيدفع — …» at 1,499 px of a 900 px window)
+  {const e=page.locator(`${M} [data-bw-err]`);assert.match(await e.textContent(),/^طريقة الدفع — لازم تختار/);const at=await e.evaluate(el=>{const r=el.getBoundingClientRect(),h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {seen:!!h&&el.contains(h),under:!!el.previousElementSibling.querySelector('input[name=payer_kind]')};});assert.deepEqual(at,{seen:true,under:true});}
   assert.equal(await page.locator(`${M} [data-rpk] .rpk-opt`).count(),4,'«باكج» is the 4th tile');assert.equal(await page.locator(`${M} select[name=package_id]`).isVisible(),false,'package fields behind the tile');
   await page.locator(`${M} label.rpk-opt:has(input[value="cash"])`).click();await shot('step2');
   // «استكمل لاحقاً» → toast, modal closed, nothing booked, the draft listed for the whole reception
