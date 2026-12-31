@@ -691,6 +691,22 @@
     var input=document.getElementById('global-search-input'),toggle=document.getElementById('global-search-toggle'),panel=document.getElementById('global-search-panel'),resultsBox=document.getElementById('global-search-results'),revision=0,timer;
     if(!input||!toggle||!panel||!resultsBox)return;
     var navigationOnly=R.isControlledFinance(admin);
+    var canPatients = !navigationOnly && !R.isPsychologySpecialist(admin) && tabs.indexOf("patients") !== -1;
+    // the reception works with patients inside «خدمات العيادات» and has no archive tab: the box says «ابحث عن مريض» to them, so it searches with
+    // the reception's own search (clinic_reception_directory: name, phone, file number; the server checks the right to book)
+    var deskPatients = !navigationOnly && !canPatients && !R.isPsychologySpecialist(admin) && tabs.indexOf("reception_services") !== -1 && !!window.SSMPDDb.receptionDirectory, deskSpace = null;
+    document.documentElement.setAttribute('data-gs-patients', canPatients || deskPatients ? '1' : '0');  // header-layout.js words the box by it
+    function deskSearch(term) {
+      var P = window.SSMPDReceptionPatientSearch;
+      deskSpace = deskSpace || window.SSMPDDb.receptionWorkspaces().then(function (l) { return (l || []).find(function (x) { return x.mode === 'live'; }) || null; });
+      return deskSpace.then(function (s) { return s ? window.SSMPDDb.receptionDirectory(s.id, P && P.normalize ? P.normalize(term) : term) : []; }).catch(function () { deskSpace = null; return []; });
+    }
+    function openDeskPatient(code) {
+      if (!window.SSMPDReception || !window.SSMPDReception.openSection) { switchTab('reception_services'); return; }
+      Promise.resolve(window.SSMPDReception.openSection('patients')).then(function () {
+        var n = 0; (function fill() { var i = document.querySelector('#view-container [data-archive-search]'); if (i) { i.value = code; i.dispatchEvent(new Event('input', { bubbles: true })); i.scrollIntoView({ block: 'center' }); return; } if (++n < 100) setTimeout(fill, 100); })();
+      }).catch(function () { switchTab('reception_services'); });
+    }
     function closePanel(focus){clearTimeout(timer);revision++;panel.hidden=true;toggle.setAttribute('aria-expanded','false');hideResults();if(focus)toggle.focus();}
     function openPanel(){var tbar=document.querySelector('.topbar');if(tbar)panel.style.setProperty('--gs-top',Math.round(tbar.getBoundingClientRect().bottom+8)+'px');/* mobile header B: the panel opens under the real (two-row) bar */panel.hidden=false;toggle.setAttribute('aria-expanded','true');input.focus();input.select();if(input.value.trim().length>=2)runSearch(input.value);}
     toggle.onclick=function(){if(panel.hidden)openPanel();else closePanel(true);};
@@ -712,16 +728,16 @@
       if (term.length < 2) { hideResults(); return; }
       var canContent = !navigationOnly && (tabs.indexOf("review") !== -1 || tabs.indexOf("production") !== -1);
       var canLeads = !navigationOnly && tabs.indexOf("leads") !== -1;
-      var canPatients = !navigationOnly && !R.isPsychologySpecialist(admin) && tabs.indexOf("patients") !== -1;
 
       var destinations=window.SSMPDSearchDestinations?window.SSMPDSearchDestinations.find(term,admin,tabs):[];
       var navigationHtml=destinations.length?'<div class="gsearch-group">'+window.SSMPDI18n.textHtml('الأقسام والخدمات')+'</div>'+destinations.map(function(r){return itemBtn('destination',r.id,r.label).replace('</button>','<small class="gsearch-path">'+escapeHtml(r.path)+'</small></button>');}).join(''):'';
-      function bindResults(){resultsBox.querySelectorAll('.gsearch-item').forEach(function(btn){btn.onclick=function(){var type=btn.getAttribute('data-type'),id=btn.getAttribute('data-id');closePanel(true);input.value='';if(type==='destination'){window.SSMPDSearchDestinations.open(id,admin,tabs,switchTab);}else if(type==='content'){window.SSMPDPendingOpenContentId=id;switchTab(tabs.indexOf('review')!==-1?'review':'production');}else if(type==='leads'){window.SSMPDRenderLeads.openSearch(term);switchTab('leads');}else if(type==='patients'){window.SSMPDRenderPatients.openSearch(term);switchTab('patients');}};});}
+      function bindResults(){resultsBox.querySelectorAll('.gsearch-item').forEach(function(btn){btn.onclick=function(){var type=btn.getAttribute('data-type'),id=btn.getAttribute('data-id');closePanel(true);input.value='';if(type==='destination'){window.SSMPDSearchDestinations.open(id,admin,tabs,switchTab);}else if(type==='content'){window.SSMPDPendingOpenContentId=id;switchTab(tabs.indexOf('review')!==-1?'review':'production');}else if(type==='leads'){window.SSMPDRenderLeads.openSearch(term);switchTab('leads');}else if(type==='patients'){window.SSMPDRenderPatients.openSearch(term);switchTab('patients');}else if(type==='desk'){openDeskPatient(id||term);}};});}
       resultsBox.innerHTML=navigationHtml+'<p class="gsearch-status">'+window.SSMPDI18n.textHtml('جاري البحث…')+'</p>';resultsBox.hidden=false;bindResults();
       Promise.all([
         canContent ? window.SSMPDDb.searchContentItems(term) : Promise.resolve([]),
         canLeads ? window.SSMPDDb.listLeads({ search: term, page_size: 6 }) : Promise.resolve(null),
-        canPatients ? window.SSMPDDb.listPatientsArchive({ search: term, page_size: 6 }) : Promise.resolve(null)
+        canPatients ? window.SSMPDDb.listPatientsArchive({ search: term, page_size: 6 }) : Promise.resolve(null),
+        deskPatients ? deskSearch(term) : Promise.resolve([])
       ]).then(function (res) {
         if(request!==revision||!input.isConnected||panel.hidden)return;
         var contentItems = res[0] || [];
@@ -740,6 +756,11 @@
         if (patientsItems.length) {
           html += "<div style=\"padding:6px 10px;font-size:11px;color:var(--c-muted);\"> <!--ssmpd-i18n:%D8%A3%D8%B1%D8%B4%D9%8A%D9%81%20%D8%A7%D9%84%D9%85%D8%B1%D8%B6%D9%89-->أرشيف المرضى</div>";
           patientsItems.forEach(function (p) { html += itemBtn("patients", "", p.full_name || p.phone || "—"); });
+        }
+        var deskItems = (res[3] || []).slice(0, 6);
+        if (deskItems.length) {
+          html += "<div style=\"padding:6px 10px;font-size:11px;color:var(--c-muted);\">ملفات المرضى</div>";
+          deskItems.forEach(function (p) { html += itemBtn("desk", /^[\w-]+$/.test(p.patient_code || "") ? p.patient_code : "", [p.full_name || "—", p.patient_code, p.phone ? "تليفون آخره " + String(p.phone).slice(-4) : ""].filter(Boolean).join(" — ")); });
         }
         if (!html) html = '<div style="padding:10px;font-size:12px;color:var(--c-muted);">مفيش نتائج</div>';
         resultsBox.innerHTML = html;
