@@ -29,6 +29,20 @@ async function boot(name, { on = [], clock = true } = {}) {
     await db.call(1, 'lab_rad_mode', 'mode', { mode: 'inside' }); let v; for (const [kind, lab_unit, name, code] of [['lab', 'chemistry', 'تحليل تجريبي أ', 'F-1'], ['lab', 'chemistry', 'تحليل تجريبي ب', 'F-2'], ['xray', null, 'تصوير تجريبي', 'X-1']]) v = await S('test', { kind, lab_unit, name, code, tube: 'أنبوبة', request_names: '' });
     db.t = Object.fromEntries(v.tests.map(t => [t.code, t.id])); };
   db.ask = async (n, code, o = {}) => { const x = /^X/.test(code); await db.call(x ? 26 : 24, x ? 'lab_rad_exam_act' : 'lab_rad_sample_act', 'order', { patient_id: C.patient(n), test_ids: [db.t[code]], source: 'emergency', payer: 'cash', doctor: 'د. تجريبي 1', age_value: '', age_unit: '', sex: '', ...o }); return db.val(`select id from lab_rad.orders where patient_id = $1 order by created_at desc, id limit 1`, [C.patient(n)]); };
+  // the operating rooms: 21 admission office · 22 manager · 23 nurse · 28 surgeon · 29 anaesthetist · 30 the payer's answers · 31 duty doctor; a guide of two operations
+  db.theatre = async () => {
+    for (const [n, d] of [[21, 'admission_office'], [22, 'theatre_manager'], [23, 'theatre_nurse'], [28, 'theatre_surgeon'], [29, 'theatre_anaesthetist'], [30, 'theatre_approvals'], [31, 'duty_doctor']]) await db.give(n, d);
+    const O = db.op = (who, a, p) => db.call(who, 'hospital_operations_act', a, p), no = db.noop = (who, a, p, re) => db.no(who, 'hospital_operations_act', a, p, re), sig = 'M10 60L40 20L70 80L100 40L130 70', pic = { mime: 'image/jpeg', b64: require('./hospital-db.cjs').JPG }; let b;
+    b = await O(22, 'guide_save', { name: 'عملية تجريبية 1', category: 'متوسطة', minutes: '60', kit: [] }); b = await O(22, 'guide_save', { name: 'عملية تجريبية 2', category: 'كبرى', minutes: '60', kit: [] });
+    const G = b.guide.map(g => g.id), rooms = b.rooms.filter(r => r.kind === 'operating_room').map(r => r.id), rec = b.rooms.filter(r => r.kind === 'recovery').map(r => r.id);
+    const T = { G, rooms, rec, sig, pic, bk: { guide: G[0], room: rooms[0], minutes: '60', surgeon: 'د. تجريبي 1', anaesthetist: 'د. تجريبي 2', anaesthesia: 'general' } };
+    T.book = async (stay, starts, o = {}) => (await O(21, 'book', { ...T.bk, stay, starts, ...o })).op.id; T.see = async (op, who = 23) => { await db.me(who); return db.rpc('hospital_operations', { p_branch: C.ZM, p_op: op }); };
+    T.ready = async op => { for (const r of (await T.see(op)).op.ready) if (!r.at) await O(23, 'ready', { op, id: r.id, ok: true }); for (const kind of ['surgery', 'anaesthesia']) await O(23, 'form', { op, kind, who: 'patient', signs: ['patient', 'surgeon', 'anaesthetist'], picture: pic }); };
+    T.time = (op, step, o = {}) => O(23, 'time', { op, step, ...o }); T.stage = (op, stage, who, duty, o = {}) => O(who, 'stage', { op, stage, duty, sig, ok: ['0', '1'], ...o });
+    // from the room to the recovery and back to the ward, one minute after another, starting at HH:MM of the day
+    T.run = async (op, day, h, m, unit) => { const at = () => db.at(`${day}T${String(h).padStart(2, '0')}:${String(m++).padStart(2, '0')}`); await at(); await T.time(op, 'in'); await at(); await T.stage(op, 'in', 29, 'theatre_anaesthetist'); await T.time(op, 'anaesthesia'); await at(); await T.stage(op, 'cut', 28, 'theatre_surgeon', { ok: ['0'], gauze: '5', tools: '5' }); await T.time(op, 'incision'); await at();
+      await T.stage(op, 'out', 28, 'theatre_surgeon', { ok: ['0'], gauze: '5', tools: '5', samples: 'none' }); await O(23, 'stage_sign', { op, stage: 'out', duty: 'theatre_nurse', sig }); await at(); await T.time(op, 'end', { next: 'b:' + rec[0] }); await T.time(op, 'recovery'); await at(); await T.time(op, 'back', { unit }); };
+    return T; };
   return db;
 }
 module.exports = { way, boot, file, FIX, assert, ZM: C.ZM, id: C.id, patient: C.patient, pic: require('./hospital-db.cjs').pic, SIG: require('./hospital-db.cjs').SIG };
