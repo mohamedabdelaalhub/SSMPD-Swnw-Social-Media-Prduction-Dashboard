@@ -15,7 +15,7 @@ create function pg_temp.act(p_k text) returns void language sql as $f$ select se
 create function pg_temp.try(p_k text, p_sql text) returns text language plpgsql as $f$ declare r text; begin perform pg_temp.act(p_k); execute p_sql into r; return coalesce(r, '-'); exception when others then return 'no: ' || sqlerrm; end $f$;
 create function pg_temp.sigs() returns table(sig text, d text) language sql as $f$ select p.oid::regprocedure::text, md5(pg_get_functiondef(p.oid)) || coalesce(p.proacl::text, '') from pg_proc p join pg_namespace s on s.oid = p.pronamespace where p.prokind = 'f' and s.nspname in ('public', 'clinic_finance', 'clinic_reception', 'clinic_prices') $f$;
 create temp table t_defs on commit drop as select * from pg_temp.sigs();
-create temp table t_ent on commit drop as select max(event_no) n from clinic_finance.entries;
+create temp table t_ent on commit drop as select coalesce(max(event_no), 0) n from clinic_finance.entries;
 do $pre$ declare x record; g uuid; b uuid := public.default_branch_id(); uu uuid; begin
   for x in select * from (values ('owner', 'super_admin'), ('gm', 'general_manager'), ('fm', 'financial_manager'), ('acc', 'accountant'), ('desk', 'reception'), ('desk2', 'reception')) t(k, r) loop
     uu := gen_random_uuid();
