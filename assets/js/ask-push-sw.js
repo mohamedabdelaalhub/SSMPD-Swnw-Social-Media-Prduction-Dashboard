@@ -1,14 +1,15 @@
 /* «إشعار على الموبايل» for «كلود بيسألك» (owner 2026-12-26): this service worker shows the notification and opens the question on a tap. NOTHING else:
    no fetch handler and no cache, and its scope is a folder that does not exist (assets/js/ask-push/), so it never stands between the dashboard and the network (tests/ask-push-worker.cjs).
    The words are fixed here. What arrives is a number, the question's id and a flag (d: the owner's «الأسئلة والقرارات»), and the branch
-   name (b, 20261229710000), shown as plain text. */
+   name (b, 20261229710000), shown as plain text.
+   badge: the small white drawing in Android's status bar (an iPhone does not use it). */
 'use strict';
 var ROOT = new URL('../../', self.location.href).href;
 self.addEventListener('install', function () { self.skipWaiting(); });
 
 function words(n) {
-  return n === 1 ? ['سؤال جديد من الدعم الفني', 'دوس علشان تفتحه وترد']
-    : [(n === 2 ? 'سؤالين' : n + (n <= 10 ? ' أسئلة' : ' سؤال')) + ' من الدعم الفني', 'دوس علشان تفتحهم وترد'];
+  return n === 1 ? ['سؤال جديد من الدعم الفني', 'افتح للمتابعة والرد']
+    : [(n === 2 ? 'سؤالين' : n + (n <= 10 ? ' أسئلة' : ' سؤال')) + ' من الدعم الفني', 'افتح للمتابعة والرد'];
 }
 function target(p) { return p.d === true ? 'decisions' : /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(p.q) ? p.q : 'list'; }
 
@@ -34,7 +35,7 @@ self.addEventListener('push', function (e) {
   if (b) w[1] = 'الفرع: ' + b + '\n' + w[1];
   e.waitUntil((APPLE ? Promise.resolve(null) : first({ ssmpdPush: 'here' }, function (c) { return c.visibilityState === 'visible'; })).catch(function () { return null; }).then(function (open) {
     if (open) return;   // the dashboard is open in front of him on this phone: its own signal is enough
-    return self.registration.showNotification(w[0], { body: w[1], tag: 'claude-ask', renotify: true, lang: 'ar', dir: 'rtl', icon: ROOT + 'assets/img/app-icon-192.png', data: { go: target(p) } });
+    return self.registration.showNotification(w[0], { body: w[1], tag: 'claude-ask', renotify: true, lang: 'ar', dir: 'rtl', icon: ROOT + 'assets/img/app-icon-192.png', badge: ROOT + 'assets/img/app-badge-96.png', data: { go: target(p) } });
   }));
 });
 self.addEventListener('notificationclick', function (e) {
