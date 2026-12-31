@@ -45,9 +45,12 @@ function putBack(tab,y){if(!(y>0))return;var n=0,off=false,stop=function(){off=t
    steps back inside the screen, then the previous screen; on the last screen a second press leaves. A step with the same number belongs to a screen
    that keeps its own history (the patient's page, the tasks) and is left to it. */
 var pos=0,skip=0;
-function step(){try{w.history.pushState(Object.assign({},w.history.state,{ssmpdNav:pos+1}),'');pos++;}catch(e){}}
+function step(){try{if(!pos)w.history.replaceState(Object.assign({},w.history.state,{ssmpdNav:0}),'');w.history.pushState(Object.assign({},w.history.state,{ssmpdNav:pos+1}),'');pos++;}catch(e){}}
 ['pointerdown','keydown'].forEach(function(e){d.addEventListener(e,function(){if(cur&&!pos)step();},true);});
-w.addEventListener('popstate',function(e){var k=(e.state&&e.state.ssmpdNav)||0;if(skip){skip--;return;}if(!cur||k>=pos){pos=k;return;}
+/* a link that sets the address («ملف المريض» from the nursing day, a patient link pasted in the bar) also fires popstate, with a step that has no number:
+   it goes forward, so it takes the number of the screen it was opened from and is never read as Back */
+w.addEventListener('popstate',function(e){if(pos&&!skip&&!(e.state&&'ssmpdNav' in e.state)){try{w.history.replaceState(Object.assign({},e.state,{ssmpdNav:pos}),'');}catch(x){}return;}
+ var k=(e.state&&e.state.ssmpdNav)||0;if(skip){skip--;return;}if(!cur||k>=pos){pos=k;return;}
  var n=stack.length,did=back(true);
  if(did&&stack.length===n){skip++;w.history.go(pos-k);return;}
  if(!did){if(k){skip++;w.history.go(-k);k=0;}if(w.SSMPDToast)w.SSMPDToast.show('دوس رجوع مرة كمان لو عايز تخرج من السيستم','info');}

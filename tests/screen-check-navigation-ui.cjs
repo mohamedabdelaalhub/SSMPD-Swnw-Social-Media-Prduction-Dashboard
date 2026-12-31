@@ -40,6 +40,9 @@ window.SSMPDPersonalHome={render:tall('home').render,mountNotifications(){}};win
       await page.goBack(); await page.waitForFunction(() => !document.querySelector('.modal-backdrop')); await page.waitForTimeout(150); assert.equal((await at())[0], 'tasks');
       // a step that a screen added for itself is its own business
       await page.evaluate(() => history.pushState(history.state, '', location.pathname + '#own=1')); await page.goBack(); await page.waitForTimeout(150); assert.equal((await at())[0], 'tasks'); assert.equal(await page.evaluate(() => location.hash), '');
+      // a link that sets the address («زيارات المريض» of the nursing day: location.hash = '#patient=…') goes forward: the screen stays, the address stays, and Back leaves it
+      await page.evaluate(() => { location.hash = '#patient=1'; }); await page.waitForTimeout(150); assert.equal(await page.evaluate(() => location.hash), '#patient=1', 'the address is not undone'); assert.equal((await at())[0], 'tasks', 'and it is not read as Back');
+      await page.goBack(); await page.waitForTimeout(150); assert.equal((await at())[0], 'tasks'); assert.equal(await page.evaluate(() => location.hash), '');
       await page.goBack(); await page.waitForFunction(() => SSMPDBackNav._t.current() === 'home');
       await page.goBack(); await page.waitForTimeout(200); assert.equal(page.url(), url, 'the last screen: one more press to leave'); assert((await page.evaluate(() => SSMPDToast.msgs)).some(m => /رجوع مرة كمان/.test(m)));
       await page.goBack().catch(() => {}); assert.notEqual(page.url(), url, 'and it does leave');
