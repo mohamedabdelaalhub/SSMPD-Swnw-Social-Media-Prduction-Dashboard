@@ -23,7 +23,7 @@ const tick = () => new Promise(r => setTimeout(r, 25));
   w.SSMPDDb = { client: { rpc: async (fn, args) => {
     if (fn === 'hr_workspace') return { data: hrData };
     if (fn === 'hr_offboarding_workspace') { if (mode === 'missing') return { error: { message: 'Could not find the function public.hr_offboarding_workspace in the schema cache' } }; return { data: ws }; }
-    if (fn === 'hr_offboarding_lock_due') { locks++; return { data: 0 }; }
+    if (fn === 'hr_offboarding_lock_due') { locks++; if (mode === 'lockfail') return { error: { message: 'سبب من السيرفر' } }; return { data: 0 }; }
     if (fn === 'hr_offboarding_command') { calls.push(args); if (mode === 'reject') return { error: { message: 'الكشف تغير؛ أعد تحميله قبل الاعتماد' } }; return { data: 'c1' }; }
     if (fn === 'hr_offboarding_template') { tcalls.push(args); return { data: 'x' }; }
     return { data: { rules: [], adjustments: [], devices: [], imports: [], services: [] } }; } } };
@@ -65,6 +65,12 @@ const tick = () => new Promise(r => setTimeout(r, 25));
   aroot.querySelectorAll('[data-offb=open]')[2].click(); await tick(); assert(abt().includes('pay') && !abt().includes('upload') && !abt().includes('cert'));
   aroot.querySelector('[data-offb=pay]').click(); f = d.querySelector('.wp-modal form'); f.elements.reference.value = 'BANK-77'; await submit();
   assert.deepEqual([calls[4].p_action, calls[4].p_payload.id, calls[4].p_payload.reference], ['record_payment', 'c3', 'BANK-77']); shell.remove();
+
+  // ---- he owes the center (20261231640000): the step is «collect», and a lock that failed is said on the screen, not swallowed
+  { ws = fresh({ can_manage: false, can_prepare: true, me: 'acc', cases: [mk('c3', 'signed', { net_amount: -8000 })] }); mode = 'lockfail'; const so = d.createElement('div'); d.body.append(so); w.SSMPDHROffboarding.mount(so, true); await tick(); await tick();
+    assert(so.querySelector('[role=alert]').textContent.includes('لسه مفتوح على النظام') && so.querySelector('[role=alert]').textContent.includes('سبب من السيرفر')); mode = 'ok';
+    assert(so.textContent.includes('تسجيل تحصيل اللي عليه ثم إغلاق الملف')); so.querySelector('[data-offb=open]').click(); await tick(); const pb = so.querySelector('[data-offb=pay]'); assert.equal(pb.textContent, 'تسجيل تحصيل اللي عليه'); calls.length = 0; pb.click();
+    f = d.querySelector('.wp-modal form'); assert(f.textContent.includes('مرجع التحصيل') && !f.textContent.includes('صرف')); f.elements.reference.value = 'RC-9'; await submit(); assert.deepEqual([calls[0].p_action, calls[0].p_payload.id, calls[0].p_payload.reference], ['record_payment', 'c3', 'RC-9']); so.remove(); }
 
   // ---- financial manager: approval, creator/preparer cannot approve
   ws = fresh({ can_manage: false, can_review: true, me: 'fm' }); const s2 = d.createElement('div'); d.body.append(s2); w.SSMPDHROffboarding.mount(s2, true); await tick();
