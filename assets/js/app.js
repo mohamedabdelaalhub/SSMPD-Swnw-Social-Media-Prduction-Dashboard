@@ -104,15 +104,16 @@
       '<img class="logo" src="assets/img/logo.svg" alt="Swnw">' +
       "<h1> <!--ssmpd-i18n:%D9%84%D9%88%D8%AD%D8%A9%20%D8%A5%D9%86%D8%AA%D8%A7%D8%AC%20%D8%A7%D9%84%D9%85%D8%AD%D8%AA%D9%88%D9%89-->لوحة إنتاج المحتوى</h1><p class=\"sub\">" + window.SSMPD_CONFIG.centerName + '</p>' +
       (errorMsg ? '<div class="err-msg">' + errorMsg + '</div>' : '') +
-      "<div class=\"field\"><label> <!--ssmpd-i18n:%D8%A7%D9%84%D8%A8%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A5%D9%84%D9%83%D8%AA%D8%B1%D9%88%D9%86%D9%8A-->البريد الإلكتروني</label><input id=\"auth-email\" type=\"email\" autocomplete=\"username\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\"></div>" +
+      /* a real form: Enter in any field presses the button, and the browser's password saver knows it */
+      "<form id=\"auth-form\" novalidate><div class=\"field\"><label> <!--ssmpd-i18n:%D8%A7%D9%84%D8%A8%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A5%D9%84%D9%83%D8%AA%D8%B1%D9%88%D9%86%D9%8A-->البريد الإلكتروني</label><input id=\"auth-email\" type=\"email\" autocomplete=\"username\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\"></div>" +
       "<div class=\"field\"><label> <!--ssmpd-i18n:%D9%83%D9%84%D9%85%D8%A9%20%D8%A7%D9%84%D8%B3%D8%B1-->كلمة السر</label><input id=\"auth-pass\" type=\"password\" autocomplete=\"current-password\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\"></div>";
 
     if (mode === "signup") {
       html += "<div class=\"field\"><label> <!--ssmpd-i18n:%D8%A7%D9%84%D8%A7%D8%B3%D9%85-->الاسم</label><input id=\"auth-name\"></div>" +
-        "<button class=\"btn block\" id=\"auth-submit\"> <!--ssmpd-i18n:%D8%A5%D9%86%D8%B4%D8%A7%D8%A1%20%D8%A7%D9%84%D8%AD%D8%B3%D8%A7%D8%A8-->إنشاء الحساب</button>" +
+        "<button type=\"submit\" class=\"btn block\" id=\"auth-submit\"> <!--ssmpd-i18n:%D8%A5%D9%86%D8%B4%D8%A7%D8%A1%20%D8%A7%D9%84%D8%AD%D8%B3%D8%A7%D8%A8-->إنشاء الحساب</button></form>" +
         "<p style=\"margin-top:14px;font-size:12px;\"><a href=\"#\" id=\"switch-mode\"> <!--ssmpd-i18n:%D8%B9%D9%86%D8%AF%D9%83%20%D8%AD%D8%B3%D8%A7%D8%A8%D8%9F%20%D8%B3%D8%AC%D9%91%D9%84%20%D8%A7%D9%84%D8%AF%D8%AE%D9%88%D9%84-->عندك حساب؟ سجّل الدخول</a></p>";
     } else {
-      html += "<button class=\"btn block\" id=\"auth-submit\"> <!--ssmpd-i18n:%D8%AF%D8%AE%D9%88%D9%84-->دخول</button>" +
+      html += "<button type=\"submit\" class=\"btn block\" id=\"auth-submit\"> <!--ssmpd-i18n:%D8%AF%D8%AE%D9%88%D9%84-->دخول</button></form>" +
         "<p style=\"margin-top:14px;font-size:12px;\"><a href=\"#\" id=\"forgot-pass\"> <!--ssmpd-i18n:%D9%86%D8%B3%D9%8A%D8%AA%20%D9%83%D9%84%D9%85%D8%A9%20%D8%A7%D9%84%D8%B3%D8%B1%D8%9F-->نسيت كلمة السر؟</a></p>" +
         "<p style=\"margin-top:6px;font-size:12px;\"><a href=\"#\" id=\"switch-mode\"> <!--ssmpd-i18n:%D8%AD%D8%B3%D8%A7%D8%A8%20%D8%AC%D8%AF%D9%8A%D8%AF%D8%9F%20%D8%A7%D8%B6%D8%BA%D8%B7%20%D9%87%D9%86%D8%A7%20(%D9%84%D9%88%20%D8%A7%D8%AA%D8%B6%D9%81%D8%AA%20%D9%85%D9%86%20%D8%A7%D9%84%D8%A3%D8%AF%D9%85%D9%86)-->حساب جديد؟ اضغط هنا (لو اتضفت من الأدمن)</a></p>";
     }
@@ -133,13 +134,17 @@
       };
     }
 
+    var sending = false;
+    document.getElementById("auth-form").onsubmit = function (e) { e.preventDefault(); };  // Enter clicks «دخول» itself
     document.getElementById("auth-submit").onclick = function () {
+      if (sending) return;
       var email = document.getElementById("auth-email").value.trim();
       // تريم زي الإيميل بالظبط — بيمنع مسافة/سطر جديد مخفي (شائع لو الباسورد
       // اتنسخ من رسالة واتساب/ماسنجر) يسبب "الباسورد غلط" وهو أصلاً صح
       var pass = document.getElementById("auth-pass").value.trim();
       if (!email || !pass) { showAuthScreen(mode, "اكتب البريد وكلمة السر"); return; }
 
+      sending = true;
       var action;
       if (mode === "signup") {
         var name = document.getElementById("auth-name").value.trim();
@@ -839,6 +844,7 @@
 
     if (tab !== 'patients' && window.SSMPDPatientUI) window.SSMPDPatientUI.clearRoute();
     removeRefreshNotice();
+    var otherTab = currentTab !== tab;
     currentTab = tab;
     if(window.SSMPDNavigationUI)window.SSMPDNavigationUI.setCurrent(titleTab);
     if(window.SSMPDBackNav)window.SSMPDBackNav.record(titleTab);
@@ -869,6 +875,8 @@
     var renderer = RENDERERS[tab];
     var previousView=document.getElementById('view-container');
     if(renderer && previousView){var freshView=previousView.cloneNode(false);previousView.replaceWith(freshView);renderer.render(freshView);}
+    // a new screen opens from its top; the old place comes back only with the back arrow (back-nav.js)
+    if (otherTab && window.scrollY > 0) window.scrollTo(0, 0);
   }
 
   // «عيادتي اليوم» as a big, obvious button at the top of EVERY screen a doctor opens (owner 2026-12-21: «زرار واضح جدا في شاشات الطبيب»)

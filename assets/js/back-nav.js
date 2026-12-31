@@ -3,7 +3,7 @@
    SSMPDGotoTab. A screen with its own sub-history (the accounting shell sections) registers it with setLocal({canBack, back}) and the
    same arrow steps through it first. Always present (rule 10), greyed when there is nowhere to go. No RPC, no storage. */
 (function(w,d){'use strict';
-var stack=[],cur='',going=false,local=null,MAX=30;
+var stack=[],cur='',going=false,local=null,MAX=30,places={},pressing=false;
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 /* ---- in-page back (owner 2026-11-27, rule 10): the arrow also steps back INSIDE a screen — it closes the open popup, or presses the screen's own
    «العودة إلى …» / «رجوع …» button — before it goes to the previous main screen. Nothing to register per screen: any such button is found automatically. */
@@ -27,12 +27,30 @@ var obs=[],queued=false;
 function later(){if(queued)return;queued=true;(w.requestAnimationFrame||setTimeout)(function(){queued=false;paint();});}
 function watch(){obs.forEach(function(o){o.disconnect();});obs=[];if(!w.MutationObserver)return;[viewEl(),d.body].forEach(function(n){if(!n)return;var o=new w.MutationObserver(later);o.observe(n,{childList:true,subtree:n!==d.body});obs.push(o);});}
 function record(tab){if(!tab)return;d.body.classList.toggle('bn-in-acs',tab==='accounting');
- if(tab!==cur&&!going){if(cur){stack.push(cur);if(stack.length>MAX)stack.shift();}local=null;}
+ if(tab!==cur&&cur)places[cur]=w.scrollY||0;
+ if(tab!==cur&&!going){if(cur){stack.push(cur);if(stack.length>MAX)stack.shift();if(pos)step();}local=null;}
  else if(tab!==cur){local=null;}
  cur=tab;watch();paint();}
-function back(){if(local&&local.canBack&&local.canBack()){local.back();paint();return true;}
- var t=target();if(t){t.click();later();return true;}
+function back(byBrowser){if(local&&local.canBack&&local.canBack()){local.back();paint();return true;}
+ /* a screen's own «رجوع» may call back() itself: then go on to the previous screen, never press the same button again */
+ var t=pressing?null:target();if(t){pressing=true;try{t.click();}finally{pressing=false;}later();return true;}
  var prev=stack.pop();if(!prev){paint();return false;}
- going=true;try{if(w.SSMPDGotoTab)w.SSMPDGotoTab(prev);}finally{going=false;}paint();return true;}
-w.SSMPDBackNav={record:record,back:back,canBack:canBack,setLocal:function(l){local=l||null;paint();},repaint:paint,_t:{stack:function(){return stack.slice();},current:function(){return cur;}}};
+ if(!byBrowser&&pos>1){pos--;skip++;w.history.back();}
+ going=true;try{if(w.SSMPDGotoTab)w.SSMPDGotoTab(prev);}finally{going=false;}putBack(prev,places[prev]);paint();return true;}
+/* back to a screen = back to the place the person left in it. The screen loads its data first, so wait for it to be tall enough; any touch stops it. */
+function putBack(tab,y){if(!(y>0))return;var n=0,off=false,stop=function(){off=true;};['wheel','touchstart','pointerdown','keydown'].forEach(function(e){d.addEventListener(e,stop,{once:true,passive:true,capture:true});});
+ (function go(){if(off||cur!==tab)return;if(d.documentElement.scrollHeight-w.innerHeight>=y){w.scrollTo(0,y);return;}if(++n<25)setTimeout(go,120);})();}
+/* ---- the phone's / browser's own Back (screen check 2026-12-31): it left the dashboard from any screen. Each main screen is now one step in the
+   browser history (state.ssmpdNav), over one guard step added at the first touch, so Back does exactly what the arrow does: closes the open window,
+   steps back inside the screen, then the previous screen; on the last screen a second press leaves. A step with the same number belongs to a screen
+   that keeps its own history (the patient's page, the tasks) and is left to it. */
+var pos=0,skip=0;
+function step(){try{w.history.pushState(Object.assign({},w.history.state,{ssmpdNav:pos+1}),'');pos++;}catch(e){}}
+['pointerdown','keydown'].forEach(function(e){d.addEventListener(e,function(){if(cur&&!pos)step();},true);});
+w.addEventListener('popstate',function(e){var k=(e.state&&e.state.ssmpdNav)||0;if(skip){skip--;return;}if(!cur||k>=pos){pos=k;return;}
+ var n=stack.length,did=back(true);
+ if(did&&stack.length===n){skip++;w.history.go(pos-k);return;}
+ if(!did){if(k){skip++;w.history.go(-k);k=0;}if(w.SSMPDToast)w.SSMPDToast.show('دوس رجوع مرة كمان لو عايز تخرج من السيستم','info');}
+ pos=k;});
+w.SSMPDBackNav={record:record,back:function(){return back();},canBack:canBack,setLocal:function(l){local=l||null;paint();},repaint:paint,_t:{stack:function(){return stack.slice();},current:function(){return cur;}}};
 })(window,document);
