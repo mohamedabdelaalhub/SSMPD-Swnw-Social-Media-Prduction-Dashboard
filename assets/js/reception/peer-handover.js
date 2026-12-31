@@ -204,9 +204,12 @@
       if ((f.elements.note.value || "").trim().length < 3) { status(box, "اكتب سبب الرفض في الملاحظة"); f.elements.note.focus(); return; }
       rpc("reject", { id: h.id, note: f.elements.note.value }, uuid()).then(function () { close(box); toast("اترفض التسليم والفلوس فضلت على زميلك"); }, function (e) { status(box, e.message); });
     };
+    var asked = null;   // the number he already confirmed when it differs from what was sent
     f.onsubmit = function (e) {
-      e.preventDefault();
-      rpc("accept", { id: h.id, counted: Number(f.elements.counted.value), note: f.elements.note.value }, uuid()).then(function () { close(box); toast("استلمت " + money(Number(f.elements.counted.value)) + " وانضافوا على ورديتك"); if (w.SSMPDShiftReminder) w.SSMPDShiftReminder.refresh(); },
+      e.preventDefault(); var c = Number(f.elements.counted.value);
+      if (h.amount != null && c !== Number(h.amount) && asked !== c) {
+        asked = c; status(box, "زميلك بعت " + money(h.amount) + " وإنت كاتب " + money(c) + ". راجع الرقم، ولو صح دوس «استلمت» تاني."); f.elements.counted.focus(); return; }
+      rpc("accept", { id: h.id, counted: c, note: f.elements.note.value }, uuid()).then(function () { close(box); toast("استلمت " + money(Number(f.elements.counted.value)) + " وانضافوا على ورديتك"); if (w.SSMPDShiftReminder) w.SSMPDShiftReminder.refresh(); },
         function (err) { status(box, err.message); });
     };
   }
