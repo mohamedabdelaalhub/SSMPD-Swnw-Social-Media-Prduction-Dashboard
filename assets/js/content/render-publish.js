@@ -12,12 +12,12 @@
   var youTubeStatusCache = Object.create(null);
   var previewPending = new Set();
 
-  function reviewBeforePublishing(id, label, proceed) {
+  function reviewBeforePublishing(id, label, proceed, when) {
     if (previewPending.has(id)) return;
     previewPending.add(id);
     window.SSMPDDb.getContentItem(id).then(function (item) {
       if (!item || item.stage !== "ready_to_publish") throw new Error("المادة لم تعد جاهزة للنشر. حدّث الصفحة.");
-      return window.SSMPDContentText.preview(item, label);
+      return window.SSMPDContentText.preview(item, label, when ? { when: when } : undefined);
     }).then(function (accepted) {
       if (accepted) proceed();
     }).catch(function (error) { notify(error.message, "error"); })
@@ -885,9 +885,11 @@
     if (platforms.indexOf("tiktok") >= 0 && !validateTikTokSelection(id)) return;
     if (platforms.indexOf("youtube") >= 0 && !validateYouTubeSelection(id)) return;
     if (!when) { notify("حدد معاد النشر المجدول", "error"); return; }
-    if (!reviewed) { reviewBeforePublishing(id, "تأكيد الجدولة", function () { schedule(id, true); }); return; }
+    var whenDate = new Date(when);
+    if (isNaN(whenDate) || whenDate.getTime() < Date.now() - 60000) { notify("الميعاد ده فات. اختار ميعاد في المستقبل، أو استخدم «نشر السوشيال الآن»", "error"); return; }
+    if (!reviewed) { reviewBeforePublishing(id, "تأكيد الجدولة", function () { schedule(id, true); }, "هتنزل " + whenDate.toLocaleString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" }) + " على " + W.platformsLabel(platforms)); return; }
     var me = window.SSMPDAuth.currentAdmin;
-    var whenIso = new Date(when).toISOString();
+    var whenIso = whenDate.toISOString();
     updateSocialContent(id, {
       stage: "scheduled", brand: brand, publish_platform: platforms[0], publish_platforms: platforms,
       scheduled_publish_at: whenIso, scheduled_by: me.id
