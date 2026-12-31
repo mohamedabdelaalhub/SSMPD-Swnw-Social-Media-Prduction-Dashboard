@@ -188,7 +188,8 @@
   // ------------------------------------------------------------------ patient sheet
   function flags(t) {   // the same thresholds as «الفحص قبل الكشف» (patients/nursing-triage-strip.js)
     var f = {};
-    if (t.bp_sys != null && t.bp_dia != null) { if (t.bp_sys >= 140 || t.bp_dia >= 90) f.bp = 'مرتفع'; else if (t.bp_sys < 90 || t.bp_dia < 60) f.bp = 'منخفض'; }
+    var bs = t.bp_sys, bd = t.bp_dia;   // one number missing: the one that is there still counts
+    if (bs != null && bs >= 140 || bd != null && bd >= 90) f.bp = 'مرتفع'; else if (bs != null && bs < 90 || bd != null && bd < 60) f.bp = 'منخفض';
     if (t.pulse != null) { if (t.pulse > 100) f.pulse = 'سريع'; else if (t.pulse < 50) f.pulse = 'بطيء'; }
     if (t.spo2 != null && t.spo2 < 94) f.spo2 = 'منخفض';
     if (t.temp_c != null && Number(t.temp_c) >= 38) f.temp = 'مرتفعة';
@@ -199,13 +200,13 @@
   function triageHtml(t) {
     if (!t) return '';
     var f = flags(t), has = function (v) { return v != null && v !== ''; }, tiles = '';
-    if (has(t.bp_sys) && has(t.bp_dia)) tiles += tile('ضغط الدم', t.bp_sys + '/' + t.bp_dia, '', f.bp);
+    if (has(t.bp_sys) || has(t.bp_dia)) tiles += tile('ضغط الدم', (has(t.bp_sys) ? t.bp_sys : '—') + '/' + (has(t.bp_dia) ? t.bp_dia : '—'), '', f.bp);
     if (has(t.pulse)) tiles += tile('النبض', t.pulse, 'نبضة/د', f.pulse);
     if (has(t.temp_c)) tiles += tile('الحرارة', t.temp_c, '°م', f.temp);
     if (has(t.spo2)) tiles += tile('الأكسجين', t.spo2 + '%', '', f.spo2);
     if (has(t.sugar_mgdl)) tiles += tile('السكر', t.sugar_mgdl, 'مجم/دل', f.sugar);
     if (has(t.weight_kg)) tiles += tile('الوزن', t.weight_kg, 'كجم', '');
-    return '<div class="dd-box" data-dd-triage-box><h3>الفحص قبل الكشف' + (t.status === 'draft' ? ' (مسودة)' : '') + '</h3>' + (tiles ? '<div class="dd-tiles">' + tiles + '</div>' : '') +
+    return '<div class="dd-box" data-dd-triage-box><h3>الفحص قبل الكشف' + (t.status === 'draft' ? ' (مسودة)' : '') + '</h3>' + (tiles ? '<div class="dd-tiles">' + tiles + '</div>' : '<div class="dd-note">لم يُسجَّل أي قياس.</div>') +
       (t.chief_complaint ? '<div class="dd-note" style="font-size:13.5px;color:#16212E"><b>الشكوى:</b> ' + esc(t.chief_complaint) + '</div>' : '') +
       (t.chronic_meds ? '<div class="dd-note"><b>أدوية مزمنة:</b> ' + esc(t.chronic_meds) + '</div>' : '') +
       (t.surgery_note ? '<div class="dd-note"><b>عمليات:</b> ' + esc(t.surgery_note) + '</div>' : '') +
