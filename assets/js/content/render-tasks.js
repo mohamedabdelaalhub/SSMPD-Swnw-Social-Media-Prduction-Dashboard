@@ -157,7 +157,7 @@
       window.SSMPDDb.taskListProjects(),window.SSMPDDb.taskListVisible(),window.SSMPDDb.taskPeople(),
       window.SSMPDDb.taskListNotifications(),
       window.SSMPDDb.taskProjectArchives?window.SSMPDDb.taskProjectArchives().catch(function(){return [];}):Promise.resolve([])
-    ]);}).then(function(v){state.projects=v[0]||[];state.tasks=v[1]||[];state.people=v[2]||[];state.notifications=v[3]||[];state.archived={};(v[4]||[]).forEach(function(r){if(r.archived_at)state.archived[r.id]=true;});state.error="";return loadCounts().then(function(){if(!state.modal&&!typing())draw();});}).catch(function(e){var raw=e&&e.message||"تعذر تحميل المهام";
+    ]);}).then(function(v){state.projects=v[0]||[];state.tasks=v[1]||[];state.people=v[2]||[];state.notifications=v[3]||[];state.archived={};(v[4]||[]).forEach(function(r){if(!r.archived_at)return;state.archived[r.id]=true;/* the archived ones come on their own, without their tasks */if(r.title&&!state.projects.some(function(p){return p.id===r.id;}))state.projects.push(r);});state.error="";return loadCounts().then(function(){if(!state.modal&&!typing())draw();});}).catch(function(e){var raw=e&&e.message||"تعذر تحميل المهام";
       state.error=/schema cache|could not find function/i.test(raw)
         ?"دوال المهام غير ظاهرة بعد في Supabase. نفّذ في SQL Editor: NOTIFY pgrst, 'reload schema'; ثم حدّث الصفحة."
         :raw;if(!state.modal)draw();});}
@@ -305,16 +305,17 @@
         '<div class="tsk-viewtoggle" role="group" aria-label="طريقة العرض"><button type="button" data-action="view" data-id="list" class="'+(state.view==="list"?"on":"")+'">قائمة</button><button type="button" data-action="view" data-id="board" class="'+(state.view==="board"?"on":"")+'">لوحة</button><button type="button" data-action="view" data-id="calendar" class="'+(state.view==="calendar"?"on":"")+'">تقويم</button></div>')+'</div>';
     }
     function projTasks(p){return state.tasks.filter(function(t){return t.project_id===p.id;});}
+    function archivedNote(p){var n=Number(p.task_count)||0;return n?'فيه '+n+' مهمة، بتظهر تاني لما ترجّع المشروع':'مفيهوش مهام';}
     function projectTile(p){
       var m=state.people.find(function(x){return x.id===p.manager_id;}),mine=projTasks(p),c=segCounts(mine),total=mine.length-c.cancelled,done=c.done,left=total-done,archived=!!state.archived[p.id];
       var open=mine.filter(function(t){return !closed(t)&&t.due_at;}).sort(function(a,b){return dueTime(a)-dueTime(b);})[0];
       var last=mine.reduce(function(mx,t){return Math.max(mx,new Date(t.updated_at||0).getTime());},0);
-      var health=!total?["none","بدون مهام"]:(c.late?["late",c.late+" متأخرة"]:(done===total?["done","مكتمل"]:(c.review?["review","بانتظار مراجعة"]:(c.active?["active","شغّال"]:["idle","لم يبدأ"]))));
+      var health=archived&&!total?["none","مؤرشف"]:!total?["none","بدون مهام"]:(c.late?["late",c.late+" متأخرة"]:(done===total?["done","مكتمل"]:(c.review?["review","بانتظار مراجعة"]:(c.active?["active","شغّال"]:["idle","لم يبدأ"]))));
       var members=(p.members||[]).slice(0,4).map(function(x){return '<span class="tv-av" title="'+esc(x.name)+'">'+esc(initials(x.name))+'</span>';}).join("")+((p.members||[]).length>4?'<span class="tv-av more">+'+((p.members||[]).length-4)+'</span>':"");
       return '<article class="tv-proj'+(archived?" is-archived":"")+'" role="button" tabindex="0" data-action="open-project" data-project="'+p.id+'" data-project-id="'+p.id+'"><div class="tv-proj-top"><span class="tv-logo">'+esc(String(p.title||"م").trim().charAt(0))+'</span><div class="tv-proj-name"><b>'+esc(p.title)+(archived?' <em class="tv-arch">مؤرشف</em>':"")+'</b><small>'+esc(m?m.name:"—")+'</small></div><span class="tv-health h-'+health[0]+'">'+esc(health[1])+'</span></div>'+(newCommentsIn(mine)?'<div class="tv-newline">💬 '+newCommentsIn(mine)+' تعليق جديد</div>':"")+
         (p.description?'<p class="tv-proj-desc">'+esc(p.description)+'</p>':"")+
-        '<div class="tv-proj-num"><b>'+done+'</b><span>من '+total+' مهمة تمت</span><em>'+(total?Math.round(done*100/total):0)+'%</em></div>'+segBar(c,total)+'<div class="tv-legend">'+segLegend(c)+'</div>'+
-        '<div class="tv-proj-next">'+(!total?"أضف أول مهمة للمشروع":(left?'المتبقي <b>'+left+'</b>'+(open?' · الأقرب: '+esc(open.title)+' <em class="'+(isOverdue(open)?"late":"")+'">'+esc(dueNote(open).replace(/^ · /,""))+'</em>':""):"كل المهام تمت ✓"))+'</div>'+
+        (archived&&!total?'<div class="tv-proj-next">'+archivedNote(p)+'</div>':'<div class="tv-proj-num"><b>'+done+'</b><span>من '+total+' مهمة تمت</span><em>'+(total?Math.round(done*100/total):0)+'%</em></div>'+segBar(c,total)+'<div class="tv-legend">'+segLegend(c)+'</div>'+
+        '<div class="tv-proj-next">'+(!total?"أضف أول مهمة للمشروع":(left?'المتبقي <b>'+left+'</b>'+(open?' · الأقرب: '+esc(open.title)+' <em class="'+(isOverdue(open)?"late":"")+'">'+esc(dueNote(open).replace(/^ · /,""))+'</em>':""):"كل المهام تمت ✓"))+'</div>')+
         '<div class="tv-proj-foot"><span class="tv-avs">'+members+'</span><small>'+(last?"آخر نشاط "+esc(relTime(last)):"")+'</small></div></article>';
     }
     function projectPage(p){
@@ -325,7 +326,8 @@
       function rowWithKids(t){var kids=kidsOf(t),sub=kids.length?{total:kids.filter(function(x){return x.status!=="cancelled";}).length,done:kids.filter(function(x){return x.status==="done";}).length,open:!!state.expanded[t.id]}:null;return taskRow(t,sub,{})+(sub&&sub.open?'<div class="tv-kids">'+sortTasks(kids,"manual").map(function(k){return taskRow(k,null,{});}).join("")+'</div>':"");}
       function rootSeg(t){return seg(t);}
       var body="";
-      if(!mine.length)body='<div class="tv-empty"><div>🗂️</div><h3>المشروع لسه فاضي</h3><p>ابدأ بإضافة أول مهمة وحدّد مسؤول وموعد.</p>'+(p.can_manage&&canAdd&&!archived?'<button class="btn btn-primary" data-action="new-task" data-project="'+p.id+'">+ مهمة</button>':"")+'</div>';
+      if(!mine.length&&archived)body='<div class="tv-empty"><div>🗂️</div><h3>المشروع مؤرشف</h3><p>'+archivedNote(p)+'.</p></div>';
+      else if(!mine.length)body='<div class="tv-empty"><div>🗂️</div><h3>المشروع لسه فاضي</h3><p>ابدأ بإضافة أول مهمة وحدّد مسؤول وموعد.</p>'+(p.can_manage&&canAdd&&!archived?'<button class="btn btn-primary" data-action="new-task" data-project="'+p.id+'">+ مهمة</button>':"")+'</div>';
       else if(f!=="all"){
         var list=roots.filter(function(t){return rootSeg(t)===f||kidsOf(t).some(function(k){return seg(k)===f;});});
         body=list.length?'<div class="tv-list">'+list.map(rowWithKids).join("")+'</div>':'<div class="tv-empty"><h3>مفيش مهام بالحالة دي</h3></div>';
@@ -337,7 +339,7 @@
       }
       var memberList=p.members||[],membersOpen=!!state.membersOpen[p.id],shown=membersOpen?memberList:memberList.slice(0,4);
       var chips=shown.map(function(x){return '<span class="tv-chip">'+esc(x.name)+' <small>'+esc({manager:"مدير مشارك",contributor:"منفذ",reviewer:"مراجع"}[x.role]||"عضو")+'</small></span>';}).join("")+(memberList.length>4?'<button type="button" class="tv-chip more" data-action="members" data-project="'+p.id+'">'+(membersOpen?"إخفاء":"+"+(memberList.length-4)+" آخرين")+'</button>':"");
-      return '<div class="tv-page"><div class="tv-page-bar"><button type="button" class="tv-back" data-action="back-projects">› كل المشاريع</button><div class="tv-bar-actions">'+(p.can_manage&&canAdd&&!archived?'<button class="btn btn-primary" data-action="new-task" data-project="'+p.id+'">+ مهمة</button>':"")+(p.can_manage&&canUpdate&&!archived?'<button class="btn btn-quiet" data-action="edit-project" data-project="'+p.id+'">تعديل</button>':"")+(p.can_manage&&canUpdate?'<button class="btn btn-quiet" data-action="archive-project" data-project="'+p.id+'" data-state="'+(archived?"off":"on")+'">'+(archived?"إلغاء الأرشفة":"أرشفة")+'</button>':"")+(p.can_manage?'<button class="btn btn-quiet tv-danger" data-action="delete-project" data-project="'+p.id+'">حذف</button>':"")+'</div></div>'+
+      return '<div class="tv-page"><div class="tv-page-bar"><button type="button" class="tv-back" data-action="back-projects">› كل المشاريع</button><div class="tv-bar-actions">'+(p.can_manage&&canAdd&&!archived?'<button class="btn btn-primary" data-action="new-task" data-project="'+p.id+'">+ مهمة</button>':"")+(p.can_manage&&canUpdate&&!archived?'<button class="btn btn-quiet" data-action="edit-project" data-project="'+p.id+'">تعديل</button>':"")+(p.can_manage&&canUpdate?'<button class="btn btn-quiet" data-action="archive-project" data-project="'+p.id+'" data-state="'+(archived?"off":"on")+'">'+(archived?"إلغاء الأرشفة":"أرشفة")+'</button>':"")+(p.can_manage&&!archived?'<button class="btn btn-quiet tv-danger" data-action="delete-project" data-project="'+p.id+'">حذف</button>':"")+'</div></div>'+
         '<header class="tv-ph"><span class="tv-logo lg">'+esc(String(p.title||"م").trim().charAt(0))+'</span><div class="tv-ph-name"><h2>'+esc(p.title)+(archived?' <em class="tv-arch">مؤرشف</em>':"")+'</h2><p>مدير المشروع: '+esc(m?m.name:"—")+'</p></div><div class="tv-bigpct"><b>'+(total?Math.round(done*100/total):0)+'%</b><small>'+done+' من '+total+' تمت · المتبقي '+(total-done)+'</small></div></header>'+
         (p.description?'<p class="tv-ph-desc">'+esc(p.description)+'</p>':"")+
         '<div class="tv-chips">'+(chips||'<span class="tv-chip muted">بدون فريق</span>')+'</div>'+segBar(c,total)+
@@ -446,7 +448,7 @@
       var week=base.filter(function(t){return new Date(t.updated_at)>=since;});
       var overdue=base.filter(isOverdue);
       var canCreate=window.SSMPDRoles.canModuleAction(admin,"tasks","create")&&(isAdmin||window.SSMPDRoles.isControlledFinance(admin));
-      var pOpts=state.projects.map(function(p){return '<option value="'+p.id+'">'+esc(p.title)+'</option>';}).join("");
+      var pOpts=state.projects.filter(function(p){return !state.archived[p.id];}).map(function(p){return '<option value="'+p.id+'">'+esc(p.title)+'</option>';}).join("");
       var personOpts=state.people.map(function(p){return '<option value="'+p.id+'">'+esc(p.name||p.email)+'</option>';}).join("");
       var banner=state.error?'<div class="tsk-error">'+esc(state.error)+'</div>':"";
       var shownProjects=state.projects.filter(function(p){return state.showArchived||!state.archived[p.id];});
