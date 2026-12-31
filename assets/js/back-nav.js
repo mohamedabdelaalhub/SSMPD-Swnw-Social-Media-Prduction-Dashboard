@@ -31,9 +31,9 @@ function record(tab){if(!tab)return;d.body.classList.toggle('bn-in-acs',tab==='a
  if(tab!==cur&&!going){if(cur){stack.push(cur);if(stack.length>MAX)stack.shift();if(pos)step();}local=null;}
  else if(tab!==cur){local=null;}
  cur=tab;watch();paint();}
-function back(byBrowser){if(local&&local.canBack&&local.canBack()){local.back();paint();return true;}
+function back(byBrowser){if(!(!pressing&&overlayClose())&&local&&local.canBack&&local.canBack()){/* an open window closes before the section behind it steps back */local.back();paint();return true;}
  /* a screen's own «رجوع» may call back() itself: then go on to the previous screen, never press the same button again */
- var t=pressing?null:target();if(t){pressing=true;try{t.click();}finally{pressing=false;}later();return true;}
+ var t=pressing?null:target();if(t&&w.SSMPDUnsavedText&&w.SSMPDUnsavedText.stops(t))return true;/* typed text in the window: it asks first */if(t){pressing=true;try{t.click();}finally{pressing=false;}later();return true;}
  var prev=stack.pop();if(!prev){paint();return false;}
  if(!byBrowser&&pos>1){pos--;skip++;w.history.back();}
  going=true;try{if(w.SSMPDGotoTab)w.SSMPDGotoTab(prev);}finally{going=false;}putBack(prev,places[prev]);paint();return true;}
