@@ -70,7 +70,7 @@ function wireButton(btn,file,mode){
 function fileDetails(file){
   var old=document.querySelector(".portal-document-modal-backdrop");if(old)old.remove();
   var backdrop=document.createElement("div");backdrop.className="portal-document-modal-backdrop";
-  var values=[["اسم الملف",file.file_name],["المريض",file.patient&&file.patient.full_name],["رقم الملف",file.patient&&file.patient.patient_code],["تاريخ الرفع",file.uploaded_at],["حجم الملف بالبايت",file.file_size],["نوع الملف",file.mime_type],["الوصف",file.other_description]];
+  var values=[["اسم الملف",file.file_name],["الاسم",file.patient&&file.patient.full_name],["رقم الملف",file.patient&&file.patient.patient_code],["تاريخ الرفع",file.uploaded_at],["حجم الملف بالبايت",file.file_size],["نوع الملف",file.mime_type],["الوصف",file.other_description]];
   backdrop.innerHTML='<div class="portal-document-modal" role="dialog" aria-modal="true" aria-label="تفاصيل الملف"><div class="portal-document-modal-head"><h2>تفاصيل الملف</h2><button type="button" aria-label="إغلاق">×</button></div>'+values.filter(function(v){return v[1]!=null&&v[1]!=="";}).map(function(v){return '<div class="portal-document-detail"><label>'+esc(v[0])+'</label><p>'+esc(v[1])+'</p></div>';}).join('')+'<div class="document-actions"><button type="button" class="file-action preview">عرض</button><button type="button" class="file-action download">تحميل</button></div></div>';
   document.body.appendChild(backdrop);
   var previous=document.activeElement;
