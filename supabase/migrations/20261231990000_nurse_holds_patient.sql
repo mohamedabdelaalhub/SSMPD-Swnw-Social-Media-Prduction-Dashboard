@@ -239,6 +239,7 @@ do $$ declare d text := pg_get_functiondef('public.nursing_before_doctor_scope(u
      or md5(pg_get_functiondef('public.clinic_reception_performer(uuid,text,jsonb)'::regprocedure)) <> 'ca294f0a5579857292e729fd3121ee24' then
     raise exception 'نص الدالة بعد التطبيق مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
 end $$;
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
 notify pgrst, 'reload schema';
 commit;
