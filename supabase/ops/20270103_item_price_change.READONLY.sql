@@ -1,4 +1,4 @@
--- READ ONLY, before applying 20261227150000_stock_price_one_source: which item prices in the reception would change, and how. Item codes and figures only, no names.
+-- READ ONLY, before applying 20270103220000_stock_price_one_source: which item prices in the reception would change, and how. Item codes and figures only, no names.
 -- price_today = what the next «تنفيذ» / «بيع مستلزمات» charges now (the old formula with its fixed-price, zero-price and rounding rules).
 -- price_after = the price in the store, which it charges after the file. Two answers: totals per kind, then one row per item. The figures stay inside the clinic.
 begin transaction read only;

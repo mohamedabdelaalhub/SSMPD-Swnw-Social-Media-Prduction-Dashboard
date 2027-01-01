@@ -1,4 +1,4 @@
--- Rollback of 20261227150000_stock_price_one_source: sync_stock and catalog_operation go back byte for byte, the copy from the reception to the store is on
+-- Rollback of 20270103220000_stock_price_one_source: sync_stock and catalog_operation go back byte for byte, the copy from the reception to the store is on
 -- again, the new functions and triggers go. No price, cost, movement or invoice is rewritten here: the old formula works on them at the next sync_stock.
 begin;
 -- >>> rollback >>>
@@ -20,6 +20,8 @@ drop function clinic_finance.inventory_price_new_lot();
 drop function clinic_reception.items_from_store(uuid, uuid);
 drop function clinic_finance.inventory_unlotted_cost(uuid);
 drop function clinic_finance.inventory_store_cost(uuid);
+drop function clinic_reception.store_price_take(text[]);
+drop table clinic_reception.store_price_keep;
 drop table clinic_reception.store_price_saved_defs;
 -- <<< rollback <<<
 commit;

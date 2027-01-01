@@ -1,16 +1,17 @@
 // ci:fast
-// 20261227150000: the reception reads an item's price and cost from the store (PGlite). The REAL functions and price triggers of both sides are cut from their migrations:
+// 20270103220000: the reception reads an item's price and cost from the store (PGlite). The REAL functions and price triggers of both sides are cut from their migrations:
 // sync_stock + the no-lot layer, mirror_stock, consume, catalog_operation, the purchase receipt, markup / medicine / fixed / ceiling / zero-price / rounding triggers.
 //   before: bought at 100 then 200 without a lot, the reception still sells at 125 with a cost of 100 (this part fails if the fault is not there);
 //   after: the same price and cost in both places, with and without lots; fixed price; medicine; ceiling; rounding; zero refused; a typed price stands; a sale before
 //   and after a receipt, in either order; what is charged is not repriced; nothing changed = nothing written; the owner's list = what really changes; exact rollback; live file.
 const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite'),R=f=>fs.readFileSync(f,'utf8'),M=n=>R('supabase/migrations/'+fs.readdirSync('supabase/migrations').find(f=>f.startsWith(n+'_')));
-const N='20261227150000_stock_price_one_source',MIG=R(`supabase/migrations/${N}.sql`),RB=R(`supabase/rollbacks/${N}.rollback.sql`),LIVE=R('tests/stock-price-one-source-live-rollback.sql'),LIST=R('supabase/ops/20261227_item_price_change.READONLY.sql');
+const N='20270103220000_stock_price_one_source',MIG=R(`supabase/migrations/${N}.sql`),RB=R(`supabase/rollbacks/${N}.rollback.sql`),LIVE=R('tests/stock-price-one-source-live-rollback.sql'),LIST=R('supabase/ops/20270103_item_price_change.READONLY.sql');
 const part=(s,k)=>s.split(`-- >>> ${k} >>>\n`)[1].split(`\n-- <<< ${k} <<<`)[0],lpart=k=>LIVE.split(`-- >>> BEGIN ${k} body (verbatim, without begin/commit) <<<\n`)[1].split(`\n-- >>> END ${k} body <<<`)[0];
 assert.equal(lpart('migration'),part(MIG,'body'));assert.equal(lpart('rollback'),part(RB,'rollback'));assert.match(LIVE.trim(),/rollback;$/);
 const kinds=LIST.split('begin transaction read only;\n')[1].split("\nselect 'TOTAL' code")[0];assert(LIVE.includes(kinds),'the live file uses the same list');assert.match(LIST.trim(),/rollback;$/);
+const SPR=M('20261228180000');
 // a later file that changes a price trigger of the reception items has to look at «write only what changes» too
-for(const f of fs.readdirSync('supabase/migrations').filter(f=>f.endsWith('.sql')&&f>N+'.sql')){const s=R('supabase/migrations/'+f);if(/function\s+clinic_reception\.(?:fixed_price_guard|price_keep_reception|price_round_reception|round_item_price)\b|create trigger[^;]*\son\s+clinic_reception\.items\b/i.test(s.replace(/--.*$/gm,'')))assert.match(s,/store-price-checked/,f+': check clinic_reception.items_from_store and write «-- store-price-checked»');}
+for(const f of fs.readdirSync('supabase/migrations').filter(f=>f.endsWith('.sql')&&f>'20261227150000'&&!f.startsWith(N))){const s=R('supabase/migrations/'+f);if(/function\s+clinic_reception\.(?:fixed_price_guard|price_keep_reception|price_round_reception|round_item_price)\b|create trigger[^;]*\son\s+clinic_reception\.items\b/i.test(s.replace(/--.*$/gm,'')))assert.match(s,/store-price-checked/,f+': check clinic_reception.items_from_store and write «-- store-price-checked»');}
 const cut=(s,a,b)=>{const i=s.indexOf(a);assert(i>=0,a);const j=s.indexOf(b,i);assert(j>i,b);return s.slice(i,j+b.length);};
 const INV=M('202610130003'),LOC=M('202610160003'),SV=M('20261017041727'),BR=M('20261017044739'),EX=M('20261017182845'),ST=M('20261017190930'),MED=M('20261127320000'),FIX=M('20261127280000'),RFX=M('20261202120000'),CAP=M('20261219360000'),ZR=M('20261220090000'),RD=M('20261220100000'),UR=M('20261223100000'),UN=M('20261210995000'),BL=M('20261125200000');
 const U=(p,n)=>`0000000${p}-0000-4000-8000-`+String(n).padStart(12,'0'),WS=U(1,1),ME=U(9,1),ST1=U(3,1),L1=U(4,1);
@@ -71,6 +72,9 @@ const SETUP=`create role anon;create role authenticated;create schema clinic_rec
  ${cut(UR,'create or replace function clinic_reception.price_round_reception()','end $$;')}
  ${cut(UR,'create or replace function clinic_reception.price_round_inventory()','end $$;')}
  ${UN.replace(/^begin;$/m,'').replace(/^commit;$/m,'').replace(/set local[^;]*;/,'')}
+ create table clinic_finance.supply_price_reviews(${cut(SPR,'create table clinic_finance.supply_price_reviews(',';').split('supply_price_reviews(')[1]}create unique index supply_price_review_pending on clinic_finance.supply_price_reviews(item_id) where status = 'pending';
+ ${cut(SPR,'create function clinic_finance.supply_price_hold(','end $$;')}
+ ${cut(SPR,'create function clinic_finance.supply_price_hold_movement()','execute function clinic_finance.supply_price_hold_movement();')}
  insert into clinic_reception.workspaces values('${WS}','live');insert into clinic_reception.locations values('${L1}','${WS}','${ST1}');`;
 module.exports={SETUP,MIG,RB,LIVE,U,WS,ME,ST1,L1};
 if(require.main===module)(async()=>{
@@ -104,14 +108,20 @@ if(require.main===module)(async()=>{
  assert.equal(list.filter(r=>r.code==='TOTAL').length,4);
  // the whole live file runs here and keeps nothing
  const snap=async()=>JSON.stringify([await rows(d,'select * from clinic_reception.items order by id'),await rows(d,'select * from clinic_reception.lots order by id'),await rows(d,'select * from clinic_reception.movements order by id'),await rows(d,'select * from public.inventory_items order by id')]),s0=await snap();
- const out=await res(LIVE);if(process.env.SHOW)console.table(out);assert.deepEqual(out.filter(r=>r.result!=='PASS'),[]);assert.equal(out.length,22);assert.match(out.find(r=>/exactly the listed/.test(r.step)).actual,/^listed 4 · changed 4 \(dearer 3, cheaper 1\)/);
+ const out=await res(LIVE);if(process.env.SHOW)console.table(out);assert.deepEqual(out.filter(r=>r.result!=='PASS'),[]);assert.equal(out.length,26);assert.match(out.find(r=>/changed are exactly the listed/.test(r.step)).actual,/^listed 4 · changed 4 \(dearer 3, cheaper 1\)/);
  assert.equal(await snap(),s0,'the live file keeps nothing');assert.deepEqual(await defs(d),d0);
  // the live comparison notices a wrong copy
- const bad=LIVE.replace('clinic_reception.round_item_price(i.current_sale_price, i.max_sale_price)::numeric(14,2) price) s\n   where rx.workspace_id','i.current_sale_price + 1 price) s\n   where rx.workspace_id');assert.notEqual(bad,LIVE);assert((await res(bad)).some(r=>r.result==='FAIL'),'a wrong price is noticed');
+ const bad=LIVE.replace('clinic_reception.round_item_price(i.current_sale_price, i.max_sale_price)::numeric(14,2)) price) s\n   where rx.workspace_id','i.current_sale_price + 1) price) s\n   where rx.workspace_id');assert.notEqual(bad,LIVE);assert((await res(bad)).some(r=>r.result==='FAIL'),'a wrong price is noticed');
  // refused beside an unknown trigger, and twice
  await d.exec('create function t_x() returns trigger language plpgsql as $$begin return new;end$$;create trigger other_one before update on clinic_reception.items for each row execute function t_x()');await assert.rejects(()=>d.exec(MIG),/other_one/);await d.exec('rollback;drop trigger other_one on clinic_reception.items');
  await d.exec(MIG);assert.equal(await (async()=>JSON.stringify(await rows(d,'select id,sale_price,highest_cost from clinic_reception.items order by id')))(),JSON.stringify(JSON.parse(s0)[0].map(r=>({id:r.id,sale_price:r.sale_price,highest_cost:r.highest_cost}))),'applying changes no price');
  await assert.rejects(()=>d.exec(MIG),/من قبل/);await d.exec('rollback');await t.sync();
+ // at release nothing changes: the four keep today's price; one code, a price typed in the store, then the rest
+ const code=x=>'IT-'+(+x.id.slice(-6)),kept=async()=>(await rows(d,'select i.sku from clinic_reception.store_price_keep k join public.inventory_items i on i.id=k.item_id order by 1')).map(r=>r.sku);
+ assert.deepEqual(await kept(),[old.nolot,old.free,old.typed,old.dear].map(code).sort());assert.deepEqual([(await t.see(old.nolot)).rp,(await t.see(old.free)).rp,(await t.see(old.typed)).rp,(await t.see(old.dear)).rp],[125,0,12.5,100],'kept');assert.equal(await t.written(t.sync),0);
+ await d.exec(`select clinic_reception.store_price_take(array['${code(old.nolot)}'])`);assert.deepEqual([(await t.see(old.nolot)).rp,(await t.see(old.free)).rp],[250,0]);
+ await d.exec(`update public.inventory_items set current_sale_price=55 where id='${old.dear.id}'`);assert.equal((await t.see(old.dear)).rp,55,'a new price in the store is a decision');assert.deepEqual(await kept(),[old.free,old.typed].map(code).sort());await t.sync();assert.equal((await t.see(old.dear)).rp,55);
+ await d.exec(`update public.inventory_items set current_sale_price=50 where id='${old.dear.id}';select clinic_reception.store_price_take()`);assert.deepEqual(await kept(),[]);
  both(await t.see(old.nolot),250,200,'no lot');both(await t.see(old.same),50,40,'with a lot, unchanged');assert.equal((await t.see(old.free)).rp,10);assert.equal((await t.see(old.typed)).rp,20,'the price typed in the store stands');
  assert.equal((await t.see(old.dear)).rp,50);{const s=await t.see(old.fixed);assert.deepEqual([s.rp,s.sp,s.rc],[50,50,10],'fixed price stays');}
  assert.deepEqual(await rows(d,"select * from clinic_reception.movements where kind='sale'"),charged,'what was charged is not repriced');assert.equal((await rows(d,"select count(*)::int n from public.inventory_movements where reference_type='reception'"))[0].n,1);
@@ -136,18 +146,23 @@ if(require.main===module)(async()=>{
  {const r=await t.item({markup_percent:35});await t.buy(r,7.7);await t.sync();both(await t.see(r),10.5,7.7,'quarter pound');const c=await t.item({markup_percent:0,current_sale_price:12.4,max_sale_price:12.4});await t.sync();assert.equal((await t.see(c)).rp,12.4,'the ceiling is kept');assert.equal(await t.written(t.sync),0);
   const m=await t.item({pricing_kind:'medicine',markup_percent:0});await t.buy(m,90,'M1');await t.buy(m,110,'M2');await t.sync();both(await t.see(m),110,110,'medicine at its public price');}
  // what only the copy back did is the store's own now: a lot outside a purchase order, and a new markup on an item known only by its lots
- {const p=await t.item({track_lots:true});await t.lot(p,60,'receipt','pharmacy_purchase');assert.deepEqual([(await t.see(p)).rp,(await t.see(p)).sp],[75,75]);await t.lot(p,40);assert.equal((await t.see(p)).sp,75,'a cheaper lot changes nothing');
+ {const p=await t.item({track_lots:true});await t.lot(p,60);assert.deepEqual([(await t.see(p)).rp,(await t.see(p)).sp],[75,75]);await t.lot(p,40);assert.equal((await t.see(p)).sp,75,'a cheaper lot changes nothing');
   await d.exec(`select public.inventory_set_standard_markup(50,true)`);assert.deepEqual([(await t.see(p)).rp,(await t.see(p)).sp],[90,90]);
+  // a supply that has a price, or came by a purchase, waits for approval (20261228180000) instead of taking the new price; the pharmacy purchase is listed once
+  const wait=async x=>(await rows(d,`select unit_cost::float c,quantity::float q from clinic_finance.supply_price_reviews where item_id='${x.id}' and status='pending'`));
+  await t.lot(p,100);await t.sync();assert.deepEqual([(await t.see(p)).rp,(await t.see(p)).sp,(await t.see(p)).rc],[90,90,100]);assert.deepEqual(await wait(p),[{c:100,q:10}]);
+  const u=await t.item({track_lots:true});await t.lot(u,60,'receipt','pharmacy_purchase');await t.sync();assert.deepEqual([(await t.see(u)).rp,(await t.see(u)).sp],[0,0],'a new supply is not priced before approval');assert.deepEqual(await wait(u),[{c:60,q:10}]);
+  const md=await t.item({track_lots:true,pricing_kind:'medicine',markup_percent:0});await t.lot(md,60,'receipt','pharmacy_purchase');assert.deepEqual([(await t.see(md)).rp,(await t.see(md)).sp],[60,60],'a medicine as before');
   const f=await t.item({track_lots:true,pricing_kind:'fixed',fixed_sale_price:30});await t.lot(f,60);await t.sync();assert.deepEqual([(await t.see(f)).rp,(await t.see(f)).sp,(await t.see(f)).rc],[30,30,60]);}
  // a purchase received from the reception screen; the practice workspace keeps its own formula
  {const s=await t.item({track_lots:true});await t.buy(s,100,'Z1');await t.sync();const recv=async(ws,rx,loc)=>{const pu=U(8,++seq),pl=U(8,++seq);await d.exec(`insert into clinic_reception.purchases(id,workspace_id,supplier_id,reference,created_by,status,note) values('${pu}','${ws}','${U(8,900)}','r${seq}','${ME}','approved','n');insert into clinic_reception.purchase_lines(id,purchase_id,item_id,quantity,unit_cost) values('${pl}','${pu}','${rx}',4,300)`);
    await d.query('select clinic_reception.catalog_operation($1::uuid,$2,$3::jsonb,$4::uuid)',[ws,'receive_purchase',JSON.stringify({id:pu,location_id:loc,lines:[{line_id:pl,quantity:'4',lot_number:'R'+seq,expiry_date:'2031-01-01'}]}),ME]);};
-  await recv(WS,s.rx,L1);const v=await t.see(s);assert.deepEqual([v.rp,v.sp,v.rc],[375,375,300]);
+  await recv(WS,s.rx,L1);const v=await t.see(s);assert.deepEqual([v.rp,v.sp,v.rc],[125,125,300],'the supply waits for its new price');
   await d.exec(`insert into clinic_reception.workspaces values('${U(1,2)}','trial');insert into clinic_reception.locations values('${U(4,2)}','${U(1,2)}',null);insert into clinic_reception.items(id,workspace_id,code,name,unit,markup) values('${U(5,900)}','${U(1,2)}','T','practice','pc',10);drop trigger reception_stock_bridge on clinic_reception.movements`);
   await recv(U(1,2),U(5,900),U(4,2));assert.equal(+(await rows(d,`select sale_price from clinic_reception.items where id='${U(5,900)}'`))[0].sale_price,330);await d.exec('create trigger reception_stock_bridge after insert on clinic_reception.movements for each row execute function clinic_reception.mirror_stock()');}
  await t.sync();assert.equal(await t.written(t.sync),0);
  // exact rollback, refused over a later change
  await d.exec("do $$begin execute replace(pg_get_functiondef('clinic_reception.sync_stock(uuid)'::regprocedure),'-- Match by immutable IDs only.','-- later');end$$");await assert.rejects(()=>d.exec(RB),/الأحدث الأول/);await d.exec("rollback;do $$begin execute replace(pg_get_functiondef('clinic_reception.sync_stock(uuid)'::regprocedure),'-- later','-- Match by immutable IDs only.');end$$");
  await d.exec(RB);assert.deepEqual((await defs(d)).map(r=>r.d).sort(),d0.map(r=>r.d).sort(),'exact rollback');
- console.log('PASS one source for item price and cost: fault shown before, same price and cost after (with and without lots), 22 live rows, exact rollback.');process.exit(0);
+ console.log('PASS one source for item price and cost: fault shown before, same price and cost after (with and without lots), 26 live rows, exact rollback.');process.exit(0);
 })().catch(e=>{console.error(String(e.message).slice(0,1800),(e.stack||'').split('\n').filter(x=>x.includes('stock-price-one')).join(' '),e.where||'',e.detail||'');process.exit(1);});

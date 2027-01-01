@@ -14,9 +14,12 @@
 --      known cost is its lots sets the price.
 -- Unchanged: fixed / markup / percent / medicine rules, the unit rounding, the ceiling, first expiry first, «سعر الصنف غير محدد — راجع المخزن», included items at
 -- cost, offers, entity prices. Nothing already charged is touched: order lines, movements, invoices and sales carry their own price and cost.
--- MONEY EFFECT: an item whose reception price differs from its store price today takes the store price at the first sync after this file. List them first with
--- supabase/ops/20261227_item_price_change.READONLY.sql.
--- Rollback: supabase/rollbacks/20261227150000_stock_price_one_source.rollback.sql — live dry-run: tests/stock-price-one-source-live-rollback.sql
+--   5. Since 20261228180000 a purchase never changes the price of a SUPPLY that is waiting for approval. (4) respects it: a dearer lot of a supply that came by a purchase, or of a supply
+--      that has a price, goes to the same approval list (supply_price_hold) and keeps its price. Medicines, pharmacy-price items and the first price of an opening file are as today.
+-- NO PRICE CHANGES AT RELEASE. An item whose reception price differs from its store price at this moment keeps the reception price it has (clinic_reception.store_price_keep) until somebody
+-- decides: a new price or an approval in the store ends it by itself, and clinic_reception.store_price_take(codes) ends it for the listed codes (closed to the screens: run it on the
+-- owner's word; null = all). The list with old and new price: supabase/ops/20270103_item_price_change.READONLY.sql (before), select * from clinic_reception.store_price_keep (after).
+-- Rollback: supabase/rollbacks/20270103220000_stock_price_one_source.rollback.sql — live dry-run: tests/stock-price-one-source-live-rollback.sql
 begin;
 -- >>> body >>>
 set local lock_timeout = '5s';
@@ -24,7 +27,7 @@ do $$ declare other text; begin
   if to_regclass('clinic_reception.store_price_saved_defs') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   if to_regprocedure('clinic_reception.sync_stock(uuid)') is null or to_regprocedure('clinic_reception.catalog_operation(uuid,text,jsonb,uuid)') is null
      or to_regprocedure('clinic_finance.inventory_highest_purchase(uuid)') is null or to_regprocedure('clinic_reception.round_item_price(numeric,numeric)') is null
-     or to_regprocedure('clinic_prices.round_unit(numeric)') is null or to_regclass('clinic_reception.price_zero_events') is null
+     or to_regprocedure('clinic_finance.supply_price_hold(uuid,numeric,numeric)') is null or to_regprocedure('clinic_prices.round_unit(numeric)') is null or to_regclass('clinic_reception.price_zero_events') is null
      or (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'inventory_items'
           and column_name in ('pricing_kind', 'fixed_sale_price', 'max_sale_price', 'markup_percent')) <> 4 then raise exception 'ملفات أسعار الأصناف ناقصة — راجع الترتيب'; end if;
   -- «write only what changes» compares with the row these triggers leave: an unknown one has to be looked at first
@@ -36,6 +39,15 @@ end $$;
 create table clinic_reception.store_price_saved_defs(name text primary key, def text not null, new_md5 text);
 alter table clinic_reception.store_price_saved_defs enable row level security;
 revoke all on clinic_reception.store_price_saved_defs from public, anon, authenticated;
+
+-- the items that keep the reception price they had when this file was applied, until somebody decides
+create table clinic_reception.store_price_keep(item_id uuid primary key references public.inventory_items(id) on delete cascade, price numeric(14,2) not null, store_price numeric(14,2) not null, since timestamptz not null default now());
+alter table clinic_reception.store_price_keep enable row level security;
+revoke all on clinic_reception.store_price_keep from public, anon, authenticated;
+insert into clinic_reception.store_price_keep(item_id, price, store_price)
+  select i.id, rx.sale_price, s.price from clinic_reception.items rx join clinic_reception.workspaces w on w.id = rx.workspace_id and w.mode = 'live' join public.inventory_items i on i.id = rx.inventory_item_id
+   cross join lateral (select clinic_reception.round_item_price(i.current_sale_price, i.max_sale_price)::numeric(14,2) price) s
+   where rx.sale_price is distinct from s.price and not (s.price <= 0 and rx.patient_billable and rx.sale_price > 0);
 
 -- the highest cost the store knows for an item: its purchase receipts and its lots
 create function clinic_finance.inventory_store_cost(p_item uuid) returns numeric
@@ -58,7 +70,7 @@ create function clinic_reception.items_from_store(p_workspace uuid, p_item uuid 
 language sql volatile security definer set search_path = pg_catalog, public as $$
   update clinic_reception.items rx set highest_cost = s.cost, sale_price = s.price
     from public.inventory_items i
-   cross join lateral (select clinic_finance.inventory_store_cost(i.id)::numeric(14,4) cost, clinic_reception.round_item_price(i.current_sale_price, i.max_sale_price)::numeric(14,2) price) s
+   cross join lateral (select clinic_finance.inventory_store_cost(i.id)::numeric(14,4) cost, coalesce((select k.price from clinic_reception.store_price_keep k where k.item_id = i.id), clinic_reception.round_item_price(i.current_sale_price, i.max_sale_price)::numeric(14,2)) price) s
    where rx.workspace_id = p_workspace and (p_item is null or rx.id = p_item) and i.id = rx.inventory_item_id
      and (rx.highest_cost is distinct from s.cost
        or rx.sale_price is distinct from s.price
@@ -67,6 +79,16 @@ language sql volatile security definer set search_path = pg_catalog, public as $
                     where e.reception_item_id = rx.id and e.source = 'reception_items' and e.kept_price = rx.sale_price)))
 $$;
 revoke all on function clinic_reception.items_from_store(uuid, uuid) from public, anon, authenticated;
+create function clinic_reception.store_price_take(p_codes text[] default null) returns integer
+language plpgsql volatile security definer set search_path = pg_catalog, public as $$
+declare n integer;
+begin
+  delete from clinic_reception.store_price_keep k using public.inventory_items i where i.id = k.item_id and (p_codes is null or i.sku = any(p_codes) or i.id::text = any(p_codes));
+  get diagnostics n = row_count;
+  perform clinic_reception.items_from_store(w.id) from clinic_reception.workspaces w where w.mode = 'live';
+  return n;
+end $$;
+revoke all on function clinic_reception.store_price_take(text[]) from public, anon, authenticated;
 
 -- 2. the two places that held the old formula
 do $do$
@@ -82,17 +104,17 @@ begin
   end if;$a$,
      $b$null,greatest(x.unit_cost,0),null,now(),true);
   else
-   -- the cost follows the store (20261227150000); movements already written keep their own cost
+   -- the cost follows the store (20270103220000); movements already written keep their own cost
    update clinic_reception.lots set unit_cost=x.unit_cost where id=l and unit_cost is distinct from x.unit_cost::numeric(14,4);
   end if;$b$),
     ('clinic_reception.sync_stock(uuid)', 3,
      $a$ -- Highest purchase cost is a pricing reference, not a retrospective cost revaluation.
  update clinic_reception.items rx set highest_cost=greatest(rx.highest_cost,coalesce((select max(unit_cost) from public.inventory_lots where item_id=rx.inventory_item_id),0)),sale_price=round(greatest(rx.highest_cost,coalesce((select max(unit_cost) from public.inventory_lots where item_id=rx.inventory_item_id),0))*(1+rx.markup/100),2) where rx.workspace_id=p_workspace and rx.inventory_item_id is not null;$a$,
-     $b$ -- price and highest cost are the store's own (20261227150000); a pricing reference, not a retrospective cost revaluation
+     $b$ -- price and highest cost are the store's own (20270103220000); a pricing reference, not a retrospective cost revaluation
  perform clinic_reception.items_from_store(p_workspace);$b$),
     ('clinic_reception.catalog_operation(uuid,text,jsonb,uuid)', 1,
      $a$   update clinic_reception.items set highest_cost=current_cost,sale_price=round(current_cost*(1+markup/100),2) where id=item.id;$a$,
-     $b$   -- an item of the real store takes the store's price (20261227150000); the practice workspace has no store behind it
+     $b$   -- an item of the real store takes the store's price (20270103220000); the practice workspace has no store behind it
    if item.inventory_item_id is not null then perform clinic_reception.items_from_store(p_workspace,item.id);
    else update clinic_reception.items set highest_cost=current_cost,sale_price=round(current_cost*(1+markup/100),2) where id=item.id;end if;$b$)
     ) x(f, k, a, b) order by f, k loop
@@ -110,6 +132,7 @@ create function clinic_reception.store_price_follow() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare p numeric(14,2) := clinic_reception.round_item_price(new.current_sale_price, new.max_sale_price);
 begin
+  delete from clinic_reception.store_price_keep where item_id = new.id;   -- a price was decided in the store
   update clinic_reception.items set sale_price = p
    where id in (select rx.id from clinic_reception.items rx join clinic_reception.workspaces w on w.id = rx.workspace_id and w.mode = 'live'
                  where rx.inventory_item_id = new.id and rx.sale_price is distinct from p for update of rx skip locked);
@@ -117,7 +140,7 @@ begin
 end $$;
 revoke all on function clinic_reception.store_price_follow() from public, anon, authenticated;
 create trigger reception_store_price_follow after update on public.inventory_items
-  for each row when (old.current_sale_price is distinct from new.current_sale_price) execute function clinic_reception.store_price_follow();
+  for each row when ((old.current_sale_price, old.pricing_kind, old.fixed_sale_price, old.max_sale_price) is distinct from (new.current_sale_price, new.pricing_kind, new.fixed_sale_price, new.max_sale_price)) execute function clinic_reception.store_price_follow();
 
 -- 4. no copy back from the reception; the two effects only it had are the store's own now
 insert into clinic_reception.store_price_saved_defs(name, def)
@@ -135,6 +158,11 @@ begin
   if coalesce(c, 0) <= 0 or c <= prev then return null; end if;
   select * into i from public.inventory_items where id = new.item_id for update;
   if not found or i.pricing_kind = 'fixed' then return null; end if;
+  if i.pricing_kind = 'supply' and i.max_sale_price is null and (new.movement_type = 'receipt' or i.current_sale_price > 0) then
+    -- the urgent pharmacy purchase is put on the approval list by its own trigger
+    if new.reference_type is distinct from 'pharmacy_purchase' then perform clinic_finance.supply_price_hold(i.id, c, new.quantity_delta); end if;
+    return null;
+  end if;
   p := clinic_reception.round_item_price(round(c * (1 + i.markup_percent / 100), 2), i.max_sale_price);
   if p is distinct from i.current_sale_price then
     if new.created_by is not null then
