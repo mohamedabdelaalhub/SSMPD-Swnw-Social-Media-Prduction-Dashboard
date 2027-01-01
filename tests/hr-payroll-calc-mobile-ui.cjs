@@ -41,6 +41,13 @@ const { page: html, ROOT } = require('./helpers/hr-payroll-calc-page.cjs');
       assert.equal(m.page, 0, tag + ': no horizontal page overflow');
       if (width === 390) assert(m.labels.some(h => h > 40), tag + ': a long label wraps to a second line');
       if (m.wideMin) assert.equal(m.wideMin, '560px', 'the wide HR lists keep their minimum width');
+      // the month of the salary is the one on the screen; the month whose revenue carries it is a choice, sent with the request (owner 2027-01-01)
+      const own = page.locator('.wp-modal [data-chm-q=for] button'); assert.equal(await own.count(), 1); assert.equal(await own.isDisabled(), true, tag + ': the month of the salary is fixed');
+      const pick = page.locator('.wp-modal [data-chm-q=charge] .chm-c button[data-m]').first(), m0 = await pick.getAttribute('data-m'); await pick.click(); assert.equal(await pick.getAttribute('aria-pressed'), 'true');
+      await page.fill('.wp-modal [name=reference]', 'PAY-1'); await page.fill('.wp-modal [name=note]', 'راجعت الورديات'); await page.click('.wp-modal [type=submit]'); await page.waitForFunction(() => calls.includes('clinic_finance_charge_month'));
+      const sent = await page.evaluate(() => window.sent && window.sent.clinic_finance_charge_month); assert.equal(sent.p_action, 'hr_payroll'); assert.equal(sent.p.person, 'p1'); assert.match(sent.p.month, /^20\d\d-\d\d$/); assert.equal(sent.p.month_charge, m0); assert.match(sent.p.token, /^[0-9a-f-]{36}$/);
+      assert(!(await page.evaluate(() => calls.includes('hr_payroll_prepare'))), tag + ': one way only');
+      if (!(await page.locator('.wp-modal').count())) { assert.deepEqual(errors, []); done.push(tag); await page.close(); continue; }
       await page.click('.wp-modal [data-close]');
       assert.equal(await page.locator('.wp-modal').count(), 0, tag + ': ✕ closes the window');
       assert.deepEqual(errors, []);
