@@ -1,0 +1,10 @@
+{
+  "match": "اسم من وقّع",
+  "title": "من وقّع الإقرار",
+  "text": "اكتب اسم ولي الأمر أو المفوَّض كما هو على الإقرار الموقّع.",
+  "article": "hospital-operations",
+  "tabs": [
+    "hospital_support",
+    "inpatient_services"
+  ]
+}

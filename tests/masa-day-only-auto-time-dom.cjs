@@ -6,12 +6,12 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const dom=new JSDOM('<!doctype html><body><div id="host"><div class="rx-actions" data-section-actions></div></div></body>',{runScripts:'outside-only'});
  const w=dom.window,calls=[],toasts=[];
  const T=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date());
- const T2=new Date(Date.parse(T+'T12:00:00Z')+86400000).toISOString().slice(0,10);
+ const T2=new Date(Date.parse(T+'T12:00:00Z')+86400000).toISOString().slice(0,10),T3=new Date(Date.parse(T+'T12:00:00Z')+2*86400000).toISOString().slice(0,10);
  const rows=[
   {id:'a1',source:'masa',state:'booked',auto_timed:true,time_told_at:null,day:T2,starts_at:T2+'T20:40:00Z',appointment_id:'ap1',customer_name:'منى سمير',phone:'01000000000',doctor_name:'أخصائي جلدية',provider_id:'pv1'},
   {id:'a2',source:'masa',state:'booked',auto_timed:true,time_told_at:new Date().toISOString(),day:T2,starts_at:T2+'T21:00:00Z',appointment_id:'ap2',customer_name:'متبلّغ قبل كده',provider_id:'pv1'},
   {id:'f1',source:'masa',state:'review',review_kind:'full_day',reason:'يوم الدكتور مليان — مفيش ميعاد فاضي في اليوم ده.',day:T2,customer_name:'هالة مصطفى',phone:'01000000000',doctor_name:'أخصائي جلدية',provider_id:'pv1'}];
- const extras={f1:{id:'f1',free:[],suggest:[T2.replace(/\d\d$/,m=>String(+m+1).padStart(2,'0'))+'T20:15:00Z'],capacity:{booked:12,capacity:8}},a1:{id:'a1',free:[T2+'T21:20:00Z'],suggest:[],capacity:{booked:6,capacity:8}}};
+ const extras={f1:{id:'f1',free:[],suggest:[T3+'T20:15:00Z'],capacity:{booked:12,capacity:8}},a1:{id:'a1',free:[T2+'T21:20:00Z'],suggest:[],capacity:{booked:6,capacity:8}}};
  w.SSMPDToast={show:(m,k)=>toasts.push([m,k])};w.confirm=()=>true;
  w.SSMPDDb={client:{rpc:async(n,a)=>{calls.push([n,JSON.parse(JSON.stringify(a))]);
   if(a.p_action==='list')return {data:{enabled:true,synced_at:new Date().toISOString(),rows,services:[]},error:null};

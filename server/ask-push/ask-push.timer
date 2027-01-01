@@ -1,0 +1,9 @@
+[Unit]
+Description=Every 20 seconds: phone notifications of the questions Claude asks
+[Timer]
+OnBootSec=60
+OnUnitInactiveSec=20
+AccuracySec=1
+Unit=ask-push.service
+[Install]
+WantedBy=timers.target

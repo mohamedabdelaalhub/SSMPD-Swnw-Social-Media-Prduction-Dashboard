@@ -6,6 +6,8 @@
      - every decision on MY request: «تم اعتماد …» / «اترفض …» (public.request_decision_notices, #1172).
    Each card: «فتح التفاصيل» (opens the booking / the decision) and ✕. Both close the card for good (app_toasts_dismiss, any device).
    Several at once → the OLDEST shows with an orange +N; +N opens the rest (search by typing, «افتح», ✕, Esc).
+   «قفل الكل (N)» (owner 2026-12-29 «عايز زرار قفل كل النوتيفيكيشنز»): from two cards up, on the first card; closes every booking and
+   decision card waiting now, for this person only. A card that arrives after the press still shows. The bookings and the 🔔 are not touched.
    Live through Realtime (booking_notices / request_decision_notices INSERT), with a 90 s refresh as a fallback. The 🔔 bell is unchanged. */
 (function (w, d) {
   'use strict';
@@ -44,6 +46,7 @@
       '.atx-n{min-width:30px;height:30px;padding:0 7px;border-radius:999px;background:#F15A22;color:#fff;font:inherit;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;direction:ltr;cursor:pointer;border:0}' +
       '.atx-a{grid-column:2/4;display:flex;margin-top:8px}' +
       '.atx-go{border:0;background:transparent;font:inherit;font-size:14.5px;padding:6px 10px;margin-inline-start:-10px;border-radius:10px;color:#16212E;font-weight:700;cursor:pointer;display:inline-flex;gap:8px;align-items:center;transition:background .15s}' +
+      '.atx-all{margin-inline-start:auto;border:1px solid #D9DEE4;background:#fff;font:inherit;font-size:14px;font-weight:700;color:#16212E;padding:6px 14px;min-height:36px;border-radius:999px;cursor:pointer;white-space:nowrap}.atx-all:hover{background:#F1F2F4}.atx-all:focus-visible{outline:2px solid #F15A22;outline-offset:2px}' +
       '.atx-go::after{content:"←";transition:transform .15s}.atx-go:hover{background:#F1F2F4}.atx-go:hover::after{transform:translateX(-4px)}.atx-go:active{background:#E6E8EB}.atx-go:focus-visible{outline:2px solid #F15A22;outline-offset:2px}' +
       '.atx-list{pointer-events:auto;background:#fff;border-radius:24px;box-shadow:0 1px 2px rgba(22,33,46,.06),0 14px 34px rgba(22,33,46,.16);overflow:auto;max-height:70vh}' +
       '.atx-lh{display:flex;align-items:center;gap:10px;padding:16px 18px 6px}.atx-lh b{flex:1;font-size:15.5px}' +
@@ -68,7 +71,8 @@
     if (b.event === 'cancelled') return 'كان ' + at(b.starts_at);
     return at(b.starts_at);
   }
-  function bookingCard(b, more) {
+  function allBtn(n) { return n > 1 ? '<button type="button" class="atx-all" data-atx-all>قفل الكل (' + n + ')</button>' : ''; }
+  function bookingCard(b, more, all) {
     var who = [b.patient_name, [b.provider_name, b.department].filter(Boolean).join(' — ')].filter(Boolean).join(' · ');
     var when = b.starts_at ? bkWhen(b) : '';
     return '<div class="atx bk" role="status" data-atx="booking" data-id="' + esc(b.id) + '"><span class="atx-ic">' + ICON.booking + '</span>' +
@@ -76,9 +80,9 @@
       '<div class="atx-end">' + (more ? '<button type="button" class="atx-n" data-atx-more="booking" aria-label="' + more + ' حجوزات تانية">+' + more + '</button>' : '') +
       '<button type="button" class="atx-x" data-atx-x aria-label="قفل">✕</button></div>' +
       '<div class="atx-m">' + esc(who) + '</div><div class="atx-s">' + esc([when, b.service_name, ago(b.created_at)].filter(Boolean).join(' · ')) + '</div>' +
-      '<div class="atx-a"><button type="button" class="atx-go" data-atx-open>فتح التفاصيل</button></div></div>';
+      '<div class="atx-a"><button type="button" class="atx-go" data-atx-open>فتح التفاصيل</button>' + allBtn(all) + '</div></div>';
   }
-  function decisionCard(n, more) {
+  function decisionCard(n, more, all) {
     var ok = n.decision === 'approved';
     return '<div class="atx ' + (ok ? 'ok' : 'no') + '" role="status" data-atx="decision" data-id="' + esc(n.id) + '"><span class="atx-ic">' + (ok ? ICON.approved : ICON.rejected) + '</span>' +
       '<div class="atx-t">' + (ok ? 'تم اعتماد ' : 'اترفض ') + '<em>' + esc(n.kind_label || 'الطلب') + '</em></div>' +
@@ -86,7 +90,7 @@
       '<button type="button" class="atx-x" data-atx-x aria-label="قفل">✕</button></div>' +
       '<div class="atx-m">' + esc([n.subject, n.decided_by_name ? (ok ? 'اعتمده ' : 'رفضه ') + n.decided_by_name : ''].filter(Boolean).join(' · ')) + '</div>' +
       '<div class="atx-s">' + esc([n.note ? (ok ? 'ملاحظة: ' : 'السبب: ') + n.note : '', hm(n.created_at)].filter(Boolean).join(' · ')) + '</div>' +
-      '<div class="atx-a"><button type="button" class="atx-go" data-atx-open>فتح التفاصيل</button></div></div>';
+      '<div class="atx-a"><button type="button" class="atx-go" data-atx-open>فتح التفاصيل</button>' + allBtn(all) + '</div></div>';
   }
   function listHtml(kind) {
     var all = (kind === 'booking' ? state.bookings : state.decisions).slice(1), q = norm(state.q.trim());
@@ -103,9 +107,9 @@
   }
   function paint() {
     if (!state.me) { var old = d.getElementById('app-toasts'); if (old) old.remove(); return; }
-    css(); var el = dock(), b = state.bookings, n = state.decisions;
-    el.innerHTML = (b.length ? bookingCard(b[0], b.length - 1) : '') + (state.list === 'booking' && b.length > 1 ? listHtml('booking') : '') +
-      (n.length ? decisionCard(n[0], n.length - 1) : '') + (state.list === 'decision' && n.length > 1 ? listHtml('decision') : '');
+    css(); var el = dock(), b = state.bookings, n = state.decisions, all = b.length + n.length;
+    el.innerHTML = (b.length ? bookingCard(b[0], b.length - 1, all) : '') + (state.list === 'booking' && b.length > 1 ? listHtml('booking') : '') +
+      (n.length ? decisionCard(n[0], n.length - 1, b.length ? 0 : all) : '') + (state.list === 'decision' && n.length > 1 ? listHtml('decision') : '');
     wire(el);
   }
   function drop(kind, id) {
@@ -113,6 +117,21 @@
     for (var i = arr.length - 1; i >= 0; i--) if (arr[i].id === id) arr.splice(i, 1);
     if (arr.length < 2 && state.list === kind) { state.list = null; state.q = ''; }
     return rpc('app_toasts_dismiss', { p_kind: kind, p_ids: [id] }).catch(function () { /* stays closed here; the next refresh may show it again */ });
+  }
+  /* the feed brings 50 of a kind at most: what was already waiting behind them when the button was pressed is closed too (5 rounds at most) */
+  function closeAll() {
+    var till = Date.now();
+    function round(left) {
+      var was = function (x) { return !(new Date(x.created_at).getTime() > till); }, id = function (x) { return x.id; };
+      var b = state.bookings.filter(was).map(id), n = state.decisions.filter(was).map(id);
+      if (!left || !(b.length + n.length)) return Promise.resolve();
+      state.bookings = state.bookings.filter(function (x) { return !was(x); }); state.decisions = state.decisions.filter(function (x) { return !was(x); });
+      state.list = null; state.q = ''; paint();
+      return Promise.all([b.length ? rpc('app_toasts_dismiss', { p_kind: 'booking', p_ids: b }) : null, n.length ? rpc('app_toasts_dismiss', { p_kind: 'decision', p_ids: n }) : null])
+        .then(function () { return rpc('app_toasts_feed'); })
+        .then(function (f) { state.bookings = (f && f.bookings) || []; state.decisions = (f && f.decisions) || []; paint(); return round(left - 1); });
+    }
+    return round(5).catch(function () { state.busy = false; return load(); });   // not saved: the cards come back instead of looking closed
   }
   function find(kind, id) { return (kind === 'booking' ? state.bookings : state.decisions).filter(function (x) { return x.id === id; })[0]; }
   function openItem(kind, id) {
@@ -129,6 +148,7 @@
       card.querySelector('[data-atx-open]').onclick = function () { openItem(kind, id); };
       var more = card.querySelector('[data-atx-more]'); if (more) more.onclick = function () { state.list = state.list === kind ? null : kind; state.q = ''; paint(); var q = el.querySelector('[data-atx-q]'); if (q) q.focus(); };
     });
+    var every = el.querySelector('[data-atx-all]'); if (every) every.onclick = closeAll;
     var list = el.querySelector('[data-atx-list]');
     if (list) {
       var kind = list.getAttribute('data-atx-list');

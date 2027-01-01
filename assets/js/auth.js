@@ -50,7 +50,8 @@
     },
 
     signOut: function () {
-      return client.auth.signOut();
+      var M = window.SSMPDModRequest, go = function () { return client.auth.signOut(); };   // the phone notification stops with the session (ask-push.js)
+      return M && M.signingOut ? M.signingOut().then(go, go) : go();
     },
 
     getSession: function () {
