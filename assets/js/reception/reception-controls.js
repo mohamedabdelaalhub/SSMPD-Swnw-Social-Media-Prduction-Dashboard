@@ -9,7 +9,7 @@ function opts(c,list,label){return (c.data[list]||[]).map(function(x){return [x.
 function form(c,title,body,a,base){return c.modal(title,body,function(v,k){if(a==='task')v.due_at=c.cairoISO(v.due_at);return c.command(a,{...v,...base},k);});}
 var KIND_LABELS={method_fix:'تصحيح طريقة الدفع',service_void:'إلغاء خدمة اتدخلت بالغلط',credit_note:'إشعار دائن لخدمة',package_cancel:'إيقاف باكج',refund:'استرداد',doctor_payout:'صرف أتعاب طبيب',supplier_payout:'سداد مورد',expense:'مصروف',fund:'تغذية خزينة',waste:'هالك',transfer_loss:'فقد تحويل',claim_correction:'تصحيح مطالبة',claim_submit:'إعادة تقديم مطالبة',claim_contractual:'تخفيض تعاقدي',claim_loss:'خسارة ائتمان',claim_payment:'تحصيل من جهة'};
 var METHOD_LABELS={cash:'نقدي',pos:'فيزا',bank:'تحويل بنكي',instapay:'إنستا باي',wallet:'محفظة'};
-var MSG_KIND_AR={confirmation:'تأكيد حجز',reminder:'تذكير بالموعد',cancellation:'إلغاء حجز',reschedule:'تغيير موعد'};
+var MSG_KIND_AR={confirmation:'تأكيد حجز',reminder:'تذكير بالموعد',cancellation:'إلغاء حجز',reschedule:'تغيير موعد',journey_arrived:'وصولك اتسجّل',queue_called:'دورك الآن',doctor_delay:'تأخير الدكتور',feedback_request:'طلب تقييم',help_ack:'رد على طلب مساعدة',followup_reminder:'تذكير بالمتابعة',result_ready:'النتيجة جاهزة',followup_booking_offer:'عرض حجز متابعة',doctor_booking:'حجز جديد (للدكتور)',doctor_arrival:'وصول (للدكتور)',money_returned:'رجوع فلوس'};
 var MSG_STATUS_AR={draft:'مسودة / بانتظار الاعتماد',approved:'معتمدة',cancelled:'ملغاة',sent:'اتبعتت',delivery_unknown:'التسليم غير مؤكد',failed:'فشلت'};
 var TASK_STATUS_AR={open:'مفتوحة',submitted:'اتسلّمت للمراجعة',accepted:'مقبولة',returned:'اترجعت للتعديل'};
 var STATUS_AR={pending:'بانتظار المراجعة',approved:'معتمد',rejected:'مرفوض'};

@@ -231,6 +231,8 @@ button.journey-metric.is-alert strong{color:#b42318}
    and the pill became a circle. The name never shrinks below its own width (up to the whole chip); the extra tags shrink and end with «…». */
 .journey-v3 .journey-hour .journey-chip .journey-chip-name{flex:1 1 auto!important;min-width:0!important;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal}
 .journey-v3 .journey-hour .journey-chip>*:not(.journey-chip-name):not(.journey-chip-time){flex:0 100 auto;min-width:2.4em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the waiting / late minutes are the number the desk works by («41 د» read «1…» beside a long name): the name gives way, never the minutes */
+.journey-v3 .journey-hour .journey-chip>.journey-chip-sub:not(.rfu-chip){flex:none;overflow:visible;text-overflow:clip}
 /* «رحلة المريض» بالستايل الهادي (المالك 2026-12-07). كل القواعد تحت .jtl-modal (نافذة الرحلة بس) — تايم لاين الساعات في اللوحة ما بيتلمسش. */
 @media screen{
 .modal-backdrop.rx-modal.jtl-modal>.modal{background:#fff;width:min(760px,95vw);border-radius:24px;padding:20px 24px 0;box-shadow:0 24px 64px rgba(22,33,46,.22)}

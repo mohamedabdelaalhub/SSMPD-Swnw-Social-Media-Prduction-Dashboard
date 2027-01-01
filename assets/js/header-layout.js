@@ -81,8 +81,10 @@
 
     /* search: the wide field in the middle */
     var gs = d.getElementById('global-search-toggle'), lab = gs && q('.gs-label', gs);
-    setText(lab, w.innerWidth >= 1200 ? 'ابحث عن مريض أو شاشة…' : 'ابحث عن مريض…');
-    if (gs) { setAttr(gs, 'title', 'ابحث عن مريض أو شاشة ( / )'); setAttr(gs, 'aria-label', 'ابحث عن مريض أو شاشة'); }
+    /* who cannot see patients is not promised one (app.js setupGlobalSearch says which) */
+    var pt = d.documentElement.getAttribute('data-gs-patients') !== '0', gt = pt ? 'ابحث عن مريض أو شاشة' : 'ابحث عن شاشة';
+    setText(lab, pt && w.innerWidth < 1200 ? 'ابحث عن مريض…' : gt + '…');
+    if (gs) { setAttr(gs, 'title', gt + ' ( / )'); setAttr(gs, 'aria-label', gt); }
 
     /* tooltips + the phone labels (row 2) */
     var labels = [[q('.global-search', tools), 'بحث'], [bellWrap, 'الإشعارات'], [d.getElementById('sc-msg-btn'), 'الرسائل'], [d.getElementById('br-top'), 'الفرع']];

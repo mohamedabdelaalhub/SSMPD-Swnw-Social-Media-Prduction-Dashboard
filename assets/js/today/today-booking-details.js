@@ -20,7 +20,7 @@ var EV={'patient.on_the_way':'المريض في الطريق','patient.arrived':
  'consultation.review':'رجع للدكتور','visit.completed':'خلصت الزيارة','appointment.no_show':'لم يحضر','appointment.no_show_undone':'رجع محجوز (ماجاش اتسجّلت بالغلط)','appointment.cancelled':'اتلغى الحجز','appointment.rescheduled':'اتغيّر الميعاد',
  'queue.priority_changed':'اتغيّرت الأولوية','patient.help_requested':'طلب مساعدة','lab.requested':'اتطلب تحليل','imaging.requested':'اتطلبت أشعة'};
 var EV_SRC={dashboard:'من الداشبورد',qr:'من كود QR',patient_portal:'من المريض (الموبايل)',whatsapp:'من الواتساب',system:'من النظام'};
-var MSG={confirmation:'تأكيد الحجز',reminder:'تذكير',cancellation:'إلغاء',reschedule:'تغيير الميعاد'};
+var MSG={confirmation:'تأكيد الحجز',reminder:'تذكير',cancellation:'إلغاء',reschedule:'تغيير الميعاد',journey_arrived:'وصولك اتسجّل',queue_called:'دورك الآن',doctor_delay:'تأخير الدكتور',feedback_request:'طلب تقييم',help_ack:'رد على طلب مساعدة',followup_reminder:'تذكير بالمتابعة',result_ready:'النتيجة جاهزة',followup_booking_offer:'عرض حجز متابعة',doctor_booking:'حجز جديد (للدكتور)',doctor_arrival:'وصول (للدكتور)',money_returned:'رجوع فلوس'};
 var MSG_ST={draft:'متجهزة (لسه ما اتبعتتش)',approved:'اتوافق عليها',cancelled:'اتلغت',sent:'اتبعتت',delivered:'وصلت'};
 var REQ={refund:'استرداد فلوس',credit_note:'إشعار دائن (تخفيض)',service_void:'إلغاء خدمة اتدخلت غلط'};
 var REQ_ST={pending:'مستني المراجعة',approved:'اتعتمد',rejected:'اترفض'};

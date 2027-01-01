@@ -507,6 +507,10 @@
 @media screen and (max-width:760px){
  :is(#view-container,body) .cm-shell.calm{--cv-gap:16px}
  :is(#view-container,body) .cm-shell.calm .cm-top{padding:14px}
+ /* the title keeps its own room; «مين بيرد على الرسايل؟» and the icons go under it when one row is too short (they covered «التعليقات») */
+ :is(#view-container,body) .cm-shell.calm .cm-head.cm-bar{flex-wrap:wrap;row-gap:8px}
+ :is(#view-container,body) .cm-shell.calm .cm-bar-title{flex:1 1 auto;min-width:max-content}
+ :is(#view-container,body) .cm-shell.calm .cm-bar-end{flex:0 1 auto;max-width:100%}
  :is(#view-container,body) .cm-shell.calm .cm-autopilot,:is(#view-container,body) .cm-shell.calm .cm-sync{display:none}
  :is(#view-container,body) .cm-shell.calm .cm-syncbox{padding:0;background:none;height:auto}
  :is(#view-container,body) .cm-shell.calm #cm-refresh{width:40px;height:40px;min-width:40px;min-height:40px;border-radius:var(--calm-r-ctl);background:var(--calm-sunk);box-shadow:none}

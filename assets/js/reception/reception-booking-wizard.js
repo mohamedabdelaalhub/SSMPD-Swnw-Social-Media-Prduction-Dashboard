@@ -191,8 +191,17 @@ function enhance(root,form,ctx){
  /* validation of one step: the browser's own field rules + the required «مصدر الحجز» */
  function fieldsOf(n){return Array.prototype.filter.call(form.elements,function(el){return el.closest('[data-bw-pane]')===panes[n]&&!(quick&&!el.closest('[data-bw-keep]'));});}
  function visible(el){return !!(el.getClientRects&&el.getClientRects().length);}
- function bad(msg){errBox.textContent=msg;errBox.hidden=!msg;}
- function check(n,report){bad('');var list=fieldsOf(n);for(var i=0;i<list.length;i++){var el=list[i];if(pkgOn&&el.name==='payer_kind')continue;if(el.willValidate&&!el.checkValidity()){if(report){var l=el.closest('label,fieldset,section');bad((l&&(l.querySelector('legend,b,span')||{}).textContent||'في خانة ناقصة')+' — '+(el.validity&&el.validity.valueMissing?'لازم تختار أو تكتب هنا':(el.validationMessage||'كمّل الخانة دي')));if(visible(el))el.reportValidity();}return false;}}
+ function bad(msg){errBox.textContent=msg;errBox.hidden=!msg;if(errHome&&errBox.parentNode!==errHome)errHome.appendChild(errBox);}
+ /* the missing field by its own name, right under it and in view: the line used to stand at the foot of the window, below the screen, with words glued
+    from the field's choices («كاشالمريض بيدفع — …»), so «التالي» looked dead (screen check 2026-12-31) */
+ var errHome=errBox.parentNode;
+ function badAt(el){var v=el.validity||{},list=el.getAttribute('role')==='combobox',miss=v.valueMissing||list,own=!el.name&&el.id&&form.querySelector('label[for="'+el.id+'"]'),name=(own?own.textContent.trim():label(el))||'الخانة دي',
+   near=el.closest('.rx-combo-field,label,fieldset');
+  if(el.type==='radio'){var all=form.querySelectorAll('input[name="'+el.name+'"]'),last=all[all.length-1];near=el;while(near!==form&&!near.contains(last))near=near.parentElement;}   /* under the whole group of choices */
+  bad(name+' — '+(list||miss&&el.tagName==='SELECT'?'لازم تختار من القايمة':miss?(el.type==='radio'?'لازم تختار واحد من الاختيارات':/^(date|time)$/.test(el.type)?'لازم تختار هنا':'لازم تكتب هنا'):(el.validationMessage||'كمّل الخانة دي')));
+  while(near&&!visible(near)&&near!==form)near=near.parentElement;if(near&&near!==form&&!near.hasAttribute('data-bw-pane'))near.after(errBox);
+  try{if(visible(el)&&!list)el.focus({preventScroll:true});var r=errBox.getBoundingClientRect(),at=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(!at||!errBox.contains(at))errBox.scrollIntoView({block:'center'});}catch(_){}}   /* a search list does not pop open by itself; the page moves only when the line is out of sight */
+ function check(n,report){bad('');var list=fieldsOf(n);for(var i=0;i<list.length;i++){var el=list[i];if(pkgOn&&el.name==='payer_kind')continue;if(el.willValidate&&!el.checkValidity()){if(report)badAt(el);return false;}}
   if(n===1&&form.elements.source&&!quick){var v=form.elements.source.value,src=form.querySelector('[data-rx-src]');if(!v||v==='unknown'){if(report&&src){src.classList.add('is-bad');var er=src.querySelector('[data-rx-src-err]');if(er)er.hidden=false;try{src.scrollIntoView({block:'center'});}catch(_){}bad('اختار مصدر الحجز الأول — المريض جه منين؟');}return false;}
    if(v==='doctor_referral'){var rk=form.querySelector('input[name="referrer_kind"]:checked');if(!rk||!rk.value){if(report)bad('اختار الدكتور المحوِّل — من المركز أو من بره');return false;}}}
   return true;}
@@ -248,8 +257,7 @@ function enhance(root,form,ctx){
     (owner bug 2026-12-17). So the check runs on the click itself, and any field the browser still refuses opens its step with a message. */
  var invArmed=false;submit.addEventListener('click',function(e){var n=stepWithInvalid();if(!n){invArmed=true;setTimeout(function(){invArmed=false;},0);return;}e.preventDefault();e.stopImmediatePropagation();if(!quick){step=n;seen=Math.max(seen,n);paint();}check(n,true);},true);
  var invShown=false;form.addEventListener('invalid',function(e){if(!invArmed||invShown)return;invShown=true;setTimeout(function(){invShown=false;},0);var el=e.target,p=el.closest&&el.closest('[data-bw-pane]'),n=p?+p.getAttribute('data-bw-pane'):0;
-  if(n&&!quick&&n!==step){step=n;seen=Math.max(seen,n);paint();}if(visible(el))return;var l=el.closest('label,fieldset,section');
-  bad((l&&(l.querySelector('legend,b,span')||{}).textContent||'في خانة ناقصة')+' — '+(el.validity&&el.validity.valueMissing?'لازم تختار أو تكتب هنا':(el.validationMessage||'كمّل الخانة دي')));},true);
+  if(n&&!quick&&n!==step){step=n;seen=Math.max(seen,n);paint();}if(visible(el))return;badAt(el);},true);
  root.addEventListener('submit',function(e){var n=stepWithInvalid();if(n){if(!quick){step=n;seen=Math.max(seen,n);paint();}check(n,true);e.preventDefault();e.stopImmediatePropagation();return;}submitting=true;},true);
  if(status)new MutationObserver(function(){if(status.textContent.trim()){submitting=false;}}).observe(status,{childList:true,characterData:true,subtree:true});
  /* saved (the modal goes away only after a successful save): its draft is done */

@@ -180,7 +180,7 @@
   function looks() { return w.SSMPDLazy ? w.SSMPDLazy.css('assets/css/finance-calm-screens.css?v=h-ce5ff3198f64').catch(function () {}) : Promise.resolve(); }
   /* the head's own buttons: back, refresh, «إزاي؟», «⋯» */
   function frame(box) {
-    box.querySelectorAll('[data-pcu-back]').forEach(function (b) { b.onclick = function () { w.history.back(); }; });
+    box.querySelectorAll('[data-pcu-back]').forEach(function (b) { b.onclick = function () { if (w.SSMPDBackNav) w.SSMPDBackNav.back(); else w.history.back(); }; });
     function shut(x) { if (x.open && x.close) x.close(); else x.removeAttribute('open'); }
     box.querySelectorAll('[data-pcu-open]').forEach(function (b) { b.onclick = function () { var x = box.querySelector('[data-pcu-dlg="' + b.getAttribute('data-pcu-open') + '"]'); if (x.showModal) x.showModal(); else x.setAttribute('open', ''); }; });
     box.querySelectorAll('[data-pcu-close]').forEach(function (b) { b.onclick = function () { shut(b.closest('dialog')); }; });

@@ -97,14 +97,14 @@ function loginView(message){
   };
 }
 function forgotPasswordView(message){
-  root.innerHTML='<div class="auth-page"><div class="auth-wrap"><div class="auth-brand"><img src="../assets/img/logo.svg" alt="Swnw"><div><b>Swnw</b><span>بوابة المستخدم</span></div></div><section class="auth-card"><div class="auth-heading"><h1>استعادة كلمة السر</h1><p>اكتب بريدك المسجل في بوابة المريض. سنرسل لك رابطًا آمنًا لتعيين كلمة سر جديدة.</p></div>'+(message?'<div class="notice '+(message.type||"")+'">'+esc(message.text)+'</div>':"")+'<div class="field"><label>البريد الإلكتروني</label><input id="forgot-email" type="email" autocomplete="email"></div><button class="btn block" id="forgot-submit">إرسال رابط التغيير</button><button class="auth-nav-btn" id="forgot-back" style="margin-top:10px;">رجوع لتسجيل الدخول</button></section>'+legalLink()+'</div></div>';
+  root.innerHTML='<div class="auth-page"><div class="auth-wrap"><div class="auth-brand"><img src="../assets/img/logo.svg" alt="Swnw"><div><b>Swnw</b><span>بوابة المستخدم</span></div></div><section class="auth-card"><div class="auth-heading"><h1>استعادة كلمة السر</h1><p>اكتب بريدك المسجل في البوابة. سنرسل لك رابطًا آمنًا لتعيين كلمة سر جديدة.</p></div>'+(message?'<div class="notice '+(message.type||"")+'">'+esc(message.text)+'</div>':"")+'<div class="field"><label>البريد الإلكتروني</label><input id="forgot-email" type="email" autocomplete="email"></div><button class="btn block" id="forgot-submit">إرسال رابط التغيير</button><button class="auth-nav-btn" id="forgot-back" style="margin-top:10px;">رجوع لتسجيل الدخول</button></section>'+legalLink()+'</div></div>';
   document.getElementById("forgot-back").onclick=function(){loginView();};
   document.getElementById("forgot-submit").onclick=function(){
     var btn=this,email=document.getElementById("forgot-email").value.trim().toLowerCase();
     if(!email){forgotPasswordView({type:"error",text:"اكتب البريد الإلكتروني."});return;}
     btn.disabled=true;btn.textContent="جاري الإرسال…";
     window.SSMPDTurnstile.token().then(function(ct){return invoke("patient-portal-self-service",{op:"request_password_reset",email:email,captcha_token:ct});}).then(function(){
-      forgotPasswordView({type:"ok",text:"إذا كان البريد مرتبطًا بحساب مريض مفعل، أرسلنا رابط تغيير كلمة السر إليه."});
+      forgotPasswordView({type:"ok",text:"إذا كان البريد مرتبطًا بحساب مفعل، أرسلنا رابط تغيير كلمة السر إليه."});
     }).catch(function(e){forgotPasswordView({type:"error",text:errText(e)});});
   };
 }
