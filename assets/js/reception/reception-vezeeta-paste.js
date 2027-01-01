@@ -84,6 +84,19 @@ function wire(form,ctx){if(!form||(ctx&&ctx.appointment)||form.querySelector('[d
   var dk=out.querySelector('[data-vzp-dup-ok]');if(dk)dk.onclick=function(){if(w.confirm('فيه حجز لنفس المريض مع نفس الدكتور في نفس اليوم. تحجز تاني برضه؟')){dupOk=true;render();}};
   var oe=out.querySelector('[data-vzp-open-existing]');if(oe)oe.onclick=function(){var id=oe.getAttribute('data-vzp-open-existing'),cancel=form.closest('.rx-modal')&&form.closest('.rx-modal').querySelector('[data-rx-cancel]');if(cancel)cancel.click();setTimeout(function(){var b=document.querySelector('[data-tl-open="'+id+'"]');if(b)b.click();},50);};}
  ta.addEventListener('input',function(){pick=null;dupOk=false;cur=ta.value.trim()?parse(ta.value,cairoDay()):null;render();});
+ /* the doctor's times come only after the service is picked, and every redraw picks the nearest free one: the hour of the message is put back on each redraw,
+    for the same doctor and day, until the user picks another time; an hour that is taken is said, never swapped in silence (check L-F01) */
+ var watch=null;
+ function keepTime(r,docId){var el=form.elements,st=el.starts_at,mine=true,self=false;if(watch)watch.disconnect();
+  var note=form.querySelector('[data-vzp-time]')||document.createElement('p');note.className='rx-guide-tip';note.setAttribute('data-vzp-time','');note.setAttribute('role','status');note.hidden=true;(st.closest('label')||st).after(note);
+  function put(){var day=el.day&&el.day.value===r.day&&el.provider_id&&el.provider_id.value===docId;note.hidden=true;if(!mine||!day||st.options.length<2&&!(el.service_id&&el.service_id.value))return;self=true;
+   var at=[].find.call(st.options,function(o){return o.value&&o.value!=='__custom__'&&cairoHM(o.value)===r.time;}),own=[].some.call(st.options,function(o){return o.value==='__custom__';}),cap=((data.providers||[]).find(function(p){return p.id===docId;})||{}).capacity||1,
+    taken=!at&&cap<2&&(data.appointments||[]).some(function(a){if(a.provider_id!==docId||['cancelled','no_show'].indexOf(a.status)>=0)return false;var s=Date.parse(a.starts_at),e=Date.parse(a.ends_at);return cairoDay(s)===r.day&&cairoHM(s)<=r.time&&(cairoDay(e)!==r.day||cairoHM(e)>r.time);});
+   if(at)st.value=at.value;else if(own&&!taken){st.value='__custom__';fire(st);if(el.custom_time)el.custom_time.value=r.time;}
+   else{st.value='';note.hidden=false;note.textContent='ميعاد فيزيتا '+time12(r.time)+(taken?' مشغول عند الدكتور':' مش متاح عند الدكتور في اليوم ده')+'. اختار ميعاد تاني.';}
+   fire(st);self=false;}
+  [st,el.custom_time].forEach(function(x){if(x)x.addEventListener('change',function(){if(!self){mine=false;note.hidden=true;}});});
+  watch=new MutationObserver(put);watch.observe(st,{childList:true});put();}
  apply.onclick=function(){var r=cur;if(!r)return;var doc=pick||sure(matchDoctors(r.doctor,data.providers));if(!doc)return;var el=form.elements,pt=patientByPhone(r.phone);
   if(el.source){el.source.value='vezeeta';fire(el.source);var det=el.source.closest('details');if(det)det.open=true;}
   if(pt&&el.patient_id){el.patient_id.value=pt.id;fire(el.patient_id);}
@@ -93,7 +106,7 @@ function wire(form,ctx){if(!form||(ctx&&ctx.appointment)||form.querySelector('[d
   if(el.provider_id){if(![].some.call(el.provider_id.options,function(o){return o.value===doc.id;})){var o=document.createElement('option');o.value=doc.id;o.textContent=doc.name;el.provider_id.appendChild(o);}el.provider_id.value=doc.id;fire(el.provider_id);}
   var when=(out.querySelector('input[name="vzp_when"]:checked')||{}).value||'first';
   setTimeout(function(){var st=el.starts_at;if(when==='queue'&&el.walk_in){el.walk_in.checked=true;fire(el.walk_in);}
-   else if(st&&r.time){var opt=[].find.call(st.options,function(o){return o.value&&o.value!=='__custom__'&&cairoHM(o.value)===r.time;});if(opt)st.value=opt.value;else if([].some.call(st.options,function(o){return o.value==='__custom__';})){st.value='__custom__';fire(st);if(el.custom_time)el.custom_time.value=r.time;}fire(st);}
+   else if(st&&r.time)keepTime(r,doc.id);
    else if(st&&when==='first'){var f=[].find.call(st.options,function(o){return o.value&&o.value!=='__custom__';});if(f){st.value=f.value;fire(st);}}
    var on=form.querySelector('[data-rbd-on]');
    if(r.shamel&&on){if(!on.checked){on.checked=true;fire(on);}var k=form.querySelector('input[name="discount_kind"][value="vezeeta"]');if(k){k.checked=true;fire(k);}if(el.discount_proof_text){el.discount_proof_text.value=ta.value.trim();fire(el.discount_proof_text);}}
