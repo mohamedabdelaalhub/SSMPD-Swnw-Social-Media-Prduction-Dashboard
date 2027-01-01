@@ -370,7 +370,7 @@ begin
   perform set_config('request.jwt.claim.sub', '', true), set_config('request.jwt.claims', '', true), set_config('ssmpd.ro', '', true);
   select id into ward from inpatient.units where branch_id = z and code = 'emergency';
   for i in 1..2 loop
-    insert into public.patients(full_name, phone, age, branch_id) values ('مريض تجربة الحساب ' || i, '010' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'), 30, z) returning id into x; p[i] := x;
+    insert into public.patients(full_name, phone, age, branch_id) values ('مريض تجربة الحساب ' || chr(1575 + i), '010' || lpad((floor(random() * 1e8))::bigint::text, 8, '0'), 30, z) returning id into x; p[i] := x;
     insert into inpatient.beds(branch_id, unit_id, name, sort) values (z, ward, 'سرير تجربة الحساب ' || i, 990 + i) returning id into b; bed[i] := b;
     insert into inpatient.stays(branch_id, patient_id, kind, procedure_name, started_at, expected_end, doctor, source, payer, order_reviewed, is_test, created_by)
       values (z, x, case i when 1 then 'stay' else 'day_case' end, case i when 1 then '' else 'إجراء تجربة' end, now() - case i when 1 then interval '50 hours' else interval '1 hour' end, now() + interval '1 hour', 'د. تجربة', 'direct', 'insurance', true, true, me) returning id into q; v[i] := q;
