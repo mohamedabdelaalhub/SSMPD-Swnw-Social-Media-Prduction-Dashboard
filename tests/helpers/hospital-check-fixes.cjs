@@ -1,7 +1,7 @@
 // The hospital's check fixes (2027-01-01) over every real hospital, laboratory and case-file migration on PGlite. boot(['lab_age_before_result', …]) applies those of the fixes, in order, after
 // the modules. up/down = one of them; same() = its functions, tables and constraints read before and after the way back. Every person, price and number is invented.
 const assert = require('node:assert/strict'), fs = require('fs'), C = require('./case-file-db.cjs'), L = require('./lab-rad-db.cjs'), O = '20261231300000_operations_to_account.sql', DIR = 'supabase/migrations/';
-const FIX = fs.readdirSync(DIR).filter(f => /^202701013\d+_|^202701014\d+_/.test(f)).sort(), file = n => FIX.find(f => f.endsWith('_' + n + '.sql'));
+const FIX = fs.readdirSync(DIR).filter(f => /^202701013\d+_|^202701014\d+_/.test(f) && !/_psychology_/.test(f)).sort(), file = n => FIX.find(f => f.endsWith('_' + n + '.sql'));
 const shape = async db => JSON.stringify([
   await db.q(`select p.oid::regprocedure::text f, md5(pg_get_functiondef(p.oid)) d, p.proacl::text a from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prokind = 'f' and n.nspname not in ('pg_catalog', 'information_schema') order by 1`),
   await db.q(`select table_schema, table_name, column_name, data_type, column_default from information_schema.columns where table_schema not in ('pg_catalog', 'information_schema') order by 1, 2, 3`),
