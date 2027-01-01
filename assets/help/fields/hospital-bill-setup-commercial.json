@@ -1,0 +1,9 @@
+{
+  "match": "السجل التجاري",
+  "title": "السجل التجاري",
+  "text": "يُطبع على الفاتورة. إذا كان فارغًا يُطبع «يُضاف».",
+  "article": "hospital-bill-setup",
+  "tabs": [
+    "inpatient_services"
+  ]
+}

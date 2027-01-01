@@ -1,0 +1,9 @@
+{
+  "match": "الدمغة",
+  "title": "الدمغة",
+  "text": "مبلغ ثابت مرة واحدة على كل فاتورة.",
+  "article": "hospital-bill-setup",
+  "tabs": [
+    "inpatient_services"
+  ]
+}
