@@ -1,5 +1,6 @@
 /* «المخازن» (the owner approved the picture 2026-12-26): every store with the value of its goods, what is inside a store, adding a store and editing it.
    Lazy (?v=1): «الحسابات ← الأستاذ العام ← المخازن» and «المخازن وقيمتها» in the inventory header open it.
+   «حساب لكل مخزن»: a preview only, store_accounts_preview (20270103230000), for the financial manager and the general manager.
    Server: inventory_stores (20270103210000). Nothing here moves goods or writes an entry. */
 (function (w, d) {
   'use strict';
@@ -12,9 +13,10 @@
   function expiry(v) { var m = /^(\d{4})-(\d{2})/.exec(v || ''); return m ? m[2] + '/' + m[1] : ''; }
   function plain(s) { return String(s || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); }
   function place(s) { return s.branch || 'المركز كله'; }
-  function rpc(action, p) {
+  function rpc(action, p) { return ask('inventory_stores', { p_action: action, p: p || {} }); }
+  function ask(name, args) {
     var c = w.SSMPDDb && w.SSMPDDb.client; if (!c || typeof c.rpc !== 'function') return Promise.reject(new Error('تعذر الاتصال بالسيرفر'));
-    return Promise.resolve(c.rpc('inventory_stores', { p_action: action, p: p || {} })).then(function (r) { if (r && r.error) throw new Error(r.error.message || 'حدث خطأ'); return r ? r.data : null; });
+    return Promise.resolve(c.rpc(name, args)).then(function (r) { if (r && r.error) throw new Error(r.error.message || 'حدث خطأ'); return r ? r.data : null; });
   }
   function svg(p) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + p + '"/></svg>'; }
   function search(label) { return '<label class="calm-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input type="search" placeholder="' + label + '" aria-label="' + label + '"></label>'; }
@@ -44,7 +46,7 @@
     var page = root.querySelector('.sto-page'), box = root.querySelector('[data-sto-body]'), title = root.querySelector('h2');
     function err(m) { var e = root.querySelector('[data-sto-err]'); e.hidden = !m; e.textContent = m || ''; }
     function close() { seq++; root.remove(); if (before && before.focus) before.focus(); }
-    function back() { err(''); if (view === 'stock') { seq++; list(); } else close(); }
+    function back() { err(''); if (view !== 'list') { seq++; list(); } else close(); }
     function wait() { box.innerHTML = '<p class="sto-m sto-c" role="status">جارٍ التحميل…</p>'; }
     function failed(e, again) { box.innerHTML = '<section class="calm-card calm-empty"><b>تعذر فتح الشاشة</b><p>' + esc(e.message) + '</p><button type="button" class="calm-btn outline" data-sto-again>إعادة المحاولة</button></section>'; box.querySelector('[data-sto-again]').onclick = again; }
     function said(m) { if (w.SSMPDToast && w.SSMPDToast.show) w.SSMPDToast.show(m, 'success'); }
@@ -54,7 +56,7 @@
       var goods = Number(data.value) + Number(data.moving || 0), gap = Math.round((goods - Number(data.ledger || 0)) * 100) / 100;
       return '<section class="calm-card calm-hero"><small>قيمة البضاعة في ' + (data.all ? 'كل المخازن' : 'المخازن المسموح لك بعرضها') + '</small><b>' + amt(goods) + '</b>' +
         (data.all ? '<p>' + (Number(data.moving) > 0 ? 'منها ' + ltr(n(data.moving)) + ' ج.م في الطريق بين مخزنين<br>' : '') + 'رقم المخزون في الحسابات: ' + ltr(n(data.ledger)) + ' ج.م، ' + (gap ? '<span class="calm-word wait">الفرق ' + ltr(n(Math.abs(gap))) + ' ج.م</span>' : 'لا يوجد فرق') + '</p>' : '') +
-        (o.statement ? '<div class="sto-hx"><button type="button" class="calm-go" data-sto-statement>كشف حساب المخزون</button></div>' : '') + '</section>';
+        (o.statement || data.all ? '<div class="sto-hx">' + (o.statement ? '<button type="button" class="calm-go" data-sto-statement>كشف حساب المخزون</button>' : '') + (data.all ? '<button type="button" class="calm-go" data-sto-accounts>حساب لكل مخزن</button>' : '') + '</div>' : '') + '</section>';
     }
     function list() {
       view = 'list'; store = null; title.textContent = 'المخازن';
@@ -71,7 +73,29 @@
         host.querySelectorAll('[data-sto-open]').forEach(function (b) { b.onclick = function () { stock(b.getAttribute('data-sto-open')); }; });
         host.querySelectorAll('[data-sto-edit]').forEach(function (b) { b.onclick = function () { form(data.stores.find(function (s) { return s.id === b.getAttribute('data-sto-edit'); })); }; });
       }
-      input.value = q; input.oninput = draw; draw(); if (st) st.onclick = function () { close(); o.statement(); }; if (add) add.onclick = function () { form(null); };
+      input.value = q; input.oninput = draw; draw(); if (st) st.onclick = function () { close(); o.statement(); }; var ac = box.querySelector('[data-sto-accounts]'); if (ac) ac.onclick = accounts; if (add) add.onclick = function () { form(null); };
+    }
+
+    /* one account per store: what each store would take from today's single account. Nothing is posted from here */
+    function accounts() {
+      var my = ++seq; err(''); view = 'accounts'; title.textContent = 'حساب لكل مخزن'; wait();
+      ask('store_accounts_preview', {}).then(function (r) { if (my === seq) split(r); }, function (e) { if (my === seq) failed(e, accounts); });
+    }
+    function split(r) {
+      var N = r.needs || {}, gap = Number(r.difference), word = function (t) { return ' · <span class="calm-word wait">' + t + '</span>'; }, need = [
+        N.opening_entry && 'اعتماد قيد الرصيد الافتتاحي للمخزون: يطلبه المحاسب أو المدير المالي، ويعتمده المدير العام.',
+        N.approver && 'تحديد من يعتمد الجرد في المخازن التي ليس لها مسؤول (' + n(N.approver) + ')، من «إدارة الفروع والمخازن».',
+        N.count && 'جرد فعلي معتمد لكل مخزن به بضاعة (' + n(N.count) + ').', N.below_zero && 'مراجعة الأرصدة الأقل من الصفر (' + n(N.below_zero) + ').',
+        N.no_cost && 'تسجيل تكلفة الأرصدة التي ليس لها تكلفة (' + n(N.no_cost) + ').', N.moving && 'استلام البضاعة التي في الطريق بين مخزنين.', N.unread && 'تحديد مخزن القيود التي لا يظهر مخزنها.'].filter(Boolean);
+      function row(name, v, text, key) { return '<div class="sto-row" data-sto-acc="' + esc(key) + '"><h4>' + esc(name) + '</h4><b class="calm-amt">' + amt(v) + '</b><p>' + text + '</p></div>'; }
+      box.innerHTML = '<section class="calm-card calm-hero"><small>رصيد المخزون في الحسابات اليوم</small><b>' + amt(r.ledger) + '</b><p>مجموع المخازن بعد التقسيم: ' + ltr(n(r.total)) + ' ج.م، ' + (gap ? '<span class="calm-word wait">الفرق ' + ltr(n(gap)) + ' ج.م</span>' : 'لا يوجد فرق') + '<br>' + (r.on ? 'الحسابات المستقلة تعمل.' : 'معاينة فقط، ولم يُسجَّل أي قيد.') + '</p></section>' +
+        '<section class="calm-card"><div class="calm-lh"><h3>رصيد بداية كل مخزن <span class="calm-u">' + n(r.stores.length) + '</span></h3>' + (w.SSMPDDashboardHelp ? '<button type="button" class="calm-btn quiet" data-sto-how>شرح</button>' : '') + '</div>' + r.stores.map(function (s) {
+          return row(s.name, s.opening, 'حساب ' + ltr(esc(s.account)) + ' · قيمة البضاعة ' + ltr(n(s.goods)) + ' ج.م' + (Number(s.waiting) ? word('بانتظار القيد الافتتاحي ' + ltr(n(s.waiting)) + ' ج.م') : '') + (Number(s.difference) ? word('الفرق ' + ltr(n(s.difference)) + ' ج.م') : '') +
+            (s.items ? (s.counted_at ? ' · آخر جرد معتمد ' + ltr(new Date(s.counted_at).toLocaleDateString('en-GB', { timeZone: 'Africa/Cairo' })) : word(s.counting ? 'الجرد مفتوح' : 'لم يُجرد')) + (s.approvers.length ? '' : word('لا يوجد من يعتمد الجرد')) : ''), s.id);
+        }).join('') + (Number(r.moving) ? row('بضاعة في الطريق بين مخزنين', r.moving, 'تبقى في الحساب العام حتى الاستلام', 'moving') : '') +
+        (r.unread_from.length ? row('قيود لا يظهر مخزنها', r.unread, 'عدد القيود: ' + n(r.unread_from.reduce(function (t, u) { return t + Number(u.entries); }, 0)) + '، وتبقى في الحساب العام', 'unread') : '') + '</section>' +
+        '<section class="calm-card" data-sto-needs><div class="calm-lh"><h3>المطلوب قبل فصل الحسابات</h3></div><ul class="sto-ul">' + (need.length ? need : ['لا يوجد مطلوب. يبدأ الفصل بقرار منفصل.']).map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></section>';
+      var how = box.querySelector('[data-sto-how]'); if (how) how.onclick = function () { close(); w.SSMPDDashboardHelp.open('store-accounts'); };
     }
 
     function stock(id) {
