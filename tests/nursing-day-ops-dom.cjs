@@ -17,7 +17,7 @@ function mk(opts){opts=opts||{};const d=new JSDOM('<body><div id="h"></div><butt
   if(name!=='clinic_reception_nursing')return {data:null,error:null};
   if(a==='day')return {data:DAY,error:null};if(a==='staff_today')return {data:STAFF,error:null};if(a==='notifications')return {data:NOTES,error:null};
   if(a==='settings_get')return opts.settings?{data:{nurses:[{admin_id:'u1',name:'ممرضة',default_section:'physio',override:null,section:'physio',absent_today:false}]},error:null}:{data:null,error:{message:'مش مسموح'}};
-  if(a==='triage_get')return {data:{triage:opts.triage||null},error:null};if(a==='triage_save')return {data:{ok:true,kept:args.p_payload.status==='recorded'?['allergies','bp']:[]},error:null};
+  if(a==='triage_get')return {data:{triage:opts.triage||null},error:null};if(a==='triage_save')return {data:{ok:true,kept:args.p_payload.status==='recorded'?['allergies','bp']:[],kept_values:args.p_payload.status==='recorded'?{bp:'180/110'}:{}},error:null};
   if(a==='triage_confirm_profile')return {data:{ok:true,added:2},error:null};
   return {data:{ok:true},error:null};};
  w.SSMPDDb={client:{rpc}};w.SSMPDRenderPatients={openPatientById:id=>{w.__opened=id;}};
@@ -58,7 +58,7 @@ function mk(opts){opts=opts||{};const d=new JSDOM('<body><div id="h"></div><butt
  const f=()=>q('[data-nd-form]').elements;f().bp_sys.value='120';f().bp_dia.value='80';f().pulse.value='76';f().temp_c.value='36.8';
  q('[data-nd="chronic"][data-name="سكر"]').click();q('[data-nd="yn"][data-name="on_chronic_meds"][data-v="1"]').click();f().chronic_meds.value='ميتفورمين';f().chief_complaint.value='ألم';
  q('[data-nd="save_rec"]').click();for(let i=0;i<50&&!calls.some(c=>c[1]==='triage_save');i++)await sleep(10);
- let p=calls.find(c=>c[1]==='triage_save')[2];for(let i=0;i<50&&!w.__t.length;i++)await sleep(10);assert(w.__t.some(t=>/زميلك سجّل بعد ما فتحته/.test(t[0])&&/الحساسية، الضغط/.test(t[0])&&t[1]==='warning'),'what a colleague recorded meanwhile is named');assert.equal(p.status,'recorded');assert.equal(p.base_revision,0,'the revision the form was opened on is sent (mig 20261231950000)');assert.equal(p.bp_sys,120);assert.equal(p.temp_c,36.8);assert.deepEqual(p.chronic_diseases,['سكر']);assert.equal(p.on_chronic_meds,true);assert.equal(p.chronic_meds,'ميتفورمين');assert.equal(p.recent_surgery,null);assert.equal(p.chief_complaint,'ألم');assert.equal(p.appointment_id,'a1');
+ let p=calls.find(c=>c[1]==='triage_save')[2];for(let i=0;i<50&&!q('.nd-win');i++)await sleep(10);{const k=q('.nd-win').textContent;assert(/سُجّلت بيانات لهذا المريض بعد فتحك للنموذج/.test(k)&&/الحساسية/.test(k)&&/الضغط: 180\/110/.test(k),'what was recorded meanwhile is named, with the reading, in a window that stays');}q('.nd-win [data-nd="close"]').click();assert.equal(p.status,'recorded');assert.equal(p.base_revision,0,'the revision the form was opened on is sent (mig 20261231950000)');assert.equal(p.bp_sys,120);assert.equal(p.temp_c,36.8);assert.deepEqual(p.chronic_diseases,['سكر']);assert.equal(p.on_chronic_meds,true);assert.equal(p.chronic_meds,'ميتفورمين');assert.equal(p.recent_surgery,null);assert.equal(p.chief_complaint,'ألم');assert.equal(p.appointment_id,'a1');
  // draft + validation
  await sleep(60);q('.calm-top [data-nd="list"]').click();await sleep(30);q('[data-nd="more"]').click();q('.nd-win [data-nd="triage"]').click();for(let i=0;i<50&&!q('[data-nd-form]');i++)await sleep(10);
  f().bp_sys.value='999';q('[data-nd="save_draft"]').click();await sleep(30);assert.equal(calls.filter(c=>c[1]==='triage_save').length,1,'invalid range blocked');
