@@ -26,4 +26,10 @@ async function install(h, o) {
     create table if not exists public.patient_files(id uuid primary key default gen_random_uuid(), patient_id uuid, category text, uploaded_at timestamptz not null default now());`);
   if (!o.barePlans) await db.exec(base.read(MIG));
 }
-module.exports = { ...base, install, JOURNEY, MIG, RB, MIG36: base.MIG, RB36: base.RB, NOTES, RBNOTES: NOTES.replace('migrations', 'rollbacks').replace('.sql', '.rollback.sql') };
+// visits every n days for some calendar months after a day, the last day counted, as the screen and the server count them: the number depends on the day the test
+// runs (every 14 days for 6 months = 13 visits, or 12 from 31/12). A month without that day ends on its last day.
+const visitsIn = (day, every, months) => {
+  const [y, m, d] = day.split('-').map(Number), last = new Date(Date.UTC(y, m + months, 0)).getUTCDate(), stop = new Date(Date.UTC(y, m - 1 + months, Math.min(d, last))).toISOString().slice(0, 10);
+  let n = 0; while (base.plus(day, every * (n + 1)) <= stop) n++; return n;
+};
+module.exports = { ...base, visitsIn, install, JOURNEY, MIG, RB, MIG36: base.MIG, RB36: base.RB, NOTES, RBNOTES: NOTES.replace('migrations', 'rollbacks').replace('.sql', '.rollback.sql') };

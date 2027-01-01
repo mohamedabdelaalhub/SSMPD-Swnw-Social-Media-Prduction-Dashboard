@@ -464,7 +464,7 @@
   /* ---------- «إشعار على الموبايل» (ask-push.js, 20261227120000): loaded only for an account the server allows. A server without it → nothing. ---------- */
   var pushFor = '';
   function pushMark() { try { return w.localStorage.getItem('ssmpd.push') || ''; } catch (e) { return ''; } }
-  function pushLoad() { return w.SSMPDPush ? Promise.resolve(w.SSMPDPush) : Promise.all([w.SSMPDLazy.css('assets/css/ask-push.css?v=h-7575efe87766'), w.SSMPDLazy.script('assets/js/ask-push.js?v=h-2fc125742d28')]).then(function () { return w.SSMPDPush; }); }
+  function pushLoad() { return w.SSMPDPush ? Promise.resolve(w.SSMPDPush) : Promise.all([w.SSMPDLazy.css('assets/css/ask-push.css?v=h-7575efe87766'), w.SSMPDLazy.script('assets/js/ask-push.js?v=h-23a494dda3e7')]).then(function () { return w.SSMPDPush; }); }
   function pushWire() {
     var a = admin(); if (!a || pushFor === a.id || !client() || !w.SSMPDLazy) return; pushFor = a.id;
     Promise.resolve().then(function () { return rpc('claude_push_state'); }).then(function (s) { if (pushFor !== a.id || !s || !(s.allowed || pushMark())) return; return pushLoad().then(function (P) { return P.start(a.id, s); }).then(function () { if (askData) w.SSMPDPush.waiting(askData.open.length); }); }).catch(function () {});

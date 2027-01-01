@@ -1,0 +1,10 @@
+{
+  "match": "رقم الموافقة",
+  "title": "رقم موافقة الجهة",
+  "text": "الرقم المكتوب في رد الجهة على الغرسة. لا تبدأ العملية قبل تسجيله مع صورة الموافقة.",
+  "article": "hospital-operations",
+  "tabs": [
+    "hospital_support",
+    "inpatient_services"
+  ]
+}
