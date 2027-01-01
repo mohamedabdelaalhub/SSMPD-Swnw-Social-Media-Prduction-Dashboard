@@ -1,5 +1,5 @@
 // ci:fast
-// 20261229700000 «السداد قبل الفحص». The REAL reception ↔ finance bridge on PGlite (the setup of tests/payment-own-invoice-sql.cjs: real credit, holds, own-visit payments)
+// 20270103500000 «السداد قبل الفحص». The REAL reception ↔ finance bridge on PGlite (the setup of tests/payment-own-invoice-sql.cjs: real credit, holds, own-visit payments)
 // + this file. OFF: the same day gives the same answers as without the file. ON for one branch: only laboratory and radiology of that branch change. Every exception,
 // whose money is whose, the emergency, the manager's list, the setting, the start of a turn, the stop on another text, the exact rollback.
 // The other paths (performer, «تنفيذ الكل», «إنهاء الزيارة») are in tests/pay-before-exam-paths-sql.cjs.
@@ -49,8 +49,8 @@ const was=await objs(),without=await dayRun();
  await db.exec("create schema if not exists auth;create table if not exists auth.users(id uuid primary key);alter table auth.users add column if not exists aud text,add column if not exists role text,add column if not exists email text,add column if not exists created_at timestamptz,add column if not exists updated_at timestamptz;alter table public.admins alter column id set default gen_random_uuid(),add column if not exists user_id uuid,add column if not exists email text");
  await db.exec("alter table clinic_reception.queue_entries add column if not exists workspace_id uuid,add column if not exists visit_id uuid,add column if not exists patient_id uuid,add column if not exists provider_id uuid,add column if not exists scheduled_at timestamptz");
  const old=(await one("select pg_get_functiondef('public.my_admin_id()'::regprocedure) d")).d;await db.exec("create or replace function public.my_admin_id() returns uuid language sql stable security definer set search_path=pg_catalog,public as $f$select id from public.admins where user_id=nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$f$");
- const out=(await db.exec(LV)).filter(z=>z.fields&&z.fields.some(c=>c.name==='step')).pop().rows;if(process.env.LIVE_SHOW)for(const z of out)console.log(z.ok?'ok  ':'FAIL',z.step,'—',z.detail);
- for(const z of out)assert.equal(z.ok,true,z.step+' — '+z.detail);assert.equal(out.length,14);await db.exec(old);assert.equal(await objs(),was,'nothing stays');}
+ const out=(await db.exec(LV)).filter(z=>z.fields&&z.fields.some(c=>c.name==='step')).pop().rows;if(process.env.LIVE_SHOW)for(const z of out)console.log(z.result,z.step,'—',z.detail);
+ for(const z of out)assert.equal(z.result,'PASS',z.step+' — '+z.detail);assert.equal(out.length,18);await db.exec(old);assert.equal(await objs(),was,'nothing stays');}
 await db.exec(ME);await rejects(()=>db.exec(ME),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
 // ---------- OFF: identical
 assert.deepEqual(await dayRun(),without,'switch off: every answer is the same');
@@ -124,7 +124,7 @@ for(const done of [false,true]){const x=await V('CON');await take(x,200);if(done
  await take(x,300);assert.equal(await st(x,'XR'),'paid');await db.exec('reset role');const inv=(await one('select id from clinic_reception.invoices where order_id=$1',[x.of.LAB])).id;await take(x,100,{invoice_id:inv,visit_id:undefined});assert.equal((await rpcAs(GM,'emergencies',{branch_id:PF.HOME})).count,0,'paid → leaves the list');await PF.at(db,GM,null);assert.equal((await rpcAs(GM,'emergencies')).any,false);
  assert.match(await no(()=>rpcAs(id(RC),'emergency',{order_ids:[x.of.XR],decided_by:'طبيب تجريبي'})),/ليست بانتظار السداد/);}
 // ---------- what the screens get: no amount for anybody
-{const x=await V('LAB','CON');let r=await rpcAs(NURSE,'check',{visit_id:x.v});assert.deepEqual([r.on,r.can_collect,r.can_emergency],[true,false,false]);assert.deepEqual(r.rows.map(z=>[z.name,z.kind,z.state]),[['كشف تجريبي',null,'other'],['صورة دم تجريبية','lab','unpaid']]);assert.doesNotMatch(JSON.stringify(r),/price|amount|due|100/);
+{const x=await V('LAB','CON');let r=await rpcAs(NURSE,'check',{visit_id:x.v});assert.deepEqual([r.on,r.can_collect,r.can_emergency],[true,false,false]);assert.deepEqual(r.rows.map(z=>[z.name,z.kind,z.state]),[['كشف تجريبي',null,'other'],['صورة دم تجريبية','lab','unpaid']]);assert.doesNotMatch(JSON.stringify(r).replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g,''),/price|amount|due|100/);
  r=await rpcAs(id(RC),'check',{order_ids:[x.of.LAB]});assert.deepEqual([r.can_collect,r.can_emergency,r.rows.length],[true,true,1]);r=await rpcAs(DOC,'check',{appointment_id:x.a});assert.deepEqual([r.can_collect,r.can_emergency,r.rows.length],[false,false,2]);
  await db.exec('reset role');await q('insert into public.admin_branches values($1,$2)',[NURSE,PF.ZAM]);assert.match(await no(()=>rpcAs(NURSE,'check',{visit_id:x.v})),/الفرع غير متاح/);
  // of both branches and working in the other one: this visit is not shown there and nothing is recorded on it
@@ -139,9 +139,22 @@ for(const done of [false,true]){const x=await V('CON');await take(x,200);if(done
  await q('update clinic_reception.workspaces set branch_id=$1 where id=$2',[PF.ZAM,live]);await PF.at(db,id(1),PF.ZAM);await rpcAs(id(1),'setting_save',{branch_id:PF.ZAM,scope:'all'});const y=await V('CON','SES','LAB');assert.deepEqual([await st(y,'CON'),await st(y,'SES'),await st(y,'LAB')],['unpaid','unpaid','unpaid']);assert.match(await no(()=>exec(y,'CON')),BLOCK);
  await take(y,200);assert.deepEqual([await st(y,'CON'),await st(y,'SES'),await st(y,'LAB')],['paid','unpaid','unpaid']);await exec(y,'CON');await take(y,250);await exec(y,'SES');await exec(y,'LAB');
  await rpcAs(id(1),'setting_save',{branch_id:PF.ZAM,scope:'off'});await PF.at(db,id(1),PF.HOME);await db.exec('reset role');await q('update clinic_reception.workspaces set branch_id=null where id=$1',[live]);assert.equal(await st(await V('LAB'),'LAB'),'unpaid','a workspace with no branch is the default one');await q('update clinic_reception.workspaces set branch_id=$1 where id=$2',[PF.HOME,live]);}
+// ---------- the options of a branch: careful until somebody chooses. Not sent = not changed
+{const DEF={after:[],debt:false,night:'desk',from:'00:00',to:'08:00'},save=(more,scope='tests')=>rpcAs(id(1),'setting_save',{branch_id:PF.HOME,scope,more});S=await rpcAs(id(1),'setting',{branch_id:PF.HOME});assert.deepEqual(S.more,DEF);assert(S.all_departments.includes('جلدية'));
+ for(const bad of [{after:['قسم وهمي']},{after:'x'},{debt:'yes'},{night:'nursing'},{from:'25:00'},{from:'08:00'}])assert.match(await no(()=>save(bad)),/راجع الخيارات|قسم غير موجود/,JSON.stringify(bad));
+ const since=S.branch.since,x=await V('LAB','XR');assert.equal(await st(x,'XR'),'unpaid');S=await save({after:['الاشعة']});assert.deepEqual([S.more.after,S.branch.since,S.log[0].more],[['الاشعة'],since,true]);assert.equal(await st(x,'XR'),'after_exam');assert.equal(await st(x,'LAB'),'unpaid');
+ await take(x,300);assert.equal(await st(x,'LAB'),'unpaid','the exact price of the other service is that service');await exec(x,'XR');const y=await V('LAB');await tick();S=await save({after:[]});assert.notEqual(S.branch.since,since,'made stricter: visits already open are left alone');assert.equal(await st(y,'LAB'),'before_switch');
+ // «على حساب الموظف» waiting for its approval
+ const z=await V('LAB');await db.exec('reset role');await q("insert into clinic_finance.employee_debts(visit_id,amount) values($1,100)",[z.v]);assert.equal(await st(z,'LAB'),'unpaid');await save({debt:true});assert.equal(await st(z,'LAB'),'paid');await db.exec("update clinic_finance.employee_debts set status='rejected'");assert.equal(await st(z,'LAB'),'unpaid','refused: it waits again');
+ await save({debt:false});
+ // at night: the head nurse, only if the branch chose it, only in its hours; a nurse or a doctor never
+ const w=await V('LAB');const hm=h=>new Date(Date.now()+h*3600e3).toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'});const e=u=>rpcAs(u,'emergency',{order_ids:[w.of.LAB],decided_by:'طبيب تجريبي'});
+ await save({night:'head_nursing',from:hm(2),to:hm(4)});assert.match(await no(()=>e(HEADN)),/من الاستقبال فقط/,'outside the hours');await save({from:hm(-1),to:hm(1)});for(const u of [NURSE,DOC])assert.match(await no(()=>e(u)),/من الاستقبال فقط/);
+ assert.equal((await rpcAs(HEADN,'check',{visit_id:w.v})).can_emergency,true);await e(HEADN);assert.equal(await st(w,'LAB'),'emergency');S=await save(DEF);assert.deepEqual(S.more,DEF);assert.match(await no(()=>e(HEADN)),/من الاستقبال فقط/);
+ await rpcAs(id(1),'setting_save',{branch_id:PF.HOME,scope:'tests'});assert.deepEqual((await rpcAs(id(1),'setting',{branch_id:PF.HOME})).more,DEF);}
 // ---------- the books, the rights, the rollback
 await db.exec('reset role');assert.equal((await q("select entry_id from clinic_finance.lines group by entry_id having sum(debit)<>sum(credit)")).length,0);
-for(const f of ['pay_first_state(uuid)','pay_first_paid(uuid)','pay_first_gate()','pay_first_start()','pay_first_kind(text)','pay_first_open_account(uuid)','pay_first_may_record(uuid)'])assert.equal((await one("select has_function_privilege('authenticated','clinic_reception."+f+"','execute') x")).x,false,f);
+for(const f of ['pay_first_state(uuid)','pay_first_paid(uuid)','pay_first_gate()','pay_first_start()','pay_first_kind(text)','pay_first_open_account(uuid)','pay_first_may_record(uuid)','pay_first_more(uuid)'])assert.equal((await one("select has_function_privilege('authenticated','clinic_reception."+f+"','execute') x")).x,false,f);
 for(const t of ['pay_first_settings','pay_first_log','pay_first_emergencies'])assert.equal((await one("select has_table_privilege('authenticated','clinic_reception."+t+"','select') x")).x,false,t);
 assert.equal((await one("select has_function_privilege('anon','public.clinic_reception_pay_first(text,jsonb)','execute') x")).x,false);
 await rejects(()=>db.exec(RBK),/اقفل «السداد قبل الفحص»/);await db.exec('rollback');await rpcAs(id(1),'setting_save',{branch_id:PF.HOME,scope:'off'});await db.exec('reset role');await rejects(()=>db.exec(RBK),/حالات طارئة متسجلة/);await db.exec('rollback');

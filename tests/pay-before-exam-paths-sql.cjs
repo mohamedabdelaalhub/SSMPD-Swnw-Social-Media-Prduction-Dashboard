@@ -1,5 +1,5 @@
 // ci:fast
-// 20261229700000 «السداد قبل الفحص»: the paths that perform a service, on the REAL chain of tests/supplies-performer-vitals-sql.cjs (live workspace, nursing screen, shift
+// 20270103500000 «السداد قبل الفحص»: the paths that perform a service, on the REAL chain of tests/supplies-performer-vitals-sql.cjs (live workspace, nursing screen, shift
 // guard, supplies) + «تنفيذ الكل» (20261127270000) + «التسجيل عند إنهاء الزيارة» (20261214200000, 20261214210000):
 //   the performer screen (nurse, doctor's assistant, head nurse), one service from reception, «تنفيذ الكل», the service kept until «إنهاء الزيارة» and its replay.
 //   Each: OFF as today, ON a test unpaid is refused and nothing leaves the store, paid goes through, another department is not asked.

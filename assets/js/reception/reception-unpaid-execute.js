@@ -5,7 +5,7 @@
    reason is stored after the execution as an audit row per service. No window for: a contract / insurance payer, a package
    entitlement, the doctor's own case, a trial workspace, or when the check itself fails (never stops the work).
    Wraps SSMPDDb.receptionCommand (like nurse-performer.js). ✕ / «رجوع» = nothing executed.
-   «السداد قبل الفحص» (owner 2026-12-29, 20261229700000): where the branch has it on, a service that must be paid first gets its own window (pay-first.js: «تحصيل» /
+   «السداد قبل الفحص» (owner 2026-12-29, 20270103500000): where the branch has it on, a service that must be paid first gets its own window (pay-first.js: «تحصيل» /
    «حالة طارئة») instead of the reason; a refusal of the server opens the same window. Off, or a server without it: exactly as before. */
 (function (w, d) {
   'use strict';

@@ -1,6 +1,6 @@
--- LIVE dry-run of 20261229700000_pay_before_exam. ONE transaction ending in ROLLBACK, run as postgres BEFORE the migration: nothing is kept.
+-- LIVE dry-run of 20270103500000_pay_before_exam. ONE transaction ending in ROLLBACK, run as postgres BEFORE the migration: nothing is kept.
 -- Throwaway accounts (@invalid.test), two throwaway patients and invented amounts; real rows are only counted, no name or amount is printed. No cash, drawer or entry is touched.
--- It holds a lock on the reception services table until its rollback: run it at a quiet minute. Output: ONE table, FAILURES FIRST. Expect 14 rows, all ok = t. The last row prints the seconds (limit 60).
+-- It holds a lock on the reception services table until its rollback: run it at a quiet minute. Output: ONE table, FAILURES FIRST. Expect 18 rows, all PASS. The last row prints the seconds (limit 60).
 -- tests/pay-before-exam-sql.cjs runs this file on PGlite and fails if the two bodies differ from the migration and the rollback.
 begin;
 savepoint pay_first_guard;   -- fails outside an explicit transaction: then nothing below runs and nothing is kept
@@ -13,6 +13,12 @@ create function pg_temp.defs() returns table(sig text, d text) language sql as $
   union all select 'trigger ' || t.tgrelid::regclass || ' ' || t.tgname, md5(pg_get_triggerdef(t.oid)) from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace s on s.oid = c.relnamespace
    where not t.tgisinternal and t.tgname <> '_ro_wall' and s.nspname in ('clinic_finance', 'clinic_reception') $f$;
 create temp table _defs on commit drop as select * from pg_temp.defs();
+-- the money of the whole system: entries, drawers, receipts, cash held. Only compared, never printed
+create function pg_temp.money() returns text language sql as $f$
+  select concat_ws('|', (select count(*) || ',' || coalesce(sum(debit), 0) || ',' || coalesce(sum(credit), 0) from clinic_finance.lines),
+    (select md5(coalesce(string_agg(md5(to_jsonb(s)::text), '' order by s.id), '')) from clinic_finance.shifts s where to_jsonb(s)->>'status' is distinct from 'closed'),
+    (select count(*) || ',' || coalesce(sum(amount), 0) from clinic_reception.payments)) $f$;
+create temp table _money on commit drop as select pg_temp.money() m;
 create function pg_temp.rpc(p_who uuid, p_action text, p jsonb default '{}') returns jsonb language plpgsql as $f$
 declare u text; v jsonb; m text; home text := current_user; begin
   select user_id::text into u from public.admins where id = p_who;
@@ -31,7 +37,7 @@ declare x text[]; n int; t text;
 begin
   if to_regclass('clinic_reception.pay_first_settings') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   foreach t in array array['clinic_reception.pre_service_holds', 'clinic_reception.payment_visits', 'clinic_reception.credit_uses', 'clinic_reception.late_adds',
-      'clinic_reception.service_swaps', 'clinic_reception.queue_entries', 'clinic_reception.dept_tickets', 'public.inventory_branches', 'public.branch_settings'] loop
+      'clinic_reception.service_swaps', 'clinic_reception.queue_entries', 'clinic_reception.dept_tickets', 'clinic_finance.employee_debts', 'public.inventory_branches', 'public.branch_settings'] loop
     if to_regclass(t) is null then raise exception 'ناقص: % — طبّق الملفات الأقدم الأول', t; end if;
   end loop;
   if to_regprocedure('public.active_branch_id()') is null then raise exception 'ناقص: % — طبّق الملفات الأقدم الأول', 'public.active_branch_id()'; end if;
@@ -55,12 +61,17 @@ end $$;
 create table clinic_reception.pay_first_settings (
   branch_id uuid primary key references public.inventory_branches(id),
   scope text not null default 'off' check (scope in ('off', 'tests', 'all')),
-  since timestamptz not null default now(),      -- visits opened before this moment are not asked
+  since timestamptz not null default now(),      -- visits opened before this moment (the switch, or an option made stricter) are not asked
+  after_departments text[] not null default '{}',                      -- done during the examination and collected after it
+  debt_counts boolean not null default false,                          -- a «على حساب الموظف» request still waiting for its approval counts as paid
+  night_recorder text not null default 'desk' check (night_recorder in ('desk', 'head_nursing')),
+  night_from time not null default '00:00', night_to time not null default '08:00',
   updated_by uuid references public.admins(id));
 create table clinic_reception.pay_first_log (
   id bigint generated always as identity primary key,
   branch_id uuid not null references public.inventory_branches(id),
   old_scope text not null, new_scope text not null,
+  old_more jsonb not null default '{}', new_more jsonb not null default '{}',
   actor_id uuid not null references public.admins(id),
   at timestamptz not null default now());
 create table clinic_reception.pay_first_emergencies (
@@ -99,12 +110,12 @@ language sql stable security definer set search_path = pg_catalog, public as $$ 
 -- how much of the patient's part of THIS service his money covers
 create function clinic_reception.pay_first_paid(p_order uuid) returns numeric
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare v clinic_reception.visits%rowtype; sc text; since_ timestamptz; e record; t0 timestamptz; cap numeric; named numeric; pool numeric := 0; part numeric;
+declare v clinic_reception.visits%rowtype; sc text; since_ timestamptz; after_ text[]; debts boolean; e record; t0 timestamptz; cap numeric; named numeric; pool numeric := 0; part numeric;
   ids uuid[] := '{}'; needs numeric[] := '{}'; cls int[] := '{}'; got numeric[] := '{}'; k int; i int; amt numeric; one_test boolean; all_tests boolean; plain boolean; ord int[];
 begin
   select x.* into v from clinic_reception.visits x join clinic_reception.orders o on o.visit_id = x.id where o.id = p_order;
   if v.id is null then return 0; end if;
-  select s.scope, s.since into sc, since_ from clinic_reception.workspaces w join clinic_reception.pay_first_settings s on s.branch_id = coalesce(w.branch_id, public.default_branch_id())
+  select s.scope, s.since, s.after_departments, s.debt_counts into sc, since_, after_, debts from clinic_reception.workspaces w join clinic_reception.pay_first_settings s on s.branch_id = coalesce(w.branch_id, public.default_branch_id())
    where w.id = v.workspace_id;
   select min(created_at) + interval '2 minutes' into t0 from clinic_reception.orders where visit_id = v.id;   -- what was booked together was there when he paid at the desk
   select clinic_reception.credit_for_visit(v.workspace_id, v.patient_id, v.id)
@@ -127,6 +138,7 @@ begin
                                      from clinic_reception.invoices j where j.order_id = o.id), 0) end amount,
                case when o.id = p_order then 2
                     when exists (select 1 from clinic_reception.pay_first_emergencies m where m.order_id = o.id) then 4
+                    when o.snapshot->>'department' = any(after_) then 4
                     when sc <> 'all' and clinic_reception.pay_first_kind(o.snapshot->>'department') is null then 4
                     when o.status = 'completed' then case when v.opened_at < since_ then 4 else 1 end   -- it went through paid: its money is not counted twice
                     else 3 end c
@@ -136,7 +148,8 @@ begin
         union all select greatest(h.created_at, t0), 2, null, h.amount, null from clinic_reception.pre_service_holds h   -- cash with the employee, no receipt yet
          where h.workspace_id = v.workspace_id and h.status = 'pending' and (h.visit_id = v.id or (h.visit_id is null and h.appointment_id = v.appointment_id)
                or (h.visit_id is null and h.appointment_id is null and h.patient_id = v.patient_id))
-        )   -- «على حساب الموظف» is not money before its approval: it is not counted
+        union all select greatest(d.requested_at, t0), 2, null, d.amount, null from clinic_finance.employee_debts d   -- «على حساب الموظف» is not money before its approval, unless the branch says so
+         where debts and d.visit_id = v.id and d.kind = 'service' and d.status = 'pending')
       select * from ev where kind = 0 or amount > 0 order by at, kind, amount desc, oid
     loop
       if e.kind = 0 then
@@ -174,10 +187,11 @@ declare o clinic_reception.orders%rowtype; v clinic_reception.visits%rowtype; s 
 begin
   select * into o from clinic_reception.orders where id = p_order;
   if o.id is null or o.status <> 'ordered' then return 'done'; end if;
-  select f.scope, f.since into s from clinic_reception.workspaces w join clinic_reception.pay_first_settings f on f.branch_id = coalesce(w.branch_id, public.default_branch_id())
+  select f.scope, f.since, f.after_departments into s from clinic_reception.workspaces w join clinic_reception.pay_first_settings f on f.branch_id = coalesce(w.branch_id, public.default_branch_id())
    where w.id = o.workspace_id and w.mode = 'live';
   if not found or s.scope = 'off' then return 'off'; end if;
   if s.scope = 'tests' and clinic_reception.pay_first_kind(o.snapshot->>'department') is null then return 'other'; end if;
+  if o.snapshot->>'department' = any(s.after_departments) then return 'after_exam'; end if;
   select * into v from clinic_reception.visits where id = o.visit_id;
   if v.opened_at < s.since then return 'before_switch'; end if;
   if exists (select 1 from clinic_reception.pay_first_emergencies e where e.order_id = o.id) then return 'emergency'; end if;
@@ -226,19 +240,31 @@ create trigger pay_first_start before update of status on clinic_reception.queue
 create trigger pay_first_start before update of status on clinic_reception.dept_tickets for each row
   when (new.status = 'in_service' and old.status is distinct from new.status) execute function clinic_reception.pay_first_start();
 
--- who records an emergency: whoever may collect at the desk today (no new role). Nursing and doctors never, unless the person also has a desk role
+-- who records an emergency: whoever may collect at the desk today (no new role). Nursing and doctors never, unless the person also has a desk role.
+-- One exception, off by default: the branch may let the head nurse record it during its night hours, when nobody is at the desk
 create function clinic_reception.pay_first_may_record(p_workspace uuid) returns boolean
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare s clinic_reception.pay_first_settings%rowtype; t time := (now() at time zone 'Africa/Cairo')::time;
 begin
+  select f.* into s from clinic_reception.workspaces w join clinic_reception.pay_first_settings f on f.branch_id = coalesce(w.branch_id, public.default_branch_id()) where w.id = p_workspace;
+  if s.scope <> 'off' and s.night_recorder = 'head_nursing' and public.has_role('head_nursing')
+     and (case when s.night_from <= s.night_to then t >= s.night_from and t < s.night_to else t >= s.night_from or t < s.night_to end) then return true; end if;
   if (public.has_role('nursing') or public.has_role('head_nursing') or public.has_role('sono_doctor') or public.has_role('doctor_assistant') or public.has_role('psychology_specialist'))
      and not (public.has_role('reception') or public.has_role('accountant') or public.has_role('financial_manager') or public.has_role('general_manager') or public.has_role('super_admin')) then return false; end if;
   perform clinic_reception.access(p_workspace, 'collect'); return true;
 exception when others then return false;
 end $$;
 
+-- the options of a branch, as the screen and the log read them
+create function clinic_reception.pay_first_more(p_branch uuid) returns jsonb
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select coalesce((select jsonb_build_object('after', to_jsonb(f.after_departments), 'debt', f.debt_counts, 'night', f.night_recorder, 'from', to_char(f.night_from, 'HH24:MI'), 'to', to_char(f.night_to, 'HH24:MI'))
+                     from clinic_reception.pay_first_settings f where f.branch_id = p_branch),
+    '{"after": [], "debt": false, "night": "desk", "from": "00:00", "to": "08:00"}'::jsonb) $$;
+
 create function public.clinic_reception_pay_first(p_action text, p_payload jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
-declare me uuid := public.my_admin_id(); p jsonb := coalesce(p_payload, '{}'::jsonb); ws uuid; br uuid; ids uuid[]; vid uuid; old_ text; new_ text; who text; n int; collect_ boolean := false; here uuid := public.active_branch_id();
+declare me uuid := public.my_admin_id(); p jsonb := coalesce(p_payload, '{}'::jsonb); ws uuid; br uuid; ids uuid[]; vid uuid; old_ text; new_ text; who text; n int; collect_ boolean := false; here uuid := public.active_branch_id(); m jsonb; old_m jsonb; all_ text[]; af text[];
 begin
   if me is null or not exists (select 1 from public.admins a where a.id = me and a.active) then raise exception 'سجل الدخول' using errcode = '42501'; end if;
   if jsonb_typeof(p) <> 'object' then raise exception 'طلب غير صالح'; end if;
@@ -246,6 +272,12 @@ begin
   -- the setting and the list are of ONE branch: the one the person is working in. Another one is refused; none chosen («all branches») → nothing but «choose a branch»
   if p_action in ('setting', 'setting_save', 'emergencies') then
     begin br := nullif(p->>'branch_id', '')::uuid; exception when invalid_text_representation then raise exception 'طلب غير صالح'; end;
+  end if;
+
+  -- every department with an active service of that branch: what the option «بعد الكشف» may name
+  if p_action in ('setting', 'setting_save') then
+    select array_agg(distinct z.department order by z.department) into all_ from clinic_reception.services z join clinic_reception.workspaces w on w.id = z.workspace_id and w.mode = 'live'
+     where z.active and nullif(btrim(z.department), '') is not null and coalesce(w.branch_id, public.default_branch_id()) = br;
   end if;
 
   -- the setting: super admin. Anybody else gets null, and his control panel shows no card
@@ -262,17 +294,28 @@ begin
       if new_ is null or new_ not in ('off', 'tests', 'all') then raise exception 'اختر أحد الاختيارات الثلاثة'; end if;
       insert into clinic_reception.pay_first_settings(branch_id, scope, since, updated_by) values (br, 'off', now(), me) on conflict (branch_id) do nothing;
       select scope into old_ from clinic_reception.pay_first_settings where branch_id = br for update;
-      if old_ <> new_ then
-        update clinic_reception.pay_first_settings set scope = new_, since = clock_timestamp(), updated_by = me where branch_id = br;
-        insert into clinic_reception.pay_first_log(branch_id, old_scope, new_scope, actor_id) values (br, old_, new_, me);
+      old_m := clinic_reception.pay_first_more(br); m := old_m;
+      if jsonb_typeof(p->'more') = 'object' then   -- an option not sent stays as it is
+        m := old_m || (select coalesce(jsonb_object_agg(k.key, k.value), '{}') from jsonb_each(p->'more') k where k.key in ('after', 'debt', 'night', 'from', 'to'));
+        if jsonb_typeof(m->'after') <> 'array' or jsonb_typeof(m->'debt') <> 'boolean' or coalesce(m->>'night', '') not in ('desk', 'head_nursing')
+           or coalesce(m->>'from', '') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' or coalesce(m->>'to', '') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' or m->>'from' = m->>'to' then raise exception 'راجع الخيارات الإضافية'; end if;
+        select coalesce(array_agg(distinct x order by x), '{}') into af from jsonb_array_elements_text(m->'after') x;
+        if not af <@ (coalesce(all_, '{}') || (select f.after_departments from clinic_reception.pay_first_settings f where f.branch_id = br)) then raise exception 'قسم غير موجود في هذا الفرع'; end if;
+        m := m || jsonb_build_object('after', to_jsonb(af));
+      end if;
+      if old_ <> new_ or m <> old_m then
+        update clinic_reception.pay_first_settings set scope = new_, since = case when old_ <> new_ or not ((old_m->'after') <@ (m->'after')) or (old_m->'debt' = 'true' and m->'debt' = 'false') then clock_timestamp() else since end, updated_by = me,
+          after_departments = array(select jsonb_array_elements_text(m->'after')), debt_counts = (m->>'debt')::boolean, night_recorder = m->>'night', night_from = (m->>'from')::time, night_to = (m->>'to')::time where branch_id = br;
+        insert into clinic_reception.pay_first_log(branch_id, old_scope, new_scope, old_more, new_more, actor_id) values (br, old_, new_, old_m, m, me);
       end if;
     end if;
     return jsonb_build_object(
       'branch', (select jsonb_build_object('id', b.id, 'name', b.name, 'scope', coalesce(f.scope, 'off'), 'since', case when f.scope <> 'off' then f.since end)
                    from public.inventory_branches b left join clinic_reception.pay_first_settings f on f.branch_id = b.id where b.id = br),
+      'more', clinic_reception.pay_first_more(br), 'all_departments', to_jsonb(coalesce(all_, '{}'::text[])),
       'departments', (select coalesce(jsonb_agg(distinct z.department), '[]') from clinic_reception.services z join clinic_reception.workspaces w on w.id = z.workspace_id and w.mode = 'live'
                        where z.active and coalesce(w.branch_id, public.default_branch_id()) = br and clinic_reception.pay_first_kind(z.department) is not null),
-      'log', (select coalesce(jsonb_agg(jsonb_build_object('at', l.at, 'from', l.old_scope, 'to', l.new_scope, 'by', l.who) order by l.id desc), '[]')
+      'log', (select coalesce(jsonb_agg(jsonb_build_object('at', l.at, 'from', l.old_scope, 'to', l.new_scope, 'more', l.old_more <> l.new_more, 'by', l.who) order by l.id desc), '[]')
                 from (select g.*, coalesce(nullif(to_jsonb(a)->>'name', ''), 'موظف') who from clinic_reception.pay_first_log g
                         join public.admins a on a.id = g.actor_id where g.branch_id = br order by g.id desc limit 5) l));
   end if;
@@ -342,12 +385,13 @@ revoke all on function clinic_reception.pay_first_paid(uuid) from public, anon, 
 revoke all on function clinic_reception.pay_first_state(uuid) from public, anon, authenticated;
 revoke all on function clinic_reception.pay_first_gate() from public, anon, authenticated;
 revoke all on function clinic_reception.pay_first_start() from public, anon, authenticated;
+revoke all on function clinic_reception.pay_first_more(uuid) from public, anon, authenticated;
 revoke all on function clinic_reception.pay_first_may_record(uuid) from public, anon, authenticated;
 revoke all on function public.clinic_reception_pay_first(text, jsonb) from public, anon;
 grant execute on function public.clinic_reception_pay_first(text, jsonb) to authenticated;
 -- <<< body <<<
 
-insert into _r(step, ok, detail) select '01 no function or trigger that was there changed; three triggers and eight functions are new', count(*) filter (where x.d is distinct from y.d and y.sig is not null) = 0 and count(*) filter (where y.sig is null) = 11,
+insert into _r(step, ok, detail) select '01 no function or trigger that was there changed; three triggers and nine functions are new', count(*) filter (where x.d is distinct from y.d and y.sig is not null) = 0 and count(*) filter (where y.sig is null) = 12,
   count(*) filter (where x.d is distinct from y.d and y.sig is not null) || ' changed, ' || count(*) filter (where y.sig is null) || ' new' from pg_temp.defs() x full join _defs y on y.sig = x.sig;
 insert into _r(step, ok, detail) select '02 active services recognised, by kind (counts)', count(*) filter (where k = 'lab') > 0 and count(*) filter (where k = 'radiology') > 0,
   'lab ' || count(*) filter (where k = 'lab') || ', radiology ' || count(*) filter (where k = 'radiology') || ', others ' || count(*) filter (where k is null)
@@ -378,7 +422,7 @@ begin
   select s.* into con from clinic_reception.services s where s.workspace_id = ws and s.active and s.price >= 10 and clinic_reception.pay_first_kind(s.department) is null and not coalesce((to_jsonb(s)->>'placeholder')::boolean, false) order by s.price desc, s.id limit 1;
   insert into clinic_reception.providers(workspace_id, name, department, branch) values (ws, 'تجربة (rollback)', 'تجربة', 'تجربة') returning id into prov;
   for n in 1..3 loop
-    insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by) values (ws, 'ZZ-PF-' || left(gen_random_uuid()::text, 8), 'مريض تجربة — يتلغي', '', desk) returning id into pt;
+    insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by) values (ws, 'ZZ-PF-' || left(gen_random_uuid()::text, 8), 'مريض تجربة يتلغي', '0109' || lpad(floor(random() * 10000000)::int::text, 7, '0'), desk) returning id into pt;
     insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, created_by)
       values (ws, pt, prov, con.id, now() - interval '30 days' + n * interval '40 minutes', now() - interval '30 days' + n * interval '40 minutes' + interval '10 minutes', 'arrived', desk) returning id into ap;
     insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by, opened_at) values (ws, ap, pt, 'open', desk, case when n = 3 then now() - interval '1 hour' else clock_timestamp() + interval '1 second' end) returning id into i;
@@ -431,6 +475,19 @@ begin
   begin insert into clinic_reception.queue_entries(workspace_id, appointment_id, visit_id, patient_id, provider_id, status, scheduled_at, updated_by) select ws, x.appointment_id, x.id, x.patient_id, prov, 'called', now(), desk from clinic_reception.visits x where x.id = vb;
     update clinic_reception.queue_entries set status = 'in_service' where visit_id = vb; t := 'started'; exception when others then t := left(sqlerrm, 120); end;
   res := res || jsonb_build_array(jsonb_build_array('12 a turn that is only an unpaid test does not start', t like '%لا يمكن بدء الفحص قبل السداد%', t));
+  at := '15 options';
+  v := pg_temp.rpc(own, 'setting', jsonb_build_object('branch_id', br));
+  res := res || jsonb_build_array(jsonb_build_array('15 the options start careful: nothing collected after the examination, «على حساب الموظف» is not paid before its approval, reception alone records an emergency', v->'more' = '{"after": [], "debt": false, "night": "desk", "from": "00:00", "to": "08:00"}'::jsonb, concat_ws(' / ', v->>'error', v->>'more')));
+  at := '16 night';
+  insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, created_by) values (ws, vb, xr.id, prov, 300, to_jsonb(xr), desk) returning id into o_xr;
+  w := pg_temp.rpc(own, 'setting_save', jsonb_build_object('branch_id', br, 'scope', 'tests', 'more', jsonb_build_object('night', 'head_nursing', 'from', to_char((now() at time zone 'Africa/Cairo') - interval '1 hour', 'HH24:MI'), 'to', to_char((now() at time zone 'Africa/Cairo') + interval '1 hour', 'HH24:MI'))));
+  v := pg_temp.rpc(head_, 'emergency', jsonb_build_object('order_ids', jsonb_build_array(o_xr), 'decided_by', 'تجربة'));
+  res := res || jsonb_build_array(jsonb_build_array('16 with the night option on and inside its hours the head nurse records it too', not v ? 'error' and clinic_reception.pay_first_state(o_xr) = 'emergency', concat_ws(' / ', w->>'error', v->>'error')));
+  at := '17 after the examination';
+  w := pg_temp.rpc(own, 'setting_save', jsonb_build_object('branch_id', br, 'scope', 'tests', 'more', jsonb_build_object('after', jsonb_build_array(lab.department))));
+  t := clinic_reception.pay_first_state(o_b); w := pg_temp.rpc(own, 'setting_save', jsonb_build_object('branch_id', br, 'scope', 'tests', 'more', jsonb_build_object('after', '[]'::jsonb)));
+  update clinic_reception.visits set opened_at = clock_timestamp() + interval '1 second' where id = vb;
+  res := res || jsonb_build_array(jsonb_build_array('17 a department marked «بعد الكشف» does not wait; unmarked, it waits again', t = 'after_exam' and clinic_reception.pay_first_state(o_b) = 'unpaid', concat_ws(' / ', w->>'error', t)));
 exception when others then
   perform set_config('role', home, true);
   res := res || jsonb_build_array(jsonb_build_array('XX stopped at: ' || at, false, sqlstate || ' ' || sqlerrm));
@@ -458,11 +515,13 @@ drop function clinic_reception.pay_first_paid(uuid);
 drop function clinic_reception.pay_first_kind(text);
 drop function clinic_reception.pay_first_open_account(uuid);
 drop function clinic_reception.pay_first_may_record(uuid);
+drop function clinic_reception.pay_first_more(uuid);
 drop table clinic_reception.pay_first_emergencies;
 drop table clinic_reception.pay_first_log;
 drop table clinic_reception.pay_first_settings;
 -- <<< rollback <<<
 insert into _r(step, ok, detail) select '13 the rollback leaves every function and trigger exactly as it was', count(*) = 0, count(*) || ' differ' from pg_temp.defs() x full join _defs y on y.sig = x.sig where x.d is distinct from y.d;
+insert into _r(step, ok, detail) select '18 entries, receipts and every open drawer are as they were', pg_temp.money() = m, '' from _money;
 insert into _r(step, ok, detail) select '14 under 60 seconds', extract(epoch from clock_timestamp() - now()) < 60, 'took ' || round(extract(epoch from clock_timestamp() - now())::numeric, 1) || ' s';
-select step, ok, detail from _r order by ok, n;
+select case when ok then 'PASS' else 'FAIL' end as result, step, detail from _r order by ok, n;
 rollback;

@@ -1,10 +1,10 @@
-// What 20261229700000_pay_before_exam reads, on top of a reception boot that already has its bridge: the REAL money functions from their own migrations where the
+// What 20270103500000_pay_before_exam reads, on top of a reception boot that already has its bridge: the REAL money functions from their own migrations where the
 // boot does not have them yet, and the tables (branches, late add, service swap, employee debt, room tickets) as their migrations define the columns it reads.
 const fs=require('fs'),path=require('path'),ROOT=path.resolve(__dirname,'..','..'),DIR=path.join(ROOT,'supabase','migrations');
 const mig=n=>fs.readFileSync(path.join(DIR,fs.readdirSync(DIR).find(f=>f.startsWith(n))),'utf8');
 const fnText=(file,name,as)=>{const t=mig(file),a=t.search(new RegExp('create (or replace )?function '+name.replace('.','\\.')+'\\('));if(a<0)throw new Error(file+': '+name);const o=t.indexOf('$$',a);
  return t.slice(a,t.indexOf('$$;',o+2)+3).replace(/^create (or replace )?function [\w.]+\(/,'create or replace function '+(as||name)+'(');};
-const MIG='20261229700000',NAME=MIG+'_pay_before_exam';
+const MIG='20270103500000',NAME=MIG+'_pay_before_exam';
 const HOME='00000000-0000-4000-8000-000000000002',ZAM='b0000000-0000-4000-8000-000000000002',THIRD='b0000000-0000-4000-8000-000000000009';
 async function stand(db){
  const has=async s=>(await db.query('select to_regclass($1) r',[s])).rows[0].r!==null,fn=async s=>(await db.query('select to_regprocedure($1) r',[s])).rows[0].r!==null;

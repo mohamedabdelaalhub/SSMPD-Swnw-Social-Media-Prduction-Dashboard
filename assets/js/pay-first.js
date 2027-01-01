@@ -1,4 +1,4 @@
-/* «السداد قبل الفحص» (owner 2026-12-29; help 'pay-before-exam'): what the screens show when a service waits for its payment. Server: 20261229700000,
+/* «السداد قبل الفحص» (owner 2026-12-29; help 'pay-before-exam'): what the screens show when a service waits for its payment. Server: 20270103500000,
    public.clinic_reception_pay_first (check / emergency / emergencies / setting / setting_save). The server refuses by itself; nothing here decides.
    - check(ask): which services of a visit wait. No amount comes with the answer. A branch with the setting off is asked once in five minutes.
    - line(row, answer): one line per waiting service. «تحصيل» for whoever may collect; the others see «بانتظار السداد في الاستقبال». «حالة طارئة»
@@ -168,6 +168,15 @@
   var OPT = [['off', 'متوقف', 'السداد قبل الفحص أو بعده'], ['tests', 'المعمل والأشعة', 'باقي الخدمات كما هي'], ['all', 'كل الخدمات', '']];
   function word(k) { return (OPT.filter(function (x) { return x[0] === k; })[0] || ['', k])[1]; }
   function when(v) { var x = new Date(v); return isNaN(x) ? '' : new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(x); }
+  /* the options of the branch: points each branch decides for itself. The server starts them careful (20270103500000, pay_first_more) */
+  function options(now, more) {
+    var all = now.all_departments || [], list = all.concat((more.after || []).filter(function (x) { return all.indexOf(x) < 0; }));
+    return '<details data-pf-more><summary>خيارات إضافية</summary><fieldset class="pf-more"><legend>تُحصَّل بعد الكشف</legend><p>أقسام تُنفَّذ خدماتها أثناء الكشف، ولا تنتظر السداد.</p><div class="pf-deps">' + (list.map(function (x) {
+      return '<label class="pf-opt"><input type="checkbox" data-pf-after value="' + esc(x) + '"' + (more.after.indexOf(x) < 0 ? '' : ' checked') + ' aria-label="قسم تُحصَّل خدماته بعد الكشف: ' + esc(x) + '"><span>' + esc(x) + '</span></label>'; }).join('') || '<p>لا توجد أقسام مسجلة</p>') + '</div></fieldset>' +
+      '<label class="pf-opt"><input type="checkbox" data-pf-debt' + (more.debt ? ' checked' : '') + ' aria-label="طلب على حساب الموظف يُعد سدادًا قبل الموافقة عليه"><span>طلب «على حساب الموظف» يُعد سدادًا قبل الموافقة عليه</span></label>' +
+      '<label>من يسجّل الحالة الطارئة ليلًا<select class="calm-input" data-pf-night aria-label="من يسجّل الحالة الطارئة ليلًا"><option value="desk">الاستقبال فقط</option><option value="head_nursing"' + (more.night === 'head_nursing' ? ' selected' : '') + '>الاستقبال أو رئيس التمريض</option></select></label>' +
+      '<div class="pf-hours"' + (more.night === 'head_nursing' ? '' : ' hidden') + '><label>من الساعة<input class="calm-input" type="time" data-pf-from value="' + esc(more.from) + '" aria-label="بداية ساعات الليل للحالة الطارئة"></label><label>إلى الساعة<input class="calm-input" type="time" data-pf-to value="' + esc(more.to) + '" aria-label="نهاية ساعات الليل للحالة الطارئة"></label></div></details>';
+  }
   /* «كل الفروع»: nothing of any branch, nothing to save; the button opens the branch list at the top of the page */
   function pick(o, title, text) {
     o.title(title); o.foot.hidden = true; o.body.innerHTML = '<div class="calm-empty" data-pf-pick><b>اختر الفرع أولًا</b>' + esc(text) + '</div><button type="button" class="calm-btn primary" data-pf-choose>اختيار الفرع</button>';
@@ -175,24 +184,32 @@
   }
   function setting() {
     return css().then(function () {
-      var T = 'السداد قبل الفحص', o = dialog('setting', T), now = null, mine = null, set = '', busy = false, note = '';
+      var T = 'السداد قبل الفحص', o = dialog('setting', T), now = null, mine = null, set = '', more = null, busy = false, note = '';
+      function was() { var x = now.more || {}; return { after: (x.after || []).slice().sort(), debt: !!x.debt, night: x.night || 'desk', from: x.from || '00:00', to: x.to || '08:00' }; }
+      function moved() { return JSON.stringify(more) !== JSON.stringify(was()); }
+      function same() { return set === now.branch.scope && !moved(); }
       function foot() {
-        o.foot.hidden = !now; o.foot.innerHTML = '<p class="pf-err" role="status" style="flex:1 0 100%">' + note + '</p><button type="button" class="calm-btn primary" data-pf-save' + (busy || set === now.branch.scope ? ' disabled' : '') + '>حفظ</button>';
+        o.foot.hidden = !now; o.foot.innerHTML = '<p class="pf-err" role="status" style="flex:1 0 100%">' + note + '</p><button type="button" class="calm-btn primary" data-pf-save' + (busy || same() ? ' disabled' : '') + '>حفظ</button>';
         o.foot.querySelector('[data-pf-save]').onclick = save;
       }
       function paint() {
         var b = now.branch; o.title(T, b.name);
         o.body.innerHTML = '<p>لا يُنفَّذ الفحص قبل سداد قيمته.</p><fieldset class="pf-branch" data-pf-branch="' + esc(b.id) + '"><legend>يُطبَّق على</legend>' + OPT.map(function (x) {
           return '<label class="pf-opt"><input type="radio" name="pf-scope" value="' + x[0] + '"' + (set === x[0] ? ' checked' : '') + '><span>' + x[1] + (x[2] ? ' <small>' + x[2] + '</small>' : '') + '</span></label>';
-        }).join('') + (b.since ? '<p class="pf-mut">يعمل منذ ' + esc(when(b.since)) + '</p>' : '') + '</fieldset><details><summary>شرح</summary><p>يُطبَّق على الزيارات التي تبدأ بعد الحفظ. الزيارات المفتوحة الآن تستمر كما هي.</p><p>المعمل والأشعة: ' + esc((now.departments || []).join('، ') || 'لا توجد أقسام مسجلة') +
-          '</p><p>الحالة الطارئة يسجّلها الاستقبال باسم الطبيب صاحب القرار، فتُنفَّذ فورًا ويبقى المبلغ على الزيارة. حصة جهة التعاقد المعتمدة تُعد مدفوعة، ويُحصَّل نصيب المريض.</p></details>' +
-          (now.log.length ? '<details><summary>آخر التغييرات</summary>' + now.log.map(function (l) { return '<p>من «' + word(l.from) + '» إلى «' + word(l.to) + '»، ' + esc(l.by) + '، ' + esc(when(l.at)) + '</p>'; }).join('') + '</details>' : '');
-        o.body.querySelectorAll('.pf-branch input').forEach(function (i) { i.onchange = function () { set = i.value; note = ''; foot(); }; }); foot();
+        }).join('') + (b.since ? '<p class="pf-mut">يعمل منذ ' + esc(when(b.since)) + '</p>' : '') + '</fieldset>' + options(now, more) + '<details><summary>شرح</summary><p>يُطبَّق على الزيارات التي تبدأ بعد الحفظ. الزيارات المفتوحة الآن تستمر كما هي.</p><p>المعمل والأشعة: ' + esc((now.departments || []).join('، ') || 'لا توجد أقسام مسجلة') +
+          '</p><p>الحالة الطارئة تُسجَّل باسم الطبيب صاحب القرار، فتُنفَّذ فورًا ويبقى المبلغ على الزيارة. حصة جهة التعاقد المعتمدة تُعد مدفوعة، ويُحصَّل نصيب المريض.</p></details>' +
+          (now.log.length ? '<details data-pf-log><summary>آخر التغييرات</summary>' + now.log.map(function (l) { return '<p>' + (l.from === l.to ? 'تعديل الخيارات الإضافية، ' : 'من «' + word(l.from) + '» إلى «' + word(l.to) + '»، ' + (l.more ? 'مع تعديل الخيارات الإضافية، ' : '')) + esc(l.by) + '، ' + esc(when(l.at)) + '</p>'; }).join('') + '</details>' : '');
+        o.body.querySelectorAll('.pf-branch input').forEach(function (i) { i.onchange = function () { set = i.value; note = ''; foot(); }; });
+        var q = function (x) { return o.body.querySelector(x); };
+        o.body.querySelectorAll('[data-pf-more] :is(input,select)').forEach(function (i) { i.onchange = function () {
+          more = { after: [].map.call(o.body.querySelectorAll('[data-pf-after]:checked'), function (x) { return x.value; }).sort(), debt: q('[data-pf-debt]').checked, night: q('[data-pf-night]').value, from: q('[data-pf-from]').value || more.from, to: q('[data-pf-to]').value || more.to };
+          q('.pf-hours').hidden = more.night !== 'head_nursing'; note = ''; foot(); }; });
+        foot();
       }
-      function take(r) { now = r; set = r.branch.scope; off = {}; }
+      function take(r) { now = r; set = r.branch.scope; more = was(); off = {}; }
       function save() {
-        if (busy || set === now.branch.scope) return; busy = true; note = ''; foot();
-        rpc('setting_save', { branch_id: mine, scope: set }).then(function (r) { busy = false; take(r); note = '<span class="calm-word ok">تم الحفظ</span>'; if (o.root.isConnected) paint(); })
+        if (busy || same()) return; var send = { branch_id: mine, scope: set }; if (moved()) send.more = more; busy = true; note = ''; foot();
+        rpc('setting_save', send).then(function (r) { busy = false; take(r); note = '<span class="calm-word ok">تم الحفظ</span>'; if (o.root.isConnected) paint(); })
           .catch(function (e) { busy = false; note = '<span class="calm-word no">' + esc(say(e, 'لم يُحفظ. تحقق من الاتصال ثم أعد المحاولة.')) + '</span>'; if (o.root.isConnected) foot(); });
       }
       function load() {

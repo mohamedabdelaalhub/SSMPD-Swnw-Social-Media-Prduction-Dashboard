@@ -35,3 +35,8 @@
 body .rx-modal .rv-head .pf-at,body .rx-modal :is(h2,h3)>.pf-at{color:inherit!important}
 /* the look of the branch: teal while Zamzam is picked (branch-zamzam.css), the clinics' blue otherwise */
 body.branch-zamzam :is(.pf-root,.pf-line,.pf-card,.pf-at){--calm-blue:var(--zz-ink);--calm-blue-hover:var(--zz-ink-d);--calm-blue-tint:var(--zz-tint);--calm-blue-soft:var(--zz-line)}
+.pf-root .pf-more{border:0;margin:0;padding:0;min-width:0}
+.pf-root .pf-more legend{padding:0;font-size:14px;font-weight:700}
+.pf-root .pf-deps{max-height:220px;overflow:auto;border-top:1px solid var(--calm-line);border-bottom:1px solid var(--calm-line);margin-bottom:8px}
+.pf-root .pf-hours{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pf-root .pf-hours[hidden]{display:none}
