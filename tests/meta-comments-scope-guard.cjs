@@ -73,10 +73,10 @@ const EMOJI_OR_HEART = /[\u2764\u2665\u{1F300}-\u{1FAFF}\u{1F900}-\u{1F9FF}]/u;
   q = f.advance(q.state, 'قوليلي بحبك', { category: 'off_topic' }); assert.equal(q.reply, g.OFF_TOPIC_LINE); assert.equal(q.state.stage, 'handoff');
   q = f.advance(q.state, 'ممكن اطلب طلب', { category: 'general' }); assert.equal(q.silent, false, 'the booking request after the off-topic line is not ignored'); assert(q.reply, 'a reply goes out'); assert.equal(q.reopened, true);
   q = f.advance(q.state, 'ممكن اطلب طلب', { category: 'general' }); assert.equal(q.silent, false, 'and the next one too'); assert(q.reply);
-  // other hand-offs stay owned by staff; an emergency breaks through any hand-off; «ready» stays silent
+  // other hand-offs stay owned by staff; an emergency breaks through any hand-off, and a finished booking too (check 2026-12-31: it was swallowed with no reply and no alert)
   for (const reason of ['human', 'medical', 'complaint', 'unclear']) assert.equal(f.advance({ stage: 'handoff', handoff_reason: reason }, 'عايز احجز', { category: 'general' }).silent, true, 'staff-owned hand-off (' + reason + ') stays silent');
   const em = f.advance({ stage: 'handoff', handoff_reason: 'medical' }, 'ضيق نفس شديد', { category: 'emergency' }); assert.equal(em.silent, false); assert.equal(em.handoff, 'emergency'); assert.equal(em.alert, true);
-  assert.equal(f.advance({ stage: 'ready' }, 'ضيق نفس', { category: 'emergency' }).silent, true, 'a finished booking stays silent (staff have the lead)');
+  const er = f.advance({ stage: 'ready' }, 'ضيق نفس', { category: 'emergency' }); assert.deepEqual([er.silent, er.handoff, er.alert], [false, 'emergency', true]); assert.equal(f.advance({ stage: 'ready' }, 'تمام', { category: 'general' }).silent, true, 'a finished booking stays silent for the rest (staff have the lead)');
   const hu = f.advance(a1.state, 'عايز موظف', { category: 'general' }); assert.equal(hu.handoff, 'human', 'asking for a person after the off-topic line hands over to staff');
   const a4 = f.advance(null, 'عايز موظف', { category: 'off_topic' }); assert.equal(a4.handoff, 'human', 'a request for a person still wins');
   // messages.ts sends the flow reply and notifies staff on any hand-off (unchanged path)

@@ -213,6 +213,9 @@
       .filter(function (c) { return (!state.brand || c.last.brand === state.brand) && (!state.platform || c.last.platform === state.platform); })
       .sort(function (a, b) { return new Date(b.last.sent_at) - new Date(a.last.sent_at); });
   }
+  /* the bot stayed silent because a person has to answer («handoff»): that is waiting, not spam (check M-F01, M-F02) */
+  function held(m) { return m.status === "skipped" && m.category === "handoff"; }
+  function mstat(m) { return held(m) ? "مستنية حد من الفريق" : m.status === "skipped" && m.category !== "spam" ? "مش محتاجة رد" : MSTATUS[m.status] || m.status; }
   var MSTATUS = { "new": "مستنية رد", replied: "تم الرد", skipped: "سبام", failed: "فشل الإرسال", expired: "فات عليها ٢٤ ساعة" };
   function messagesHtml(convs) {
     var intro = '<p class="muted cm-messages-intro">رسايل ماسنجر وانستجرام دايركت. فيسبوك مسموح يترد فيها خلال ٢٤ ساعة بس من آخر رسالة من العميل.</p>';
@@ -224,7 +227,7 @@
       var h = '<article class="cm-card cm-conversation' + (lastCust.alert ? " sensitive" : "") + '"><header class="cm-conversation-head"><div class="cm-contact"><span class="cm-avatar" aria-hidden="true">' + esc(contact.trim().charAt(0) || '؟') + '</span><div><h3>' + esc(contact) + '</h3><span class="muted cm-last-time">' + when(c.last.sent_at) + '</span></div></div><div class="cm-meta">' +
         '<span class="cm-badge ' + c.last.platform + '">' + (c.last.platform === "facebook" ? "ماسنجر" : (PLAT[c.last.platform] || c.last.platform)) + "</span>" +
         '<span class="cm-badge">' + (BRANDS[c.last.brand] || c.last.brand) + "</span>" +
-        '<span class="cm-badge st-' + lastCust.status + '">' + (MSTATUS[lastCust.status] || lastCust.status) + "</span>" +
+        '<span class="cm-badge st-' + lastCust.status + '">' + mstat(lastCust) + "</span>" +
         (lastCust.category ? '<span class="cm-badge">' + (CATEGORY[lastCust.category] || lastCust.category) + "</span>" : "") +
         (c.last.conversation_url ? '<a class="cm-open" href="' + esc(c.last.conversation_url) + '" target="_blank" rel="noopener">افتح المحادثة ↗</a>' : "") + "</div></header><div class=\"cm-thread\">";
       c.list.slice(-6).forEach(function (m) {
@@ -285,7 +288,7 @@
     return convs.map(function (c) {
       var cust = c.list.filter(function (m) { return !m.is_page; }), lastCust = cust[cust.length - 1] || c.last;
       var lastPageIdx = -1; c.list.forEach(function (m, i) { if (m.is_page) lastPageIdx = i; });
-      var waiting = c.list.slice(lastPageIdx + 1).filter(function (m) { return !m.is_page && ["new", "failed"].indexOf(m.status) !== -1; }).length;
+      var waiting = c.list.slice(lastPageIdx + 1).filter(function (m) { return !m.is_page && (["new", "failed"].indexOf(m.status) !== -1 || held(m)); }).length;
       var lastShown = c.list.filter(function (m) { return !sysText(m.message); }).slice(-1)[0] || c.last;
       return { key: "m:" + c.id, kind: "message", conv: c, lastCust: lastCust, name: lastCust.sender_name || "عميل", platform: c.last.platform, brand: c.last.brand,
         pending: waiting > 0, unread: waiting, status: lastCust.status, at: c.last.sent_at, preview: (lastShown.is_page ? (c.last.platform === "whatsapp" && !lastShown.sent_by ? "البوت: " : "أنت: ") : "") + (lastShown.message || ""),
@@ -581,7 +584,7 @@
     state.leadWatch = null;
   }
   function infoHtml(it, data) {
-    var isC = it.kind === "comment", stLabel = isC ? (STATUS[it.status] || it.status) : (MSTATUS[it.status] || it.status), cat = isC ? it.c.category : it.lastCust.category;
+    var isC = it.kind === "comment", stLabel = isC ? (STATUS[it.status] || it.status) : mstat(it.lastCust), cat = isC ? it.c.category : it.lastCust.category;
     var first = isC ? it.c.commented_at : (it.conv.list[0] || {}).sent_at;
     var h = '<div class="cm-info"><div class="cm-who">' + avatar(it) + "<span><h3>" + esc(it.name) + '</h3><p class="cm-info-sub">' + esc(platLabel(it.kind, it.platform)) + " · " + esc(BRANDS[it.brand] || it.brand || "") + "</p></span></div>" +
       "";
@@ -648,7 +651,7 @@
     var list = '<div class="cm-convs">' + (items.length ? rows + more : '<p class="empty">' + (isC ? "مفيش تعليقات بالفلتر ده." : "مفيش رسايل بالفلتر ده.") + "</p>") + "</div>";
     var chat = it ? '<div class="cm-chat-head"><button type="button" class="cm-ibtn cm-back" data-cm-back aria-label="رجوع للقايمة" title="رجوع للقايمة">' + ICON.fwd + "</button>" + avatar(it) +
       '<span class="cm-chat-title"><b>' + esc(it.name) + "</b><small>" + esc(platLabel(it.kind, it.platform)) + " · " + esc(BRANDS[it.brand] || it.brand || "") + "</small></span>" +
-      '<span class="cm-badge st-' + esc(it.status) + '">' + esc(isC ? (STATUS[it.status] || it.status) : (MSTATUS[it.status] || it.status)) + "</span>" + botChip(it) + windowChip(it) +
+      '<span class="cm-badge st-' + esc(it.status) + '">' + esc(isC ? (STATUS[it.status] || it.status) : mstat(it.lastCust)) + "</span>" + botChip(it) + windowChip(it) +
       '<span class="cm-chat-tools">' + (it.url ? '<a class="cm-ibtn cm-ext" href="' + esc(it.url) + '" target="_blank" rel="noopener" title="افتح على ميتا" aria-label="افتح على ميتا">' + ICON.ext + "</a>" : "") +
       '<button type="button" class="cm-ibtn cm-info-btn" data-cm-info aria-label="بيانات العميل" title="بيانات العميل" aria-pressed="' + (state.sheet || state.info) + '">' + ICON.info + "</button></span></div>" + (isC ? commentChat(it, data) : messageChat(it, data))
       : '<div class="cm-chat-empty"><b>اختار ' + (isC ? "تعليق" : "محادثة") + " من القايمة</b><p>هتفتح هنا زي شات واتساب.</p></div>";
