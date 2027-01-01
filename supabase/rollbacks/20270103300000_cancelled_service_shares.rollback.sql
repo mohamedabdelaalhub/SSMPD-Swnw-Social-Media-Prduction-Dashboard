@@ -1,12 +1,12 @@
--- Rollback of 20261227145000_cancelled_service_shares.sql: the old bodies come back exactly. Entries already posted stay.
+-- Rollback of 20270103300000_cancelled_service_shares.sql: the old bodies come back exactly. Entries already posted stay.
 begin;
 -- >>> rollback >>>
 do $$
 declare z record;
 begin
-  if to_regclass('clinic_reception.order_shares_saved_defs') is null then raise exception 'الملف مش متطبق'; end if;
+  if to_regclass('clinic_reception.order_shares_saved_defs') is null then raise exception 'هذا الملف غير مطبّق'; end if;
   for z in select * from clinic_reception.order_shares_saved_defs loop
-    if pg_get_functiondef(z.sig::regprocedure) is distinct from z.new_def then raise exception '% اتغيّرت بعد الملف ده — ارجع عن الأحدث الأول', z.sig; end if;
+    if pg_get_functiondef(z.sig::regprocedure) is distinct from z.new_def then raise exception '% تغيّرت بعد هذا الملف. تراجع عن الأحدث أولًا', z.sig; end if;
     execute z.def;
   end loop;
 end $$;

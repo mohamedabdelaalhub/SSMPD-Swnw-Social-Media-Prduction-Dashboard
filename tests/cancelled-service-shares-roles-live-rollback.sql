@@ -1,4 +1,4 @@
--- LIVE dry-run of 20261227145000_cancelled_service_shares, part 2: the two BUTTONS under their real roles — everything ROLLS BACK. As postgres. No names, invented amounts.
+-- LIVE dry-run of 20270103300000_cancelled_service_shares, part 2: the two BUTTONS under their real roles — everything ROLLS BACK. As postgres. No names, invented amounts.
 -- A throwaway reception employee with a throwaway drawer and a throwaway finance manager (@invalid.test). Every step is the RPC the screen calls, as role "authenticated".
 -- ONLY AFTER CLOSING: it holds the finance day lock until its rollback. Part 1 (the figures, the fault first, the exact rollback) is tests/cancelled-service-shares-live-rollback.sql.
 begin;
@@ -26,7 +26,7 @@ create function pg_temp.svc(p text, p_n int, p_paid numeric) returns void langua
 declare ws uuid := pg_temp.w('ws'); ap uuid; vi uuid; o uuid; i uuid; pt uuid; d jsonb; t timestamptz := now() - interval '20 days' + p_n * interval '37 minutes';
 begin
   perform pg_temp.be('maker');
-  insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by) values (ws, 'ZZ-CS-' || left(gen_random_uuid()::text, 8), 'مريض تجربة', '', pg_temp.w('maker')) returning id into pt;
+  insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by) values (ws, 'ZZ-CS-' || left(gen_random_uuid()::text, 8), 'مريض تجربة أنصبة', '010' || lpad((floor(random() * 100000000))::bigint::text, 8, '0'), pg_temp.w('maker')) returning id into pt;
   insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, source, created_by)
     values (ws, pt, pg_temp.w('doc'), pg_temp.w('svc'), t, t + interval '10 minutes', 'completed', 'vezeeta', pg_temp.w('maker')) returning id into ap;
   insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by, opened_at) values (ws, ap, pt, 'open', pg_temp.w('maker'), t) returning id into vi;
@@ -78,13 +78,18 @@ create function pg_temp.owed(p text) returns numeric language sql as $f$ select 
 -- >>> body >>>
 set local lock_timeout = '5s';
 do $$
-declare z record; n int;
+declare z record;
 begin
-  if to_regclass('clinic_reception.order_shares_saved_defs') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if to_regclass('clinic_reception.order_shares_saved_defs') is not null then raise exception 'سبق تطبيق هذا الملف'; end if;
   if to_regprocedure('clinic_reception.sync_referral(uuid)') is null or to_regprocedure('clinic_reception.home_nurse_sync(uuid)') is null or to_regprocedure('clinic_reception.home_unit_nurse_sync(uuid)') is null
      or to_regprocedure('clinic_reception.void_direct_apply(uuid,uuid,uuid,text)') is null or to_regclass('clinic_reception.refund_settlements') is null or to_regclass('clinic_finance.desk_payout_rx') is null
      or to_regclass('clinic_finance.employee_debt_changes') is null or to_regprocedure('clinic_reception.platform_cut(uuid,numeric)') is null then
-    raise exception 'طبّق نسب الإحالة والتمريض ومديونية الموظف وتسوية الاسترداد الأول'; end if;
+    raise exception 'طبّق أولًا نسب الإحالة والتمريض ومديونية الموظف وتسوية الاسترداد'; end if;
+  -- these three are written again in full below: refused when the text on the server is not the one reviewed (main, 1/1/2027)
+  for z in select * from (values ('clinic_reception.sync_referral(uuid)', 'f902aa6e397c22cb2ffad475f960f86d'), ('clinic_reception.home_nurse_sync(uuid)', '82bd9ec6802a0583cb7a51bd41c0bb3c'),
+                                 ('clinic_reception.home_unit_nurse_sync(uuid)', '9893d334bff7e1a76c5c96b17fd972a1')) v(sig, h) loop
+    if (select md5(p.prosrc) from pg_proc p where p.oid = to_regprocedure(z.sig)) is distinct from z.h then raise exception 'تغيّر نص % عن النسخة المراجَعة', z.sig; end if;
+  end loop;
 end $$;
 
 -- the bodies this file changes, exactly as they were
@@ -167,13 +172,13 @@ begin
   end loop;
   for e in select * from clinic_finance.employee_debts x where x.status = 'approved' and x.invoice_id = i.id order by x.requested_at for update loop
     if exists (select 1 from clinic_finance.employee_debt_installments k join clinic_finance.business_requests b on b.id = k.payroll_id and b.status = 'pending' where k.debt_id = e.id) then
-      raise exception 'الخدمة دي على حساب موظف، وقسط منها في مرتب مستني الاعتماد — اعتمد المرتب أو ارفضه الأول، وبعدها الغي الخدمة' using hint = 'payroll_pending'; end if;
+      raise exception 'هذه الخدمة على حساب موظف، وأحد أقساطها في مرتب بانتظار الاعتماد. اعتمد المرتب أو ارفضه أولًا، ثم ألغِ الخدمة' using hint = 'payroll_pending'; end if;
     select coalesce(sum(k.amount), 0) into open_ from clinic_finance.employee_debt_installments k where k.debt_id = e.id and k.payroll_id is null;
     -- the cancellation gave the patient this money as credit; only credit that is still there can close the debt
     cut := least(open_, greatest(0, round(-clinic_reception.balance(i.workspace_id, '2150', 'patient_id', i.patient_id::text), 2)));
     if cut <= 0 then continue; end if;
     was := clinic_finance.employee_debt_row(e) || jsonb_build_object('schedule', clinic_finance.employee_debt_open_schedule(e.id));
-    perform clinic_reception.post(i.workspace_id, 'employee_debt_void', e.id, 'إلغاء خدمة على حساب الموظف — الباقي ما يتخصمش من المرتب', '2150', '1142', cut,
+    perform clinic_reception.post(i.workspace_id, 'employee_debt_void', e.id, 'إلغاء خدمة على حساب الموظف — الباقي لا يُخصم من المرتب', '2150', '1142', cut,
       jsonb_build_object('patient_id', i.patient_id, 'invoice_id', i.id, 'order_id', p_order, 'person_id', e.person_id, 'employee_debt_id', e.id, 'request_id', p_request));
     left_ := cut;
     for n in select k.id, k.amount from clinic_finance.employee_debt_installments k where k.debt_id = e.id and k.payroll_id is null order by k.month desc loop
@@ -227,14 +232,14 @@ begin
       select greatest(0, paid - s.target) - coalesce(sum(l.debit), 0) into owed from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id = j.id and l.account = '1194'
        where j.workspace_id = o.workspace_id and j.source <> 'doctor_receivable_offset' and j.dimensions->>'invoice_id' = s.dims->>'invoice_id' and j.dimensions->>'provider_id' = s.provider_id::text;
       if owed > 0 then
-        perform clinic_reception.post(o.workspace_id, 'doctor_receivable_share_void', gen_random_uuid(), 'نصيب اتصرف في خدمة اتلغت — يتخصم من اللي جاي', '1194', '2120', owed,
+        perform clinic_reception.post(o.workspace_id, 'doctor_receivable_share_void', gen_random_uuid(), 'نصيب صُرف في خدمة أُلغيت — يُخصم من المستحقات القادمة', '1194', '2120', owed,
           s.dims || jsonb_build_object('share_party', s.party, 'void_request', p_request));
       end if;
     end if;
   end loop;
   if o.status = 'cancelled' and p_parties is null then
     perform clinic_reception.order_staff_debt_void(p_order, p_request);
-    if exists (select 1 from clinic_reception.order_shares(p_order) x where x.provider_id is not null and x.held <> x.target) then raise exception 'نصيب في الخدمة الملغية ما رجعش صفر — كلّم الحسابات'; end if;
+    if exists (select 1 from clinic_reception.order_shares(p_order) x where x.provider_id is not null and x.held <> x.target) then raise exception 'لم يرجع أحد أنصبة الخدمة الملغاة إلى صفر. أبلغ الحسابات'; end if;
   end if;
 end $$;
 revoke all on function clinic_reception.order_shares_sync(uuid, uuid, text[]) from public, anon, authenticated;
@@ -279,9 +284,9 @@ begin
        $b$where j.source in ('referral_fee', 'referral_reversal', 'referral_restore') group by 1),$b$)) v(what, area, a, b) loop
     select count(*), min(q.oid::regprocedure::text) into c, p from pg_proc q join pg_namespace n on n.oid = q.pronamespace
      where q.prokind = 'f' and (z.area = 'clinic_reception' and n.nspname = 'clinic_reception' or z.area = 'report' and n.nspname in ('public', 'ro_inner')) and position(z.a in q.prosrc) > 0;
-    if c <> 1 then raise exception 'نقطة الربط اتغيّرت: % (%)', z.what, c; end if;
+    if c <> 1 then raise exception 'تغيّرت نقطة الربط: % (%)', z.what, c; end if;
     f := p::regprocedure; d := pg_get_functiondef(f);
-    if (length(d) - length(replace(d, z.a, ''))) / length(z.a) <> 1 then raise exception 'نقطة الربط اتغيّرت: %', z.what; end if;
+    if (length(d) - length(replace(d, z.a, ''))) / length(z.a) <> 1 then raise exception 'تغيّرت نقطة الربط: %', z.what; end if;
     insert into clinic_reception.order_shares_saved_defs(sig, def) values (p, d) on conflict (sig) do nothing;
     execute replace(d, z.a, z.b);
   end loop;
@@ -301,7 +306,7 @@ begin
   for i in 1..2 loop
     u := gen_random_uuid();
     insert into auth.users(id, aud, role, email, created_at, updated_at) values (u, 'authenticated', 'authenticated', 'cs-' || left(u::text, 8) || '@invalid.test', now(), now());
-    insert into public.admins(user_id, email, name, role, active) values (u, 'cs-' || left(u::text, 8) || '@invalid.test', 'تجربة أنصبة ' || i || ' (rollback)', (array['reception', 'financial_manager'])[i], true) returning id into g;
+    insert into public.admins(user_id, email, name, role, active) values (u, 'cs-' || left(u::text, 8) || '@invalid.test', (array['تجربة أنصبة الطالب', 'تجربة أنصبة المراجع'])[i], (array['reception', 'financial_manager'])[i], true) returning id into g;
     insert into _w values ((array['maker', 'checker'])[i], g);
     insert into public.admin_branches(admin_id, branch_id) values (g, br) on conflict do nothing;
     insert into public.admin_active_branch(admin_id, branch_id) values (g, br) on conflict (admin_id) do update set branch_id = excluded.branch_id;
@@ -309,7 +314,7 @@ begin
   insert into clinic_reception.members(workspace_id, admin_id, capabilities) values (ws, pg_temp.w('maker'), array['view', 'book', 'collect']) on conflict do nothing;
   insert into public.admin_module_permissions(admin_id, module_key, can_view, can_create, can_update, can_delete) values (pg_temp.w('checker'), 'accounting', true, true, true, false) on conflict do nothing;
   for i in 1..5 loop
-    insert into clinic_reception.providers(workspace_id, name, department, branch, doctor_key) values (ws, 'تجربة ' || i || ' (rollback)', 'تجربة', 'تجربة', 'zz-cs-' || i || '-' || left(gen_random_uuid()::text, 8)) returning id into x;
+    insert into clinic_reception.providers(workspace_id, name, department, branch, doctor_key) values (ws, (array['طبيب تجربة أول', 'طبيب تجربة بديل', 'طبيب تجربة محيل', 'ممرض تجربة منزل', 'ممرض تجربة وحدة'])[i], 'تجربة', 'تجربة', 'zz-cs-' || i || '-' || left(gen_random_uuid()::text, 8)) returning id into x;
     insert into _w values ((array['doc', 'doc2', 'ref', 'nurse', 'unit'])[i], x);
   end loop;
   select s.id into x from clinic_reception.services s where s.workspace_id = ws and s.active order by coalesce(clinic_reception.consult_kind(s.name), '') in ('K', 'S') desc, s.id limit 1; insert into _w values ('svc', x);
@@ -345,7 +350,7 @@ begin
   res := res || jsonb_build_array(jsonb_build_array('04 a service on an employee: approved, no instalment is left and no credit is made from it', not c ? 'error' and pg_temp.owed('d') = 0 and pg_temp.acc('d', '1142') = 0 and pg_temp.acc('d', '2150') = 0 and pg_temp.has('d', 'ref') = 0, concat_ws(' / ', v->>'error', c->>'error', pg_temp.owed('d'))));
   v := pg_temp.rpc(pg_temp.w('maker'), canc, 'submit', jsonb_build_object('visit_id', (select visit_id from clinic_reception.orders where id = pg_temp.w('f.o')), 'order_ids', jsonb_build_array(pg_temp.w('f.o')), 'settle', 'credit', 'reason_code', 'other', 'reason_text', 'الخدمة اتسجلت غلط'), gen_random_uuid(), ws);
   c := pg_temp.rpc(pg_temp.w('checker'), desk, 'request_review', jsonb_build_object('id', (select request_id from clinic_reception.cancel_refunds where id = (v->>'id')::uuid), 'approve', true, 'note', 'تجربة'), gen_random_uuid(), ws);
-  res := res || jsonb_build_array(jsonb_build_array('05 an instalment in a payroll that waits: the finance manager reads the reason, nothing changes', v->>'status' = 'waiting_approval' and c->>'error' like '%مرتب مستني الاعتماد%' and pg_temp.owed('f') = 200 and pg_temp.has('f', 'ref') = 40
+  res := res || jsonb_build_array(jsonb_build_array('05 an instalment in a payroll that waits: the finance manager reads the reason, nothing changes', v->>'status' = 'waiting_approval' and c->>'error' like '%مرتب بانتظار الاعتماد%' and pg_temp.owed('f') = 200 and pg_temp.has('f', 'ref') = 40
     and (select status from clinic_reception.orders where id = pg_temp.w('f.o')) = 'completed', concat_ws(' / ', v->>'error', c->>'error')));
   select count(*) into n from (select q.id from clinic_finance.entries q join clinic_finance.lines l on l.entry_id = q.id where q.created_by in (pg_temp.w('maker'), pg_temp.w('checker')) group by 1 having sum(l.debit) <> sum(l.credit)) z;
   res := res || jsonb_build_array(jsonb_build_array('06 every entry balances', n = 0, 'took ' || round(extract(epoch from clock_timestamp() - now())::numeric, 1) || ' s'));

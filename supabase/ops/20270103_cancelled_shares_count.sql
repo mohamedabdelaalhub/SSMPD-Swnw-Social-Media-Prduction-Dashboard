@@ -1,4 +1,4 @@
--- READ ONLY. Cancelled services that still hold a share for somebody (20261227145000 corrects nothing old). Counts and sums by party: no names, no patients.
+-- READ ONLY. Cancelled services that still hold a share for somebody (20270103300000 corrects nothing old). Counts and sums by party: no names, no patients.
 -- referrer / nurse / performer: what the reception ledger still holds on the order (2120 less 1194). staff: instalments not cut from a salary yet.
 -- A performer row can be right: an approved settlement may have said that the centre bears the fee («المركز يتحمّل»); those are in centre_bears.
 with gone as (

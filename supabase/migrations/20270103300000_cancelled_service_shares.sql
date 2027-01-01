@@ -1,21 +1,26 @@
--- Cancelling a service leaves 0 for everybody (readiness report, item 7; owner's plan of 27/12/2026). DRAFT.
+-- Cancelling a service leaves 0 for everybody (readiness report, item 7; owner's plan of 27/12/2026, his go of 1/1/2027).
 -- Cause: the shares of the performer, the referrer, the nurse, the platform and the employee's salary debt were stored and corrected apart, and a cancellation touched the performer only
 -- when the service was already paid.
 -- Now: clinic_reception.order_shares(order) lists every party's share, clinic_reception.order_shares_sync(order) posts the difference. A cancellation calls it once.
 -- What was already paid out follows the existing rule: collected from the coming dues (owner 2026-12-06), or borne by the centre where the approved settlement says so (owner 2026-12-07).
--- Old records are not corrected: supabase/ops/20261227_cancelled_shares_count.sql counts them, read only.
--- Rollback: supabase/rollbacks/20261227145000_cancelled_service_shares.rollback.sql — live dry run: tests/cancelled-service-shares-live-rollback.sql
+-- Old records are not corrected: supabase/ops/20270103_cancelled_shares_count.sql counts them, read only.
+-- Rollback: supabase/rollbacks/20270103300000_cancelled_service_shares.rollback.sql — live dry run: tests/cancelled-service-shares-live-rollback.sql
 begin;
 -- >>> body >>>
 set local lock_timeout = '5s';
 do $$
-declare z record; n int;
+declare z record;
 begin
-  if to_regclass('clinic_reception.order_shares_saved_defs') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if to_regclass('clinic_reception.order_shares_saved_defs') is not null then raise exception 'سبق تطبيق هذا الملف'; end if;
   if to_regprocedure('clinic_reception.sync_referral(uuid)') is null or to_regprocedure('clinic_reception.home_nurse_sync(uuid)') is null or to_regprocedure('clinic_reception.home_unit_nurse_sync(uuid)') is null
      or to_regprocedure('clinic_reception.void_direct_apply(uuid,uuid,uuid,text)') is null or to_regclass('clinic_reception.refund_settlements') is null or to_regclass('clinic_finance.desk_payout_rx') is null
      or to_regclass('clinic_finance.employee_debt_changes') is null or to_regprocedure('clinic_reception.platform_cut(uuid,numeric)') is null then
-    raise exception 'طبّق نسب الإحالة والتمريض ومديونية الموظف وتسوية الاسترداد الأول'; end if;
+    raise exception 'طبّق أولًا نسب الإحالة والتمريض ومديونية الموظف وتسوية الاسترداد'; end if;
+  -- these three are written again in full below: refused when the text on the server is not the one reviewed (main, 1/1/2027)
+  for z in select * from (values ('clinic_reception.sync_referral(uuid)', 'f902aa6e397c22cb2ffad475f960f86d'), ('clinic_reception.home_nurse_sync(uuid)', '82bd9ec6802a0583cb7a51bd41c0bb3c'),
+                                 ('clinic_reception.home_unit_nurse_sync(uuid)', '9893d334bff7e1a76c5c96b17fd972a1')) v(sig, h) loop
+    if (select md5(p.prosrc) from pg_proc p where p.oid = to_regprocedure(z.sig)) is distinct from z.h then raise exception 'تغيّر نص % عن النسخة المراجَعة', z.sig; end if;
+  end loop;
 end $$;
 
 -- the bodies this file changes, exactly as they were
@@ -98,13 +103,13 @@ begin
   end loop;
   for e in select * from clinic_finance.employee_debts x where x.status = 'approved' and x.invoice_id = i.id order by x.requested_at for update loop
     if exists (select 1 from clinic_finance.employee_debt_installments k join clinic_finance.business_requests b on b.id = k.payroll_id and b.status = 'pending' where k.debt_id = e.id) then
-      raise exception 'الخدمة دي على حساب موظف، وقسط منها في مرتب مستني الاعتماد — اعتمد المرتب أو ارفضه الأول، وبعدها الغي الخدمة' using hint = 'payroll_pending'; end if;
+      raise exception 'هذه الخدمة على حساب موظف، وأحد أقساطها في مرتب بانتظار الاعتماد. اعتمد المرتب أو ارفضه أولًا، ثم ألغِ الخدمة' using hint = 'payroll_pending'; end if;
     select coalesce(sum(k.amount), 0) into open_ from clinic_finance.employee_debt_installments k where k.debt_id = e.id and k.payroll_id is null;
     -- the cancellation gave the patient this money as credit; only credit that is still there can close the debt
     cut := least(open_, greatest(0, round(-clinic_reception.balance(i.workspace_id, '2150', 'patient_id', i.patient_id::text), 2)));
     if cut <= 0 then continue; end if;
     was := clinic_finance.employee_debt_row(e) || jsonb_build_object('schedule', clinic_finance.employee_debt_open_schedule(e.id));
-    perform clinic_reception.post(i.workspace_id, 'employee_debt_void', e.id, 'إلغاء خدمة على حساب الموظف — الباقي ما يتخصمش من المرتب', '2150', '1142', cut,
+    perform clinic_reception.post(i.workspace_id, 'employee_debt_void', e.id, 'إلغاء خدمة على حساب الموظف — الباقي لا يُخصم من المرتب', '2150', '1142', cut,
       jsonb_build_object('patient_id', i.patient_id, 'invoice_id', i.id, 'order_id', p_order, 'person_id', e.person_id, 'employee_debt_id', e.id, 'request_id', p_request));
     left_ := cut;
     for n in select k.id, k.amount from clinic_finance.employee_debt_installments k where k.debt_id = e.id and k.payroll_id is null order by k.month desc loop
@@ -158,14 +163,14 @@ begin
       select greatest(0, paid - s.target) - coalesce(sum(l.debit), 0) into owed from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id = j.id and l.account = '1194'
        where j.workspace_id = o.workspace_id and j.source <> 'doctor_receivable_offset' and j.dimensions->>'invoice_id' = s.dims->>'invoice_id' and j.dimensions->>'provider_id' = s.provider_id::text;
       if owed > 0 then
-        perform clinic_reception.post(o.workspace_id, 'doctor_receivable_share_void', gen_random_uuid(), 'نصيب اتصرف في خدمة اتلغت — يتخصم من اللي جاي', '1194', '2120', owed,
+        perform clinic_reception.post(o.workspace_id, 'doctor_receivable_share_void', gen_random_uuid(), 'نصيب صُرف في خدمة أُلغيت — يُخصم من المستحقات القادمة', '1194', '2120', owed,
           s.dims || jsonb_build_object('share_party', s.party, 'void_request', p_request));
       end if;
     end if;
   end loop;
   if o.status = 'cancelled' and p_parties is null then
     perform clinic_reception.order_staff_debt_void(p_order, p_request);
-    if exists (select 1 from clinic_reception.order_shares(p_order) x where x.provider_id is not null and x.held <> x.target) then raise exception 'نصيب في الخدمة الملغية ما رجعش صفر — كلّم الحسابات'; end if;
+    if exists (select 1 from clinic_reception.order_shares(p_order) x where x.provider_id is not null and x.held <> x.target) then raise exception 'لم يرجع أحد أنصبة الخدمة الملغاة إلى صفر. أبلغ الحسابات'; end if;
   end if;
 end $$;
 revoke all on function clinic_reception.order_shares_sync(uuid, uuid, text[]) from public, anon, authenticated;
@@ -210,9 +215,9 @@ begin
        $b$where j.source in ('referral_fee', 'referral_reversal', 'referral_restore') group by 1),$b$)) v(what, area, a, b) loop
     select count(*), min(q.oid::regprocedure::text) into c, p from pg_proc q join pg_namespace n on n.oid = q.pronamespace
      where q.prokind = 'f' and (z.area = 'clinic_reception' and n.nspname = 'clinic_reception' or z.area = 'report' and n.nspname in ('public', 'ro_inner')) and position(z.a in q.prosrc) > 0;
-    if c <> 1 then raise exception 'نقطة الربط اتغيّرت: % (%)', z.what, c; end if;
+    if c <> 1 then raise exception 'تغيّرت نقطة الربط: % (%)', z.what, c; end if;
     f := p::regprocedure; d := pg_get_functiondef(f);
-    if (length(d) - length(replace(d, z.a, ''))) / length(z.a) <> 1 then raise exception 'نقطة الربط اتغيّرت: %', z.what; end if;
+    if (length(d) - length(replace(d, z.a, ''))) / length(z.a) <> 1 then raise exception 'تغيّرت نقطة الربط: %', z.what; end if;
     insert into clinic_reception.order_shares_saved_defs(sig, def) values (p, d) on conflict (sig) do nothing;
     execute replace(d, z.a, z.b);
   end loop;
