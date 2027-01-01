@@ -1,5 +1,5 @@
 // ci:fast
-// «مسئول الخزنة» (treasury_officer, migration 20261218474000): roles.js label + the users screen (render-admin.js) + the HR new-employee
+// «مسئول الخزنة» (treasury_officer, migration 20270103306000): roles.js label + the users screen (render-admin.js) + the HR new-employee
 // form (hr/workforce-prices.js), real files, mocked Supabase (rule 9).
 // - the key is an EXTRA role only: never offered in «الدور الأساسي» (new user, every existing user) nor in the HR «دور المستخدم الجديد»;
 // - the users screen shows its checkbox with the formal-Arabic label and the one-line explanation; ticking / unticking calls
@@ -31,7 +31,7 @@ const tick=()=>new Promise(r=>setTimeout(r,20));
   const cb=()=>d.querySelector('[data-extra-role-value="treasury_officer"]');
   assert.ok(cb(),'checkbox for the key');assert.equal(cb().checked,false);assert.match(cb().closest('label').textContent,/مسئول الخزنة/);
   const note=d.querySelector('[data-treasury-officer-note]');assert.ok(note);
-  assert.equal(note.textContent,'تتيح مراجعة ورديات تحصيل الاستقبال المغلقة وإلغاءات الوصول التي أنفذها موظفون آخرون. لا تشمل الخزينة الرئيسية ولا خزينة الحسابات ولا ورديات المستخدم نفسه ولا الاعتماد أو الرفض.');
+  assert.equal(note.textContent,'تتيح مراجعة ورديات تحصيل الاستقبال المغلقة وإلغاءات الوصول التي نفّذها موظفون آخرون. لا تشمل الخزينة الرئيسية ولا خزينة الحسابات ولا ورديات المستخدم نفسه ولا الاعتماد أو الرفض.');
   assert(!/[٠-٩]/.test(note.textContent));
   cb().click();await tick();assert.deepEqual(calls.pop(),['add','u1','treasury_officer']);assert.equal(cb().checked,true,'ticked after the write');
   assert(!baseOpts('select[data-role]').includes('treasury_officer'),'still not a base option once held');

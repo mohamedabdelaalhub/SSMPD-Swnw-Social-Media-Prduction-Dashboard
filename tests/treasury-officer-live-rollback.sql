@@ -1,13 +1,8 @@
--- LIVE dry-run of 20261218474000_treasury_officer.sql («مسئول الخزنة»). Everything is rolled back; nothing is sent, nobody keeps the key.
--- Run it AFTER 20261218473000_arrival_void is applied and BEFORE this file is applied.
--- Fixture (inside this transaction only): a real plain accountant account gets the extra role 'treasury_officer'; one collection shift,
--- one main-treasury shift and one intermediate-drawer shift are made 'submitted' when none is (status flip only); three stand-in
--- arrival-void rows (amount 1, no money posted) on existing visits: one by another employee (done), one «hers» (done), one waiting.
--- Checks: without the key she is refused everywhere and the inbox adds nothing; with it she reviews the collection shift (audit says
--- treasury_officer), cannot review her own / the main / the intermediate one, a short note is refused, «راجعت» works on another
--- employee's return and is refused on hers, approve is refused, the per-cashier read works, the inbox shows the rows; the FM path is
--- unchanged; the rollback puts every function, ACL and the constraint back and removes the key.
--- Output: step / ok / detail rows only (ids, no names, no phones).
+-- LIVE dry-run of 20270103306000_treasury_officer.sql («مسئول الخزنة»). Everything is rolled back; nothing is sent, nobody keeps the key.
+-- Run it BEFORE this file is applied. Invented people, drawers, shifts, patients and returns only (amount 1, no money posted); no real shift is read for the trial or changed.
+-- Checks: without the key she is refused everywhere and the inbox adds nothing; with it she reviews the collection shift (audit says treasury_officer), cannot review her own / the main /
+-- the intermediate one, a short note is refused, «راجعت» works on another employee's return and is refused on hers, approve is refused, the per-cashier read works, the inbox shows the rows;
+-- the financial manager's path is unchanged; the books and the open shifts of today are untouched; the rollback puts every function, ACL and the constraint back.
 do $g$ begin
   if to_regclass('clinic_reception.arrival_voids') is null then raise exception 'apply 20261218473000_arrival_void first'; end if;
   if to_regprocedure('clinic_finance.treasury_officer()') is not null then raise exception 'already applied — this dry-run is for before the apply'; end if;
@@ -24,67 +19,33 @@ insert into _md5 values
   ('av_review_acl', (select coalesce(array_to_string(array(select x::text from unnest(proacl) x order by 1), ' '), 'default') from pg_proc where oid = 'public.clinic_finance_arrival_void_review(text,jsonb,uuid)'::regprocedure)),
   ('extra_check', md5((select pg_get_constraintdef(oid) from pg_constraint where conrelid = 'public.admin_extra_roles'::regclass and conname = 'admin_extra_roles_role_check')));
 
--- a submitted shift of the given kind (main / intermediate / collection), not of p_not, not p_skip; flips one when none is submitted
-create function pg_temp.to_fx(p_kind text, p_not uuid, p_skip uuid) returns uuid language plpgsql as $f$
-declare c record; st text; pc boolean;
-begin
-  for c in select s.id, s.status from clinic_finance.shifts s join clinic_finance.registers r on r.id = s.register_id
-            where s.cashier_id <> p_not and s.id is distinct from p_skip
-              and case p_kind when 'main' then coalesce(r.treasury_kind, '') = 'main'
-                              when 'intermediate' then exists (select 1 from clinic_finance.intermediate_registers ir where ir.register_id = r.id)
-                              else r.treasury_kind = 'collection'
-                                   and not exists (select 1 from clinic_finance.intermediate_registers ir where ir.register_id = r.id) end
-            order by (s.status = 'submitted') desc, (s.status = 'open') desc, s.opened_at desc limit 25 loop
-    if p_kind = 'collection' and to_regclass('clinic_finance.platform_custody') is not null then
-      execute 'select exists (select 1 from clinic_finance.platform_custody p join clinic_finance.shifts s on s.register_id = p.register_id where s.id = $1)'
-        into pc using c.id;
-      if pc then continue; end if;
-    end if;
-    if c.status = 'submitted' then return c.id; end if;
-    begin
-      update clinic_finance.shifts set status = 'submitted', closed_at = coalesce(closed_at, now()), counted = coalesce(nullif(counted, 0), 1), end_counted = coalesce(nullif(end_counted, 0), 1),   -- ≠ 0: not auto-reviewed
-             reviewed_by = null, reviewed_at = null, review_note = null where id = c.id;
-      select status into st from clinic_finance.shifts where id = c.id;
-      if st = 'submitted' then return c.id; end if;
-    exception when others then null;
-    end;
-  end loop;
-  return null;
-end $f$;
-
--- a fresh collection shift, made here and rolled back: a collection drawer (not intermediate, not platform custody) with no open business,
--- given for this transaction to an active staff member who has no open shift (not the officer, not the FM); opened at 0, ended, submitted with a
--- count of 1 (so the auto-review does not close it). Only configured drawers (account_code set) and only assigned_to is written.
-create function pg_temp.mk_collection(p_not1 uuid, p_not2 uuid) returns uuid language plpgsql as $f$
-declare reg uuid; who uuid; sid uuid; pc boolean := false;
-begin
-  for reg in select r.id from clinic_finance.registers r
-              where r.treasury_kind = 'collection' and r.account_code is not null
-                and not exists (select 1 from clinic_finance.intermediate_registers ir where ir.register_id = r.id)
-                and not exists (select 1 from clinic_finance.shifts s where s.register_id = r.id and s.status <> 'reviewed')
-              order by (r.assigned_to is not null) desc, r.id loop
-    if to_regclass('clinic_finance.platform_custody') is not null then
-      execute 'select exists (select 1 from clinic_finance.platform_custody where register_id = $1)' into pc using reg;
-      if pc then continue; end if;
-    end if;
-    select a.id into who from public.admins a
-     where a.active and a.id <> p_not1 and a.id <> p_not2
-       and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = a.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
-       and not exists (select 1 from clinic_finance.shifts s where s.cashier_id = a.id and s.status <> 'reviewed')
-     order by (a.id = (select assigned_to from clinic_finance.registers where id = reg)) desc, (a.role = 'reception') desc, a.id limit 1;
-    if who is null then return null; end if;
-    begin
-      update clinic_finance.registers set assigned_to = who where id = reg and assigned_to is distinct from who;
-      insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book) values (reg, who, gen_random_uuid(), 0) returning id into sid;
-      update clinic_finance.shifts set ended_at = now(), closed_at = now(), end_counted = 1, counted = 1, status = 'submitted' where id = sid;   -- count 1 ≠ 0: live shift_auto_review leaves it for a person (a 0 never-collected close hits its NULL audit actor, #1628)
-      if (select status from clinic_finance.shifts where id = sid) = 'submitted' then return sid; end if;
-    exception when others then
-      insert into pg_temp._mk_err values (reg::text || ': ' || sqlerrm);
-    end;
-  end loop;
-  return null;
-end $f$;
-create temp table _mk_err(e text) on commit drop;
+-- the books as they were before this run (everything made here carries now()): ledger, journal, every drawer and safe, and the shifts that are open
+create function pg_temp.books() returns text language sql as $f$ select concat_ws(' | ',
+  (select 'ledger ' || count(*) || ' ' || coalesce(sum(l.debit), 0) || ' ' || coalesce(sum(l.credit), 0) from clinic_finance.lines l join clinic_finance.entries e on e.id = l.entry_id where e.created_at < now()),
+  (select 'journal ' || count(*) || ' ' || coalesce(sum(l.debit), 0) || ' ' || coalesce(sum(l.credit), 0) from clinic_reception.journal_lines l join clinic_reception.journal j on j.id = l.entry_id where j.created_at < now()),
+  (select 'drawers ' || coalesce(sum(l.debit - l.credit), 0) from clinic_finance.lines l join clinic_finance.entries e on e.id = l.entry_id where e.created_at < now() and l.account in (select g.account_code from clinic_finance.registers g)),
+  (select 'open shifts ' || count(*) || ' ' || md5(coalesce(string_agg(to_jsonb(s)::text, ',' order by s.id), '')) from clinic_finance.shifts s where s.status = 'open' and s.opened_at < now())) $f$;
+create temp table _books on commit drop as select pg_temp.books() b;
+create temp table _w(k text primary key, id uuid not null default gen_random_uuid(), u uuid not null default gen_random_uuid(), nm text) on commit drop;
+insert into _w(k, nm) values ('officer', 'مسئول خزنة تجربة'), ('fm', 'مدير مالي تجربة'), ('cash', 'كاشير تجربة أول'), ('cashmain', 'كاشير تجربة ثان'), ('cashint', 'كاشير تجربة ثالث');
+create function pg_temp.w(p text) returns uuid language sql as $f$ select id from _w where k = p $f$;
+create function pg_temp.be(p text) returns void language plpgsql as $f$ declare x text := (select u::text from _w where k = p); begin
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', x, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', x, true); end $f$;
+-- a drawer of this trial with its own account, in the given branch; kind main / collection / intermediate
+create function pg_temp.drawer(p_kind text, p_branch uuid, p_who text) returns uuid language plpgsql as $f$
+declare r uuid := gen_random_uuid(); a text; begin
+  loop a := '9' || lpad((floor(random() * 1000000000))::bigint::text, 9, '0'); exit when not exists (select 1 from clinic_finance.accounts z where z.code = a); end loop;
+  insert into clinic_finance.accounts(code, name, kind) values (a, 'TO dry-run (rollback)', 'asset'); insert into clinic_finance.account_config(code, is_system, is_postable) values (a, false, true);
+  insert into clinic_finance.registers(id, name, petty_limit, created_by, treasury_kind, account_code, assigned_to, parent_register_id, branch_id)
+    values (r, 'TO dry-run (rollback) ' || r, 0, pg_temp.w('fm'), case p_kind when 'main' then 'main' else 'collection' end, a, case when p_kind = 'main' then null else pg_temp.w(p_who) end,
+            case when p_kind <> 'main' then (select m.id from clinic_finance.registers m where m.treasury_kind = 'main' and m.branch_id is not distinct from p_branch order by m.id limit 1) end, p_branch);
+  if p_kind = 'intermediate' then insert into clinic_finance.intermediate_registers(register_id) values (r); end if;
+  return r; end $f$;
+-- a shift of it that waits for its review, counted 1 (a count of 0 reviews itself)
+create function pg_temp.waiting(p_reg uuid, p_who text, p_branch uuid) returns uuid language plpgsql as $f$
+declare i uuid; begin
+  insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book, branch_id) values (p_reg, pg_temp.w(p_who), gen_random_uuid(), 0, p_branch) returning id into i;
+  update clinic_finance.shifts set ended_at = now(), closed_at = now(), end_counted = 1, counted = 1, status = 'submitted' where id = i; return i; end $f$;
 
 -- >>> body >>>
 set local lock_timeout = '5s';
@@ -93,15 +54,17 @@ do $$
 declare d text; n int;
   g constant text := $g$if not (mgr or coalesce(clinic_finance.allowed('review'), false)) then raise exception 'المراجعة للحسابات فقط' using errcode = '42501'; end if;$g$;
 begin
-  if to_regprocedure('clinic_finance.treasury_officer()') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if to_regprocedure('clinic_finance.treasury_officer()') is not null then raise exception 'سبق تطبيق هذا الملف'; end if;
   if to_regprocedure('public.clinic_finance_review_shift(uuid,text)') is null or to_regprocedure('public.clinic_review_inbox()') is null
      or to_regprocedure('public.clinic_finance_arrival_void_review(text,jsonb,uuid)') is null
      or to_regprocedure('clinic_finance.shift_cash(uuid)') is null or to_regprocedure('clinic_finance.lock_day()') is null
      or to_regclass('clinic_finance.intermediate_registers') is null or to_regclass('public.admin_extra_roles') is null then
-    raise exception 'طبّق «رد فلوس الوصول» (20261218473000) والخزينة الوسيطة الأول'; end if;
+    raise exception 'طبّق أولًا «رد فلوس الوصول» (20261218473000) والخزينة الوسيطة'; end if;
+  -- section 3 repeats the rules of this function for the officer: refused when it is not the text reviewed (main, 1/1/2027)
+  if (select md5(p.prosrc) from pg_proc p where p.oid = 'public.clinic_finance_review_shift(uuid,text)'::regprocedure) <> 'aeb153de864352ede10be16681a9f9ba' then raise exception 'تغيّر نص clinic_finance_review_shift عن النسخة المراجَعة'; end if;
   d := pg_get_functiondef('public.clinic_finance_arrival_void_review(text,jsonb,uuid)'::regprocedure);
   n := (length(d) - length(replace(d, g, ''))) / length(g);
-  if n <> 1 then raise exception 'نقطة الربط في clinic_finance_arrival_void_review اتغيّرت (% مرة، md5 %)', n, md5(d); end if;
+  if n <> 1 then raise exception 'تغيّرت نقطة الربط في clinic_finance_arrival_void_review (% مرة، md5 %)', n, md5(d); end if;
 end $$;
 
 create table clinic_finance.treasury_officer_saved(name text primary key, def text not null);
@@ -116,7 +79,7 @@ do $$
 declare d text; vals text[];
 begin
   select pg_get_constraintdef(oid) into d from pg_constraint where conrelid = 'public.admin_extra_roles'::regclass and conname = 'admin_extra_roles_role_check';
-  if d is null then raise exception 'admin_extra_roles_role_check مش موجود'; end if;
+  if d is null then raise exception 'admin_extra_roles_role_check غير موجود'; end if;
   if d ~ '''\{[^}]*\}''' then vals := string_to_array(substring(d from '''\{([^}]*)\}'''), ',');
   else select array_agg(distinct m[1] order by m[1]) into vals from regexp_matches(d, '''([a-z_]+)''', 'g') m; end if;
   if not 'page_manager' = any(vals) then raise exception 'تعريف admin_extra_roles_role_check غير متوقع: %', d; end if;
@@ -196,7 +159,7 @@ do $$ begin
     $h$if not (mgr or coalesce(clinic_finance.allowed('review'), false) or (p_action in ('reviewed', 'cashiers') and clinic_finance.treasury_officer())) then raise exception 'المراجعة للحسابات فقط' using errcode = '42501'; end if;$h$);
 end $$;
 
--- 5. (c) «للمراجعة النهاردة» rows for her (wrapper by rename; read only)
+-- 5. (c) «للمراجعة اليوم» rows for her (wrapper by rename; read only)
 alter function public.clinic_review_inbox() set schema clinic_finance;
 alter function clinic_finance.clinic_review_inbox() rename to review_inbox_before_officer;
 revoke all on function clinic_finance.review_inbox_before_officer() from public, anon, authenticated;
@@ -236,7 +199,7 @@ begin
              'mine', false, 'actions', '["reviewed"]'::jsonb, 'approve_blocked', null, 'note_required', false,
              'rpc', 'clinic_finance_arrival_void_review', 'action', 'reviewed') order by av_.created_at), '[]'::jsonb)
       into av
-      from clinic_reception.arrival_voids av_
+      from clinic_reception.arrival_voids av_ join clinic_reception.workspaces w_ on w_.id = av_.workspace_id and w_.mode = 'live' and clinic_finance.in_branches(w_.branch_id, clinic_finance.visible_branches())
      where av_.status = 'done' and av_.reviewed_at is null and av_.cashier_id <> me and not (av_.id::text = any(ids));
   exception when others then av := '[]'::jsonb;
   end;
@@ -257,36 +220,37 @@ do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perfo
 -- <<< body <<<
 
 do $t$
-declare of_uid uuid; of_id uuid; fm_uid uuid; fm_id uuid; oth uuid; ws uuid; rsh uuid; vv uuid[]; pp uuid[];
-  sh uuid; mn uuid; im uuid; fm_sh uuid; sh_was uuid; own_ok boolean := false; av_o uuid; av_m uuid; av_p uuid;
+declare of_uid uuid; of_id uuid; fm_uid uuid; fm_id uuid; oth uuid; ws uuid; rsh uuid; vv uuid[] := '{}'; pp uuid[] := '{}';
+  sh uuid; mn uuid; im uuid; fm_sh uuid; av_o uuid; av_m uuid; av_p uuid;
   e0 text; e1 text; e2 text; e3 text; e4 text; e5 text; e6 text; e7 text; e8 text; e9 text; e10 text; e11 text; key_err text;
   ib0 jsonb; ib1 jsonb; r_ok uuid; rv jsonb; cs jsonb; r_fm uuid; st text; rby uuid; aud jsonb; avr uuid; n0 int; n1 int; n2 int; n3 int;
-  can boolean;
+  br uuid; far uuid := gen_random_uuid(); reg uuid; own uuid; x uuid; i int;
 begin
-  select ad.user_id, ad.id into of_uid, of_id from public.admins ad where ad.active and ad.role = 'accountant' and ad.user_id is not null
-     and not exists (select 1 from public.admin_extra_roles xr_e where xr_e.admin_id = ad.id and xr_e.role in ('super_admin','general_manager','financial_manager','head_nursing','accountant','owner'))
-   order by ad.id limit 1;
-  select ad.user_id, ad.id into fm_uid, fm_id from public.admins ad where ad.active and ad.user_id is not null and ad.id <> of_id
-     and ad.role in ('financial_manager', 'super_admin') order by (ad.role = 'financial_manager') desc, ad.id limit 1;
-  if of_id is null or fm_id is null then
-    insert into _r(step, ok, detail) values ('00 fixture', true, 'SKIPPED: no plain accountant account or no FM'); return; end if;
-  -- every fixture write below is made AS the FM (as the screen would): live audit triggers record the JWT user as the actor
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', fm_uid, 'role', 'authenticated')::text, true);
-  perform set_config('request.jwt.claim.sub', fm_uid::text, true);
-  sh := pg_temp.mk_collection(of_id, fm_id);
-  mn := pg_temp.to_fx('main', of_id, null);
-  im := pg_temp.to_fx('intermediate', of_id, null);
-  select w.id into ws from clinic_reception.workspaces w where w.mode = 'live' order by w.id limit 1;
-  select s.id, s.cashier_id into rsh, oth from clinic_reception.shifts s join public.admins ad on ad.id = s.cashier_id
-   where s.workspace_id = ws and s.cashier_id <> of_id and s.cashier_id <> fm_id order by s.opened_at desc limit 1;
-  select array_agg(v.id order by v.opened_at desc), array_agg(v.patient_id order by v.opened_at desc) into vv, pp
-    from (select v.id, v.patient_id, v.opened_at from clinic_reception.visits v
-           where v.workspace_id = ws and not exists (select 1 from clinic_reception.arrival_voids a where a.visit_id = v.id)
-           order by v.opened_at desc limit 3) v;
-  insert into _r(step, ok, detail) values ('00 fixture', sh is not null and rsh is not null and coalesce(array_length(vv, 1), 0) = 3,
-    'officer ' || of_id || ' · fm ' || fm_id || ' · collection ' || coalesce(sh::text, '- (' || coalesce((select string_agg(e, ' | ') from (select e from _mk_err limit 3) x), 'no free collection drawer') || ')') || ' · main ' || coalesce(mn::text, '-')
-    || ' · intermediate ' || coalesce(im::text, '-') || ' · reception shift ' || coalesce(rsh::text, '-'));
-  if sh is null or rsh is null or coalesce(array_length(vv, 1), 0) < 3 then return; end if;
+  of_id := pg_temp.w('officer'); fm_id := pg_temp.w('fm'); oth := pg_temp.w('cash'); select u into of_uid from _w where k = 'officer'; select u into fm_uid from _w where k = 'fm';
+  insert into auth.users(id, aud, role, email, created_at, updated_at) select u, 'authenticated', 'authenticated', 'to-' || left(u::text, 8) || '@invalid.test', now(), now() from _w;
+  insert into public.admins(id, user_id, email, name, role, active) select id, u, 'to-' || left(u::text, 8) || '@invalid.test', nm, case k when 'officer' then 'accountant' when 'fm' then 'financial_manager' else 'reception' end, true from _w;
+  select w.id, coalesce(w.branch_id, public.default_branch_id()) into ws, br from clinic_reception.workspaces w where w.mode = 'live' order by w.created_at limit 1;
+  insert into public.inventory_branches(id, name) values (far, 'TO ' || far);
+  insert into public.admin_branches(admin_id, branch_id) select id, br from _w on conflict do nothing;
+  insert into public.admin_active_branch(admin_id, branch_id) select id, br from _w on conflict (admin_id) do update set branch_id = excluded.branch_id;
+  insert into clinic_reception.members(workspace_id, admin_id, capabilities) select ws, id, array['view', 'book', 'collect'] from _w where k in ('officer', 'cash') on conflict do nothing;
+  perform pg_temp.be('fm');
+  -- the reception shift the returns belong to is opened by its own screen; the drawer shift behind it is the one she reviews
+  reg := pg_temp.drawer('collection', br, 'cash'); perform pg_temp.be('cash'); execute 'set local role authenticated';
+  perform public.clinic_booking_shift('open', jsonb_build_object('register_id', reg), gen_random_uuid()); execute 'reset role'; perform pg_temp.be('fm');
+  perform clinic_reception.sync_native_links(ws);
+  select id into sh from clinic_finance.shifts where register_id = reg; select id into rsh from clinic_reception.shifts where finance_shift_id = sh;
+  for i in 1..3 loop
+    insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by) values (ws, 'ZZ-TO-' || left(gen_random_uuid()::text, 8), 'مريض تجربة خزنة', '010' || lpad((floor(random() * 100000000))::bigint::text, 8, '0'), fm_id) returning id into x; pp := pp || x;
+    insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, source, created_by)
+      select ws, pp[i], (select p.id from clinic_reception.providers p where p.workspace_id = ws and p.active order by p.id limit 1), (select v.id from clinic_reception.services v where v.workspace_id = ws and v.active order by v.id limit 1),
+             now() - interval '30 days' + i * interval '41 minutes', now() - interval '30 days' + i * interval '41 minutes' + interval '5 minutes', 'completed', 'reception', fm_id returning id into x;
+    insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by, opened_at) values (ws, x, pp[i], 'open', fm_id, now() - interval '30 days') returning id into x; vv := vv || x;
+  end loop;
+  update clinic_finance.shifts set ended_at = now(), closed_at = now(), end_counted = 1, counted = 1, status = 'submitted' where id = sh;
+  own := pg_temp.waiting(pg_temp.drawer('collection', br, 'officer'), 'officer', br); im := pg_temp.waiting(pg_temp.drawer('intermediate', br, 'cashint'), 'cashint', br); mn := pg_temp.waiting(pg_temp.drawer('main', far, 'cashmain'), 'cashmain', far);
+  insert into _r(step, ok, detail) values ('00 fixture: five invented people, four drawers, three patients', sh is not null and rsh is not null and array_length(vv, 1) = 3
+    and (select count(*) from clinic_finance.shifts where id in (sh, own, im, mn) and status = 'submitted') = 4, 'ok');
   insert into clinic_reception.arrival_voids(workspace_id, visit_id, patient_id, payment_ids, amount, shift_id, cashier_id, reason_code, status, token, done_at)
   values (ws, vv[1], pp[1], '{}', 1, rsh, oth, 'doctor_late', 'done', gen_random_uuid(), now()) returning id into av_o;
   insert into clinic_reception.arrival_voids(workspace_id, visit_id, patient_id, payment_ids, amount, shift_id, cashier_id, reason_code, status, token, done_at)
@@ -315,22 +279,11 @@ begin
   insert into _r(step, ok, detail) values ('04 the key is accepted as an extra role', key_err is null, coalesce(key_err, 'added'));
   if key_err is not null then return; end if;
 
-  -- her own shift: the collection shift's cashier set to her for one call
-  select cashier_id into sh_was from clinic_finance.shifts where id = sh;
-  begin update clinic_finance.shifts set cashier_id = of_id where id = sh; own_ok := true; exception when others then own_ok := false; end;
-  if own_ok then
-    perform set_config('request.jwt.claims', jsonb_build_object('sub', of_uid, 'role', 'authenticated')::text, true);
-    perform set_config('request.jwt.claim.sub', of_uid::text, true);
-    execute 'set local role authenticated';
-    begin perform public.clinic_finance_review_shift(sh, 'dry-run review'); e2 := 'ACCEPTED'; exception when others then e2 := sqlerrm; end;
-    execute 'reset role';
-    update clinic_finance.shifts set cashier_id = sh_was where id = sh;
-  end if;
-
   perform set_config('request.jwt.claims', jsonb_build_object('sub', of_uid, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', of_uid::text, true);
   execute 'set local role authenticated';
   begin ib1 := public.clinic_review_inbox(); exception when others then ib1 := jsonb_build_object('error', sqlerrm); end;
+  begin perform public.clinic_finance_review_shift(own, 'dry-run review'); e2 := 'ACCEPTED'; exception when others then e2 := sqlerrm; end;
   if mn is not null then begin perform public.clinic_finance_review_shift(mn, 'dry-run review'); e3 := 'ACCEPTED'; exception when others then e3 := sqlerrm; end; end if;
   if im is not null then begin perform public.clinic_finance_review_shift(im, 'dry-run review'); e4 := 'ACCEPTED'; exception when others then e4 := sqlerrm; end; end if;
   begin perform public.clinic_finance_review_shift(sh, 'x'); e5 := 'ACCEPTED'; exception when others then e5 := sqlerrm; end;
@@ -353,7 +306,7 @@ begin
   insert into _r(step, ok, detail) values ('05 inbox: the collection shift + the other employee''s return; not hers, not the waiting one',
     n2 = 1 and n1 = 1 and n3 = 0 and coalesce((ib1->>'can_review')::boolean, false),
     'shift=' || n2 || ' return=' || n1 || ' hers/waiting=' || n3 || ' can_review=' || coalesce(ib1->>'can_review', '-') || coalesce(' err=' || (ib1->>'error'), ''));
-  insert into _r(step, ok, detail) values ('06 her own shift refused', not own_ok or e2 like '%ورديتك%', case when own_ok then e2 else 'SKIPPED: could not move the shift to her' end);
+  insert into _r(step, ok, detail) values ('06 her own shift refused', e2 like '%ورديتك%', e2);
   insert into _r(step, ok, detail) values ('07 main-treasury shift refused', mn is null or e3 like '%للمدير المالي%', coalesce(e3, 'SKIPPED: no main shift'));
   insert into _r(step, ok, detail) values ('08 intermediate-drawer shift refused', im is null or e4 like '%للمدير المالي%', coalesce(e4, 'SKIPPED: no intermediate shift'));
   insert into _r(step, ok, detail) values ('09 a note under 3 characters refused', e5 like '%سجل نتيجة المراجعة%', e5);
@@ -371,8 +324,7 @@ begin
   insert into _r(step, ok, detail) values ('15 per-cashier read', e10 is null and (cs->>'days')::int = 1, coalesce(e10, 'cashiers=' || jsonb_array_length(cs->'cashiers')));
 
   -- ===== 3. the FM path is the old body
-  fm_sh := case when mn is not null and (select cashier_id from clinic_finance.shifts where id = mn) <> fm_id then mn
-                when im is not null and (select cashier_id from clinic_finance.shifts where id = im) <> fm_id then im end;
+  fm_sh := im;
   if fm_sh is not null then
     perform set_config('request.jwt.claims', jsonb_build_object('sub', fm_uid, 'role', 'authenticated')::text, true);
     perform set_config('request.jwt.claim.sub', fm_uid::text, true);
@@ -387,13 +339,15 @@ begin
   end if;
 end $t$;
 
+insert into _r(step, ok, detail) select '16b what was in the books before is untouched: ledger, journal, drawers, open shifts; nobody real has the role', pg_temp.books() = b
+  and not exists (select 1 from public.admin_extra_roles e where e.role = 'treasury_officer' and e.admin_id <> pg_temp.w('officer')), b || ' -> ' || pg_temp.books() from _books;
 -- >>> rollback >>>
 set local lock_timeout = '5s';
 do $$ begin
   if to_regprocedure('clinic_finance.treasury_officer()') is null or to_regclass('clinic_finance.treasury_officer_saved') is null
      or to_regprocedure('clinic_finance.review_shift_before_officer(uuid,text)') is null
      or to_regprocedure('clinic_finance.review_inbox_before_officer()') is null then
-    raise exception 'ملف «مسئول الخزنة» (20261218474000) مش متطبّق'; end if;
+    raise exception 'ملف «مسئول الخزنة» (20270103306000) غير مطبّق'; end if;
 end $$;
 
 delete from public.admin_extra_roles where role = 'treasury_officer';
@@ -443,5 +397,6 @@ begin
     and to_regprocedure('clinic_finance.review_shift_before_officer(uuid,text)') is null and to_regclass('clinic_finance.treasury_officer_saved') is null, 'checked');
 end $c$;
 
+insert into _r(step, ok, detail) select '99 all', bool_and(ok is true) and not bool_or(detail like 'SKIPPED%'), count(*) filter (where ok is not true) || ' failed' from _r;
 select step, ok, detail from _r order by n;
 rollback;

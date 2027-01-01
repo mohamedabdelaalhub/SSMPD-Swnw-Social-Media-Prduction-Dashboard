@@ -1,6 +1,5 @@
--- «مسئول الخزنة» (treasury officer) — owner 2026-12-18, typed in the main chat (Main 10): «الاختيار ب المرشّح». The owner's definition:
--- «مسئول الخزنة — موظف يتبع المدير المالي ومدير العيادة — هي مريم — هتقوم بالآتي: استلام من كل الخزن يوميًا؛ وبعد كده هتسلّم الخزنة
--- الرئيسية؛ هيتم من خلالها المراجعة يوميًا؛ هتسلّم أ. محمود المدير المالي كل يوم أربعاء الفواتير والمطالبات والتأمين».
+-- «مسئول الخزنة» (treasury officer) — owner 2026-12-18: «الاختيار ب المرشّح», and his go of 2027-01-01. An employee who follows the financial manager and looks at the closed collection
+-- drawers and the arrival returns every day. NOBODY gets the role here: the owner names the person later, from «المستخدمون والصلاحيات».
 -- An EXTRA role key 'treasury_officer' (public.admin_extra_roles only — never a base role; the base role stays accountant). It opens ONLY:
 --   (a) the review of a COLLECTION shift that is not hers: public.clinic_finance_review_shift (wrapper by rename). The shift is 'submitted',
 --       its register is a 'collection' drawer (not the main treasury, not an intermediate register, not a platform custody), its cashier
@@ -8,7 +7,7 @@
 --       a branch she may see. Everything else about the review is the old body's rule (note ≥ 3 characters, audit row);
 --   (b) «راجعت» on an arrival void that is not hers + the per-cashier read: the gate of public.clinic_finance_arrival_void_review
 --       (20261218473000) also lets 'reviewed' / 'cashiers' through for her. 'approve' / 'reject' stay FM / GM / super admin (unchanged);
---   (c) the matching «للمراجعة النهاردة» rows (public.clinic_review_inbox wrapper): submitted collection shifts not hers (with the same
+--   (c) the matching «للمراجعة اليوم» rows (public.clinic_review_inbox wrapper): submitted collection shifts not hers (with the same
 --       «استلام» RPC) and done arrival voids not reviewed and not hers.
 -- clinic_finance.allowed('review') is NOT widened: the predicate clinic_finance.treasury_officer() is used only at these three places.
 -- Stays FM / GM / super admin: her own shift, the intermediate drawer's and the main treasury's shifts, every money approval (doctor
@@ -16,7 +15,7 @@
 -- There is no «راجعت» step on peer handovers in the system (the receiver confirms with «استلمت»; a difference becomes a cash case,
 -- settled by the FM), so nothing is added there.
 -- Ordered after 20261218473000_arrival_void (it patches that RPC's gate). Nothing removed.
--- Rollback: supabase/rollbacks/20261218474000_treasury_officer.rollback.sql (also removes the key from anyone who has it).
+-- Rollback: supabase/rollbacks/20270103306000_treasury_officer.rollback.sql (also removes the key from anyone who has it).
 -- Live dry-run (rolled back): tests/treasury-officer-live-rollback.sql   PGlite: tests/treasury-officer-sql.cjs
 begin;
 -- >>> body (copied verbatim into tests/treasury-officer-live-rollback.sql) >>>
@@ -26,15 +25,17 @@ do $$
 declare d text; n int;
   g constant text := $g$if not (mgr or coalesce(clinic_finance.allowed('review'), false)) then raise exception 'المراجعة للحسابات فقط' using errcode = '42501'; end if;$g$;
 begin
-  if to_regprocedure('clinic_finance.treasury_officer()') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if to_regprocedure('clinic_finance.treasury_officer()') is not null then raise exception 'سبق تطبيق هذا الملف'; end if;
   if to_regprocedure('public.clinic_finance_review_shift(uuid,text)') is null or to_regprocedure('public.clinic_review_inbox()') is null
      or to_regprocedure('public.clinic_finance_arrival_void_review(text,jsonb,uuid)') is null
      or to_regprocedure('clinic_finance.shift_cash(uuid)') is null or to_regprocedure('clinic_finance.lock_day()') is null
      or to_regclass('clinic_finance.intermediate_registers') is null or to_regclass('public.admin_extra_roles') is null then
-    raise exception 'طبّق «رد فلوس الوصول» (20261218473000) والخزينة الوسيطة الأول'; end if;
+    raise exception 'طبّق أولًا «رد فلوس الوصول» (20261218473000) والخزينة الوسيطة'; end if;
+  -- section 3 repeats the rules of this function for the officer: refused when it is not the text reviewed (main, 1/1/2027)
+  if (select md5(p.prosrc) from pg_proc p where p.oid = 'public.clinic_finance_review_shift(uuid,text)'::regprocedure) <> 'aeb153de864352ede10be16681a9f9ba' then raise exception 'تغيّر نص clinic_finance_review_shift عن النسخة المراجَعة'; end if;
   d := pg_get_functiondef('public.clinic_finance_arrival_void_review(text,jsonb,uuid)'::regprocedure);
   n := (length(d) - length(replace(d, g, ''))) / length(g);
-  if n <> 1 then raise exception 'نقطة الربط في clinic_finance_arrival_void_review اتغيّرت (% مرة، md5 %)', n, md5(d); end if;
+  if n <> 1 then raise exception 'تغيّرت نقطة الربط في clinic_finance_arrival_void_review (% مرة، md5 %)', n, md5(d); end if;
 end $$;
 
 create table clinic_finance.treasury_officer_saved(name text primary key, def text not null);
@@ -49,7 +50,7 @@ do $$
 declare d text; vals text[];
 begin
   select pg_get_constraintdef(oid) into d from pg_constraint where conrelid = 'public.admin_extra_roles'::regclass and conname = 'admin_extra_roles_role_check';
-  if d is null then raise exception 'admin_extra_roles_role_check مش موجود'; end if;
+  if d is null then raise exception 'admin_extra_roles_role_check غير موجود'; end if;
   if d ~ '''\{[^}]*\}''' then vals := string_to_array(substring(d from '''\{([^}]*)\}'''), ',');
   else select array_agg(distinct m[1] order by m[1]) into vals from regexp_matches(d, '''([a-z_]+)''', 'g') m; end if;
   if not 'page_manager' = any(vals) then raise exception 'تعريف admin_extra_roles_role_check غير متوقع: %', d; end if;
@@ -129,7 +130,7 @@ do $$ begin
     $h$if not (mgr or coalesce(clinic_finance.allowed('review'), false) or (p_action in ('reviewed', 'cashiers') and clinic_finance.treasury_officer())) then raise exception 'المراجعة للحسابات فقط' using errcode = '42501'; end if;$h$);
 end $$;
 
--- 5. (c) «للمراجعة النهاردة» rows for her (wrapper by rename; read only)
+-- 5. (c) «للمراجعة اليوم» rows for her (wrapper by rename; read only)
 alter function public.clinic_review_inbox() set schema clinic_finance;
 alter function clinic_finance.clinic_review_inbox() rename to review_inbox_before_officer;
 revoke all on function clinic_finance.review_inbox_before_officer() from public, anon, authenticated;
@@ -169,7 +170,7 @@ begin
              'mine', false, 'actions', '["reviewed"]'::jsonb, 'approve_blocked', null, 'note_required', false,
              'rpc', 'clinic_finance_arrival_void_review', 'action', 'reviewed') order by av_.created_at), '[]'::jsonb)
       into av
-      from clinic_reception.arrival_voids av_
+      from clinic_reception.arrival_voids av_ join clinic_reception.workspaces w_ on w_.id = av_.workspace_id and w_.mode = 'live' and clinic_finance.in_branches(w_.branch_id, clinic_finance.visible_branches())
      where av_.status = 'done' and av_.reviewed_at is null and av_.cashier_id <> me and not (av_.id::text = any(ids));
   exception when others then av := '[]'::jsonb;
   end;

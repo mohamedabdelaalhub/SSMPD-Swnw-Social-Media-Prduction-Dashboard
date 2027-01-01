@@ -1,5 +1,5 @@
 // ci:fast
-// «مسئول الخزنة» (20261218474000, PGlite, real roles through request.jwt claims): the REAL migration and rollback over the REAL old bodies
+// «مسئول الخزنة» (20270103306000, PGlite, real roles through request.jwt claims): the REAL migration and rollback over the REAL old bodies
 // of public.clinic_finance_review_shift / require_access / lock_day / shift_cash (20261017003349) and public.clinic_finance_arrival_void_review
 // + clinic_reception.arrival_voids (20261218473000), a review-inbox base, the live shape of admin_extra_roles_role_check, and branches.
 //   - the whole live dry-run file (tests/treasury-officer-live-rollback.sql) runs green on a live-shaped fixture and leaves nothing behind;
@@ -10,7 +10,7 @@
 //     nothing new; the FM keeps the old body and the old inbox exactly; the key is refused as a base role by nobody (extra role only);
 //   - apply twice refused; rollback exact (every saved body, ACL and the constraint back, the key removed), re-apply works.
 const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite'),{randomUUID}=require('crypto');
-const MIG=fs.readFileSync('supabase/migrations/20261218474000_treasury_officer.sql','utf8'),RB=fs.readFileSync('supabase/rollbacks/20261218474000_treasury_officer.rollback.sql','utf8');
+const MIG=fs.readFileSync('supabase/migrations/20270103306000_treasury_officer.sql','utf8'),RB=fs.readFileSync('supabase/rollbacks/20270103306000_treasury_officer.rollback.sql','utf8');
 const LIVE=fs.readFileSync('tests/treasury-officer-live-rollback.sql','utf8');
 assert.equal(LIVE.split('-- >>> body >>>\n')[1].split('\n-- <<< body <<<')[0],MIG.split('-- >>> body (copied verbatim into tests/treasury-officer-live-rollback.sql) >>>\n')[1].split('\n-- <<< body <<<')[0],'live dry-run body == migration body');
 assert.equal(LIVE.split('-- >>> rollback >>>\n')[1].split('\n-- <<< rollback <<<')[0],RB.split('-- >>> rollback >>>\n')[1].split('\n-- <<< rollback <<<')[0],'live dry-run rollback == rollback file');
@@ -43,13 +43,20 @@ const BASE=`create role authenticated;create role anon;create schema auth;create
   create function public.default_branch_id() returns uuid language sql stable as $$select '00000000-0000-0000-0000-0000000000b1'::uuid$$;
   create function clinic_finance.visible_branches() returns uuid[] language sql stable security definer as $$select case when public.my_admin_id() is null then null when exists(select 1 from public.admin_branches where admin_id=public.my_admin_id()) then array(select branch_id from public.admin_branches where admin_id=public.my_admin_id()) else null end$$;
   create function clinic_finance.in_branches(p_branch uuid,p_vis uuid[]) returns boolean language sql stable as $$select p_vis is null or coalesce(p_branch,public.default_branch_id())=any(p_vis)$$;
+  alter table clinic_finance.registers add column if not exists created_by uuid,add column if not exists parent_register_id uuid,add column if not exists branch_id uuid;
+  alter table clinic_finance.entries add column created_at timestamptz default now(); create table clinic_reception.journal(id uuid,created_at timestamptz default now()); create table clinic_reception.journal_lines(entry_id uuid,account text,debit numeric,credit numeric);
+  create table auth.users(id uuid primary key,aud text,role text,email text,created_at timestamptz,updated_at timestamptz); create table clinic_finance.accounts(code text primary key,name text,kind text); create table clinic_finance.account_config(code text,is_system boolean,is_postable boolean);
+  create table public.inventory_branches(id uuid primary key,name text); create table public.admin_active_branch(admin_id uuid primary key,branch_id uuid);
   ${OLD}
   revoke all on function public.clinic_finance_review_shift(uuid,text) from public,anon;grant execute on function public.clinic_finance_review_shift(uuid,text) to authenticated;
-  create table clinic_reception.workspaces(id uuid primary key,name text,mode text);
-  create table clinic_reception.patients(id uuid primary key default gen_random_uuid(),workspace_id uuid);
-  create table clinic_reception.appointments(id uuid primary key default gen_random_uuid(),workspace_id uuid);
-  create table clinic_reception.visits(id uuid primary key default gen_random_uuid(),workspace_id uuid not null,patient_id uuid not null,opened_at timestamptz not null default now());
+  create table clinic_reception.workspaces(id uuid primary key,name text,mode text,branch_id uuid,created_at timestamptz default now());
+  create table clinic_reception.members(workspace_id uuid,admin_id uuid,capabilities text[],primary key(workspace_id,admin_id)); create table clinic_reception.providers(id uuid primary key default gen_random_uuid(),workspace_id uuid,active boolean default true); create table clinic_reception.services(id uuid primary key default gen_random_uuid(),workspace_id uuid,active boolean default true);
+  create table clinic_reception.patients(id uuid primary key default gen_random_uuid(),workspace_id uuid,file_no text,name text,phone text,created_by uuid);
+  create table clinic_reception.appointments(id uuid primary key default gen_random_uuid(),workspace_id uuid,patient_id uuid,provider_id uuid,service_id uuid,starts_at timestamptz,ends_at timestamptz,status text,source text,created_by uuid);
+  create table clinic_reception.visits(id uuid primary key default gen_random_uuid(),workspace_id uuid not null,patient_id uuid not null,opened_at timestamptz not null default now(),appointment_id uuid,status text,opened_by uuid);
   create table clinic_reception.shifts(id uuid primary key default gen_random_uuid(),workspace_id uuid,cashier_id uuid,status text default 'open',opened_at timestamptz default now(),finance_shift_id uuid);
+  create function public.clinic_booking_shift(a text,p jsonb,t uuid) returns uuid language plpgsql security definer as $f$declare i uuid;begin insert into clinic_finance.shifts(register_id,cashier_id,opening_book) values((p->>'register_id')::uuid,public.my_admin_id(),0) returning id into i;return i;end$f$;
+  create function clinic_reception.sync_native_links(w uuid) returns void language sql as $f$insert into clinic_reception.shifts(workspace_id,cashier_id,finance_shift_id) select w,s.cashier_id,s.id from clinic_finance.shifts s where s.status='open' and not exists(select 1 from clinic_reception.shifts r where r.finance_shift_id=s.id)$f$;
   create table clinic_reception.payments(id uuid primary key default gen_random_uuid(),created_by uuid,method text,created_at timestamptz default now());
   create table clinic_reception.audit(id bigserial,workspace_id uuid,actor_id uuid not null,action text,entity_id uuid,detail jsonb);
   ${AVT}
@@ -89,7 +96,7 @@ async function seed0(db){
   await db.query('insert into clinic_finance.intermediate_registers(register_id) values($1)',[R.int]);await db.query('insert into clinic_finance.platform_custody(register_id) values($1)',[R.pc]);
   const sh=async(r,c,st,br,age)=>(await db.query("insert into clinic_finance.shifts(register_id,cashier_id,status,closed_at,counted,branch_id,opened_at) values($1,$2,$3,case when $3<>'open' then now() end,case when $3<>'open' then 0 end,$4,now()-($5||' hours')::interval) returning id",[r,c,st,br,String(age)])).rows[0].id;
   const S={col:await sh(R.col,U.ca[0],'submitted',B1,1),col2:await sh(R.col2,U.cc[0],'submitted',B2,2),main:await sh(R.main,U.su[0],'open',B1,3),int:await sh(R.int,U.cb[0],'open',B1,4),pc:await sh(R.pc,U.cd[0],'submitted',B1,5)};
-  const W=randomUUID();await db.query("insert into clinic_reception.workspaces values($1,'live','live')",[W]);
+  const W=randomUUID();await db.query("insert into clinic_reception.workspaces(id,name,mode) values($1,'live','live')",[W]);
   const rsh=(await db.query('insert into clinic_reception.shifts(workspace_id,cashier_id) values($1,$2) returning id',[W,U.ca[0]])).rows[0].id;
   const V=[];for(let i=0;i<5;i++){const p=(await db.query('insert into clinic_reception.patients(workspace_id) values($1) returning id',[W])).rows[0].id;V.push([(await db.query('insert into clinic_reception.visits(workspace_id,patient_id) values($1,$2) returning id',[W,p])).rows[0].id,p]);}
   return {U,R,S,W,rsh,V};
@@ -126,7 +133,7 @@ async function seed0(db){
   const inbox=async k=>(await as(k,'select public.clinic_review_inbox() r')).r;
   const fmInboxBefore=await inbox('fm');
   await db.exec(MIG);
-  await assert.rejects(()=>db.exec(MIG),/تم تطبيق هذا الملف من قبل/,'apply twice refused');await db.exec('rollback');
+  await assert.rejects(()=>db.exec(MIG),/سبق تطبيق هذا الملف/,'apply twice refused');await db.exec('rollback');
   // arrival-void rows: another cashier's done, hers done, a waiting one
   const mk=async(i,c,st)=>(await q("insert into clinic_reception.arrival_voids(workspace_id,visit_id,patient_id,payment_ids,amount,shift_id,cashier_id,reason_code,status,token,done_at) values($1,$2,$3,'{}',50,$4,$5,'doctor_late',$6,gen_random_uuid(),case when $6='done' then now() end) returning id",[W,V[i][0],V[i][1],rsh,c,st])).rows[0].id;
   const A={o:await mk(0,U.ca[0],'done'),m:await mk(1,U.of[0],'done'),p:await mk(2,U.ca[0],'pending'),o2:await mk(3,U.cb[0],'done')};
