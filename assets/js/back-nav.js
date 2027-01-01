@@ -22,7 +22,7 @@ function button(){var b=d.getElementById('back-nav-btn');if(b)return b;var tools
  b=d.createElement('button');b.type='button';b.id='back-nav-btn';b.className='btn ghost sm header-icon back-nav-btn';b.setAttribute('aria-label','رجوع للصفحة السابقة');b.title='رجوع';
  b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
  b.onclick=function(){back();};tools.appendChild(b);return b;}
-function paint(){var b=button(),ok=canBack();if(b){b.disabled=!ok;b.title=ok?'رجوع':'مفيش صفحة سابقة';}var s=d.querySelector('[data-acs-back]');if(s)s.disabled=!ok;}
+function paint(){var b=button(),ok=canBack();if(b){b.disabled=!ok;b.title=ok?'رجوع':'مفيش صفحة سابقة';}d.querySelectorAll('[data-acs-back]').forEach(function(s){s.disabled=!ok;});}
 var obs=[],queued=false;
 function later(){if(queued)return;queued=true;(w.requestAnimationFrame||setTimeout)(function(){queued=false;paint();});}
 function watch(){obs.forEach(function(o){o.disconnect();});obs=[];if(!w.MutationObserver)return;[viewEl(),d.body].forEach(function(n){if(!n)return;var o=new w.MutationObserver(later);o.observe(n,{childList:true,subtree:n!==d.body});obs.push(o);});}
