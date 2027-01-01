@@ -66,3 +66,6 @@ a.pr-wa{text-decoration:none;display:inline-flex;align-items:center;background:#
 [data-pr-panel] [hidden]{display:none!important}
 [data-pr-body]>.sc-note,[data-pr-body]>.sc-err{margin:0}
 @media(max-width:700px){[data-pr-rows] .sc-row{flex-wrap:wrap}[data-pr-rows] .sc-tx{flex-basis:calc(100% - 40px)}[data-pr-rows] .sc-acts{max-width:none;width:100%;justify-content:flex-start;padding-inline-start:32px;box-sizing:border-box}}
+/* «تلقائي» / «يُعلَّم يدويًا» on every row (owner 2026-12-19) */
+.sc-kind{display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;margin-inline-end:6px;white-space:nowrap;vertical-align:1px}
+.sc-kind-auto{background:#E0F5F7;color:#007F88}.sc-kind-man{background:#E8EDF8;color:#0F369D}

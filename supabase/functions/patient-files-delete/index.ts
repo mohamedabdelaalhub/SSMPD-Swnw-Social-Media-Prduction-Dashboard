@@ -44,60 +44,6 @@ function isSuperAdmin(caller: { role: string; extra_roles?: string[] }): boolean
   return caller.role === "super_admin" || (caller.extra_roles ?? []).includes("super_admin");
 }
 
-function base64url(input: Uint8Array | string): string {
-  const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
-  let str = "";
-  bytes.forEach((b) => (str += String.fromCharCode(b)));
-  return btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-async function importPrivateKey(pem: string): Promise<CryptoKey> {
-  const pemContents = pem
-    .replace(/-----BEGIN PRIVATE KEY-----/, "")
-    .replace(/-----END PRIVATE KEY-----/, "")
-    .replace(/\s/g, "");
-  const binaryDer = Uint8Array.from(atob(pemContents), (c) => c.charCodeAt(0));
-  return crypto.subtle.importKey(
-    "pkcs8",
-    binaryDer.buffer,
-    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-}
-
-async function getDriveAccessToken(): Promise<string> {
-  const key = JSON.parse(Deno.env.get("GOOGLE_SERVICE_ACCOUNT_KEY")!);
-  const now = Math.floor(Date.now() / 1000);
-  const header = { alg: "RS256", typ: "JWT" };
-  const claim = {
-    iss: key.client_email,
-    scope: "https://www.googleapis.com/auth/drive",
-    aud: "https://oauth2.googleapis.com/token",
-    exp: now + 3600,
-    iat: now,
-  };
-  const signingInput = `${base64url(JSON.stringify(header))}.${base64url(JSON.stringify(claim))}`;
-  const cryptoKey = await importPrivateKey(key.private_key);
-  const signature = await crypto.subtle.sign(
-    "RSASSA-PKCS1-v1_5",
-    cryptoKey,
-    new TextEncoder().encode(signingInput),
-  );
-  const jwt = `${signingInput}.${base64url(new Uint8Array(signature))}`;
-
-  const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion: jwt,
-    }),
-  });
-  const tokenJson = await tokenRes.json();
-  if (!tokenRes.ok) throw new Error("فشل توليد Google access token: " + JSON.stringify(tokenJson));
-  return tokenJson.access_token as string;
-}
 
 
 // «أرشيف المرضى لكل فرع» (owner 2026-12-10, migrations 20261210400000/20261210410000): this function works with the service role (RLS off),
@@ -138,31 +84,19 @@ Deno.serve(async (req) => {
   if (error || !fileRow) return json({ error: "الملف غير موجود" }, 404);
   try { if (!(await patientInScope(req, fileRow.patient_id))) return json({ error: "الملف غير موجود" }, 404); } catch (e) { return json({ error: (e as Error).message }, 500); }
 
-  let token: string;
-  try {
-    token = await getDriveAccessToken();
-  } catch (e) {
-    return json({ error: "فشل الاتصال بـ Google Drive: " + (e as Error).message }, 502);
-  }
-
-  const driveRes = await fetch(`https://www.googleapis.com/drive/v3/files/${fileRow.drive_file_id}`, {
-    method: "DELETE",
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  // 404 من Drive يعني الملف اتمسح بالفعل هناك — نكمل حذف السجل عندنا برضه
-  if (!driveRes.ok && driveRes.status !== 404) {
-    return json({ error: "فشل حذف الملف من Drive: " + (await driveRes.text()) }, 502);
-  }
+  // «سجل التعديلات» (owner 2026-12-27, migration 20261227170000): the document leaves the patient's file with a reason, as the caller (whose own delete rights decide),
+  // and stays in the history. The file itself stays on Drive, closed: nothing here destroys it any more. An older screen sends no reason; the history says so.
+  const reason = String(body.reason ?? "").trim() || "من غير سبب (نسخة قديمة من الشاشة)";
+  const asCaller = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+  const { error: voidErr } = await asCaller.rpc("medical_record_void", { p_table: "patient_files", p_id: fileId, p_reason: reason });
+  if (voidErr) return json({ error: voidErr.code === "PGRST202" ? "حذف المستندات متوقف لحظات للتحديث. جرّب تاني بعد شوية." : voidErr.code === "23503" ? "المستند ده مربوط بفاتورة، علشان كده ما ينفعش يتشال من الملف." : voidErr.message }, voidErr.code === "42501" ? 403 : voidErr.code === "PGRST202" ? 503 : 400);
 
   await admin.from("archive_access_log").insert({
-    file_id: fileRow.id,
+    file_id: null, // the row is gone from patient_files; its id and details are in the history
     patient_id: fileRow.patient_id,
     employee_id: caller.id,
     action: "delete",
   });
-
-  const { error: delErr } = await admin.from("patient_files").delete().eq("id", fileId);
-  if (delErr) return json({ error: delErr.message }, 500);
 
   return json({ success: true });
 });

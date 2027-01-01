@@ -26,6 +26,8 @@ const fresh=async()=>{const db=new PGlite();for(const s of [SCHEMA,DATA,FIN,COMM
 const today=new Date(Date.now()+2*3600e3).toISOString().slice(0,10);
 (async()=>{
   const db=await fresh();await db.exec(MIG);
+  // tests/asset-gift-sql.cjs re-runs this whole file with the gift funding applied on top: the four fundings must behave exactly as before
+  if(process.env.ASSET_EXTRA_MIG)await db.exec(fs.readFileSync(process.env.ASSET_EXTRA_MIG,'utf8'));
   await assert.rejects(db.exec(MIG),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
   const run=async(me,fn,a,p={})=>{await db.exec(`set t.me='${me}'`);try{return (await db.query(`select public.${fn}($1,$2::jsonb) r`,[a,JSON.stringify(p)])).rows[0].r;}catch(e){await db.exec('rollback').catch(()=>{});throw e;}};
   const ac=(me,a,p)=>run(me,'clinic_finance_asset_choice',a,p);

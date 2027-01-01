@@ -112,7 +112,7 @@
     document.head.appendChild(st);
   }
 
-  // attach(input, {code}) → controller {getCode(), getRelease(), setCode(code), destroy()}
+  // attach(input, {code, texts}) → controller {getCode(), getRelease(), setCode(code), destroy()}
   function attach(input, opts) {
     if (!input) return null;
     if (input._icd11) return input._icd11;
@@ -136,13 +136,19 @@
     if (!input.placeholder || input.placeholder === "التشخيص") input.placeholder = "اكتب التشخيص أو الكود (عربي أو إنجليزي)";
 
     var code = opts.code || null, results = [], active = 0, timer = null;
+    // optional wording (e.g. «عيادتي اليوم» is in فصحى, owner 2026-12-21); defaults = the archive forms' wording, unchanged
+    var tx = Object.assign({
+      linked: "✓ مربوط بالكود", change: "تغيير", none: "مفيش كود مطابق — تقدر تكمّل كتابة حرة.",
+      free: "✎ استخدم «{q}» زي ما هو، من غير كود", source: "المصدر: ICD-11، منظمة الصحة العالمية — نسخة ",
+      close: "قفل الاقتراحات", loading: "بيحمّل قايمة الأكواد…", unavailable: "قايمة الأكواد مش متاحة دلوقتي — اكتب التشخيص كتابة حرة."
+    }, opts.texts || {});
 
     function renderChip() {
       if (!code) { chip.hidden = true; chip.innerHTML = ""; return; }
       var it = find(code);
       var title = it ? (it.title_ar || it.title_en) : "";
       chip.innerHTML = '<span class="icd-code">' + esc(code) + '</span>' + (title ? '<span class="icd-ar">' + esc(title) + '</span>' : '') +
-        '<span class="icd-ok">✓ مربوط بالكود</span><button type="button" data-icd-change>تغيير</button>';
+        '<span class="icd-ok">' + esc(tx.linked) + '</span><button type="button" data-icd-change>' + esc(tx.change) + '</button>';
       chip.hidden = false;
       chip.querySelector("[data-icd-change]").onclick = function () {
         code = null; renderChip(); input.focus(); refresh();
@@ -163,9 +169,9 @@
           '<span class="icd-code">' + esc(r.code) + '</span><span class="icd-ar">' + esc(r.title_ar || r.title_en) + '</span>' +
           '<span class="icd-en">' + esc(r.title_ar ? r.title_en : "") + '</span></button>';
       }).join("");
-      if (!results.length) html = '<div class="icd-msg">مفيش كود مطابق — تقدر تكمّل كتابة حرة.</div>';
-      html += '<button type="button" class="icd-free" data-icd-free>✎ استخدم «' + esc(q) + '» زي ما هو، من غير كود</button>' +
-        '<div class="icd-src">المصدر: ICD-11، منظمة الصحة العالمية — نسخة ' + RELEASE + '<button type="button" data-icd-close aria-label="قفل الاقتراحات">✕</button></div>';
+      if (!results.length) html = '<div class="icd-msg">' + esc(tx.none) + '</div>';
+      html += '<button type="button" class="icd-free" data-icd-free>' + esc(tx.free).replace("{q}", function () { return esc(q); }) + '</button>' +
+        '<div class="icd-src">' + esc(tx.source) + RELEASE + '<button type="button" data-icd-close aria-label="' + esc(tx.close) + '">✕</button></div>';
       list.innerHTML = html;
       list.hidden = false;
       list.querySelectorAll("[data-icd-i]").forEach(function (b) {
@@ -180,10 +186,10 @@
       var q = input.value.trim();
       if (q.length < 2) { close(); return; }
       if (!items) {
-        list.innerHTML = '<div class="icd-msg">بيحمّل قايمة الأكواد…</div>';
+        list.innerHTML = '<div class="icd-msg">' + esc(tx.loading) + '</div>';
         list.hidden = false;
         load().then(refresh, function () {
-          list.innerHTML = '<div class="icd-msg">قايمة الأكواد مش متاحة دلوقتي — اكتب التشخيص كتابة حرة.</div>';
+          list.innerHTML = '<div class="icd-msg">' + esc(tx.unavailable) + '</div>';
         });
         return;
       }

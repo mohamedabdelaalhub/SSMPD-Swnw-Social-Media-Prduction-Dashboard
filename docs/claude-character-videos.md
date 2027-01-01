@@ -50,11 +50,11 @@ If the character reel cannot be finished (render, voice or quota problem), make 
 - Fixed ending, last: content → kit contact card (`sono/contact_video.jpg`, ≈3 s) → kit outro (`sono/outro.mp4`). Never build your own contact card.
 - License: the kits are Shutterstock vector packs. Their parts are kept in the private kit only, never commit them to this repository. Using characters in educational content is fine; do not present a character as a trademark/logo of the center.
 
-## 4. Voices — Instinct only (owner 2026-12-19)
-**ElevenLabs is retired for reels** (owner 2026-12-19: «ابعت كل الاسكريبتات لانستنكت … دايما علي الايميل»). Narrator AND every character is a human
+## 4. Voices — Instinct first, ElevenLabs only as fallback (owner 2026-12-19)
+**Every script goes to Instinct first; ElevenLabs is kept only as the fallback** (owner 2026-12-19: «ابعت كل الاسكريبتات لانستنكت … دايما علي الايميل»). Narrator AND every character is a human
 voice-over from Instinct, one job per speaker through the gateway (`?op=vo_submit` / `?op=vo_fetch`), done by reelkit automatically
 (docs/claude-content-style.md «Reel voices» and «Instinct VO wait»). A character's gender picks male/female (`CHAR_GENDER` in
-`scripts/reelkit/voices.py`) and the note names the character. No fallback: a job with no MP3 after 60 minutes is re-asked (the run leaves the request «working» with `vo_wait` and exits 75 meanwhile — «Instinct VO wait»), a refused script stops the build (`VO_FAILED`, exit 76).
+`scripts/reelkit/voices.py`) and the note names the character. Fallback: while the job is < 60 min old the run leaves the request «working» with `vo_wait` and exits 75 («Instinct VO wait»); no MP3 after 60 minutes, timeout/failed or a refused script → ElevenLabs reads that speaker; both failing stops the build (`VO_FAILED`, exit 76).
 The old ElevenLabs voice list (`voices.json`, Hanafi/Yasmine …) is history and is not used.
 3. One request per character script (all that character's lines together, separated by blank lines). Never sentence-by-sentence for one voice.
 4. Before generating, read the remaining quota (`GET /v1/user/subscription`; if it is refused, go ahead). A character reel needs about 350–450 characters. If less than that is left, make the normal reel.

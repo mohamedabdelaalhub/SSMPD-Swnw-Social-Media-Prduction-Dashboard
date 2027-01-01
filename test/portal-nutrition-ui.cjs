@@ -2,6 +2,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
 const tick=()=>new Promise(r=>setTimeout(r,20));
 (async()=>{
  const dom=new JSDOM('<main id="portal-root"><nav class="profile-tabs"><button class="active">Data</button></nav><section class="profile-content"></section></main>',{runScripts:'outside-only'}),w=dom.window;
+ // the page's today is fixed: the card day below is checked against its year
+ w.eval("{const R=Date,t=R.parse('2026-12-20T10:00:00Z');Date=class extends R{constructor(...a){super(...(a.length?a:[t]));}static now(){return t;}};}");
  let calls=[],fail=false,pending;
  w.SSMPD_CONFIG={supabase:{url:'test',anonKey:'test'}};w.supabase={createClient:()=>({functions:{invoke:async(name,{body})=>{calls.push(body);if(body.op==='daily_overview')return {data:{visits:[{id:'visit',patient_id:'p',visit_date:'2026-01-01',patients:{full_name:'<img src=x>'},meals:[{id:'meal',name:'<script>x</script>',ingredients:['food'],calories:100}],completions:[]}],next_offset:null}};if(pending)await pending;if(fail)return {error:new Error('offline')};return {data:{completion:{completed:body.completed},audit_recorded:true}};}}})};
  w.eval(fs.readFileSync('assets/js/nutrition-view.js','utf8'));

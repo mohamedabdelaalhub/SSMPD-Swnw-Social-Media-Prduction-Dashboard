@@ -208,7 +208,7 @@ function fixWin(m,id,b){var c=ctx(),M=w.SSMPDFixVisitMoney,box=d.querySelector('
 function paintFix(m,id,b,x,again){var box=d.querySelector('[data-pa-box]');if(!box||openId!==id)return;var c=ctx(),M=w.SSMPDFixVisitMoney;
  var rc=x.receipts||[],paid=(x.invoices||[]).filter(function(i){return Number(i.paid)>0;}),cr=Math.max(0,Number(x.credit)||0),canPay=!!(x.my_shift_id&&x.my_shift_can_pay),pend=rc.some(function(r){return r.pending;});
  var strip=[];
- if(rc.length)strip.push(['warn','الزيارة اتحصّل عليها — أي تصليح فلوس بيروح للمدير المالي أو الإدارة للموافقة.']);
+ if(rc.length)strip.push(['warn',M.hasSelf&&M.hasSelf(x)?'الزيارة اتحصّل عليها: طريقة الدفع والمبلغ اللي زاد بتصلّحهم بنفسك، وأي تصليح تاني بيروح للمدير المالي أو الإدارة للموافقة.':'الزيارة اتحصّل عليها — أي تصليح فلوس بيروح للمدير المالي أو الإدارة للموافقة.']);
  else strip.push(['ok','لسه ماتحصّلش حاجة على الزيارة دي — التغيير بيتعمل علطول.']);
  if(rc.length&&!canPay)strip.push(['info',x.my_shift_id?'درجك «استلام فقط»: لو الخدمة أو السعر غلط، الفرق هيبقى رصيد للمريض مش كاش.':'مفيش وردية مفتوحة ليك: لو الخدمة أو السعر غلط، الفرق هيبقى رصيد للمريض مش كاش.']);
  if(pend)strip.push(['info','فيه طلب تصليح على إيصال من الزيارة دي مستني المراجعة.']);
@@ -216,7 +216,10 @@ function paintFix(m,id,b,x,again){var box=d.querySelector('[data-pa-box]');if(!b
  var ch=[];
  if(rc.length){
   var recOnly=!!(w.SSMPDErrorReport&&w.SSMPDErrorReport.receptionOnly());/* owner 1أ (2026-12-06): «مبلغ الإيصال» is the accounts' now */
-  if(!recOnly)ch.push({k:'amount',on:true,b:'المبلغ اللي اتحصّل اتكتب غلط',s:'كتبت في الإيصال رقم غير اللي المريض دفعه — شغال حتى من درج استلام فقط',tag:TAG});
+  var self=!!(M.hasSelf&&M.hasSelf(x)),NOW='<span class="pa-tag pa-tag-now">علطول</span>';/* owner 2026-12-24: my own receipt in my open shift */
+  if(self)ch.push({k:'method',on:true,b:'طريقة الدفع غلط',s:'سجّلت كاش والمريض حوّل، أو العكس',tag:NOW});
+  if(self)ch.push({k:'amount',on:true,b:'المبلغ اللي اتحصّل اتكتب غلط',s:'المريض دفع أكتر من المكتوب: يتصلّح فورًا. لو هيقل، بيتبعت للحسابات',tag:NOW});
+  else if(!recOnly)ch.push({k:'amount',on:true,b:'المبلغ اللي اتحصّل اتكتب غلط',s:'كتبت في الإيصال رقم غير اللي المريض دفعه — شغال حتى من درج استلام فقط',tag:TAG});
   ch.push({k:'price',on:paid.length>0,b:'الخدمة اتسجلت غلط / بسعر غلط',s:paid.length?(canPay?'خدمة تانية أو سعر تاني — الفرق يرجع كاش أو يفضل رصيد':'خدمة تانية أو سعر تاني — الفرق يفضل رصيد للمريض'):'مفيش خدمة مدفوعة على الزيارة',tag:TAG});
   var why=!canPay?(x.my_shift_id?'مقفول: درجك استلام فقط':'مقفول: مفيش وردية مفتوحة ليك'):cr<=0?'مقفول: مفيش رصيد للمريض':'';
   ch.push({k:'refund',on:!why,b:'رجّعت فلوس لمريض',s:why?why+' — جرّب «الخدمة اتسجلت غلط»':'لحد رصيده '+money(cr)+' — من درجك',tag:why?'<span class="pa-tag">مقفول</span>':TAG});

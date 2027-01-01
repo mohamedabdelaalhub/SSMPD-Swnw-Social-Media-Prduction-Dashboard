@@ -220,7 +220,9 @@
     var M = w.SSMPDMiniCards; if (!M || !M.slot) return;
     access(c).then(function (a) {
       if (!a || !c.host.isConnected) return;
-      if (a.take || +a.incoming > 0) {
+      var R = w.SSMPDRoles, who = w.SSMPDAuth && w.SSMPDAuth.currentAdmin, nurse = !!(R && R.isNursingOnly && who && R.isNursingOnly(who));
+      // #67: nursing alone does not see the card — unless money is on their name or waiting for them (never hidden)
+      if (nurse ? (+a.mine_count > 0 || +a.incoming > 0) : (a.take || +a.incoming > 0)) {
         var el = M.slot(c.host, 'pre-holds', 3); el.setAttribute('aria-label', 'تحصيل قبل إجراء الخدمة معايا — افتح التفاصيل');
         el.innerHTML = '<h4>تحصيل قبل إجراء الخدمة معايا</h4><span class="go">افتح ‹</span><span class="nums"><span class="n' + (+a.mine > 0 ? ' wait' : '') + '"><b>' + money(a.mine) + '</b> ج.م</span><span class="n"><b>' + (+a.mine_count || 0) + '</b> مبلغ</span>' + (+a.incoming > 0 ? '<span class="n late"><b>' + a.incoming + '</b> مستني تستلم</span>' : '') + '</span>';
         el.onclick = function () { mine(c); };
@@ -233,7 +235,7 @@
   /* 4. every shift close / count window shows the cash held before the service */
   var CLOSE = /(إغلاق|قفل|اقفل|إنهاء|انهاء|تسليم|عدّ|عد |جرد).*(الوردية|الدرج|النقدية|الكاش)|(الوردية|الدرج).*(إغلاق|قفل|إنهاء|تسليم|عدّ)/;
   function closeLine(root) {
-    if (!root || root.querySelector('[data-ph-close-line]') || !state.ctx) return;
+    if (!root || root.querySelector('[data-ph-close-line]') || !state.ctx || root.closest('[data-ss-send]')) return;   // «سلّمت الفلوس» has its own line: that cash stays on the name (20261223233000)
     var t = root.querySelector('h2,h3,#rx-title'); if (!t || !CLOSE.test(t.textContent || '')) return;
     access(state.ctx).then(function (a) {
       if (!a || !(+a.mine > 0) || !root.isConnected || root.querySelector('[data-ph-close-line]')) return;

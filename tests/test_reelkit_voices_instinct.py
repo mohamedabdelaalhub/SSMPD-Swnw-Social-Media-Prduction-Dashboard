@@ -1,4 +1,4 @@
-"""scripts/reelkit/voices.py: every voice is an Instinct take, NO ElevenLabs fallback (owner 2026-12-19; mocked gateway, no network)."""
+"""scripts/reelkit/voices.py: every script goes to Instinct FIRST; ElevenLabs only as the fallback after Instinct refused / 60 min without an mp3 (owner 2026-12-19; mocked gateway, no network)."""
 import json, os, sys, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts", "reelkit"))
 import voices as V
@@ -51,25 +51,32 @@ class InstinctTests(unittest.TestCase):
         r, calls, _ = self.run_speak([(200, "audio/mpeg", None)])
         self.assertEqual(calls[0][2]["energy"], "energetic")
 
-    def test_timeout_asks_again_never_elevenlabs(self):
+    def test_still_coming_never_elevenlabs_before_60_min(self):
         V.VO.update(wait=300)
         with self.assertRaises(V.VoPending): self.run_speak([])  # always "sent": still coming after the short wait
         self.assertEqual(self.el, [])
 
-    def test_server_timeout_or_failure_asks_a_new_job(self):
+    def test_server_timeout_or_failure_falls_back_to_elevenlabs_after_instinct_was_asked(self):
         for st in ("timeout", "failed"):
             V.JOBS.clear(); self.el.clear(); V.VO.update(wait=300)
-            with self.assertRaises(V.VoPending):
-                self.run_speak([(200, "application/json", {"ok": True, "status": st})])
-            self.assertEqual(self.el, [])
+            r, calls, _ = self.run_speak([(200, "application/json", {"ok": True, "status": st})])
+            self.assertEqual(calls[0][0], "vo_submit", "Instinct is always asked first")
+            self.assertEqual(r["source"], "el"); self.assertEqual(self.el[-1][0], "gateway")
 
-    def test_submit_refused_raises_failed_no_elevenlabs(self):
+    def test_submit_refused_falls_back_to_elevenlabs(self):
         def http(op, query="", body=None, out_path=None): return 400, "application/json", {"ok": False, "error": "vo: looks like a phone number"}
+        real = V.speak_instinct; V.speak_instinct = lambda t, o, voice="narrator": real(t, o, http=http, sleep=lambda s: None, clock=lambda: 0, voice=voice)
+        try: r = V.speak("narrator", "x", self.out)
+        finally: V.speak_instinct = real
+        self.assertEqual(r["source"], "el"); self.assertEqual(self.el[0][0], "direct")
+
+    def test_both_failing_raises_failed(self):
+        V.speak_gateway = lambda voice, text, out: None
+        def http(op, query="", body=None, out_path=None): return 400, "application/json", {"ok": False}
         real = V.speak_instinct; V.speak_instinct = lambda t, o, voice="narrator": real(t, o, http=http, sleep=lambda s: None, clock=lambda: 0, voice=voice)
         try:
             with self.assertRaises(V.VoFailed): V.speak("narrator", "x", self.out)
         finally: V.speak_instinct = real
-        self.assertEqual(self.el, [])
 
     def test_characters_go_to_instinct_with_their_gender(self):
         for ch, g in (("doctor_male", "male"), ("woman_1", "female"), ("elder_man", "male")):
@@ -154,7 +161,7 @@ class AsyncWaitTests(unittest.TestCase):
         self.asked(10)
         with self.assertRaises(V.VoPending) as e:
             self.run_speak([])  # always "sent"
-        self.assertEqual(self.el, [], "no ElevenLabs call while Instinct still has time")
+        self.assertEqual(self.el, [], "no ElevenLabs call while Instinct still has time (< 60 min)")
         self.assertEqual(e.exception.job_id, JOB); self.assertEqual(e.exception.asked_at, -600.0)
         self.assertEqual(e.exception.waited, 300, "this run polled VO['wait'] = 5 min, not the whole hour")
         self.assertEqual(V.JOBS[V._key(self.text)]["job_id"], JOB, "the job is kept for the next run")
@@ -171,20 +178,21 @@ class AsyncWaitTests(unittest.TestCase):
         self.assertEqual([x[0] for x in calls], ["vo_fetch", "vo_fetch"], "resumed: no second vo_submit")
         self.assertEqual(c.t, 40)
 
-    def test_61_min_expired_job_is_asked_again_not_elevenlabs(self):
+    def test_61_min_expired_job_falls_back_to_elevenlabs(self):
         self.asked(61)
-        with self.assertRaises(V.VoPending) as e: self.run_speak([])
-        self.assertEqual(self.el, []); self.assertNotEqual(e.exception.asked_at, -61 * 60.0, "a NEW job was asked")
+        r, calls, _ = self.run_speak([])
+        self.assertEqual(r["source"], "el")
+        self.assertNotIn(V._key(self.text), V.JOBS, "the dead job is dropped")
 
-    def test_resume_at_70_min_asks_again_at_once(self):
+    def test_resume_at_70_min_falls_back_at_once(self):
         self.asked(70)
-        with self.assertRaises(V.VoPending): self.run_speak([])
-        self.assertEqual(self.el, [])
+        r, calls, c = self.run_speak([])
+        self.assertEqual(r["source"], "el"); self.assertEqual(c.t, 0)
 
-    def test_server_timeout_asks_again(self):
+    def test_server_timeout_falls_back(self):
         self.asked(20)
-        with self.assertRaises(V.VoPending): self.run_speak([(200, "application/json", {"ok": True, "status": "timeout"})])
-        self.assertEqual(self.el, [])
+        r, _, _ = self.run_speak([(200, "application/json", {"ok": True, "status": "timeout"})])
+        self.assertEqual(r["source"], "el")
 
     def test_old_vo_jobs_file_without_asked_at(self):
         self.asked(0, legacy=True)

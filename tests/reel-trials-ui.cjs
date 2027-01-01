@@ -5,12 +5,13 @@
 // on → off at once. page_manager / approver see the state but no switch (the server sends can_manage = false).
 // Also: the server says «not applied yet» → a clear Arabic line, no crash; the card mounts once on the real «النشر» code path
 // (render-publish.js mountTikTokDrafts). SHOTS=<dir> saves screenshots.
+process.env.FIXED_DAY_NOW = process.env.FIXED_DAY_NOW || '2026-12-20T10:00:00Z'; const fixedDay = require('./helpers/fixed-day.cjs'); // the trials below run 2026-12-19 to 2026-12-31
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict'), { chromium } = require('playwright');
 const CSS = ['styles', 'dashboard-theme', 'swnw-calm', 'reel-trials'];
 const ROLES = ['page_manager', 'approver', 'general_manager', 'super_admin'], MANAGE = ['general_manager', 'super_admin'];
 
 async function open(browser, width, role, mode) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } }), errors = [];
+  const page = await browser.newPage({ viewport: { width, height: 900 } }), errors = []; await fixedDay.pinPage(page);
   page.on('pageerror', e => errors.push(e.message));
   await page.route('**/*', r => {
     const u = new URL(r.request().url());

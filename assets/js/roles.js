@@ -53,6 +53,8 @@
     performance: ["page_manager", "approver", "general_manager", "super_admin"],
     indicator_reports: ["general_manager", "super_admin"],
     staff_kpi: ["general_manager", "super_admin"],
+    doctor_day: ["sono_doctor"],  // «عيادتي اليوم» — tab of its own, first in the menu (owner 2026-12-21)
+    doctor_account: ["sono_doctor"],  // «حسابي» — the doctor's own account, read-only (owner 2026-12-21)
     my_kpi: ["page_manager", "designer", "approver", "reception", "customer_service", "general_manager", "nursing", "head_nursing", "sono_doctor", "doctor_assistant"],
     archive: ["page_manager", "designer", "approver", "general_manager", "super_admin"],
     leads: ["reception", "customer_service", "general_manager", "super_admin"],
@@ -60,13 +62,16 @@
     metaads: ["page_manager", "approver", "general_manager", "super_admin"],
     mediabuyer: ["page_manager", "approver", "general_manager", "super_admin"],
     inpatient_services: ["super_admin", "general_manager"],
+    hospital_support: Object.keys(ROLES),  // «الخدمات المساندة» (owner 2026-12-29): not a role — the server's «who does what» decides (branch-scope.js → hospital_home)
     reception_services: ["general_manager", "super_admin", "reception", "customer_service", "nursing", "sono_doctor", "accountant", "financial_manager", "doctor_assistant"],
     booking_cash: ["reception", "general_manager", "super_admin"],
     accounting: ["general_manager", "super_admin"],
     tasks: ["page_manager", "designer", "approver", "general_manager", "super_admin", "reception", "customer_service", "nursing", "head_nursing", "sono_doctor", "contract_manager", "doctor_assistant"],
     contracting_entities: ["contract_manager", "general_manager", "super_admin"],
     inventory: ["general_manager", "super_admin", "nursing", "reception", "sono_doctor"],
-    instinct: INSTINCT_ROLES
+    instinct: INSTINCT_ROLES,
+    // «المعمل والأشعة»: not a role. The server lists the branches where the module is on and this account has a duty (branch-scope.js, lab_rad_branches); nobody else sees it
+    lab_radiology: Object.keys(ROLES)
   };
 
   // بياخد صف admin كامل أو رول كـ string لوحده (توافق مع كود/اختبارات قديمة)
@@ -99,6 +104,21 @@
       return rolesList.some(function (r) { return mine.indexOf(r) !== -1; });
     },
 
+    // «خلي الكلام لغة عربية فصحى فيما يخص الأطباء» (owner 2026-12-21, again 2026-12-27): the ONE switch for wording. A doctor's account reads the formal text,
+    // everybody else the usual one. say(egyptian, formal) is asked each time the words are drawn. In English mode the usual text is kept, because the dictionary is keyed by it.
+    isDoctorAccount: function (a) { a = normalizeAdmin(a); return Roles.hasRole(a, "sono_doctor") || (a.has_archive_view_only === true && !Roles.hasAnyRole(a, ["super_admin", "general_manager"])); },
+    say: function (usual, formal) {
+      var me = window.SSMPDAuth && window.SSMPDAuth.currentAdmin, L = window.SSMPDI18n;
+      return me && Roles.isDoctorAccount(me) && !(L && L.getLanguage && L.getLanguage() === "en") ? formal : usual;
+    },
+    // a message that came from the server: a doctor gets a formal sentence when it is written in the usual wording or is not Arabic at all
+    sayError: function (message) {
+      var m = String(message || ""), usual = !/[ء-ي]/.test(m) || /(^|[^ء-ي])(مفيش|لسه|علشان|عشان|ده|دي|اللي|مش|بس|زي|دلوقتي|تاني|الأول|دوس|اختار|اتأكد|جرّب|ما[ء-ي]{3,}ش|م[ء-ي]{2,}ش|ات[ء-ي]{3,}ت|هي(?!ئ)[ء-ي]{3,}|هت[ء-ي]{3,}|بي(?!ان|ن|ت|وت|ئ)[ء-ي]{2,}|بت(?!اريخ|وقيت|أكيد)[ء-ي]{3,})(?![ء-ي])/.test(m);
+      var out = usual ? Roles.say(m, "تعذّر إتمام العملية. حاول مرة أخرى، أو راجع الإدارة.") : m;
+      if (out !== m && window.console) window.console.warn("server message:", m);   // the original text stays readable for support
+      return out;
+    },
+
     isControlledFinance: function (adminOrRole) {
       return Roles.hasAnyRole(adminOrRole, ["accountant", "financial_manager"]) && !Roles.hasAnyRole(adminOrRole, ["super_admin", "general_manager"]);
     },
@@ -129,11 +149,24 @@
 
     canReviewArchive: function(a) { a=normalizeAdmin(a); return a.active!==false && (!!a.has_archive_review_access || Roles.hasAnyRole(a,["super_admin","head_nursing"])); },
 
+    // طلب #67 («شيل ده من شاشات التمريض ورئيس التمريض»): اللي أدواره تمريض / رئيس تمريض بس. أي دور تاني معاه = يشوف كارت الاستقبال زي ما هو. إخفاء بس.
+    isNursingOnly: function (a) {
+      a = normalizeAdmin(a);
+      return Roles.hasAnyRole(a, ["nursing", "head_nursing"]) && Roles.rolesOf(a).every(function (r) { return r === "nursing" || r === "head_nursing"; }) && !Roles.isControlledFinance(a);
+    },
+
     // التمريض ورئيس التمريض: «الاستقبال والخدمات» = لوحة «تشغيل اليوم» بس (من غير الحجز والخزينة).
     // المالك وافق وعمّمها 2026-11-08 (بعد معاينة على حساب التجربة).
     isNursingDayOnly: function (a) {
       a = normalizeAdmin(a);
       return Roles.hasAnyRole(a, ["nursing", "head_nursing", "doctor_assistant"]) && !Roles.hasAnyRole(a, ["super_admin", "general_manager", "reception", "customer_service", "accountant", "financial_manager", "sono_doctor"]);
+    },
+
+    // «طبيب سونو» لوحده (من غير استقبال/حسابات/إدارة/تمريض): يفتح على «عيادتي اليوم» ومش بيشوف «خدمات العيادات الخارجية»
+    // (الخزينة والمصروفات وأرصدة المرضى وتليفوناتهم). المالك 2026-12-21 «ليه طبيب سونو ظاهرله دا؟». إخفاء بس — لو معاه دور تاني بيشوف شاشاته عادي.
+    isDoctorDayOnly: function (a) {
+      a = normalizeAdmin(a);
+      return Roles.hasRole(a, "sono_doctor") && !Roles.hasAnyRole(a, ["super_admin", "general_manager", "reception", "customer_service", "accountant", "financial_manager", "nursing", "head_nursing", "doctor_assistant", "contract_manager"]);
     },
 
     // حساب إنستنكت (برنامج ذكاء اصطناعي): تاب «مساعد إنستنكت» بس — ومفيش أي موديول تاني (السيرفر بيقفله كمان)
@@ -152,7 +185,10 @@
       if (Roles.isCommentsOnly(admin)) return tab === "comments" && admin.active !== false;
       /* «كل شاشة تتبع الفرع المختار» (owner 2026-12-10): a branch-limited tab (Zamzam «خدمات الإقامة الداخلية») only with that branch picked — branch-scope.js */
       if(window.SSMPDBranchScope&&!window.SSMPDBranchScope.tabAllowed(tab))return false;
+      if(tab==='inpatient_services'&&window.SSMPDBranchScope&&window.SSMPDBranchScope.hasCases&&window.SSMPDBranchScope.hasCases())return admin.active!==false;  // «ملفات الحالات» (owner 2026-12-30): a duty the server knows, not a role
+      if(tab==='questions_decisions')return admin.active!==false&&admin.questions_decider===true;  // one account, told by the server at sign-in (auth.js); not a role
       if(tab==='reception_services'&&Roles.isNursingDayOnly(admin))return true;
+      if(tab==='reception_services'&&Roles.isDoctorDayOnly(admin))return false;
       if(tab==='human_resources')return admin.active!==false&&!!(admin.id||admin.role);
       if(tab==='training_evaluation')return admin.active!==false&&!!(admin.id||admin.role);
       if(tab==='system_guides')return admin.active!==false&&!!(admin.id||admin.role);
@@ -190,7 +226,7 @@
       if (Roles.hasRole(admin, "reception") || Roles.hasRole(admin, "customer_service")) return "leads";
       if (Roles.hasAnyRole(admin, ["nursing","head_nursing"])) return Roles.isNursingDayOnly(admin) ? "reception_services" : "patients";
       if (Roles.hasRole(admin, "doctor_assistant")) return "reception_services";
-      if (Roles.hasRole(admin, "sono_doctor")) return "patients";
+      if (Roles.hasRole(admin, "sono_doctor")) return "doctor_day";  // «عيادتي اليوم» (owner 2026-12-21; was "patients", then "reports")
       if (Roles.hasRole(admin, "approver")) return "review";
       if (Roles.hasRole(admin, "designer")) return "design";
       if (Roles.hasRole(admin, "page_manager")) return "production";

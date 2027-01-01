@@ -17,12 +17,12 @@ var L={
  payment:'تحصيل',collection:'تحصيل',invoice:'فاتورة خدمة',invoice_external:'فاتورة لجهة',manual:'قيد يدوي',manual_correction:'تصحيح يدوي',manual_reversal:'قيد عكسي',manual_opening:'رصيد افتتاحي',
  doctor_accrual:'استحقاق أتعاب طبيب',doctor_payment:'صرف أتعاب طبيب',doctor_withholding:'خصم من أتعاب طبيب',
  insurance_claim:'مطالبة تأمين',insurance_payment:'سداد من جهة تأمين',insurance_collection:'تحصيل من جهة تأمين',insurance_allowance_release:'رد مخصص تأمين',insurance_credit_loss:'خسارة مطالبة تأمين',insurance_contractual:'خصم تعاقدي للتأمين',
- supplier_payment:'سداد لمورد',supplier_refund:'استرداد من مورد',supplier_return_credit:'مرتجع لمورد',supplier_return_variance:'فرق مرتجع مورد',supplier_opening:'رصيد افتتاحي لمورد',
+ supplier_payment:'سداد لمورد',supplier_refund:'استرداد من مورد',supplier_return_credit:'مرتجع لمورد',supplier_return_variance:'فرق مرتجع مورد',supplier_opening:'رصيد افتتاحي لمورد',stock_opening:'رصيد افتتاحي للمخزون',
  stock_revenue:'بيع مستلزمات',stock_cost:'تكلفة مستلزمات',patient_stock_return:'مرتجع مستلزمات من مريض',inventory_purchase:'شراء مخزون',inventory_usage:'صرف مخزون للاستخدام',inventory_waste:'هالك مخزون',inventory_count:'تسوية جرد',
  pos_net:'تسوية فيزا',pos_fee:'عمولة فيزا',payroll_gross:'استحقاق مرتبات',payroll_attendance_deduction:'خصم حضور من المرتب',tax_assessment:'ربط ضريبي',depreciation:'إهلاك',
  legacy_asset_cost:'أصل قديم — التكلفة',legacy_asset_accumulated:'أصل قديم — مجمع الإهلاك',cash_voucher:'سند صرف',cash_voucher_withholding:'خصم من سند صرف',
  advance_receipt:'مقدم حجز',advance_allocation:'استخدام مقدم على فاتورة',advance_refund:'رد مقدم حجز',treasury_transfer_in:'تحويل وارد للخزينة',shift_instapay_deposit:'توريد بانستاباي',instapay_deposit_confirm:'تأكيد توريد بانستاباي',doctor_payment_reduce:'تخفيض صرف مستحقات طبيب',treasury_transfer_out:'تحويل صادر من الخزينة',
- claim_correction:'تصحيح مطالبة',method_fix:'تصحيح طريقة الدفع',receipt_amount_fix:'تصحيح مبلغ إيصال',receipt_amount_fix_ar:'تصحيح مبلغ إيصال',staff:'موظف',system:'تلقائي من النظام',auto:'تلقائي',reception_services:'خدمات الاستقبال',shift_close:'إقفال وردية',handover:'تسليم نقدية'
+ claim_correction:'تصحيح مطالبة',method_fix:'تصحيح طريقة الدفع',receipt_amount_fix:'تصحيح مبلغ إيصال',receipt_amount_fix_ar:'تصحيح مبلغ إيصال',receipt_amount_fix_due:'تصحيح مبلغ إيصال',shift_expense_undo:'إلغاء مصروف وردية',service_void_payer:'إلغاء مطالبة خدمة',staff:'موظف',system:'تلقائي من النظام',auto:'تلقائي',reception_services:'خدمات الاستقبال',shift_close:'إقفال وردية',handover:'تسليم نقدية'
 };
 var PREFIX=[['reception_','الاستقبال'],['payroll_','المرتبات'],['business_','عمليات الإدارة'],['manual_','قيد يدوي'],['treasury_','الخزينة'],['insurance_','التأمين'],['doctor_','الأطباء'],['supplier_','الموردين'],['inventory_','المخزن']];
 function known(code){return Object.prototype.hasOwnProperty.call(L,code);}

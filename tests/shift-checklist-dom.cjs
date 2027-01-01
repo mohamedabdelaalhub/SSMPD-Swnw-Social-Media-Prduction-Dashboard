@@ -9,8 +9,8 @@ const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"
 window.calls=[];window.fail={};window.SSMPDToast={show(){},error(){}};window.SSMPDI18n={textHtml:s=>s,t:s=>s,buttonHtml:()=>''};window.SSMPD_CONFIG={centerName:'سونو'};
 window.SSMPDAuth={currentAdmin:{id:'rx1',name:'استقبال',role:'reception'}};
 const T=(id,list,title,mode,src,open,pos)=>({id,list,title,mode,source:src,open,weekdays:null,position:pos,hidden:false});
-window.ST={cut:'16:00',ticks:{},tasks:[T('t1','morning','تسجيل الحالات','auto','cases','journey',1),T('t2','morning','التأكيد على المرضى','auto','confirm_today','appointments',2),T('t3','morning','إرسال الرسائل الدعائية للمرضى','manual',null,null,3),T('t4','morning','تسجيل الأرشيف','auto','archive','archive',4),T('t5','evening','تقفيل اليوم','auto','day_closed','operations',1)]};
-const AUTO={t1:['auto','14 حالة مسجّلة'],t2:['none','6 من 9 لم تُؤكَّد بعد'],t4:['none','لم يُرفع شيء بعد'],t5:['none','الوردية مفتوحة']};
+window.ST={cut:'16:00',ticks:{},tasks:[T('t1','morning','تسجيل وصول المرضى','auto','cases','journey',1),T('t2','morning','التأكيد على المرضى','auto','confirm_today','appointments',2),T('t3','morning','إرسال الرسائل الدعائية للمرضى','manual',null,null,3),T('t4','morning','تسجيل الأرشيف','auto','archive','archive',4),T('t5','evening','تقفيل اليوم','auto','day_closed','operations',1)]};
+const AUTO={t1:['auto','14 مريض سُجِّل وصوله'],t2:['none','6 من 9 لم تُؤكَّد بعد'],t4:['none','لم يُرفع شيء بعد'],t5:['none','الوردية مفتوحة']};
 function state(list){return ST.tasks.filter(t=>t.list===list&&!t.hidden).sort((a,b)=>a.position-b.position).map(t=>t.mode==='auto'?{id:t.id,title:t.title,mode:'auto',open:t.open,state:(AUTO[t.id]||['none','—'])[0],sub:(AUTO[t.id]||['none','—'])[1]}:{id:t.id,title:t.title,mode:'manual',open:t.open,state:ST.ticks[t.id]?'manual':'none',at:ST.ticks[t.id]&&ST.ticks[t.id].at,note:ST.ticks[t.id]&&ST.ticks[t.id].note});}
 function mine(){const r=SSMPDAuth.currentAdmin.role;if(r!=='reception'&&r!=='customer_service')return {show:false};const ts=state('morning');return {show:true,day:'2026-12-18',list:'morning',evening_from:ST.cut,opened_at:'2026-12-18T07:00:00Z',done:ts.filter(t=>t.state!=='none').length,total:ts.length,tasks:ts};}
 function admin(){return {evening_from:ST.cut,tasks:ST.tasks.map(t=>Object.assign({},t)).sort((a,b)=>a.list.localeCompare(b.list)||a.position-b.position)};}
@@ -48,7 +48,12 @@ try{for(const width of [1440,390]){const page=await browser.newPage({viewport:{w
  await page.waitForSelector('[data-sc-card]');
  assert.match(await page.textContent('[data-sc-card] h3'),/مهام الشيفت الصباحي/);assert.match(await page.textContent('[data-sc-count]'),/^1 من 4$/);
  assert.deepEqual(await page.$$eval('[data-sc-row]',x=>x.map(e=>e.dataset.scState)),['auto','none','none','none']);
- assert.equal(await page.locator('[data-sc-row="t1"] .sc-m.sc-auto').count(),1,'auto mark');assert.match(await page.textContent('[data-sc-row="t1"] small'),/14 حالة مسجّلة — تلقائي/);
+ assert.equal(await page.locator('[data-sc-row="t1"] .sc-m.sc-auto').count(),1,'auto mark');assert.match(await page.textContent('[data-sc-row="t1"] small'),/^تلقائي14 مريض سُجِّل وصوله$/);
+ // owner 2026-12-19: every row carries «تلقائي» or «يُعلَّم يدويًا»; automatic rows have no hand tick
+ assert.deepEqual(await page.$$eval('[data-sc-row]',x=>x.map(e=>[...e.querySelectorAll('[data-sc-kind]')].map(k=>k.dataset.scKind+':'+k.textContent).join())),['auto:تلقائي','auto:تلقائي','manual:يُعلَّم يدويًا','auto:تلقائي']);
+ assert.equal(await page.locator('[data-sc-row]:has([data-sc-kind="auto"]) [data-sc-tick]').count(),0,'automatic rows cannot be ticked');
+ assert.equal(await page.locator('[data-sc-row]:has([data-sc-kind="manual"]) [data-sc-tick]').count(),1);
+ assert.match(await page.getAttribute('[data-sc-row="t1"] [data-sc-kind]','title'),/لا يُعلَّم باليد/);assert.match(await page.textContent('.sc-legend'),/«تلقائي» = يتعلّم وحده/);
  assert.equal(await page.locator('[data-sc-row="t1"] [data-sc-tick]').count(),0,'auto task has no tick');
  assert.equal(await page.locator('[data-rl-scm]:not([hidden])').count(),0,'reception has no manager card');
  if(shots)await page.locator('[data-sc-card]').screenshot({path:path.join(shots,'sc-card-'+width+'.png')});if(width===390)await snap(page,'sc-card');
@@ -64,7 +69,7 @@ try{for(const width of [1440,390]){const page=await browser.newPage({viewport:{w
  if(shots)await page.screenshot({path:path.join(shots,'sc-sheet-'+width+'.png')});
  await page.click('[data-sc-done]');await page.waitForSelector('[data-sc-sheet]',{state:'detached'});
  assert.deepEqual((await calls(page,'shift_checklist_tick')).pop()[1],{p_task:'t3',p_done:true,p_note:'تم إرسال 10 رسائل'});
- await page.waitForSelector('[data-sc-row="t3"][data-sc-state="manual"]');assert.match(await page.textContent('[data-sc-row="t3"] small'),/يدوي · تم إرسال 10 رسائل/);assert.match(await page.textContent('[data-sc-count]'),/^2 من 4$/);
+ await page.waitForSelector('[data-sc-row="t3"][data-sc-state="manual"]');assert.match(await page.textContent('[data-sc-row="t3"] small'),/^يُعلَّم يدويًاعلّمتها .+ · تم إرسال 10 رسائل$/);assert.match(await page.textContent('[data-sc-count]'),/^2 من 4$/);
  await page.click('[data-sc-untick="t3"]');await page.waitForSelector('[data-sc-row="t3"][data-sc-state="none"]');
  assert.deepEqual((await calls(page,'shift_checklist_tick')).pop()[1],{p_task:'t3',p_done:false,p_note:null});
  // a server refusal shows in the window; stale reloads the card

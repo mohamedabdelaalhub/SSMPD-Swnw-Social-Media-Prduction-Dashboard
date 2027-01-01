@@ -25,7 +25,55 @@ export function extractService(text) {
   const hit = SERVICES.find((s) => s.re.test(t));
   return hit ? hit.key : null;
 }
-export const serviceLabel = (key) => (SERVICES.find((s) => s.key === key) || { label: "خدمة" }).label;
+export const serviceLabel = (key) => (SERVICES.find((s) => s.key === key) || OTHER_SPECIALTIES.find((s) => s.key === key) || { label: "خدمة" }).label;
+// ---------- Dr. Dina page → Sono customer service referral (owner 2026-12-18) ----------
+// Dr. Dina's page is for neurology only. A question about ANOTHER specialty gets the owner-approved sentence; if the customer agrees (any form of «أيوة») we hand him to Sono's customer service with
+// links (a Page cannot open a Messenger thread with someone who never wrote to it, so: the Sono chat link with a ref code + the Sono WhatsApp link) and carry what we already know in the ref code.
+export const OTHER_SPECIALTIES = [
+  { key: "derm", label: "الجلدية", re: /جلدي|بشر[ةه]|حبوب|حب\s*الشباب|تساقط\s*الشعر|الشعر|قشر[ةه]/ },
+  { key: "ortho", label: "العظام", re: /عظام|مفاصل|ركب[ةه]|غضروف|كسر/ },
+  { key: "peds", label: "الأطفال", re: /اطفال|أطفال|طفل|رضيع|بيبي/ },
+  { key: "gyn", label: "النساء والتوليد", re: /نساء|توليد|ولاد[ةه]|الحمل|حامل|سونار/ },
+  { key: "internal", label: "الباطنة", re: /باطن[ةه]|سكر|ضغط|كبد|معد[ةه]|قولون/ },
+  { key: "cardio", label: "القلب", re: /قلب|شرايين/ },
+  { key: "eye", label: "العيون", re: /عيون|النظر|نظري|رمد|(?:^|\s)عين(?:\s|$)/ },
+  { key: "ent", label: "الأنف والأذن والحنجرة", re: /انف|أنف|اذن|أذن|حنجر[ةه]|لوز|جيوب/ },
+  { key: "dental", label: "الأسنان", re: /اسنان|أسنان|سنان|تقويم|زراع[ةه]|حشو/ },
+  { key: "physio", label: "العلاج الطبيعي", re: /علاج\s*طبيع|فيزيو|تأهيل|تاهيل/ },
+  { key: "laser", label: "الليزر", re: /ليزر|ازال[ةه]\s*الشعر|إزال[ةه]\s*الشعر/ },
+  { key: "nutrition", label: "التغذية", re: /تغذي[ةه]|رجيم|دايت|تخسيس/ },
+  { key: "psych", label: "النفسية والتخاطب", re: /نفسي|نفسية|تخاطب|سمع/ },
+];
+const NEURO_RE = /مخ|اعصاب|أعصاب|عصب|صداع|دوخ|صرع|تشنج|رعش[ةه]|تنميل|جلط[ةه]|شلل|ذاكر|نسيان|اغماء|إغماء/;
+const ASK_RE = /عندكم|عايز|عاوز|محتاج|دكتور|عياد|كشف|حجز|احجز|اكشف|تخصص|بتعملوا|فيه|ممكن|سؤال|بكام|ازاي|اروح/;
+export function detectOtherSpecialty(text) {
+  const t = String(text ?? "");
+  if (NEURO_RE.test(t) || !ASK_RE.test(t)) return null;
+  return OTHER_SPECIALTIES.find((x) => x.re.test(t)) || null;
+}
+const YES_RE = /^(?:ايوه|أيوه|ايوة|أيوة|ايوا|أيوا|اه|آه|أه|ياريت|يا\s*ريت|تمام|موافق[ةه]?|اوك|أوك|اوكي|اوكيه|ok|okay|yes|y|ماشي|حاضر|طبعا|طبعاً|اكيد|أكيد|يلا|نعم|اتفضل|ابعت|ابعتلي|وصلني|اوصلني|وصّلني|عايز|عايزه|عاوز|عاوزه)(?:\s+(?:ياريت|يا\s*فندم|فندم|من\s*فضلك|لو\s*سمحت|ابعت|ابعتلي|ابعتلى|وصلني|وصّلني|اوصلني|ممكن|شكرا|شكراً|اللينك|الرابط|كده|اه|ايوه|أيوه|تمام))*$/i;
+const NO_RE = /^(?:لا|لأ|لاء|لأء|لا\s*شكرا|لا\s*متشكر|مش\s*(?:عايز|عاوز|محتاج)|مفيش|خلاص|بعدين|مش\s*دلوقتي)/;
+const SKIP_RE = /^(?:تخطي|تخطّي|مش\s*(?:عايز|عاوز)|لا|لأ|بعدين|skip)/i;
+const cleanReply = (t) => String(t ?? "").replace(/[!.،,؟?🌿🙏👍]+/g, " ").replace(/\s+/g, " ").trim();
+export const isConsent = (t) => YES_RE.test(cleanReply(t));
+export const isRefusal = (t) => NO_RE.test(cleanReply(t));
+const isSkip = (t) => SKIP_RE.test(cleanReply(t));
+// ref code carried by the links: dd_<specialty key>_<phone digits | 0>  (a-z 0-9 _ only: Messenger ref and a WhatsApp text accept it)
+export const makeRef = (key, phone) => `dd_${key}_${String(phone || "").replace(/\D/g, "") || "0"}`;
+export function parseRef(ref) {
+  const m = /^dd_([a-z]+)_(\d{0,15})$/.exec(String(ref ?? ""));
+  if (!m) return null;
+  const sp = OTHER_SPECIALTIES.find((x) => x.key === m[1]);
+  if (!sp) return null;
+  return { key: sp.key, label: sp.label, phone: m[2] && m[2] !== "0" ? "+" + m[2] : null };
+}
+export const SONO_WA = "https://wa.me/201010686264";
+export function referralLinks(sonoPageId, sp, phone) {
+  const ref = makeRef(sp.key, phone);
+  return { ref, mme: sonoPageId ? `https://m.me/${sonoPageId}?ref=${ref}` : null,
+    wa: `${SONO_WA}?text=${encodeURIComponent("أنا من صفحة د. دينا حسني وعايز أحجز في " + sp.label + (phone ? " — رقمي " + phone : ""))}` };
+}
+
 
 const HUMAN_RE = /(موظف|بشري|بني\s*ادم|بنى\s*ادم|حد\s*(يرد|يكلمني|يكلمنى)|كلموني|كلمونى|عايز\s*(اكلم|أكلم)|عايزة\s*(اكلم|أكلم)|خدمة\s*العملاء|مسؤول|مدير)/;
 export const humanRequested = (t) => HUMAN_RE.test(String(t ?? ""));
@@ -68,6 +116,12 @@ const MSG = {
   welcomeDrDina: "أهلاً وسهلاً بحضرتك 🌿 معاك فريق د. دينا حسني، استشاري المخ والأعصاب. نقدر نساعد حضرتك إزاي؟",   // the Dr. Dina page greets as Dr. Dina's page, Sono as the Sono center
   greetDrDina: "أهلاً بحضرتك 🌿 معاك فريق د. دينا حسني، استشاري المخ والأعصاب. أنا المساعد الآلي، هساعدك تحجز وزميلنا في الاستقبال هيأكد الميعاد معاك.",   // first contact on Dr. Dina's page (owner 2026-12-18)
   welcomeAgain: "أهلاً بحضرتك 🌿",
+  // Dr. Dina page → Sono customer service referral (owner 2026-12-18)
+  referral: "الصفحة دي لكشف المخ والأعصاب مع د. دينا حسني، لو محتاج تخصص تاني ممكن أوصلك خدمة عملاء مركز عيادات سونو التخصصية.",
+  referral_phone: "ممكن رقم موبايل حضرتك علشان خدمة العملاء تكمل معاك؟ (لو مش عايز تكتبه قول «تخطّي»)",
+  referralDone: "تمام 🌿 ده رابط الشات مع خدمة عملاء مركز عيادات سونو التخصصية، وبياناتك وصلتهم علشان ما يسألوش تاني:",
+  referralWelcome: (label) => `أهلاً بحضرتك 🌿 تحويلة من د. دينا حسني، وهنكمل معاك بخصوص ${label}.`,
+  referralDecline: "تمام يا فندم 🌿 لو احتجت أي حاجة تانية احنا في الخدمة.",
 };
 // the conversation counts as «stale» when the page's last message is older than this: a pending question («رقم موبايل حضرتك؟») is not continued
 export const STALE_MS = 6 * 3600e3;
@@ -118,10 +172,19 @@ function missing(s) {
 }
 
 // advance(state, text, { category, firstContact }) → { state, reply, handoff, alert, ready, infoReply, silent, passthrough }
+// Sono page: a customer who arrives from Dr. Dina's page (ref code in the m.me link) starts with what Dr. Dina's flow already collected (specialty, phone) and is greeted by context.
 export function advance(prev, text, ctx = {}) {
+  if (ctx.referral && !prev) {
+    const r = advanceCore({ service: ctx.referral.key, phone: ctx.referral.phone || null }, text, { ...ctx, firstContact: false });
+    if (r.reply && !r.silent && !r.handoff && !r.passthrough) r.reply = MSG.referralWelcome(ctx.referral.label) + "\n" + r.reply;
+    return r;
+  }
+  return advanceCore(prev, text, ctx);
+}
+function advanceCore(prev, text, ctx = {}) {
   const s = { ...DEFAULT, ...(prev || {}) };
   let reopened = false;
-  const out = (extra) => ({ state: s, reply: null, handoff: null, alert: false, ready: false, leadNow: false, infoReply: false, silent: false, passthrough: false, reopened, ...extra });
+  const out = (extra) => ({ state: s, reply: null, handoff: null, alert: false, ready: false, leadNow: false, infoReply: false, silent: false, passthrough: false, reopened, referral: null, ...extra });
   const cat = ctx.category || "general";
   const t = String(text ?? "");
   if (s.stage === "handoff" || s.stage === "ready") {
@@ -146,6 +209,31 @@ export function advance(prev, text, ctx = {}) {
   if (humanRequested(t)) return toHandoff("human", MSG.human);
   // Personal / romantic / off-topic (scope guard, 2026-12-17): ONE fixed neutral line, then the thread is a hand-off (silent bot) and staff are notified.
   if (cat === "off_topic") return toHandoff("off_topic", OFF_TOPIC_LINE);
+  // DR. DINA PAGE → SONO CUSTOMER SERVICE (owner 2026-12-18): consent to the offer (any form of «أيوة») hands him over with the Sono chat / WhatsApp links and what we already know.
+  if (ctx.brand === "dr_dina" && (s.expect === "referral" || s.expect === "referral_phone")) {
+    const sp = OTHER_SPECIALTIES.find((x) => x.key === s.service);
+    const lapse = () => { s.expect = null; if (sp) s.service = null; };
+    if (!sp) lapse();
+    else if (s.expect === "referral") {
+      if (isConsent(t)) {
+        if (!s.phone) { s.expect = "referral_phone"; return out({ reply: MSG.referral_phone }); }
+      } else if (isRefusal(t)) { lapse(); return out({ reply: MSG.referralDecline }); }
+      else lapse();
+    } else {   // referral_phone: a number, or «تخطّي» (any other answer lets the offer lapse)
+      const ph0 = extractPhone(t); if (ph0) s.phone = ph0;
+      if (!ph0 && !isSkip(t)) lapse();
+    }
+    if (s.expect === "referral" || s.expect === "referral_phone") {   // → hand over
+      const L = referralLinks(ctx.sonoPageId, sp, s.phone);
+      s.expect = null; s.service = null; s.handoff_reason = "referral_sent";
+      return out({ referral: { key: sp.key, label: sp.label, phone: s.phone, ref: L.ref }, reply: MSG.referralDone + "\n" + (L.mme ? L.mme + "\n" : "") + "أو على الواتساب:\n" + L.wa });
+    }
+  }
+  // Another specialty asked on Dr. Dina's page: the owner-approved sentence, then wait for «أيوة»
+  if (ctx.brand === "dr_dina" && cat !== "emergency" && cat !== "complaint" && cat !== "thanks" && cat !== "spam" && !s.expect) {
+    const sp = detectOtherSpecialty(t);
+    if (sp) { s.service = sp.key; s.expect = "referral"; return out({ reply: MSG.referral }); }
+  }
   if (cat === "medical_sensitive") return toHandoff("medical", handoffReply(ctx));
   if (cat === "emergency") return toHandoff("emergency", null, true);   // caller sends the approved emergency template + red alert
   if (cat === "complaint") return toHandoff("complaint", null, true);   // caller sends the approved complaint template + red alert

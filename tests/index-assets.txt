@@ -50,6 +50,7 @@ assets/css/finance-section-template.css
 assets/css/finance-today.css
 assets/css/fix-visit.css
 assets/css/floating-dock.css
+assets/css/header-layout.css
 assets/css/header-v2.css
 assets/css/home-settings.css
 assets/css/hr-early-leave.css
@@ -323,6 +324,7 @@ assets/js/finance/render-accounting.js
 assets/js/finance/tax-status.js
 assets/js/finance/treasury-accordion.js
 assets/js/floating-dock.js
+assets/js/header-layout.js
 assets/js/home-charts.js
 assets/js/hr/employee-debt.js
 assets/js/hr/employee-performance.js
@@ -426,6 +428,7 @@ assets/js/patients/patient-files-prewarm.js
 assets/js/patients/patient-medical-report.js
 assets/js/patients/patient-profile-ui.js
 assets/js/patients/patient-reception-visits.js
+assets/js/patients/patient-smoking.js
 assets/js/patients/portal-visibility-controls.js
 assets/js/patients/psychology-workspace.js
 assets/js/patients/render-clinic-info.js

@@ -23,6 +23,10 @@ function render(host,opts){
  Promise.resolve(db.client.rpc('clinic_finance_overview')).then(function(r){if(!root.isConnected)return;if(!r||r.error||!r.data)throw (r&&r.error)||Error('no data');draw(root,r.data,opts);})
   .catch(function(){if(!root.isConnected)return;if(opts.onUnavailable)opts.onUnavailable();else root.querySelector('.aco-loading').textContent='تعذر تحميل الأرقام دلوقتي. جرّب «تحديث» بعد شوية.';});
 }
+/* money between two people (20261223200000): in nobody's safe, so it is said beside the safes' total. Nothing while simple shifts are off and nothing is on its way */
+function onWay(root){var c=window.SSMPDDb&&window.SSMPDDb.client,el=root.querySelector('.aco-k[data-aco-go="shifts"]>i');if(!c||!el)return;
+ Promise.resolve(c.rpc('clinic_finance_cash_on_way')).then(function(r){var v=r&&!r.error&&r.data;if(!v||!(Number(v.count)>0)||!el.isConnected)return;el.style.whiteSpace='normal';
+  var s=document.createElement('span');s.setAttribute('data-aco-way','');s.innerHTML=(el.textContent?' · ':'')+(v.amount==null?'وفيه فلوس في الطريق':'وفي الطريق <bdi>'+fmt(v.amount)+'</bdi> ج.م');el.appendChild(s);}).catch(function(){});}
 function draw(root,d,opts){
  root.removeAttribute('aria-busy');
  var cash=d.cash_on_hand,today=d.today_collections,dues=d.doctor_dues_now,req=d.pending_requests;
@@ -48,7 +52,7 @@ function draw(root,d,opts){
  root.querySelectorAll('[data-aco-go]').forEach(function(b){if(!b.dataset.acoGo){b.disabled=true;return;}b.onclick=function(){if(opts.go)opts.go(b.dataset.acoGo);};});
  var rl=root.querySelector('[data-aco-reload]');if(rl)rl.onclick=function(){render(root.parentNode,opts);};
  animate(root,days);
- if(opts.onReady)opts.onReady(d);
+ if(cash)onWay(root);if(opts.onReady)opts.onReady(d);
 }
 function count(e){var to=Number(e.dataset.acoCount);if(reduced()||!isFinite(to)){e.textContent=fmt(to);return;}var t0=performance.now();(function step(t){var k=Math.min(1,(t-t0)/900),v=to*(1-Math.pow(1-k,3));e.textContent=fmt(k<1?(Math.round(to)===to?Math.round(v):v):to);if(k<1)requestAnimationFrame(step);})(t0);}
 function spark(s){var v=s.dataset.acoSpark.split(',').map(Number),b=s.getBoundingClientRect(),W=Math.round(b.width)||200,H=Math.round(b.height)||46,mx=Math.max.apply(0,v),mn=Math.min.apply(0,v),r=mx-mn||1;s.setAttribute('viewBox','0 0 '+W+' '+H);s.innerHTML='';

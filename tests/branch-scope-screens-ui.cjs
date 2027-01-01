@@ -37,6 +37,7 @@ async function open(browser, width, opts) {
       rpc: (n, a) => { window.__calls.push(n);
         if (n === 'branches_context') return Promise.resolve({ data: ctxOf(), error: null });
         if (n === 'set_active_branch') { active = a.p_branch || null; return Promise.resolve({ data: ctxOf(), error: null }); }
+        if (n === 'inpatient_branches') return Promise.resolve({ data: ALL.filter(b => b.id === o.ZAMZAM && o.branches.includes(b.id)).map(b => ({ id: b.id, name: b.name_ar })), error: null });   // the server says who has inpatient
         return Promise.resolve({ data: n === 'list_admins_basic' ? [ME] : n === 'app_toasts_feed' ? { bookings: [], decisions: [] } : n === 'clinic_reception_workspaces' ? [WSR] : n === 'clinic_reception_bootstrap' ? WSR.id : n === 'clinic_reception_snapshot' ? SNAP : [], error: null }); },
       storage: { from: () => ({}) }, functions: { invoke: () => Promise.resolve({ data: null, error: null }) }, channel() { return { on() { return this; }, subscribe() { return this; } }; }, removeChannel() {} };
   }, Object.assign({ SONO, ZAMZAM, GROUP }, opts));

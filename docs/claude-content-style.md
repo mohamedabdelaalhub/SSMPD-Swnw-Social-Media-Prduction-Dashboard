@@ -189,6 +189,16 @@ From now on, `scripts/reel-qa/reel_qa.py` must pass first. On exit code 3, do NO
   Open `qa-sheet.png` (12 frames + the cover) with Read before uploading.
 - `scripts/reelkit/build.py` and `scripts/reelkit/cover.py` run the same checks themselves and stop with exit 3.
 
+## No cover, no publish (owner 2026-12-31: «مش عايز فيديو ينزل تاني بدون كفر»)
+A Dr. Dina reel went out with no cover: the cover was designed, its upload failed, and the run scheduled the reel anyway. Since migration `20261231400000` the database refuses a video without `cover_settings.cover_image_url` at final_approval / ready_to_publish / scheduled / published («مفيش غلاف للفيديو — ارفع الغلاف الأول»), and the publishers send nothing without it.
+
+Order for every reel: `upload_video` → `upload_cover` → check → only then change the stage.
+1. The cover upload counts only when the answer has `"ok":true` **and** `"linked":true`. Then read the item back and see `cover_settings.cover_image_url` filled.
+2. If it fails, wait 30 seconds and try again, up to 4 times. Print the whole answer each time: it names the reason.
+3. Still failing: leave the reel in `in_design`. Never schedule it «for now», and never change the stage in the same script step as the upload. Put it FIRST in the run's message to Mohamed: which page, which day has no reel, and the exact error.
+4. Before the run ends, list every video it touched with its stage and cover. A video that is scheduled must show a cover.
+5. A slot left empty this way is filled the same night with another reel only if that one has its cover too.
+
 ## Reel text styles — two options (Mohamed, 2026-10-11)
 Read `content_items.cover_settings.caption_style` (staff pick it on the video item):
 - `box` → white rounded caption box that hugs the words, short 2–5 word chunks (see "Reel on-screen look").
@@ -201,7 +211,7 @@ Read `content_items.cover_settings.caption_style` (staff pick it on the video it
 ## Reel cover (Mohamed, 2026-10-11)
 - Every reel gets a cover in the carousel-cover style: `docs/templates/sono-reel-cover/cover.html` (Swnw, blue, orange highlight) or `docs/templates/dina-reel-cover/cover.html` (Dr. Dina, burgundy, red highlight). 1080×1920: photo on top (a strong frame from the reel or a matching stock photo; never a generated image of Dr. Dina or any doctor), tag pill, big hook title (≤3 lines, no single orphan word), one subtitle line, «▶ شوف الفيديو».
 - Cover photo = a WIDE shot (Mohamed 2026-10-12): the photo stays full-bleed (full width, as in the template), but pick a photo where the person is SMALL in the frame with plenty of background around them (head + shoulders or more, not a close-up), so their face sits in the clear upper part (about y 150–800) and is never under the blue/burgundy layer or the logo. Prefer a wide stock photo (op=stock, vertical) over a tight frame from the reel. Don't shrink the photo into a card or box. Check the rendered PNG: if the face is cut or covered, pick another photo.
-- Render it to PNG and upload it with the gateway `POST ?op=upload_cover&content_id=<id>` (body = PNG). That one call saves it as the reel cover AND links it in `cover_settings.cover_image_url` (response `linked:true`). Do NOT use op=upload_image for covers (it is refused for video items). Never send the cover to Mohamed instead of uploading; if upload_cover fails, report the exact error. The dashboard shows it in the preview («غلاف الريل») and the publisher sends it as the Instagram reel cover. Staff can also make/edit it from «🎬 تصميم غلاف الريل» on video items.
+- Render it to PNG and upload it with the gateway `POST ?op=upload_cover&content_id=<id>` (body = PNG). That one call saves it as the reel cover AND links it in `cover_settings.cover_image_url` (response `linked:true`). Do NOT use op=upload_image for covers (it is refused for video items). Never send the cover to Mohamed instead of uploading; if upload_cover fails, follow «No cover, no publish» above. The dashboard shows it in the preview («غلاف الريل») and the publisher sends it as the Instagram reel cover and as the Facebook video picture (TikTok takes no cover picture from us). Staff can also make/edit it from «🎬 تصميم غلاف الريل» on video items.
 
 ## Reel ending — fixed order (Mohamed, 2026-10-11)
 Every reel ends: content → contact card → outro. The outro is ALWAYS the very last thing.
@@ -211,8 +221,8 @@ Every reel ends: content → contact card → outro. The outro is ALWAYS the ver
 
 ## Reel voices — ALWAYS Instinct, by e-mail (owner 2026-12-19: «ابعت كل الاسكريبتات لانستنكت علشان يولد الصوت دايما علي الايميل»)
 **Every** voice of every reel — narrator AND characters (doctor_male, woman_1, elder_man …) — is a human voice-over from Instinct.
-**ElevenLabs is no longer used for reels: no op=tts, no fallback, no speech check.** (Owner 2026-11-22 made Instinct the narrator;
-2026-12-19 made it the only voice. Until then nothing had gone to Instinct since 2026-12-11.)
+**Instinct is asked FIRST for every script; ElevenLabs is NOT cancelled — it stays only as the fallback** (owner 2026-12-19 evening: «مش عايز الغي ElevenLabs،
+نجرب انستنكت فترة نشوفه بيستجيب ولا لا»). (Owner 2026-11-22 made Instinct the narrator; nothing had gone to Instinct since 2026-12-11.)
 - `scripts/reelkit/build.py` does it: each speaker's lines go to the gateway `POST ?op=vo_submit {script, voice, energy, notes}`
   (→ `job_id`; the voice-over worker e-mails Instinct), then `POST ?op=vo_fetch&job_id=<id>` every 20 s until the MP3 comes back.
   One job per speaker: a character's gender (`CHAR_GENDER` in voices.py) is sent as `voice` male/female and «الشخصية: …» goes in `notes`.
@@ -223,12 +233,12 @@ Every reel ends: content → contact card → outro. The outro is ALWAYS the ver
 - **Script rules for Instinct**: scripts only — never a patient name, phone number or ID (the database refuses 8+ digits in a row;
   only the center's own 0236230005 / 01010686264 are allowed in a CTA). Brand and foreign names written in Arabic WITH the
   tashkeel (سُونُو، دكتورة دِينَا، لِيزَر). Short sentences, «،» small pause, «.» full stop, a new line between scenes.
-- **No fallback**: if Instinct has no MP3 60 minutes after the request, or the server answers timeout/failed, reelkit drops that job
-  and **asks Instinct again** (new job, the next run resumes it) — it never switches to another voice. If Instinct refuses the script
-  (e.g. looks like a phone number) the build stops with `VO_FAILED` (exit code 76): fix the script, say so in the run report.
-  Say in the report which voice each speaker got («Instinct رجالي/حريمي») — reelkit prints it.
+- **Fallback only after Instinct was asked**: while the job is < 60 min old the run waits (VO_PENDING, exit 75). If Instinct has no MP3
+  60 minutes after the request, answers timeout/failed, or refuses the script, reelkit uses ElevenLabs (direct, then gateway op=tts) for that speaker and
+  prints «ElevenLabs fallback». If both fail the build stops with `VO_FAILED` (exit 76). In the run report say which voice each speaker got
+  («Instinct رجالي/حريمي» or «ElevenLabs احتياطي») so Mohamed can judge whether Instinct responds.
 - `RK_NARRATOR` no longer switches Instinct off.
-- **Standing rule (owner 2026-12-19):** ALWAYS send the script to Instinct FIRST — never use ElevenLabs (op=tts or any tool) for a script that was not asked from Instinct before. reelkit never uses ElevenLabs at all.
+- **Standing rule (owner 2026-12-19):** ALWAYS send the script to Instinct FIRST — never use ElevenLabs (op=tts or any tool) for a script that was not asked from Instinct before. reelkit uses ElevenLabs only as the fallback described above.
 
 ### Instinct VO wait — across hourly runs (owner 2026-12-08: «نطوّل المدة ... نخليها 45 دقيقة او ساعة»)
 The voice can take 25–30 min or more, so a job is re-asked **60 minutes after the request** (same 60 min in the database sweep

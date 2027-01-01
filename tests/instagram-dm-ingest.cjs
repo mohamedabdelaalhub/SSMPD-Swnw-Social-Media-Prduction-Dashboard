@@ -33,6 +33,7 @@ const fs = require('fs'), vm = require('vm'), assert = require('node:assert/stri
   assert.equal(w.gets.length, 0, 'no Graph call for Instagram'); assert.equal(w.sent.length, 1, 'answered'); assert.equal(w.rows.get('instagram:m1').status, 'replied');
   // poll: stored 'new' Instagram threads are answered even when Meta's list is dead
   w = world('sono'); w.listFail = true; w.graph = { id: 'x', updated_time: iso(0), messages: { data: [] } }; seed(w, [['p0', 'page', 'x', 5 * H], ['m1', 'cust', 'عايز اعرف مواعيدكم', 1500]]); const rep = await w.poll();
+  assert.ok(!w.gets.some(p => /^IG1\//.test(p) || /instagram/.test(p)), 'the poll makes NO Instagram Graph call (switch META_IG_GRAPH_POLL is off)');
   assert.equal(w.sent.length, 1, 'the poll answers the stored Instagram DM'); assert.ok(!(rep.errors || []).some(e => /stored instagram threw/.test(e)), 'no throw');
   // a staff reply typed in Instagram (echo stored as page message) keeps the bot out
   w = world('sono'); seed(w, [['p0', 'page', 'x', 5 * H], ['m1', 'cust', 'عايز اعرف مواعيدكم', 3000], ['s1', 'page', 'اهلا بحضرتك من الاستقبال', 1000]]); await w.instant(); assert.equal(w.sent.length, 0, 'already answered by a person → silent');

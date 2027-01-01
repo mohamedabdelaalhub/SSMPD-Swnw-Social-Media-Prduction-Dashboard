@@ -30,16 +30,18 @@ function openPromo(onClose){var L=w.SSMPDLazy;return (w.SSMPDPromo?Promise.resol
 function openTarget(k,onClose){if(k==='promo'){openPromo(onClose);return;}if(RX[k]&&w.SSMPDReception&&w.SSMPDReception.openSection){Promise.resolve(w.SSMPDReception.openSection(k)).catch(function(){if(w.SSMPDGotoTab)w.SSMPDGotoTab('reception_services');});return;}if(TAB[k]&&w.SSMPDGotoTab)w.SSMPDGotoTab(TAB[k]);}
 function mark(s){return '<span class="sc-m sc-'+(s==='auto'?'auto':s==='manual'?'man':'no')+'" aria-hidden="true">'+(s==='none'?'':'✓')+'</span>';}
 function stateWord(t){return t.state==='auto'?'تمّت — تلقائي':t.state==='manual'?'تمّت — يدوي':'لم تتم';}
-function sub(t){if(t.mode==='manual')return t.state==='manual'?'علّمتها '+hm(t.at)+' — يدوي'+(t.note?' · '+t.note:''):'تُعلَّم يدويًا';return (t.sub||'')+(t.state==='auto'?' — تلقائي':'');}
+function sub(t){if(t.mode==='manual')return t.state==='manual'?'علّمتها '+hm(t.at)+(t.note?' · '+t.note:''):'اضغط «تمّت» بعد إتمامها';return t.sub||'';}
+/* owner 2026-12-19: every row says plainly whether the system marks it (from the data, no hand tick) or the employee does */
+function kind(t){return t.mode==='auto'?'<span class="sc-kind sc-kind-auto" data-sc-kind="auto" title="يتعلّم وحده من البيانات المسجّلة، ولا يُعلَّم باليد">تلقائي</span>':'<span class="sc-kind sc-kind-man" data-sc-kind="manual" title="يعلّمه الموظف بزر «تمّت»">يُعلَّم يدويًا</span>';}
 
 /* ---------- the employee's card ---------- */
 function cardHtml(v){var pct=v.total?Math.round(100*v.done/v.total):0;
  return '<section class="rl-card sc-card" data-sc-card data-sc-list="'+esc(v.list)+'"><div class="sc-hd"><div><h3>مهام الشيفت '+esc(LIST[v.list]||'')+'</h3><p class="rl-sub">'+(v.opened_at?'من '+esc(hm(v.opened_at))+' · ':'لم تُفتح وردية بعد · ')+'<b data-sc-count>'+v.done+' من '+v.total+'</b></p></div><span class="sc-chip sc-'+esc(v.list)+'">'+esc(LIST[v.list]||'')+'</span></div>'+
   '<div class="sc-prog" role="progressbar" aria-valuemin="0" aria-valuemax="'+v.total+'" aria-valuenow="'+v.done+'"><i style="width:'+pct+'%"></i></div>'+
-  '<ul class="sc-rows">'+v.tasks.map(function(t){return '<li class="sc-row" data-sc-row="'+esc(t.id)+'" data-sc-state="'+esc(t.state)+'">'+mark(t.state)+'<div class="sc-tx"><b>'+esc(t.title)+'</b><small>'+esc(sub(t))+'</small><span class="sc-sr">'+esc(stateWord(t))+'</span></div><div class="sc-acts">'+
+  '<ul class="sc-rows">'+v.tasks.map(function(t){return '<li class="sc-row" data-sc-row="'+esc(t.id)+'" data-sc-state="'+esc(t.state)+'">'+mark(t.state)+'<div class="sc-tx"><b>'+esc(t.title)+'</b><small>'+kind(t)+esc(sub(t))+'</small><span class="sc-sr">'+esc(stateWord(t))+'</span></div><div class="sc-acts">'+
    (t.mode==='manual'?(t.state==='manual'?'<button type="button" class="sc-go sc-ghost" data-sc-untick="'+esc(t.id)+'">تراجع</button>':'<button type="button" class="sc-go" data-sc-tick="'+esc(t.id)+'">تمّت</button>'):'')+
    (t.open&&canOpen(t.open)?'<button type="button" class="sc-go" data-sc-open="'+esc(t.open)+'" title="'+esc(OPEN[t.open]||'')+'">افتح</button>':'')+'</div></li>';}).join('')+'</ul>'+
-  '<p class="sc-legend">✓ أخضر = عرفه النظام من البيانات · ✓ أزرق = علّمه الموظف · دائرة فارغة = لم يتم.</p><p class="sc-err" data-sc-err hidden></p></section>';}
+  '<p class="sc-legend">«تلقائي» = يتعلّم وحده من البيانات المسجّلة ولا يُعلَّم باليد · «يُعلَّم يدويًا» = اضغط «تمّت» بعد إتمامها · ✓ أخضر = عرفه النظام · ✓ أزرق = علّمه الموظف · دائرة فارغة = لم يتم.</p><p class="sc-err" data-sc-err hidden></p></section>';}
 function sheet(t,onDone){var box=d.createElement('div');box.className='sc-dim';box.setAttribute('data-sc-sheet','');
  box.innerHTML='<div class="sc-sheet" role="dialog" aria-modal="true" aria-label="'+esc(t.title)+'"><div class="sc-sh-hd"><b>'+esc(t.title)+'</b><button type="button" class="sc-x" data-sc-x aria-label="إغلاق">✕</button></div>'+
   '<p class="sc-note">لا يستطيع النظام معرفة هذه المهمة تلقائيًا. علّمها بعد إتمامها.</p><label class="sc-lbl">ملاحظة (اختيارية)<input type="text" maxlength="300" data-sc-note></label>'+

@@ -50,7 +50,8 @@
     },
 
     signOut: function () {
-      return client.auth.signOut();
+      var M = window.SSMPDModRequest, go = function () { return client.auth.signOut(); };   // the phone notification stops with the session (ask-push.js)
+      return M && M.signingOut ? M.signingOut().then(go, go) : go();
     },
 
     getSession: function () {
@@ -89,7 +90,9 @@
         return row;
       }).then(function(result){
         if(!hasRpc)return result;
-        return Promise.all([invP,supP]).then(function(v){result.inventory_assigned=v[0];result.inventory_supply_access=v[1];return result;});
+        // «الأسئلة والقرارات»: is this THE deciding account? Asked for a super admin only; any error = no tab (the server refuses the calls anyway)
+        var decP=result.roles.indexOf('super_admin')!==-1?Promise.resolve().then(function(){return client.rpc('claude_decisions_allowed');}).then(function(x){return !!x&&!x.error&&x.data===true;},function(){return false;}):false;
+        return Promise.all([invP,supP,decP]).then(function(v){result.questions_decider=v[2];result.inventory_assigned=v[0];result.inventory_supply_access=v[1];return result;});
       });
     },
 
