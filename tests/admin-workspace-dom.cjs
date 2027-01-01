@@ -19,5 +19,10 @@ const {JSDOM,VirtualConsole}=require('./helpers/page-jsdom.cjs'),fs=require('fs'
  assert(det.querySelector('.aw2-danger-zone [data-del]'),'delete account sits in the danger zone');assert(det.querySelector('[data-toggle]').hidden,'original toggle hidden behind the state switch');
  det.querySelector('.aw2-state').click();await tick();assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))),['lina',{active:false}],'state switch runs the original «إيقاف» action');
  const det2=d.querySelector('[data-admin-person=lina]');assert(det2.querySelector('.aw-permission-grid'),'late add-ons still find the permission list');assert.match(det2.querySelector('.aw2-sum').textContent,/مسؤول المحتوى|مصمم/);assert.equal(det2.querySelector('.aw2-state').getAttribute('aria-pressed'),'false','switch shows the saved state after re-render');
+ // «تفعيل العقود» (owner 2026-12-23): one switch per employee; automatic only for the two roles that already activate
+ {const sw=d.querySelector('[data-admin-person=lina] .aw2-row [data-workforce-key=can_activate_contracts]');assert(sw&&!sw.checked&&!sw.disabled,'switch is there, off');sw.checked=true;sw.dispatchEvent(new w.Event('change'));await tick();
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))),['lina',{can_activate_contracts:true}],'saves on that employee only');const again=d.querySelector('[data-admin-person=lina] [data-workforce-key=can_activate_contracts]');assert(again.checked);
+  again.checked=false;again.dispatchEvent(new w.Event('change'));await tick();assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))),['lina',{can_activate_contracts:false}],'and can be taken back');
+  const own=d.querySelector('[data-admin-person=me] [data-workforce-key=can_activate_contracts]');assert(own.checked&&own.disabled,'automatic for the super admin');}
  assert.deepEqual(errors,[]);w.close();console.log('PASS admin cards, one employee detail (role chips, permission switches, state switch, danger zone), search, existing role/permission handlers, last-super/self-delete protection, selection retention and no writes on open.');
 })().catch(e=>{console.error(e.message);process.exit(1)});
