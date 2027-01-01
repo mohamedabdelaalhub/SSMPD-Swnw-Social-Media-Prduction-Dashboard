@@ -8,6 +8,6 @@ const assert = require('node:assert/strict'), boot = require('./helpers/receptio
   const snap = await rpc('clinic_reception_snapshot', { p_workspace: w, p_from: T, p_to: T }); await install(h, { workspace: w, provider: snap.providers[0].id });
   await db.exec(`reset role; insert into clinic_reception.settings(id) values (true) on conflict do nothing; update clinic_reception.settings set live_enabled = true, cutover_at = now() where id; update clinic_reception.workspaces set mode = 'live' where id = '${w}'`); await wall(db);
   const r = (await db.exec(s)).filter(x => x.fields.some(f => f.name === 'result')).at(-1).rows; assert.deepEqual(r.filter(x => !['PASS', 'INFO'].includes(x.result)), []);
-  assert.deepEqual([r.filter(x => x.result === 'PASS').length, r.filter(x => x.result === 'INFO').length], [19, 4]); assert.equal((await db.query("select to_regclass('clinic_reception.old_visit_events') t")).rows[0].t, null);
+  assert.deepEqual([r.filter(x => x.result === 'PASS').length, r.filter(x => x.result === 'INFO').length], [20, 4]); assert.equal((await db.query("select to_regclass('clinic_reception.old_visit_events') t")).rows[0].t, null);
   console.log('old-visits-live-sql: ok'); process.exit(0);
 })().catch(e => { console.error(e.message, e.stack.split('\n').filter(l => /tests/.test(l)).slice(0, 2).join('\n')); process.exit(1); });

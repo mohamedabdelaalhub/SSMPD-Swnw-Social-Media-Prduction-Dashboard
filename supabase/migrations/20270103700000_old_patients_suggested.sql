@@ -42,32 +42,62 @@ alter table clinic_reception.old_visit_settings enable row level security;
 alter table clinic_reception.old_visit_events enable row level security;
 revoke all on clinic_reception.old_visit_settings, clinic_reception.old_visit_events from public, anon, authenticated;
 
+-- who is on the list, without the suggested day (the counts need no more). Each test is worked out once for everybody, never once a patient or a service: a department is read once, not once a service version.
+create function clinic_reception.old_visit_who(p_workspace uuid, p_care text, p_days int)
+returns table(patient_id uuid, provider_id uuid, service_id uuid, last_day date, left_n int, expires_on date, declined boolean)
+language sql stable security definer set search_path = pg_catalog, public as $$
+  with t as materialized (select (now() at time zone 'Africa/Cairo')::date d),
+  names as materialized (select distinct s.department from clinic_reception.services s where s.workspace_id = p_workspace),
+  dept as materialized (select names.department from names where clinic_reception.care_dept(names.department) = p_care),
+  mine as materialized (select s.id, s.active, s.name from clinic_reception.services s where s.workspace_id = p_workspace and s.department in (select dept.department from dept)),
+  words as materialized (select distinct mine.name from mine),
+  sessions as materialized (select words.name from words where clinic_reception.consult_kind(words.name) is null),
+  svc as materialized (select mine.id, mine.active from mine join sessions on sessions.name = mine.name),   -- the same services as care_session(department, name) = p_care
+  done as materialized (select distinct on (v.patient_id) v.patient_id, o.provider_id, o.service_id, (o.completed_at at time zone 'Africa/Cairo')::date d from clinic_reception.orders o join svc on svc.id = o.service_id join clinic_reception.visits v on v.id = o.visit_id
+            where o.workspace_id = p_workspace and o.status = 'completed' and o.completed_at is not null order by v.patient_id, o.completed_at desc, o.id),
+  pack as materialized (select p.patient_id, sum(e.quantity - e.used)::int n, min(p.expires_on) e, (array_agg(e.service_id order by p.expires_on, e.visit_no, e.id))[1] service_id
+             from clinic_reception.packages p join clinic_reception.entitlements e on e.package_id = p.id and e.quantity > e.used join svc on svc.id = e.service_id, t
+            where p.workspace_id = p_workspace and p.status = 'active' and p.expires_on >= t.d group by 1),
+  coming as materialized (select b.patient_id from clinic_reception.appointments b join svc on svc.id = b.service_id, t where b.workspace_id = p_workspace and b.status in ('booked', 'arrived') and b.starts_at >= t.d::timestamp at time zone 'Africa/Cairo'),
+  waiting as materialized (select f.patient_id from clinic_reception.follow_ups f where f.workspace_id = p_workspace and f.kind = p_care and f.status = 'open'),
+  plans as materialized (select c.patient_id, bool_or(c.status = 'declined') no from clinic_reception.care_plans c where c.workspace_id = p_workspace and c.kind = p_care group by 1),
+  x as materialized (select coalesce(done.patient_id, pack.patient_id) patient_id, done.d, done.provider_id, pack.n, pack.e, coalesce(pack.service_id, done.service_id) service_id from done full join pack on pack.patient_id = done.patient_id),
+  seen as materialized (select distinct on (a.patient_id) a.patient_id, a.provider_id from x join clinic_reception.appointments a on a.patient_id = x.patient_id and a.status <> 'cancelled' join svc on svc.id = a.service_id
+            where x.provider_id is null order by a.patient_id, a.starts_at desc, a.id),   -- a package and no session yet: the doctor of his last booking
+  y as materialized (select x.* from x cross join t left join plans on plans.patient_id = x.patient_id
+         where (x.n is not null or x.d >= t.d - p_days) and not exists (select 1 from coming where coming.patient_id = x.patient_id) and not exists (select 1 from waiting where waiting.patient_id = x.patient_id)
+           and (plans.patient_id is null or (x.n is not null and not plans.no)))
+  select y.patient_id, pr.id, svc.id, y.d, y.n, y.e,
+         coalesce((select e.kind = 'decline' and (y.d is null or (e.created_at at time zone 'Africa/Cairo')::date >= y.d) from clinic_reception.old_visit_events e
+                    where e.patient_id = y.patient_id and e.care = p_care and e.kind <> 'attempt' order by e.id desc limit 1), false)
+    from y left join svc on svc.id = y.service_id and svc.active
+    left join seen on seen.patient_id = y.patient_id
+    left join clinic_reception.providers pr on pr.active and pr.id = coalesce(y.provider_id, seen.provider_id)
+$$;
+
+-- the suggested day of one doctor; stops at the first day that suits
+create function clinic_reception.old_visit_day(p_provider uuid, p_care text, p_from date) returns date
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare d date := p_from; days jsonb;
+begin
+  if p_care = 'laser' then return clinic_reception.care_workday(p_provider, p_from); end if;
+  days := clinic_reception.care_defaults()->'physio_days';
+  while d < p_from + 14 loop
+    d := clinic_reception.care_workday(p_provider, d);      -- the next day he works, from d on
+    exit when d >= p_from + 14;
+    if days @> to_jsonb(extract(dow from d)::int) then return d; end if;
+    d := d + 1;
+  end loop;
+  return clinic_reception.care_workday(p_provider, p_from);
+end $$;
+
 create function clinic_reception.old_visit_rows(p_workspace uuid, p_care text, p_days int)
 returns table(patient_id uuid, provider_id uuid, service_id uuid, last_day date, left_n int, expires_on date, suggested date, declined boolean)
 language sql stable security definer set search_path = pg_catalog, public as $$
-  with t as (select (now() at time zone 'Africa/Cairo')::date d, clinic_reception.care_defaults() df),
-  svc as (select s.id, s.active from clinic_reception.services s where s.workspace_id = p_workspace and clinic_reception.care_session(s.department, s.name) = p_care),
-  done as (select distinct on (v.patient_id) v.patient_id, o.provider_id, o.service_id, (o.completed_at at time zone 'Africa/Cairo')::date d from clinic_reception.orders o join svc on svc.id = o.service_id join clinic_reception.visits v on v.id = o.visit_id
-            where o.workspace_id = p_workspace and o.status = 'completed' and o.completed_at is not null order by v.patient_id, o.completed_at desc, o.id),
-  pack as (select p.patient_id, sum(e.quantity - e.used)::int n, min(p.expires_on) e, (array_agg(e.service_id order by p.expires_on, e.visit_no, e.id))[1] service_id
-             from clinic_reception.packages p join clinic_reception.entitlements e on e.package_id = p.id and e.quantity > e.used join svc on svc.id = e.service_id, t
-            where p.workspace_id = p_workspace and p.status = 'active' and p.expires_on >= t.d group by 1),
-  x as (select coalesce(done.patient_id, pack.patient_id) patient_id, done.d, pack.n, pack.e,
-               (select pr.id from clinic_reception.providers pr where pr.active and pr.id = coalesce(done.provider_id, (select a.provider_id from clinic_reception.appointments a join svc on svc.id = a.service_id
-                  where a.patient_id = pack.patient_id and a.status <> 'cancelled' order by a.starts_at desc, a.id limit 1))) provider_id,
-               (select svc.id from svc where svc.active and svc.id = coalesce(pack.service_id, done.service_id)) service_id
-          from done full join pack on pack.patient_id = done.patient_id)
-  select x.patient_id, x.provider_id, x.service_id, x.d, x.n, x.e,
-         case when p_care = 'laser' then clinic_reception.care_workday(x.provider_id, greatest(coalesce(x.d + (t.df->>'laser_every')::int, t.d + 1), t.d + 1))
-              else coalesce((select g::date from generate_series(t.d + 1, t.d + 14, interval '1 day') g where t.df->'physio_days' @> to_jsonb(extract(dow from g)::int) and clinic_reception.care_workday(x.provider_id, g::date) = g::date order by g limit 1),
-                            clinic_reception.care_workday(x.provider_id, t.d + 1)) end,
-         coalesce((select e.kind = 'decline' and (x.d is null or (e.created_at at time zone 'Africa/Cairo')::date >= x.d) from clinic_reception.old_visit_events e
-                    where e.patient_id = x.patient_id and e.care = p_care and e.kind <> 'attempt' order by e.id desc limit 1), false)
-    from x cross join t
-   where (x.n is not null or x.d >= t.d - p_days)
-     and not exists (select 1 from clinic_reception.appointments b join svc on svc.id = b.service_id where b.patient_id = x.patient_id and b.status in ('booked', 'arrived') and b.starts_at >= t.d::timestamp at time zone 'Africa/Cairo')
-     and not exists (select 1 from clinic_reception.follow_ups f where f.patient_id = x.patient_id and f.kind = p_care and f.status = 'open')
-     and not exists (select 1 from clinic_reception.care_plans c where c.patient_id = x.patient_id and c.kind = p_care and (x.n is null or c.status = 'declined'))
+  with w as materialized (select z.*, case when p_care = 'laser' then greatest(coalesce(z.last_day + (clinic_reception.care_defaults()->>'laser_every')::int, t.d + 1), t.d + 1) else t.d + 1 end as day
+                            from clinic_reception.old_visit_who(p_workspace, p_care, p_days) z cross join (select (now() at time zone 'Africa/Cairo')::date d) t),
+  n as materialized (select u.provider_id, u.day, clinic_reception.old_visit_day(u.provider_id, p_care, u.day) suits from (select distinct w.provider_id, w.day from w) u)   -- once a doctor and a day, not once a patient
+  select w.patient_id, w.provider_id, w.service_id, w.last_day, w.left_n, w.expires_on, n.suits, w.declined from w join n on n.provider_id is not distinct from w.provider_id and n.day = w.day
 $$;
 
 create function public.clinic_reception_old_visits(p_workspace uuid, p_action text, p_payload jsonb default '{}') returns jsonb
@@ -90,7 +120,7 @@ begin
   if p_action = 'status' then
     return jsonb_build_object('on', v_on, 'can_switch', boss, 'window_days', coalesce(st.window_days, 90)) || case when not (v_on or boss) then '{}'::jsonb else (
       select jsonb_build_object('counts', jsonb_object_agg(c.care, jsonb_build_object('patients', z.n, 'with_package', z.packs, 'without_a_doctor', z.nodoc))) from unnest(array['laser', 'physio']) c(care),
-        lateral (select count(*) n, count(r.left_n) packs, count(*) filter (where r.provider_id is null) nodoc from clinic_reception.old_visit_rows(p_workspace, c.care, coalesce(st.window_days, 90)) r where not r.declined) z) end;
+        lateral (select count(*) n, count(r.left_n) packs, count(*) filter (where r.provider_id is null) nodoc from clinic_reception.old_visit_who(p_workspace, c.care, coalesce(st.window_days, 90)) r where not r.declined) z) end;
   end if;
 
   if not v_on then raise exception 'قائمة المرضى السابقين متوقفة الآن'; end if;
@@ -112,7 +142,7 @@ begin
   if k is null or k not in ('laser', 'physio') then raise exception 'المريض غير موجود في القائمة'; end if;
   perform 1 from clinic_reception.patients where id = p and workspace_id = p_workspace for no key update;   -- two employees on one patient: one after the other
   if not found then raise exception 'المريض غير موجود في القائمة'; end if;
-  select r.declined into gone from clinic_reception.old_visit_rows(p_workspace, k, coalesce(st.window_days, 90)) r where r.patient_id = p;
+  select r.declined into gone from clinic_reception.old_visit_who(p_workspace, k, coalesce(st.window_days, 90)) r where r.patient_id = p;
   if gone is null then raise exception 'المريض لم يعد في القائمة: له موعد أو خطة الآن'; end if;
   if gone = (p_action = 'decline') and p_action <> 'attempt' then return jsonb_build_object('ok', true); end if;   -- pressed twice: once
   if p_action = 'attempt' and gone then raise exception 'المريض رفض الموعد. أعده إلى القائمة أولًا'; end if;
@@ -121,6 +151,8 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+revoke all on function clinic_reception.old_visit_who(uuid, text, int) from public, anon, authenticated;
+revoke all on function clinic_reception.old_visit_day(uuid, text, date) from public, anon, authenticated;
 revoke all on function clinic_reception.old_visit_rows(uuid, text, int) from public, anon, authenticated;
 revoke all on function public.clinic_reception_old_visits(uuid, text, jsonb) from public, anon;
 grant execute on function public.clinic_reception_old_visits(uuid, text, jsonb) to authenticated;
