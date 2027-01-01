@@ -20,6 +20,12 @@
 -- «استهلاك أمس» (visit_usage_full) counted only 'included' movements, so a service whose supplies were billed looked unrecorded and could be taken from the stock again: with the switch on
 --   it counts both, and an item already billed on that service is refused there. Patched only from the text it has now (md5).
 -- Rollback: supabase/rollbacks/20270103110000_nurse_patient_supplies.rollback.sql (refuses while a line waits) — live dry-run: tests/nurse-patient-supplies-live-rollback.sql
+-- The helpers are closed to everybody by the one «revoke … from public, anon, authenticated» below:
+-- grant-decision: clinic_reception.nurse_supply_kind
+-- grant-decision: clinic_reception.nurse_supply_seen
+-- grant-decision: clinic_reception.nurse_supply_free
+-- grant-decision: clinic_reception.nurse_supply_post
+-- grant-decision: clinic_reception.nurse_supplies_at_close
 begin;
 -- >>> body >>>
 set local lock_timeout = '5s';

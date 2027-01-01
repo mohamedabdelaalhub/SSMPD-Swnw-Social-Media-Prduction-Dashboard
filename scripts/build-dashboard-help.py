@@ -1234,6 +1234,7 @@ def domain(f):
  if f.startswith('today-operations'):return 'reception_services'
  if f=='lab-link-review.js':return 'price_lists'
  if f=='test-records.js':return 'admin'
+ if f=='nursing-patient-supplies.js':return 'reception_services'
  if f=='patient360.js':return 'leads'
  if f in OVERLAY_FILES:return 'home'
  if f=='render-org-legal.js':return 'org_legal'

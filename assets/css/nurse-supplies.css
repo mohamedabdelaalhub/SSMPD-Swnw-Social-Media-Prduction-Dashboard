@@ -1,4 +1,4 @@
-/* «مستلزمات المريض» (nurse-patient-supplies.js) and «مستلزمات سجلها التمريض» (reception-nurse-supplies.js): what these two add to the pieces of swnw-calm.css. Loaded with them only. */
+/* «مستلزمات المريض» (nursing-patient-supplies.js) and «مستلزمات سجلها التمريض» (reception-nurse-supplies.js): what these two add to the pieces of swnw-calm.css. Loaded with them only. */
 .np{display:grid;gap:14px;padding:0 0 28px;color:var(--calm-ink);grid-template-columns:minmax(0,1fr)}
 .np :is(h2,h3,h4){color:var(--calm-ink)}.np button{font-family:inherit;cursor:pointer}.np .calm-top h2{outline:0}
 .np .calm-card{overflow:hidden;min-width:0}

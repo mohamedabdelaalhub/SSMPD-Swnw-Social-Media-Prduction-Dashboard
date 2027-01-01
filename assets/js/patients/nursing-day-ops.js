@@ -177,7 +177,7 @@ function paint(){var r=root();if(!r)return;if(view==='steps'&&cur){paintSteps(r)
   window.SSMPDLazy.script(['assets/js/inventory/inventory-nursing-stores.js?v=h-76a1425de5a6']).then(function(){if(es.isConnected)window.SSMPDNursingStores.mount(es,STORES[which],{back:home});})
    .catch(function(e){if(!es.isConnected)return;toast((e&&e.message)||'تعذر فتح الشاشة','error');home();});return;}
  if(view==='psup'||view==='parked'){if(r.querySelector('[data-nd-sub="'+view+'"]'))return;var pk=view==='parked',pid=cur&&cur.id;r.innerHTML='<div data-nd-sub="'+view+'"></div>';var ep=r.querySelector('[data-nd-sub]'),bk=pk?home:function(){view='steps';r.innerHTML='';paint();up();refresh(true);};
-  Promise.all([window.SSMPDLazy.css('assets/css/nurse-supplies.css?v=1').catch(function(){}),window.SSMPDLazy.script(['assets/js/patients/nurse-patient-supplies.js?v=1'])]).then(function(){if(ep.isConnected)window.SSMPDNursePatientSupplies[pk?'parked':'mount'](ep,{workspace:ws(),id:pid,back:bk});})
+  Promise.all([window.SSMPDLazy.css('assets/css/nurse-supplies.css?v=1').catch(function(){}),window.SSMPDLazy.script(['assets/js/patients/nursing-patient-supplies.js?v=1'])]).then(function(){if(ep.isConnected)window.SSMPDNursePatientSupplies[pk?'parked':'mount'](ep,{workspace:ws(),id:pid,back:bk});})
    .catch(function(e){if(!ep.isConnected)return;toast((e&&e.message)||'تعذر فتح الشاشة','error');bk();});return;}
  if(view==='performer'||view==='kit'){if(r.querySelector('[data-nd-sub="'+view+'"]'))return;var P=window.SSMPDPerformerSupplies;r.innerHTML='<div data-nd-sub="'+view+'"></div>';var el=r.querySelector('[data-nd-sub]');
   if(P)P[view==='kit'?'mountKit':'mount'](el,{workspace:ws(),back:function(){perfAt=0;home();}});else home();return;}

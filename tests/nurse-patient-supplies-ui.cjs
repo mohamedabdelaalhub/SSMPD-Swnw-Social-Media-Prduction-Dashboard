@@ -51,7 +51,7 @@ const nursing = p => p.evaluate(() => { document.getElementById('view-container'
 (async () => {
   const br = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined, args: ['--no-sandbox'] });
   try {
-    { const S = server({ on: false }), x = await open(br, 390, S, ['nursing']); await nursing(x.page); await x.page.click('[data-nd="open"]'); await x.page.waitForSelector('.nd-foot'); await x.page.waitForTimeout(200); assert.equal(await x.page.locator('[data-nd="psup"]').count(), 0, 'switch off: nothing is offered'); assert.equal(S.calls.filter(c => c[0] === 'state').length, 1); assert(!x.asked.some(f => /nurse-patient-supplies/.test(f))); assert.deepEqual(x.errors, []); await x.page.close(); }
+    { const S = server({ on: false }), x = await open(br, 390, S, ['nursing']); await nursing(x.page); await x.page.click('[data-nd="open"]'); await x.page.waitForSelector('.nd-foot'); await x.page.waitForTimeout(200); assert.equal(await x.page.locator('[data-nd="psup"]').count(), 0, 'switch off: nothing is offered'); assert.equal(S.calls.filter(c => c[0] === 'state').length, 1); assert(!x.asked.some(f => /nursing-patient-supplies/.test(f))); assert.deepEqual(x.errors, []); await x.page.close(); }
     for (const width of [1280, 390]) {
       const S = server({ on: true }), x = await open(br, width, S, ['nursing']), { page } = x, R = '[data-np-screen]';
       await nursing(page); await page.click('[data-nd="open"]'); await page.waitForSelector('[data-nd="psup"]'); await x.shot('1-step3'); await page.click('[data-nd="psup"]'); await page.waitForSelector(R + ' [data-box="form"]');
