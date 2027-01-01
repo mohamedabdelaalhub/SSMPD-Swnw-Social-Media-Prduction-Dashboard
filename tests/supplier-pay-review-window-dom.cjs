@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path'), assert = require('node:assert/
 const src = f => fs.readFileSync(path.join(__dirname, '..', 'assets/js/today', f), 'utf8'), details = src('today-review-details.js'), inbox = src('today-review-inbox.js');
 const AT = '2026-12-20T10:00:00Z', tick = ms => new Promise(r => setTimeout(r, ms || 20));
 const act = (id, amount, o) => Object.assign({ id, kind: 'supplier_payment', supplier_id: 'sup1', amount, method: 'cash', shift_id: 'main1', reference: 'T-' + id, note: 'x', created_at: AT, payload: {} }, o || {});
-const ACTS = [act('s1', 400), act('s2', 900), act('s3', 100, { supplier_id: 'sup0' }), act('s4', 200, { kind: 'supplier_refund' }), act('s5', 100, { shift_id: 'gone' }), act('s6', 300, { shift_id: 'desk1' }), act('s7', 600)];
+const ACTS = [act('s1', 400), act('s2', 900), act('s3', 100, { supplier_id: 'sup0' }), act('s4', 200, { kind: 'supplier_refund' }), act('s5', 100, { shift_id: 'gone' }), act('s6', 300, { shift_id: 'desk1' }), act('s7', 600), act('s8', 250, { method: 'outside', shift_id: null })];
 const snap = { supplier_actions: ACTS, suppliers: [{ id: 'sup1', name: 'مورد تجربة', balance: 1000 }, { id: 'sup0', name: 'مورد صفر', balance: 0 }],
   business_requests: [{ id: 'b1', kind: 'advance', subject: 'T-7', amount: 100, payload: { employee_name: 'موظف تجربة', method: 'cash', shift_id: 'main1' } }], employment_contracts: [], employee_balances: [],
   requests: [{ id: 'e1', kind: 'general_expense', amount: 100, payload: { method: 'cash', shift_id: 'main1' } }, { id: 'e2', kind: 'fund', amount: 5000, shift_id: 'main1', payload: {} }] };
@@ -18,7 +18,7 @@ const data = o => Object.assign({ visible: true, can_review: true, treasury: nul
 async function boot(role, o) {
   const w = new JSDOM('<!doctype html><html dir="rtl"><body><div id="tabs-bar"><button class="tab-btn" data-tab="reception_services">x</button></div><div data-journey-root><div class="journey-top"><div class="journey-top-row"><span class="journey-top-gap"></span></div></div></div></body></html>', { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://ssmpd.test/' }).window, calls = [];
   w.SSMPDAuth = { currentAdmin: { id: 'a1', role } }; w.SSMPDRoles = { rolesOf: a => [a.role] }; w.SSMPDToast = { show() {}, error() {} };
-  w.SSMPDDb = { client: { rpc: (n, a) => { calls.push([n, a]); return Promise.resolve({ data: n === 'clinic_review_inbox' ? data(o) : n === 'clinic_finance_snapshot' ? snap : { ok: true }, error: null }); } } };
+  w.SSMPDDb = { client: { rpc: (n, a) => { calls.push([n, a]); return Promise.resolve({ data: n === 'clinic_review_inbox' ? data(o) : n === 'clinic_finance_snapshot' ? snap : n === 'clinic_finance_supplier_outside' ? { payer_name: 'شريك تجربة', paid_on: '2026-12-19', by: 'محاسب تجربة', proof: 'suppliers/x/y/a.jpg', debts: [{ kind: 'invoice', label: '77', amount: 250 }], twins: [{ what: 'سداد للمورد نفسه بالمبلغ نفسه', day: '2026-12-18', ref: 'T-1' }] } : { ok: true }, error: null }); } } };
   w.eval(details); w.eval(inbox); await tick(50);
   return async (id, approve) => { w.document.querySelectorAll('.tri-modal').forEach(x => x.remove()); w.SSMPDReviewInbox.dialog(w.SSMPDReviewInbox.find(id), approve !== false);
     for (let i = 0; i < 40 && w.document.querySelector('[data-rvd][aria-busy]'); i++) await tick(10); await tick();
@@ -36,6 +36,8 @@ async function boot(role, o) {
     await t.send(); assert(t.calls.some(c => c[0] === 'clinic_finance_supplier_command'), 'approve still calls the same RPC');
     // main treasury open, not enough, measured on what is available and not on the book
     t = await open('supplier:s2'); assert(/ناقص 150/.test(t.q('[data-rvd-cash="short"]').textContent)); assert(!t.ok.disabled, 'the supplier is covered: cash alone does not stop the button');
+    // paid by a partner from outside the safe (20270103303000): who, when, the photo, what looks like the same money; no word about the safe's cash
+    t = await open('supplier:s8'); assert(/شريك تجربة[\s\S]*19\/12\/2026[\s\S]*محاسب تجربة[\s\S]*فاتورة 77/.test(t.text)); assert(/يوجد تسجيل مشابه: سداد للمورد نفسه/.test(t.text)); assert(t.q('[data-rvd-proof]')); assert(!t.q('[data-rvd-main]') && !t.q('[data-rvd-cash]') && !t.ok.disabled);
     // the shift is really closed
     t = await open('supplier:s5'); assert(t.q('[data-rvd-cash="closed"]'), 'closed → the alert stays');
     // a reception drawer as before
