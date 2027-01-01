@@ -10,7 +10,7 @@
 const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception-bridge.cjs');
 const PR1=fs.readFileSync('supabase/migrations/20261214200000_open_visit_service_change.sql','utf8');
 const MIG=fs.readFileSync('supabase/migrations/20261214210000_post_at_finish.sql','utf8'),RB=fs.readFileSync('supabase/rollbacks/20261214210000_post_at_finish.rollback.sql','utf8');
-{const L=fs.readFileSync('tests/post-at-finish-live-rollback.sql','utf8');assert.equal(L.split('-- >>> body >>>\n')[1].split('\n-- <<< body <<<')[0],MIG.split('\nbegin;\n')[1].split('\ncommit;')[0],'live dry-run body == migration body');}
+// the live dry-run now belongs to 20270103810000 (tests/post-at-finish-ready-sql.cjs compares it)
 (async()=>{const {db,as,call,key,id}=await boot();
  await db.exec('reset role');
  const has=async sig=>(await db.query('select to_regprocedure($1) r',[sig])).rows[0].r!==null;
