@@ -1,0 +1,9 @@
+{
+  "match": "الغرفة",
+  "title": "الغرفة",
+  "text": "الغرف التي بها مريض الآن. ما يُصرف يُسجَّل على هذا المريض.",
+  "article": "hospital-supplies",
+  "tabs": [
+    "hospital_support"
+  ]
+}

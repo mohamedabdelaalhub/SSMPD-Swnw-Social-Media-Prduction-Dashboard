@@ -1,0 +1,10 @@
+{
+  "match": "نص الإقرار|بنود التجهيز، كل سطر بند",
+  "title": "النص المعتمد",
+  "text": "يكتبه المستشفى. يُحفظ نسخة جديدة، ولا يعمل بها أحد قبل اعتماد مدير العمليات.",
+  "article": "hospital-operations-setup",
+  "tabs": [
+    "hospital_support",
+    "inpatient_services"
+  ]
+}

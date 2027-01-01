@@ -10,18 +10,18 @@
 //  - a missing/broken source keeps the final VIDEO_FETCH_ERROR / IMAGE_FETCH_ERROR (failed) on the first run.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 let handler,fetchPlan=[],fetchCalls=0,storePlan=[],storeCalls=0,sleeps=[],dbWrites=[],content;
-async function mockFetch(){fetchCalls++;const step=fetchPlan.length?fetchPlan.shift():'ok';
+async function mockFetch(url){fetchCalls++;const step=fetchPlan.length?fetchPlan.shift():'ok';
   if(step==='reset')throw new Error('error sending request for url (https://api.swnwclinics.com/…): connection reset');
   if(step==='typeerror')throw new TypeError('fetch failed');
   if(step==='abort'){const e=new Error('The signal has been aborted');e.name='AbortError';throw e;}
   if(typeof step==='number')return new Response(step===404?'gateway timeout while looking up the file':'upstream says '+step,{status:step});
   if(step==='html')return new Response('<html>',{status:200,headers:{'content-type':'text/html'}});
-  return new Response(new Uint8Array([1,2,3]),{status:200,headers:{'content-type':'video/mp4'}});}
+  return new Response(new Uint8Array([1,2,3]),{status:200,headers:{'content-type':/cover/.test(String(url))?'image/png':'video/mp4'}});}
 async function mockStore(){storeCalls++;const step=storePlan.length?storePlan.shift():'ok';
   if(step==='reset')throw new Error('فشل رفع الملف لـSupabase Storage: connection reset');
   if(step==='denied')throw new Error('فشل رفع الملف لـSupabase Storage: new row violates row-level security policy');
   return 'https://test/stored.mp4';}
-const sandbox={console:{log(){},warn(){},error(){}},URL,Request,Response,fetch:mockFetch,Uint8Array,Date,setTimeout,clearTimeout,TypeError,Error,
+const sandbox={console:{log(){},warn(){},error(){}},URL,Request,Response,fetch:mockFetch,Uint8Array,Date,setTimeout,clearTimeout,AbortController,TypeError,Error,
   Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.supabase.co':k==='META_PUBLISH_CRON_SECRET'?'cron':'configured'},serve:fn=>handler=fn},
   createClient:()=>admin,makePublishAssetStore:()=>mockStore};
 const source=fs.readFileSync('supabase/functions/meta-publish-process/index.ts','utf8').replace(/^import .*;\n/gm,'');
@@ -36,7 +36,7 @@ sandbox.mockGraph=async()=>({ok:true,data:{id:'post-1',status_code:'FINISHED',pe
 vm.runInContext('uploadSleep=sleepSpy;graphPost=mockGraph;graphGet=mockGraph;waitInstagramContainers=async()=>null;composeStoryImage=async()=>"https://test/story.jpg";findExistingFacebook=async()=>({found:false});findExistingInstagram=async()=>({found:false});',sandbox);
 function reset(f=[],s=[]){fetchPlan=f.slice();storePlan=s.slice();fetchCalls=0;storeCalls=0;sleeps=[];dbWrites=[];persisted={};}
 const rehost=(url='https://cdn.example/reel.mp4')=>{sandbox.u=url;return vm.runInContext('rehostImageToStorage(admin,"job-1",u,"",true)',sandbox);};
-const reel={title:'نمل وحرقان في رجليك بالليل؟',brand:'dr_dina',caption_text:'كابشن',body:'نص',content_format:'video',design_file_url:'https://cdn.example/reel.mp4',carousel_slides:[],agent_raw_output:null};
+const reel={title:'نمل وحرقان في رجليك بالليل؟',brand:'dr_dina',caption_text:'كابشن',body:'نص',content_format:'video',design_file_url:'https://cdn.example/reel.mp4',cover_settings:{cover_image_url:'https://cdn.example/cover.png'},carousel_slides:[],agent_raw_output:null};
 async function run(c,attempt){content=c;sandbox.job={id:'6d2e6aeb-job',brand:'dr_dina',content_id:'item-1',publish_facebook:true,publish_instagram:false,publish_story:false,attempt_count:attempt};await vm.runInContext('processJob(admin,job)',sandbox);return persisted;}
 (async()=>{
  // 1) success after 1 and after 2 transient failures, backoff 500 then 1500

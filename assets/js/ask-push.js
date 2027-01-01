@@ -30,7 +30,7 @@
 
   /* ---------- the subscription of this phone ---------- */
   function worker() {
-    return n.serviceWorker.register('assets/js/ask-push-sw.js?v=h-9e6f52c8c6e4', { scope: 'assets/js/ask-push/' }).then(function (r) {
+    return n.serviceWorker.register('assets/js/ask-push-sw.js?v=h-9558800e1db6', { scope: 'assets/js/ask-push/' }).then(function (r) {
       if (r.active) return r;
       return new Promise(function (ok, no) { var x = r.installing || r.waiting; if (!x) return ok(r); x.addEventListener('statechange', function () { if (x.state === 'activated') ok(r); else if (x.state === 'redundant') no(new Error('worker')); }); });
     });
@@ -123,7 +123,8 @@
   }
   function forIphone() {
     if (!ios() || d.querySelector('link[rel="manifest"]')) return;
-    [['link', { rel: 'manifest', href: 'assets/data/app-manifest.json', crossorigin: 'use-credentials' }], ['link', { rel: 'apple-touch-icon', href: 'assets/img/app-icon-180.png' }], ['meta', { name: 'apple-mobile-web-app-title', content: 'سونو' }]].forEach(function (x) { var el = d.createElement(x[0]); Object.keys(x[1]).forEach(function (k) { el.setAttribute(k, x[1][k]); }); d.head.appendChild(el); });
+    // the icon and the name are in the page itself (assets/index/_page.html)
+    var el = d.createElement('link'); el.setAttribute('rel', 'manifest'); el.setAttribute('href', 'assets/data/app-manifest.json'); el.setAttribute('crossorigin', 'use-credentials'); d.head.appendChild(el);
   }
   /* st = the server's answer for this person: { allowed, key, on, phones } */
   function start(id, st) {
