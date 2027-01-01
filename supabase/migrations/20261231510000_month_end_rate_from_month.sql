@@ -17,7 +17,7 @@ create table clinic_finance.month_end_rates (
   primary key (party, from_month));
 alter table clinic_finance.month_end_rates enable row level security;
 revoke all on clinic_finance.month_end_rates from public, anon, authenticated;
-select public.ro_wall_attach();
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 insert into clinic_finance.month_end_rates(party, from_month, percent, set_by)
   select key, date '2000-01-01', percent, updated_by from clinic_finance.month_end_parties where key not in ('lab', 'dental_lab');
 -- the percent in force on a day
