@@ -71,7 +71,7 @@ begin
   insert into clinic_finance.entries(source, source_id, description, shift_id, created_by, created_at) values ('dry_run', gen_random_uuid(), 'dry-run collect', s1, a1.who, now() - interval '1 hour') returning id into e;
   insert into clinic_finance.lines(entry_id, account, debit, credit) values (e, '1111', 30, 0), (e, '4110', 0, 30);
   -- the first shift hands over 50 against 30 in the book: a surplus of 20, its case waits
-  v := pg_temp.as_(a1.who, ph, 'request', jsonb_build_object('from_shift', s1, 'to_shift', r, 'end_shift', true, 'counts', jsonb_build_object('50', 1)));
+  v := pg_temp.as_(a1.who, ph, 'request', jsonb_build_object('from_shift', s1, 'to_shift', r, 'end_shift', true, 'counts', jsonb_build_object('50', 1), 'note', 'زيادة لقيتها في الدرج'));
   v := pg_temp.as_(a2.who, ph, 'accept', jsonb_build_object('id', v->>'id', 'counted', 50));
   insert into t_res select '04 fixture: closed with a surplus of 20, not decided', s.closed_at is not null and s.counted = 0 and exists (select 1 from clinic_finance.cash_cases c where c.shift_id = s1 and c.difference = 20 and c.status <> 'decided'),
     coalesce(v->>'error', v->>'status') || ' / ' || s.status || ' / counted ' || coalesce(s.counted::text, 'null') || ' / case ' || coalesce((select c.difference || ' ' || c.status from clinic_finance.cash_cases c where c.shift_id = s1), 'none') from clinic_finance.shifts s where s.id = s1;
