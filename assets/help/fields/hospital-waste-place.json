@@ -1,0 +1,9 @@
+{
+  "match": "القسم",
+  "title": "القسم",
+  "text": "القسم الذي جُمعت منه النفايات.",
+  "article": "hospital-waste",
+  "tabs": [
+    "hospital_support"
+  ]
+}

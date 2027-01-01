@@ -1,0 +1,9 @@
+{
+  "match": "اسم الدرجة",
+  "title": "اسم الدرجة",
+  "text": "اسم درجة الغرفة كما يعرفه المستشفى.",
+  "article": "case-file-setup",
+  "tabs": [
+    "inpatient_services"
+  ]
+}

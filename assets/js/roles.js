@@ -58,13 +58,16 @@
     metaads: ["page_manager", "approver", "general_manager", "super_admin"],
     mediabuyer: ["page_manager", "approver", "general_manager", "super_admin"],
     inpatient_services: ["super_admin", "general_manager"],
+    hospital_support: Object.keys(ROLES),  // «الخدمات المساندة» (owner 2026-12-29): not a role — the server's «who does what» decides (branch-scope.js → hospital_home)
     reception_services: ["general_manager", "super_admin", "reception", "customer_service", "nursing", "sono_doctor", "accountant", "financial_manager", "doctor_assistant"],
     booking_cash: ["reception", "general_manager", "super_admin"],
     accounting: ["general_manager", "super_admin"],
     tasks: ["page_manager", "designer", "approver", "general_manager", "super_admin", "reception", "customer_service", "nursing", "head_nursing", "sono_doctor", "contract_manager", "doctor_assistant"],
     contracting_entities: ["contract_manager", "general_manager", "super_admin"],
     inventory: ["general_manager", "super_admin", "nursing", "reception", "sono_doctor"],
-    instinct: INSTINCT_ROLES
+    instinct: INSTINCT_ROLES,
+    // «المعمل والأشعة»: not a role. The server lists the branches where the module is on and this account has a duty (branch-scope.js, lab_rad_branches); nobody else sees it
+    lab_radiology: Object.keys(ROLES)
   };
 
   // بياخد صف admin كامل أو رول كـ string لوحده (توافق مع كود/اختبارات قديمة)
@@ -177,6 +180,7 @@
       if (Roles.isCommentsOnly(admin)) return tab === "comments" && admin.active !== false;
       /* «كل شاشة تتبع الفرع المختار» (owner 2026-12-10): a branch-limited tab (Zamzam «خدمات الإقامة الداخلية») only with that branch picked — branch-scope.js */
       if(window.SSMPDBranchScope&&!window.SSMPDBranchScope.tabAllowed(tab))return false;
+      if(tab==='inpatient_services'&&window.SSMPDBranchScope&&window.SSMPDBranchScope.hasCases&&window.SSMPDBranchScope.hasCases())return admin.active!==false;  // «ملفات الحالات» (owner 2026-12-30): a duty the server knows, not a role
       if(tab==='questions_decisions')return admin.active!==false&&admin.questions_decider===true;  // one account, told by the server at sign-in (auth.js); not a role
       if(tab==='reception_services'&&Roles.isNursingDayOnly(admin))return true;
       if(tab==='reception_services'&&Roles.isDoctorDayOnly(admin))return false;
