@@ -1,0 +1,9 @@
+{
+  "match": "المخزن",
+  "title": "المخزن",
+  "text": "مخزن النظافة الخاص بهذا المستشفى في شاشة المخازن. يُقرأ منه الرصيد فقط.",
+  "article": "hospital-supplies",
+  "tabs": [
+    "hospital_support"
+  ]
+}
