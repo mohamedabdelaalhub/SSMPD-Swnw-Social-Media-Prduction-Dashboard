@@ -47,6 +47,13 @@ const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=requir
  ctx.act('visit-detail',visit);await wait(()=>q('.rx-modal [data-xall]'),'button');await wait(()=>!q('.rx-modal [data-xall]').hidden,'button shown for execute capability');
  assert.match(q('.rx-modal [data-xall]').textContent,/تنفيذ الكل \(3\)/);
  assert.equal(w.document.querySelectorAll('.rx-modal [data-rx-action="execute"]').length,3,'every single «تنفيذ» stays');
+ // ---- a service of another department done by a service scope (أشعة الأسنان عند دكتور الأسنان, staff 2026-12-24): its own doctor is listed and chosen, not the only doctor of that department
+ {const D=ctx.data,ox=D.orders.find(x=>x.visit_id===visit&&x.snapshot.code==='LZ-AX'),was=ox.snapshot.department,add=[{id:'xr-doc',name:'دكتور القسم التاني',department:'قسم تاني',active:true},{id:'xr-scope',name:'دكتور بالنطاق',department:'قسم تالت',active:true},{id:'xr-none',name:'دكتور مالوش الخدمة',department:'قسم تالت',active:true}];
+  ox.snapshot.department='قسم تاني';D.providers.push(...add);const sc=D.provider_service_scopes;D.provider_service_scopes={...(sc||{}),'xr-scope':['LZ-AX']};
+  click('.rx-modal [data-xall]');await wait(()=>q('[data-xall-modal]'),'window (scope)');const sel=q('[data-xall-doc="قسم تاني"]'),ids=[...sel.options].map(x=>x.value);
+  assert.equal(sel.value,ox.provider_id,'the doctor already on the service stays chosen');assert(ids.includes('xr-doc')&&ids.includes('xr-scope')&&!ids.includes('xr-none'),'department + scope + own doctor only: '+ids);
+  q('[data-xall-modal]').closest('.rx-modal').querySelector('.modal-close').click();ox.snapshot.department=was;D.providers.splice(-3);D.provider_service_scopes=sc;
+  if(!q('.rx-modal [data-xall]')){ctx.act('visit-detail',visit);await wait(()=>q('.rx-modal [data-xall]')&&!q('.rx-modal [data-xall]').hidden,'back');}}
  click('.rx-modal [data-xall]');await wait(()=>q('.rx-modal [data-xall-modal]')||q('[data-xall-modal]'),'window');
  const m=()=>q('[data-xall-modal]');assert.equal(m().querySelectorAll('[data-xall-on]:checked').length,3);
  assert.equal(m().querySelector('[name="device_id"]').value,dev,'device from the booking');assert.equal(m().querySelector('[name="minutes"]').value,'25','standard minutes total');

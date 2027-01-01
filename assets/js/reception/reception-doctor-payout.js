@@ -1,6 +1,7 @@
 /* «صرف حساب الطبيب» from reception (owner 2026-11-17). Server: public.clinic_reception_doctor_payout(action, payload, token).
  *  Today board doctor strip ([data-doctor-pay] slots from today-operations.js):
  *    orange «صرف الحساب»  : the doctor's day is done (no patient left, none owes money) and there is a payable amount
+ *    (owner 2026-12-24: a request equal to the system's amount is paid at once; only a changed one waits)
  *    «معلّق»              : request waiting for an approver (financial manager / general manager / super admin / granted account)
  *    orange «سلّم الحساب» : approved — hand the cash and print the receipt
  *    green «تم الصرف»     : handed today, nothing else payable or held
@@ -165,7 +166,7 @@
       (nt ? btn("nt", "مستحق بس مش داخل النهارده", nt, (r.not_today || []).length) : "") + "</section>";
   }
   function stateLine(r) {
-    return { ready: "جاهز للصرف", pending: "معلّق — مستني اعتماد المدير المالي أو المدير العام أو السوبر أدمن", approved: "اتعتمد — سلّم الفلوس للدكتور واطبع الإيصال",
+    return { ready: "جاهز للصرف", pending: "معلّق — مستني اعتماد المدير المالي أو المدير العام أو السوبر أدمن", approved: (r.approved && (r.payouts || []).some(function (p) { return p.id === r.approved.id && p.auto; }) ? "صُرف تلقائي" : "اتعتمد") + " — سلّم الفلوس للدكتور واطبع الإيصال",
       paid: "تم الصرف", partial: "صرف جزئي — فيه جزء من حسابه لسه", nothing: "مفيش مبلغ مستحق دلوقتي", unlinked: "الدكتور مش مربوط بعقد أتعاب في الحسابات" }[r.state] || "";
   }
   /* «راجع قبل ما تطلب الصرف» (owner 2026-11-27, mig 20261127140000, help 329): every case with its price, what was removed first and the
@@ -252,7 +253,7 @@
         waivedHtml(r);
       var actions = "";
       if (r.state === "pending" && cur) actions += '<p class="dp-note">طلب ' + money(cur.gross) + " من " + esc(cur.requested_by) + " — " + esc(when(cur.created_at)) + "</p>" + reviewNote(cur) + (approver.is ? '<button type="button" class="btn" data-dp-approvals>افتح الاعتماد</button>' : "");
-      else if (r.state === "approved" && cur) actions += '<p class="dp-note">اتعتمد ' + money(cur.gross) + " من " + esc(cur.reviewed_by) + (cur.adjust_note ? " — اتعدّل: " + esc(cur.adjust_note) : "") + '</p>' + reviewNote(cur) + '<button type="button" class="btn" data-dp-print="' + esc(cur.id) + '">اطبع إيصال الاستلام</button><button type="button" class="btn btn-primary dp-go" data-dp-hand="' + esc(cur.id) + '">سلّمت الفلوس للدكتور</button>';
+      else if (r.state === "approved" && cur) actions += '<p class="dp-note">' + (cur.auto ? "صُرف تلقائي — مطابق للسيستم: " + money(cur.gross) : "اتعتمد " + money(cur.gross) + " من " + esc(cur.reviewed_by)) + (cur.adjust_note ? " — اتعدّل: " + esc(cur.adjust_note) : "") + '</p>' + reviewNote(cur) + '<button type="button" class="btn" data-dp-print="' + esc(cur.id) + '">اطبع إيصال الاستلام</button><button type="button" class="btn btn-primary dp-go" data-dp-hand="' + esc(cur.id) + '">سلّمت الفلوس للدكتور</button>';
       else if (Number(r.payable) > 0 && !r.pending) actions += reviewHtml(r, cases, other) + '<button type="button" class="btn btn-primary dp-go" data-dp-request>اطلب صرف ' + money(r.payable) + "</button>";
       html += '<div class="dp-actions">' + actions + "</div>";
       var done = (r.payouts || []).filter(function (p) { return p.status === "approved"; });
@@ -309,18 +310,19 @@
         var f = m.body.querySelector("[data-dp-wd-from]").value, t = m.body.querySelector("[data-dp-wd-to]").value; if (!f && !t) return;
         wsel = { mode: "range", from: f || t, to: t || f }; load(); }; });
       function payload() {
-        var pl = { workspace_id: ws, provider_id: providerId }; if (!rv) return pl;
+        var pl = { workspace_id: ws, provider_id: providerId, expected: Number(r.payable) }; if (rng) { pl.work_from = rng.from; pl.work_to = rng.to; } if (!rv) return pl;
         var rm = [], k = kept(), v = Number(rv.querySelector("[data-dp-amount]").value), why = rv.querySelector("[data-dp-reason]").value.trim();
         rv.querySelectorAll("[data-dp-case].is-off").forEach(function (row) { rm.push(row.getAttribute("data-dp-case")); });
         if (!(k > 0)) throw Error("شلت كل الحالات — رجّع حالة على الأقل");
         if (!(v > 0) || v > k) throw Error("المبلغ لازم يكون أكبر من صفر ومش أكتر من " + money(k));
         var lower = Math.round(v * 100) < Math.round(k * 100);
         if (rm.length || lower) { if (why.length < 3) throw Error("اكتب السبب — ليه شلت حالة أو قللت المبلغ"); pl.remove = rm; if (lower) pl.gross = Math.round(v * 100) / 100; pl.note = why; }
+        pl.expected = Math.round((lower ? v : k) * 100) / 100;   /* what the button shows: the server refuses the request if its own amount differs */
         return pl;
       }
       by("[data-dp-request]", function (b) {
         var pl; try { pl = payload(); } catch (e) { toast(e.message, true); return; }
-        b.disabled = true; rpc("request", pl, reqKey).then(function () { toast("اتطلب الصرف وهو معلّق لحد الاعتماد"); refreshAll(); load(); }).catch(function (e) { b.disabled = false; toast(e.message, true); }); });
+        b.disabled = true; rpc("request", pl, reqKey).then(function (x) { toast(requestedText(x)); refreshAll(); load(); }).catch(function (e) { b.disabled = false; toast(e.message, true); if (/المبلغ اتغيّر/.test(e.message)) load(); }); });
       by("[data-dp-hand]", function (b) {
         if (!w.confirm("اتأكد إن الدكتور استلم الفلوس ومضى على الإيصال؟")) return;
         b.disabled = true; rpc("handover", { id: b.getAttribute("data-dp-hand") }).then(function () { toast("تم الصرف"); refreshAll(); load(); }).catch(function (e) { b.disabled = false; toast(e.message, true); }); });
@@ -374,6 +376,12 @@
       P.sig([["توقيع الطبيب (المستلم)", "الاسم والتوقيع"], ["توقيع موظف الاستقبال", p.requested_by || ""], ["ختم المركز", ""]]) +
       '<div class="note">الأسعار بالجنيه المصري. كل بند مربوط بفاتورة الزيارة.</div>';
     P.open(P.documentHtml("إيصال صرف " + (p.reference || ""), list.length > 12 ? P.flow(body) : P.page(body)), win);
+  }
+
+  /* owner 2026-12-24 (mig 20261224110000): the amount equals the system's → paid at once, the window opens on «سلّمت الفلوس للدكتور» */
+  function requestedText(x) {
+    if (x && x.auto && x.status === "approved") return "المبلغ مطابق للسيستم — سلّم " + money(x.gross) + " للدكتور" + (x.paid_from === "float" ? " من ظرف العهدة" : "");
+    return (x && x.auto_reason === "edited" ? "اتغيّر عن حساب السيستم — " : x && x.auto_reason === "figures" ? "رقم الدكتور في الحسابات مختلف عن الاستقبال — " : "") + "اتطلب الصرف وهو معلّق لحد الاعتماد";
   }
 
   /* ---------- approvers ---------- */

@@ -76,7 +76,7 @@ function bind(form,n,workspace){var f=form&&(form.tagName==='FORM'?form:form.que
  function readPhoto(file){var me=++readSeq;if(RC)RC.clear();if(!ref||!file||!/^image\//.test(file.type||'')||method.value==='cash'){say('','');return;}
   say('wait','⏳ بقرا رقم العملية من الصورة… (أول مرة بس بتاخد ثواني لحد ما أداة القراية تتحمّل)');
   ocrText(file,function(pc){if(me===readSeq)say('wait','⏳ بقرا رقم العملية من الصورة… '+pc+'%');}).then(function(text){if(me!==readSeq)return;var r=parseReceipt(text),m=method.value,L=LETTER[m]||'TX';
-   var fx=m==='pos'&&RC?window.SSMPDReceiptCheck.parse(text):null;
+   var fx=m==='pos'&&RC&&RC.open()?window.SSMPDReceiptCheck.parse(text):null;
    if(fx){r={numbers:fx.ref.clear?[{label:'الرقم المرجعي',value:fx.ref.value}]:[],mobile:null,day:null};if(!fx.ref.clear){RC.show(fx);say('bad','مقدرتش أقرا رقم العملية من الصورة (ممكن تكون مش واضحة) — اكتبه بإيدك. الصورة هتتحفظ عادي.');return;}setTimeout(function(){if(me===readSeq)RC.show(fx);},0);}
    if(r.numbers.length){var best=r.numbers[0];if(!put(best.value)){
      /* owner 2026-12-05 «عايز الرقم المرجعي اللي في الصورة يتملي أوتوماتيك»: the employee had typed something else → ask, never a silent skip */

@@ -35,6 +35,15 @@ r=sent().pop();assert.equal(sent().length,before+1);assert.equal(r[1].p_payload.
 // 3) not a leave (permission hours): no review line, units untouched
 f=await open();f.elements.kind.value='permission';f.elements.kind.onchange();f.elements.kind.dispatchEvent(new w.Event('change',{bubbles:true}));
 set(f,'units','2');assert(f.querySelector('[data-leave-days]').hidden,'no day line for a permission');
+// 4) staff request #19: a leave across two years is stopped on the screen with the two periods to file; nothing sent
+f=await open();f.elements.leave_type.value='annual';set(f,'from_date','2026-12-31');set(f,'to_date','2027-01-05');f.elements.note.value='سفر';
+const two=/بتعدّي على سنتين.*قدّم طلبين: من 31\/12 لـ31\/12، ومن 1\/1 لـ5\/1\./;
+assert.match(f.querySelector('[data-year-split]').textContent,two,'shown before sending');
+const n4=sent().length;f.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await tick();await tick();
+assert.equal(sent().length,n4,'not sent');assert.match(f.closest('.wp-modal').querySelector('[role=alert]').textContent,two);
+set(f,'to_date','2026-12-31');assert.equal(f.querySelector('[data-year-split]'),null,'gone once inside one year');
+f.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await tick();await tick();assert.equal(sent().length,n4+1,'one year is sent');
+f=await open();
 // ✕ closes the window
 f.closest('.wp-modal').querySelector('header [data-close]').click();await tick();assert.equal(d.querySelectorAll('.wp-modal').length,0,'✕ closes');
 dom.window.close();console.log('PASS leave units follow the period; a different number needs a written reason.');

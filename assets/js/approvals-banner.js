@@ -42,12 +42,12 @@
     if (!modal) return; var list = pending(), body = modal.querySelector('[data-apb-list]'), h = cards(list);
     modal.querySelector('[data-apb-title]').textContent = 'طلبات مستنية موافقتك (' + waiting(list).length + ')';
     if (body.__h === h) return; body.__h = h; body.innerHTML = h;
+    /* every button of a row works here too (owner 2026-12-23 «قرّر مش شغال»): the inbox wires them all («قرّر», receipts, «افتح وراجع», transfers…),
+       then this window takes over «تفاصيل» / «اعتماد» / «رفض» so they redraw it */
+    if (R().wireExtra) R().wireExtra(body);
     body.querySelectorAll('[data-tri-details]').forEach(function (b) { var k = b.getAttribute('data-tri-details'); b.onclick = function () { var st = R()._state; st.open[k] = !st.open[k]; body.__h = null; paintWindow(); }; });
     body.querySelectorAll('[data-tri-do]').forEach(function (b) { b.onclick = function () { var it = R().find(b.getAttribute('data-tri-key')); if (it) R().dialog(it, b.getAttribute('data-tri-do') === 'approve'); }; });
-    if (R().wireExtra) {   // the inbox's own row buttons (store transfers «استلم» / «تمام»); «استلم» opens its card, so this window closes first
-      R().wireExtra(body);
-      body.querySelectorAll('[data-tri-xfer="recv"]').forEach(function (b) { var f = b.onclick; b.onclick = function () { closeWindow(); if (f) f.call(b); }; });
-    }
+    body.querySelectorAll('[data-tri-xfer="recv"]').forEach(function (b) { var f = b.onclick; b.onclick = function () { closeWindow(); if (f) f.call(b); }; });   // «استلم» opens its card, so this window closes first
   }
   function onKey(e) { if (e.key === 'Escape' && modal && !d.querySelector('.tri-modal')) closeWindow(); }
   function closeWindow() { if (!modal) return; modal.remove(); modal = null; d.removeEventListener('keydown', onKey); }
@@ -62,6 +62,7 @@
   }
   /* ---------- tick: cheap (reads the inbox state already loaded); sound only when the count goes UP ---------- */
   function tick() {
+    supplyPrices();
     var list = pending(), n = waiting(list).length;
     bar(list); bell(list); paintWindow();
     if (last !== null && n > last) {
@@ -69,6 +70,17 @@
       if (w.SSMPDToast && w.SSMPDToast.show) w.SSMPDToast.show(n - last === 1 ? 'طلب جديد مستني موافقتك' : (n - last) + ' طلبات جديدة مستنية موافقتك', 'info');
     }
     if (R() && R()._state && R()._state.data) last = n;
+  }
+  /* «أصناف بانتظار التسعير» and «تسجيل سعر الشراء» (20261228180000): loaded only for who uses them */
+  var supplies = null;
+  function supplyPrices() {
+    if (w.SSMPDSupplyPrices) return w.SSMPDSupplyPrices.tick();
+    var a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; if (!a || !w.SSMPDLazy || supplies) return;
+    var roles = w.SSMPDRoles && w.SSMPDRoles.rolesOf ? w.SSMPDRoles.rolesOf(a) : [a.role];
+    if (!d.querySelector('[data-inv-direct-invoice]') && !roles.some(function (r) { return /^(super_admin|general_manager|financial_manager)$/.test(r); })) return;
+    supplies = w.SSMPDLazy.css('assets/css/inventory-supplies-price.css?v=h-d6dddf281910')
+      .then(function () { return w.SSMPDLazy.script('assets/js/inventory/inventory-supplies-price.js?v=h-356b19358895'); })
+      .catch(function () { supplies = null; });
   }
   var timer = null;
   function start() { if (timer) return; tick(); timer = setInterval(tick, 1500); }

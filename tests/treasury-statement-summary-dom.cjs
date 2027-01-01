@@ -39,7 +39,7 @@ async function open(regs, pick, rowsFor, ncFor) {
     out.calls.push([reg, offset, limit]); const all = rowsFor(reg);
     const debit = all.reduce((t, r) => t + r.debit, 0), credit = all.reduce((t, r) => t + r.credit, 0);
     return { code: '0102010104', name: 'خزينة', register_name: regs.find((r) => r.id === reg).name, from, to, count: all.length, opening: 0, debit, credit, closing: debit - credit, asof: 7, offset, rows: all.slice(offset, offset + limit), noncash: ncFor(reg) }; } };
-  for (const p of ['finance/finance-treasury', 'finance/finance-account-statements', 'finance/finance-cash']) w.eval(fs.readFileSync('assets/js/' + p + '.js', 'utf8'));
+  for (const p of ['finance/finance-treasury', 'finance/finance-account-statements', 'finance/finance-cash', 'swnw-print']) w.eval(fs.readFileSync('assets/js/' + p + '.js', 'utf8'));
   w.SSMPDFinanceControls.act('treasury-statement', '', data, w.SSMPDFinanceCash.helpers); for (let i = 0; i < 4; i++) await tick();
   if (pick) { const f = d.querySelector('form.fas-filters'); f.elements.register.value = pick; f.dispatchEvent(new w.Event('submit', { cancelable: true })); for (let i = 0; i < 8; i++) await tick(); }
   return out;
@@ -87,7 +87,7 @@ const noArabicDigits = (s, what) => assert.ok(!/[٠-٩]/.test(s), 'English digit
   for (const [k, c] of Object.entries(ws)) if (k[0] !== '!' && c.t === 's') noArabicDigits(c.v, k);
   // print carries the same summary
   q('[data-fas-print]').click(); for (let i = 0; i < 8; i++) await tick();
-  assert.ok(t.printed.includes('data-fas-digest') && t.printed.includes('6,150') && t.printed.includes('الخزنة دي مش مسموح الصرف منها'));
+  assert.ok(t.printed.includes('data-fas-digest') && t.printed.includes('6,150') && t.printed.includes('لا يُسمح بالصرف من هذه الخزينة') && t.printed.includes('swnw-official-letterhead'));
   // ✕ closes the statement
   q('.fas-modal .modal-close').click(); assert.equal(t.d.querySelector('.fas-modal'), null, '✕ closes');
 

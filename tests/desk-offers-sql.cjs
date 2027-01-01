@@ -229,6 +229,14 @@ try{
   assert.equal((await db.query("select has_function_privilege('anon','public."+f+"','execute') x")).rows[0].x,false,f+' anon');}
  for(const f of (await db.query("select p.oid::regprocedure::text f from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='clinic_reception' and p.proname like 'desk_offer%'")).rows.map(r=>r.f))
   assert.equal((await db.query("select has_function_privilege('authenticated',$1,'execute') x",[f])).rows[0].x,false,f+' private');
+ // ---------- 20261222160000: a service listed by code is not dropped by the name patterns — through the real booking and arrival ----------
+ {await as(1);const XS=await mkSvc('XSURG','خلع جراحي ضرس عقل','الاسنان',2000);DEPT[XS]='الاسنان';const ox=await mg('create',{label:'عرض الخلع',percent:25,valid_from:today,valid_to:addD(today,3),service_codes:['XSURG']});
+  await as(3);await assert.rejects(()=>book(P[9],XS,off(ox.code)),/الخدمة دي مستثناة من العرض/);
+  await db.exec('reset role');await db.exec(fs.readFileSync('supabase/migrations/20261222160000_desk_offer_listed_codes.sql','utf8'));await as(3);
+  assert.deepEqual((await forr(XS,provs['الاسنان'],P[9])).offers.map(x=>[x.code,+x.percent,+x.net]),[[ox.code,25,1500]],'in the picker');
+  const bx=(await book(P[9],XS,off(ox.code))).id;await cmd('arrive',{id:bx});const lx=(await ordOf(bx))[0];assert.equal(+lx.price,2000);assert.equal(+lx.discount,25);assert.equal(lx.discount_campaign,ox.code);
+  await assert.rejects(()=>book(P[9],ER,off('new_year_2027')),/الخدمة دي مستثناة من العرض/);
+  await db.exec('reset role');await db.exec(fs.readFileSync('supabase/rollbacks/20261222160000_desk_offer_listed_codes.rollback.sql','utf8'));}
  // ---------- the exact rollback ----------
  const b13=(await (async()=>{await as(3);await past(P[15],LAB,3);await as(3);return book(P[15],DENT,off(o2.code));})()).id;await db.exec('reset role');
  await db.exec(RB);

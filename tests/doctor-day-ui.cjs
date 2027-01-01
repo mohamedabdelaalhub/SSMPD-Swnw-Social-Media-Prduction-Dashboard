@@ -18,7 +18,7 @@ const LIST = { day: '2026-12-21', linked: true, doctor: 'د. تجربة',
   totals: { booked: 1, waiting: 2, in_visit: 1, done: 1, no_show: 0 } };
 const PATIENT = { appointment_id: A1, archive_patient_id: 'p0000000-0000-4000-8000-000000000001', patient: 'تجربة', full_name: 'تجربة واحد', file_no: 'P-1',
   triage: { status: 'recorded', bp_sys: 150, bp_dia: 95, pulse: 80, spo2: 97, chief_complaint: 'صداع من 3 أيام' },
-  allergies: 'بنسلين', chronic: ['ضغط', 'سكر'], visits: [{ day: '2026-12-02', service: 'متابعة', doctor: 'د. تجربة', diagnosis: 'توتر' }], note: null };
+  allergies: 'بنسلين', chronic: ['ضغط', 'سكر', 'smoking', 'blood_pressure'], visits: [{ day: '2026-12-02', service: 'متابعة', doctor: 'د. تجربة', diagnosis: 'توتر' }], note: null };
 
 async function mount(opts = {}) {
   const calls = [], lazy = [];
@@ -107,7 +107,14 @@ const acts = (calls, a) => calls.filter(c => c[0] === 'doctor_day' && c[1].p_act
   assert.equal(sh.querySelectorAll('[data-dd-warn]').length, 1, 'only the high blood pressure is amber');
   assert.match(sh.querySelector('[data-dd-warn]').textContent, /150\/95.*مرتفع/);
   assert.match(sh.querySelector('[data-dd-allergy]').textContent, /بنسلين/);
-  assert.match(sh.querySelector('[data-dd-chronic]').textContent, /ضغط · سكر/);
+  assert.match(sh.querySelector('[data-dd-chronic]').textContent, /ضغط · سكر · التدخين · الضغط$/);   // stored keys read in Arabic, typed names stay
+  assert.doesNotMatch(sh.querySelector('[data-dd-chronic]').textContent, /smoking|blood_pressure/);
+  assert.ok(!sh.querySelector('[data-dd-smoking]'), 'an older server sends no smoking field: no line');
+  // «التدخين» (request #54): its own line between allergy and chronic flags, and not twice
+  w.eval(fs.readFileSync('assets/js/patients/patient-smoking.js', 'utf8')); PATIENT.smoking = { name: 'smoking', has: true, status: 'current', per_day: 20 };
+  sh.querySelector('[data-dd-close]').click(); await tick(); host.querySelector(`[data-dd-card="${A1}"]`).click(); await tick(); await tick(); sh = doc.querySelector(`[data-dd-sheet="${A1}"]`);
+  assert.equal(sh.querySelector('[data-dd-smoking]').textContent, 'مدخّن — 20 سيجارة يوميًا');   // a doctor's screen is formal assert.equal(sh.querySelector('[data-dd-smoking]').nextElementSibling, sh.querySelector('[data-dd-chronic]'));
+  assert.doesNotMatch(sh.querySelector('[data-dd-chronic]').textContent, /التدخين/); delete PATIENT.smoking;
   assert.match(sh.textContent, /2026-12-02 — متابعة · د\. تجربة · التشخيص: توتر/);
   assert.doesNotMatch(sh.textContent, COLLOQ, 'the sheet is Modern Standard Arabic too');
   sh.querySelector('[data-dd-note]').value = 'صداع'; sh.querySelector('[data-dd-diag]').value = 'توتر';

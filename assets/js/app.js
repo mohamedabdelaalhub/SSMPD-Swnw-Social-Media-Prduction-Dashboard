@@ -28,9 +28,11 @@
     org_legal: window.SSMPDRenderOrgLegal,
     reports: window.SSMPDRenderReports,
     // «عيادتي اليوم» (owner 2026-12-21): its own tab; the cards file stays lazy (assets/js/management/doctor-day.js)
-    doctor_day: { render: function (c) { var go = function () { window.SSMPDDoctorDay.render(c, { onBack: function () { switchTab("reports"); } }); }; if (window.SSMPDDoctorDay) { go(); return; } c.innerHTML = '<div class="section">جارٍ التحميل…</div>'; Promise.resolve(window.SSMPDLazy ? window.SSMPDLazy.script(["assets/js/management/doctor-day.js?v=h-10892bc477fd"]) : null).then(function () { if (c.isConnected && window.SSMPDDoctorDay) go(); }).catch(function () { c.innerHTML = '<div class="section">تعذر تحميل الشاشة. أعد المحاولة.</div>'; }); } },
+    doctor_day: { render: function (c) { var go = function () { window.SSMPDDoctorDay.render(c, { onBack: function () { switchTab("reports"); } }); }; if (window.SSMPDDoctorDay) { go(); return; } c.innerHTML = '<div class="section">جارٍ التحميل…</div>'; Promise.resolve(window.SSMPDLazy ? window.SSMPDLazy.script(["assets/js/management/doctor-day.js?v=h-9efa49056b40"]) : null).then(function () { if (c.isConnected && window.SSMPDDoctorDay) go(); }).catch(function () { c.innerHTML = '<div class="section">تعذر تحميل الشاشة. أعد المحاولة.</div>'; }); } },
     // «حسابي» (owner 2026-12-21 «وحسابي كمان علشان يعرف حسابه»): the doctor's own account, lazy (assets/js/management/doctor-account.js)
     doctor_account: { render: function (c) { var go = function () { window.SSMPDDoctorAccount.render(c, { onBack: function () { switchTab("doctor_day"); } }); }; if (window.SSMPDDoctorAccount) { go(); return; } c.innerHTML = '<div class="section">جارٍ التحميل…</div>'; Promise.resolve(window.SSMPDLazy ? window.SSMPDLazy.script(["assets/js/management/doctor-account.js?v=h-dfa202407a4b"]) : null).then(function () { if (c.isConnected && window.SSMPDDoctorAccount) go(); }).catch(function () { c.innerHTML = '<div class="section">تعذر تحميل الشاشة. أعد المحاولة.</div>'; }); } },
+    // «الأسئلة والقرارات» (owner 2026-12-26): one account only (roles.js); its files load with it
+    questions_decisions: { render: function (c) { var go = function () { window.SSMPDDecisions.render(c); }; if (window.SSMPDDecisions) { go(); return; } c.innerHTML = '<div class="section">جارٍ التحميل…</div>'; Promise.resolve(window.SSMPDLazy ? Promise.all([window.SSMPDLazy.css("assets/css/questions-decisions.css?v=h-687d8f58db50"), window.SSMPDLazy.script("assets/js/questions-decisions.js?v=h-e40dfdf41dcf")]) : null).then(function () { if (c.isConnected && window.SSMPDDecisions) go(); }).catch(function () { c.innerHTML = '<div class="section">تعذر تحميل الشاشة. أعد المحاولة.</div>'; }); } },
     performance: window.SSMPDRenderPerformance,
     indicator_reports: window.SSMPDIndicatorReports,
     staff_kpi: window.SSMPDRenderStaffKpi,
@@ -44,6 +46,8 @@
     mediabuyer: window.SSMPDRenderMediaBuyer,
     reception_services: window.SSMPDReception,
     inpatient_services: window.SSMPDInpatientServices,
+    hospital_support: window.SSMPDHospitalSupport,
+    lab_radiology: window.SSMPDLabRadiology,
     booking_cash: window.SSMPDBookingCash,
     accounting: window.SSMPDRenderAccounting,
     tasks: window.SSMPDRenderTasks,
@@ -80,11 +84,14 @@
     mediabuyer: "وكيل الإعلانات",
     reception_services: "خدمات العيادات الخارجية",
     inpatient_services: "خدمات الإقامة الداخلية",
+    hospital_support: "الخدمات المساندة",
+    lab_radiology: "المعمل والأشعة",
     booking_cash: "خزينة الاستقبال والحجوزات",
     accounting: "الحسابات",
     tasks: "المهام",
     inventory: "المخزن والجرد",
-    instinct: "مساعد إنستنكت"
+    instinct: "مساعد إنستنكت",
+    questions_decisions: "الأسئلة والقرارات"
   };
   if(window.SSMPDUITitles)TAB_LABELS=window.SSMPDUITitles.tabs;
 
@@ -228,7 +235,7 @@
     // القائمة المنسدلة فقط — اتشالوا من شريط التابات العادي (وقائمة الموبايل
     // القديمة) عشان ميبقوش متكررين في مكانين، ويبانوا بس في المكان اللي
     // المستخدم طلبه (جوه القائمة المنسدلة).
-    var mainSuiteTabs = tabs.filter(function (t) { return ["human_resources", "training_evaluation", "system_guides", "price_lists", "home", "doctor_day", "doctor_account", "reception_services", "inpatient_services", "booking_cash", "patients", "leads", "contracting_entities", "clinic_info", "org_legal", "reports", "admin", "accounting", "tasks", "inventory", "staff_kpi", "my_kpi", "indicator_reports", "instinct"].indexOf(t) === -1; });
+    var mainSuiteTabs = tabs.filter(function (t) { return ["human_resources", "training_evaluation", "system_guides", "price_lists", "home", "doctor_day", "doctor_account", "reception_services", "inpatient_services", "hospital_support", "lab_radiology", "booking_cash", "patients", "leads", "contracting_entities", "clinic_info", "org_legal", "reports", "admin", "accounting", "tasks", "inventory", "staff_kpi", "my_kpi", "indicator_reports", "instinct", "questions_decisions"].indexOf(t) === -1; });
 
     function tabButtonsHtml() {
       return mainSuiteTabs.map(function (t) { return '<button class="tab-btn" data-tab="' + t + '">' + window.SSMPDI18n.textHtml(TAB_LABELS[t]) + '</button>'; }).join("");
@@ -236,6 +243,7 @@
     var ddItems = tabs.indexOf('doctor_day') !== -1 ? '<button class="ud-item" data-goto="doctor_day">عيادتي اليوم</button>' : '';
     if (tabs.indexOf('doctor_account') !== -1) ddItems += '<button class="ud-item" data-goto="doctor_account">حسابي</button>';  // «حسابي» right after it (owner 2026-12-21)  // first for a doctor (owner 2026-12-21)
     if (tabs.indexOf('home') !== -1) ddItems += '<button class="ud-item" data-goto="home">الرئيسية الشخصية</button>';
+    if (tabs.indexOf('questions_decisions') !== -1) ddItems += '<button class="ud-item" data-goto="questions_decisions">الأسئلة والقرارات</button>';
     if(tabs.indexOf('human_resources')!==-1)ddItems+='<button class="ud-item" data-goto="human_resources">الموارد البشرية</button>';
     if(tabs.indexOf('training_evaluation')!==-1)ddItems+='<button class="ud-item" data-goto="training_evaluation">التدريب والتقييم</button>';
     if(tabs.indexOf('system_guides')!==-1)ddItems+='<button class="ud-item" data-goto="system_guides">دليل النظام</button>';
@@ -256,6 +264,8 @@
     if (tabs.indexOf("accounting") !== -1) ddItems += "<button class=\"ud-item\" data-goto=\"accounting\"> <!--ssmpd-i18n:%D8%A7%D9%84%D8%AD%D8%B3%D8%A7%D8%A8%D8%A7%D8%AA-->الحسابات</button>";
     if (tabs.indexOf("reception_services") !== -1) ddItems += '<button class="ud-item" data-goto="reception_services">خدمات العيادات الخارجية</button>';
     if (tabs.indexOf("inpatient_services") !== -1) ddItems += '<button class="ud-item" data-goto="inpatient_services">خدمات الإقامة الداخلية</button>';
+    if (tabs.indexOf("hospital_support") !== -1) ddItems += '<button class="ud-item" data-goto="hospital_support">الخدمات المساندة</button>';
+    if (tabs.indexOf("lab_radiology") !== -1) ddItems += '<button class="ud-item" data-goto="lab_radiology">المعمل والأشعة</button>';
     if (tabs.indexOf("booking_cash") !== -1) ddItems += '<button class="ud-item" data-goto="booking_cash">خزينة الاستقبال والحجوزات</button>';
     // لوحة مؤشرات الاستثمار (sono-dashboard): بقت على سيرفرنا جوه الداشبورد (/sono-dashboard/) وبتستخدم نفس جلسة الدخول — تاب جديد، للسوبر أدمن والمدير العام بس
     if (R.isSuperAdmin(admin) || admin.role === "general_manager") {
@@ -846,7 +856,7 @@
 
     // فصل بصري: تابات السويت الرئيسي (SSMPD) بتتخفي تماماً لما نكون جوه موديول
     // منفصل (أرشيف المرضى / الليدز / لوحة التحكم) عشان ميظهرش هيدر حاجتين مع بعض
-    var isSeparateModule = ["human_resources", "training_evaluation", "system_guides", "price_lists", "home", "doctor_day", "doctor_account", "reception_services", "inpatient_services", "booking_cash", "patients", "leads", "contracting_entities", "clinic_info", "org_legal", "reports", "admin", "accounting", "tasks", "inventory", "staff_kpi", "my_kpi", "indicator_reports", "instinct"].indexOf(tab) !== -1;
+    var isSeparateModule = ["human_resources", "training_evaluation", "system_guides", "price_lists", "home", "doctor_day", "doctor_account", "reception_services", "inpatient_services", "hospital_support", "lab_radiology", "booking_cash", "patients", "leads", "contracting_entities", "clinic_info", "org_legal", "reports", "admin", "accounting", "tasks", "inventory", "staff_kpi", "my_kpi", "indicator_reports", "instinct", "questions_decisions"].indexOf(tab) !== -1;
     var tabsBar = document.getElementById("tabs-bar");
     if (tabsBar) tabsBar.style.display = isSeparateModule ? "none" : "";
     var mmTabs = document.querySelector("#mobile-menu .mm-tabs");
@@ -899,7 +909,11 @@
     if(type==='meeting'){if(window.SSMPDMeetings&&window.SSMPDMeetings.openInvite)window.SSMPDMeetings.openInvite(id);return;}  // «الاجتماعات» الدعوة والتذكير (owner 2026-12-15)
     if(type==='rq_decision'){if(window.SSMPDRequestDecisions)window.SSMPDRequestDecisions.open(id);return;}  // «طلبك اتقبل / اترفض» (owner 2026-12-05)
     if(type==='sys_alert'){if(window.SSMPDSystemAlerts)window.SSMPDSystemAlerts.open(id);return;}  // «تنبيه النظام» — الربط مع ماسا (owner 2026-12-09)
+    if(type==='claude_ask'){if(window.SSMPDModRequest&&window.SSMPDModRequest.ask)window.SSMPDModRequest.ask('mine');return;}  // «كلود بيسألك» — تذكير (owner 2026-12-24)
+    if(type==='modreq_msg'){if(window.SSMPDModRequest&&window.SSMPDModRequest.openAt)window.SSMPDModRequest.openAt(id);return;}  // a new comment under «طلب تعديل» (owner 2026-12-26)
+    if(type==='claude_decisions'){if(!R.canSeeTab(admin,'questions_decisions'))return;var ready=!!window.SSMPDDecisions;switchTab('questions_decisions');if(id){if(ready)window.SSMPDDecisions.open(id);else var qd=0,qt=setInterval(function(){if(window.SSMPDDecisions&&document.querySelector('.qd')){clearInterval(qt);window.SSMPDDecisions.open(id);}else if(++qd>50)clearInterval(qt);},100);}return;}  // «الأسئلة والقرارات»: the owner's morning line, or a comment (owner 2026-12-26)
     if(type==='ho_ask'){if(window.SSMPDShiftGuard&&window.SSMPDShiftGuard.openAsk)window.SSMPDShiftGuard.openAsk(id);return;}  // «اطلب تسليم الوردية» (owner 2026-12-12)
+    if(/^money_(late|ask|count|diff)$/.test(type)){if(window.SSMPDFinanceToday&&window.SSMPDFinanceToday.moneyScreen)window.SSMPDFinanceToday.moneyScreen().then(function(m){m.openNotice(type,id,function(t){if(R.canSeeTab(admin,t)||t==='home')switchTab(t);});}).catch(function(){});return;}  // «مين لسه عنده فلوس» (owner 2026-12-23)
     if(type==='hr_licence'){if(window.SSMPDHrLicences)window.SSMPDHrLicences.openNotice(id,R.canSeeTab(admin,'human_resources')?function(){if(window.SSMPDNavState)window.SSMPDNavState.set('hr',{section:'licences'});switchTab('human_resources');}:null);return;}  // «تراخيص الأطباء» (owner 2026-12-10)
     if(type==='hr_early'){if(window.SSMPDEarlyLeave)window.SSMPDEarlyLeave.open(id);return;}
     if(type==='hr_early_me'){if(window.SSMPDEarlyLeave)window.SSMPDEarlyLeave.openMine(id);return;}

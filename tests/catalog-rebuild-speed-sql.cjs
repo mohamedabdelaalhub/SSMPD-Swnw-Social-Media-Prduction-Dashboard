@@ -1,0 +1,41 @@
+// ci:fast
+// 20261223060000: the full catalogue rebuild is faster and builds the SAME catalogue. The real sync_catalog (20261028215551 + its later
+// one-line patches) over 400 invented services with 12 old versions each; the whole live file runs here too.
+const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('node:assert/strict');
+const rd=f=>fs.readFileSync(f,'utf8'),M='supabase/migrations/',N='20261223060000_catalog_rebuild_speed';
+let S=rd(M+'20261028215551_shared_price_references_and_list_permissions.sql');const i=S.indexOf('CREATE OR REPLACE FUNCTION clinic_reception.sync_catalog(p_workspace uuid)');const j=S.indexOf('$function$',S.indexOf('AS $function$',i)+20);S=S.slice(i,j)+'$function$;';assert(i>0&&j>i);
+const patch=(f,a,b)=>{const t=rd(M+f),g=n=>{const m=t.match(new RegExp('^\\s*'+n+" (?:constant )?text := '(.*)';$",'m'));assert(m,f+' '+n);return m[1].replaceAll("''","'");};
+ const x=g(a),y=g(b);assert.equal(S.split(x).length,2,f+' anchor');S=S.replace(x,()=>y);};
+patch('20261122090000_service_later_live_catalog.sql','a1','b1');patch('20261126040000_auto_book_consult_guard.sql','a','b');
+S=S.replace('clinic_reception.sync_catalog(','clinic_reception.sync_catalog_before_supervisor(');
+const BASE=`create role anon;create role authenticated;create schema clinic_reception;create schema clinic_prices;
+create table public.pricing_services(id uuid primary key default gen_random_uuid(),booking_code text,name text,base_price numeric,booking_department text default 'dep',booking_minutes int default 15,booking_requires_device boolean default false,active boolean default true,booking_enabled boolean default true,supplies_used jsonb default '[]',profit_margin_percent numeric default 0);
+create table public.pricing_supplies(id uuid,name text,active boolean,inventory_item_id uuid,inventory_quantity_per_unit numeric,units_per_package numeric,package_price numeric);create table public.inventory_items(id uuid,active boolean);
+create table public.pricing_packages(id uuid primary key default gen_random_uuid(),name text,active boolean default true,booking_enabled boolean default true,booking_visits int,booking_validity_days int,booking_terms text,services_included jsonb,profit_margin_percent numeric default 0);
+create table public.contracting_entities(id uuid,name text);create table public.contracting_entity_contracts(id uuid,entity_id uuid,status text,start_date date,end_date date,booking_service_ids uuid[],booking_billing_kind text,booking_coverage numeric,discount_percent numeric,terms_notes text,cashback_percent numeric,contract_number text,created_by uuid);
+create table clinic_reception.workspaces(id uuid primary key default gen_random_uuid(),mode text);create table clinic_reception.items(id uuid,workspace_id uuid,inventory_item_id uuid);
+create table clinic_reception.catalog_issues(workspace_id uuid,kind text,source_id uuid,name text,detail text);
+create table clinic_reception.services(id uuid primary key default gen_random_uuid(),workspace_id uuid not null,code text not null,name text not null,version int not null default 1,department text not null,price numeric(14,2) not null,minutes int,requires_device boolean,bom jsonb,active boolean not null default true,pricing_service_id uuid,source_fingerprint text,pricing_evidence jsonb,is_home boolean not null default false,nursing boolean not null default false,placeholder boolean not null default false);
+create unique index on clinic_reception.services(workspace_id,code) where active;create index reception_service_pricing_version on clinic_reception.services(workspace_id,pricing_service_id,version desc);
+create table clinic_reception.entities(id uuid,workspace_id uuid,name text,kind text,contracting_entity_id uuid);create table clinic_reception.entity_contracts(id uuid,workspace_id uuid,external_contract_id uuid,status text,service_code text,source_fingerprint text,entity_id uuid,price numeric,coverage numeric,valid_from date,valid_to date,reference text,terms text,created_by uuid,source_terms jsonb);
+create table clinic_reception.package_templates(id uuid primary key default gen_random_uuid(),workspace_id uuid,code text,name text,version int,price numeric(14,2),visits int,validity_days int,terms text,active boolean default true,pricing_package_id uuid,source_fingerprint text);
+create table clinic_reception.template_lines(id uuid default gen_random_uuid(),template_id uuid,visit_no int,service_id uuid,quantity numeric,standalone_price numeric,service_snapshot jsonb);
+create function clinic_reception.today() returns date language sql stable as $$ select current_date $$;
+create function clinic_reception.number(v text,p int,z boolean default false) returns numeric language sql as $$ select v::numeric $$;
+create function clinic_reception.sync_native_links(uuid) returns void language sql as $$ $$;
+create function clinic_prices.resolve(p_service uuid,p_base numeric,p_date date,p_contract uuid default null) returns jsonb language sql stable as $$ select jsonb_build_object('price',p_base) $$;
+create function clinic_reception.wall() returns trigger language plpgsql as $$ begin return coalesce(new,old); end $$;create trigger _w before insert or update on clinic_reception.services for each row execute function clinic_reception.wall();`;
+const DATA=`insert into clinic_reception.workspaces(mode) values('live');insert into public.pricing_services(booking_code,name,base_price) select 'T'||lpad(g::text,4,'0'),'s'||g,100+g from generate_series(1,400) g;
+insert into clinic_reception.services(workspace_id,code,name,version,department,price,active,pricing_service_id,source_fingerprint,is_home) select w.id,p.booking_code,p.name,v,'dep',1,v=12,p.id,'old',p.booking_code like '%7' from clinic_reception.workspaces w,public.pricing_services p,generate_series(1,12) v;
+insert into public.pricing_packages(name,booking_visits,booking_validity_days,booking_terms,services_included) select 'pk',1,30,'terms',jsonb_build_array(jsonb_build_object('service_id',id,'visit_no',1,'quantity',2)) from public.pricing_services where booking_code='T0001';`;
+(async()=>{const db=new PGlite();await db.exec(BASE);await db.exec(S);await db.exec('create function clinic_reception.sync_catalog(p_workspace uuid) returns void language sql as $$ select clinic_reception.sync_catalog_before_supervisor(p_workspace) $$');await db.exec(DATA);
+ const L=rd('tests/catalog-rebuild-speed-live-rollback.sql'),b=(s,k)=>s.split('-- >>> '+k+' >>>\n')[1].split('-- <<< '+k+' <<<')[0];
+ assert.equal(b(L,'body'),b(rd(M+N+'.sql'),'body'));assert.equal(b(L,'rollback'),b(rd('supabase/rollbacks/'+N+'.rollback.sql'),'rollback'));
+ const rows=(await db.exec(L)).filter(x=>x.fields&&x.fields.some(f=>f.name==='chk')).pop().rows;for(const r of rows){console.log(r.chk,r.ok,r.detail||'');assert.equal(r.ok,true,r.chk);}assert.equal(rows.length,3);
+ const def=async()=>(await db.query("select md5(pg_get_functiondef('clinic_reception.sync_catalog_before_supervisor(uuid)'::regprocedure)) m")).rows[0].m,d0=await def();
+ await db.exec(rd(M+N+'.sql'));let e;try{await db.exec(rd(M+N+'.sql'));}catch(x){e=x;}assert.match(e&&e.message,/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
+ await db.exec('select clinic_reception.sync_catalog(id) from clinic_reception.workspaces');
+ const c=(await db.query("select count(*)::int n,min(version) v,count(*) filter(where is_home)::int h,sum(price)::float p from clinic_reception.services where active")).rows[0];assert.deepEqual([c.n,c.v,c.h,c.p],[400,13,40,120200]);
+ assert.equal((await db.query("select price::float p from clinic_reception.package_templates where active")).rows[0].p,202);
+ await db.exec(rd('supabase/rollbacks/'+N+'.rollback.sql'));assert.equal(await def(),d0,'exact rollback');console.log('PASS catalog rebuild speed');process.exit(0);
+})().catch(e=>{console.error(e);process.exit(1);});

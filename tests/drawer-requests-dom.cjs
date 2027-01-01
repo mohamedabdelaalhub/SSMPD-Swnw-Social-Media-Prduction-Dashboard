@@ -56,19 +56,19 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./h
  role='gm';d.getElementById('fin').innerHTML=w.SSMPDFinanceControls.panel('drawer-requests',{},{});await tick();await tick();let box=d.querySelector('[data-drawer-requests]');
  assert.equal(box.querySelectorAll('[data-rdr-ok]').length,1,'GM sees the advance only (supplier is the accountant\'s)');assert.match(box.textContent,/الموافقة الأولى/);
  // UX cards (help 374): card per request, tiles, search by typing, kind filter, back arrow, nothing removed
- assert.equal(box.querySelectorAll('[data-rdr-card]').length,1,'one card per pending request');assert.match(box.querySelector('[data-rdr-card]').textContent,/رصيد سلفه دلوقتي/);assert.ok(box.querySelector('.rdr-sum')&&box.querySelectorAll('.rdr-tile').length===4,'4 tiles');
+ assert.equal(box.querySelectorAll('[data-rdr-card]').length,1,'one card per pending request');assert.match(box.querySelector('[data-rdr-card]').textContent,/رصيد السلف الحالي/);assert.ok(box.querySelector('.rdr-sum')&&box.querySelectorAll('.rdr-tile').length===4,'4 tiles');
  const sb=box.querySelector('[data-rdr-search]');assert.ok(sb,'search box');sb.value='مفيش-زي-ده';sb.oninput();assert.ok(box.querySelector('[data-rdr-card]').hidden,'search hides non-matching');sb.value='';sb.oninput();assert.ok(!box.querySelector('[data-rdr-card]').hidden);
  box.querySelector('[data-rdr-kindf="supplier"]').click();assert.ok(box.querySelector('[data-rdr-card]').hidden,'kind filter hides advance');box.querySelector('[data-rdr-kindf=""]').click();assert.ok(!box.querySelector('[data-rdr-card]').hidden);
  box.querySelector('[data-rdr-back]').click();assert.equal(backed,1,'back arrow');
  box.querySelector('[data-rdr-ok]').click();await tick();await tick();assert.equal(reqs[0].status,'first_ok');
  // ---- FM: second approval
  role='fm';d.getElementById('fin').innerHTML=w.SSMPDFinanceControls.panel('drawer-requests',{},{});await tick();await tick();box=d.querySelector('[data-drawer-requests]');
- assert.match(box.textContent,/الموافقة التانية/);box.querySelector('[data-rdr-ok="q1"]').click();await tick();await tick();assert.equal(reqs[0].status,'approved');
+ assert.match(box.textContent,/الموافقة الثانية/);box.querySelector('[data-rdr-ok="q1"]').click();await tick();await tick();assert.equal(reqs[0].status,'approved');
  // ---- accountant: rejects the supplier invoice with a reason, opens the photo
  role='acc';d.getElementById('fin').innerHTML=w.SSMPDFinanceControls.panel('drawer-requests',{},{});await tick();await tick();box=d.querySelector('[data-drawer-requests]');
  box.querySelector('[data-rdr-file]').click();await tick();assert.equal(opened[0],'https://x/'+ups[0][1]);
  box.querySelector('[data-rdr-no="q2"]').click();await tick();await tick();assert.equal(reqs[1].status,'rejected');
- assert.deepEqual(calls.filter(x=>x[2]==='review').pop()[3],{id:'q2',ok:false,note:'الفاتورة مش واضحة'});assert.match(box.textContent,/اترفض/);
+ assert.deepEqual(calls.filter(x=>x[2]==='review').pop()[3],{id:'q2',ok:false,note:'الفاتورة مش واضحة'});assert.match(box.textContent,/مرفوض/);
  // ---- cashier: «اتصرف» on the approved advance
  role='cashier';card().remove();se.decorate(ctx,'operations');await tick();const pay=card().querySelector('[data-rdr-pay="q1"]');assert.ok(pay,'approved → «اتصرف»');
  // owner 2026-11-27 (help 329): «اتصرف» opens «راجع قبل ما تصرف» — the whole request, approvals, drawer cash; pay less with a reason

@@ -77,9 +77,10 @@
     canvas.coverIssues = issues;
     return canvas;
   }
+  // A scheduled / published video keeps its cover, but one that has none can still receive it (2026-12-31, can_write_reel_cover).
   function canEdit(item) {
     var me = window.SSMPDAuth && window.SSMPDAuth.currentAdmin, R = window.SSMPDRoles;
-    return !!(me && R && R.canCreateAIDesign && R.canCreateAIDesign(me) && ['sono', 'dr_dina'].indexOf(item.brand) !== -1 && item.content_format === 'video' && ['published', 'scheduled'].indexOf(item.stage) === -1);
+    return !!(me && R && R.canCreateAIDesign && R.canCreateAIDesign(me) && ['sono', 'dr_dina'].indexOf(item.brand) !== -1 && item.content_format === 'video' && (['published', 'scheduled'].indexOf(item.stage) === -1 || !current(item)));
   }
   function current(item) { return ((item.cover_settings || {}).cover_image_url) || ''; }
   function mount(slot, item) {
@@ -88,7 +89,7 @@
     var thumb = document.createElement('img'); thumb.alt = 'غلاف الريل'; thumb.style.cssText = 'width:72px;aspect-ratio:9/16;object-fit:cover;border-radius:8px;display:none;';
     box.appendChild(thumb);
     if (current(item) && window.SSMPDDesignFiles) window.SSMPDDesignFiles.resolve(current(item)).then(function (u) { thumb.src = u; thumb.style.display = 'block'; }).catch(function () {});
-    if (canEdit(item)) { var btn = document.createElement('button'); btn.className = 'btn ghost'; btn.textContent = current(item) ? '🎬 تعديل غلاف الريل' : '🎬 تصميم غلاف الريل'; btn.onclick = function () { open(item, function (url) { item.cover_settings = Object.assign({}, item.cover_settings || {}, { cover_image_url: url }); window.SSMPDDesignFiles.resolve(url).then(function (u) { thumb.src = u; thumb.style.display = 'block'; }); btn.textContent = '🎬 تعديل غلاف الريل'; }); }; box.appendChild(btn); }
+    if (canEdit(item)) { var btn = document.createElement('button'); btn.className = 'btn ghost'; btn.textContent = current(item) ? '🎬 تعديل غلاف الريل' : '🎬 تصميم غلاف الريل'; btn.onclick = function () { open(item, function (url) { item.cover_settings = Object.assign({}, item.cover_settings || {}, { cover_image_url: url }); window.SSMPDDesignFiles.resolve(url).then(function (u) { thumb.src = u; thumb.style.display = 'block'; }); if (canEdit(item)) btn.textContent = '🎬 تعديل غلاف الريل'; else btn.remove(); box.dispatchEvent(new CustomEvent('reel-cover-saved', { bubbles: true, detail: { id: item.id, url: url } })); }); }; box.appendChild(btn); }
     // Text style on the reel (Mohamed, 2026-10-11): white box that hugs the words, or big headline on the video.
     var styleWrap = document.createElement('label'); styleWrap.style.cssText = 'display:flex;gap:6px;align-items:center;font-size:13px;';
     styleWrap.textContent = 'شكل الكلام على الفيديو:';

@@ -1,5 +1,5 @@
 // ci:fast
-// «مراجعة إيصال الفيزا من الصورة» (owner 2026-12-21, mig 20261222150000): the REAL «تسجيل تحصيل» in Chromium, signed in as RECEPTION in a LIVE
+// «مراجعة إيصال الفيزا من الصورة» (owner 2026-12-21, mig 20270103430000): the REAL «تسجيل تحصيل» in Chromium, signed in as RECEPTION in a LIVE
 // workspace on the real server functions (PGlite), 1440 and 390. The photo's text is what the real reader (Tesseract ara+eng) returned for an
 // invented «معلومات الايصال»; only the reading itself is replaced.
 //   • the upload box is LOCKED to the live one: markup, labels, buttons, styles (owner: «عايزها زي ماهي»); everything new is outside it;
@@ -16,7 +16,7 @@ const slip=(o={})=>'معلومات الايصال\n\nحالة العملية '+(
  let inv,pid;
  const T=await openBooking(browser,{width,height:950,dpr:SHOTS?2:1,seed:async({db,cmd,as,id,at,snap})=>{
   await db.exec('reset role');await db.exec("create table if not exists storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[])");
-  for(const m of ['20261119030000_reception_invoice_receipt_numbers','20261128020000_payment_reference_free','20261222150000_receipt_photo_check']){const s=fs.readFileSync('supabase/migrations/'+m+'.sql','utf8'),k=s.indexOf('-- the patient invoice of one visit');await db.exec(k>0?s.slice(0,k)+'commit;':s);}/* (the printed invoice is not needed here) */
+  for(const m of ['20261119030000_reception_invoice_receipt_numbers','20261128020000_payment_reference_free','20270103430000_receipt_photo_check']){const s=fs.readFileSync('supabase/migrations/'+m+'.sql','utf8'),k=s.indexOf('-- the patient invoice of one visit');if(/receipt_photo_check/.test(m))await db.exec("create or replace function clinic_reception.business_day(p_at timestamptz default now()) returns date language sql stable as $b$select ((p_at at time zone 'Africa/Cairo')-interval '4 hours')::date$b$;");await db.exec(k>0?s.slice(0,k)+'commit;':s);}await db.query('update clinic_reception.receipt_check_settings set is_on=$1,only_users=$2',[true,[id(3)]]);/* (the printed invoice is not needed here) */
   const service=snap.services.find(s=>s.code==='CONSULT').id,provider=snap.providers[0].id;pid=snap.patients[0].id;
   await db.query("update clinic_reception.patients set name='مريض تجربة' where id=$1",[pid]);await db.query('update clinic_reception.services set price=300 where id=$1',[service]);await as(1);
   const ag=(await cmd('agreement',{provider_id:provider,service_code:'CONSULT',rate:20,from:yday,to:'2030-01-01',reference:'AG-T'})).id;await cmd('member',{admin_id:id(2),capabilities:['view','manage','review']});await as(2);await cmd('agreement_review',{id:ag,approve:true});
@@ -74,5 +74,8 @@ const slip=(o={})=>'معلومات الايصال\n\nحالة العملية '+(
  await open('collect');await shoot(slip({ref:'10203040508',long:'70010020030040050069',a:'1250.50'}));assert.equal(await amount.inputValue(),'1250.5');await free('filled');
  await M.locator('[name="method"]').selectOption('instapay',{force:true});await page.waitForTimeout(80);assert.equal(await rc.isHidden(),true,'فيزا only');await free('instapay');
  await open('collect');await amount.fill('70');await shoot('Bank\nRRN: 123456789012\nTOTAL 70.00');assert.equal(await ref.inputValue(),'123456789012');assert.equal(await rc.isHidden(),true,'another machine: as before');await free('other receipt');
+ /* 10. the switch off (or open for somebody else): the box reads the photo as before, nothing new is drawn and nothing stops the save */
+ await db.exec('reset role');await db.query("update clinic_reception.receipt_check_settings set only_users=array['61000000-0000-4000-8000-000000000001'::uuid]");await as(3);await page.addScriptTag({url:'/assets/js/finance/receipt-check.js?off=1'});
+ await open();await shoot(slip({a:'250.00'}));await page.waitForTimeout(150);assert.equal(await rc.isHidden(),true,'off: nothing new');await free('off');assert((await ref.inputValue()).length>5,'off: the number is still read');
  assert.deepEqual(errors,[]);await page.close();await db.close();console.log('receipt-photo-check-ui '+width+' OK');
 }}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});

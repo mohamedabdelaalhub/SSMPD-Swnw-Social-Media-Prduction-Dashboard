@@ -1,9 +1,10 @@
 /* «مراجعة إيصال الفيزا من الصورة» (owner 2026-12-21 «موافق على تصور الإيصال والصورة تفضل محفوظة»,
-   mockup docs/ui-references/mockups/2026-12-21-receipt-photo, mig 20261222150000).
+   mockup docs/ui-references/mockups/2026-12-21-receipt-photo, mig 20270103430000).
    The upload box of payment-proof.js is NOT touched (owner: «لكن عندنا تفاصيل معينة لبوكس رفع الصورة، عايزها زي ماهي»): everything here is drawn
    outside it, for «فيزا» only, from the text the browser already read (nothing is sent to any outside service, no card number is read).
    Reads the machine's «معلومات الايصال»: «الرقم المرجعي» → رقم العملية, the long «رقم العملية» → details, amount, status, service, device, time.
    Stops the save: another amount · not «عملية ناجحة» · not «الدفع بالكارت» · a number already recorded · a number not fully read.
+   Its own switch on the server (clinic_reception_receipt_check), OFF: then attach() draws nothing and payment-proof.js reads the photo exactly as before.
    Alerts: another day (reason required) · service cost on the machine · an amount the photo does not show clearly. */
 (function (w, d) {
   'use strict';
@@ -21,6 +22,15 @@
   function num(v) { var m = String(v || '').replace(/,/g, '').match(/\d+(?:\.\d{1,2})?/); return m ? Math.round(+m[0] * 100) / 100 : null; }
   function same(a, b) { return Math.round(a * 100) === Math.round(b * 100); }
   function today() { return w.SSMPDBusinessDay && w.SSMPDBusinessDay.today ? w.SSMPDBusinessDay.today() : new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+  /* the working day goes on after midnight: a receipt of the calendar day or of the open working day is today's */
+  function isToday(day) { return day === today() || day === new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+  var mine = {}, asked = {};
+  function ask(ws) { /* open for me? once per page; no answer = off */
+    if (!ws) return Promise.resolve(false);
+    if (!asked[ws]) asked[ws] = Promise.resolve().then(function () { var cl = w.SSMPDDb && w.SSMPDDb.client; return cl && cl.rpc ? cl.rpc('clinic_reception_receipt_check', { p_workspace: ws }) : null; })
+      .then(function (r) { if (!r || r.error || !r.data) throw new Error('off'); return mine[ws] = r.data.on === true; }).catch(function () { setTimeout(function () { delete asked[ws]; }, 300000); return false; });
+    return asked[ws];
+  }
   function dmy(day) { return day.slice(8, 10) + '/' + day.slice(5, 7) + '/' + day.slice(0, 4); }
 
   /* text → facts, or null when this is not the machine's «معلومات الايصال» (then payment-proof.js goes on exactly as before) */
@@ -59,8 +69,9 @@
     var after = hint && (o.box.compareDocumentPosition(hint) & 4) ? hint : o.box; after.parentNode.insertBefore(el, after.nextSibling);
     live = live.filter(function (x) { return x.form.isConnected; }); live.push(c);
 
-    function on() { return c.method.value === 'pos' && !c.box.hidden; }
-    c.on = on;
+    function on() { return mine[c.workspace] === true && c.method.value === 'pos' && !c.box.hidden; }
+    c.on = on; c.open = function () { return mine[c.workspace] === true; };
+    ask(c.workspace).then(function (yes) { if (yes && c.form.isConnected && String(c.ref && c.ref.value || '').trim()) check(); });
     function due() { var v = c.amount ? num(latin(c.amount.value)) : null; return v; }
     function stops() { /* the first reason the save is stopped, or '' */
       if (!on()) return '';
@@ -71,7 +82,7 @@
       if (f.service === 'other') return 'service';
       if (c.doubt) return 'ref';
       if (f.amount != null && f.amountSure && due() != null && !same(f.amount, due())) return 'amount';
-      if (f.day && f.day !== today() && c.reason.trim().length < 3) return 'day';
+      if (f.day && !isToday(f.day) && c.reason.trim().length < 3) return 'day';
       return '';
     }
     c.stops = stops;
@@ -90,11 +101,11 @@
         else if (why === 'ref') h += msg('w', 'رقم العملية ناقص. اكتبه من الإيصال، أو صوّر تاني.', 'ref');
         else if (why === 'amount') h += msg('x', 'الإيصال فيه ' + money(f.amount) + ' والمطلوب ' + money(due()) + '. ماينفعش يتسجل كده.', 'amount') +
           '<div class="rc-acts"><button type="button" class="btn" data-rc-again>صوّر الإيصال الصح</button><button type="button" class="btn" data-rc-take>سجّل ' + f.amount.toLocaleString('en-US') + (f.amount < due() ? ' بس' : '') + '</button></div>';
-        else if (f && f.amountSure && !(f.day && f.day !== today())) h += msg('', 'المبلغ مظبوط. راجع الرقم قبل الحفظ.', 'ok');
+        else if (f && f.amountSure && !(f.day && !isToday(f.day))) h += msg('', 'المبلغ مظبوط. راجع الرقم قبل الحفظ.', 'ok');
         else if (f && !f.amountSure) h += msg('w', 'المبلغ مش واضح في الصورة. قارنه بعينك.', 'amount-doubt');
         if (f && (f.status === 'unclear' || f.service === 'unclear')) h += msg('w', 'حالة العملية أو نوعها مش واضح في الصورة. راجعهم على الإيصال.', 'status-doubt');
         if (f && f.fee > 0) h += msg('w', 'الماكينة ضافت ' + money(f.fee) + ' تكلفة خدمة.', 'fee');
-        if (f && f.day && f.day !== today()) h += msg('w', 'الإيصال من يوم تاني: <bdi dir="ltr">' + dmy(f.day) + '</bdi>', 'day') + '<label class="rc-why">سبب إن الإيصال من يوم تاني (إجباري)<input type="text" data-rc-reason maxlength="200" value="' + esc(c.reason) + '"></label>';
+        if (f && f.day && !isToday(f.day)) h += msg('w', 'الإيصال من يوم تاني: <bdi dir="ltr">' + dmy(f.day) + '</bdi>', 'day') + '<label class="rc-why">سبب إن الإيصال من يوم تاني (إجباري)<input type="text" data-rc-reason maxlength="200" value="' + esc(c.reason) + '"></label>';
         if (w.SSMPDDashboardHelp) h += '<button type="button" class="rc-how" data-rc-how>إزاي؟</button>';
       }
       el.innerHTML = h; el.hidden = !show; gate();
@@ -140,7 +151,7 @@
   /* called by payment-proof.js after the photo is registered and before the money command */
   function save(client, workspace, reference, path) {
     var c = live.filter(function (x) { return x.form.isConnected && x.fx && x.on() && String(x.ref && x.ref.value || '').trim() === reference; })[0]; if (!c) return Promise.resolve();
-    var f = c.fx, other = f.day && f.day !== today();
+    var f = c.fx, other = f.day && !isToday(f.day);
     return Promise.resolve(client.rpc('clinic_reception_receipt_details', { p_workspace: workspace, p_path: path, p_details: { source: 'photo', long: f.long || null, device: f.device || null, day: f.day, time: f.time || null, status: f.status, service: f.service, amount: f.amountSure ? f.amount : null, fee: f.fee, reason: other ? c.reason.trim() : null } })).then(function (r) {
       var e = r && r.error; if (!e || e.code === 'PGRST202' || e.code === '42883') return; throw e; /* the screen may be released before the migration */
     });

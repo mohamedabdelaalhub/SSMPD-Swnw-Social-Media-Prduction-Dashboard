@@ -76,6 +76,8 @@
     box.addEventListener("keydown", function (e) { if (e.key === "Escape") later(); });
     open.onclick = function () {
       if (r.state === "handed") { later(); return; }
+      var D = w.SSMPDReceptionDrawer;   /* «سلّمت الفلوس» is ON (owner 2026-12-23): count and close right here */
+      if (r.state === "close_due" && D && D.simpleOn && D.simpleOn() && D.eligible(a)) { remove("[data-shift-reminder]"); fab(a, state.data); D.run("end"); return; }
       open.disabled = true;
       go(c.form).then(function () { if (r.state === "need_open") snooze(a); remove("[data-shift-reminder]"); fab(a, state.data); })
         .catch(function (err) { open.disabled = false; box.querySelector("p").textContent = (err && err.message) || "تعذر فتح شاشة الورديات"; });
@@ -95,12 +97,17 @@
     };
     placeFab(el);
   }
+  /* simple shifts (owner 2026-12-23): the first cash or card payment opens the shift, so the popup does not nag; the floating button stays */
+  function selfOpens() { var D = w.SSMPDReceptionDrawer; return !!(D && D.simpleEnabled && D.simpleEnabled()); }
   function apply(a, r) {
     state.data = r;
     if (!r || r.state === "hidden") { remove("[data-shift-reminder]"); fab(a, null); return; }
     var pop = d.querySelector("[data-shift-reminder] .shift-reminder");
     if (pop && !pop.classList.contains("is-" + r.state) && !pop.classList.contains("is-open_menu")) remove("[data-shift-reminder]");
-    if (r.state === "need_open" && !snoozed(a)) popup(a, r);
+    if (r.state === "need_open" && !snoozed(a) && !selfOpens()) {
+      var D = w.SSMPDReceptionDrawer;
+      if (D && D.simpleState) D.simpleState().then(function (v) { if (!v && state.data === r && !snoozed(a)) popup(a, r); }); else popup(a, r);
+    }
     fab(a, r);
   }
   function check(force) {
@@ -108,7 +115,7 @@
     if (!eligible(a)) { if (state.admin) { remove("[data-shift-reminder]"); fab(null, null); state.admin = ""; } return; }
     if (state.busy) return;
     if (!force && state.admin === a.id && Date.now() - state.last < POLL_MS) {
-      if (state.data && state.data.state === "need_open" && !snoozed(a)) popup(a, state.data);
+      if (state.data && state.data.state === "need_open" && !snoozed(a) && !selfOpens()) popup(a, state.data);
       return;
     }
     var c = w.SSMPDDb && w.SSMPDDb.client; if (!c) return;
