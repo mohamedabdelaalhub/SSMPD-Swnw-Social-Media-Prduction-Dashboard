@@ -24,18 +24,18 @@ function closedKey(){var a=window.SSMPDAuth&&window.SSMPDAuth.currentAdmin;retur
 function readClosed(){try{return JSON.parse(localStorage.getItem(closedKey())||'[]')||[];}catch(_){return [];}}
 function writeClosed(list){try{localStorage.setItem(closedKey(),JSON.stringify(list));}catch(_){}}
 function sound(on){var M=window.SSMPDMotion;try{if(M&&M.sound&&M.sound.toggle)M.sound.toggle(on);}catch(_){}}
-function groupOf(id){for(var i=0;i<GROUPS.length;i++)for(var j=0;j<GROUPS[i].items.length;j++)if(GROUPS[i].items[j][0]===id)return GROUPS[i].id;return '';}
+function groupOf(id,G){G=G||GROUPS;for(var i=0;i<G.length;i++)for(var j=0;j<G[i].items.length;j++)if(G[i].items[j][0]===id)return G[i].id;return '';}
 function label(id){for(var i=0;i<GROUPS.length;i++)for(var j=0;j<GROUPS[i].items.length;j++)if(GROUPS[i].items[j][0]===id)return GROUPS[i].items[j][1];return '';}
 
-/* mount(container,{allowed:fn(id)->bool, active:id, onSelect:fn(id)}) → {view, setActive, setBadges, refresh} */
+/* mount(container,{allowed:fn(id)->bool, active:id, onSelect:fn(id), groups: another grouping of the same sections (a hospital: hospital-finance.js)}) → {view, setActive, setBadges, refresh} */
 function mount(container,opts){
- var active=opts.active,badges={},hist=[];document.querySelectorAll('body>.acs-rail,body>.acs-scrim').forEach(function(n){n.remove();});
+ var active=opts.active,badges={},hist=[],groups=opts.groups||GROUPS;document.querySelectorAll('body>.acs-rail,body>.acs-scrim').forEach(function(n){n.remove();});
  container.innerHTML='<div class="acs" dir="rtl"><div class="acs-mbar"><button type="button" class="acs-open" data-acs-open aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h16"/></svg><span>أقسام الحسابات</span><b data-acs-current></b></button><button type="button" class="acs-back" data-acs-back aria-label="رجوع للصفحة السابقة" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></div>'+
   '<aside class="acs-rail" data-acs-rail aria-label="أقسام الحسابات"><div class="acs-rail-head"><b>أقسام الحسابات</b><button type="button" class="acs-close" data-acs-close aria-label="إغلاق">×</button></div><label class="acs-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-acs-q placeholder="ابحث في الحسابات…" aria-label="ابحث في أقسام الحسابات"></label><nav data-acs-groups></nav></aside>'+
   '<div class="acs-scrim" data-acs-scrim></div><div class="acs-main" id="acc-sub-view"></div></div>';
  var root=container.firstChild,rail=root.querySelector('[data-acs-groups]'),q=root.querySelector('[data-acs-q]');
  function draw(){var closed=readClosed();
-  rail.innerHTML=GROUPS.map(function(g){var items=g.items.filter(function(it){return opts.allowed(it[0]);});if(!items.length)return '';
+  rail.innerHTML=groups.map(function(g){var items=g.items.filter(function(it){return opts.allowed(it[0]);});if(!items.length)return '';
    var isClosed=closed.indexOf(g.id)>=0&&!items.some(function(it){return it[0]===active;});
    if(!g.name)return '<div class="acs-g acs-g-top" data-acs-group="'+g.id+'" style="--c:'+g.c+';--t:'+g.t+'">'+items.map(function(it){return '<button type="button" class="acs-i" data-acs-go="'+it[0]+'"'+(it[0]===active?' aria-current="page"':'')+'><span class="acs-ic"><svg viewBox="0 0 24 24" aria-hidden="true">'+(I[it[0]]||I.settings)+'</svg></span><span class="acs-l">'+esc(it[1])+'</span></button>';}).join('')+'</div>';
    return '<div class="acs-g'+(isClosed?' closed':'')+'" data-acs-group="'+g.id+'" style="--c:'+g.c+';--t:'+g.t+'"><button type="button" class="acs-gh" aria-expanded="'+!isClosed+'"><i aria-hidden="true"></i><span>'+esc(g.name)+'</span><svg class="acs-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="acs-gi"><div>'+

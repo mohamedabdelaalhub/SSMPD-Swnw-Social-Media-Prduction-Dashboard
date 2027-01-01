@@ -1,0 +1,9 @@
+{
+  "match": "رقم الموافقة",
+  "title": "رقم موافقة الجهة",
+  "text": "الرقم المكتوب في خطاب الجهة.",
+  "article": "hospital-claims",
+  "tabs": [
+    "inpatient_services"
+  ]
+}

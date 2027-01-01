@@ -1,0 +1,2 @@
+/* The accounts of a hospital in two parts (assets/js/hospital-finance.js): loaded only where the split is on. The mark of the open section takes the hospital's own colour; on phones the list stands outside the page's own box, so the rule starts at the body. */
+body.branch-zamzam .acs-rail .acs-i[aria-current]{background:#E6F6F7}body.branch-zamzam .acs-rail .acs-i[aria-current]::after{background:#026A71}
