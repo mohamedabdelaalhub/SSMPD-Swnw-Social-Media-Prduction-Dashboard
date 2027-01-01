@@ -2,8 +2,5 @@
   "match": "بحث في باقي المرضى",
   "title": "البحث في باقي المرضى",
   "text": "اكتب اسم المريض أو رقم الملف أو السرير.",
-  "article": "hospital-bill",
-  "tabs": [
-    "inpatient_services"
-  ]
+  "article": "hospital-bill"
 }
