@@ -1,4 +1,4 @@
--- LIVE dry-run of 20270104200000_month_after_midnight: ONE transaction ending in ROLLBACK. Throwaway people (@invalid.test) and invented rows only; nothing real is printed. Expect 18 rows, all ok.
+-- LIVE dry-run of 20270104200000_month_after_midnight: ONE transaction ending in ROLLBACK. Throwaway people (@invalid.test) and invented rows only; nothing real is printed. Expect 19 rows, all ok.
 -- The clock is set by replacing the one function that reads it, inside this transaction only: 00:30 in Cairo on day 1 of next month. Payroll, depreciation and an old asset of that month.
 -- The body and the way back are the files themselves, word for word.
 begin;
