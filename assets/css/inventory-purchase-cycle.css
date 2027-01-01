@@ -1,4 +1,4 @@
-/* «دورة الشراء» (20261231500000, assets/js/inventory/inventory-purchase-cycle.js). The pieces come from swnw-calm.css (.calm-one). */
+/* «دورة الشراء» (20270103200000, assets/js/inventory/inventory-purchase-cycle.js). The pieces come from swnw-calm.css (.calm-one). */
 .pur-open{overflow:hidden}
 .pur-full{position:fixed;inset:0;z-index:8000;overflow-y:auto;background:var(--calm-canvas);color:var(--calm-ink)}
 .pur-busy{cursor:progress}

@@ -1,4 +1,4 @@
-/* «دورة الشراء» (agreed by Dr. Dina, the financial manager, the head of nursing and the general manager; draft 2026-12-31; mig 20261231500000).
+/* «دورة الشراء» (agreed by Dr. Dina, the financial manager, the head of nursing and the general manager; draft 2026-12-31; mig 20270103200000).
      record (invoice, no stock and no balance) → sale price of new items → receive and approve (stock + supplier's account) → return, approved by somebody else.
    Loaded by approvals-banner.js only when public.purchase_cycle('status') says it is on for this person in this branch. The server decides everything: who, which branch, and what is
    answered (nursing gets no cost). Everything about money after the receipt stays on the supplier's own page (SSMPDSupplierPage). Look: docs/SWNW-CALM-STYLE.md.

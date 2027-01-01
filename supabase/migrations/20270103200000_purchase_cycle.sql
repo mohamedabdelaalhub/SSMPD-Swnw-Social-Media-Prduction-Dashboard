@@ -1,4 +1,4 @@
--- «دورة الشراء» (Dr. Dina, the financial manager, the head of nursing and the general manager agreed on the steps; the owner approved a DRAFT only, 2026-12-31). Not applied.
+-- «دورة الشراء» (Dr. Dina, the financial manager, the head of nursing and the general manager agreed on the steps; the owner approved the draft on 2026-12-31 and its release on 2027-01-01).
 --   1 the general manager records the supplier's invoice, new items included, at the purchase price: no stock, no supplier balance, no entry.
 --   2 the head of nursing receives and approves the order, whole or with a smaller quantity and a reason: only now the stock, the supplier's balance and the entry, for what was received.
 --   3 a return is recorded by the head of nursing, approved by somebody else, and leaves the stock and the supplier's account at the purchase cost.
@@ -11,7 +11,7 @@
 -- Four functions change by the lines shown below, only from the text they have now (md5 before and after): three receiving functions accept the order that is being received at this moment by the
 --   person who receives it, and the return request accepts the return that is being recorded at this moment. personal_home_inbox gets one more source. Every other caller sees no difference.
 -- Two triggers do nothing for rows that are not of this cycle. No balance, price, stock or entry that exists is changed.
--- Rollback: supabase/rollbacks/20261231500000_purchase_cycle.rollback.sql · Live dry-run: tests/purchase-cycle-live-rollback.sql
+-- Rollback: supabase/rollbacks/20270103200000_purchase_cycle.rollback.sql · Live dry-run: tests/purchase-cycle-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 

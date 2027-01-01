@@ -82,7 +82,7 @@
       .then(function () { return w.SSMPDLazy.script('assets/js/inventory/inventory-supplies-price.js?v=h-356b19358895'); })
       .catch(function () { supplies = null; });
   }
-  /* «دورة الشراء» (20261231500000): one question to the server for the roles that can have a step in it; its files load only when it is on for this person in this branch */
+  /* «دورة الشراء» (20270103200000): one question to the server for the roles that can have a step in it; its files load only when it is on for this person in this branch */
   var buying = { who: null, at: 0, on: null };
   function purchase(id) {
     var P = w.SSMPDPurchaseCycle, a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin, ask = id !== undefined;

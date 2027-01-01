@@ -1,4 +1,4 @@
--- live dry-run of 20261231500000_purchase_cycle: everything is undone at the end. Invented people, supplier, items and amounts; no real person is signed in.
+-- live dry-run of 20270103200000_purchase_cycle: everything is undone at the end. Invented people, supplier, items and amounts; no real person is signed in.
 -- One row per check: n | result | what. All must be PASS, and the last row says how many there are. No name and no live figure is printed.
 begin;
 set local lock_timeout = '5s';
