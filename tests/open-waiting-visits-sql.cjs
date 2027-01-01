@@ -38,7 +38,7 @@ const u=n=>'20000000-0000-4000-8000-0000000000'+String(n).padStart(2,'0');
  const before=async t=>(await q(`select clinic_reception.business_day(now()-interval '${t}')<clinic_reception.business_day(now()) x`))[0].x,exp=await before('20 hours');
  assert.equal(a.before_today,exp,'before_today from the work day');assert.equal(b.before_today,await before('10 minutes'),'ten minutes ago is the day before only just after the work day turns');
  const age=(await q("select clinic_reception.business_day(now())-clinic_reception.business_day(now()-interval '20 hours') x"))[0].x;
- assert.equal(a.age_days,age,'age_days = work days since');assert.equal(b.age_days,0);
+ assert.equal(a.age_days,age,'age_days = work days since');assert.equal(b.age_days,b.before_today?1:0);
  assert(!JSON.stringify(r).includes('اسم تجريبي')&&!JSON.stringify(r).includes('0100000000'),'no patient name / phone');
  await db.query("select set_config('test.admin',$1,false)",[u(2)]);
  await assert.rejects(()=>db.query('select public.clinic_reception_open_waiting_visits($1)',[u(50)]),/صلاحية/,'non-member refused');
