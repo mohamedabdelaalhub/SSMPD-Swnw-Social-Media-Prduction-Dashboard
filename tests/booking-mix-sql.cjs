@@ -1,10 +1,10 @@
 // ci:fast
-// 20261224250000: the server refuses the mixes the new booking screen refuses, and a letter / coupon for more than one. PGlite: the REAL command function of
+// 20270103420000: the server refuses the mixes the new booking screen refuses, and a letter / coupon for more than one. PGlite: the REAL command function of
 // 20261223330000 with the migration on top, over a small stand-in of what is under it. Here: every source × type × discount against the screen's own two rules
 // (srcOk / kindOk of reception-booking-wizard.js), off / start date / refuse / warn, old bookings, imports, the repeated press, the note, the rollback.
 // Every real door runs in tests/booking-mix-live-rollback.sql (also run on the structure dump of the live database).
 const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite');
-const N='20261224250000_booking_mix',rd=p=>fs.readFileSync(p,'utf8'),MIG=rd(`supabase/migrations/${N}.sql`),RB=rd(`supabase/rollbacks/${N}.rollback.sql`),LIVE=rd('tests/booking-mix-live-rollback.sql');
+const N='20270103420000_booking_mix',rd=p=>fs.readFileSync(p,'utf8'),MIG=rd(`supabase/migrations/${N}.sql`),RB=rd(`supabase/rollbacks/${N}.rollback.sql`),LIVE=rd('tests/booking-mix-live-rollback.sql');
 const part=(s,k)=>s.split(`-- >>> ${k} >>>\n`)[1].split(`\n-- <<< ${k} <<<`)[0];
 assert.equal(part(LIVE,'body'),part(MIG,'body'));assert.equal(part(LIVE,'rollback'),part(RB,'rollback'));assert.match(LIVE.trim(),/rollback;$/);assert.match(MIG,/perform public\.ro_wall_attach\(\); end if; end \$\$;\n-- <<< body <<<\ncommit;\s*$/);
 const CMD=rd('supabase/migrations/20261223330000_booking_follows_service.sql').match(/create function public\.clinic_reception_command[\s\S]*?\nend \$\$;/)[0];
@@ -83,6 +83,8 @@ end $$;
  const cmd=(x,p,o={})=>as(o.who===undefined?1:o.who,'select public.clinic_reception_command($1,$2,$3,$4) v',[U(5),x,p,o.token||crypto.randomUUID()]),mix=(n,x,p={})=>as(n,'select public.clinic_reception_booking_mix($1,$2,$3) v',[U(5),x,p]);
  const row=a=>q('select * from clinic_reception.appointments where id=$1',[a]).then(r=>r[0]),old=async c=>{c={workspace_id:U(5),patient_id:U(9),created_at:'2026-01-01',source:'phone',...c};const k=Object.keys(c);return one(`insert into clinic_reception.appointments(${k}) values(${k.map((_,i)=>'$'+(i+1))}) returning id`,k.map(x=>c[x]));};
  const lines=a=>q('select rule,by_staff from clinic_reception.booking_mix_reviews where appointment_id=$1 order by rule',[a]).then(r=>r.map(x=>x.rule+(x.by_staff?'':' import')));
+ // 20270103400000 under it, and the arrival piece of 20270103410000 (its own test: booking-documents-sql.cjs)
+ await db.exec(rd('supabase/migrations/20270103400000_booking_switches.sql'));await db.exec("create function clinic_reception.booking_documents_gate(uuid,jsonb) returns text language sql as $$select null::text$$");
  const before=await sigs();await db.exec(MIG);await assert.rejects(()=>db.exec(MIG),/من قبل/);await db.exec('rollback');
 
  // ── the verdict against the screen's own two functions, copied from reception-booking-wizard.js
@@ -98,11 +100,11 @@ end $$;
 
  // ── off, and a start date that has not come: nothing is refused, warned or written
  const LET={kind:'contract',mode:'letter',ent:U(13)},UNI={kind:'union',mode:'direct',ent:U(11)};let r=await cmd('book',{source:'vezeeta',...LET,quantity:3});assert.deepEqual(Object.keys(r),['id']);
- await assert.rejects(()=>mix(2,'setting',{mode:'warn',starts_on:'2026-01-01'}),/سوبر/);await assert.rejects(()=>mix(3,'setting',{mode:'warn'}),/تاريخ/);assert.equal((await mix(3,'setting',{mode:'refuse',starts_on:'2099-01-01'})).active,false);
+ await assert.rejects(()=>mix(2,'setting',{mode:'warn',starts_on:'2026-01-01',everyone:true}),/سوبر/);await assert.rejects(()=>mix(3,'setting',{mode:'warn'}),/تاريخ/);assert.equal((await mix(3,'setting',{mode:'refuse',starts_on:'2099-01-01',everyone:true})).active,false);
  r=await cmd('book',{source:'vezeeta',...LET});assert.deepEqual(Object.keys(r),['id']);assert.equal(+(await one('select count(*) from clinic_reception.booking_mix_reviews')),0);
 
  // ── refuse
- assert.equal((await mix(3,'setting',{mode:'refuse',starts_on:'2026-01-01'})).active,true);const cnt=()=>one('select count(*)::int from clinic_reception.appointments');const n0=await cnt();
+ assert.equal((await mix(3,'setting',{mode:'refuse',starts_on:'2026-01-01',everyone:true})).active,true);const cnt=()=>one('select count(*)::int from clinic_reception.appointments');const n0=await cnt();
  await assert.rejects(()=>cmd('book',{source:'vezeeta',...LET}),/«فيزيتا» مع الكاش بس/);await assert.rejects(()=>cmd('walk_in',{source:'akshef',disc:'special'}),/مالوش خصم تاني/);await assert.rejects(()=>cmd('book',{source:'phone',...LET,quantity:2}),/^error: الجواب \/ الكوبون لخدمة واحدة — خلي العدد 1$|^الجواب \/ الكوبون لخدمة واحدة — خلي العدد 1$/);assert.equal(await cnt(),n0,'nothing half saved');
  await cmd('book',{source:'vezeeta',disc:'vezeeta'});await cmd('book',{source:'syndicate',...UNI});await cmd('book',{source:'phone',quantity:3});await cmd('book',{source:'phone',...UNI,quantity:3});
  // an old mix: moved with the same values, arrives, its quantity changes (cash) — never judged; a new source or payer is
@@ -113,7 +115,7 @@ end $$;
  const V=await old({source:'vezeeta',quantity:3,status:'arrived'}),v1=await one('insert into clinic_reception.visits(appointment_id) values($1) returning id',[V]),o1=await one('insert into clinic_reception.orders(workspace_id,visit_id) values($1,$2) returning id',[U(5),v1]);
  await assert.rejects(()=>cmd('discount',{id:o1}),/فيزيتا شامل/);await assert.rejects(()=>cmd('order_payer',{order_id:o1,...LET}),/مع الكاش بس/);await q("update clinic_reception.appointments set source='phone' where id=$1",[V]);await cmd('discount',{id:o1});await cmd('order_payer',{order_id:o1,...LET});
  // the same press again: the saved answer
- await mix(3,'setting',{mode:'off'});const tok=crypto.randomUUID(),f={source:'vezeeta',...LET,keep:1,note:'token '+tok};r=await cmd('book',f,{token:tok});await q("update clinic_reception.appointments set created_at='2026-01-01' where id=$1",[r.id]);await mix(3,'setting',{mode:'refuse',starts_on:'2026-01-01'});assert.equal((await cmd('book',f,{token:tok})).id,r.id);
+ await mix(3,'setting',{mode:'off'});const tok=crypto.randomUUID(),f={source:'vezeeta',...LET,keep:1,note:'token '+tok};r=await cmd('book',f,{token:tok});await q("update clinic_reception.appointments set created_at='2026-01-01' where id=$1",[r.id]);await mix(3,'setting',{mode:'refuse',starts_on:'2026-01-01',everyone:true});assert.equal((await cmd('book',f,{token:tok})).id,r.id);
  // imports: from inside another function, as the system's own user, or with nobody signed in — saved, recorded
  for(const go of [()=>as(1,'select public.import_probe($1,$2) v',[U(5),{source:'vezeeta',...LET,quantity:2}]),()=>cmd('book',{source:'vezeeta',...LET,quantity:2},{who:4})]){r=await go();assert.deepEqual(Object.keys(r),['id']);assert.deepEqual(await lines(r.id),['letter_quantity import','platform_entity import']);}
  for(const fn of ['masa_apply_source($1,false)','bsms_match($1)']){a=await old({source:'unknown',payer_kind:'union'});await q(`select clinic_reception.${fn}`,[a]);assert.deepEqual(await lines(a),['platform_entity import'],fn);await q(`select clinic_reception.${fn}`,[a]);assert.equal((await lines(a)).length,1,'one line');}
@@ -125,7 +127,7 @@ end $$;
  a=await old({discount_kind:'vezeeta'});const ad=()=>one("select clinic_reception.ad_code_apply($1,$2,'x','none','x',true,false,true)",[U(5),a]);assert.match((await ad()).reason,/فيزيتا شامل/);assert.equal((await row(a)).source,'phone');
 
  // ── warn
- await mix(3,'setting',{mode:'warn',starts_on:'2026-01-01'});assert.deepEqual(await ad(),{action:'change'});assert.deepEqual(await lines(a),['shamel_source']);
+ await mix(3,'setting',{mode:'warn',starts_on:'2026-01-01',everyone:true});assert.deepEqual(await ad(),{action:'change'});assert.deepEqual(await lines(a),['shamel_source']);
  r=await cmd('book',{source:'vezeeta',...LET,quantity:2});assert.match(r.mix_warning,/مع الكاش بس.* · .*خلي العدد 1/);assert.deepEqual(await lines(r.id),['letter_quantity','platform_entity']);
  const list=await mix(2,'list');assert(list.rows.some(x=>x.appointment_id===r.id&&x.rule==='letter_quantity'&&/خلي العدد/.test(x.message)));await assert.rejects(()=>mix(1,'list'),/صلاحية/);await q('update clinic_reception.appointments set quantity=1 where id=$1',[r.id]);assert(!(await mix(2,'list')).rows.some(x=>x.appointment_id===r.id&&x.rule==='letter_quantity'));
  const id=list.rows[0].id;assert.equal((await mix(2,'reviewed',{id,note:'تم'})).reviewed,true);assert(!(await mix(2,'list')).rows.some(x=>x.id===id));for(const t of ['settings','reviews','saved_defs'])await assert.rejects(()=>as(3,`select count(*) from clinic_reception.booking_mix_${t}`),/permission denied/);

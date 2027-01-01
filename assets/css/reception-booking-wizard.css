@@ -204,7 +204,7 @@
 }
 }
 @media (prefers-reduced-motion:reduce){.bw *{transition:none!important}}
-/* the new order (owner 2026-12-24, behind SSMPD_CONFIG.flags.bookingOrderSteps): everything is under .bw-five, so nothing changes with the switch off */
+/* the new order (owner 2026-12-24, behind the server switch clinic_reception_booking_switches): everything is under .bw-five, so nothing changes with the switch off */
 @media screen{
 .bw-five .bw-steps{grid-template-columns:repeat(5,minmax(0,1fr))}
 .bw-five .bw-tell{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:var(--calm-r-inner);background:var(--calm-orange-tint);color:var(--calm-orange-ink);font-size:14px;line-height:1.7}

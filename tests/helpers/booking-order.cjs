@@ -1,5 +1,5 @@
 // «حجز موعد» in the owner's new order (2026-12-24) for tests/booking-order-*.cjs: the real booking screen of booking-wizard-harness.cjs with the
-// switch SSMPD_CONFIG.flags.bookingOrderSteps ON, entity kinds on the server (PGlite), invented names and prices only.
+// server switch ON for the signed-in person (20270103400000), entity kinds on the server (PGlite), invented names and prices only.
 const assert=require('node:assert/strict'),{openBooking}=require('./booking-wizard-harness.cjs'),{prereq,mig}=require('./entity-kinds-db.cjs'),{approvals,priceRules}=require('./contract-rules-db.cjs');
 const M='.rx-modal';
 async function openOrder(browser,{width=1440,flag=true,dpr=1,seed,prices=false}={}){const X={};
@@ -27,11 +27,15 @@ async function openOrder(browser,{width=1440,flag=true,dpr=1,seed,prices=false}=
    for(const e of [X.ins,X.ins2]){const ct=await one('select id from public.contracting_entity_contracts where entity_id=$1',[e]),l=await one("insert into clinic_prices.lists(name,status,mode,contract_id,fallback,valid_from,valid_to) values('لايحة تجربة','active','fixed',$1,'block',$2,$3) returning id",[ct,addD(-5),addD(60)]);
     await db.query('insert into clinic_prices.items(list_id,service_id,fixed_price) values($1,$2,450)',[l,ps.ses]);if(e===X.ins)await db.query("insert into clinic_prices.contract_price_rules(contract_id,group_code,source,fixed_price,created_by) values($1,'consult','fixed',310,$2)",[ct,c.id(1)]);
     else await db.query('update public.contracting_entity_contracts set price_list_terms=$2 where id=$1',[ct,JSON.stringify([{service_id:ps.cons,excluded:true}])]);}}
+  await db.exec('reset role');await db.exec(mig('20270103400000_booking_switches'));
   if(seed)await seed(c,X);}});
  const {page}=h;await page.addScriptTag({url:'/assets/js/lazy-load.js'});await page.addStyleTag({content:'.rxa-fab{display:none!important}'});
- await page.evaluate(f=>{window.SSMPD_CONFIG={flags:{bookingOrderSteps:f}};},flag===true?true:flag);
+ /* the real switch: nobody → named → everyone; `again` because the page asks once */
+ const U3=h.id(3),sw=async(list,row)=>{await h.db.exec('reset role');await h.db.query("update clinic_reception.booking_order_settings set is_on=$1,only_users=$2",[!!list,list===true?null:list||[]]);if(row)await h.db.query("update clinic_reception.booking_document_settings set mode=$1,starts_on='2026-01-01',only_users=$2",[row,row==='off'?[]:[U3]]);await h.as(3);return page.evaluate(w=>SSMPDBookingWizard.switches(w,true),h.w);};
+ assert.equal((await page.evaluate(w=>SSMPDBookingWizard.switches(w,true),h.w)).order,false,'the file alone opens nothing');
+ if(flag)await sw([U3]);
  const $=s=>page.locator(M+' '+s),settle=()=>page.waitForTimeout(60);
- const T={h,X,page,$,M,
+ const T={h,X,page,$,M,sw,U3,
   open:async()=>{const tab=page.locator('[data-rx-section="appointments"]');if(await tab.count())await tab.click();/* the tabs fold away once a section is open */const b=page.locator('[data-rx-action="book"]').first();await b.waitFor();await b.click();await page.waitForSelector(M+' [data-bw]');await $('.rpk-seg4').waitFor({state:'attached'});await settle();},
   close:async()=>{await $('.modal-close').click();await page.waitForSelector(M,{state:'detached'});},
   onStep:async n=>{for(const k of [1,2,3,4,5])assert.equal(await $(`[data-bw-pane="${k}"]`).isVisible(),k===n,`step ${n} alone (pane ${k}) — ${await T.err()}`);},

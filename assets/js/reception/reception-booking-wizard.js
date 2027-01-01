@@ -6,13 +6,17 @@
    its step, never removed, and the save is the same form submit → the same clinic_reception_command book / walk_in with the same payload.
    Field map: docs/ui-references/mockups/booking-wizard-fields.md.
    THE NEW ORDER (owner 2026-12-24, docs/owner-decisions/02-work-and-accounts/2026-12-24-booking-order-five-steps.md) is behind a switch that is
-   OFF: SSMPD_CONFIG.flags.bookingOrderSteps = true (every workspace) or a list of workspace ids. On → 5 steps: المريض / الصفة والجهة
+   OFF and asked from the server for the person signed in (clinic_reception_booking_switches, 20270103400000: nobody, named people, everyone). On → 5 steps: المريض / الصفة والجهة
    والمصدر / الخدمة / الطبيب والميعاد / مراجعة وتأكيد, the rules in «THE RULES OF THE NEW ORDER» below, and «تعديل الحجز» in the same order
    without steps. Off → everything here is exactly the 4 steps of 2026-12-06. */
 (function(){'use strict';
 var W=window,RPC='clinic_reception_booking_draft',pending=null,probes={};
 var TITLES=['المريض','نوع الزيارة والدفع','الدكتور والخدمة والميعاد','مراجعة وتأكيد'],TITLES5=['المريض','الصفة والجهة والمصدر','الخدمة','الطبيب والميعاد','مراجعة وتأكيد'];
-function orderOn(ws){var f=((W.SSMPD_CONFIG||{}).flags||{}).bookingOrderSteps;return f===true||Array.isArray(f)&&!!ws&&f.indexOf(ws)>=0;}
+/* what is open for me: {order, documents: off|warn|refuse, mix}. Asked once per page; until the answer is here, and on a server without it, everything is as it was */
+var mine={},asked={};
+function switches(ws,again){if(!ws)return Promise.resolve({});if(again)delete asked[ws];if(!asked[ws])asked[ws]=Promise.resolve().then(function(){var c=W.SSMPDDb&&W.SSMPDDb.client;return c&&c.rpc?c.rpc('clinic_reception_booking_switches',{p_workspace:ws}):null;}).then(function(r){if(!r||r.error||!r.data)throw new Error('off');return mine[ws]=r.data;}).catch(function(){setTimeout(function(){delete asked[ws];},300000);return {};});return asked[ws];}
+function orderOn(ws){return !!(mine[ws]&&mine[ws].order);}
+function docsOn(ws){var m=mine[ws]&&mine[ws].documents;return !!m&&m!=='off';}
 /* the step a draft opens on in the new order: the real one is kept inside the values (the table takes 1–4); an old draft's review (4) is 5 */
 function draftStep(d){var v=d.values||{};return Math.min(Math.max(+v.bw_step||(+d.step===4?5:+d.step)||1,1),5);}
 var ICON={back:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',next:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>',
@@ -39,7 +43,7 @@ function guideNote(f){return f.querySelector(['','.rx-card > '].map(function(p){
 var PLAN=[
  [1,guideNote],[1,q('.vzp')],[1,q('.rx-open-visit')],[1,btnBox('booking-patient-new')],[1,q('.rx-archive-search')],[1,lab('patient_id')],[1,q('[data-pvs]')],[1,q('[data-rxe-note]')],
  [1,q('[data-rx-src]')],[1,q('[data-rrf]')],[1,lab('source_evidence')],[1,lab('lead_id')],
- [2,lab('x_home')],[2,q('[data-rxe-home]')],[2,q('[data-rbp-perf]')],[2,q('[data-rpk]')],[2,lab('package_id')],[2,lab('package_visit_no')],[2,lab('package_sessions')],[2,q('[data-rbd]')],[2,q('details.rxd')],
+ [2,lab('x_home')],[2,q('[data-rxe-home]')],[2,q('[data-rbp-perf]')],[2,q('[data-rpk]')],[2,lab('package_id')],[2,lab('package_visit_no')],[2,lab('package_sessions')],[2,q('[data-rbd]')],[2,q('[data-bdx]')],[2,q('details.rxd')],
  [3,q('[data-rx-dept]')],[3,q('[data-sl-pick]')],[3,q('[data-sl]')],[3,q('[data-rbp]')],[3,lab('service_id')],[3,q('[data-rph]')],[3,q('.rbp-total')],[3,q('.rbp-cont')],[3,q('[data-rx-external]')],[3,q('[data-rx-extras]')],[3,lab('provider_id')],[3,q('[data-dg-hint]')],
  [3,lab('device_id')],[3,lab('walk_in')],[3,lab('day')],[3,q('[data-rx-cap]')],[3,lab('starts_at')],[3,q('[data-rx-slot-hint]')],[3,q('[data-rx-custom-time]')],[3,q('[data-mt]')],
  [3,lab('duration_choice')],[3,q('[data-duration-custom]')],[3,q('.rxe-tnote')]];
@@ -56,8 +60,8 @@ var PLAN5=[
  [4,q('[data-book-duration]')],[4,lab('duration_choice')],[4,q('[data-duration-custom]')],[4,lab('device_id')],[4,q('.rxe-tnote')]];
 function nameStep5(el){var ns=el.querySelectorAll?Array.prototype.slice.call(el.querySelectorAll('[name]')):[];if(el.name)ns.unshift(el);for(var i=0;i<ns.length;i++){var n=ns[i].name;
   if(/^(patient_id|x_note)$/.test(n))return 1;if(/^(payer_total|payer_claim|service_|quantity$|continuation_of$|external_|discount_|rbd_)/.test(n))return 3;if(/^(payer_|package_|source|lead_id$|referrer_|patient_owner_|ad_code$|make_lead$)/.test(n))return 2;}return 4;}
-/* the entity's papers (reception-booking-documents.js): live workspaces only, and only when the server has its functions */
-function docsReady(ws,mode){if(!orderOn(ws)||mode!=='live'||!W.SSMPDLazy)return Promise.resolve(null);W.SSMPDLazy.css('assets/css/reception-booking-documents.css?v=1').catch(function(){});
+/* the entity's papers (reception-booking-documents.js): live workspaces only, behind their own switch, in both orders */
+function docsReady(ws,mode){if(!docsOn(ws)||mode!=='live'||!W.SSMPDLazy)return Promise.resolve(null);W.SSMPDLazy.css('assets/css/reception-booking-documents.css?v=1').catch(function(){});
  return W.SSMPDLazy.script(['assets/js/reception/reception-booking-documents.js?v=1']).then(function(){var D=W.SSMPDBookingDocs;return D?D.available(ws).then(function(ok){return ok?D:null;}):null;}).catch(function(){return null;});}
 var PLATFORMS=['vezeeta','akshef','clinidu','kafaret'],TYPE_NAME={cash:'كاش',contract:'جهة تعاقد',direct:'خصم مباشر',card:'كارت خصم','package':'باكج'},WAY_NAME={entity_cash:'كاش بخصم الجهة',letter:'بجواب موافقة',coupon:'كوبون',percent:'نسبة تحمّل',name:'اسم مكتوب'};
 
@@ -298,7 +302,7 @@ function enhance(root,form,ctx){
   form._bwPaste=function(){if(pkgOn||pkgVal()){pkgOn=false;var pk=form.elements.package_id;setVal(pk,'');pkgTile();}var c=form.querySelector('[data-rpk] input[name="payer_kind"][value="cash"]');if(c&&!c.checked){c.checked=true;change(c);}evaluate(true);};
   last=info();if(flat)loading=true;(function wait(n){if(form._rpkWait&&n<150&&form.isConnected)return setTimeout(function(){wait(n+1);},60);if(flat)settle();else if(!loading&&!evT){last=info();paintSrc();}})(0);}
  polishReady=true;polish();if(N5)paintSrc();
- if(N5)docsReady(ctx.workspace,ctx.mode).then(function(D){if(D&&form.isConnected){D.panel(form,ctx);place();}});
+ docsReady(ctx.workspace,ctx.mode).then(function(D){if(D&&form.isConnected){D.panel(form,ctx);place();}});
 
  /* validation of one step: the browser's own field rules + the required «مصدر الحجز» */
  function fieldsOf(n){return Array.prototype.filter.call(form.elements,function(el){return el.closest('[data-bw-pane]')===panes[n]&&!(quick&&!el.closest('[data-bw-keep]'));});}
@@ -397,7 +401,7 @@ function enhance(root,form,ctx){
 /* «حجوزات مش مكتملة» on the reception screen (timeline section) — every reception member of the workspace sees every draft */
 var cardCtx=null;
 function refreshCards(){if(cardCtx)decorate(cardCtx.ctx,cardCtx.section);}
-function decorate(ctx,section){cardCtx={ctx:ctx,section:section};if(orderOn(ctx&&ctx.workspace))docsReady(ctx.workspace,((ctx.data||{}).workspace||{}).mode).then(function(D){if(D&&cardCtx.ctx===ctx)D.decorate(ctx,section);});var host=ctx&&ctx.host;if(!host||!host.isConnected)return;var old=host.querySelector('[data-bw-drafts]');
+function decorate(ctx,section){cardCtx={ctx:ctx,section:section};var ws0=ctx&&ctx.workspace;if(ws0&&!mine[ws0])switches(ws0).then(function(m){if(m&&(m.order||m.documents&&m.documents!=='off')&&cardCtx.ctx===ctx)decorate(ctx,section);});if(docsOn(ws0))docsReady(ctx.workspace,((ctx.data||{}).workspace||{}).mode).then(function(D){if(D&&cardCtx.ctx===ctx)D.decorate(ctx,section);});var host=ctx&&ctx.host;if(!host||!host.isConnected)return;var old=host.querySelector('[data-bw-drafts]');
  if(section!=='appointments'||!ctx.workspace){if(old)old.remove();return;}
  var N5=orderOn(ctx.workspace),TT=N5?TITLES5:TITLES,at=function(d){return N5?draftStep(d):d.step;};
  canDraft(ctx.workspace).then(function(ok){if(!ok){var o=host.querySelector('[data-bw-drafts]');if(o)o.remove();return null;}return rpc({p_workspace:ctx.workspace,p_action:'list',p_payload:{}});}).then(function(list){
@@ -416,5 +420,5 @@ function decorate(ctx,section){cardCtx={ctx:ctx,section:section};if(orderOn(ctx&
     rpc({p_workspace:ctx.workspace,p_action:'delete',p_payload:{id:dd.id}}).then(refreshCards,function(err){W.alert('ما اتمسحتش: '+(err&&err.message||err));});}};
  }).catch(function(){});}
 
-W.SSMPDBookingWizard={orderOn:orderOn,enhance:enhance,decorate:decorate,_setPending:function(d){pending=d;}};
+W.SSMPDBookingWizard={orderOn:orderOn,switches:switches,enhance:enhance,decorate:decorate,_setPending:function(d){pending=d;}};
 })();

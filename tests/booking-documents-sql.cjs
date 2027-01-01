@@ -1,14 +1,18 @@
 // ci:fast
-// 20261224200000: which documents a booking needs, which are there, which are missing; link / unlink; the exception by another manager; the setting (off).
+// 20270103400000 + 20270103410000: which documents a booking needs, which are there, which are missing; link / unlink; the exception by another manager; the
+// switch (off; named people first) and «تسجيل حضور» that asks it, on the REAL command text of 20261223330000.
 // PGlite on a small copy of the live tables: the live dry-run file itself runs on it, then the cases a live run does not reach: package, syndicate, merged
 // entity, unknown age, a letter on a cash booking, consultations of the old way, practice workspace, the same photo uploaded twice, changed payer, a stale
 // exception, cancelled bookings, the rollback that keeps people's rows. (The live file was also run on the structure dump of the live database.)
 const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite');
-const N='20261224200000_booking_documents',MIG=fs.readFileSync(`supabase/migrations/${N}.sql`,'utf8'),RB=fs.readFileSync(`supabase/rollbacks/${N}.rollback.sql`,'utf8'),LIVE=fs.readFileSync('tests/booking-documents-live-rollback.sql','utf8');
+const SW=fs.readFileSync('supabase/migrations/20270103400000_booking_switches.sql','utf8'),SWRB=fs.readFileSync('supabase/rollbacks/20270103400000_booking_switches.rollback.sql','utf8'),SWLIVE=fs.readFileSync('tests/booking-switches-live-rollback.sql','utf8'),
+ N='20270103410000_booking_documents',MIG=fs.readFileSync(`supabase/migrations/${N}.sql`,'utf8'),RB=fs.readFileSync(`supabase/rollbacks/${N}.rollback.sql`,'utf8'),LIVE=fs.readFileSync('tests/booking-documents-live-rollback.sql','utf8');
 const part=(s,k)=>s.split(`-- >>> ${k} >>>\n`)[1].split(`\n-- <<< ${k} <<<`)[0];
 assert.equal(part(LIVE,'body'),part(MIG,'body'));assert.equal(part(LIVE,'rollback'),part(RB,'rollback'));assert.match(LIVE.trim(),/rollback;$/);
+assert.equal(part(SWLIVE,'body'),part(SW,'body'));assert.equal(part(SWLIVE,'rollback'),part(SWRB,'rollback'));assert(part(LIVE,'needs').includes(part(SW,'body')),'the dry-run brings the switches itself');
+const CMD=fs.readFileSync('supabase/migrations/20261223330000_booking_follows_service.sql','utf8').match(/create function public\.clinic_reception_command[\s\S]*?\nend \$\$;/)[0];
 assert.match(MIG,/perform public\.ro_wall_attach\(\); end if; end \$\$;\n-- <<< body <<<\ncommit;\s*$/);
-assert(!/\b(alter|drop) (table|function|trigger)\b(?! clinic_reception\.booking_document)/i.test(part(MIG,'body')),'only its own objects');
+assert(!/\b(alter|drop) (table|function|trigger)\b(?! clinic_reception\.booking_document)/i.test(part(MIG,'body')),'only its own objects, and three anchors in the reception command');
 const U=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 (async()=>{const db=new PGlite();try{
  await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create schema storage;create schema clinic_reception;create schema ro_inner;grant usage on schema public,auth to authenticated,anon;
@@ -40,13 +44,18 @@ const U=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
    when 'book' then has_role('reception') or has_role('customer_service') when 'execute' then has_role('reception') or has_role('nursing') when 'review' then has_role('financial_manager') else false end) then return public.my_admin_id();end if;
   raise exception 'ليس لديك صلاحية هذه المساحة' using errcode='42501';end$$;
  insert into clinic_reception.workspaces values('${U(1)}','حي','live'),('${U(2)}','تدريب','trial');insert into clinic_reception.providers(id,workspace_id) values('${U(3)}','${U(1)}');insert into clinic_reception.services(id,workspace_id,code,name,price) values('${U(4)}','${U(1)}','A','جلسة',300),('${U(5)}','${U(1)}','B','كشف باطنة',300);`);
+ await db.exec(`create table clinic_reception.appointment_extra_lines(appointment_id uuid,service_id uuid,added_order_id uuid);create function clinic_reception.booking_follow_service(uuid,text,uuid) returns void language sql as $$select$$;
+ create function clinic_reception.command_before_service_follow(p_workspace uuid,p_action text,p_payload jsonb,p_token uuid) returns jsonb language plpgsql security definer as $$begin perform clinic_reception.access(p_workspace,'execute');if p_action='arrive' then update clinic_reception.appointments set status='arrived' where id=(p_payload->>'id')::uuid;end if;return jsonb_build_object('id',p_payload->>'id');end$$;
+ ${CMD}
+ revoke all on function public.clinic_reception_command(uuid,text,jsonb,uuid) from public;grant execute on function public.clinic_reception_command(uuid,text,jsonb,uuid) to authenticated;`);
  const q=async(s,a)=>(await db.query(s,a)).rows,one=async(s,a)=>Object.values((await q(s,a))[0]||{})[0];
  const sigs=()=>q("select c.relname::text n from pg_class c join pg_namespace s on s.oid=c.relnamespace where s.nspname in ('clinic_reception','public') union all select p.oid::regprocedure::text||md5(pg_get_functiondef(p.oid))||coalesce(p.proacl::text,'') from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname in ('clinic_reception','public') and p.prokind='f' order by 1");
  const before=await sigs();
  // the live dry-run file itself
- const rows=(await db.exec(LIVE)).filter(r=>r.fields&&r.fields.some(f=>f.name==='chk')).pop().rows;if(process.env.SHOW)console.table(rows);assert(rows.length>=34,String(rows.length));for(const r of rows)assert.equal(r.ok,true,r.chk+' — '+r.detail);assert.deepEqual(await sigs(),before);assert.equal(+(await one('select count(*) from public.patients')),0);
+ const swrows=(await db.exec(SWLIVE)).filter(r=>r.fields&&r.fields.some(f=>f.name==='chk')).pop().rows;assert.equal(swrows.length,12);for(const r of swrows)assert.equal(r.ok,true,r.chk+' — '+r.detail);assert.deepEqual(await sigs(),before);
+ const rows=(await db.exec(LIVE)).filter(r=>r.fields&&r.fields.some(f=>f.name==='chk')).pop().rows;if(process.env.SHOW)console.table(rows);assert(rows.length>=45,String(rows.length));for(const r of rows)assert.equal(r.ok,true,r.chk+' — '+r.detail);assert.deepEqual(await sigs(),before);assert.equal(+(await one('select count(*) from public.patients')),0);
 
- await db.exec(MIG);await assert.rejects(()=>db.exec(MIG),/من قبل/);await db.exec('rollback');
+ await assert.rejects(()=>db.exec(MIG),/20270103400000 الأول/);await db.exec('rollback');await db.exec(SW);const sw=await sigs();await db.exec(MIG);await assert.rejects(()=>db.exec(MIG),/من قبل/);await db.exec('rollback');
  for(const [n,r] of [[11,'reception'],[12,'general_manager'],[13,'financial_manager'],[14,'super_admin'],[15,'customer_service']])await q('insert into public.admins(id,user_id,name,role) values($1,$1,$2,$3)',[U(n),'موظف '+n,r]);
  for(const n of [21,22])await q('insert into public.patients(id,full_name) values($1,$2)',[U(n),'مريض تجربة']);
  await q(`insert into clinic_reception.patients(id,workspace_id,patient_id,file_no,name,birth_date) values($1,$2,$3,'T1','مريض تجربة','1990-01-01'),($4,$2,$5,'T2','مريض تجربة',null),($6,$2,null,'T3','مريض تجربة','1990-01-01'),($7,$8,$3,'T4','مريض تجربة','1990-01-01')`,[U(31),U(1),U(21),U(32),U(22),U(33),U(34),U(2)]);
@@ -105,10 +114,10 @@ const U=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
  a=await book({...LET,patient_id:U(32)});r=await cmd(11,'exception_ask',{appointment_id:a,reason:'مفيش ورق'});assert.equal((await cmd(13,'exception_decide',{exception_id:r.exception_id,approve:false,reason:'لازم الورق'})).status,'refused');assert.equal((await st(a)).excepted,false);assert.equal((await read(11,a)).can_ask,true);
  await assert.rejects(()=>q("update clinic_reception.booking_document_exceptions set decided_by=asked_by"),/check/i,'the table itself refuses the asker');
  // the answer the later arrival wrapper will use
- const arr=async x=>(await one('select clinic_reception.booking_documents_arrival($1)',[x])).arrival;assert.equal(await arr(a),'ok');for(const m of ['warn','refuse']){await cmd(14,'setting',{mode:m,starts_on:'2027-01-01'});assert.equal(await arr(a),m);}await cmd(14,'setting',{mode:'off'});
+ const arr=async x=>(await one('select clinic_reception.booking_documents_arrival($1)',[x])).arrival;assert.equal(await arr(a),'ok');for(const m of ['warn','refuse']){await cmd(14,'setting',{mode:m,starts_on:'2027-01-01',everyone:true});assert.equal(await arr(a),m);}await cmd(14,'setting',{mode:'off'});
  for(const t of ['booking_documents','booking_document_exceptions','booking_document_settings'])await assert.rejects(()=>as(14,`select count(*) from clinic_reception.${t}`),/permission denied/);
 
  // rollback: stops while people's rows are there
- await assert.rejects(()=>db.exec(RB),/هتضيع/);await db.exec('rollback');await db.exec("set swnw.booking_documents_drop='yes'");await db.exec(RB);assert.deepEqual(await sigs(),before);await assert.rejects(()=>db.exec(RB),/مش مطبق/);await db.exec('rollback');
+ await assert.rejects(()=>db.exec(RB),/هتضيع/);await db.exec('rollback');await db.exec("set swnw.booking_documents_drop='yes'");await db.exec(RB);assert.deepEqual(await sigs(),sw);await assert.rejects(()=>db.exec(RB),/مش مطبق/);await db.exec('rollback');await db.exec(SWRB);assert.deepEqual(await sigs(),before);
  console.log('PASS booking documents: what each way of payment needs, the 16th birthday, stored ID and card, new letter every visit, one row, unlink, exception by another manager, setting off, private tables, rollback, live dry-run file ('+rows.length+' rows).');
 }catch(e){console.error('FAIL',e.message,(e.where||'').slice(0,500),(e.stack||'').split('\n').filter(x=>x.includes('booking-documents')).join(' '));process.exitCode=1;}finally{await db.close();}})();

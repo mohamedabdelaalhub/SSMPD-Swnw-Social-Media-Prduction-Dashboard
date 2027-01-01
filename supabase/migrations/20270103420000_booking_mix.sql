@@ -1,5 +1,5 @@
 -- «مصدر الحجز والصفة ما يتخلطوش»: the server refuses the mixes the new booking screen refuses (owner 2026-12-24, docs/owner-decisions/02-work-and-accounts/
--- 2026-12-24-booking-order-five-steps.md). Same rules as assets/js/reception/reception-booking-wizard.js (srcOk / kindOk). OFF until the owner says.
+-- 2026-12-24-booking-order-five-steps.md). Same rules as assets/js/reception/reception-booking-wizard.js (srcOk / kindOk). OFF until the owner says, then for the people named in only_users first.
 --   platform_entity / platform_package  فيزيتا، اكشف، كلينيدو، كفارة with an entity, a discount card or a package
 --   platform_discount                   a platform with any discount or offer, but «فيزيتا شامل» with فيزيتا
 --   shamel_source                       «فيزيتا شامل» with a source that is not فيزيتا (an unknown source is not judged)
@@ -17,7 +17,7 @@
 -- function that is not a staff screen's, and the two functions that put a source on a booking by themselves.
 -- «جاي من <المنصة>» stays in payer_note when the booking moves from a platform to an entity, also when the payer is changed again without the note.
 -- Six bodies get exactly-once anchored patches; the old ones are in clinic_reception.booking_mix_saved_defs.
--- Rollback: supabase/rollbacks/20261224250000_booking_mix.rollback.sql · Live dry-run: tests/booking-mix-live-rollback.sql
+-- Rollback: supabase/rollbacks/20270103420000_booking_mix.rollback.sql · Live dry-run: tests/booking-mix-live-rollback.sql
 begin;
 -- >>> body >>>
 set local lock_timeout = '3s';
@@ -29,7 +29,7 @@ begin
   foreach f in array array['public.clinic_reception_command(uuid,text,jsonb,uuid)', 'clinic_reception.source_fix_before_case_doctor(uuid,text,jsonb)',
       'clinic_reception.corrections_before_case_doctor(text,jsonb,uuid)', 'clinic_reception.ad_code_apply(uuid,uuid,text,text,text,boolean,boolean,boolean)',
       'clinic_reception.masa_apply_source(uuid,boolean)', 'clinic_reception.bsms_match(uuid)',
-      'clinic_reception.source_fix_label(text)', 'clinic_reception.access(uuid,text)', 'public.ro_shape(text,jsonb)'] loop
+      'clinic_reception.booking_switch_mine(uuid[])', 'clinic_reception.booking_documents_gate(uuid,jsonb)', 'clinic_reception.source_fix_label(text)', 'clinic_reception.access(uuid,text)', 'public.ro_shape(text,jsonb)'] loop
     if to_regprocedure(f) is null then raise exception 'ناقص: % — طبّق الملفات الأقدم الأول', f; end if;
   end loop;
 end $$;
@@ -39,9 +39,10 @@ create table clinic_reception.booking_mix_settings(
   id boolean primary key default true check (id),
   mode text not null default 'off' check (mode in ('off', 'warn', 'refuse')),
   starts_on date,                                            -- changes made on or after this day
+  only_users uuid[] default '{}',                            -- whose presses: '{}' = nobody, null = everyone (and then the imports are written down too)
   updated_by uuid references public.admins(id),
   updated_at timestamptz not null default now(),
-  check (mode = 'off' or starts_on is not null)
+  check (mode = 'off' or starts_on is not null and (only_users is null or cardinality(only_users) > 0))
 );
 insert into clinic_reception.booking_mix_settings default values;
 create table clinic_reception.booking_mix_reviews(
@@ -108,9 +109,9 @@ create function clinic_reception.booking_mix_state(p_appointment uuid) returns j
       when a.payer_mode = 'card' then 'card' when a.payer_mode = 'direct' or a.payer_kind = 'union' then 'direct' else 'cash' end as type) t where a.id = p_appointment $$;
 revoke all on function clinic_reception.booking_mix_state(uuid) from public, anon, authenticated;
 
--- the setting as it applies today: null (off / not started), warn, refuse
+-- the setting as it applies today to the person signed in: null (off / not started / not one of the named), warn, refuse
 create function clinic_reception.booking_mix_mode() returns text language sql stable security definer set search_path = pg_catalog, public as $$
-  select s.mode from clinic_reception.booking_mix_settings s where s.mode <> 'off' and s.starts_on <= (now() at time zone 'Africa/Cairo')::date $$;
+  select s.mode from clinic_reception.booking_mix_settings s where s.mode <> 'off' and s.starts_on <= (now() at time zone 'Africa/Cairo')::date and clinic_reception.booking_switch_mine(s.only_users) $$;
 revoke all on function clinic_reception.booking_mix_mode() from public, anon, authenticated;
 
 -- one open row per booking and rule; it must never stop what it records
@@ -230,7 +231,7 @@ revoke all on function clinic_reception.booking_mix_source_door(uuid, text, text
 -- ------------------------------------------------------------------------------------------------ the setting and the list
 create function public.clinic_reception_booking_mix(p_workspace uuid, p_action text, p_payload jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
-declare me uuid; p jsonb := coalesce(p_payload, '{}'::jsonb); m text; d date; r clinic_reception.booking_mix_reviews%rowtype; v jsonb; i uuid;
+declare me uuid; p jsonb := coalesce(p_payload, '{}'::jsonb); m text; d date; u uuid[]; r clinic_reception.booking_mix_reviews%rowtype; v jsonb; i uuid;
 begin
   if jsonb_typeof(p) <> 'object' then raise exception 'طلب غير صالح'; end if;
   if p_action = 'setting' then
@@ -241,10 +242,11 @@ begin
       if m is null or m not in ('off', 'warn', 'refuse') then raise exception 'اختار: مقفول أو تنبيه أو منع'; end if;
       begin d := nullif(p->>'starts_on', '')::date; exception when others then raise exception 'راجع تاريخ البداية'; end;
       if m <> 'off' and d is null then raise exception 'اختار تاريخ البداية'; end if;
-      update clinic_reception.booking_mix_settings set mode = m, starts_on = d, updated_by = me, updated_at = now();
-      insert into clinic_reception.audit(workspace_id, actor_id, action, detail) values (p_workspace, me, 'booking_mix_setting', jsonb_build_object('mode', m, 'starts_on', d));
+      u := case when m = 'off' then '{}'::uuid[] else clinic_reception.booking_switch_users(p) end;
+      update clinic_reception.booking_mix_settings set mode = m, starts_on = d, only_users = u, updated_by = me, updated_at = now();
+      insert into clinic_reception.audit(workspace_id, actor_id, action, detail) values (p_workspace, me, 'booking_mix_setting', jsonb_build_object('mode', m, 'starts_on', d, 'everyone', u is null, 'only_users', to_jsonb(u)));
     end if;
-    return (select jsonb_build_object('mode', s.mode, 'starts_on', s.starts_on, 'active', clinic_reception.booking_mix_mode() is not null, 'can_set', public.has_role('super_admin')) from clinic_reception.booking_mix_settings s);
+    return (select jsonb_build_object('mode', s.mode, 'starts_on', s.starts_on, 'everyone', s.only_users is null, 'only_users', case when public.has_role('super_admin') then to_jsonb(s.only_users) end, 'active', clinic_reception.booking_mix_mode() is not null, 'can_set', public.has_role('super_admin')) from clinic_reception.booking_mix_settings s);
   elsif p_action = 'list' then
     me := clinic_reception.access(p_workspace, 'review');
     -- a booking that is no longer mixed leaves the list by itself

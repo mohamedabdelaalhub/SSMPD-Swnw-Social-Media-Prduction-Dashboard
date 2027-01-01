@@ -62,8 +62,8 @@ const SHOTS=process.env.SHOTS,WIDTHS=process.env.WIDTH?[+process.env.WIDTH]:[144
   await T.entity(X.ins2);assert.match(await T.tell(),/اتشالت خدمة «كشف تجربة».*الجهة بقت «شركة تانية تجربة» بدل «شركة تأمين تجربة»/);assert.equal(await T.val('service_id'),'');assert.equal(await T.val('payer_total'),'');await shot('edit-cleared');
   await $('[data-bw-back]').click();await page.waitForSelector(M,{state:'detached'});
   await edit(ap.id);await T.set('starts_at',await T.slots());const r=await T.save();assert.equal(r.p_action,'reschedule');assert.deepEqual([r.p_payload.payer_total,r.p_payload.payer_claim,r.p_payload.payer_mode,r.p_payload.source],['360','180','letter','phone']);
-  // ── switch off / on for another workspace only → the four steps of before; on for this one → five
-  for(const [f,n] of [[undefined,4],[false,4],[['other'],4],[[w],5]]){await page.evaluate(f=>{window.SSMPD_CONFIG={flags:{bookingOrderSteps:f}};},f);const b=page.locator('[data-rx-action="book"]').first();await b.click();await page.waitForSelector(M+' [data-bw]');assert.equal(await $('.bw-st').count(),n,'switch '+JSON.stringify(f));assert.equal(await page.locator('.bw-five').count(),n===5?1:0);
+  // ── switch off / on for another person only → the four steps of before; on for me by name / for everyone → five
+  for(const [f,n] of [[false,4],[['00000000-0000-4000-8000-00000000dead'],4],[[T.U3],5],[true,5]]){await T.sw(f);const b=page.locator('[data-rx-action="book"]').first();await b.click();await page.waitForSelector(M+' [data-bw]');assert.equal(await $('.bw-st').count(),n,'switch '+JSON.stringify(f));assert.equal(await page.locator('.bw-five').count(),n===5?1:0);
    if(n===4){assert.equal(await $('[data-rpk-money]').count(),0);assert.equal(await paneOf('source'),1);assert.equal(await $('.rx-src-grid').isVisible(),true);}await T.close();}
   assert.deepEqual(h.errors,[]);await page.close();}));
  console.log('PASS booking order ('+WIDTHS.join(' + ')+'): 5 steps, every field in its step, letter booking with the same payload names, drafts 4/5 + old draft, quick booking, edit without steps, switch off = 4 steps');

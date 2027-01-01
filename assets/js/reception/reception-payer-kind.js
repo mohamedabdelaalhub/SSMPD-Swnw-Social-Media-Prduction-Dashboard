@@ -166,7 +166,7 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rpk]')||!form.ele
   if(xp)xp.paint();splitShow();}
  function splitShow(){if(money2)money2.hidden=!Array.prototype.some.call(money2.children,function(x){return !x.hidden;});}
  /* what the wizard's rules read: type / entity / way / «الموافقة لسه ما وصلتش» and whether the entity is a union or a club */
- if(ctx.steps)form._rpkInfo=function(){var k=kind();if(pkg()||!k)return {type:pkg()?'package':'',key:'',way:'',etype:'',name:''};
+ form._rpkInfo=function(){var k=kind();if(pkg()||!k)return {type:pkg()?'package':'',key:'',way:'',etype:'',name:''};
   if(k==='cash')return {type:'cash',key:'',way:'',etype:'',name:''};
   if(xOn()){var e=xp.entity();return {type:xp.group(),key:e?e.id:'',way:xp.group()==='contract'?xp.mode():'',etype:xp.group()==='card'?'':e&&e.type||'',name:e?e.name:''};}
   if(k==='contract'){var c=contract(),pe=box.querySelector('[data-rpk-pend]');return {type:'contract',key:cSel.value,way:'percent',pend:!!(pe&&pe.checked),etype:xp&&xp.typeOf(cSel.value)||(c&&c.category==='unions'?'union':''),name:c?c.entity_name:''};}

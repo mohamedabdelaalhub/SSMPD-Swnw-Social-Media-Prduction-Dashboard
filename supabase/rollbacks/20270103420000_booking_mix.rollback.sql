@@ -1,4 +1,4 @@
--- Exact rollback of 20261224250000_booking_mix: the six bodies go back as they were saved, the setting and the review list go. Bookings are not touched.
+-- Exact rollback of 20270103420000_booking_mix: the six bodies go back as they were saved, the setting and the review list go. Bookings are not touched.
 begin;
 -- >>> rollback >>>
 set local lock_timeout = '3s';

@@ -1,9 +1,84 @@
--- LIVE dry-run of 20261224200000_booking_documents — ONE transaction ending in ROLLBACK: nothing is kept, no message leaves. As postgres.
+-- LIVE dry-run of 20270103410000_booking_documents — ONE transaction ending in ROLLBACK: nothing is kept, no message leaves. As postgres.
 -- THROWAWAY rows only: seven staff (@invalid.test), three patients, their files (no real Drive id), two entities, one contract, bookings in a free window.
 -- ONLY AFTER CLOSING: the new tables point at bookings, patient files, staff and entities, so writes to those wait until its rollback (a few seconds).
 -- Every step goes through the RPC the screen will call, signed in as that person. Real rows are only read: the INFO rows print counts by type, no names.
 begin;
 set local lock_timeout = '3s';
+-- >>> needs >>>
+-- applied here too when they are not on the server yet (undone with the rest)
+do $need$ begin if to_regclass('clinic_reception.booking_order_settings') is null then execute $file$
+set local lock_timeout = '3s';
+
+do $$ begin
+  if to_regprocedure('clinic_reception.access(uuid,text)') is null or to_regprocedure('public.my_admin_id()') is null or to_regprocedure('public.has_role(text)') is null then
+    raise exception 'مكونات الاستقبال غير موجودة'; end if;
+  if to_regclass('clinic_reception.booking_order_settings') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+end $$;
+
+create table clinic_reception.booking_order_settings(
+  id boolean primary key default true check (id),
+  is_on boolean not null default false,
+  only_users uuid[] default '{}',                            -- '{}' = nobody, null = everyone
+  updated_by uuid references public.admins(id),
+  updated_at timestamptz not null default now(),
+  check (not is_on or only_users is null or cardinality(only_users) > 0)
+);
+insert into clinic_reception.booking_order_settings default values;
+alter table clinic_reception.booking_order_settings enable row level security;
+revoke all on clinic_reception.booking_order_settings from public, anon, authenticated;
+
+-- is the person signed in one of them? (an import has nobody signed in: only «everyone» covers it)
+create function clinic_reception.booking_switch_mine(p_users uuid[]) returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
+  select p_users is null or coalesce(public.my_admin_id() = any(p_users), false) $$;
+revoke all on function clinic_reception.booking_switch_mine(uuid[]) from public, anon, authenticated;
+
+-- who a switch opens for, from what the owner sent. Never by silence: names, or «everyone» in so many words
+create function clinic_reception.booking_switch_users(p jsonb) returns uuid[] language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare u uuid[];
+begin
+  if p ? 'only_users' then
+    if jsonb_typeof(p->'only_users') is distinct from 'array' or p->>'everyone' = 'true' then raise exception 'اختار موظف بالاسم أو «الكل»، مش الاتنين'; end if;
+    begin select array_agg(distinct x::uuid) into u from jsonb_array_elements_text(p->'only_users') x; exception when invalid_text_representation then raise exception 'رقم الحساب غير صالح'; end;
+    if u is null then raise exception 'اختار موظف واحد على الأقل'; end if;
+    if (select count(*) from public.admins a where a.id = any(u) and a.active) <> cardinality(u) then raise exception 'فيه حساب مش موجود أو موقوف'; end if;
+    return u;
+  end if;
+  if p->>'everyone' is distinct from 'true' then raise exception 'اختار موظف بالاسم أو «الكل»'; end if;
+  return null;
+end $$;
+revoke all on function clinic_reception.booking_switch_users(jsonb) from public, anon, authenticated;
+
+create function public.clinic_reception_booking_switches(p_workspace uuid, p_action text default 'mine', p_payload jsonb default '{}'::jsonb) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public as $$
+declare me uuid; p jsonb := coalesce(p_payload, '{}'::jsonb); u uuid[]; docs text := 'off'; mix text := 'off'; yes boolean;
+begin
+  me := clinic_reception.access(p_workspace, 'view');
+  if p_action = 'mine' then
+    if to_regprocedure('clinic_reception.booking_documents_shown(uuid)') is not null then execute 'select clinic_reception.booking_documents_shown($1)' into docs using p_workspace; end if;
+    if to_regprocedure('clinic_reception.booking_mix_mode()') is not null then execute 'select clinic_reception.booking_mix_mode()' into mix; end if;
+    return jsonb_build_object('order', (select s.is_on and clinic_reception.booking_switch_mine(s.only_users) from clinic_reception.booking_order_settings s),
+      'documents', coalesce(docs, 'off'), 'mix', coalesce(mix, 'off'));
+  elsif p_action = 'order' then
+    if not public.has_role('super_admin') then raise exception 'الإعداد ده للسوبر أدمن بس' using errcode = '42501'; end if;
+    if jsonb_typeof(p) <> 'object' then raise exception 'طلب غير صالح'; end if;
+    if p ? 'on' then
+      if p->>'on' not in ('true', 'false') then raise exception 'اختار: مفتوح أو مقفول'; end if;
+      yes := (p->>'on')::boolean;
+      u := case when yes then clinic_reception.booking_switch_users(p) else '{}'::uuid[] end;
+      update clinic_reception.booking_order_settings set is_on = yes, only_users = u, updated_by = me, updated_at = now();
+      insert into clinic_reception.audit(workspace_id, actor_id, action, detail) values (p_workspace, me, 'booking_order_setting', jsonb_build_object('on', yes, 'everyone', yes and u is null, 'only_users', to_jsonb(u)));
+    end if;
+    return (select jsonb_build_object('on', s.is_on, 'everyone', s.is_on and s.only_users is null, 'only_users', to_jsonb(s.only_users)) from clinic_reception.booking_order_settings s);
+  end if;
+  raise exception 'إجراء مش معروف';
+end $$;
+revoke all on function public.clinic_reception_booking_switches(uuid, text, jsonb) from public, anon;
+grant execute on function public.clinic_reception_booking_switches(uuid, text, jsonb) to authenticated;
+
+notify pgrst, 'reload schema';
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
+$file$; end if; end $need$;
+-- <<< needs <<<
 set local statement_timeout = '60s';
 create temp table bd_out(n int, chk text, ok boolean, detail text) on commit drop;
 create temp table bd_ctx(k text primary key, v text) on commit drop;
@@ -15,11 +90,11 @@ create function pg_temp.g(k text) returns text language sql as $f$ select v from
 create function pg_temp.say(n int, what text, good boolean, more text default null) returns void language sql as $f$ insert into bd_out values (n, what, coalesce(good, false), left(more, 300)) $f$;
 -- one call signed in as a throwaway person; an error comes back as {"error": …}
 create function pg_temp.rpc(p_who text, p_sql text, p_a text, p_b jsonb) returns jsonb language plpgsql as $f$
-declare u text; v jsonb; home text := current_user; begin
+declare u text; v jsonb; home text := current_user; h text; begin
   select user_id::text into u from public.admins where id = pg_temp.g(p_who)::uuid;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', u, true);
   perform set_config('ssmpd.ro', '', true); perform set_config('role', 'authenticated', true);
-  begin execute p_sql into v using p_a, p_b; exception when others then v := jsonb_build_object('error', sqlerrm, 'code', sqlstate); end;
+  begin execute p_sql into v using p_a, p_b; exception when others then get stacked diagnostics h = pg_exception_hint; v := jsonb_build_object('error', sqlerrm, 'code', sqlstate, 'hint', h); end;
   perform set_config('role', home, true); perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
   return coalesce(v, '{}'::jsonb);
 end $f$;
@@ -42,6 +117,9 @@ declare a uuid; k int; t timestamptz; begin
   update clinic_reception.appointments set payer_kind = coalesce(p->>'kind', 'cash'), payer_mode = p->>'mode', payer_pending = coalesce((p->>'pending')::boolean, false), payer_coverage_percent = (p->>'cov')::numeric,
          payer_entity_id = pg_temp.g(p->>'ent')::uuid, payer_contract_id = case when p->>'kind' = 'contract' then pg_temp.g('con')::uuid end, payer_proof_path = p->>'proof', payer_by = pg_temp.g('desk')::uuid, payer_at = now() where id = a;
   return a; end $f$;
+create function pg_temp.arrive(p_who text, p_ap uuid, p_tok uuid default gen_random_uuid()) returns jsonb language sql as $f$
+  select pg_temp.rpc(p_who, format('select public.clinic_reception_command(%L, $1, $2, %L)', pg_temp.g('ws'), p_tok), 'arrive', jsonb_build_object('id', p_ap, 'confirm_overlap', true)) $f$;
+create function pg_temp.stat(p_ap uuid) returns text language sql as $f$ select status from clinic_reception.appointments where id = p_ap $f$;
 do $pre$
 declare w uuid; pv uuid; t timestamptz; sfx text := left(gen_random_uuid()::text, 6); r text; u uuid; i uuid; boss uuid; e uuid; c uuid; s clinic_reception.services%rowtype; k text;
 begin
@@ -81,9 +159,11 @@ set local lock_timeout = '3s';
 do $$ begin
   if to_regclass('public.patient_files') is null or to_regclass('clinic_reception.entity_letters') is null or to_regclass('public.contracting_entity_contracts') is null
      or to_regprocedure('clinic_reception.access(uuid,text)') is null or to_regprocedure('clinic_reception.is_consultation(uuid)') is null
+     or to_regprocedure('clinic_reception.booking_switch_mine(uuid[])') is null or to_regprocedure('public.clinic_reception_command(uuid,text,jsonb,uuid)') is null
      or to_regprocedure('public.ro_shape(text,jsonb)') is null or to_regprocedure('public.ro_is_sup_user()') is null then
-    raise exception 'مكونات الحجز أو ملفات المرضى غير موجودة'; end if;
+    raise exception 'مكونات الحجز أو ملفات المرضى غير موجودة — طبّق 20270103400000 الأول'; end if;
   if to_regclass('clinic_reception.booking_documents') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+  if to_regclass('clinic_reception.booking_mix_settings') is not null then raise exception 'الملف ده قبل 20270103420000 — ارجع عنه الأول'; end if;
 end $$;
 
 -- ------------------------------------------------------------------------------------------------ tables
@@ -131,10 +211,11 @@ create table clinic_reception.booking_document_settings(
   id boolean primary key default true check (id),
   mode text not null default 'off' check (mode in ('off', 'warn', 'refuse')),
   starts_on date,                                            -- bookings whose visit day is on or after it
+  only_users uuid[] default '{}',                            -- whose arrivals: '{}' = nobody, null = everyone
   consult_needs_approval boolean not null default true,      -- the approval letter for a CONSULTATION paid the old contract way
   updated_by uuid references public.admins(id),
   updated_at timestamptz not null default now(),
-  check (mode = 'off' or starts_on is not null)
+  check (mode = 'off' or starts_on is not null and (only_users is null or cardinality(only_users) > 0))
 );
 insert into clinic_reception.booking_document_settings default values;
 
@@ -176,7 +257,7 @@ begin
   if not found then raise exception 'الحجز مش موجود'; end if;
   select * into st from clinic_reception.booking_document_settings;
   d := (ap.starts_at at time zone 'Africa/Cairo')::date;
-  active := coalesce(st.mode <> 'off' and d >= st.starts_on, false);
+  active := coalesce(st.mode <> 'off' and d >= st.starts_on and clinic_reception.booking_switch_mine(st.only_users), false);
 
   select coalesce(bool_or(l.mode = 'letter'), false), coalesce(bool_or(l.mode = 'coupon'), false), (array_agg(l.entity_id order by l.created_at desc, l.id))[1]
     into letter, coupon, ent from clinic_reception.entity_letters l where l.appointment_id = ap.id and l.dropped_at is null;
@@ -243,7 +324,7 @@ begin
 end $$;
 revoke all on function clinic_reception.booking_documents_state(uuid) from public, anon, authenticated;
 
--- for the arrival wrapper that is NOT built yet: {arrival: ok | warn | refuse, missing, message}. While the setting is off it reads one row and leaves.
+-- {arrival: ok | warn | refuse, missing, message}. While the setting is off it reads one row and leaves.
 create function clinic_reception.booking_documents_arrival(p_appointment uuid) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public as $$
 declare s jsonb;
 begin
@@ -252,6 +333,34 @@ begin
   return jsonb_build_object('arrival', s->'arrival', 'missing', s->'missing', 'message', s->'message');
 end $$;
 revoke all on function clinic_reception.booking_documents_arrival(uuid) from public, anon, authenticated;
+
+-- «تسجيل حضور»: null = go on · a text = go on and say it · refuse → the arrival stops here. Only a live booking that is still waiting: a repeated press gets its saved answer
+create function clinic_reception.booking_documents_gate(p_workspace uuid, p_payload jsonb) returns text language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare a uuid; s jsonb;
+begin
+  if not exists (select 1 from clinic_reception.booking_document_settings where mode <> 'off') then return null; end if;
+  begin
+    select x.id into a from clinic_reception.appointments x join clinic_reception.workspaces w on w.id = x.workspace_id and w.mode = 'live'
+     where x.workspace_id = p_workspace and x.id = nullif(p_payload->>'id', '')::uuid and x.status = 'booked';
+  exception when invalid_text_representation then return null; end;             -- the action itself says what is wrong
+  if a is null then return null; end if;
+  s := clinic_reception.booking_documents_arrival(a);
+  if s->>'arrival' = 'refuse' then
+    raise exception '% — ارفع المستندات من كارت الحجز في «المواعيد»، أو اطلب من هناك موافقة المدير على الحضور من غيرها', s->>'message' using hint = 'booking_documents';
+  end if;
+  return case when s->>'arrival' = 'warn' then s->>'message' end;
+end $$;
+revoke all on function clinic_reception.booking_documents_gate(uuid, jsonb) from public, anon, authenticated;
+
+-- what the screen of the caller shows: off, warn or refuse. Whoever may allow an exception sees the papers too, so the named person's requests get an answer
+create function clinic_reception.booking_documents_shown(p_workspace uuid) returns text language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare st clinic_reception.booking_document_settings%rowtype;
+begin
+  select * into st from clinic_reception.booking_document_settings;
+  if st.mode = 'off' or clinic_reception.booking_switch_mine(st.only_users) then return st.mode; end if;
+  begin perform clinic_reception.access(p_workspace, 'review'); return st.mode; exception when insufficient_privilege then return 'off'; end;
+end $$;
+revoke all on function clinic_reception.booking_documents_shown(uuid) from public, anon, authenticated;
 
 -- ------------------------------------------------------------------------------------------------ the read
 create function clinic_reception.booking_documents_read(p_workspace uuid, p_appointment uuid) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public as $$
@@ -321,7 +430,7 @@ grant execute on function public.clinic_reception_booking_documents_waiting(uuid
 create function public.clinic_reception_booking_documents_command(p_workspace uuid, p_action text, p_payload jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare me uuid; p jsonb := coalesce(p_payload, '{}'::jsonb); ap clinic_reception.appointments%rowtype; f public.patient_files%rowtype; l clinic_reception.booking_documents%rowtype;
-  x clinic_reception.booking_document_exceptions%rowtype; s jsonb; aid uuid; fid uuid; lid uuid; xid uuid; t text; why text; exp date; ent uuid; arch uuid; miss text[]; yes boolean; day date;
+  x clinic_reception.booking_document_exceptions%rowtype; s jsonb; who uuid[]; aid uuid; fid uuid; lid uuid; xid uuid; t text; why text; exp date; ent uuid; arch uuid; miss text[]; yes boolean; day date;
 begin
   if jsonb_typeof(p) <> 'object' then raise exception 'طلب غير صالح'; end if;
   begin
@@ -336,11 +445,12 @@ begin
     if t is null or t not in ('off', 'warn', 'refuse') then raise exception 'اختار: مقفول أو تنبيه أو منع'; end if;
     begin day := nullif(p->>'starts_on', '')::date; exception when others then raise exception 'راجع تاريخ البداية'; end;
     if t <> 'off' and day is null then raise exception 'اختار تاريخ البداية'; end if;
-    update clinic_reception.booking_document_settings set mode = t, starts_on = day, updated_by = me, updated_at = now(),
+    who := case when t = 'off' then '{}'::uuid[] else clinic_reception.booking_switch_users(p) end;
+    update clinic_reception.booking_document_settings set mode = t, starts_on = day, only_users = who, updated_by = me, updated_at = now(),
            consult_needs_approval = case when p ? 'consult_needs_approval' then clinic_reception.rcm_truthy(p->>'consult_needs_approval') else consult_needs_approval end;
     insert into clinic_reception.audit(workspace_id, actor_id, action, detail)
-      select p_workspace, me, 'booking_documents_setting', jsonb_build_object('mode', mode, 'starts_on', starts_on, 'consult_needs_approval', consult_needs_approval) from clinic_reception.booking_document_settings;
-    return (select jsonb_build_object('mode', mode, 'starts_on', starts_on, 'consult_needs_approval', consult_needs_approval) from clinic_reception.booking_document_settings);
+      select p_workspace, me, 'booking_documents_setting', jsonb_build_object('mode', mode, 'starts_on', starts_on, 'everyone', only_users is null, 'only_users', to_jsonb(only_users), 'consult_needs_approval', consult_needs_approval) from clinic_reception.booking_document_settings;
+    return (select jsonb_build_object('mode', mode, 'starts_on', starts_on, 'everyone', only_users is null, 'only_users', to_jsonb(only_users), 'consult_needs_approval', consult_needs_approval) from clinic_reception.booking_document_settings);
 
   elsif p_action = 'link' then
     me := clinic_reception.booking_documents_writer(p_workspace);
@@ -441,6 +551,28 @@ end $$;
 revoke all on function public.clinic_reception_booking_documents_command(uuid, text, jsonb) from public, anon;
 grant execute on function public.clinic_reception_booking_documents_command(uuid, text, jsonb) to authenticated;
 
+-- ------------------------------------------------------------------------------------------------ «تسجيل حضور» asks (three anchors, each exactly once)
+do $patch$
+declare sig text := case when to_regprocedure('ro_inner.clinic_reception_command(uuid,text,jsonb,uuid)') is not null then 'ro_inner' else 'public' end || '.clinic_reception_command(uuid,text,jsonb,uuid)';
+  d text := pg_get_functiondef(sig::regprocedure); i int; n int;
+  p text[] := array[
+    $a$declare ap record; old_s record;$a$, $b$declare docs_warn text; ap record; old_s record;$b$,
+    $a$  select a.id, a.service_id, a.status into ap from clinic_reception.appointments a where$a$,
+    $b$  if p_action = 'arrive' then docs_warn := clinic_reception.booking_documents_gate(p_workspace, p_payload); end if;   -- booking_documents: null while its switch is off
+  select a.id, a.service_id, a.status into ap from clinic_reception.appointments a where$b$,
+    $a$  return out;
+end $a$, $b$  if docs_warn is not null and jsonb_typeof(out) = 'object' then out := out || jsonb_build_object('documents_warning', docs_warn); end if;
+  return out;
+end $b$];
+begin
+  for i in 1 .. array_length(p, 1) / 2 loop
+    n := (length(d) - length(replace(d, p[2 * i - 1], ''))) / length(p[2 * i - 1]);
+    if n <> 1 then raise exception 'نقطة التعديل % في % لقيتها % مرة', i, sig, n; end if;
+    d := replace(d, p[2 * i - 1], p[2 * i]);
+  end loop;
+  execute d;
+end $patch$;
+
 notify pgrst, 'reload schema';
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
@@ -510,23 +642,46 @@ do $do$ declare a uuid; c uuid; v jsonb; w jsonb; x text; q jsonb; begin
   q := pg_temp.rpc('boss2', format('select public.clinic_reception_booking_documents_waiting(%L)', pg_temp.g('ws')), '', null);
   perform pg_temp.say(6, 'another manager sees it waiting with the missing list, and must write why', exists (select 1 from jsonb_array_elements(q->'rows') r where r->>'id' = x and (r->>'can_decide')::boolean and jsonb_array_length(r->'missing') = 3)
     and pg_temp.cmd('boss2', 'exception_decide', jsonb_build_object('exception_id', x, 'approve', true))->>'error' like '%سبب%', q->>'error');
-  perform pg_temp.say(7, 'the setting: only the super admin; off → arrival ok', pg_temp.cmd('boss', 'setting', '{"mode":"refuse","starts_on":"2026-01-01"}')->>'code' = '42501' and clinic_reception.booking_documents_arrival(a)->>'arrival' = 'ok');
-  v := pg_temp.cmd('root', 'setting', '{"mode":"refuse","starts_on":"2026-01-01"}');
+  perform pg_temp.say(7, 'the setting: only the super admin; off → arrival ok', pg_temp.cmd('boss', 'setting', '{"mode":"refuse","starts_on":"2026-01-01","everyone":true}')->>'code' = '42501' and clinic_reception.booking_documents_arrival(a)->>'arrival' = 'ok');
+  v := pg_temp.cmd('root', 'setting', '{"mode":"refuse","starts_on":"2026-01-01","everyone":true}');
   perform pg_temp.say(7, 'refuse from a past date: this booking would be refused, a cash one would not', clinic_reception.booking_documents_arrival(a)->>'arrival' = 'refuse' and clinic_reception.booking_documents_arrival(c)->>'arrival' = 'ok', v->>'error');
   w := pg_temp.cmd('boss2', 'exception_decide', jsonb_build_object('exception_id', x, 'approve', true, 'reason', 'تجربة موافقة'));
   perform pg_temp.say(6, 'the other manager allows it: stored, the missing list still shown, arrival ok', w->>'status' = 'allowed' and (w#>>'{documents,excepted}')::boolean and jsonb_array_length(w#>'{documents,missing}') = 3 and clinic_reception.booking_documents_arrival(a)->>'arrival' = 'ok', w->>'error');
   update clinic_reception.appointments set payer_mode = 'letter' where id = a;
   perform pg_temp.say(6, 'the payer changed: the exception does not cover it', clinic_reception.booking_documents_arrival(a)->>'arrival' = 'refuse');
-  v := pg_temp.cmd('root', 'setting', jsonb_build_object('mode', 'warn', 'starts_on', (pg_temp.g('t0')::timestamptz + interval '300 days')::date));
+  v := pg_temp.cmd('root', 'setting', jsonb_build_object('mode', 'warn', 'starts_on', (pg_temp.g('t0')::timestamptz + interval '300 days')::date, 'everyone', true));
   perform pg_temp.say(7, 'a visit before the start date is not touched', clinic_reception.booking_documents_arrival(a)->>'arrival' = 'ok', v->>'error');
   perform pg_temp.cmd('root', 'setting', '{"mode":"off"}');
+end $do$;
+-- 8. «تسجيل حضور» itself, through the command every staff door uses
+do $do$ declare a uuid; b uuid; c uuid; e uuid; cash uuid; done uuid; tok uuid := gen_random_uuid(); v jsonb; w jsonb; x text; L jsonb := '{"kind":"contract","pending":true}'; sw text := format('select public.clinic_reception_booking_switches(%L)', pg_temp.g('ws')); begin
+  done := pg_temp.book('adult', L); v := pg_temp.arrive('desk', done, tok);
+  perform pg_temp.say(8, 'off: a booking without its papers arrives as today, with nothing added to the answer', clinic_reception.booking_documents_state(done)->'missing' <> '[]' and not v ? 'error' and not v ? 'documents_warning' and pg_temp.stat(done) = 'arrived', v->>'error');
+  a := pg_temp.book('adult', L); b := pg_temp.book('adult', L); c := pg_temp.book('adult', L); e := pg_temp.book('adult', L); cash := pg_temp.book('adult');
+  v := pg_temp.cmd('root', 'setting', jsonb_build_object('mode', 'refuse', 'starts_on', '2026-01-01', 'only_users', jsonb_build_array(pg_temp.g('desk'))));
+  w := pg_temp.arrive('desk', a);
+  perform pg_temp.say(8, 'refuse, for the named person: the arrival stops, says what is missing and what to do, and the booking still waits', w->>'hint' = 'booking_documents' and w->>'error' like 'ناقص: %موافقة المدير%' and pg_temp.stat(a) = 'booked', coalesce(v->>'error', w->>'error'));
+  w := pg_temp.arrive('root', b); perform pg_temp.say(8, 'the same booking state for somebody who is not named: arrives as today', not w ? 'error' and pg_temp.stat(b) = 'arrived', w->>'error');
+  w := pg_temp.arrive('desk', cash); perform pg_temp.say(8, 'a cash booking of the named person arrives', not w ? 'error' and pg_temp.stat(cash) = 'arrived', w->>'error');
+  w := pg_temp.arrive('desk', done, tok); perform pg_temp.say(8, 'the same press again of an arrival made before the switch: the saved answer, not a refusal', not w ? 'error', w->>'error');
+  perform pg_temp.say(8, 'what each screen shows: the named person and whoever may allow it: refuse; another: off', pg_temp.rpc('desk', sw, '', null)->>'documents' = 'refuse' and pg_temp.rpc('boss', sw, '', null)->>'documents' = 'refuse' and pg_temp.rpc('nurse', sw, '', null)->>'documents' = 'off',
+    concat_ws(' / ', pg_temp.rpc('desk', sw, '', null)::text, pg_temp.rpc('boss', sw, '', null)::text, pg_temp.rpc('nurse', sw, '', null)::text));
+  x := pg_temp.cmd('desk', 'exception_ask', jsonb_build_object('appointment_id', a, 'reason', 'تجربة استثناء'))->>'exception_id';
+  v := pg_temp.cmd('boss', 'exception_decide', jsonb_build_object('exception_id', x, 'approve', true, 'reason', 'تجربة موافقة')); w := pg_temp.arrive('desk', a);
+  perform pg_temp.say(8, 'the manager allows it with a written reason: the same person arrives him', not w ? 'error' and pg_temp.stat(a) = 'arrived', coalesce(v->>'error', w->>'error'));
+  v := pg_temp.cmd('root', 'setting', jsonb_build_object('mode', 'warn', 'starts_on', '2026-01-01', 'only_users', jsonb_build_array(pg_temp.g('desk')))); w := pg_temp.arrive('desk', c);
+  perform pg_temp.say(8, 'warn: arrives, and the answer says what is missing', w->>'documents_warning' like 'ناقص: %' and pg_temp.stat(c) = 'arrived', coalesce(v->>'error', w->>'error', w->>'documents_warning'));
+  v := pg_temp.cmd('root', 'setting', '{"mode":"refuse","starts_on":"2026-01-01"}'); perform pg_temp.say(8, 'it opens for names or for «الكل» in so many words, never by silence', v->>'error' like '%الكل%', v->>'error');
+  perform pg_temp.cmd('root', 'setting', '{"mode":"off"}'); w := pg_temp.arrive('desk', e);
+  perform pg_temp.say(8, 'closed again: as today', not w ? 'error' and pg_temp.stat(e) = 'arrived' and pg_temp.rpc('desk', sw, '', null)->>'documents' = 'off', w->>'error');
 end $do$;
 do $do$ begin perform pg_temp.say(8, 'rights: tables and inner functions are private, RLS on, the wall is on the three tables',
   (select count(*) = 3 and bool_and(c.relrowsecurity) and bool_and(not has_table_privilege('authenticated', c.oid, 'select') and not has_table_privilege('anon', c.oid, 'select'))
           and bool_and(exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname = '_ro_wall'))
      from pg_class c where c.oid in ('clinic_reception.booking_documents'::regclass, 'clinic_reception.booking_document_exceptions'::regclass, 'clinic_reception.booking_document_settings'::regclass))
   and (select bool_and(not has_function_privilege('anon', p.oid, 'execute') and has_function_privilege('authenticated', p.oid, 'execute') = (s.nspname = 'public'))
-         from pg_proc p join pg_namespace s on s.oid = p.pronamespace where p.proname like '%booking\_document%')); end $do$;
+         from pg_proc p join pg_namespace s on s.oid = p.pronamespace where p.proname like '%booking\_document%')
+  and (select count(*) = 1 and bool_and(p.proname = 'clinic_reception_command' and p.proacl::text is not distinct from b.a) from bd_defs b join pg_proc p on p.oid = b.oid where md5(pg_get_functiondef(p.oid)) <> b.d)); end $do$;
 -- INFO: real bookings of the last 30 days, counts only
 do $do$ declare t0 timestamptz := clock_timestamp(); n int; need int; short int; by_type text; by_reason text; noage int; proof int; cons int; begin
   create temp table bd_info on commit drop as select a.id, a.service_id, clinic_reception.booking_documents_state(a.id) s from clinic_reception.appointments a join clinic_reception.workspaces w on w.id = a.workspace_id and w.mode = 'live'
@@ -548,14 +703,32 @@ set local lock_timeout = '3s';
 
 do $$ begin
   if to_regclass('clinic_reception.booking_documents') is null then raise exception 'الملف مش مطبق'; end if;
+  if to_regclass('clinic_reception.booking_mix_settings') is not null then raise exception 'ارجع عن 20270103420000 الأول'; end if;
   if (exists (select 1 from clinic_reception.booking_documents) or exists (select 1 from clinic_reception.booking_document_exceptions))
      and coalesce(current_setting('swnw.booking_documents_drop', true), '') <> 'yes' then
     raise exception 'فيه ورق أو استثناءات متسجلة هتضيع — خد نسخة منها الأول'; end if;
 end $$;
+do $unpatch$
+declare sig text := case when to_regprocedure('ro_inner.clinic_reception_command(uuid,text,jsonb,uuid)') is not null then 'ro_inner' else 'public' end || '.clinic_reception_command(uuid,text,jsonb,uuid)';
+  d text := pg_get_functiondef(sig::regprocedure); i int;
+  p text[] := array[$b$declare docs_warn text; ap record;$b$, $a$declare ap record;$a$,
+    $b$  if p_action = 'arrive' then docs_warn := clinic_reception.booking_documents_gate(p_workspace, p_payload); end if;   -- booking_documents: null while its switch is off
+$b$, '',
+    $b$  if docs_warn is not null and jsonb_typeof(out) = 'object' then out := out || jsonb_build_object('documents_warning', docs_warn); end if;
+$b$, ''];
+begin
+  for i in 1 .. 3 loop
+    if (length(d) - length(replace(d, p[2 * i - 1], ''))) <> length(p[2 * i - 1]) then raise exception 'دالة الاستقبال اتغيّرت بعد الملف ده — ارجع عن الأحدث الأول'; end if;
+    d := replace(d, p[2 * i - 1], p[2 * i]);
+  end loop;
+  execute d;
+end $unpatch$;
 drop function public.clinic_reception_booking_documents_command(uuid, text, jsonb);
 drop function public.clinic_reception_booking_documents_waiting(uuid);
 drop function public.clinic_reception_booking_documents(uuid, uuid);
 drop function clinic_reception.booking_documents_read(uuid, uuid);
+drop function clinic_reception.booking_documents_shown(uuid);
+drop function clinic_reception.booking_documents_gate(uuid, jsonb);
 drop function clinic_reception.booking_documents_arrival(uuid);
 drop function clinic_reception.booking_documents_state(uuid);
 drop function clinic_reception.booking_documents_writer(uuid);
@@ -575,5 +748,5 @@ do $do$ begin
       union all select 'a', count(*), coalesce(sum(hashtext(a::text)::bigint), 0) from clinic_reception.appointments a where a.patient_id not in (select v::uuid from bd_ctx where k in ('adult', 'child', 'filekid'))) n on n.k = r.k
     where r.c <> n.c or r.h <> n.h));
 end $do$;
-select n, chk, ok, detail from bd_out order by n, chk;
+select n, case when ok then 'PASS' else 'FAIL' end result, chk, ok, detail from bd_out order by n, chk;
 rollback;

@@ -1,11 +1,11 @@
-/* «مستندات الحجز» (owner 2026-12-24; server 20261224200000_booking_documents.sql). Part of the new booking order: loaded by reception-booking-wizard.js only
-   when its switch is on and the workspace is live. Functions not on the server → nothing here shows and today's «مستندات المريض» box is all there is.
+/* «مستندات الحجز» (owner 2026-12-24; server 20270103410000_booking_documents.sql). Loaded by reception-booking-wizard.js only
+   when its own switch is on for me and the workspace is live. Functions not on the server → nothing here shows and today's «مستندات المريض» box is all there is.
    - panel(form, ctx): step 2 of «حجز موعد» / «تعديل الحجز»: the papers this payer needs, by type, each with its state and its upload. Never stops a booking.
    - send(result): after the save, each chosen file goes up the existing way (db.uploadPatientFile → patient archive) and is linked to the booking with its type.
      Whatever fails, the booking stays saved; its papers window opens on what is missing.
    - decorate(ctx, section): «مستندات ناقصة» on the booking's card, and the requests waiting for a manager.
    - open(appointment): the papers of one booking: upload + link, confirm a file already in the archive, unlink with a reason, ask to come in without them,
-     and the manager's answer with a written reason. What is needed / there / allowed is the server's answer. Nothing here refuses an arrival. */
+     and the manager's answer with a written reason. What is needed / there / allowed is the server's answer. The server alone stops an arrival (switch on «refuse»); refused() knows its answer. */
 (function(w,d){'use strict';
 var FN='clinic_reception_booking_documents',LABEL={national_id:'صورة البطاقة',birth_certificate:'شهادة الميلاد',coverage_card:'كارنيه الجهة',approval_letter:'جواب الموافقة',coupon:'صورة الكوبون'},
     /* category + label of the existing upload; the labels are the ones the server reads back as a guess */
@@ -119,5 +119,7 @@ function waiting(ctx,my){var ws=ctx.workspace,host=ctx.host;if(noReview[ws])retu
   var c=o||d.createElement('section');c.className='bdx-wait calm';c.setAttribute('data-bdx-waiting','');c.innerHTML='<h3>حضور من غير مستندات <span>('+rows.length+')</span></h3>'+rows.map(function(x){return '<article><div><b>'+esc(x.patient&&x.patient.name||'')+'</b><small>'+esc(x.missing_labels)+' — '+esc(x.asked_by_name||'')+': '+esc(x.ask_reason)+'</small></div><button type="button" class="btn" data-bdx-see="'+esc(x.appointment_id)+'">'+(x.can_decide?'راجع':'افتح')+'</button></article>';}).join('');
   if(!o){var tl=host.querySelector('[data-tl]')||host.querySelector('.rx-tl');if(tl)tl.before(c);else host.appendChild(c);}
   c.onclick=function(e){var b=e.target.closest('[data-bdx-see]');if(b)open(b.getAttribute('data-bdx-see'),ctx);};}).catch(function(e){if(/صلاحية/.test(e&&e.message||''))noReview[ws]=1;});}
-w.SSMPDBookingDocs={available:available,panel:panel,open:open,decorate:decorate};
+/* the server's own refusal of an arrival; the message goes through some screens without its hint */
+function refused(e){return !!e&&(e.hint==='booking_documents'||/^ناقص: .*موافقة المدير على الحضور/.test(e.message||''));}
+w.SSMPDBookingDocs={available:available,refused:refused,panel:panel,open:open,decorate:decorate};
 })(window,document);
