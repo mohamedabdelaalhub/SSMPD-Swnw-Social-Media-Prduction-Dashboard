@@ -50,16 +50,13 @@ function open(id){var u=U();if(!u)return;var n=++seq;cur={id:id};u.setOpen(id);
  box.querySelector('[data-pa-close]').onclick=function(){w.SSMPDPatientActions.close();};
  workspace().then(function(ws){return Promise.all([ws,day(ws).catch(function(){return null;}),perfToday(ws)]);}).then(function(r){if(n!==seq)return;
   var ws=r[0],D=r[1]||{},a=(D.appointments||[]).find(function(x){return x.id===id;})||null;
-  cur={id:id,ws:ws,a:a,jm:u.model(id),orders:r[2]&&r[2].orders?r[2].orders:null};return a?paint():withColleague({appointment_id:id},D).then(function(yes){if(n!==seq)return;cur.away=yes;paint();});})
+  cur={id:id,ws:ws,a:a,jm:u.model(id),orders:r[2]&&r[2].orders?r[2].orders:null};paint();})
  .catch(function(e){if(n!==seq)return;box.innerHTML=u.head('المريض','')+'<div class="pa-b"><p class="pa-note">'+esc((e&&e.message)||'تعذر تحميل بيانات المريض')+'</p></div>';box.querySelector('[data-pa-close]').onclick=function(){w.SSMPDPatientActions.close();};});}
-/* held by a colleague (mig 20261231990000): he is not in this nurse's day; the server says so for the one patient asked about */
-function withColleague(p,D){var n=D&&D.with_others;if(!n||!Object.keys(n).length)return Promise.resolve(false);
- return workspace().then(function(ws){return rpc('clinic_reception_nursing',{p_workspace:ws,p_action:'hold_find',p_payload:p});}).then(function(r){return !!(r&&r.found&&r.found.length);}).catch(function(){return false;});}
 /* from a patient file in «المرضى»: today's appointment of this archive patient in the nurse's sections */
 function openArchive(archiveId){workspace().then(function(ws){return day(ws);}).then(function(D){
   var list=((D&&D.appointments)||[]).filter(function(x){return String(x.archive_patient_id)===String(archiveId)&&group(x)!=='done'&&x.status!=='cancelled';});
   var all=((D&&D.appointments)||[]).filter(function(x){return String(x.archive_patient_id)===String(archiveId);});
-  var a=list[0]||all[0];if(!a){return withColleague({archive_patient_id:String(archiveId)},D).then(function(yes){toast(yes?'المريض مع زميلك الآن.':'المريض ده مالوش زيارة النهارده في قسمك','error');});}open(a.id);})
+  var a=list[0]||all[0];if(!a){toast('المريض ده مالوش زيارة النهارده في قسمك','error');return;}open(a.id);})
  .catch(function(e){toast((e&&e.message)||'تعذر فتح زراير المريض','error');});}
 
 function pending(){if(!cur||!cur.orders||!cur.a)return null;return cur.orders.filter(function(o){return String(o.file_no||'')===String(cur.a.file_no||'')&&o.can_execute;});}
@@ -85,7 +82,7 @@ function paint(){var u=U(),box=d.querySelector('[data-pa-box]');if(!u||!box||!cu
   '<div class="pa-acts pa-acts-n">'+big.map(function(b){return '<button type="button" class="pa-act'+(b.main?' is-main':'')+'" data-pa-n="'+b.k+'"'+(b.hidden?' hidden':'')+'><span class="pa-ic">'+svg(b.icon)+'</span><b>'+esc(b.b)+'</b><small>'+esc(b.s)+'</small></button>';}).join('')+'</div>'+
   ((extra.length||rest.length)?'<div class="pa-smalls">'+(extra.length?'<span class="pa-lbl">كمان</span>'+extra.map(function(x){return '<button type="button" class="pa-small" data-pa-nx="'+x[0]+'">'+esc(x[1])+'</button>';}).join(''):'')+
    (rest.length?(u.restMenu?u.restMenu(rest,'data-pa-nr'):''):'')+'</div>':'')+
-  (!a?'<p class="pa-note">'+(cur.away?'المريض مع زميلك الآن. يظهر لك بعد حفظ الفحص أو إعادته إلى القائمة.':'المريض ده مش في أقسامك النهارده — العلامات الحيوية والتنفيذ بيظهروا لمرضى قسمك.')+'</p>':'')+'</div>';
+  (!a?'<p class="pa-note">المريض ده مش في أقسامك النهارده — العلامات الحيوية والتنفيذ بيظهروا لمرضى قسمك.</p>':'')+'</div>';
  box.querySelector('[data-pa-close]').onclick=function(){w.SSMPDPatientActions.close();};
  box.querySelectorAll('[data-pa-n]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-pa-n');if(k==='vit')vitals(id);else if(k==='exec')execWin();else if(k==='sup')supplies();};});
  box.querySelectorAll('[data-pa-nx]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-pa-nx');if(k==='visits')visits(a.archive_patient_id);else{w.SSMPDPatientActions.close();if(w.SSMPDGotoTab)w.SSMPDGotoTab('tasks');}};});

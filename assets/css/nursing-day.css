@@ -19,9 +19,6 @@ body:has([data-nd-root] .nd){background:var(--calm-canvas)}
 .nd .calm-search{background:var(--calm-surface)}
 .nd .calm-row .calm-amt:empty{display:none}
 .nd .nd-lead .calm-acts{justify-content:space-between}
-/* three actions («معك الآن» adds «إرجاع إلى القائمة») stay on one line on a phone */
-.nd .calm-acts :is(.calm-go,.calm-btn){white-space:nowrap}.nd .nd-lead .calm-acts:has([data-nd=give]){grid-column:1/-1;grid-row:4}
-@media(max-width:420px){.nd .calm-acts:has([data-nd=give]){gap:4px}.nd .calm-acts:has([data-nd=give]) :is(.calm-go,.calm-btn){padding-inline:6px}}
 .nd-mut{color:var(--calm-mut);font-size:13px}
 .nd-pad{padding:16px 20px}.nd .nd-pad>h3,.nd .nd-prep>h3{font-size:16px;margin-bottom:4px}
 .nd .nd-line{padding:12px 20px;font-size:13px;color:var(--calm-mut);border-top:1px solid var(--calm-line)}
@@ -82,6 +79,6 @@ body:has([data-nd-root] .nd){background:var(--calm-canvas)}
 .nd-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nd .nd-two :is(label,input){min-width:0}
 .nd .calm-dlg-b h4{font-size:16px}
 .nd-how{margin:0;padding:0;list-style:none;display:grid;gap:12px}.nd-how li+li{border-top:1px solid var(--calm-line);padding-top:12px}
-@media(min-width:900px){.nd-lay{grid-template-columns:minmax(0,1fr) 320px}.nd .nd-lay .calm-row{grid-template-columns:minmax(0,1fr) 60px 260px}.nd .nd-lay [data-nd-list]:has([data-nd=give]) .calm-row{grid-template-columns:minmax(0,1fr) 60px 312px}.nd .nd-done .calm-row{grid-template-columns:minmax(0,1fr) auto}.nd .nd-done .calm-row>p{grid-column:1/-1;grid-row:auto}.nd .nd-done .calm-row .calm-amt{grid-row:1}.nd .nd-done .calm-row .calm-acts{grid-column:1/-1;grid-row:auto}}
+@media(min-width:900px){.nd-lay{grid-template-columns:minmax(0,1fr) 320px}.nd .nd-lay .calm-row{grid-template-columns:minmax(0,1fr) 60px 260px}.nd .nd-done .calm-row{grid-template-columns:minmax(0,1fr) auto}.nd .nd-done .calm-row>p{grid-column:1/-1;grid-row:auto}.nd .nd-done .calm-row .calm-amt{grid-row:1}.nd .nd-done .calm-row .calm-acts{grid-column:1/-1;grid-row:auto}}
 @media(max-width:600px){.nd-pad{padding:14px 16px}.nd :is(.nd-go2,.nd-line,.nd-nr){padding-inline:16px}.nd-stp b{gap:5px}}
 @media(max-width:420px){.nd-stp{gap:6px}.nd-stp b{gap:4px;letter-spacing:-.1px}}

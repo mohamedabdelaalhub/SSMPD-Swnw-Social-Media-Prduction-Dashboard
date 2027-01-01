@@ -25,7 +25,6 @@ function mock(D){return `window.__D=${JSON.stringify(D)};window.__calls=[];windo
   if(n==='clinic_reception_performer'){if(k==='today')return {data:__D.TODAY,error:null};if(k==='execute'){const o=__D.TODAY.orders.find(x=>x.id===a.p_payload.order_id);o.status='completed';o.can_execute=false;return {data:{id:o.id,order_id:o.id,invoice_amount:330},error:null};}}
   if(n==='clinic_reception_vitals_kit'){if(k==='list')return {data:__D.EDIT,error:null};if(k==='save')return {data:Object.assign({},__D.EDIT,{kit:a.p_payload.lines.map(l=>Object.assign({item:'قطن',unit:'قطعة'},l))}),error:null};}
   if(n==='clinic_reception_nursing'){if(k==='day')return {data:__D.DAY,error:null};if(k==='notifications')return {data:{unread:0,items:[]},error:null};
-   if(k==='hold_take')return {data:null,error:{message:'إجراء غير معروف'}};
    if(k==='triage_get')return {data:{triage:{bp_sys:120,bp_dia:80,vital_states:{bp:'measured'}},vitals_kit:__D.KIT},error:null};
    if(k==='triage_save')return {data:{ok:true,status:a.p_payload.status,revision:2,vitals:{warnings:[{vital:'temp',message:'مفيش رصيد كفاية من مستلزمات الطقم في مخزن القسم'}]}},error:null};return {data:null,error:{message:'x'}};}
   return {data:null,error:{message:'unexpected '+n}};}}};
