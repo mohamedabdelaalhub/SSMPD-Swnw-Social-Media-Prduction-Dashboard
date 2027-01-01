@@ -19,10 +19,12 @@
     var L = choices(v, kinds), pre = [], rest = [];
     if (r) (r.labels || []).forEach(function (x) { var t = L.find(function (y) { return y.request_names.indexOf(String(x).trim()) >= 0; }); if (t) pre.push(String(t.id)); else rest.push(x); });
     K.open(function () {
-      var F = K.F, o = {}; L.forEach(function (t) { o[t.id] = t.name; });
+      var F = K.F, o = {}, i = F.patient && F.patient.inside; L.forEach(function (t) { o[t.id] = t.name; });
+      /* a patient on a bed: the order goes to his hospital account, with the payer of his stay (the server does the same) */
+      if (i) { if (F.source !== 'emergency') F.source = 'inpatient'; F.payer = i.payer; F.fromBed = true; } else if (F.fromBed) { F.source = F.payer = ''; F.fromBed = false; }
       return { t: r ? 'طلب الطبيب' : 'تسجيل طلب فحص', p: ['save-order', 'حفظ الطلب'], b: (r ? K.kv([['المريض', r.patient], ['رقم الملف', r.file_no], ['الطبيب', r.doctor || '—'], ['التشخيص', r.diagnosis || '—'], ['وقت الطلب', K.when(r.at)]]) + '<div class="fl">المطلوب في الطلب<div class="auto"><span>' + esc((r.labels || []).concat(r.others ? [r.others] : []).join('، ') || '—') + '</span></div></div>' : K.patientBox()) +
         (L.length ? K.choice('الفحوصات', 'tests', o, F.tests) : '<p class="warn">لا توجد فحوصات مسجلة. تُضاف من «إعداد المعمل والأشعة».</p>') +
-        (r && (rest.length || r.others) ? K.area('ما لن يُنفَّذ هنا من الطلب', 'not_done') : '') + K.choice('المصدر', 'source', K.SOURCE, F.source) + K.choice('نوع الدفع', 'payer', K.PAYER, F.payer) +
+        (r && (rest.length || r.others) ? K.area('ما لن يُنفَّذ هنا من الطلب', 'not_done') : '') + (i ? K.kv([['المريض الآن على', i.place], ['نوع الدفع', K.PAYER[i.payer]]]) + K.choice('المصدر', 'source', { inpatient: K.SOURCE.inpatient, emergency: K.SOURCE.emergency }, F.source) : K.choice('المصدر', 'source', K.SOURCE, F.source) + K.choice('نوع الدفع', 'payer', K.PAYER, F.payer)) +
         '<div class="pair">' + K.input('السن وقت الطلب', 'age_value', { x: 'inputmode="numeric"', max: 4 }) + K.drop('الوحدة', 'age_unit', Object.keys(K.AGE).map(function (k) { return [k, K.AGE[k]]; })) + '</div>' + K.choice('النوع', 'sex', K.SEX, F.sex) + (F.ask && odd(F) ? K.choice('المسجل في ملف المريض: ' + K.age({ age_value: (F.request || F.patient).age, age_unit: 'year', sex: (F.request || F.patient).sex }), 'age_ok', { yes: 'المكتوب هنا هو الصحيح' }, F.age_ok) : '') +
         (r ? '' : K.input('الطبيب', 'doctor')) + K.area('ملاحظة (اختياري)', 'note'), foot: 'السن والنوع يحددان المدى المرجعي للنتيجة. لحديث الولادة اكتب السن بالأيام.' };
     }, { tests: pre, source: '', payer: '', pq: '', patient: null, request: r || null, doctor: r ? r.doctor : '', not_done: rest.concat(r && r.others ? [r.others] : []).join('، '), note: '', age_value: r && r.age != null ? String(r.age) : '', age_unit: r && r.age != null ? 'year' : '', sex: r && r.sex || '', ask: false, age_ok: '' });
