@@ -114,7 +114,7 @@
       if (action === 'history') return history(i);
       if (action === 'issue' || action === 'transfer') {
         var list = people().filter(function (p) { return p[0] !== i.holder_id; });
-        return U.modal((action === 'issue' ? 'تسليم: ' : 'تحويل: ') + i.item_name, U.select('holder_id', 'إلى', list, '') + U.field('issued_on', 'تاريخ التسليم', 'date', data.today, 'required'), function (v) {
+        return U.modal((action === 'issue' ? 'تسليم: ' : 'تحويل: ') + i.item_name, U.person('holder_id', 'إلى', list, '') + U.field('issued_on', 'تاريخ التسليم', 'date', data.today, 'required'), function (v) {
           return command(action, { id: id, revision: i.revision, holder_id: v.holder_id, issued_on: v.issued_on });
         });
       }

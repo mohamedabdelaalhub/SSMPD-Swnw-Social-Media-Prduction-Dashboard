@@ -379,12 +379,12 @@ async function membersForm(){
 }
 async function accessForm(){
  try{var values=await Promise.all([api('/users'),api('/grants')]);users=values[0].users;grants=values[1].grants;
- tools('<h4>إدارة الوصول للوكلاء</h4><label>المستخدم<select data-sc-grant-user>'+users.filter(function(u){return u.id!==identity.id;}).map(function(u){return '<option value="'+esc(u.id)+'">'+esc(u.name)+'</option>';}).join('')+'</select></label><div data-sc-grant-table></div>'+button('رجوع','data-sc-dismiss'));
+ tools('<h4>إدارة الوصول للوكلاء</h4><label>المستخدم<select data-sc-grant-user><option value="">— اختار المستخدم —</option>'+users.filter(function(u){return u.id!==identity.id;}).map(function(u){return '<option value="'+esc(u.id)+'">'+esc(u.name)+'</option>';}).join('')+'</select></label><div data-sc-grant-table></div>'+button('رجوع','data-sc-dismiss'));
  node('[data-sc-dismiss]').onclick=function(){node('[data-sc-tools]').hidden=true;node('.sc-conversation').classList.remove('sc-editing');poll(false);};node('[data-sc-grant-user]').onchange=grantTable;grantTable();
  }catch(e){status(e.message);}
 }
 function grantTable(){
- var user=node('[data-sc-grant-user]').value;
+ var user=node('[data-sc-grant-user]').value;if(!user){node('[data-sc-grant-table]').innerHTML='';return;}
  node('[data-sc-grant-table]').innerHTML='<div class="sc-table-scroll"><table><thead><tr><th>الوكيل</th><th>المحادثة</th><th>طلب تنفيذ</th><th>انتهاء الوصول</th><th>حفظ</th></tr></thead><tbody>'+agents.map(function(a){var g=grants.find(function(x){return x.user_id===user&&x.agent===a.code;})||{};return '<tr data-sc-grant="'+esc(a.code)+'"><th scope="row">'+esc(a.name)+'</th><td><input type="checkbox" name="chat" aria-label="محادثة '+esc(a.name)+'" '+(g.chat?'checked':'')+'></td><td><input type="checkbox" name="task" aria-label="طلب تنفيذ من '+esc(a.name)+'" '+(g.task?'checked':'')+'></td><td><input type="date" name="expires" aria-label="انتهاء وصول '+esc(a.name)+'" value="'+(g.expires?new Date(g.expires*1000).toISOString().slice(0,10):'')+'"></td><td>'+button('حفظ','data-sc-save-grant')+'</td></tr>';}).join('')+'</tbody></table></div>';
  dialog.querySelectorAll('[data-sc-save-grant]').forEach(function(b){b.onclick=async function(){var tr=b.closest('tr');b.disabled=true;try{var date=tr.querySelector('[name=expires]').value;
  await api('/grants',{user_id:user,agent:tr.dataset.scGrant,chat:tr.querySelector('[name=chat]').checked,task:tr.querySelector('[name=task]').checked,expires:date?new Date(date+'T23:59:59+04:00').getTime()/1000:null});grants=(await api('/grants')).grants;status('تم حفظ الوصول.');}catch(e){status(e.message);}finally{b.disabled=false;}};});

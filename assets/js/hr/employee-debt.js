@@ -22,7 +22,7 @@ function toast(m,k){if(w.SSMPDToast&&w.SSMPDToast.show)w.SSMPDToast.show(m,k||'s
 function badge(s){var b=ST[s]||[s,'wait'];return '<em class="rdr-st '+b[1]+'">'+esc(b[0])+'</em>';}
 function plan(x){return +x.months>1?x.months+' × '+money(x.installment):'مرة واحدة';}
 function who(x){return esc(x.person_name)+(x.relation&&x.relation!=='self'?' <small>('+esc(REL[x.relation]||x.relation)+')</small>':'');}
-function staffOptions(list,def){return (list||[]).map(function(s){return '<option value="'+esc(s.id)+'"'+(s.id===def?' selected':'')+'>'+esc(s.name)+' — '+esc(s.code||'')+' · '+esc(REL[s.relation]||s.relation)+'</option>';}).join('');}
+function staffOptions(list,def){return '<option value="">— اختار الموظف —</option>'+(list||[]).map(function(s){return '<option value="'+esc(s.id)+'"'+(s.id===def?' selected':'')+'>'+esc(s.name)+' — '+esc(s.code||'')+' · '+esc(REL[s.relation]||s.relation)+'</option>';}).join('');}
 /* the shared block: employee + once / installments + start month + reason + the entry preview */
 function planBlock(o,amount,debit,credit){var start=o.next_month;
  return '<div class="emd-plan" data-emd-plan data-wide>'+

@@ -13,7 +13,7 @@ const SQL=`
  create function clinic_reception.vitals_reconcile(uuid,uuid,jsonb,uuid) returns jsonb language sql as $$select '{"consumed":[],"reversed":[],"warnings":[]}'::jsonb$$;
  ${def('vital_keys','vital_fields','vital_states_of','nursing_before_vitals','nursing_before_cost')}
  revoke all on function public.nursing_before_cost(uuid,text,jsonb),clinic_reception.nursing_before_vitals(uuid,text,jsonb) from public;`;
-// «no empty check» (20270101100000, its own PR): the file itself when it is in this branch, its copy otherwise
+// «no empty check» (20270104140000, its own PR): the file itself when it is in this branch, its copy otherwise
 const dir=path.join(root,'supabase/migrations'),own=fs.readdirSync(dir).find(f=>f.endsWith('_triage_not_empty.sql'));
 const NOT_EMPTY=fs.readFileSync(own?path.join(dir,own):path.join(__dirname,'triage-not-empty.sql'),'utf8');
 module.exports={makeTriage:sql=>make(SQL+(sql||'')),NOT_EMPTY,id,WS};

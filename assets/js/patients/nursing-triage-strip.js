@@ -21,12 +21,12 @@ function css(){if(document.getElementById('nts-style'))return;var s=document.cre
 '.nts-btn{margin-top:10px;min-height:44px;border:1px solid #0F369D;background:#0F369D;color:#fff;border-radius:12px;padding:6px 14px;font:inherit;font-weight:600;cursor:pointer}.nts-btn:disabled{opacity:.5}';
 document.head.appendChild(s);}
 function tile(label,val,unit,warn,flag){return '<div class="nts-tile'+(warn?' w':'')+'"><small>'+label+'</small><b>'+esc(val)+'</b><em>'+(warn?flag:unit)+'</em></div>';}
-function flags(t){var f={};if(t.bp_sys!=null&&t.bp_dia!=null){if(t.bp_sys>=140||t.bp_dia>=90)f.bp='مرتفع';else if(t.bp_sys<90||t.bp_dia<60)f.bp='منخفض';}
+function flags(t){var f={};/* one number missing: the one that is there still counts */var bs=t.bp_sys,bd=t.bp_dia;if(bs!=null&&bs>=140||bd!=null&&bd>=90)f.bp='مرتفع';else if(bs!=null&&bs<90||bd!=null&&bd<60)f.bp='منخفض';
  if(t.pulse!=null){if(t.pulse>100)f.pulse='سريع';else if(t.pulse<50)f.pulse='بطيء';}
  if(t.spo2!=null&&t.spo2<94)f.spo2='منخفض';if(t.temp_c!=null&&Number(t.temp_c)>=38)f.temp='مرتفعة';
  if(t.sugar_mgdl!=null){if(t.sugar_mgdl>180)f.sugar='مرتفع';else if(t.sugar_mgdl<70)f.sugar='منخفض';}return f;}
 function stripHtml(t,id){var f=flags(t),has=function(v){return v!=null&&v!=='';},tiles='';
- if(has(t.bp_sys)&&has(t.bp_dia))tiles+=tile('ضغط الدم',t.bp_sys+'/'+t.bp_dia,'',!!f.bp,f.bp);
+ if(has(t.bp_sys)||has(t.bp_dia))tiles+=tile('ضغط الدم',(has(t.bp_sys)?t.bp_sys:'—')+'/'+(has(t.bp_dia)?t.bp_dia:'—'),'',!!f.bp,f.bp);
  if(has(t.pulse))tiles+=tile('النبض',t.pulse,'نبضة/د',!!f.pulse,f.pulse);
  if(has(t.temp_c))tiles+=tile('الحرارة',t.temp_c,'°م',!!f.temp,f.temp);
  if(has(t.spo2))tiles+=tile('الأكسجين',t.spo2,'٪',!!f.spo2,f.spo2);
@@ -34,7 +34,7 @@ function stripHtml(t,id){var f=flags(t),has=function(v){return v!=null&&v!=='';}
  if(has(t.sugar_mgdl))tiles+=tile('سكر الدم',t.sugar_mgdl,'mg/dL',!!f.sugar,f.sugar);
  var dis=(t.chronic_diseases||[]).slice();if(t.chronic_other)dis.push(t.chronic_other);
  return '<div class="nts" data-nts="'+esc(id)+'"><h5>الفحص قبل الكشف — سجّلته '+esc(t.nurse_name||'التمريض')+(t.recorded_at?' الساعة '+tm(t.recorded_at):'')+'</h5>'+(t.status==='draft'?'<div class="nts-row"><small>مسودة — لسه ماتبلّغش للدكتور</small></div>':'')+
- (tiles?'<div class="nts-tiles">'+tiles+'</div>':'')+
+ (tiles?'<div class="nts-tiles">'+tiles+'</div>':'<div class="nts-row">لم يُسجَّل أي قياس.</div>')+
  (dis.length?'<div class="nts-row"><small>أمراض مزمنة</small>'+dis.map(function(d){return '<span class="nts-chip">'+esc(d)+'</span>';}).join('')+'</div>':'')+
  (t.on_chronic_meds&&t.chronic_meds?'<div class="nts-row"><small>أدوية مستمرة</small>'+esc(t.chronic_meds)+'</div>':'')+
  (t.recent_surgery&&t.surgery_note?'<div class="nts-row"><small>عمليات مؤخرًا</small>'+esc(t.surgery_note)+'</div>':'')+

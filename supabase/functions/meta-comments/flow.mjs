@@ -183,14 +183,16 @@ export function advance(prev, text, ctx = {}) {
 }
 function advanceCore(prev, text, ctx = {}) {
   const s = { ...DEFAULT, ...(prev || {}) };
-  let reopened = false;
-  const out = (extra) => ({ state: s, reply: null, handoff: null, alert: false, ready: false, leadNow: false, infoReply: false, silent: false, passthrough: false, reopened, referral: null, ...extra });
+  let reopened = false, restarted = false;
+  const out = (extra) => ({ state: s, reply: null, handoff: null, alert: false, ready: false, leadNow: false, infoReply: false, silent: false, passthrough: false, reopened, restarted, referral: null, ...extra });
   const cat = ctx.category || "general";
   const t = String(text ?? "");
   if (s.stage === "handoff" || s.stage === "ready") {
     // REOPEN (owner 2026-12-18): an OFF-TOPIC hand-off must not silence a real customer for ever. A later message that is a real request (general / medical / emergency /
     // complaint, or «عايز موظف») continues the normal flow; another off-topic / thanks / spam line stays silent. An EMERGENCY breaks through any hand-off. Staff-owned hand-offs
-    // (human / medical / complaint / unclear) and a finished booking («ready») stay silent as before.
+    // (human / medical / complaint / unclear) stay silent as before.
+    // FINISHED BOOKING («ready», check 2026-12-31): it used to swallow everything for ever, an emergency included. Now an emergency always breaks through, a complaint too unless a person is
+    // already writing in the thread, and a real request after a long silence (STALE_MS) starts a new request, keeping the name and the number. Anything else stays silent (staff call him).
     const realReq = ["general", "medical_sensitive", "emergency", "complaint"].includes(cat) || humanRequested(t);
     const staff = !!ctx.staffReplied;   // a person already wrote in this thread after the hand-off: the bot stays out
     const offTopicHold = !staff && s.stage === "handoff" && s.handoff_reason === "off_topic" && realReq;
@@ -199,8 +201,11 @@ function advanceCore(prev, text, ctx = {}) {
     // hand-off, medical / complaint / emergency hand-offs and anything staff already answered stay silent.
     const botHandoff = s.stage === "handoff" && (s.handoff_reason === "off_topic" || s.handoff_reason === "unclear");
     const unattended = !staff && botHandoff && ((Array.isArray(ctx.parts) && ctx.parts.length ? ctx.parts : [t]).every(isGreeting) || humanRequested(t) || (Number(ctx.gapMs) >= REOPEN_MS && realReq));
-    const emergencyBreak = s.stage === "handoff" && cat === "emergency";
-    if (!offTopicHold && !unattended && !emergencyBreak) return out({ silent: true });
+    const emergencyBreak = cat === "emergency";
+    const complaintBreak = !staff && s.stage === "ready" && cat === "complaint";
+    const again = !staff && s.stage === "ready" && !emergencyBreak && !complaintBreak && realReq && Number(ctx.gapMs) > STALE_MS;
+    if (!offTopicHold && !unattended && !emergencyBreak && !complaintBreak && !again) return out({ silent: true });
+    if (again) { s.expect = null; s.service = null; s.preferred_time = null; s.lead_id = null; restarted = true; }
     if (unattended && !offTopicHold) s.expect = null;
     s.stage = "collecting"; s.handoff_reason = null; s.unclear = 0; reopened = true;
   }
