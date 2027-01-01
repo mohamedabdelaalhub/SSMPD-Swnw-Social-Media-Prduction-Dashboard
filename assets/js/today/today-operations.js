@@ -368,9 +368,11 @@ function openSection(c,key,after){
  var host=c&&c.host;if(!host)return;var back=host.querySelector('[data-rx-action="back"]');if(back)back.click();
  setTimeout(function(){var s=host.querySelector('[data-rx-section="'+key+'"]');if(!s){toast('هذا القسم غير متاح حسب صلاحيتك','error');return;}s.click();if(after)setTimeout(function(){var b=host.querySelector('[data-rx-action="'+after+'"]');if(b)b.click();},40);},40);
 }
-function collectDue(c,a){
+function collectDue(c,a,again){
  var inv=a&&a.due_invoices&&a.due_invoices[0];if(!inv)return;
  var known=((c.data||{}).invoices||[]).some(function(x){return x.id===inv.id;});
+ /* the board refreshes itself, the list of invoices does not: a service executed after the screen was opened is fetched first (check L-F11) */
+ if(!known&&!again&&typeof c.load==='function'){var R=window.SSMPDReception;Promise.resolve(c.load()).catch(function(){}).then(function(){var x=R&&typeof R.ctx==='function'?R.ctx():null;collectDue(x&&x.workspace===c.workspace?x:c,a,true);});return;}
  /* owner 2026-11-28 (collect-visit.js): «حصّل» collects every open invoice of the visit, not only the first */
  if(known&&window.SSMPDCollectVisit)window.SSMPDCollectVisit.pending={fixed:inv.id,ids:a.due_invoices.map(function(x){return x.id;})};
  if(known&&base.act&&base.act('collect-invoice',inv.id,c))return;
