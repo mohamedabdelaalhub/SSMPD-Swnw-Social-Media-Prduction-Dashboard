@@ -43,7 +43,7 @@ function realModal(w){const src=fs.readFileSync('assets/js/reception/reception-w
  if(f.elements.method){f.elements.method.value='cash';f.elements.method.dispatchEvent(new w.Event('change',{bubbles:true}));}
  if(f.elements.shift_id)f.elements.shift_id.value='s1';
  f.requestSubmit?f.requestSubmit():f.dispatchEvent(new w.Event('submit',{cancelable:true,bubbles:true}));await wait(80);
- const col=sent.find(x=>x[0]==='collect');assert.ok(col,'collect sent: '+JSON.stringify(sent));assert.equal(col[1].patient_id,'p7');assert.equal(+col[1].amount,400);
+ const col=sent.find(x=>x[0]==='collect');assert.ok(col,'collect sent: '+JSON.stringify(sent));assert.equal(col[1].patient_id,'p7');assert.equal(+col[1].amount,400);assert.equal(col[1].visit_id,'v7','the payment names its visit');
  // ✕ closes (rule 10)
  collectNow(c,info);await wait(80);assert.ok(M().querySelector('.modal-close'));M().querySelector('.modal-close').click();await wait(20);assert.equal(M(),null);
  assert.deepEqual(errors,[]);

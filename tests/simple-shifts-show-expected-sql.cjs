@@ -1,5 +1,5 @@
 // ci:fast
-// 20261226010000 (owner 2026-12-23 «موضوع المبلغ اللي بيختفي دا قلتلك كذا مرة ما تعملوش»): nobody's amount is hidden: the cashier, the receiver, the deputy, the holder of a safe.
+// 20270103800000 (owner 2026-12-23 «موضوع المبلغ اللي بيختفي دا قلتلك كذا مرة ما تعملوش»): nobody's amount is hidden: the cashier, the receiver, the deputy, the holder of a safe.
 // The REAL reception ↔ finance bridge, on top of 20261223220000.
 const fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const src=fs.readFileSync(path.join(__dirname,'reception-bridge.cjs'),'utf8'),cut=src.indexOf('// A legacy inventory use');assert(cut>0,'reception-bridge.cjs setup markers moved');
@@ -39,9 +39,14 @@ const body=async(b,v)=>{const {db,as,owner,key,id,call}=b,{live,cmd,snap,provide
  await db.exec(`create table clinic_finance.platform_handover_lines(handover_id uuid,platform text,month date,amount numeric);alter table clinic_finance.platform_handovers add column if not exists out_entry uuid;create table public.t_due(register_id uuid,due numeric);
   create function clinic_finance.platform_share_due(p_register uuid) returns table(platform text,month date,share numeric,handed numeric,due numeric) language sql stable security definer set search_path=pg_catalog,public as $$ select 'منصة',date '2026-12-01',d.due,0::numeric,d.due-coalesce((select sum(h.total) from clinic_finance.platform_handovers h where h.register_id=p_register),0) from public.t_due d where d.register_id=p_register $$;`);
  for(const n of ['clinic_finance.platform_custody_register','clinic_finance.platform_share_out'])await db.exec(fnText('20261207100000',n).replace("post('platform_share_out'","post('treasury_transfer_out'"));   // the drawer guard of this fixture knows the older source only
- const M=mig('20261226010000'),RB=fs.readFileSync('supabase/rollbacks/20261226010000_simple_shifts_amounts_visible.rollback.sql','utf8');
+ // one cash figure (20261224120000, 20261224300000): money on its way is already out of the limit
+ for(const [f,n] of [['20261223236000','carries_cash'],['20261218160000','shift_handover_diff'],['20261224120000','drawer_now']])if(!(await Q("select 1 from pg_proc where proname='"+n+"'")).length)await db.exec(fnText(f,'clinic_finance.'+n));
+ {const m=mig('20261224300000'),f=n=>{const a=m.indexOf('create or replace function clinic_finance.'+n+'('),o=m.indexOf('$$',a);assert(a>0,n);return m.slice(a,m.indexOf('$$',o+2)+2)+';';};
+  await db.exec(f('shift_available')+(await Q("select replace(pg_get_functiondef('clinic_finance.cash_limit(uuid)'::regprocedure),'clinic_finance.cash_limit(','clinic_finance.cash_limit_counted(') d"))[0].d+';'+f('cash_limit'));}
+ const M=mig('20270103800000'),RB=fs.readFileSync('supabase/rollbacks/20270103800000_simple_shifts_amounts_visible.rollback.sql','utf8');
  await assert.rejects(()=>db.exec(M),/20261223233000/);await db.exec('rollback');await db.exec(mig('20261223233000'));
- {const T=fs.readFileSync('tests/simple-shifts-show-expected-live-rollback.sql','utf8');assert.equal(T.split('-- >>> body 20261226010000 >>>\n')[1].split('\n-- <<< body 20261226010000')[0],M.split('\nbegin;\n')[1].split('\ncommit;')[0],'live dry-run body == migration body');
+ {const T=fs.readFileSync('tests/simple-shifts-show-expected-live-rollback.sql','utf8');assert.equal(T.split('-- >>> body 20270103800000 >>>\n')[1].split('\n-- <<< body 20270103800000')[0],M.split('-- >>> body >>>\n')[1].split('\n-- <<< body <<<')[0],'live dry-run body == migration body');
+  assert.equal(fs.readFileSync('tests/simple-shifts-full-day-live-rollback.sql','utf8').split('-- >>> body 20270103800000 >>>\n')[1].split('\n-- <<< body 20270103800000')[0],T.split('-- >>> body 20270103800000 >>>\n')[1].split('\n-- <<< body 20270103800000')[0],'the full day carries the same body');
   await db.exec('reset role;create table if not exists public.admin_extra_roles(admin_id uuid,role text);create table if not exists public.admin_branches(admin_id uuid,branch_id uuid,primary key(admin_id,branch_id));update public.admins set user_id=id');
   const my=(await Q("select pg_get_functiondef('public.my_admin_id()'::regprocedure) d"))[0].d;
   await db.exec("create or replace function public.my_admin_id() returns uuid language sql stable security definer as $$select id from public.admins where user_id=nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$");const rows=(await db.exec(T)).flatMap(r=>r.rows||[]).filter(r=>r.result);await db.exec(my);assert.deepEqual(rows.filter(r=>r.result!=='PASS'),[]);assert.equal(rows.length,14,JSON.stringify(rows));}
@@ -66,7 +71,7 @@ const body=async(b,v)=>{const {db,as,owner,key,id,call}=b,{live,cmd,snap,provide
  await as(1);await b.fin('ledger_command',['account_create',{code:'0101010106',name:'عهدة المنصات',kind:'asset',parent_code:'01010101'},key()]);const rc=await x.treasury('register_save',{name:'عهدة المنصات',treasury_kind:'collection',account_code:'0101010106',assigned_to:id(3),parent_register_id:main.id});
  await owner('insert into clinic_finance.platform_custody(register_id,holder_id) values($1,$2)',[rc.id,id(3)]);
  await owner('insert into t_due values($1,25)',[r1.id]);assert.equal(await seen(4),415,'500 - 60 - 25');
- await owner('update t_due set due=100000');assert.equal(await seen(4),0,'the share takes what is there, never more');await owner('update t_due set due=25');
+ await owner('update t_due set due=100000');assert.equal(await seen(4),0,'the share takes what is there, never more, and the 60 on its way is not subtracted twice');await owner('update t_due set due=430');assert.equal(await seen(4),10,'500 - 60 - 430');await owner('update t_due set due=25');
  // the colleague sees what is handed to them, on both screens, and not to add it to their own count
  await as(5);{const i=await ph('inbox');assert.equal(i.incoming.length,1);assert.equal(n(i.incoming[0].amount),60);const v=(await hi('state'));assert.deepEqual(v.unconfirmed_in_rows.map(y=>[y.name,n(y.amount)]),[[v.unconfirmed_in[0],60]]);}
  await as(4);{const i=await ph('inbox');assert.equal(n(i.outgoing[0].expected_amount),60);}
@@ -116,7 +121,7 @@ const body=async(b,v)=>{const {db,as,owner,key,id,call}=b,{live,cmd,snap,provide
  await blind(true);await as(7);assert.equal((await ph('options')).shift.expected,undefined);assert.equal(n((await hi('state')).shift.expected),200);
  const s9=await open(4,r1);await collect(s9,50,4);await as(4);await hi('send',{shift_id:s9,amount:50,seen:50});await as(6);assert.ok((await hi('inbox')).incoming.some(y=>n(y.amount)===50));await total();assert.notEqual((await safe(6,rs)).balance,null);await blind(false);
  assert.equal(n((await one('select count(*) n from (select entry_id from clinic_finance.lines group by 1 having sum(debit)<>sum(credit)) q')).n),0);
- for(const f of ['platform_share_next(uuid,numeric)','hand_in_expected(uuid)','hand_in_doubt(jsonb,numeric,numeric)'])assert.equal((await owner("select has_function_privilege('authenticated',$1,'execute') p",['clinic_finance.'+f]))[0].p,false,f);
+ for(const f of ['platform_share_next(uuid)','hand_in_expected(uuid)','hand_in_doubt(jsonb,numeric,numeric)'])assert.equal((await owner("select has_function_privilege('authenticated',$1,'execute') p",['clinic_finance.'+f]))[0].p,false,f);
  await as(1);await sw('off');await db.exec('reset role');await db.exec(RB);assert.equal(await shape(),s0,'exact rollback');await as(7);assert.equal((await hi('state')).shift.expected,undefined);
  console.log('PASS no amount is hidden: the expected amount equals what is recorded (handovers on their way, platform share), changed / differs record nothing, old screen recount, late count, receiver, deputy, list, cash on its way, safes and main count with figures, the switch leaves the blind setting alone, no self-receive or self-decision, exact rollback');
 };

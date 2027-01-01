@@ -14,6 +14,8 @@
   var LABELS = { auto: "يظهر للمريض بعد 24 ساعة", approved: "معروض للمريض الآن", hidden: "مخفي عن المريض" };
   var cache = {}, pending = {};
 
+  // the doctor's account reads formal Arabic, everybody else the usual wording: one switch, SSMPDRoles.say (roles.js)
+  function say(egyptian, formal) { var R = window.SSMPDRoles; return R && R.say ? R.say(egyptian, formal) : egyptian; }
   function client() { return w.SSMPDDb && w.SSMPDDb.client; }
   function key(type, id) { return type + ":" + id; }
 
@@ -57,7 +59,7 @@
         .catch(function (e) {
           sel.value = prev;
           var msg = String((e && e.message) || e);
-          w.alert(/NOT_ALLOWED|NOT_STAFF|42501/.test(msg) ? "مش مسموح لك تغيّر ظهور السجل ده في بوابة المريض." : "تعذر تغيير الظهور في البوابة: " + msg);
+          w.alert(/NOT_ALLOWED|NOT_STAFF|42501/.test(msg) ? say("مش مسموح لك تغيّر ظهور السجل ده في بوابة المريض.", "لا يُسمح لحسابك بتغيير ظهور هذا السجل في بوابة المريض.") : say("تعذر تغيير الظهور في البوابة:", "تعذّر تغيير الظهور في البوابة:") + " " + msg);
         })
         .then(function () { sel.disabled = false; });
     });
@@ -71,6 +73,7 @@
       (root.querySelectorAll ? root.querySelectorAll("[" + t[0] + "]") : []).forEach(function (btn) {
         var id = btn.getAttribute(t[0]);
         if (!/^[0-9a-f-]{36}$/i.test(id || "")) return;
+        if (btn.closest && btn.closest("[data-pp-read-only]")) return;   // the treating doctor reads the file; the server refuses this change from him
         var parent = btn.parentNode;
         if (!parent || parent.querySelector('[data-portal-vis="' + key(t[1], id) + '"]')) return;
         if (found.some(function (f) { return f.btn.parentNode === parent && f.type === t[1] && f.id === id; })) return;

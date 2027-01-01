@@ -1,0 +1,39 @@
+// «مواعيد الإشعارات» on the REAL page with the REAL database functions (helpers/questions-db.cjs), at 390 and 1440, from «لوحة التحكم». Another super admin and a server without 20261227180000: no card
+// and no file. The owner: the card, the file only at the press, what is active now, other hours, past midnight, any time, his own hours, start = end, an empty time, a refusal of the server, no net,
+// → ✕ Esc and a press outside close without saving, and what he saved is there after a refresh. SHOTS=<dir> writes PNGs.
+const assert=require('node:assert/strict'),path=require('path'),{chromium}=require('./helpers/page-playwright.cjs'),{openRealHome}=require('./helpers/real-home.cjs'),{open,mig,U}=require('./helpers/questions-db.cjs');
+const SHOTS=process.env.SHOTS;
+(async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']}),D=await open(),{q,one}=D;try{
+ for(const m of ['20261226120000_questions_decisions','20261226130000_item_people','20261227120000_claude_ask_push'])await D.db.exec(mig(m));
+ for(const [n,r] of [[2,'super_admin'],[3,'super_admin']])await q('insert into public.admins(id,user_id,email,name,role) values($1,$1,$2,$3,$4)',[U(n),n+'@invalid.test','تجربة '+n,r]);await one('select modreq.set_decider($1)',[U(2)]);
+ const row=()=>one('select modreq.push_hours_now()'),logs=()=>one('select count(*)::int from modreq.push_hours_log');
+ async function go(n,width=390){const calls=[],S={fail:null};const h=await openRealHome(browser,{width,role:'super_admin',name:'حساب تجربة',approvals:0,notif:'0',serve:async(name,a)=>{if(!/^claude_/.test(name))return null;calls.push(name);if(S.fail&&/push_hours/.test(name))return{data:null,error:{message:S.fail}};return D.serve(n)(name,a);}}),p=h.page;
+  h.calls=calls;h.S=S;h.panel=async()=>{await p.evaluate(()=>document.querySelector('[data-goto="admin"]').click());await p.locator('.aw-home-grid .aw-section-card').first().waitFor();await p.waitForTimeout(500);};h.card=p.locator('[data-push-hours-card]');h.box=p.locator('dialog[data-push-hours]');
+  h.k=x=>h.box.locator(`[data-phr="${x}"]`);h.time=(x,v)=>h.box.locator(`input[name="${x}"]`).fill(v);h.now=()=>h.box.locator('.phr-now').innerText();h.open=async()=>{await h.card.click();await h.box.locator('.phr-now').waitFor();};h.saved=async()=>{await h.k('save').click();await h.box.getByText('اتحفظ',{exact:true}).waitFor();};
+  h.shot=async x=>{if(SHOTS){await p.waitForTimeout(250);await p.screenshot({path:path.join(SHOTS,x+'.png')});}};h.done=async()=>{assert.deepEqual(h.errors.filter(e=>/push|hours|phr/i.test(e)),[]);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'nothing scrolls sideways');await h.ctx.close();};await h.panel();return h;}
+ // the server part is not there yet, then another super admin: the panel as it was
+ let h=await go(2);assert.equal(await h.card.count(),0);assert(await h.page.locator('.aw-section-card').count()>5);await h.done();await D.db.exec(mig('20261227180000_claude_push_hours'));
+ h=await go(3);assert(h.calls.includes('claude_push_hours'));assert.equal(await h.card.count(),0);assert.equal(await h.page.locator('script[src*="push-hours"]').count(),0);await h.done();
+ // the owner, on the phone
+ h=await go(2);const p=h.page;await h.card.waitFor();assert.match(await h.card.innerText(),/مواعيد الإشعارات/);assert.equal(await p.locator('[data-admin-view=alerts] + [data-push-hours-card]').count(),1,'beside the other alerts');assert.equal(await p.locator('script[src*="push-hours"]').count(),0,'the file comes with the press');
+ await h.open();assert.match(await h.now(),/الفريق: من 10 الصبح لـ 11 بالليل\s+إنت: في أي وقت/);assert.equal(await h.k('save').isDisabled(),true,'nothing to save yet');assert.equal(await h.box.locator('input[name=own_from]').count(),0);
+ const bx=async l=>l.boundingBox(),b1=await bx(h.k('close').first()),b2=await bx(h.k('close').last());assert(b1.x>300&&b2.x<60,'back on the right, ✕ on the left');for(const b of await h.box.locator('button:visible,input:visible,summary:visible').all()){const x=await bx(b);assert(x.height>=44&&x.x>=0&&x.x+x.width<=390.5,await b.evaluate(e=>e.outerHTML));}
+ await h.shot('phone-390');assert.equal(await h.box.getByText('ما بيضيعش').isVisible(),false);await h.box.locator('summary').click();await h.box.getByText('ما بيضيعش').waitFor();await h.box.locator('summary').click();
+ // other hours, past midnight; the first lines are what is saved, not what is typed
+ await h.time('from','14:00');await h.time('to','02:00');assert.match(await h.now(),/من 10 الصبح لـ 11 بالليل/);await h.saved();assert.match(await h.now(),/من 2 الضهر لـ 2 بالليل \(تاني يوم\)/);assert.deepEqual([(await row()).from,(await row()).to],['14:00','02:00']);assert.equal(await h.k('save').isDisabled(),true);
+ // refused here: the same time twice, an empty one
+ await h.time('to','14:00');await h.k('save').click();await h.box.getByText('وقت البداية والنهاية زي بعض').waitFor();await h.time('to','');await h.k('save').click();await h.box.getByText('اكتب الوقت «من» و«إلى»').waitFor();assert.equal(await logs(),1);
+ // any time: the two times go away and an unfinished one is not a problem; his own hours
+ await h.k('any').click();assert.equal(await h.box.locator('input').count(),0);assert.equal(await h.k('any').getAttribute('aria-checked'),'true');await h.k('own').click();await h.time('own_from','09:00');await h.time('own_to','22:30');await h.shot('phone-390-own-hours');await h.saved();
+ assert.match(await h.now(),/الفريق: في أي وقت\s+إنت: من 9 الصبح لـ 10:30 بالليل/);assert.deepEqual(await row(),{any:true,from:'14:00',to:'02:00',own:true,own_from:'09:00',own_to:'22:30'});
+ // his own back to any time; closing without «حفظ» keeps nothing: → ✕ Esc outside
+ await h.k('own').click();await h.saved();assert.match(await h.now(),/إنت: في أي وقت/);for(const how of [()=>h.k('close').first().click(),()=>h.k('close').last().click(),()=>p.keyboard.press('Escape'),()=>p.mouse.click(195,20)]){await h.k('any').click();await how();await p.waitForTimeout(80);assert.equal(await h.box.isVisible(),false);await h.open();assert.equal(await h.k('any').getAttribute('aria-checked'),'true');}
+ // the server's own words; no net: ours, and what he chose stays
+ await h.k('any').click();h.S.fail='مواعيد الإشعارات بتتغيّر من حساب المالك بس';await h.k('save').click();await h.box.getByText(h.S.fail).waitFor();h.S.fail='Failed to fetch';await h.k('save').click();await h.box.getByText('ما اتحفظش. اتأكد إن النت شغال').waitFor();assert.equal(await h.k('any').getAttribute('aria-checked'),'false');
+ await p.keyboard.press('Escape');await h.card.click();await h.box.getByText('ما قدرناش نجيب المواعيد').waitFor();h.S.fail=null;await h.k('again').click();await h.box.locator('.phr-now').waitFor();assert.equal(await logs(),3);await h.k('close').first().click();
+ // the card is one, also after the panel is drawn again
+ await p.evaluate(()=>document.querySelector('[data-goto="home"]').click());await p.waitForTimeout(300);await h.panel();assert.equal(await h.card.count(),1);await h.shot('phone-390-card');await h.done();
+ // a computer, after a refresh: what he saved
+ h=await go(2,1440);await h.open();assert.match(await h.now(),/الفريق: في أي وقت/);await h.k('any').click();await h.time('from','10:00');await h.time('to','23:00');await h.saved();const w=await bx(h.box);assert(w.width<=520&&w.y>=0&&w.y+w.height<=900);await h.k('close').last().click();await h.open();await h.shot('desktop-1440');await h.done();
+ console.log('PASS claude push hours UI: no server part, another super admin, the owner at 390 and 1440, now line, past midnight, any time, own hours, refusals, no net, closing, refresh.');
+}finally{await browser.close();}process.exit(0);})().catch(e=>{console.error(e);process.exit(1);});

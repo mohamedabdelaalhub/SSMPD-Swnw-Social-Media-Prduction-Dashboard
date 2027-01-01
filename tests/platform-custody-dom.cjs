@@ -90,7 +90,7 @@ async function wait(fn){for(let n=0;n<200;n++){if(fn())return;await tick(10);}th
   assert.deepEqual({party:sr[1].p.party,amount:sr[1].p.amount,method:sr[1].p.method,shift_id:sr[1].p.shift_id,reference:sr[1].p.reference},{party:'vezeeta',amount:2000,method:'cash',shift_id:'CS',reference:'تحويل بنكي من العهدة — TRX-55'});
   assert.equal(e.d.querySelector('[data-pcu-win]'),null,'window closes');
   // akshef: nothing approved yet → the window says so; «رجوع» closes
-  e.d.querySelector('[data-platform-custody] [data-pcu-pay="akshef"]').click();W=e.d.querySelector('[data-pcu-win]');assert.match(W.textContent,/مراجعة الفترة» لازم تتعتمد الأول/);
+  e.d.querySelector('[data-platform-custody] [data-pcu-pay="akshef"]').click();W=e.d.querySelector('[data-pcu-win]');assert.match(W.textContent,/يلزم اعتماد «مراجعة الفترة» أولًا/);
   W.querySelector('[data-pcu-cancel]').click();assert.equal(e.d.querySelector('[data-pcu-win]'),null,'رجوع');
   // return the excess
   e.d.querySelector('[data-platform-custody] [data-pcu-return="vezeeta"]').click();W=e.d.querySelector('[data-pcu-win]');assert.equal(W.querySelector('[data-pcu-amt]').value,'100','the excess is proposed');
@@ -108,6 +108,6 @@ async function wait(fn){for(let n=0;n<200;n++){if(fn())return;await tick(10);}th
  {const e=env('accountant',{...base,me:{holder:false,manager:false},shift:{id:'CS',mine:false,cash:3150},can_receive:false,can_return:false,can_settings:false});const box=await mount(e);
   assert.equal(box.querySelectorAll('[data-pcu-receive],[data-pcu-pay],[data-pcu-return],[data-pcu-settings]').length,0,'no buttons');}
  // not configured yet
- {const e=env('financial_manager',{configured:false,me:{manager:true},can_settings:true,registers:[],people:[]});const box=await mount(e);assert.match(box.textContent,/لسه ما اتحددتش/);assert.ok(box.querySelector('[data-pcu-settings]'));}
+ {const e=env('financial_manager',{configured:false,me:{manager:true},can_settings:true,registers:[],people:[]});const box=await mount(e);assert.match(box.textContent,/العهدة لم تُحدد بعد/);assert.ok(box.querySelector('[data-pcu-settings]'));}
  console.log('platform custody dom: ok');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

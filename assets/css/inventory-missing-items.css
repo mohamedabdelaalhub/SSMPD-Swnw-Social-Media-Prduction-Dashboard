@@ -1,0 +1,23 @@
+/* «طلب النواقص» (inventory-missing-items.js), docs/SWNW-CALM-STYLE.md. The pieces are the calm-one rules of swnw-calm.css; only what the window adds. Loaded with it. */
+.mi.calm-one{display:contents}
+.mi .calm-dlg button{font-family:inherit;cursor:pointer}.mi :is(h3,h4){color:var(--calm-ink)}
+.mi .calm-dlg-b>p{font-size:13px;color:var(--calm-mut)}
+.mi-r{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:0 8px;align-items:center;padding:12px 0;border-top:1px solid var(--calm-line)}
+.mi-r:last-child{border-bottom:1px solid var(--calm-line)}
+.mi-r h4{font-size:16px;line-height:1.5;overflow-wrap:anywhere}.mi .mi-r p{font-size:13px;color:var(--calm-mut)}
+.mi-r em{font-style:normal;font-weight:700;color:var(--calm-orange-ink)}
+.mi-st{display:flex;align-items:center;border:1px solid var(--calm-line);border-radius:var(--calm-r-ctl)}.mi-st:focus-within{border-color:var(--calm-blue)}
+.mi-st button{width:44px;height:44px;border:0;background:none;font-size:20px;color:var(--calm-ink)}
+.mi .mi-st input{width:56px;height:44px;padding:0;border:0;outline:0;background:none;text-align:center;font:800 16px var(--font);color:var(--calm-ink)}
+.mi .calm-search{display:flex;min-height:46px}
+.mi .calm-search input:is(:focus,:focus-visible){outline:0!important;box-shadow:none!important}
+.mi-opts{max-height:300px;overflow:auto;border:1px solid var(--calm-line);border-radius:var(--calm-r-inner);margin-top:8px}
+.mi-opts button{display:block;width:100%;min-height:44px;padding:10px 16px;border:0;border-bottom:1px solid var(--calm-line);background:none;text-align:start;color:var(--calm-ink)}
+.mi-opts b{display:block;font-size:14px;overflow-wrap:anywhere}.mi-opts span{font-size:13px;color:var(--calm-mut)}
+.mi .mi-opts p{padding:12px 16px;font-size:13px;color:var(--calm-mut)}
+.mi-add{border:0;background:none;min-height:44px;padding:0;font-size:14px;font-weight:700;color:var(--calm-ink);justify-self:start}
+.mi-when{display:grid;gap:6px;font-size:13px;color:var(--calm-mut)}.mi-when div{display:flex;flex-wrap:wrap;gap:8px}
+.mi-when button{min-height:44px;padding:0 14px;border:1px solid var(--calm-line);border-radius:var(--calm-r-ctl);background:var(--calm-surface);font-size:14px;color:var(--calm-ink)}
+.mi-when [aria-pressed=true]{border:2px solid var(--calm-ink);font-weight:700}
+.mi .mi-err{color:var(--calm-red)}.mi .mi-err:empty{display:none}
+@media(max-width:380px){.mi-st button{width:40px}.mi .mi-st input{width:44px}}

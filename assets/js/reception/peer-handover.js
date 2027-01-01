@@ -42,7 +42,7 @@
     /* «خدمات مفتوحة عندك» before the handover (owner 2026-12-17, mockup #1542) — soft warning; loads with its screen */
     if (!opts._gm && w.SSMPDLazy && w.SSMPDReception && w.SSMPDReception.ctx) {
       var again = function () { var o2 = {}; for (var k in opts) o2[k] = opts[k]; o2._gm = true; return openSend(o2); };
-      return w.SSMPDLazy.script(['assets/js/reception/reception-got-money.js?v=h-43dbb30389b4']).then(function () {
+      return w.SSMPDLazy.script(['assets/js/reception/reception-got-money.js?v=h-f2ae4abd96df']).then(function () {
         return new Promise(function (ok) { w.SSMPDGotMoney.beforeHandover(function () { ok(again()); }); });
       }, again);
     }
@@ -81,7 +81,7 @@
       /* «توريد بانستاباي» (20261205470000): record the transfer first (the drawer cash drops), then come back and hand over the rest */
       Array.prototype.forEach.call(box.querySelectorAll("[data-peer-instapay]"), function (b) { b.onclick = function () { close(box); w.SSMPDInstapay.cashier({ onDone: function () { openSend(opts); }, onClose: function () { openSend(opts); } }); }; });
       var f = box.querySelector("[data-peer-form]"); if (!f) return;
-      /* owner 2026-12-23 «خلّي المبلغ المتوقع يظهر للكاشير وقت التسليم» (20261226010000): what should be left in the drawer, and the difference while counting.
+      /* owner 2026-12-23 «خلّي المبلغ المتوقع يظهر للكاشير وقت التسليم» (20270103800000): what should be left in the drawer, and the difference while counting.
          An older server sends no `expected`: nothing extra is shown */
       function paintGap() {
         var g = f.querySelector('[data-peer-gap]'), t = total(), x = o.shift.expected == null ? null : Number(o.shift.expected), k = x === null ? 0 : Math.round((t - x) * 100) / 100;

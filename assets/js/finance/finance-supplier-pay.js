@@ -91,6 +91,8 @@
     });
     return out;
   }
+  // an opening balance, a device or a maintenance invoice carries words, not only a number
+  function refText(i) { return i.kind && i.kind !== 'invoice' ? esc(i.reference) : ltr(i.reference); }
   function linkBtn(c, u, invoice) {
     return c.can_create ? '<button type="button" class="btn ghost sm" data-link="' + esc(JSON.stringify({ kind: u.kind, id: u.id, amount: u.amount, label: u.label, invoice: invoice })) + '">اربط بالفواتير</button>' : '';
   }
@@ -109,7 +111,7 @@
     return (c.requests || []).filter(function (q) {
       if (q.status !== 'pending' || seen[q.invoice_id] || (c.invoices || []).some(function (i) { return i.id === q.invoice_id; })) return false;
       return (seen[q.invoice_id] = true);
-    }).map(function (q) { return '<div class="spay-flag" data-held="' + esc(q.invoice_id) + '"><b>' + (q.kind === 'opening' ? esc(q.reference) : ltr(q.reference)) + '</b>' + reqNotes(c, q.invoice_id) + '</div>'; }).join('');
+    }).map(function (q) { return '<div class="spay-flag" data-held="' + esc(q.invoice_id) + '"><b>' + refText(q) + '</b>' + reqNotes(c, q.invoice_id) + '</div>'; }).join('');
   }
   function alertPart(c, st) {
     if (!st || cents(st.open) <= 0 || cents(st.open) <= cents(st.free)) return '';
@@ -125,14 +127,14 @@
   /* ---------- payment request by invoice ---------- */
   function openPay(pre) {
     pre = pre || {};
-    var body = win('طلب سداد مورد'), sup = pre.supplier_id || '';
+    var body = win('طلب سداد مورد'), sup = pre.supplier_id || '', keep = null;
     function load() {
-      rpc('context', { supplier_id: sup || null }).then(function (c) { render(c); }).catch(function (e) { fail(body, e); });
+      rpc('context', { supplier_id: sup || null }).then(function (c) { render(c); if (keep) { putBack(body, keep); keep = null; } }).catch(function (e) { fail(body, e); });
     }
     function render(c) {
       var shifts = (data.active_shifts || []), me = (c.suppliers || []).filter(function (s) { return s.id === sup; })[0] || {};
       var st = sup ? standing(c, me) : null, g = guesses(c), heldRows = heldLines(c);
-      var flags = (c.invoices || []).map(function (i) { var n = lineNotes(c, i, g[i.id]); return n ? '<div class="spay-flag" data-flag="' + esc(i.id) + '"><b>' + (i.kind === 'opening' ? esc(i.reference) : ltr(i.reference)) + '</b> · الباقي عليها ' + money(i.open) + n + '</div>' : ''; }).join('') + heldRows;
+      var flags = (c.invoices || []).map(function (i) { var n = lineNotes(c, i, g[i.id]); return n ? '<div class="spay-flag" data-flag="' + esc(i.id) + '"><b>' + refText(i) + '</b> · الباقي عليها ' + money(i.open) + n + '</div>' : ''; }).join('') + heldRows;
       body.innerHTML = '<div class="spay-f"><label>المورد<select data-sup><option value="">اختار المورد</option>' + (c.suppliers || []).map(function (s) {
           return '<option value="' + esc(s.id) + '"' + (s.id === sup ? ' selected' : '') + '>' + esc(s.name) + ' — الباقي ' + money(s.balance) + '</option>'; }).join('') + '</select></label></div>' +
         (sup ? alertPart(c, st) + '<div class="spay-seg" role="group" aria-label="طريقة السداد"><b>طريقة السداد</b><button type="button" data-mode="amount" aria-pressed="true">مبلغ واحد على الحساب</button>' +
@@ -144,7 +146,7 @@
           '<div><small>الباقي بعد السداد</small><b data-t-after>' + money(c.open_total) + '</b></div></div>' +
           '<div class="sinv-scroll" data-preview><p class="empty">اكتب المبلغ وهيتوزّع على الأقدم الأول (الرصيد الافتتاحي ثم الفواتير بالتاريخ).</p></div></div>' +
         '<div data-part-pick hidden><b>اختار الفواتير اللي هتسددها</b>' + ((c.invoices || []).length ? (c.invoices || []).map(function (i) {
-          return '<label class="spay-pick" data-pick="' + esc(i.id) + '"><input type="checkbox" data-chk><span><b>' + ltr(i.reference) + '</b> · ' + ltr(day(i.invoice_date)) +
+          return '<label class="spay-pick" data-pick="' + esc(i.id) + '"><input type="checkbox" data-chk><span><b>' + refText(i) + '</b> · ' + ltr(day(i.invoice_date)) +
             '<br><small>الباقي عليها ' + money(i.open) + (Number(i.reserved) > 0 ? ' (منها ' + money(i.reserved) + ' في طلبات مستنية الاعتماد اتشالت)' : '') + '</small>' + lineNotes(c, i, g[i.id]) + '</span>' +
             '<input class="amt" data-amt inputmode="decimal" disabled aria-label="المبلغ من الفاتورة دي" data-max="' + esc(i.open) + '" value=""></label>'; }).join('')
           : '<p class="empty">مفيش فواتير عليها باقي للمورد ده</p>') + heldRows + '</div>' +
@@ -169,6 +171,7 @@
         '<div class="sinv-note">المدير المالي (حد غير اللي طلب) بيعتمد من «مراجعة». بعد الاعتماد يطلع «إذن صرف لمورد» بأرقام الفواتير، ولو فيه خصم من المنبع يطلع «إشعار الخصم» برقمه.</div>' +
         noticesPart(c.notices) + oldPart(c) : '');
       var sel = body.querySelector('[data-sup]');
+      plusSupplier(sel, function (s) { keep = typed(body); sup = s.id; load(); });
       sel.onchange = function () { sup = sel.value; load(); };
       if (!sup) return;
       var method = body.querySelector('[data-method]'), mode = 'amount', alloc = null, kind = 'supplies', baseTouched = false, seq = 0, timer = null, busy = false, blocked = false;
@@ -207,7 +210,7 @@
         if (!a || !(Number(a.amount) > 0)) { box.innerHTML = '<p class="empty">اكتب المبلغ وهيتوزّع على الأقدم الأول (الرصيد الافتتاحي ثم الفواتير بالتاريخ).</p>'; return; }
         box.innerHTML = '<table><thead><tr><th>الفاتورة</th><th>الباقي عليها</th><th>هيتسدد منها</th><th>الباقي بعد السداد</th></tr></thead><tbody>' + (a.lines || []).map(function (l) {
           var after = Number(l.after);
-          return '<tr data-line="' + esc(l.id) + '"><td class="r">' + (l.kind === 'opening' ? esc(l.reference) : ltr(l.reference)) + '<br><small>' + ltr(day(l.day)) + '</small></td><td>' + money(l.open) + '</td><td><b>' + money(l.take) +
+          return '<tr data-line="' + esc(l.id) + '"><td class="r">' + refText(l) + '<br><small>' + ltr(day(l.day)) + '</small></td><td>' + money(l.open) + '</td><td><b>' + money(l.take) +
             '</b></td><td>' + (after <= 0 ? '<span class="spay-ok">مسددة بالكامل</span>' : '<span class="spay-due-amt">' + money(after) + '</span>') + '</td></tr>'; }).join('') + '</tbody></table>' +
           (a.over ? '<p class="spay-err" role="alert">المبلغ (' + money(a.amount) + ') أكبر من الباقي كله للمورد (' + money(a.open_total) + ') — الطلب مش هيتسجل.</p>' : '');
       }
@@ -342,7 +345,7 @@
     var body = win('ربط سداد قديم بالفواتير');
     body.innerHTML = '<p>' + esc(u.label) + ' — <b>' + money(u.amount) + '</b>. الربط مرة واحدة بس، ومفيش فلوس بتتحرك.</p>' +
       (c.invoices || []).map(function (i) {
-        return '<label class="spay-pick" data-pick="' + esc(i.id) + '"><input type="checkbox" data-chk><span><b>' + ltr(i.reference) + '</b> · ' + ltr(day(i.invoice_date)) + '<br><small>الباقي عليها ' + money(i.open) +
+        return '<label class="spay-pick" data-pick="' + esc(i.id) + '"><input type="checkbox" data-chk><span><b>' + refText(i) + '</b> · ' + ltr(day(i.invoice_date)) + '<br><small>الباقي عليها ' + money(i.open) +
           '</small></span><input class="amt" data-amt inputmode="decimal" disabled data-max="' + esc(i.open) + '" aria-label="المبلغ من الفاتورة دي"></label>'; }).join('') +
       '<p class="spay-err" data-err role="alert"></p><div class="sinv-actions"><button type="button" class="btn ghost" data-back>رجوع</button><button type="button" class="btn btn-primary" data-save>اربط</button></div>';
     var left = Number(u.amount);
@@ -417,5 +420,35 @@
     };
     db.__supplierPay = true;
   }
+  /* ---------- «+ مورد جديد» (staff request 30, 2026-12-24) ---------- */
+  // Drawn only for who may already add suppliers (the server's inventory_can_manage, read through 'rights'); the window and the save are the store's own (render-inventory.js)
+  var mayAdd = null;
+  function plusSupplier(sel, onSaved) {
+    var I = w.SSMPDRenderInventory;
+    if (!I || !I.newSupplier) return;
+    var me = ((w.SSMPDAuth || {}).currentAdmin || {}).id || '';
+    if (!mayAdd || mayAdd.me !== me) mayAdd = { me: me, ask: Promise.resolve(w.SSMPDDb.client.rpc('clinic_finance_supplier_page', { p_action: 'rights', p: {} })).then(function (r) { if (r && r.error) throw r.error; return r && r.data && r.data.can_add === true ? r.data.suppliers || [] : null; }).catch(function () { mayAdd = null; return null; }) };
+    mayAdd.ask.then(function (all) {
+      if (!all || !sel.isConnected) return;
+      var b = d.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.setAttribute('data-new-supplier', ''); b.style.justifySelf = 'start'; b.textContent = '+ مورد جديد';
+      b.onclick = function () { I.newSupplier({ direct: true, suppliers: all, z: 9100, onSaved: function (s, added) { if (added) all.push(s); onSaved(s); } }); };
+      sel.closest('.spay-f').appendChild(b);
+    });
+  }
+  // what was typed stays when the supplier changes this way; the invoices, the payee and the tax number belong to the supplier and do not
+  var KEEP = ['[data-method]', '[data-shift]', '[data-cno]', '[data-cbank]', '[data-cdue]', '[data-ref]', '[data-note]', '[data-pay-amt]'];
+  function typed(body) { return KEEP.map(function (k) { var e = body.querySelector(k); return e ? e.value : ''; }); }
+  function putBack(body, vals) {
+    KEEP.forEach(function (k, i) { var e = body.querySelector(k); if (!e || !vals[i]) return; e.value = vals[i]; e.dispatchEvent(new w.Event(e.tagName === 'SELECT' ? 'change' : 'input')); });
+  }
   w.SSMPDSupplierPay = { openPay: openPay, openCheques: openCheques, close: close, notices: notices, printNotice: printNotice };
+  // «اربطها» on the supplier's page: straight to the link window of one old payment
+  w.SSMPDSupplierPay.link = function (supplierId, kind, id) {
+    var body = win('ربط سداد قديم بالفواتير');
+    return rpc('context', { supplier_id: supplierId }).then(function (c) {
+      var u = (c.unlinked || []).filter(function (x) { return x.kind === kind && x.id === id; })[0];
+      if (!u) throw new Error('السداد ده اتربط بفواتير قبل كده');
+      openLink(supplierId, { kind: u.kind, id: u.id, amount: u.amount, label: u.label }, c);
+    }).catch(function (e) { fail(body, e); });
+  };
 })(window, document);

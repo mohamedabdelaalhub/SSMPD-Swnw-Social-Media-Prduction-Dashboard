@@ -1,0 +1,10 @@
+{
+  "match": "المستخدم",
+  "title": "المستخدم",
+  "text": "عدد ما فُتح أو استُخدم. الباقي يرجع إلى المخزن.",
+  "article": "hospital-operations",
+  "tabs": [
+    "hospital_support",
+    "inpatient_services"
+  ]
+}

@@ -28,18 +28,55 @@
   function me() { var a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; return a && a.id; }
   function data(c) { return (c && c.data) || {}; }
 
+  /* what the patient pays now comes from ONE server function (visit_pays_now, 20261224350000): no price formula in this file.
+     xq.map = visit → its answer; asked once per snapshot for the visits that wait for something, then the visit card is painted again. */
+  var xq = { map: {}, data: null, job: null, got: null };
+  function waits(c) {
+    var D = data(c), ids = {};
+    (D.orders || []).forEach(function (o) { if (o.status === 'ordered') ids[o.visit_id] = 1; });
+    (D.invoices || []).forEach(function (i) { if (i.visit_id && (i.due != null ? n(i.due) > 0 : !!i.unpaid)) ids[i.visit_id] = 1; });
+    return ids;
+  }
+  function shares(c) {
+    var D = data(c); if (xq.data === D && xq.job) return xq.job;
+    var ids = Object.keys(waits(c)).slice(-200); xq.data = D;
+    return (xq.job = !ids.length || w.SSMPDMoneyHidden ? Promise.resolve(false) : rpcArrival(c, 'shares', { visit_ids: ids }).then(function (r) {
+      ((r && r.visits) || []).forEach(function (x) { xq.map[x.visit_id] = x; });
+      xq.got = D;
+      repaint(c); return true;
+    }, function () { return false; }));
+  }
+  function rpcArrival(c, a, p) {
+    var k = w.SSMPDDb && w.SSMPDDb.client; if (!k || typeof k.rpc !== 'function') return Promise.reject(new Error('تعذر الاتصال'));
+    return Promise.resolve(k.rpc('clinic_reception_arrival', { p_workspace: c.workspace, p_action: a, p_payload: p })).then(function (r) { if (r && r.error) throw r.error; return r && r.data; });
+  }
+  function repaint(c) {
+    var L = w.SSMPDReceptionLook; if (!L || !L.gmBlock) return;
+    d.querySelectorAll('[data-gm-host]').forEach(function (h) {
+      var v = (data(c).visits || []).filter(function (x) { return x.id === h.getAttribute('data-gm-host'); })[0], html = v && L.gmBlock(c, v, v.status === 'open', h.getAttribute('data-gm-due'));
+      if (!v || html === h.outerHTML) return;
+      var t = d.createElement('div'); t.innerHTML = html || ''; var el = t.firstElementChild, box = h.closest('.rx-modal'); if (!el) { h.remove(); return; }
+      h.replaceWith(el);   /* new buttons: the same press as the card (reception-look.js bindActions) or the open window (info) */
+      el.querySelectorAll('[data-rx-action]').forEach(function (b) { b.onclick = function () { if (box) box.remove(); c.act(b.dataset.rxAction, b.dataset.id); }; });
+    });
+  }
+  /* an entity pays part of this visit */
+  function entityVisit(c, visitId) {
+    var D = data(c), v = (D.visits || []).filter(function (x) { return x.id === visitId; })[0], a = v && (D.appointments || []).filter(function (x) { return x.id === v.appointment_id; })[0];
+    return !!(a && a.payer_kind === 'contract') || n((xq.map[visitId] || {}).payer) > 0;
+  }
+  /* waiting services that are all on the entity (the patient pays nothing) → what the entity pays, otherwise 0 */
+  function onEntity(c, visitId) { var o = owes(c, visitId); return o && o.known && o.pending.length && o.est <= 0 && !(o.dueAmt > 0) && !o.due.length ? o.payer : 0; }
+
   /* what the visit still owes and how */
   function owes(c, visitId) {
+    shares(c);
     var D = data(c), v = (D.visits || []).filter(function (x) { return x.id === visitId; })[0];
     if (!v) return null;
     var due = (D.invoices || []).filter(function (i) { return i.visit_id === visitId && (i.due != null ? n(i.due) > 0 : !!i.unpaid); });
     var pending = (D.orders || []).filter(function (o) { return o.visit_id === visitId && o.status === 'ordered'; });
-    var est = r2(pending.reduce(function (a, o) { var x = r2(n(o.price) * (n(o.quantity) || 1) * (1 - n(o.discount) / 100)); return a + x; }, 0));   /* exact, like the invoice (owner 2026-12-23) */
-    var pt = (D.patients || []).filter(function (p) { return p.id === v.patient_id; })[0] || {};
-    var credit = Math.max(0, n(pt.credit));
-    var dueAmt = r2(due.reduce(function (a, i) { return a + (i.due != null ? n(i.due) : 0); }, 0));
-    var advanceNeeded = r2(Math.max(0, est - credit));
-    return { visit: v, due: due, dueAmt: dueAmt, pending: pending, est: est, credit: credit, advance: advanceNeeded, total: r2(dueAmt + advanceNeeded) };
+    var x = xq.map[visitId], known = !!x || !(waits(c)[visitId]); x = x || {};   /* not answered yet: known = false and no amount is shown */
+    return { visit: v, due: due, dueAmt: n(x.invoices), pending: pending, known: known, payer: n(x.payer), est: n(x.waiting), advance: n(x.advance), total: n(x.to_collect) };
   }
 
   /* the latest payment of this patient today (who took it, how, when) — for «مدفوعة ✓ — استلمتها …» */
@@ -50,8 +87,8 @@
   }
   var METHOD = { cash: 'كاش', pos: 'فيزا', instapay: 'إنستا باي', wallet: 'محفظة', bank: 'تحويل بنكي' };
   function paidLabel(c, v) {
-    var o = owes(c, v && v.id); if (!o) return '';
-    if (o.total > 0 || (!o.pending.length && !(data(c).invoices || []).some(function (i) { return i.visit_id === v.id; }))) return '';
+    var o = owes(c, v && v.id); if (!o || !o.known) return '';
+    if (o.total > 0 || onEntity(c, v.id) > 0 || (!o.pending.length && !(data(c).invoices || []).some(function (i) { return i.visit_id === v.id; }))) return '';
     var p = lastPayment(c, v.patient_id), who = p && c.lookup ? c.lookup('people', p.created_by) : '';
     return 'مدفوعة ✓' + (p ? ' — استلمها ' + (who && who !== p.created_by ? who : 'زميل') + ' (' + (METHOD[p.method] || p.method || '') + ')' : '');
   }
@@ -61,38 +98,56 @@
     if (!f || f.querySelector('[data-gm-note]')) return;
     var p = d.createElement('p'); p.setAttribute('data-gm-note', ''); p.setAttribute('data-wide', ''); p.className = 'gm-note';
     p.innerHTML = 'الفلوس دي هتتحسب على <b>ورديتك إنت</b> — حتى لو حد تاني قفل الخدمة بعدين.';
-    f.insertBefore(p, f.firstChild);
+    var more = root._csMore || f; more.insertBefore(p, more.firstChild);   /* the collect sheet keeps it under «تفاصيل أكتر» */
   }
 
+  /* the amount is asked fresh from the server at the press. An entity's visit → the sheet with «على المريض» / «على الجهة»; else the usual window */
+  function ask(c, visitId) {
+    return rpcArrival(c, 'due', { visit_id: visitId }).then(function (r) { if (!r || !r.visit_id) throw new Error('الزيارة مش موجودة'); return r; });
+  }
+  function noAmount(e) { toast('المبلغ ما اتحمّلش — جرّب تاني' + (e && e.message ? ' (' + e.message + ')' : ''), 'error'); return false; }
   function open(visitId, c) {
-    var o = owes(c, visitId);
-    if (!o) { toast('افتح الزيارة تاني وجرّب', 'error'); return false; }
-    if (o.total <= 0) { toast('مدفوعة ✓ — مفيش فلوس مطلوبة على الزيارة دي', 'success'); return true; }
-    var O = w.SSMPDOwed;
-    if (o.due.length && O && O._t && O._t.collectVisit) {
-      if (!O._t.collectVisit(c, o.due.map(function (i) { return i.id; }))) return false;
-      shiftNote(); return true;
+    if (!owes(c, visitId)) { toast('افتح الزيارة تاني وجرّب', 'error'); return false; }
+    ask(c, visitId).then(function (info) {
+      if (!(n(info.payer_total) > 0)) return openUsual(info, c);
+      var S = w.SSMPDCollectShare ? Promise.resolve() : w.SSMPDLazy.script(['assets/js/reception/reception-collect-share.js?v=h-8ba6693a19d3']);
+      return S.then(function () { return w.SSMPDCollectShare.open(c, info); }).then(function (r) { if (r === 'collect') shiftNote(); if (!r) openUsual(info, c); });
+    }).catch(noAmount);
+    return true;
+  }
+  function openUsual(info, c) {
+    var O = w.SSMPDOwed, ids = info.invoice_ids || [];
+    if (!(n(info.to_collect) > 0)) {
+      if (ids.length) { toast('للمريض رصيد يغطي المطلوب — دوس «استخدام الرصيد»', 'info'); return; }
+      toast('مدفوعة ✓ — مفيش فلوس مطلوبة على الزيارة دي', 'success'); return;
     }
-    if (o.advance > 0 && O && O.prepay) {
-      if (!O.prepay(visitId, c)) return false;
-      var f = d.querySelector('.rx-modal form'), a = f && f.elements.amount;
-      if (a) { a.value = String(o.advance); a.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (ids.length && O && O._t && O._t.collectVisit) { if (O._t.collectVisit(c, ids)) shiftNote(); return; }
+    if (O && O.prepay && O.prepay(info.visit_id, c, info)) {
       var h = d.querySelector('.rx-modal #rx-title'); if (h) h.textContent = 'استلمت فلوس';
-      shiftNote(); return true;
+      shiftNote(); return;
     }
-    toast('افتح الزيارة من «الزيارات» ودوس «حصّل»', 'error'); return false;
+    toast('افتح الزيارة من «الزيارات» ودوس «حصّل»', 'error');
   }
 
   /* «خدمات مفتوحة عندك» */
-  function myRows(c) {
+  function myVisits(c) {
     var D = data(c), mine = me();
     var sh = (D.shifts || []).filter(function (s) { return s.status === 'open' && s.cashier_id === mine; })[0];
     var since = sh && sh.opened_at ? String(sh.opened_at) : new Date(Date.now() - 12 * 3600e3).toISOString();
-    return (D.visits || []).filter(function (v) { return v.opened_by === mine && String(v.opened_at || v.created_at || '') >= since; })
-      .map(function (v) { var o = owes(c, v.id); return o && o.total > 0 ? o : null; }).filter(Boolean);
+    return (D.visits || []).filter(function (v) { return v.opened_by === mine && String(v.opened_at || v.created_at || '') >= since; });
+  }
+  function myRows(c) {
+    return myVisits(c).map(function (v) { var o = owes(c, v.id); return o && (o.total > 0 || !o.known) ? o : null; }).filter(Boolean);
   }
   function close(box) { if (box && box.parentNode) box.parentNode.removeChild(box); }
   function beforeHandover(next, c) {
+    c = c || (w.SSMPDReception && w.SSMPDReception.ctx ? w.SSMPDReception.ctx() : null);
+    var ids = c ? waits(c) : {};
+    if (!c || !myVisits(c).some(function (v) { return ids[v.id]; })) { handoverList(next, c); return; }
+    if (shares(c) && xq.got === data(c)) { handoverList(next, c); return; }   /* the amounts are of this very snapshot */
+    shares(c).then(function () { handoverList(next, c); });
+  }
+  function handoverList(next, c) {
     c = c || (w.SSMPDReception && w.SSMPDReception.ctx ? w.SSMPDReception.ctx() : null);
     var rows = c ? myRows(c) : [];
     if (!rows.length) { next(); return; }
@@ -104,7 +159,7 @@
       rows.map(function (o) {
         var pt = (data(c).patients || []).filter(function (p) { return p.id === o.visit.patient_id; })[0] || {};
         var what = o.pending.map(function (x) { return (x.snapshot && x.snapshot.name) || 'خدمة'; }).concat(o.due.map(function (i) { return i.description || 'فاتورة'; })).join(' + ');
-        return '<div class="gm-row" data-gm-row="' + esc(o.visit.id) + '"><div class="gm-t"><b>ملف ' + esc(pt.file_no || '') + ' — ' + esc(what) + '</b><span>' + money(o.total) + '</span></div>' +
+        return '<div class="gm-row" data-gm-row="' + esc(o.visit.id) + '"><div class="gm-t"><b>ملف ' + esc(pt.file_no || '') + ' — ' + esc(what) + '</b><span>' + (o.known ? money(o.total) : 'المبلغ ما اتحمّلش') + '</span></div>' +
           '<div class="gm-btns"><button type="button" class="btn btn-primary" data-gm-have="' + esc(o.visit.id) + '">الفلوس معايا</button>' +
           '<button type="button" class="btn" data-gm-not="' + esc(o.visit.id) + '">ماتدفعتش لسه</button></div><span class="gm-ans" hidden></span></div>';
       }).join('') +
@@ -154,7 +209,12 @@
   }
   function hhmm(t) { try { return new Date(t).toLocaleString('ar-EG-u-nu-latn', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }); } catch (e) { return ''; } }
   function other(visitId, c) {
-    var o = owes(c, visitId); if (!o || o.total <= 0) { toast('مفيش فلوس مطلوبة على الزيارة دي', 'info'); return false; }
+    if (!owes(c, visitId)) { toast('افتح الزيارة تاني وجرّب', 'error'); return false; }
+    ask(c, visitId).then(function (info) { otherShift(visitId, c, n(info.to_collect)); }).catch(noAmount);
+    return true;
+  }
+  function otherShift(visitId, c, total) {
+    if (!(total > 0)) { toast('مفيش فلوس مطلوبة على الزيارة دي', 'info'); return false; }
     var box = sheet('الفلوس اتسلمت في وردية حد تاني', '<input class="in gm-in" type="search" data-gm-q placeholder="دوّر بالاسم…" aria-label="دوّر على الوردية"><div data-gm-shifts><p class="gm-soft">بيحمّل الورديات…</p></div><p class="gm-soft">ورديات آخر 48 ساعة — الأحدث فوق.</p>', 'data-gm-other');
     var all = [];
     function paint() {
@@ -172,7 +232,7 @@
       var s = all.filter(function (x) { return x.id === b.getAttribute('data-gm-shift'); })[0]; if (!s) return;
       var sh = box.querySelector('.gm-sheet');
       sh.innerHTML = '<div class="gm-head"><h3>' + esc(s.cashier) + '</h3><button type="button" class="gm-x" data-gm-close aria-label="قفل">✕</button></div>' +
-        '<label class="gm-f">المبلغ<input class="in gm-in" type="number" min="1" step="0.01" data-gm-amt value="' + esc(o.total) + '"></label>' +
+        '<label class="gm-f">المبلغ<input class="in gm-in" type="number" min="1" step="0.01" data-gm-amt value="' + esc(total) + '"></label>' +
         '<p class="gm-ok">كاش — هتتحسب على <b>وردية ' + esc(s.cashier) + '</b>، مش على ورديتك. ورديتك مش هتتغيّر.</p>' +
         '<p class="gm-soft">لو الدفع كان فيزا أو إنستا باي أو محفظة: سجّله على ورديتك بـ«💰 استلمت فلوس» مع رقم العملية.</p>' +
         '<p class="gm-soft">' + (s.status === 'open' ? 'ورديتها مفتوحة: بيوصلها تنبيه، ولما تدوس «أيوه استلمتها» الفلوس بتتسجل على ورديتها.' : 'ورديتها اتسلّمت: بيوصلها تنبيه تأكّد، ولو محدش ردّ خلال يوم بيروح للحسابات.') + '</p>' +
@@ -227,5 +287,5 @@
     if (!xs.at || Date.now() - xs.at > 60000) load(c, host); else inbox(c, host);
   }
 
-  w.SSMPDGotMoney = { open: open, owes: owes, paidLabel: paidLabel, beforeHandover: beforeHandover, other: other, decorate: decorate, badgeFor: badgeFor, _t: { myRows: myRows, xs: xs, load: load, inbox: inbox } };
+  w.SSMPDGotMoney = { open: open, owes: owes, shares: shares, entityVisit: entityVisit, onEntity: onEntity, paidLabel: paidLabel, beforeHandover: beforeHandover, other: other, decorate: decorate, badgeFor: badgeFor, _t: { myRows: myRows, xs: xs, load: load, inbox: inbox } };
 })(window, document);

@@ -1,12 +1,10 @@
--- LIVE DRY-RUN of 20261226010000_simple_shifts_amounts_visible.sql — everything ROLLS BACK. PASS/FAIL only: no names, no real figures.
+-- LIVE DRY-RUN of 20270103800000_simple_shifts_amounts_visible.sql — everything ROLLS BACK. PASS/FAIL only: no names, no real figures.
 -- Run the WHOLE file as postgres, before the apply. Every simple-shifts file up to 20261223233000 must already be live.
 -- Throwaway people and drawers only. The simple-shifts switch changes inside this transaction only; the blind-count setting is only read.
 begin;
 set local lock_timeout = '5s';
 create temp table t_res(step text, ok boolean, detail text) on commit drop;
--- >>> body 20261226010000 >>>
-set local lock_timeout = '5s';
-
+-- >>> body 20270103800000 >>>
 do $$ begin
   if to_regclass('clinic_finance.show_expected_saved_defs') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   if to_regclass('clinic_finance.send_advance_saved_defs') is null or to_regprocedure('clinic_finance.blind_on()') is null or to_regprocedure('clinic_finance.simple_shifts_blind()') is null then
@@ -22,8 +20,9 @@ revoke all on clinic_finance.show_expected_saved_defs from public, anon, authent
 drop trigger simple_shifts_blind on clinic_finance.simple_shift_settings;
 drop function clinic_finance.simple_shifts_blind();
 
--- the platform share platform_share_out() would take from this drawer now; p_less = cash that leaves the drawer before it
-create function clinic_finance.platform_share_next(p_shift uuid, p_less numeric default 0) returns numeric language plpgsql stable security definer set search_path = pg_catalog, public as $$
+-- the platform share platform_share_out() would take from this drawer now. cash_limit already leaves out money on its way (20261224300000), exactly as it does
+-- at the hand-in itself, when that money has left the drawer: it is not subtracted a second time here
+create function clinic_finance.platform_share_next(p_shift uuid) returns numeric language plpgsql stable security definer set search_path = pg_catalog, public as $$
 declare s clinic_finance.shifts%rowtype; due numeric;
 begin
   if to_regprocedure('clinic_finance.platform_share_due(uuid)') is null or to_regprocedure('clinic_finance.platform_custody_register()') is null then return 0; end if;
@@ -31,16 +30,15 @@ begin
   if s.id is null or s.status <> 'open' or s.ended_at is not null or s.is_main or not clinic_finance.hand_in_drawer(s.register_id) then return 0; end if;
   if clinic_finance.platform_custody_register() is null then return 0; end if;
   select coalesce(sum(x.due), 0) into due from clinic_finance.platform_share_due(s.register_id) x where x.due > 0;
-  return least(due, greatest(0, clinic_finance.cash_limit(s.id) - p_less));
+  return least(due, clinic_finance.cash_limit(s.id));
 end $$;
-revoke all on function clinic_finance.platform_share_next(uuid, numeric) from public, anon, authenticated;
+revoke all on function clinic_finance.platform_share_next(uuid) from public, anon, authenticated;
 
 -- «سلّمت الفلوس»: what the count will be compared with. A shift closed without a count: all of its cash, as in hand_in_late
 create function clinic_finance.hand_in_expected(p_shift uuid) returns numeric language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare way numeric := clinic_finance.shift_in_transit(p_shift);
 begin
   if exists (select 1 from clinic_finance.uncounted_closes where shift_id = p_shift) then return clinic_finance.shift_cash(p_shift); end if;
-  return round(clinic_finance.shift_cash(p_shift) - way - clinic_finance.platform_share_next(p_shift, way), 2);
+  return round(clinic_finance.shift_cash(p_shift) - clinic_finance.shift_in_transit(p_shift) - clinic_finance.platform_share_next(p_shift), 2);
 end $$;
 revoke all on function clinic_finance.hand_in_expected(uuid) from public, anon, authenticated;
 
@@ -137,6 +135,14 @@ $a$,
      $a$  return v;$a$,
      $b$  if jsonb_typeof(v->'open_shift') = 'object' then v := v || jsonb_build_object('expected', round(clinic_finance.shift_cash((v->'open_shift'->>'id')::uuid), 2)); end if;
   return v;$b$),
+    -- cash taken before the service is the first money of most days: it opens the shift by itself like a receipt, and never goes on a shift of another day
+    (case when to_regprocedure('ro_inner.clinic_reception_holds(uuid,text,jsonb,uuid)') is not null then 'ro_inner' else 'public' end || '.clinic_reception_holds(uuid,text,jsonb,uuid)',
+     $a$    if v_sh.id is null then raise exception 'افتح ورديتك الأول — الفلوس بتبقى معاك على ورديتك'$a$,
+     $b$    if clinic_finance.simple_shifts_on() then v_sh := clinic_reception.advance_shift(p_workspace); end if;
+    if v_sh.id is null then raise exception 'افتح ورديتك الأول — الفلوس بتبقى معاك على ورديتك'$b$),
+    ('clinic_reception.pre_service_holds_convert(uuid,uuid,uuid)',
+     $a$f.id = v_sh.finance_shift_id and (f.status <> 'open' or f.ended_at is not null)$a$,
+     $b$f.id = v_sh.finance_shift_id and (f.status <> 'open' or f.ended_at is not null or clinic_reception.business_day(f.opened_at) < clinic_reception.business_day(now()))$b$),
     ('public.clinic_finance_peer_handover(text,jsonb,uuid)',
      $a$  if clinic_finance.blind_on() or jsonb_typeof(v) is distinct from 'object' then return v; end if;$a$,
      $b$  if clinic_finance.blind_on() or jsonb_typeof(v) is distinct from 'object' then return v; end if;
@@ -153,7 +159,7 @@ end $$;
 
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 notify pgrst, 'reload schema';
--- <<< body 20261226010000 <<<
+-- <<< body 20270103800000 <<<
 -- one call exactly as the browser makes it, signed in as that person
 create function pg_temp.as_(p_admin uuid, p_sql text, a1 text, a2 jsonb) returns jsonb language plpgsql as $f$
 declare u text; v jsonb;

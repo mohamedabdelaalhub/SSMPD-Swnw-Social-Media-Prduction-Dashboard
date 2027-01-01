@@ -1,0 +1,9 @@
+{
+  "match": "الغرفة والمريض|المرافق",
+  "title": "الغرفة والمريض",
+  "text": "الغرف التي بها مريض الآن.",
+  "article": "hospital-kitchen",
+  "tabs": [
+    "hospital_support"
+  ]
+}

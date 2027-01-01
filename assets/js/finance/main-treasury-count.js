@@ -12,7 +12,7 @@ function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){retur
 function money(v){return window.SSMPDMoney.format(v,{locale:'ar-EG-u-nu-latn'});}
 function stamp(v){if(!v)return '—';var t=new Date(v);if(isNaN(t))return '—';return t.toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit'})+' '+t.toLocaleTimeString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'});}
 function uuid(){if(w.crypto&&w.crypto.randomUUID)return w.crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,function(){return (Math.random()*16|0).toString(16);});}
-function rpc(name,args){var db=w.SSMPDDb;if(!db||!db.client)return Promise.reject(Error('تعذر الاتصال'));return Promise.resolve(db.client.rpc(name,args||{})).then(function(r){if(!r||r.error)throw (r&&r.error)||Error('تعذر التحميل');return r.data;});}
+function rpc(name,args){var db=w.SSMPDDb;if(!db||!db.client||typeof db.client.rpc!=='function')return Promise.reject(Error('تعذر الاتصال'));return Promise.resolve(db.client.rpc(name,args||{})).then(function(r){if(!r||r.error)throw (r&&r.error)||Error('تعذر التحميل');return r.data;});}
 function errText(e){if(e&&e.hint==='open_main_shift'&&!/افتح وردية/.test(e.message||''))return 'افتح وردية الخزينة الرئيسية باسمك قبل الاستلام';var m=e&&(e.message||e.details)||'';return /[؀-ۿ]/.test(m)?m:'حصلت مشكلة ومقدرناش نكمل — جرّب تاني';}
 
 /* the box */
@@ -32,7 +32,7 @@ function html(v){
   return '<div class="mc-p'+(old?' is-late':'')+'"><span>'+esc(stamp(p.closed_at))+' — '+esc(p.by)+' — معدود '+money(p.counted)+' · الدفتري '+money(p.expected)+(df?' · فرق '+money(df):' · مطابق')+(old?' · مستني من أكتر من 24 ساعة':'')+'</span><button type="button" class="btn sm" data-mc-review="'+esc(p.id)+'">مراجعة</button></div>';}).join('')+'</div>';
  return h+'<div class="mc-form" data-mc-form hidden></div><p class="mc-status" data-mc-status role="status"></p>';
 }
-/* x = the book cash of the open main shift (owner 2026-12-23, 20261226010000), shown before counting with the live difference. An older server sends none */
+/* x = the book cash of the open main shift (owner 2026-12-23, 20270103800000), shown before counting with the live difference. An older server sends none */
 function countForm(x){
  return '<form data-mc-count-form><p>عدّ الفلوس اللي في الخزينة الرئيسية واكتب عدد الأوراق أو القطع لكل فئة.</p><div class="mc-den">'+DEN.map(function(c){return '<label>فئة '+c+' جنيه<input type="number" name="c_'+c.replace('.','_')+'" value="0" min="0" max="9999999" step="1" autocomplete="off" inputmode="numeric"></label>';}).join('')+'</div>'+
   '<p class="mc-total">الإجمالي المعدود: <b data-mc-total>0.00</b> ج.م'+(x!=null?' · المفروض في الخزينة: <b data-mc-expected>'+money(x)+'</b> · الفرق: <b data-mc-diff>'+signed(-x)+'</b>':'')+'</p><label>ملاحظة (اختياري)<input name="note" maxlength="1000" placeholder="مثلاً: جرد آخر اليوم"></label>'+

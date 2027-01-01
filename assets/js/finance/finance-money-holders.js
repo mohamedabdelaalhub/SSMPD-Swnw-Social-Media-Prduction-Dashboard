@@ -1,7 +1,7 @@
 /* «مين لسه عنده فلوس» + «إعداد الورديات البسيطة» (owner 2026-12-23; mockup docs/ui-references/mockups/2026-12-23-simple-shifts/, screen owner).
    Server: public.clinic_finance_money_holders(list | remind | options) — 20261223180000; saving goes through clinic_finance_hand_in('settings_save').
    Lazy: finance-today.js (card) and app.js (🔔 types money_late / money_ask) load it after simple-shifts.css + reception-simple-shifts.js.
-   Amounts and the total are always shown (owner 2026-12-23, 20261226010000). «—» = an older server that sent none, never a zero. */
+   Amounts and the total are always shown (owner 2026-12-23, 20270103800000). «—» = an older server that sent none, never a zero. */
 (function (w, d) {
   'use strict';
   if (w.SSMPDMoneyHolders) return;
@@ -30,7 +30,7 @@
   function paint(s, v) {
     var ask = v.items.filter(function (i) { return i.kind !== 'remainder'; });
     s.body.innerHTML = (v.enabled ? '' : '<div class="ss-sure" data-mh-off><p>' + (v.items.length ? 'الورديات البسيطة مقفولة. الفلوس دي من قبل ما تتقفل، ولسه مستنية.' : 'الورديات البسيطة لسه مقفولة. الشاشة دي هتتملي بعد ما تتشغّل.') + '</p></div>') +
-      (stale(v) ? '<div class="ss-sure" data-mh-stale><p>قفل الساعة 4 الفجر ' + (v.auto_close_ran_at ? 'آخر مرة اشتغل ' + esc(U.when(v.auto_close_ran_at)) : 'لسه ما اشتغلش') + '. الورديات المنسية هتفضل مفتوحة لحد ما يشتغل.</p></div>' : '') +
+      (stale(v) ? '<div class="ss-sure" data-mh-stale><p>قفل الساعة 4 الفجر ' + (v.auto_close_ran_at ? 'آخر مرة اشتغل ' + esc(U.when(v.auto_close_ran_at)) : 'لسه ما اشتغلش') + '. الوردية المنسية تُغلق وحدها مع أول مبلغ يسجّله صاحبها.</p></div>' : '') +
       '<div class="ss-card" data-mh-total><span class="ss-mut">كاش لسه ما وصلش خزنة الفرع</span><div class="ss-row">' +
         '<b class="ss-big">' + (v.total == null ? '—' : U.money(v.total)) + '</b>' + (v.late ? '<span class="ss-tag o" data-mh-late>' + esc(v.late) + ' متأخر</span>' : '') + '</div>' +
         (v.people ? '<span class="ss-mut">مع ' + esc(v.people) + '</span>' : '') + '</div>' +

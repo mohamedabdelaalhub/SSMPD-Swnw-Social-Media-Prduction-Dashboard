@@ -1,0 +1,9 @@
+{
+  "match": "على الجهة",
+  "title": "ما تتحمله الجهة",
+  "text": "المبلغ الذي تدفعه الجهة من إجمالي الجواب، والباقي على المريض.",
+  "article": "collect-patient-entity-share",
+  "tabs": [
+    "reception_services"
+  ]
+}

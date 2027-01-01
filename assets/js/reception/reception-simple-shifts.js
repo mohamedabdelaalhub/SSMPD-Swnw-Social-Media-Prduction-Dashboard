@@ -2,7 +2,7 @@
    الورديات»; mockup docs/ui-references/mockups/2026-12-23-simple-shifts/, screens home / count / done / receive).
    Server: public.clinic_finance_hand_in(action, payload, token) — 20261223120000. Lazy: reception-drawer.js loads it only when the switch
    is ON and the cashier has something to show; peer-handover.js loads it only when money waits for the signed-in person.
-   No amount is hidden (owner 2026-12-23, 20261226010000): the cashier sees «المفروض في الدرج» of their own drawer, the receiver sees what the giver
+   No amount is hidden (owner 2026-12-23, 20270103800000): the cashier sees «المفروض في الدرج» of their own drawer, the receiver sees what the giver
    counted («سلّم») before counting it, both with the live difference. A figure an older server doesn't send is simply not shown. */
 (function (w, d) {
   'use strict';
