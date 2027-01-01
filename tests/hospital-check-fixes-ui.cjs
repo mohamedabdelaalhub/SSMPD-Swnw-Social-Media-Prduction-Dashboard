@@ -1,0 +1,23 @@
+// The windows of the hospital's check fixes (2027-01-01) in the real page, at 390 and 1280, over the real migrations: the exit of a patient who owes waits for the administrative manager and the guard sees no
+// amount, an exit before its time, and the mortuary takes the patient who died from his bed. SHOTS=<folder> saves pictures.
+const { boot, assert, FIX, id } = require('./helpers/hospital-check-fixes.cjs'), { open, run } = require('./helpers/hospital-page.cjs');
+async function scene() {
+  const D = '2026-12-28T', db = await boot(FIX[FIX.length - 1].replace(/^\d+_|\.sql$/g, ''), { on: ['security', 'mortuary'] }); for (const [n, ...d] of [[21, 'admission_office'], [22, 'guard'], [25, 'admin_manager'], [26, 'mortuary_worker']]) await db.give(n, ...d);
+  const s = [0]; for (const n of [1, 2, 3]) s.push(await db.admit(n, n, `${D}07:0${n}`)); await db.q(`update inpatient.stays set expected_end = '2026-12-28T20:00+02' where id = '${s[1]}'`); await db.call(1, 'case_file_setup_act', 'assign', { duty: 'patient_accounts', admin_id: id(23) }); await db.at(D + '09:00'); await db.me(23); await db.board_();
+  await db.q(`insert into case_file.lines(branch_id, account_id, source, ref, grp, name, qty, unit_price, amount, bearer, at, by_id) select a.branch_id, a.id, 'operation', 'x-' || a.stay_id, 'theatre', 'بند تجريبي', 1, 500, 500, 'patient', public.tnow(), '${id(23)}' from case_file.accounts a`);
+  await db.exec('insert into hospital.notice_seen(notice_id, branch_id, admin_id) select n.id, n.branch_id, a.id from hospital.notices n cross join public.admins a'); await db.me(21); return Object.assign(db, { s, code: await db.val(`select right(x.patient_code, 4) from public.patients x join inpatient.stays y on y.patient_id = x.id where y.id = '${s[3]}'`) });
+}
+run('hospital-check-fixes-ui', async (browser, width) => {
+  const db = await scene(), P = await open(browser, width, db), { $, dlg, txt, press, chip, fill, row, save, closed, check, foot } = P, list = async () => (await txt('[data-list=exits]'));
+  // what is open is in the window, and the permit waits for the second person
+  await P.go('exit'); assert.match(await list(), /المتبقي على المريض/); await row('مريض تجريبي 1', 'إصدار إذن الخروج'); assert.match(await dlg.innerText(), /ما زال مفتوحًا[\s\S]*500/); await save(); await P.err(/سبب الخروج/); await fill('reason', 'يسدد الباقي غدًا'); await check('fix-exit-open'); await save(); await closed(); assert.match(await list(), /بانتظار موافقة المدير الإداري[\s\S]*يسدد الباقي غدًا/);
+  // before its time
+  await foot(); await save(); await P.err(/اختر المريض/); await dlg.locator('[data-f=stay_id]').selectOption(db.s[2]); await chip('لم تتم'); await save(); await P.err(/سبب الخروج قبل الموعد/); await fill('reason', 'طلب المريض الخروج'); await check('fix-exit-early'); await save(); await closed(); assert.match(await list(), /مريض تجريبي 2/);
+  // the guard: no amount, no button; the manager approves one and refuses the other
+  await P.as(22); await P.go('exit'); assert.doesNotMatch(await list(), /500|المتبقي|يسدد/); assert.equal(await $('[data-list=exits] button', { hasText: 'استلام الإذن' }).count(), 0);
+  await P.as(25); await P.go('exit'); await row('مريض تجريبي 1', 'مراجعة الخروج'); await check('fix-exit-sign'); await save(); await closed(); await row('مريض تجريبي 2', 'مراجعة الخروج'); await press('رفض'); await P.err(/سبب الرفض/); await fill('note', 'يسدد أولًا'); await press('رفض'); await closed();
+  await P.as(22); await P.go('exit'); await row('مريض تجريبي 1', 'استلام الإذن'); await fill('no', await db.val(`select no from hospital.patient_permits where stay_id = '${db.s[1]}' and state = 'issued'`)); await chip('مطابق'); await save(); await closed(); assert.match(await txt('[data-list=exited]'), /مريض تجريبي 1/);
+  // the mortuary: the patient is picked from the beds and checked by his wristband; his bed is free at once
+  await P.as(26); await P.go('receive'); await foot(); await fill('bracelet', 'م-001'); await chip('داخلي'); await dlg.locator('[data-f=stay_id]').selectOption(db.s[3]); assert.match(await dlg.innerText(), /تنتهي إقامته من وقت الوفاة/); await fill('died_at', '2026-12-28T08:30'); await fill('in_at', '2026-12-28T08:50'); await save(); await P.err(/آخر 4 أرقام/); await fill('file_no', '0000'); await save(); await P.err(/رقم الملف لا يطابق/); await check('fix-mortuary-receive'); await fill('file_no', db.code); await save(); await closed();
+  assert.match(await txt('.hsp [data-list]'), /مريض تجريبي 3[\s\S]*كان على/); assert.ok(await db.val(`select ended_at from inpatient.stays where id = '${db.s[3]}'`)); assert.deepEqual(P.errors, []);
+});
