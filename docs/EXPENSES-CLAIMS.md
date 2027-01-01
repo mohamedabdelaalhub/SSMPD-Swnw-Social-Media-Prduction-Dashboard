@@ -31,6 +31,12 @@ One row per case, header row exactly:
 Dates `yyyy-MM-dd`, month `yyyy-MM`, numbers Latin without «جم», «حالة الزيارة» = «ناجحة» or «لم تتم» (commission 0). No phones.
 `رقم المطالبة` must match «مطالبات المنصات». The dashboard never writes to this tab.
 
+## A payment is counted once (20261228100000)
+* `ec-sync` writes the queued lines first and reads the file after, so a line written now is read back in the same run.
+* An approved payment is subtracted from the balance until its own line (`SSMPD-…`) has been read back from the file. The queue's «done» is not enough.
+* The balance is checked when a payment is asked for and again when it is approved, from any screen (hint `balance_changed`).
+* Not covered: a payment asked for directly in «حساب الشريك» does not look at the card file.
+
 ## Known limits (reported to main chat)
 * The existing period audit posts `ours − agreed` to 4122 at once (owner decision 2026-11-26), so the disputed part of a claim becomes
   «خصم مراجعة» income when the green part is paid. If the platform later wins the dispute it needs a new decision.

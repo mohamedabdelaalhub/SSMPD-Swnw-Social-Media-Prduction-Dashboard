@@ -49,7 +49,7 @@
   }
   if (!document.querySelector('script[data-ssmpd-ea]')) {
     var employeeScript = document.createElement('script');
-    employeeScript.src = 'assets/js/hr/employee-assistant.js?v=h-885853183c6c';
+    employeeScript.src = 'assets/js/hr/employee-assistant.js?v=h-629b579c4db5';
     employeeScript.defer = true;
     employeeScript.setAttribute('data-ssmpd-ea', 'script');
     document.body.appendChild(employeeScript);

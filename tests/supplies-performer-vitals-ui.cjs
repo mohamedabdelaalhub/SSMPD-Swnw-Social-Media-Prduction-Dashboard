@@ -45,8 +45,8 @@ const line=(o,i)=>'[data-pf-order="'+o+'"] [data-pf-line="'+o+'|'+i+'"]';
 for(const [w,h] of [[1280,900],[390,844]]){
  // 1) nursing — performer screen from the nursing day screen
  let p=await page(b,w,h,['nursing']);await nursing(p);
- assert.equal(await p.locator('[data-nd="kit"]').count(),0,'no kit editor for a nurse');
- await p.click('[data-nd="performer"]');await p.waitForSelector('[data-pf-order="o1"] [data-pf="exec"]');
+ await p.click('[data-nd="tools"]');assert.equal(await p.locator('[data-nd="kit"]').count(),0,'no kit editor for a nurse');await p.click('[data-nd="home"][aria-label="رجوع"]');
+ await p.click('[data-nd="tools"]');await p.click('[data-nd="performer"]');await p.waitForSelector('[data-pf-order="o1"] [data-pf="exec"]');
  assert.match(await p.textContent('.ps-bar'),/تنفيذ وتسجيل المستلزمات[\s\S]*هدى حمدى ابراهيم/);
  assert.equal(await p.locator('[data-pf-order="o0"][data-done="1"]').count(),1);assert.equal(await p.locator('[data-pf-order="o0"]').evaluate(e=>getComputedStyle(e).opacity),'0.6','executed = dimmed ✓');
  assert.match(await p.textContent(line('o1','GLV')),/في سعر الخدمة/);assert.match(await p.textContent(line('o1','ANS')),/بيتحاسب 15 ج\.م/);
@@ -71,35 +71,35 @@ for(const [w,h] of [[1280,900],[390,844]]){
  await p.fill('[data-pf-reason="o3"]','المريض رفض البنج');await p.click('[data-pf-order="o3"] [data-pf="none_go"]');await p.waitForSelector('[data-pf-order="o3"][data-done="1"]');
  c=(await calls(p,'execute'))[2];assert.deepEqual({n:c[2].no_materials,r:c[2].material_note,o:c[2].order_id},{n:true,r:'المريض رفض البنج',o:'o3'});
  if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'performer-done-'+w+'.png'),fullPage:true});
- await p.click('[data-pf="back"]');await p.waitForSelector('.nd-pc');
+ await p.click('[data-pf="back"]');await p.click('[data-nd="home"][aria-label="رجوع"]');await p.waitForSelector('.nd-pc');
  // 2) triage vitals
- await p.click('[data-nd-card="a1"] .nd-row > [data-nd="triage"]');await p.waitForSelector('[data-nd-vital="sugar"]');
+ await p.click('[data-nd-card="a1"] [data-nd="more"]');await p.click('.nd-win [data-nd="triage"]');await p.waitForSelector('[data-nd-vital="sugar"]');
  assert.equal(await p.getAttribute('[data-nd-vital="bp"]','data-state'),'measured');
- assert.match(await p.textContent('[data-nd-kit]'),/هيتخصم مع «حفظ وإبلاغ الدكتور» من[\s\S]*مش على فاتورة المريض/);
+ assert.match(await p.textContent('[data-nd-kit]'),/تُخصم من[\s\S]*لا تُضاف إلى فاتورة المريض/);
  await p.fill('[name="sugar_mgdl"]','140');await p.click('[data-nd-vital="sugar"] [data-v="refused"]');
  assert.equal(await p.locator('[name="sugar_mgdl"]').isDisabled(),true);assert.equal(await p.inputValue('[name="sugar_mgdl"]'),'');
- assert.match(await p.textContent('[data-nd-kitrow="sugar"]'),/مش هيتخصم — رفض/);
- await p.click('[data-nd-vital="spo2"] [data-v="not_done"]');assert.match(await p.textContent('[data-nd-kitrow="spo2"]'),/مش هيتخصم — متعملش/);
+ assert.match(await p.textContent('[data-nd-kitrow="sugar"]'),/لا يُخصم: رفض/);
+ await p.click('[data-nd-vital="spo2"] [data-v="not_done"]');assert.match(await p.textContent('[data-nd-kitrow="spo2"]'),/لا يُخصم: لم يتم/);
  await p.click('[data-nd-vital="temp"] [data-v="measured"]');await p.fill('[name="temp_c"]','37.2');
  await p.selectOption('[data-nd-kitloc]','L-M');assert(await fit(p),'no sideways scroll on the triage form at '+w);
  if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'vitals-'+w+'.png'),fullPage:true});
- await p.click('[data-nd="save_rec"]');await p.waitForSelector('.nd-pc');
+ await p.click('[data-nd="save_rec"]');await p.waitForSelector('.nd-stp [aria-current][data-v="3"]');await p.click('.calm-top [data-nd="list"]');await p.waitForSelector('.nd-pc');
  c=(await calls(p,'triage_save'))[0];assert.deepEqual(c[2].vital_states,{bp:'measured',pulse:'not_done',temp:'measured',spo2:'not_done',weight:'not_done',sugar:'refused'});
  assert.equal(c[2].sugar_mgdl,null);assert.equal(c[2].temp_c,37.2);assert.equal(c[2].bp_sys,120);assert.equal(c[2].kit_location_id,'L-M');assert.equal(c[2].status,'recorded');
  assert((await toasts(p)).some(t=>t[1]==='warning'&&/متخصمتش: مفيش رصيد/.test(t[0])),'stock warning shown');
  assert.deepEqual(p.errors,[]);await p.close();
  // 3) head nursing — kit editor
- p=await page(b,w,h,['head_nursing']);await nursing(p);await p.click('[data-nd="kit"]');await p.waitForSelector('[data-kit-vital="sugar"] [data-kit="add"]');
+ p=await page(b,w,h,['head_nursing']);await nursing(p);await p.click('[data-nd="tools"]');await p.click('[data-nd="kit"]');await p.waitForSelector('[data-kit-vital="sugar"] [data-kit="add"]');
  assert.match(await p.textContent('.ps-bar'),/طقم الفيتلة — بتظبطه رئيسة التمريض/);
  await p.click('[data-kit-vital="sugar"] [data-kit="add"]');await p.selectOption('[data-kit-vital="sugar"] [data-kit-item]','CTN');await p.fill('[data-kit-vital="sugar"] [data-kit-qty]','2');
  await p.click('[data-kit-vital="temp"] [data-kit="del"]');assert(await fit(p),'kit editor fits at '+w);
  if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'vitals-kit-'+w+'.png'),fullPage:true});
  await p.click('[data-kit="save"]');await p.waitForFunction(()=>__t.some(t=>t[0]==='اتحفظ طقم الفيتلة'));
  c=(await calls(p,'save'))[0];assert.equal(c[0],'clinic_reception_vitals_kit');assert.deepEqual(c[2],{lines:[{vital:'sugar',item_id:'CTN',quantity:2}]});
- await p.click('.ps-bar [data-kit="back"]');await p.waitForSelector('.nd-pc');assert.deepEqual(p.errors,[]);await p.close();
+ await p.click('.ps-bar [data-kit="back"]');await p.click('[data-nd="home"][aria-label="رجوع"]');await p.waitForSelector('.nd-pc');assert.deepEqual(p.errors,[]);await p.close();
  // 4) doctor assistant (nursing screen) and doctor (reception section)
- p=await page(b,w,h,['doctor_assistant']);await nursing(p);assert.equal(await p.locator('[data-nd="kit"]').count(),0);
- await p.click('[data-nd="performer"]');await p.waitForSelector('[data-pf-order="o1"] [data-pf="exec"]');await p.click('[data-pf-order="o1"] [data-pf="exec"]');await p.waitForSelector('[data-pf-order="o1"][data-done="1"]');
+ p=await page(b,w,h,['doctor_assistant']);await nursing(p);await p.click('[data-nd="tools"]');assert.equal(await p.locator('[data-nd="kit"]').count(),0);await p.click('[data-nd="home"][aria-label="رجوع"]');
+ await p.click('[data-nd="tools"]');await p.click('[data-nd="performer"]');await p.waitForSelector('[data-pf-order="o1"] [data-pf="exec"]');await p.click('[data-pf-order="o1"] [data-pf="exec"]');await p.waitForSelector('[data-pf-order="o1"][data-done="1"]');
  assert.equal((await calls(p,'execute'))[0][2].order_id,'o1');assert.deepEqual(p.errors,[]);await p.close();
  p=await page(b,w,h,['sono_doctor']);
  const sec=await p.evaluate(()=>{const live={workspace:'w-live',data:{workspace:{mode:'live'}}},trial={workspace:'w-t',data:{workspace:{mode:'trial'}}};return {live:SSMPDReceptionModules.sections(live).map(r=>r[0]),trial:SSMPDReceptionModules.sections(trial).map(r=>r[0]),tp:SSMPDReceptionModules.panel('performer',trial)};});
