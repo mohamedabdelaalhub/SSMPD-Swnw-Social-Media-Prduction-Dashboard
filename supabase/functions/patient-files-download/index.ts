@@ -168,7 +168,6 @@ async function hasEffectivePortalAccess(
 // attached to a report that is visible (so approving a report early also releases its images).
 // deno-lint-ignore no-explicit-any
 async function fileVisibleInPortal(admin: any, fileRow: any): Promise<boolean> {
-  if (fileRow.review_status === "rejected") return false; // refused by the reviewer: never, also not as an image of a visible report
   const visibility = await loadPortalVisibility(admin, [fileRow.patient_id]);
   if (visibility.get("patient_file:" + fileRow.id) === "hidden" || visibility.get("patient_file:" + fileRow.id) === "internal") return false;
   if (isPortalVisible(visibility, "patient_file", fileRow.id, fileRow.uploaded_at)) return true;
@@ -256,7 +255,7 @@ Deno.serve(async (req) => {
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
   const { data: fileRow, error } = await admin
     .from("patient_files")
-    .select("id, patient_id, category, drive_file_id, file_name, mime_type, uploaded_at, review_status")
+    .select("id, patient_id, category, drive_file_id, file_name, mime_type, uploaded_at")
     .eq("id", fileId)
     .maybeSingle();
   if (error || !fileRow) return json({ error: "الملف غير موجود" }, 404);

@@ -15,26 +15,6 @@ function confirmDelete(label,patientName){return new Promise(function(resolve){
  dialog.querySelector('[data-cancel]').onclick=function(){finish('');};dialog.querySelector('[data-confirm]').onclick=function(){var v=why.value.replace(/\s+/g,' ').trim();if(v.length<3){missing.hidden=false;why.focus();return;}finish(v);};dialog.addEventListener('cancel',function(e){e.preventDefault();finish('');});dialog.addEventListener('close',function(){finish('');});
  document.body.appendChild(dialog);if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');dialog.querySelector('[data-cancel]').focus();
 });}
-/* Typed text is never thrown away silently (2026-12-31): once something in the form changed, ✕, Esc and a click outside ask first. A mouse drag that
-   starts inside the form and ends outside never closes it. opts.close = the form's own way to close. Returns leave(), for a form's own Esc handler. */
-function askLeave(){return new Promise(function(resolve){
- var dialog=document.createElement('dialog'),settled=false,previous=document.activeElement,id='pp-leave-'+(++serial);dialog.className='pp-confirm';dialog.dataset.formLeave='1';dialog.setAttribute('aria-labelledby',id);
- dialog.innerHTML='<h3 id="'+id+'">'+say('عندك كلام ما اتحفظش','لديك نص لم يُحفظ')+'</h3><p>'+say('لو قفلت دلوقتي، اللي كتبته هيروح.','إذا أغلقت الآن فستفقد ما كتبته.')+'</p><div class="pp-confirm-actions"><button type="button" class="btn" data-leave-stay>'+say('كمّل الكتابة','متابعة الكتابة')+'</button><button type="button" class="btn ghost" data-leave-go>'+say('اقفل من غير حفظ','إغلاق دون حفظ')+'</button></div>';
- function finish(go){if(settled)return;settled=true;if(typeof dialog.close==='function'&&dialog.open)dialog.close();dialog.remove();if(!go&&previous&&previous.isConnected)previous.focus();resolve(go);}
- dialog.querySelector('[data-leave-stay]').onclick=function(){finish(false);};dialog.querySelector('[data-leave-go]').onclick=function(){finish(true);};dialog.addEventListener('cancel',function(e){e.preventDefault();finish(false);});dialog.addEventListener('close',function(){finish(false);});
- document.body.appendChild(dialog);if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');dialog.querySelector('[data-leave-stay]').focus();
-});}
-function guardForm(root,opts){
- var box=root.querySelector('.modal')||root,close=(opts&&opts.close)||function(){root.remove();},dirty=false,inside=false,asking=false,mark=function(){dirty=true;};
- box.addEventListener('input',mark);box.addEventListener('change',mark);
- // chips, marks on a drawing, added and removed rows: a press that changed the form counts as writing
- box.addEventListener('click',function(e){if(dirty||e.target.closest('.modal-close'))return;var was=box.innerHTML;setTimeout(function(){if(box.isConnected&&box.innerHTML!==was)dirty=true;},0);},true);
- root.addEventListener('mousedown',function(e){inside=e.target!==root;});
- function leave(){if(!dirty){close();return;}if(asking)return;asking=true;askLeave().then(function(go){asking=false;if(go)close();});}
- root.querySelector('.modal-close').onclick=leave;
- root.onclick=function(e){if(e.target===root&&!inside)leave();};
- return leave;
-}
 function decorate(root,meta){if(!root)return;meta=meta||{};
  actions.forEach(function(action){root.querySelectorAll(action[2]).forEach(function(btn){
   if(btn.dataset.ppIcon)return;var old=btn.textContent.trim().replace(/[🖨]/gu,'').trim(),label=old||action[1];btn.dataset.ppIcon=action[0];btn.dataset.ppOriginalLabel=label;btn.classList.add('pp-action');btn.classList.remove('danger');btn.style.removeProperty('color');btn.setAttribute('title',label);btn.setAttribute('aria-label',label);btn.innerHTML=icon(action[0]);
@@ -112,5 +92,5 @@ function mountPage(page,container,meta){
 function latest(rows,key){return rows.map(function(x){return x[key];}).filter(Boolean).sort().pop()||'';}
 function closePage(page,restoreRoute){if(page._ppDevelopmentObserver)page._ppDevelopmentObserver.disconnect();var host=page._ppHost,stored=page._ppStored;if(host&&stored){while(stored.firstChild)host.insertBefore(stored.firstChild,stored);stored.remove();}page.remove();if(page._ppStandalone)page._ppStandalone.remove();if(restoreRoute)history.replaceState(history.state,'',location.pathname+location.search+(page._ppPreviousHash&&page._ppPreviousHash.indexOf('#patient=')!==0?page._ppPreviousHash:''));if(page._ppPreviousFocus&&page._ppPreviousFocus.isConnected)page._ppPreviousFocus.focus();window.scrollTo(0,page._ppScroll||0);}
 function organizeSpeechForm(backdrop){var form=backdrop.querySelector('.ca-form');if(!form||form.querySelector('[data-pp-legacy-speech]'))return;var modal=backdrop.querySelector('.modal'),group=document.createElement('fieldset');group.dataset.ppLegacySpeech='yes';group.innerHTML='<legend>التاريخ والتقييم الأولي</legend>';Array.from(modal.children).forEach(function(node){if(node===form||node.classList.contains('modal-head')||node.id==='sp-save-profile')return;if(node.classList.contains('section')){node.remove();return;}group.appendChild(node);});var first=form.querySelector('fieldset');if(first)first.after(group);else form.prepend(group);}
-window.SSMPDPatientUI={askReason:confirmDelete,guardForm:guardForm,decorate:decorate,observeArchive:observeArchive,mountPage:mountPage,route:route,clearRoute:clearRoute,closePage:closePage,organizeSpeechForm:organizeSpeechForm};
+window.SSMPDPatientUI={askReason:confirmDelete,decorate:decorate,observeArchive:observeArchive,mountPage:mountPage,route:route,clearRoute:clearRoute,closePage:closePage,organizeSpeechForm:organizeSpeechForm};
 })();

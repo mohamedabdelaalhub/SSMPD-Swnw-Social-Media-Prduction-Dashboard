@@ -42,8 +42,6 @@
       var h = s.querySelector('h3 > span') || s.querySelector('h3'); return h && h.textContent.trim().indexOf(text) === 0;
     })[0] || null;
   }
-  function lost(meta, k) { return !!(meta.failed && meta.failed[k]); }   // a part that did not load (render-patients.js readPatientFile) is never «مفيش»
-  function notLoaded() { return say('ما اتحمّلتش', 'لم تُحمَّل'); }
   function byDate(key, dir) { return function (a, b) { return String(b[key] || '').localeCompare(String(a[key] || '')) * (dir || 1); }; }
 
   // ---------- header ----------
@@ -139,22 +137,19 @@
     var box = panel.querySelector('.pp-summary'); if (!box) return;
     var visits = (meta.visits || []).slice().sort(byDate('visit_date'));
     var last = visits[0];
-    var next = (meta.visits || []).filter(function (v) { return v.follow_up_date && ['attended', 'no_show'].indexOf(v.follow_up_status) < 0; }).sort(byDate('follow_up_date', -1));
-    var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });   // the coming one first; a date that passed shows only when nothing is coming
-    next = next.filter(function (v) { return String(v.follow_up_date) >= today; })[0] || next[next.length - 1];
+    var next = (meta.visits || []).filter(function (v) { return v.follow_up_date && ['attended', 'no_show'].indexOf(v.follow_up_status) < 0; }).sort(byDate('follow_up_date', -1))[0];
     var files = meta.files || [];
     var created = ['reports', 'prescriptions', 'labRequests', 'radiologyRequests', 'echoReports'].reduce(function (s, k) { return s + ((meta[k] || []).length); }, 0);
-    var docsLost = ['reports', 'prescriptions', 'labs', 'radiology', 'echo'].some(function (k) { return lost(meta, k); });
     var lastUp = files.slice().sort(byDate('uploaded_at'))[0];
     var tiles = [
-      ['visits', 'آخر زيارة', last ? day(last.visit_date) : lost(meta, 'visits') ? notLoaded() : say('لسه مفيش', 'لا يوجد بعد'), last ? [clock(last.visit_date), last.doctor_name].filter(Boolean).join(' · ') : ''],
-      ['visits', say('المتابعة الجاية', 'المتابعة القادمة'), next ? day(next.follow_up_date) : lost(meta, 'visits') ? notLoaded() : say('مفيش متابعة', 'لا توجد متابعة'), next ? [hhmm(next.follow_up_time), followLabel(next)].filter(Boolean).join(' · ') : ''],
-      ['popup', 'الزيارات', visits.length ? (visits.length === 1 ? 'زيارة واحدة' : visits.length + (visits.length <= 10 ? ' زيارات' : ' زيارة')) : lost(meta, 'visits') ? notLoaded() : say('لسه مفيش', 'لا يوجد بعد'), visits.length ? 'من ' + day(visits[visits.length - 1].visit_date, { weekday: false }) : ''],
-      ['documents', 'المستندات والفحوصات', docsLost ? (files.length + created ? files_(files.length + created) + ' · ' + say('ناقص', 'غير مكتمل') : notLoaded()) : files_(files.length + created), lastUp ? 'آخر رفع ' + day(lastUp.uploaded_at, { weekday: false }) : '']
+      ['visits', 'آخر زيارة', last ? day(last.visit_date) : say('لسه مفيش', 'لا يوجد بعد'), last ? [clock(last.visit_date), last.doctor_name].filter(Boolean).join(' · ') : ''],
+      ['visits', say('المتابعة الجاية', 'المتابعة القادمة'), next ? day(next.follow_up_date) : say('مفيش متابعة', 'لا توجد متابعة'), next ? [hhmm(next.follow_up_time), followLabel(next)].filter(Boolean).join(' · ') : ''],
+      ['popup', 'الزيارات', visits.length ? (visits.length === 1 ? 'زيارة واحدة' : visits.length + (visits.length <= 10 ? ' زيارات' : ' زيارة')) : say('لسه مفيش', 'لا يوجد بعد'), visits.length ? 'من ' + day(visits[visits.length - 1].visit_date, { weekday: false }) : ''],
+      ['documents', 'المستندات والفحوصات', files_(files.length + created), lastUp ? 'آخر رفع ' + day(lastUp.uploaded_at, { weekday: false }) : '']
     ];
     // «التقارير الطبية» (owner 2026-12-15): a full-width tile — how many, how many wait for approval, the last one; opens the list
     var MR = window.SSMPDMedicalReport;
-    if (MR) { var ti = MR.tileInfo(meta.reports || [], meta.patient); tiles.push(['reports', 'التقارير الطبية', lost(meta, 'reports') ? notLoaded() : ti.value, lost(meta, 'reports') ? '' : ti.sub]); }
+    if (MR) { var ti = MR.tileInfo(meta.reports || [], meta.patient); tiles.push(['reports', 'التقارير الطبية', ti.value, ti.sub]); }
     box.className = 'pp-summary pf-tiles';
     box.innerHTML = tiles.map(function (t) {
       return '<button type="button" class="pf-tile' + (t[0] === 'reports' ? ' pf-wide' : '') + '" data-pf-tile="' + t[0] + '"><small>' + esc(t[1]) + '</small><b>' + esc(t[2]) + '</b>' + (t[3] ? '<span>' + esc(t[3]) + '</span>' : '') + '</button>';
@@ -174,7 +169,7 @@
     dlg.innerHTML = '<div class="pf-dialog-head"><h3>كل الزيارات (' + visits.length + ')</h3><button type="button" class="pf-x" data-pf-close aria-label="إغلاق">✕</button></div>' +
       (visits.length ? '<div class="pf-rows">' + visits.map(function (v) {
         return '<div class="pf-row"><b>' + esc(day(v.visit_date)) + '</b><span>' + esc([v.doctor_name, v.complaint].filter(Boolean).join(' · ') || '—') + '</span></div>';
-      }).join('') + '</div>' : '<p class="pf-empty">' + (lost(meta, 'visits') ? notLoaded() : say('لسه مفيش زيارات.', 'لا توجد زيارات بعد.')) + '</p>') +
+      }).join('') + '</div>' : '<p class="pf-empty">' + say('لسه مفيش زيارات.', 'لا توجد زيارات بعد.') + '</p>') +
       '<button type="button" class="btn" data-pf-goto>' + say('افتح تاب الزيارات', 'فتح تبويب الزيارات') + '</button>';
     document.body.appendChild(dlg);
     var prev = document.activeElement;
@@ -397,7 +392,7 @@
     var rating = sectionTitled(p.visits, 'تقييم تجربة المريض'); if (rating) rating.classList.add('pf-card');
     var empty = p.specialties.querySelector('.pp-empty-specialties');
     if (empty) { var sm = empty.querySelector('summary'); if (sm) sm.textContent = say('تخصصات لسه مفيهاش سجلات', 'تخصصات لا سجلات فيها بعد'); }
-    tabs(api.nav, { visits: lost(meta, 'visits') ? null : (meta.visits || []).length, specialties: ['speechSessions', 'psychology', 'psychologySessions', 'dental', 'physio', 'nutrition'].some(function (k) { return lost(meta, k); }) ? null : specialtiesCount(p.specialties), clinical: clinTotal == null || ['prescriptions', 'labs', 'radiology', 'echo'].some(function (k) { return lost(meta, k); }) ? null : clinTotal, documents: docTotal == null ? null : docTotal });
+    tabs(api.nav, { visits: (meta.visits || []).length, specialties: specialtiesCount(p.specialties), clinical: clinTotal == null ? null : clinTotal, documents: docTotal == null ? null : docTotal });
   }
 
   window.SSMPDPatientFileLook = { enhance: enhance, day: day };

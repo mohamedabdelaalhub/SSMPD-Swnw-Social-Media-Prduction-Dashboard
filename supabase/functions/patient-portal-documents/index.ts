@@ -353,7 +353,7 @@ Deno.serve(async (req) => {
       const links: any[] = [];
       for (let page = 0; ; page += 500) {
         const { data, error } = await admin.from(table)
-          .select(`${key}, patient_files(id, patient_id, category, file_name, mime_type, file_size, review_status)`)
+          .select(`${key}, patient_files(id, patient_id, category, file_name, mime_type, file_size)`)
           .in(key, batch.map((d) => d.id)).order("id").range(page, page + 499);
         if (error) { unavailableSources.push(table); break; }
         links.push(...(data || []));
@@ -362,7 +362,7 @@ Deno.serve(async (req) => {
       for (const doc of batch) {
         doc.attachments = (links || []).filter((l: any) => l[key] === doc.id)
           .map((l: any) => l.patient_files)
-          .filter((f: any) => f && f.review_status !== "rejected" && f.patient_id === doc.patient?.id &&
+          .filter((f: any) => f && f.patient_id === doc.patient?.id &&
             ["insurance", "radiology", "lab_result", "prescription", "physical_therapy", "medical_report", "eeg", "invoice", "other"].includes(f.category))
           .map((f: any) => ({ id: f.id, file_name: f.file_name, mime_type: f.mime_type, file_size: f.file_size }));
       }

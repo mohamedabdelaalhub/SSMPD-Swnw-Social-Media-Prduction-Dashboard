@@ -339,17 +339,16 @@
   function save(patient, patch) { return window.SSMPDDb.saveMedicalReport(patient.id, patch, me_() && me_().id); }
 
   // ---------- the form ----------
-  function modal(title, inner, cls, form) {
+  function modal(title, inner, cls) {
     var b = document.createElement('div'); b.className = 'modal-backdrop mr-backdrop';
     b.innerHTML = '<div class="modal mr-modal ' + (cls || '') + '" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="modal-head"><h3>' + esc(title) + '</h3>' +
       '<button type="button" class="modal-close" aria-label="إغلاق">✕</button></div>' + inner + '</div>';
     document.body.appendChild(b);
     function close() { b.remove(); document.removeEventListener('keydown', key); }
-    // a report being written asks before it is closed (patient-profile-ui.js guardForm)
-    var U = window.SSMPDPatientUI, leave = form && U && U.guardForm ? U.guardForm(b, { close: close }) : null;
-    function key(e) { if (e.key === 'Escape' && !document.querySelector('[data-form-leave]')) (leave || close)(); }
+    function key(e) { if (e.key === 'Escape') close(); }
     document.addEventListener('keydown', key);
-    if (!leave) { b.querySelector('.modal-close').onclick = close; b.addEventListener('click', function (e) { if (e.target === b) close(); }); }
+    b.querySelector('.modal-close').onclick = close;
+    b.addEventListener('click', function (e) { if (e.target === b) close(); });
     return { el: b, close: close };
   }
   function openForm(patient, existing, onSaved, opts) {
@@ -392,7 +391,7 @@
       '<div class="field"><label for="mr-specialty-en">التخصص بالإنجليزي (اختياري)</label><input id="mr-specialty-en" dir="ltr" type="text" value="' + esc(isEdit ? (r.specialty_en || '') : (en0.specialty_en || '')) + '" placeholder="Neurology"></div></div>' +
       '</div>' +
       '<p class="mr-note" data-mr-note></p><div class="mr-actions" data-mr-actions></div>';
-    var m = modal(isEdit ? 'تعديل التقرير الطبي' : 'تقرير طبي جديد', inner, '', true), root = m.el, newId = window.crypto && crypto.randomUUID ? crypto.randomUUID() : '';
+    var m = modal(isEdit ? 'تعديل التقرير الطبي' : 'تقرير طبي جديد', inner), root = m.el;
     var $ = function (s) { return root.querySelector(s); };
     var sel = $('#mr-doctor'), autoSpec = $('#mr-specialty').value, autoEn = { n: $('#mr-doctor-en').value, s: $('#mr-specialty-en').value };
     function curLang() { var c = root.querySelector('input[name="mr-lang"]:checked'); return c ? c.value : 'ar'; }
@@ -436,12 +435,11 @@
         doctor_name_en: clean($('#mr-doctor-en').value), specialty_en: clean($('#mr-specialty-en').value),
         status: appr && act !== 'keep' ? 'approved' : 'pending'
       };
-      if (isEdit) { patch.id = r.id; patch.expected_updated_at = r.updated_at; } else patch.new_id = newId;
+      if (isEdit) patch.id = r.id;
       var win = act === 'print' ? blankWindow() : null;
       if (act === 'print' && !win) { toast(say('المتصفح منع فتح نافذة الطباعة — سمح بالنوافذ المنبثقة وحاول تاني', 'منع المتصفح فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة ثم حاول مرة أخرى'), 'error'); return; }
       root.querySelectorAll('[data-mr-act]').forEach(function (x) { x.disabled = true; });
       save(patient, patch).then(function (saved) {
-        delete patch.expected_updated_at; delete patch.new_id;
         saved = Object.assign({}, r, patch, saved || {});
         toast(saved.status === 'pending' ? say('اتحفظ التقرير — مستني اعتماد', 'حُفظ التقرير، وهو بانتظار الاعتماد') : (isEdit ? say('اتحدث التقرير', 'حُدِّث التقرير') : say('اتحفظ التقرير', 'حُفظ التقرير')));
         m.close();

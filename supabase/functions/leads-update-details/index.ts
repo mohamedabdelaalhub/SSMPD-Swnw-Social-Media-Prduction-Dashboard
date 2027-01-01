@@ -93,17 +93,6 @@ async function getCallerAdmin(req) {
 function roleIn(caller, roles) {
   return roles.includes(caller.role) || (caller.extra_roles ?? []).some((r)=>roles.includes(r));
 }
-// One phone may be on several patient files (a family). Same name rule as clinic_reception_prepare_lead: the whole name, or its first words.
-function nameKey(v: unknown): string { return (v ?? "").toString().trim().toLowerCase().replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/\s+/g, " "); }
-function sameName(a: unknown, b: unknown): boolean { const x = nameKey(a) + " ", y = nameKey(b) + " "; return x !== " " && y !== " " && (x.startsWith(y) || y.startsWith(x)); }
-// the file of a lead: the only one on its phone, or the only one with its name; several with no clear one → «existing» with no link, and the booking asks «الحجز لمين؟»
-async function fileOfLead(admin: any, phone: string, branch: string, name: string): Promise<{ id: string | null; type: string }> {
-  const { data, error } = await admin.from("patients").select("id, full_name, status").eq("phone_normalized", phone).eq("branch_id", branch).limit(50);
-  if (error) throw new Error("تعذر البحث عن ملف المريض: " + error.message);
-  const all = data ?? [], active = all.filter((r: any) => r.status === "active"), rows = active.length ? active : all;
-  const fits = rows.filter((r: any) => sameName(r.full_name, name)), one = rows.length === 1 ? rows[0] : fits.length === 1 ? fits[0] : null;
-  return { id: one?.id ?? null, type: rows.length ? "existing" : "new" };
-}
 Deno.serve(async (req)=>{
   if (req.method === "OPTIONS") return new Response(null, {
     headers: CORS
@@ -159,7 +148,7 @@ Deno.serve(async (req)=>{
     error: "مصدر الاهتمام غير صالح"
   }, 400);
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
-  const { data: lead, error: leadErr } = await admin.from("leads").select("id, assigned_to, current_status, patient_id, patient_type, customer_name, phone_normalized, branch_id").eq("id", leadId).maybeSingle();
+  const { data: lead, error: leadErr } = await admin.from("leads").select("id, assigned_to, current_status, patient_id, patient_type, phone_normalized, branch_id").eq("id", leadId).maybeSingle();
   if (leadErr || !lead) return json({
     error: "الليد غير موجود"
   }, 404);
@@ -188,14 +177,10 @@ Deno.serve(async (req)=>{
   }, 409);
   let patientId = lead.patient_id ?? null;
   let patientType = lead.patient_type ?? "new";
-  // the name or the phone was corrected: a link that came from the old phone is looked up again, unless the file carries the new name or the lead is already booked
-  let recheck = !patientId;
-  if (patientId && (nameKey(customerName) !== nameKey(lead.customer_name) || phoneNormalized !== lead.phone_normalized) && !["booked", "booked_on_system", "service_done"].includes(lead.current_status)) {
-    const { data: linked } = await admin.from("patients").select("full_name").eq("id", patientId).maybeSingle();
-    recheck = !!linked && !sameName(linked.full_name, customerName);
-  }
-  if (recheck) {
-    try { const file = await fileOfLead(admin, phoneNormalized, lead.branch_id, customerName); patientId = file.id; patientType = file.type; } catch (e) { return json({ error: (e as Error).message }, 500); }
+  if (!patientId) {
+    const { data: patient } = await admin.from("patients").select("id").eq("phone_normalized", phoneNormalized).eq("branch_id", lead.branch_id).limit(1).maybeSingle();
+    patientId = patient?.id ?? null;
+    patientType = patient ? "existing" : "new";
   }
   const { data: updated, error: updateErr } = await admin.rpc("rpc_update_lead_details", {
     p_lead_id: leadId,

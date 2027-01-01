@@ -226,7 +226,7 @@ async function portalFilesPayload(
 
   const [{ data: fileRows, error: fileError }, { data: patientRows, error: patientError }] = await Promise.all([
     admin.from("patient_files")
-      .select("id, patient_id, category, other_description, file_name, file_size, mime_type, uploaded_at, review_status")
+      .select("id, patient_id, category, other_description, file_name, file_size, mime_type, uploaded_at")
       .in("patient_id", patientIds)
       .in("category", patientFacingCategories)
       .order("uploaded_at", { ascending: false }),
@@ -243,8 +243,7 @@ async function portalFilesPayload(
 
   const visibility = await loadPortalVisibility(admin, patientIds);
   const files = (fileRows || [])
-    // a file the reviewer refused (another patient's result, a wrong scan) never reaches the portal, however old it is
-    .filter((f: any) => f.review_status !== "rejected" && isPortalVisible(visibility, "patient_file", f.id, f.uploaded_at))
+    .filter((f: any) => isPortalVisible(visibility, "patient_file", f.id, f.uploaded_at))
     .map((f: any) => {
     const p = patientsById[f.patient_id] || null;
     const a = accessByPatient[f.patient_id] || null;

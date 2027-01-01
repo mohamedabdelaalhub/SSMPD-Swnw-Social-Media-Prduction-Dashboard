@@ -83,17 +83,6 @@ function roleIn(caller: { role: string; extra_roles?: string[] }, roles: string[
 // صف صف — بدون معالجة تكرار تفاعلية زي leads-create (مفيش مستخدم يرد على كل صف)،
 // أي رقم مكرر (مع ليد مفتوح موجود بالفعل أو مكرر جوه نفس الملف) بيتسجل في skipped
 // ويُتخطى، مش بيوقف باقي الاستيراد
-// One phone may be on several patient files (a family). Same name rule as clinic_reception_prepare_lead: the whole name, or its first words.
-function nameKey(v: unknown): string { return (v ?? "").toString().trim().toLowerCase().replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/\s+/g, " "); }
-function sameName(a: unknown, b: unknown): boolean { const x = nameKey(a) + " ", y = nameKey(b) + " "; return x !== " " && y !== " " && (x.startsWith(y) || y.startsWith(x)); }
-// the file of a lead: the only one on its phone, or the only one with its name; several with no clear one → «existing» with no link, and the booking asks «الحجز لمين؟»
-async function fileOfLead(admin: any, phone: string, branch: string, name: string): Promise<{ id: string | null; type: string }> {
-  const { data, error } = await admin.from("patients").select("id, full_name, status").eq("phone_normalized", phone).eq("branch_id", branch).limit(50);
-  if (error) throw new Error("تعذر البحث عن ملف المريض: " + error.message);
-  const all = data ?? [], active = all.filter((r: any) => r.status === "active"), rows = active.length ? active : all;
-  const fits = rows.filter((r: any) => sameName(r.full_name, name)), one = rows.length === 1 ? rows[0] : fits.length === 1 ? fits[0] : null;
-  return { id: one?.id ?? null, type: rows.length ? "existing" : "new" };
-}
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -217,8 +206,12 @@ Deno.serve(async (req) => {
       continue;
     }
 
-    let file;
-    try { file = await fileOfLead(admin, phoneNormalized, wb, customerName); } catch (e) { skipped.push({ row: i + 1, reason: (e as Error).message, data: r }); continue; }
+    const { data: matchedPatient } = await admin
+      .from("patients")
+      .select("id")
+      .eq("phone_normalized", phoneNormalized)
+      .eq("branch_id", wb)
+      .maybeSingle();
 
     const assignedTo = await pickAssignee();
 
@@ -233,8 +226,8 @@ Deno.serve(async (req) => {
         received_by: caller.id,
         interested_service: interestedService,
         acquisition_type: acquisitionType,
-        patient_id: file.id,
-        patient_type: file.type,
+        patient_id: matchedPatient?.id ?? null,
+        patient_type: matchedPatient ? "existing" : "new",
         assigned_to: assignedTo,
         branch_id: wb,
       })
