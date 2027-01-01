@@ -432,8 +432,9 @@
       e: 'عند الاعتماد يُنشأ باكج خاص بهذا المريض وحده، يُباع مرة واحدة خلال 30 يومًا بالسعر المعتمد. الرفض لا يُنشئ شيئًا.',
       call: function (it, ok, note) { return rpc('clinic_reception_custom_package', { p_workspace: it.workspace_id, p_action: 'review', p_payload: { id: it.id, approve: ok, note: note } }); } },
     line_relief: { t: function (it) { return it.kind === 'waiver' ? 'تنازل طبيب عن أتعابه — ' + (it.doctor || '') : 'خصم استثنائي ' + money(it.percent) + '%'; }, tone: 'd',
-      s: function (it) { return [it.service, it.file_no ? 'ملف ' + it.file_no : '', 'قيمة الخدمة ' + money(it.gross)].filter(Boolean).join(' · '); },
-      e: 'عند الاعتماد يُطبَّق الخصم (أو تنازل الطبيب عن نصيبه) على الخدمة قبل تحصيلها. الرفض يُبقي سعر الخدمة كما هو.',
+      /* 20261228140000: the price before and after in the one line; a request that still waits on a booking says its day */
+      s: function (it) { return [it.service, it.file_no ? 'ملف ' + it.file_no : '', it.price_after != null ? 'قبل الخصم ' + money(it.price_before) + '، بعده ' + money(it.price_after) : 'قيمة الخدمة ' + money(it.gross), it.for_booking ? 'حجز يوم ' + (it.visit_day || '') : ''].filter(Boolean).join(' · '); },
+      e: 'عند الاعتماد يُطبَّق الخصم (أو تنازل الطبيب عن نصيبه) على الخدمة قبل تحصيلها، وإذا كان الطلب على حجز يُطبَّق عند وصول المريض. الرفض يُبقي سعر الخدمة كما هو.',
       call: function (it, ok, note) {
         var p = { id: it.id, approve: ok, note: note };
         if (ok && it.confirm_ref_required) {
@@ -472,11 +473,13 @@
      transfers (the lane this reviewer can still sign), submitted stock counts (approve only — the count RPC has no reject) and imported opening
      balances / counts — each to its EXISTING RPC with the arguments its own inventory screen sends. */
   var INV_LANE = { storekeeper: 'موافقة مسؤول مخزن المصدر', manager: 'موافقة المدير' };
+  var INV_NEEDED = { today: 'مطلوب اليوم', week: 'مطلوب خلال أسبوع', normal: 'عادي' };
   var F4 = {
-    inv_supply: { t: function (it) { return 'طلب مستلزمات — ' + (it.store || ''); }, tone: 's',
-      s: function (it) { return it.items || ''; },
+    /* kind 'missing' = «طلب النواقص» of the head nurse (20261228130000): the store's manager agrees, nothing leaves the store */
+    inv_supply: { t: function (it) { return (it.kind === 'missing' ? 'طلب نواقص — ' : 'طلب مستلزمات — ') + (it.store || ''); }, tone: 's',
+      s: function (it) { return [it.items, it.kind === 'missing' ? INV_NEEDED[it.needed] : ''].filter(Boolean).join(' · '); },
       e: 'عند الاعتماد تُصرف الكمية كاملة من المخزن فورًا وتُخصم من رصيده وتُسلَّم لصاحب الطلب. الرفض لا يصرف شيئًا ويُبلَّغ صاحب الطلب بالسبب.',
-      call: function (it, ok, note) { return rpc('inventory_supply_process', { p_id: it.id, p_action: ok ? 'dispatch' : 'reject', p_note: ok ? '' : note }); } },
+      call: function (it, ok, note) { if (it.kind === 'missing') return rpc('inventory_missing', { p_action: ok ? 'approve' : 'reject', p: { id: it.id, note: note || '' } }); return rpc('inventory_supply_process', { p_id: it.id, p_action: ok ? 'dispatch' : 'reject', p_note: ok ? '' : note }); } },
     inv_request: { t: function (it) { return it.kind === 'purchase' ? 'طلب شراء' + (it.supplier ? ' — ' + it.supplier : '') : 'طلب صرف من المخزن الرئيسي'; }, tone: 'p',
       s: function (it) { return it.items || ''; },
       e: 'عند الاعتماد يصبح الطلب معتمدًا: طلب الشراء يُستلم بعد ذلك بفاتورة المورد، وطلب الصرف يُصرف من المخزن. الرفض يغلق الطلب. الاعتماد لا يغيّر الرصيد بذاته.',
@@ -495,6 +498,7 @@
       call: function (it, ok) { return rpc('inventory_approve_import', { p_id: it.id, p_approve: ok }); } }
   };
   Object.keys(F4).forEach(function (k) { STUCK[k] = 1; EFFECT[k] = F4[k].e; });
+  effect = (function (base) { return function (it) { return it.source === 'inv_supply' && it.kind === 'missing' ? 'عند الاعتماد تُسجَّل الموافقة فقط: لا يُخصم شيء من المخزن ولا تُسجَّل فاتورة ولا قيد. المورد والسعر تكتبهما الحسابات وقت الشراء. الرفض يُبلَّغ به صاحب الطلب بالسبب.' : base(it); }; })(effect);
   title = (function (base) { return function (it) { return F4[it.source] ? F4[it.source].t(it) : base(it); }; })(title);
   tone = (function (base) { return function (it) { return F4[it.source] ? F4[it.source].tone : base(it); }; })(tone);
   subject = (function (base) { return function (it) { return F4[it.source] ? F4[it.source].s(it) : base(it); }; })(subject);

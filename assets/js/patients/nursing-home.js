@@ -1,7 +1,7 @@
 /* «شغل اليوم — التمريض»: the buttons a nurse / storekeeper uses every day, visible on the nursing screen (owner «جميل طبقه» 2026-11-28,
    mockup docs/ui-references/mockups/nursing-home.html, Sonu Glass). No section tree: each button lands straight on its action.
    Nothing new on the server: every button reuses an existing flow (rule 11) and appears ONLY when this role can use it (rule 9):
-   - «استهلاك الزيارة / طقم الفيتلة / العلامات الحيوية»: the nursing screen's own buttons and triage (clicked for you);
+   - «استهلاك الزيارة / طقم الفيتلة / العلامات الحيوية»: the nursing screen's own buttons (clicked for you) and triage (nursing-day-ops.js opens the first patient without a check);
    - «صرف داخلي من مخزني / فتحت عبوة جديدة / صرف مستلزم إضافي / طلب توريد / تحويل واستلام / جرد / رصيد مخزني / سجل الحركات»:
      open the matching view of «المخزون» directly (inventory_consume_at kind issue, as the usage form does). «فتحت عبوة جديدة» pre-fills quantity 1 and the
      purpose «فتح عبوة جديدة — <القسم>». No cost price is shown by this panel. */
@@ -52,6 +52,8 @@
       g2 += btn('balance', '', 'i1', '▤', 'رصيد مخزني', 'الكمية المتاحة والصلاحيات');
       g2 += btn('moves', '', 'i1', '≡', 'سجل الحركات', 'كل الصرف والاستلام');
     }
+    /* request 63 (2026-12-27): three read-only screens for the head nurse and the managers; nursing-day-ops.js opens them */
+    var g4 = !o.stores ? '' : btn('stmoves', '', 'i1', '⇅', 'حركة المخازن', 'اتصرف إيه، ومين لسه ما سجلش') + btn('stwaste', '', 'i2', '✕', 'الهالك', 'الصنف والسبب ومين سجله') + btn('stexpiry', '', 'i3', '◷', 'صلاحية الأدوية', 'اللي انتهى، واللي هينتهي خلال 3 شهور');
     var g3 = o.triage ? btn('vitals', '', 'i3', '♥', 'العلامات الحيوية', 'قياس وتسجيل وإبلاغ الدكتور لأول مريض مستني', true) : '';
     function grp(t, sub, b, attr) { return b ? '<section class="nh-grp"' + (attr || ' data-nh-grp') + '><div class="nh-gh"><h4>' + t + '</h4><small>' + sub + '</small></div><div class="nh-btns">' + b + '</div></section>' : ''; }
     /* «الأكتر استخدام» + «⋯ المزيد» (owner «أيوه، ابدأ في شاشات التمريض» 2026-12-04, mockup usage-ranked-buttons.html §1/§5):
@@ -60,8 +62,9 @@
     TOP.forEach(function (k) { if (top.length >= 4) return; for (var g in all) { RX.lastIndex = 0; var m; while ((m = RX.exec(all[g]))) { if (m[1] === k) { all[g] = all[g].replace(m[0], ''); top.push(PIN[k] ? m[0].replace('<b>', '<b><span class="nh-pin" title="مثبّت">📌</span>') : m[0]); return; } } } });
     var rest = (all.g1 + all.g2 + all.g3).match(/data-nd="nh"/g), n = rest ? rest.length : 0;
     var more = grp('الصرف والاستهلاك', 'اللي بتعمله كل يوم', all.g1) + grp('المخزن والتوريد', 'مخزنك', all.g2) + grp('المريض', 'قبل الدكتور', all.g3);
-    if (!top.length) return more;
-    return grp('الأكتر استخدام', 'شغل كل يوم', top.join(''), ' data-nh-top') + (n ? '<details class="nh-more" data-nh-more><summary><span aria-hidden="true">⋯</span> المزيد <span class="nh-more-n">' + n + '</span></summary><div class="nh-more-body"><p class="nh-more-head"><input type="search" data-nh-more-q placeholder="اكتب اسم الزرار…" aria-label="بحث في المزيد من أزرار شغل اليوم" autocomplete="off"><button type="button" class="nh-more-x" data-nh-more-x aria-label="قفل">✕</button></p>' + more + '<p class="nh-more-none" data-nh-more-none hidden>مفيش زرار بالاسم ده هنا.</p></div></details>' : '');
+    var watch = grp('متابعة المخازن', 'لرئيس التمريض والإدارة', g4, ' data-nh-stores');
+    if (!top.length) return watch + more;
+    return grp('الأكتر استخدام', 'شغل كل يوم', top.join(''), ' data-nh-top') + watch + (n ? '<details class="nh-more" data-nh-more><summary><span aria-hidden="true">⋯</span> المزيد <span class="nh-more-n">' + n + '</span></summary><div class="nh-more-body"><p class="nh-more-head"><input type="search" data-nh-more-q placeholder="اكتب اسم الزرار…" aria-label="بحث في المزيد من أزرار شغل اليوم" autocomplete="off"><button type="button" class="nh-more-x" data-nh-more-x aria-label="قفل">✕</button></p>' + more + '<p class="nh-more-none" data-nh-more-none hidden>مفيش زرار بالاسم ده هنا.</p></div></details>' : '');
   }
   function html(o) { last = o || {}; ensure(); return '<div class="nh" data-nh>' + inner(last) + '</div>'; }
   function gotoInventory(view, after) {
@@ -70,7 +73,7 @@
   }
   var waiter = null;
   function waitFor(fn) { if (waiter) clearInterval(waiter); var n = 0; waiter = setInterval(function () { if (fn() || ++n > 40) { clearInterval(waiter); waiter = null; } }, 150); }
-  function section() { var a = d.querySelector('[data-nd-root] .nd-tab.on,[data-nd-root] [data-nd=tab].on,[data-nd-root] [aria-selected=true]'); return a ? a.textContent.trim() : ''; }
+  function section() { var N = w.SSMPDNursingDay; if (N && N.section) return N.section(); var a = d.querySelector('[data-nd-root] .nd-tab.on,[data-nd-root] [data-nd=tab].on,[data-nd-root] [aria-selected=true]'); return a ? a.textContent.trim() : ''; }
   function act(name, root) {
     root = root || d;
     if (name === 'visit') { var p = root.querySelector('[data-nd=performer]'); if (p) p.click(); return; }

@@ -6,7 +6,7 @@
 //  - unchanged: a held item a PERSON scheduled (job + scheduled_by = that person) still publishes; no hold → publishes.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 let handler,calls=[],dbWrites=[],content;
-const sandbox={console,URL,Request,Response,fetch,Uint8Array,Date,setTimeout,clearTimeout,Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.supabase.co':k==='META_PUBLISH_CRON_SECRET'?'cron':'configured'},serve:fn=>handler=fn},createClient:()=>admin,makePublishAssetStore:()=>async()=>'https://test/stored.png'};
+const sandbox={console,URL,Request,Response,fetch,Uint8Array,Date,setTimeout,clearTimeout,AbortController,Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.supabase.co':k==='META_PUBLISH_CRON_SECRET'?'cron':'configured'},serve:fn=>handler=fn},createClient:()=>admin,makePublishAssetStore:()=>async()=>'https://test/stored.png'};
 const source=fs.readFileSync('supabase/functions/meta-publish-process/index.ts','utf8').replace(/^import .*;\n/gm,'');
 const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS},reportDiagnostics:true});assert.equal(js.diagnostics.length,0);
 vm.createContext(sandbox);vm.runInContext(fs.readFileSync('assets/js/publication-text.js','utf8'),sandbox);vm.runInContext(js.outputText,sandbox);

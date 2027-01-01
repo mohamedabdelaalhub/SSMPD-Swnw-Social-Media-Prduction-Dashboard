@@ -1,0 +1,9 @@
+{
+  "match": "سعر البيع",
+  "title": "سعر البيع",
+  "text": "السعر الذي يظهر في طلبات المطبخ بعد اعتماد الإصدار.",
+  "article": "hospital-prices",
+  "tabs": [
+    "hospital_support"
+  ]
+}
