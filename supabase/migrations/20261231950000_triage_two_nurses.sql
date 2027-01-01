@@ -180,8 +180,11 @@ begin
   end if;
   return p || jsonb_build_object('kept', to_jsonb(kept), 'kept_values', vals, 'form', jsonb_build_object('key', p->'form_key', 'base', base_rev, 'sent', h, 'theirs', theirs));
 end $$;
-revoke all on function clinic_reception.triage_norm(jsonb), clinic_reception.triage_at(uuid, int), clinic_reception.triage_say(text, jsonb), clinic_reception.triage_by(uuid, int, text, jsonb),
-  clinic_reception.triage_merge(uuid, jsonb) from public, anon, authenticated;
+revoke all on function clinic_reception.triage_norm(jsonb) from public, anon, authenticated;
+revoke all on function clinic_reception.triage_at(uuid, int) from public, anon, authenticated;
+revoke all on function clinic_reception.triage_say(text, jsonb) from public, anon, authenticated;
+revoke all on function clinic_reception.triage_by(uuid, int, text, jsonb) from public, anon, authenticated;
+revoke all on function clinic_reception.triage_merge(uuid, jsonb) from public, anon, authenticated;
 
 -- the same function: merge first (or answer with the two readings), keep what the form sent in the log, and hand back what was kept
 do $$ declare d text := pg_get_functiondef('public.nursing_before_cost(uuid,text,jsonb)'::regprocedure); begin
