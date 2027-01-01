@@ -472,7 +472,8 @@ begin
   res := res || jsonb_build_array(jsonb_build_array('11 the manager''s list of his branch has it while it is unpaid; another branch is refused; reception has no list', (v->>'count')::int = 1 and v->'branch'->>'id' = br::text and w ? 'error'
     and pg_temp.rpc(gm, 'emergencies', jsonb_build_object('branch_id', u)) ? 'error', concat_ws(' / ', v->>'error', v->>'count')));
   at := '12 turn';
-  begin insert into clinic_reception.queue_entries(workspace_id, appointment_id, visit_id, patient_id, provider_id, status, scheduled_at, updated_by) select ws, x.appointment_id, x.id, x.patient_id, prov, 'called', now(), desk from clinic_reception.visits x where x.id = vb;
+  begin insert into clinic_reception.queue_entries(workspace_id, appointment_id, visit_id, patient_id, provider_id, status, scheduled_at, updated_by) select ws, x.appointment_id, x.id, x.patient_id, prov, 'called', now(), desk from clinic_reception.visits x where x.id = vb
+      on conflict (appointment_id) do update set status = 'called';   -- on the server the visit already has its queue entry (one for each booking)
     update clinic_reception.queue_entries set status = 'in_service' where visit_id = vb; t := 'started'; exception when others then t := left(sqlerrm, 120); end;
   res := res || jsonb_build_array(jsonb_build_array('12 a turn that is only an unpaid test does not start', t like '%لا يمكن بدء الفحص قبل السداد%', t));
   at := '15 options';
