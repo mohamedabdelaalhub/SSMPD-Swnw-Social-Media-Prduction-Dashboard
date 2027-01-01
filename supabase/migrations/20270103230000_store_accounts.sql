@@ -1,5 +1,7 @@
 -- One account for each store, step 1 of 2 (the owner and the financial manager agreed on the principle, 2026-12-26; building started on the owner's word, 2027-01-01). راجعت قرارات المالك.
 -- Today every purchase, use, sale cost, waste and count difference of every store sits on ONE account, 1131, and goods sent from a store to another have no entry.
+-- In the chart 1131 takes postings and has balances, so it cannot become a group and cannot have children (account_hierarchy_guard). The account of a store is therefore its SISTER: under the
+-- same group as 1131, as every treasury has its own account beside 1111. 1131 keeps its history and stays for goods on the way and what has no store; the total of the group does not change.
 -- This file builds the structure and leaves it OFF. It posts no entry, adds no account to the chart, and changes no balance, price or quantity:
 --   1. store_accounts (empty) and the switch (off; nothing in this file turns it on);
 --   2. stock_entry_stores: which store an entry on 1131 belongs to, read from the movement or document that made it;
@@ -18,11 +20,20 @@ do $$ begin
   if not exists (select 1 from clinic_finance.accounts where code = '1131') then raise exception 'الحساب 1131 غير موجود'; end if;
 end $$;
 
--- the account of each store, under 1131. EMPTY: nothing is added to the chart of accounts by this file
+-- the account of each store, beside 1131 under the same group. EMPTY: nothing is added to the chart of accounts by this file
 create table clinic_finance.store_accounts(
   location_id uuid primary key references public.inventory_locations(id),
   account text not null unique references clinic_finance.accounts(code) check (account like '1131_%'),
   created_by uuid references public.admins(id), created_at timestamptz not null default now());
+create function clinic_finance.store_account_guard() returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  if not exists (select 1 from clinic_finance.accounts a join clinic_finance.account_config c on c.code = a.code where a.code = new.account and a.kind = 'asset' and c.active and not c.archived and c.is_postable and c.is_system
+       and c.parent_code is not distinct from (select m.parent_code from clinic_finance.account_config m where m.code = '1131')) then
+    raise exception 'حساب المخزن حساب أصل للحركة تحت نفس مجموعة حساب المخزون 1131'; end if;
+  return new;
+end $$;
+revoke all on function clinic_finance.store_account_guard() from public, anon, authenticated;
+create trigger store_account_guard before insert or update on clinic_finance.store_accounts for each row execute function clinic_finance.store_account_guard();
 -- THE SWITCH, one row, off. No function here turns it on: the change that posts the opening split (after the count) does
 create table clinic_finance.store_accounts_switch(only_row boolean primary key default true check (only_row), enabled boolean not null default false, updated_at timestamptz not null default now());
 insert into clinic_finance.store_accounts_switch default values;
@@ -130,7 +141,8 @@ begin
            coalesce((select sum(bk.amount) from bk where bk.id is null and bk.source <> 'store_transfer'), 0) unread,
            (select coalesce(sum(l.debit - l.credit), 0) from clinic_finance.lines l join clinic_finance.entries e on e.id = l.entry_id where clinic_finance.is_stock_account(l.account) and (br is null or coalesce(e.branch_id, home) = any(br))) ledger)
   select jsonb_build_object('on', (select s.enabled from clinic_finance.store_accounts_switch s), 'at', now(),
-    'stores', (select coalesce(jsonb_agg(jsonb_build_object('id', ro.id, 'name', ro.name, 'active', ro.active, 'account', coalesce(ro.account, '1131' || lpad(ro.rank::text, 2, '0')), 'opening', ro.opening, 'waiting', ro.waiting, 'goods', ro.goods,
+    'stores', (select coalesce(jsonb_agg(jsonb_build_object('id', ro.id, 'name', ro.name, 'active', ro.active, 'account', coalesce(ro.account, (select f.code from (select g.code, row_number() over (order by g.code) k from (select '1131' || lpad(x::text, 2, '0') code from generate_series(1, 99) x) g
+          where not exists (select 1 from clinic_finance.accounts z where z.code = g.code)) f where f.k = ro.rank)), 'opening', ro.opening, 'waiting', ro.waiting, 'goods', ro.goods,
         'difference', ro.goods - ro.opening - ro.waiting, 'items', ro.items, 'below_zero', ro.below, 'no_cost', ro.no_cost, 'counted_at', ro.counted, 'counting', ro.counting > 0, 'counters', ro.counters, 'approvers', ro.approvers) order by ro.rank), '[]') from ro),
     'moving', tot.moving, 'unread', tot.unread,
     'unread_from', (select coalesce(jsonb_agg(jsonb_build_object('source', u.source, 'entries', u.n, 'amount', u.v) order by u.source), '[]') from (select bk.source, count(*) n, sum(bk.amount) v from bk where bk.id is null and bk.source <> 'store_transfer' group by bk.source) u),

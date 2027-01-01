@@ -19,11 +19,20 @@ do $$ begin
   if not exists (select 1 from clinic_finance.accounts where code = '1131') then raise exception 'الحساب 1131 غير موجود'; end if;
 end $$;
 
--- the account of each store, under 1131. EMPTY: nothing is added to the chart of accounts by this file
+-- the account of each store, beside 1131 under the same group. EMPTY: nothing is added to the chart of accounts by this file
 create table clinic_finance.store_accounts(
   location_id uuid primary key references public.inventory_locations(id),
   account text not null unique references clinic_finance.accounts(code) check (account like '1131_%'),
   created_by uuid references public.admins(id), created_at timestamptz not null default now());
+create function clinic_finance.store_account_guard() returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  if not exists (select 1 from clinic_finance.accounts a join clinic_finance.account_config c on c.code = a.code where a.code = new.account and a.kind = 'asset' and c.active and not c.archived and c.is_postable and c.is_system
+       and c.parent_code is not distinct from (select m.parent_code from clinic_finance.account_config m where m.code = '1131')) then
+    raise exception 'حساب المخزن حساب أصل للحركة تحت نفس مجموعة حساب المخزون 1131'; end if;
+  return new;
+end $$;
+revoke all on function clinic_finance.store_account_guard() from public, anon, authenticated;
+create trigger store_account_guard before insert or update on clinic_finance.store_accounts for each row execute function clinic_finance.store_account_guard();
 -- THE SWITCH, one row, off. No function here turns it on: the change that posts the opening split (after the count) does
 create table clinic_finance.store_accounts_switch(only_row boolean primary key default true check (only_row), enabled boolean not null default false, updated_at timestamptz not null default now());
 insert into clinic_finance.store_accounts_switch default values;
@@ -131,7 +140,8 @@ begin
            coalesce((select sum(bk.amount) from bk where bk.id is null and bk.source <> 'store_transfer'), 0) unread,
            (select coalesce(sum(l.debit - l.credit), 0) from clinic_finance.lines l join clinic_finance.entries e on e.id = l.entry_id where clinic_finance.is_stock_account(l.account) and (br is null or coalesce(e.branch_id, home) = any(br))) ledger)
   select jsonb_build_object('on', (select s.enabled from clinic_finance.store_accounts_switch s), 'at', now(),
-    'stores', (select coalesce(jsonb_agg(jsonb_build_object('id', ro.id, 'name', ro.name, 'active', ro.active, 'account', coalesce(ro.account, '1131' || lpad(ro.rank::text, 2, '0')), 'opening', ro.opening, 'waiting', ro.waiting, 'goods', ro.goods,
+    'stores', (select coalesce(jsonb_agg(jsonb_build_object('id', ro.id, 'name', ro.name, 'active', ro.active, 'account', coalesce(ro.account, (select f.code from (select g.code, row_number() over (order by g.code) k from (select '1131' || lpad(x::text, 2, '0') code from generate_series(1, 99) x) g
+          where not exists (select 1 from clinic_finance.accounts z where z.code = g.code)) f where f.k = ro.rank)), 'opening', ro.opening, 'waiting', ro.waiting, 'goods', ro.goods,
         'difference', ro.goods - ro.opening - ro.waiting, 'items', ro.items, 'below_zero', ro.below, 'no_cost', ro.no_cost, 'counted_at', ro.counted, 'counting', ro.counting > 0, 'counters', ro.counters, 'approvers', ro.approvers) order by ro.rank), '[]') from ro),
     'moving', tot.moving, 'unread', tot.unread,
     'unread_from', (select coalesce(jsonb_agg(jsonb_build_object('source', u.source, 'entries', u.n, 'amount', u.v) order by u.source), '[]') from (select bk.source, count(*) n, sum(bk.amount) v from bk where bk.id is null and bk.source <> 'store_transfer' group by bk.source) u),
@@ -170,7 +180,7 @@ create function pg_temp.even(v jsonb) returns boolean language sql as $f$ select
   and (select coalesce(sum((e->>'opening')::numeric), 0) from jsonb_array_elements(v->'stores') e) + (v->>'moving')::numeric + (v->>'unread')::numeric = pg_temp.book() $f$;
 
 do $t$
-declare v jsonb; x jsonb; y jsonb; a uuid; b uuid; it uuid := gen_random_uuid(); tr uuid := gen_random_uuid(); e0 int; t0 timestamptz; m0 numeric; c1 text; c2 text; big numeric;
+declare v jsonb; x jsonb; y jsonb; a uuid; b uuid; it uuid := gen_random_uuid(); tr uuid := gen_random_uuid(); e0 int; t0 timestamptz; m0 numeric; c1 text; c2 text; big numeric; k1 boolean; k2 boolean;
 begin
   t0 := clock_timestamp(); v := pg_temp.look('manager');
   insert into _r values (2, pg_temp.even(v), 'the financial manager: the opening balances, the goods on the way and the unread entries add up to account 1131, difference 0 (' || round(extract(epoch from clock_timestamp() - t0) * 1000) || ' ms) ' || coalesce(v->>'error', ''));
@@ -205,7 +215,12 @@ begin
   -- on, inside this transaction only
   c1 := pg_temp.store(v, a)->>'account'; c2 := x->>'account';
   insert into clinic_finance.accounts(code, name, kind) values (c1, 'مخزون تجربة أ', 'asset'), (c2, 'مخزون تجربة ب', 'asset');
-  insert into clinic_finance.account_config(code, parent_code, is_system) values (c1, '1131', true), (c2, '1131', true) on conflict (code) do update set parent_code = excluded.parent_code, is_system = true;
+  -- as on the server: 1131 takes postings, so a child under it is refused, and a store's account goes beside it under the same group
+  insert into clinic_finance.account_config(code, parent_code, is_system) select c, m.parent_code, true from clinic_finance.account_config m, unnest(array[c1, c2]) c where m.code = '1131' on conflict (code) do update set parent_code = excluded.parent_code, is_system = true;
+  begin update clinic_finance.account_config set parent_code = '1131' where code = c1; k1 := false; exception when others then k1 := true; end;
+  begin insert into clinic_finance.store_accounts(location_id, account) values (a, '3199'); k2 := false; exception when others then k2 := true; end;
+  insert into _r values (18, k1 and k2 and (select count(*) from clinic_finance.account_config c where c.code in (c1, c2) and c.is_postable and c.parent_code is not distinct from (select m.parent_code from clinic_finance.account_config m where m.code = '1131' and m.is_postable)) = 2,
+    '1131 stays a posting account: a child under it is refused, the accounts of the stores go beside it under the same group, and no other account is accepted');
   insert into clinic_finance.store_accounts(location_id, account) values (a, c1), (b, c2); update clinic_finance.store_accounts_switch set enabled = true; big := (select coalesce(sum(debit - credit), 0) from clinic_finance.lines where account = '1131');
   insert into public.inventory_movements(item_id, location_id, movement_type, quantity_delta, unit_cost, note, created_by) values (it, a, 'issue', -1, 5, 'تجربة', pg_temp.w('general')), (it, b, 'count_adjustment', 2, 5, 'تجربة', pg_temp.w('general'));
   insert into _r values (12, (select sum(debit - credit) from clinic_finance.lines where account = c1) = -5 and (select sum(debit - credit) from clinic_finance.lines where account = c2) = 10 and (select coalesce(sum(debit - credit), 0) from clinic_finance.lines where account = '1131') = big, 'switch on: each new line goes to the account of its own store, and 1131 does not move');
@@ -238,9 +253,10 @@ drop function clinic_finance.stock_entry_stores(text, uuid);
 drop function clinic_finance.is_stock_account(text);
 drop table clinic_finance.store_accounts_switch;
 drop table clinic_finance.store_accounts;
+drop function clinic_finance.store_account_guard();
 -- <<< rollback <<<
 insert into _r select 17, not exists (select 1 from _before b left join pg_proc p on p.oid = to_regprocedure(b.sig) where p.oid is null or md5(pg_get_functiondef(p.oid)) <> b.h or (select array_agg(x::text order by x::text) from unnest(p.proacl) x) is distinct from b.acl)
   and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('clinic_finance', 'public') and p.prokind = 'f' and p.oid::regprocedure::text not in (select sig from _before))
   and not exists (select 1 from pg_trigger where not tgisinternal and tgrelid::regclass::text || ' ' || tgname not in (select t from _trg)) and to_regclass('clinic_finance.store_accounts') is null, 'the rollback is exact: functions, rights and triggers as before';
-select n, case when ok then 'PASS' else 'FAIL' end result, what from _r union all select 100, case when count(*) = 17 and bool_and(ok) then 'PASS' else 'FAIL' end, 'checks: ' || count(*) || ' of 17' from _r order by 1;
+select n, case when ok then 'PASS' else 'FAIL' end result, what from _r union all select 100, case when count(*) = 18 and bool_and(ok) then 'PASS' else 'FAIL' end, 'checks: ' || count(*) || ' of 18' from _r order by 1;
 rollback;

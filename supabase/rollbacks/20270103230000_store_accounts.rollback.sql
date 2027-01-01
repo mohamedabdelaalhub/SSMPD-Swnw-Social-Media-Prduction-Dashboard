@@ -17,6 +17,7 @@ drop function clinic_finance.stock_entry_stores(text, uuid);
 drop function clinic_finance.is_stock_account(text);
 drop table clinic_finance.store_accounts_switch;
 drop table clinic_finance.store_accounts;
+drop function clinic_finance.store_account_guard();
 -- <<< rollback <<<
 
 notify pgrst, 'reload schema';
