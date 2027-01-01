@@ -18,7 +18,7 @@ async function boot(listResp){const dom=new JSDOM('<main id="root"></main>',{url
  w.SSMPDAuth={currentAdmin:{id:'me',role:'reception'}};w.SSMPDRoles={canSeeTab:()=>true};
  const shifts=[{id:'shN',cashier_id:'n',cashier:'موظفة الليل',status:'open',opened_at:iso(now-10*3600e3)},{id:'shE',cashier_id:'e',cashier:'موظفة المسا',status:'submitted',opened_at:iso(now-20*3600e3),closed_at:iso(now-12*3600e3)}];
  w.SSMPDDb={receptionBootstrap:async()=>'w',receptionSnapshot:async()=>snap(),receptionCommand:async()=>({id:'x'}),
-  client:{rpc:async(n,a)=>{if(n!=='clinic_reception_cross_shift')return {data:null,error:{message:'x'}};calls.push(a);
+  client:{rpc:async(n,a)=>{if(n==='clinic_reception_arrival')return {data:require('./helpers/pays-now.cjs')(snap)(a),error:null};if(n!=='clinic_reception_cross_shift')return {data:null,error:{message:'x'}};calls.push(a);
    if(a.p_action==='shifts')return {data:shifts,error:null};if(a.p_action==='list')return {data:listResp,error:null};return {data:{id:'r1',status:'pending'},error:null};}}};
  for(const f of ['lazy-load','reception/reception-owed','reception/reception-got-money','reception/reception-controls','reception/reception-services','reception/reception-look','reception/reception-workspace'])w.eval(fs.readFileSync('assets/js/'+f+'.js','utf8'));
  let ctx=null;const P=w.SSMPDReceptionModules.panel;w.SSMPDReceptionModules.panel=(sec,c)=>{ctx=c;return P(sec,c);};
@@ -31,7 +31,7 @@ const tick=()=>new Promise(r=>setTimeout(r,30));
 // screens 5–6: the visit button → list → search → pick the night shift → amount → «سجّل»
 let t=await boot({for_me:[],mine:[],visits:{},queue:[]});
 t.ctx().act('visit-detail','vA');await t.wait(()=>t.q('.rx-modal'));
-let b=t.q('[data-rx-action="got_money_other"][data-id="vA"]');assert(b,'«الفلوس اتسلمت في وردية حد تاني» on a visit that owes');b.click();
+await tick();let b=t.q('[data-rx-action="got_money_other"][data-id="vA"]');assert(b,'«الفلوس اتسلمت في وردية حد تاني» on a visit that owes');b.click();
 await t.wait(()=>t.q('[data-gm-shift]'));assert.equal(t.w.document.querySelectorAll('[data-gm-shift]').length,2);
 const qi=t.q('[data-gm-q]');qi.value='الليل';qi.dispatchEvent(new t.w.Event('input',{bubbles:true}));assert.equal(t.w.document.querySelectorAll('[data-gm-shift]').length,1,'search (rule 12)');
 t.q('[data-gm-shift="shN"]').click();await t.wait(()=>t.q('[data-gm-send]'));

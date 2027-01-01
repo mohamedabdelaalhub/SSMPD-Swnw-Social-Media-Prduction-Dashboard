@@ -4,6 +4,7 @@
 // store with the item searched. Real inventory-workspace.js + render-inventory.js + lazy-load.js (the panel file is lazy-loaded),
 // snapshot mocked like the live `inventory_workspace_snapshot` (balances already filtered by the server to viewable stores).
 // Every control is clicked: the option, the search box (Arabic variants), ✕, Esc, the outside click and a store chip — at 390 and 1440.
+// On the inventory screens (the overview opens all the stores instead, tests/store-overview-all-dom.cjs).
 // A user with one viewable store gets no «كل المخازن» option. SHOTS=1 [SHOTS_DIR=…] saves screenshots.
 const fs = require('fs'), path = require('path'), http = require('http'), assert = require('node:assert/strict');
 const { chromium } = require('./helpers/page-playwright.cjs');
@@ -34,7 +35,7 @@ window.SSMPDDb={taskPeople:function(){return Promise.resolve([])},client:{rpc:fu
     for (const width of [390, 1440]) {
       const page = await browser.newPage({ viewport: { width, height: width < 500 ? 844 : 900 }, deviceScaleFactor: shots ? 2 : 1 }), errors = [];
       page.on('pageerror', e => errors.push(e.message));
-      await page.goto('http://localhost:' + port + '/'); await page.waitForSelector('[data-w-location]');
+      await page.goto('http://localhost:' + port + '/'); await page.waitForSelector('.ova [data-box="items"]'); await page.evaluate(() => SSMPDRenderInventory.go('items')); await page.waitForSelector('[data-w-location]');
       // the picker: «كل المخازن (3)» first, the store not allowed is not counted
       const first = await page.$eval('[data-w-location] option', o => [o.value, o.textContent]);
       assert.deepEqual(first, ['__all', 'كل المخازن (3)'], width + ': «كل المخازن» is the first option');
@@ -77,7 +78,7 @@ window.SSMPDDb={taskPeople:function(){return Promise.resolve([])},client:{rpc:fu
       assert.deepEqual(errors, [], 'no page errors'); await page.close();
     }
     // one viewable store → no «كل المخازن»
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } }); await page.goto('http://localhost:' + port + '/single'); await page.waitForSelector('[data-w-location]');
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } }); await page.goto('http://localhost:' + port + '/single'); await page.waitForSelector('.ova [data-box="items"]'); await page.evaluate(() => SSMPDRenderInventory.go('items')); await page.waitForSelector('[data-w-location]');
     assert.equal(await page.locator('[data-w-location] option[value="__all"]').count(), 0, 'one store: no «كل المخازن»'); await page.close();
     console.log('PASS inventory «كل المخازن»: first option, lazy panel, Arabic search by name / code, totals over viewable stores, per-store chips (orange at minimum), ✕ / Esc / outside close, chip opens that store with the item searched — at 390 and 1440; hidden for one-store users.');
   } finally { await browser.close(); server.close(); }

@@ -56,6 +56,7 @@ function wire(card){card.addEventListener('click',function(e){var t=e.target.clo
  var a=t.getAttribute('data-rtr');if(a==='wa')return;   // opens WhatsApp only — nothing is recorded
  return mark(t.getAttribute('data-ref'),a);});}
 function decorate(c,section){if(!c||!c.host||!c.data||!c.data.workspace||c.data.workspace.mode!=='live')return;if(section&&section!=='operations'&&section!=='appointments')return;
+ var R=w.SSMPDRoles,a=w.SSMPDAuth&&w.SSMPDAuth.currentAdmin;if(R&&R.isNursingOnly&&a&&R.isNursingOnly(a))return;   // #67: hidden for nursing alone
  state.ctx=c;state.ws=c.data.workspace.id||c.workspace;render();load();}
 w.SSMPDReminders={decorate:decorate,load:load,state:state,_t:{message:message,waPhone:waPhone,waLink:waLink,dayLabel:dayLabel,rowHtml:rowHtml,cardHtml:cardHtml,NOTE:NOTE}};
 })(window,document);

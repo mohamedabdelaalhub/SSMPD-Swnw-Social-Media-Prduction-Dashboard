@@ -2,6 +2,8 @@
  'use strict';
  var db=window.SSMPDDb.client;
  var labels={queued:'في انتظار الإرسال',processing:'جاري الإرسال',retry:'إعادة محاولة تلقائية',published:'منشور على الموقع',pending_review:'في مراجعة الموقع',unpublished:'مسحوب من الموقع',failed:'فشل الإرسال'};
+ // Reasons the staff can fix themselves; anything else stays as the server wrote it.
+ var reasons={COVER_MISSING:'⛔ مفيش غلاف — ماتنشرش على الموقع. ارفع غلاف الفيديو، وهيتبعت لوحده.',COVER_UNREADABLE:'ملف الغلاف مش بيفتح. هنجرب تاني لوحدنا، ولو فضل كده ارفع الغلاف من جديد.'};
  function check(r){if(r.error)throw r.error;return r.data;}
  function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
  function notice(text){if(window.SSMPDToast)window.SSMPDToast.show(text);else window.alert(text);}
@@ -33,7 +35,7 @@
     (allowed(i)&&st&&status!=='unpublished'?'<button class="btn danger sm" data-web-withdraw="'+esc(i.id)+'"'+(working?' disabled':'')+'>سحب من الموقع</button>':'')+
     (window.SSMPDWorkflow.canEditItem(window.SSMPDAuth.currentAdmin,i)?'<button class="btn ghost sm" data-web-edit="'+esc(i.id)+'">تعديل المادة</button>':'')+
     (st?'<button class="btn ghost sm" data-web-log="'+esc(i.id)+'">سجل المحاولات</button>':'')+'</div>'+
-    (st&&st.last_error?'<p class="website-error" role="status">'+esc(st.last_error)+'</p>':'')+'<div data-web-preview="'+esc(i.id)+'"></div><div class="website-history" data-web-history="'+esc(i.id)+'"></div></div></details>';
+    (st&&st.last_error?'<p class="website-error" role="status">'+esc(reasons[st.last_error]||st.last_error)+'</p>':'')+'<div data-web-preview="'+esc(i.id)+'"></div><div class="website-history" data-web-history="'+esc(i.id)+'"></div></div></details>';
    }).join(''):'<div class="website-empty">'+(websiteView.search?'لا توجد مواد تطابق البحث.':websiteView.tab==='published'?'لا توجد مواد منشورة على الموقع.':websiteView.tab==='unpublished'?'لا توجد مواد مسحوبة من الموقع.':'لا توجد مواد بانتظار النشر على الموقع.')+'</div>';
    panel.querySelectorAll('[data-web-item]').forEach(function(details){var mounted=false;function preview(){if(details.open){opened.add(details.dataset.webItem);if(!mounted&&window.SSMPDPublicationPreview){var item=items.find(function(i){return i.id===details.dataset.webItem;});window.SSMPDPublicationPreview.mount(details.querySelector('[data-web-preview]'),item,{destination:'website'});mounted=true;}}else opened.delete(details.dataset.webItem);}details.ontoggle=preview;preview();});
    panel.querySelectorAll('[data-web-send]').forEach(function(b){b.onclick=async function(){b.disabled=true;try{await publishItem(b.dataset.webSend);refresh();}catch(e){notice(e.message);}finally{b.disabled=false;}};});

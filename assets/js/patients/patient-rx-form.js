@@ -1,7 +1,7 @@
 /* «الروشتة» — the doctor's form, the saved screen, stop / edit, and the print (owner 2026-12-22, mockup version 2; part B).
    Loaded with its screen (SSMPDLazy) by patients/render-patients.js; the old free-text form there stays as the fallback while the server has no rx_form_context.
      • header (patient, doctor, specialty, date) fills itself; the doctor is the server's answer or is chosen — never guessed. The diagnosis is typed (ICD-11).
-     • the system never writes, completes or suggests a dose, a time, a day or an alternative; recorded allergy text is shown as written, nothing is matched against it.
+     • the system never writes, completes or suggests a dose, a time, a day or an alternative; recorded allergy text is shown as written, nothing is matched against it; the doctor records it from here (a drug, or none after asking).
      • a medicine with all its times is followed in the portal; «عند اللزوم» or an incomplete one is printed only, and its line says so. Numbers after saving come from the server.
      • an edit starts from the next dose; «إيقاف الدواء» saves at once and needs no other change on the screen.
    MEDICINE LIST: none is shipped. To add one later set window.SSMPDRxDrugs = { items: [{ name, name_ar, form }] } before the form opens: the search box
@@ -199,7 +199,7 @@
       var list = ((w.SSMPDRxDrugs && w.SSMPDRxDrugs.items) || []);
 
       s.show(edit ? 'تعديل الروشتة' : 'روشتة جديدة',
-        '<div data-rxf-ask hidden></div>' + (edit ? '<div class="rxf-note">التعديل يبدأ من الجرعة القادمة. ما سُجِّل من قبل يبقى كما هو.</div>' : '') + '<div data-rxf-head></div>' + allergy(c) +
+        '<div data-rxf-ask hidden></div>' + (edit ? '<div class="rxf-note">التعديل يبدأ من الجرعة القادمة. ما سُجِّل من قبل يبقى كما هو.</div>' : '') + '<div data-rxf-head></div><div data-rxf-allergy-box></div>' +
         '<label>التشخيص<input id="rx-diagnosis" maxlength="500" placeholder="اكتب التشخيص" value="' + esc(st.diagnosis) + '"></label>' +
         '<section class="rxf-box" data-rxf-drugs></section><section class="rxf-box" data-rxf-exs></section>' + food(c) +
         '<label>نص حر (يُطبع في آخر الروشتة)<textarea id="rx-body" rows="3" maxlength="5000">' + esc(st.free) + '</textarea></label>' +
@@ -207,7 +207,7 @@
       var $ = function (q) { return s.body.querySelector(q); };
       icd = kit.icd ? kit.icd('rx-diagnosis', st.code) : null;
       s.guard = function () { if (busy) return false; if (!st.dirty) return true; ask('لم تُحفظ الروشتة بعد.', 'إغلاق بدون حفظ', 'متابعة الكتابة', s.close); return false; };
-      head(); drugs(); exs();
+      head(); allergy($('[data-rxf-allergy-box]'), p.id); drugs(); exs();
 
       function ask(text, yes, no, go) {
         var a = $('[data-rxf-ask]'); a.hidden = false; a.className = 'rxf-wn';
@@ -357,6 +357,7 @@
           lines: st.lines.concat(st.exs).map(function (l) { return l.stopped ? KEYS.reduce(function (o, k) { if (l[k] != null) o[k] = l[k]; return o; }, {}) : clean(l); }) }, st.icd || {}, rx ? { id: rx.id, expected_updated_at: rx.updated_at } : {});
       }
       $('#rx-save').onclick = function () {
+        var al = $('[data-al-drug]'); if (al && al.value.trim()) { toast('احفظ الحساسية أولًا، أو اضغط «إلغاء» بجانبها', 'error'); al.focus(); return; }
         if (busy) return; hold(); var was = !!rx; if (icd) st.icd = icd.patch(); if (!check()) return;
         var ch = changed(); if (!ch.length) { send($('#rx-save'), was); return; }
         function back() { form(c, st); }
@@ -408,10 +409,44 @@
     start();
     return s;
   }
-  function allergy(c) {
-    var a = (c.allergies || []).filter(function (x, i, l) { return l.map(function (y) { return y.text; }).indexOf(x.text) === i; });
-    if (!a.length) return '<div class="rxf-note" data-rxf-allergy>لا توجد حساسية مسجَّلة في الملف. هذا لا يعني عدم وجودها؛ اسأل المريض.</div>';
-    return '<div class="rxf-al" data-rxf-allergy>حساسية من الأدوية<small>' + a.map(function (x) { return (x.from === 'triage' ? 'المسجَّل في الفحص قبل الكشف: «' : 'المسجَّل في الملف: «') + esc(x.text) + '»'; }).join('<br>') + '</small></div>';
+  // The allergy state comes from ONE server function (patient_allergy_state, 20261224320000), wording included; a failed read never looks like «no allergy».
+  function allergy(host, pid) {
+    var CLS = { known: 'rxf-al', review: 'rxf-al', marked: 'rxf-al', none: 'rxf-okb', not_asked: 'rxf-wn' };
+    function src(x) {
+      return (x.from === 'doctor' ? 'سجّله ' + (x.by || 'الطبيب') + ' في ' + dmy(x.at) + ': ' : x.from === 'triage' ? 'المسجَّل في الفحص قبل الكشف ' + dmy(x.at) + ': ' : 'المسجَّل في الملف: ') + x.text;
+    }
+    function load() {
+      host.innerHTML = '<div class="rxf-note" data-rxf-allergy="loading">جارٍ تحميل حالة الحساسية…</div>';
+      new Promise(function (ok) { ok(w.SSMPDDb.patientAllergy(pid)); }).then(function (a) { if (!a || !CLS[a.state]) throw 0; draw(a); }).catch(function () {
+        host.innerHTML = '<div class="rxf-wn" role="alert" data-rxf-allergy="failed">تعذّر تحميل حالة الحساسية<small>اسأل المريض عن حساسية الأدوية قبل كتابة الروشتة.</small><div class="rxf-acts"><button type="button" class="rxf-b" data-al-again>إعادة المحاولة</button></div></div>';
+        host.querySelector('[data-al-again]').onclick = load;
+      });
+    }
+    function draw(a, mode, val) {   // mode: null | 'edit' | 'sure'
+      var n = a.none || {}, small = a.items.map(src);
+      if (a.review && a.state === 'known') small.push('كل خانات التاريخ الصحي معلَّمة في الملف: تحتاج إلى مراجعة.');
+      if (a.state === 'none') { small.push(n.from === 'doctor' ? 'سأله ' + (n.by || 'الطبيب') + ' في ' + dmy(n.at) : 'مكتوب في الفحص قبل الكشف ' + dmy(n.at)); if ((n.before || []).length) small.push('كان مسجَّلًا قبل ذلك: ' + n.before.join('، ')); }
+      host.innerHTML = '<div class="' + CLS[a.state] + '" data-rxf-allergy="' + a.state + '">' + esc(a.text) + (small.length ? '<small>' + small.map(esc).join('<br>') + '</small>' : '') +
+        (!a.can_record ? '' : mode === 'edit' ? '<div class="rxf-al-ed"><label>اسم الدواء<input data-al-drug maxlength="200" placeholder="اكتب اسم الدواء" value="' + esc(val || '') + '"></label><button type="button" class="rxf-b p" data-al-save>حفظ الحساسية</button>' +
+            '<button type="button" class="rxf-b" data-al-none>لا حساسية، سألتُ المريض</button><button type="button" class="rxf-b" data-al-back>إلغاء</button></div>'
+          : mode === 'sure' ? '<small role="alert"><b>مسجَّل من قبل: ' + esc((a.confirm || []).join('، ')) + '.</b> هل أكّد المريض أنه لا يعاني من حساسية أدوية؟</small><div class="rxf-acts"><button type="button" class="rxf-b del" data-al-sure>نعم، لا حساسية</button><button type="button" class="rxf-b" data-al-back>رجوع</button></div>'
+          : '<div class="rxf-acts"><button type="button" class="rxf-b" data-al-edit>تسجيل الحساسية</button></div>') + '</div>';
+      function on(k, f) { var b = host.querySelector('[data-al-' + k + ']'); if (b) b.onclick = f; }
+      function send(state, sure) {
+        var i = host.querySelector('[data-al-drug]'), v = i ? i.value.trim() : '', bs = host.querySelectorAll('button');
+        if (state === 'drug' && !v) { toast('اكتب اسم الدواء', 'error'); i.focus(); return; }
+        if (state === 'none' && v) { toast('امسح اسم الدواء أولًا، أو اضغط «حفظ الحساسية»', 'error'); i.focus(); return; }
+        bs.forEach(function (b) { b.disabled = true; });
+        new Promise(function (ok) { ok(w.SSMPDDb.recordPatientAllergy(pid, state, v, sure)); }).then(function (r) {
+          if (!r || !CLS[r.state]) throw new Error('لم يؤكد الخادم الحفظ');
+          if (r.confirm) { draw(r, 'sure'); return; }
+          draw(r); toast('سُجّلت حالة الحساسية'); d.dispatchEvent(new w.CustomEvent('swnw:allergy-saved', { detail: { patient: pid } }));
+        }).catch(function (e) { bs.forEach(function (b) { b.disabled = false; }); toast('لم تُحفظ الحساسية: ' + (e && e.message || 'حاول مرة أخرى'), 'error'); });   // what was typed stays
+      }
+      on('edit', function () { draw(a, 'edit'); host.querySelector('[data-al-drug]').focus(); }); on('back', function () { draw(a); });
+      on('save', function () { send('drug'); }); on('none', function () { send('none'); }); on('sure', function () { send('none', true); });
+    }
+    load();
   }
   function food(c) {
     var n = c.nutrition; if (!n) return '';

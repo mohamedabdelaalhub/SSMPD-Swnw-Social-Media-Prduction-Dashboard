@@ -58,7 +58,8 @@
   }
   function fail(body, e) { body.innerHTML = '<p class="empty" role="alert">' + esc(e && e.message || 'حصل خطأ') + '</p>'; }
 
-  function open() {
+  // o.invoice: straight to one invoice (from the supplier's page), ✕ and → close the window
+  function open(o) {
     css(); close();
     S = { chip: 'all', q: '', supplier: '' };
     S.back = d.createElement('div'); S.back.className = 'sinv-back';
@@ -66,7 +67,7 @@
     S.back.appendChild(S.box); d.body.appendChild(S.back);
     var back = S.back; back.addEventListener('click', function (e) { if (e.target === back && S && S.back === back) close(); });
     d.addEventListener('keydown', onKey);
-    showList();
+    if (o && o.invoice) showInvoice(o.invoice, close); else showList();
   }
 
   /* ---------- list ---------- */
@@ -125,8 +126,8 @@
   }
 
   /* ---------- invoice ---------- */
-  function showInvoice(id) {
-    var body = shell('فاتورة مورد', showList);
+  function showInvoice(id, backTo) {
+    var body = shell('فاتورة مورد', backTo || showList);
     rpc('detail', { id: id }).then(function (v) {
       S.box.querySelector('h3').innerHTML = 'فاتورة ' + ltr(v.reference);
       body.innerHTML = '<dl>' + [['المورد', esc(v.supplier)], ['تاريخ الفاتورة', ltr(day(v.invoice_date))], ['إذن الإضافة', ltr(v.no)], ['طلب الشراء', ltr(v.pr_no)],
@@ -146,10 +147,10 @@
         '<div class="sinv-actions"><button type="button" class="btn ghost" data-sinv-st>كشف حساب المورد</button><button type="button" class="btn ghost" data-print-pr>طباعة طلب الشراء</button><button type="button" class="btn btn-primary" data-print-grn>طباعة إذن الإضافة</button></div>';
       body.querySelector('[data-print-grn]').onclick = function () { printDoc('print_grn', { id: v.id }, grnHtml); };
       body.querySelector('[data-print-pr]').onclick = function () { printDoc('print_pr', { order_id: v.order_id }, prHtml); };
-      body.querySelector('[data-sinv-st]').onclick = function () { showStatement(v.supplier_id, function () { showInvoice(id); }); };
+      body.querySelector('[data-sinv-st]').onclick = function () { showStatement(v.supplier_id, function () { showInvoice(id, backTo); }); };
       body.querySelectorAll('[data-print-dn]').forEach(function (b) { b.onclick = function () { printDoc('print_dn', { id: b.getAttribute('data-print-dn') }, dnHtml); }; });
-      if (w.SSMPDSupplierReturn && w.SSMPDSupplierReturn.button) w.SSMPDSupplierReturn.button(body.querySelector('.sinv-actions'), v.id, function () { showInvoice(id); });
-      assetLib().then(function () { w.SSMPDAssetChoice.lineSection(body.querySelector('.sinv-actions'), v, function () { showInvoice(id); }); }).catch(function () { /* no section */ });
+      if (w.SSMPDSupplierReturn && w.SSMPDSupplierReturn.button) w.SSMPDSupplierReturn.button(body.querySelector('.sinv-actions'), v.id, function () { showInvoice(id, backTo); });
+      assetLib().then(function () { w.SSMPDAssetChoice.lineSection(body.querySelector('.sinv-actions'), v, function () { showInvoice(id, backTo); }); }).catch(function () { /* no section */ });
     }).catch(function (e) { fail(body, e); });
   }
 

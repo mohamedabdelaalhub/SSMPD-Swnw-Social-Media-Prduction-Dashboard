@@ -248,6 +248,7 @@ SSMPD - Swnw Social Media Prduction Dashboard/   (الفولدر الجذر — 
 - **ستايل سونو الزجاجي (Sonu Glass)**: لما المالك يطلب «الاستايل الزجاجي» اشتغل من `docs/SONU-GLASS-STYLE.md`
   (الملفات المرجعية: `dashboard-theme.css` ثم `dashboard-glass.css` بعد CSS الشاشة)
 - **ستايل سونو الهادي (Swnw Calm)**: معتمد 2026-12-06 — اشتغل من `docs/SWNW-CALM-STYLE.md` (ملف `assets/css/swnw-calm.css` تحت الكلاس `calm`)
+- **⚠ ستايل واحد ثابت (المالك 2026-12-25)**: أي شاشة جديدة أو مسودة لسه ما نزلتش تمشي على `docs/SWNW-CALM-STYLE.md` بس، والشاشات الشغالة ما تتغيّرش غير لما المالك يختار ويشوف الصور
 
 ---
 

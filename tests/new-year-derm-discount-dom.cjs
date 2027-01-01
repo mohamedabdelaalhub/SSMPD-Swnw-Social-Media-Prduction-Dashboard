@@ -58,7 +58,7 @@ function page(day,svc){const dom=new JSDOM('<!doctype html><body><form class="rx
  const S=page('2026-12-27','s1');S.pick('new_year');S.form.elements.service_id.value='s2';S.fire(S.form.elements.service_id);assert.equal(S.chip().checked,false);assert.equal(S.chip().disabled,true);
  // 4) after the window (fake date 2027-01-16): the chip is gone; the existing kinds exactly as before
  const A=page('2027-01-16','s1');assert.equal(A.chip().closest('label').hidden,true);assert.deepEqual(A.kinds(),['syndicate','vezeeta','family','staff','special']);
- A.pick('special');assert.equal(A.form.elements.discount_percent.max,'30');A.pick('vezeeta');assert.equal(A.form.elements.discount_percent.value,'40');assert.equal(A.form.elements.discount_percent.readOnly,true);
+ A.pick('special');assert.equal(A.form.elements.discount_percent.max,'50','up to 30 applied, 31–50 asked for approval (owner 2026-12-29, 20261228140000)');A.pick('vezeeta');assert.equal(A.form.elements.discount_percent.value,'40');assert.equal(A.form.elements.discount_percent.readOnly,true);
  A.pick('staff');assert.equal(A.form.elements.discount_percent.max,'40');A.pick('family');assert.equal(A.form.elements.discount_percent.readOnly,true);
  // no campaigns at all (old snapshot) → no chip
  {const dom=new JSDOM('<form><select name="service_id"><option value="s1" selected>x</option></select><input name="day" value="2026-12-27"></form>',{runScripts:'outside-only'});dom.window.eval(SRC);

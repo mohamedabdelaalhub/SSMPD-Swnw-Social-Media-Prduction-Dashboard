@@ -35,7 +35,7 @@ function mk(opts){opts=opts||{};const d=new JSDOM('<body><div id="h"></div><butt
   const M=()=>w.SSMPDReceptionModules,live={workspace:'w1',data:{workspace:{mode:'live'}}};
   q('#h').innerHTML=M().panel('nursing',live);await sleep(60);
   w.document.getElementById('h').dispatchEvent(new w.Event('x'));
-  await sleep(150);
+  await sleep(150);q('[data-nd="tools"]').click();await sleep(60);
   const acts=qa('.nh [data-act]').map(b=>b.dataset.act);
   if(kind==='store'||kind==='keeper'){
    assert.equal(snaps,1,'one snapshot call (cached)');
@@ -65,7 +65,7 @@ function mk(opts){opts=opts||{};const d=new JSDOM('<body><div id="h"></div><butt
   }
   // the nursing screen's own buttons are still there (rule 11) and the launcher presses them
   assert(q('[data-nd=performer]'),'original «تنفيذ وتسجيل المستلزمات» kept');
-  q('.nh [data-act="visit"]').click();await sleep(80);assert(q('.nd')&&true,'performer view opened');
+  q('.nh [data-act="visit"]').click();await sleep(80);assert(q('[data-nd-sub="performer"]'),'performer view opened');
   w.close();
  }
  const idx=fs.readFileSync('index.html','utf8'),cfg=fs.readFileSync('config.js','utf8');assert(/nursing-home\.css\?v=/.test(idx),'css loaded in index.html');assert(/loadOnce\("__SWNWNursingHomeV1","assets\/js\/patients\/nursing-home\.js\?v=/.test(cfg)&&cfg.indexOf('nursing-home.js')<cfg.indexOf('nursing-day-ops.js'),'js loaded by config.js before nursing-day-ops');
