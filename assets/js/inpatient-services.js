@@ -41,18 +41,18 @@ function render(container){if(!container)return;var c=w.SSMPDDb&&w.SSMPDDb.clien
   style();host.querySelector('[data-ips-close]').onclick=close;host.querySelectorAll('[data-ips-branch]').forEach(function(b){b.onclick=function(){board(container,host,list[+b.dataset.ipsBranch]);};});});}
 function board(container,host,b){
  w.SSMPDLazy.css('assets/css/inpatient-beds.css?v=h-64cab09b1d62').catch(function(){});
- return w.SSMPDLazy.script('assets/js/inpatient-beds.js?v=h-4d31f68b4a33').then(function(){if(!host.isConnected)return;
+ return w.SSMPDLazy.script('assets/js/inpatient-beds.js?v=h-3f3912fe2131').then(function(){if(!host.isConnected)return;
   return w.SSMPDInpatientBeds.render(host,{branch:b.id,name:b.name,close:close,files:b.files?function(stay){caseFile(host,b,stay,function(){board(container,host,b);});}:null,bills:b.bills?function(stay){bill(host,b,stay,function(){board(container,host,b);});}:null,text:function(){text(container,function(){render(container);});},fallback:function(){text(container);},operations:operations(container,b)});
  },function(){if(host.isConnected)text(container);});}
 /* «ملفات الحالات والحساب المفتوح» (owner 2026-12-30): loaded only when opened. stay = open this patient's file at once */
 function caseFile(host,b,stay,back){
  host.innerHTML='<p role="status" style="padding:24px 16px">جاري التحميل…</p>';css();w.SSMPDLazy.css('assets/css/case-file.css?v=h-72b6f7c80528').catch(function(){});
- return w.SSMPDLazy.script(['assets/js/hospital/kit.js?v=h-93ad9f18e948','assets/js/case-file.js?v=h-7ee14a2166eb']).then(function(){if(host.isConnected)w.SSMPDCaseFile.render(host,{branch:b.id,name:b.name,stay:stay,back:back,close:close});},
+ return w.SSMPDLazy.script(['assets/js/hospital/kit.js?v=h-93ad9f18e948','assets/js/case-file.js?v=h-b957c67712c4']).then(function(){if(host.isConnected)w.SSMPDCaseFile.render(host,{branch:b.id,name:b.name,stay:stay,back:back,close:close});},
   function(e){if(!host.isConnected)return;if(w.SSMPDToast)w.SSMPDToast.error(e.message);back();});}
 /* «الخروج والفاتورة» (owner 2027-01-01): loaded only when opened. stay = open this patient at once */
 function bill(host,b,stay,back){
- host.innerHTML='<p role="status" style="padding:24px 16px">جاري التحميل…</p>';css();w.SSMPDLazy.css('assets/css/hospital-bill.css?v=1').catch(function(){});
- return w.SSMPDLazy.script([KIT[0],'assets/js/hospital-bill.js?v=1']).then(function(){if(host.isConnected)w.SSMPDHospitalBill.render(host,{branch:b.id,name:b.name,stay:stay,back:back,close:close});},
+ host.innerHTML='<p role="status" style="padding:24px 16px">جاري التحميل…</p>';css();w.SSMPDLazy.css('assets/css/hospital-bill.css?v=h-8abc94653631').catch(function(){});
+ return w.SSMPDLazy.script([KIT[0],'assets/js/hospital-bill.js?v=h-6178cb7a2c4b']).then(function(){if(host.isConnected)w.SSMPDHospitalBill.render(host,{branch:b.id,name:b.name,stay:stay,back:back,close:close});},
   function(e){if(!host.isConnected)return;if(w.SSMPDToast)w.SSMPDToast.error(e.message);back();});}
 /* a person of patient accounts or the cash who has both: choose one */
 function doors(host,f,b){var again=function(){doors(host,f,b);};css();
