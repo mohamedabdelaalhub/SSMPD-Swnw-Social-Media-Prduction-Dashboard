@@ -1,0 +1,4 @@
+/* Approvals and claims (assets/js/hospital-claims.js). The pieces are in swnw-calm.css, inpatient-beds.css (.ibd), hospital-support.css (.hsp) and hospital-bill.css (.hb-*); here only the bar of what was used and the papers of a claim. */
+.hsp .hc-bar{height:8px;border-radius:4px;background:var(--calm-line);overflow:hidden;margin:12px 0}.hsp .hc-bar i{display:block;height:100%;border-radius:4px;background:var(--calm-blue)}.hsp .hc-bar i.a{background:var(--calm-orange)}
+.hsp .hc-pp .ac{grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;margin-inline-start:-14px}
+@media(max-width:600px){.hsp[data-hospital=hospital_claims] .calm-hero .parts b{font-size:16px;letter-spacing:0}}

@@ -1,0 +1,9 @@
+{
+  "match": "مدة السداد",
+  "title": "مدة السداد",
+  "text": "عدد الأيام من إرسال المطالبة حتى تدفع الجهة، من العقد.",
+  "article": "hospital-claims-payers",
+  "tabs": [
+    "inpatient_services"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "match": "رقم الإيصال أو التحويل",
+  "title": "رقم الإيصال أو التحويل",
+  "text": "رقم ما دفعته الجهة. لا يتكرر.",
+  "article": "hospital-claims",
+  "tabs": [
+    "inpatient_services"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "match": "إرسال المطالبة",
+  "title": "مهلة إرسال المطالبة",
+  "text": "عدد الأيام من خروج المريض.",
+  "article": "hospital-claims-payers",
+  "tabs": [
+    "inpatient_services"
+  ]
+}
