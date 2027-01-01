@@ -98,6 +98,7 @@ function contactModal(r){var c=state.ctx;if(!c||typeof c.modal!=='function')retu
  if(!root)return;var f=root.querySelector('form'),when=root.querySelector('[data-ow-when]');
  f.addEventListener('change',function(){var o=f.querySelector('[name=outcome]:checked');when.hidden=!(o&&o.value==='promised');});}
 function decorate(c,section){if(!c||!c.host||!c.data||!c.data.workspace||c.data.workspace.mode!=='live')return;if(section&&section!=='operations'&&section!=='appointments')return;
+ var R=w.SSMPDRoles,a=w.SSMPDAuth&&w.SSMPDAuth.currentAdmin;if(R&&R.isNursingOnly&&a&&R.isNursingOnly(a))return;   // #67: hidden for nursing alone
  state.ctx=c;state.ws=c.data.workspace.id||c.workspace;render();load();}
 
 /* ── after «إنهاء الزيارة»: «الباقي على المريض» ── */

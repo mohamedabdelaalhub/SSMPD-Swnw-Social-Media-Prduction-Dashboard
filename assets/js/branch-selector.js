@@ -101,5 +101,7 @@ function printFacts(){if(!ctx)load().catch(function(){});if(!ctx||!ctx.company||
   return {branch:b.name_ar,cr:ctx.company.commercial_register,tax:ctx.company.tax_number,license:b.license_no,licenseLabel:b.license_label};}
 function hook(){var F=window.SSMPDFinanceCash;if(!F||F.__branches)return;orig=F.render;F.__branches=true;F.render=function(r){root=r;var out=orig.apply(this,arguments);css();load().then(place,function(){});return out;};}
 hook();if(db())load().catch(function(){});if(document.body)watchTop();else document.addEventListener('DOMContentLoaded',watchTop);
-window.SSMPDBranches={load:load,context:function(){return ctx;},printFacts:printFacts,hook:hook,topPicker:topPicker};
+/* the same pick from another place (the quiet line of «أسئلة الدعم الفني»): the server first, then the bar and every screen; null = «كل الفروع» */
+function pick(v){return rpc('set_active_branch',{p_branch:v||null}).then(function(d){ctx=d;topPicker();rerender();try{window.dispatchEvent(new CustomEvent('ssmpd:branch-change',{detail:{branch:v||null}}));}catch(e){}return d;});}
+window.SSMPDBranches={load:load,pick:pick,context:function(){return ctx;},printFacts:printFacts,hook:hook,topPicker:topPicker};
 })();

@@ -1,0 +1,9 @@
+{
+  "match": "ينتهي الصيام",
+  "title": "ينتهي الصيام",
+  "text": "قبل هذا الموعد لا تُسلَّم وجبة ولا طلب إضافي للمريض.",
+  "article": "hospital-kitchen",
+  "tabs": [
+    "hospital_support"
+  ]
+}

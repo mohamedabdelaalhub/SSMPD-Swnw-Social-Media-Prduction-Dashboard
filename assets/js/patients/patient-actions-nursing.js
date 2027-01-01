@@ -8,7 +8,7 @@
    - «صرف مستلزمات» → «صرف مستلزم إضافي لمريض» of «المخزون» (nursing-home.js act('patient') → inventory_dispense_patient), searched for this file.
    Reads only: clinic_reception_nursing('day') and clinic_reception_performer('today') — the same reads those screens make. No new action, no RPC.
    Entries: the one search / a card on «تشغيل اليوم» (patient-actions.js hands nurses over here), a patient file in «المرضى» («زراير المريض» in its
-   header) and each card of «تشغيل اليوم — التمريض» (its «⋯» menu). A button shows only when this user can use it (rule 9). Nothing removed (rule 11). */
+   header) and each patient of «تشغيل اليوم — التمريض» («المزيد», drawn there; the same window offers supplies() and device() below). A button shows only when this user can use it (rule 9). Nothing removed (rule 11). */
 (function(w,d){'use strict';
 if(w.SSMPDPatientActionsNursing)return;
 var NURSE=['nursing','head_nursing','doctor_assistant'],OTHER=['reception','customer_service','super_admin','general_manager'];
@@ -108,21 +108,21 @@ function execWin(){var u=U(),box=d.querySelector('[data-pa-box]');if(!u||!box||!
  var dt=box.querySelector('[data-pa-detail]');if(dt)dt.onclick=function(){u.press(det);};
  w.SSMPDPerformerSupplies.mount(box.querySelector('[data-pa-perf]'),{workspace:cur.ws,file:a.file_no});/* our «رجوع» above; no second one inside */}
 /* «صرف مستلزمات»: «صرف مستلزم إضافي لمريض» of «المخزون», searched for this file (the user still picks the item and confirms) */
-function supplies(){var a=cur&&cur.a;w.SSMPDPatientActions.close();if(!w.SSMPDNursingHome)return;w.SSMPDNursingHome.act('patient');
+function supplies(x){var a=x||cur&&cur.a;if(w.SSMPDPatientActions)w.SSMPDPatientActions.close();if(!w.SSMPDNursingHome)return;w.SSMPDNursingHome.act('patient');
  if(!a||!a.file_no)return;poll(function(){var s=d.querySelector('[name="supply_search"]'),go=d.querySelector('[data-supply-search]');if(!s||!go)return false;s.value=a.file_no;s.dispatchEvent(new Event('input',{bubbles:true}));go.click();return true;},9000);}
+/* «تنفيذ بالجهاز والعداد» from the nursing screen: the card's own «تفاصيل الزيارة», when the board offers it to this role */
+function device(id,go){var u=U(),m=u&&u.model(id),x=m&&m.by&&m.by.visit_detail;if(x&&go)u.press(x);return !!x;}
 /* «زيارات المريض»: the patient file, «الزيارات والمتابعات» tab */
 function visits(pid){w.SSMPDPatientActions.close();var page=d.querySelector('.pp-page');
  if(page&&String(page.dataset.ppPatientId)===String(pid)){var t=page.querySelector('[data-pp-tab="visits"]');if(t){t.click();return;}}
  if(w.SSMPDGotoTab)w.SSMPDGotoTab('patients');setTimeout(function(){location.hash='#patient='+encodeURIComponent(pid)+'&section=visits';},60);}
 
-/* ---------- entries for nursing: a patient file in «المرضى», and each card of «تشغيل اليوم — التمريض» ---------- */
+/* ---------- entries for nursing: a patient file in «المرضى» (the button in «تشغيل اليوم — التمريض» is drawn by nursing-day-ops.js) ---------- */
 function decorate(){if(!mine()||!U())return;
  d.querySelectorAll('.pp-page .pp-header').forEach(function(h){if(h.querySelector('[data-pa-pp]'))return;var page=h.closest('.pp-page');if(!page||!page.dataset.ppPatientId)return;
   var b=d.createElement('button');b.type='button';b.className='btn sm';b.setAttribute('data-pa-pp','');b.textContent='زراير المريض';b.title='العلامات الحيوية والتنفيذ وصرف المستلزمات';
-  b.onclick=function(){openArchive(page.dataset.ppPatientId);};var x=h.querySelector('.modal-close');if(x)h.insertBefore(b,x);else h.appendChild(b);});
- d.querySelectorAll('[data-nd-root] .nd-pop').forEach(function(p){if(p.querySelector('[data-pa-nd]'))return;var card=p.closest('[data-nd-card]');if(!card)return;
-  var b=d.createElement('button');b.type='button';b.className='nd-btn';b.setAttribute('data-pa-nd',card.getAttribute('data-nd-card'));b.textContent='زراير المريض';p.insertBefore(b,p.firstChild);});}
-d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-pa-nd]');if(!b)return;e.preventDefault();var m=b.closest('details');if(m)m.open=false;open(b.getAttribute('data-pa-nd'));});
+  b.onclick=function(){openArchive(page.dataset.ppPatientId);};var x=h.querySelector('.modal-close');if(x)h.insertBefore(b,x);else h.appendChild(b);});}
+d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-pa-nd]');if(!b)return;e.preventDefault();open(b.getAttribute('data-pa-nd'));});
 if(w.MutationObserver)new MutationObserver(function(){decorate();}).observe(d.documentElement,{childList:true,subtree:true});
-w.SSMPDPatientActionsNursing={mine:mine,open:open,openArchive:openArchive,_t:{group:group,clear:function(){cache={};wsCache=null;}}};
+w.SSMPDPatientActionsNursing={mine:mine,supplies:supplies,device:device,open:open,openArchive:openArchive,_t:{group:group,clear:function(){cache={};wsCache=null;}}};
 })(window,document);

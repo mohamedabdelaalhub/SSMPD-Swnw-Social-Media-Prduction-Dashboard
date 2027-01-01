@@ -1,0 +1,49 @@
+/* «حركة المخازن»، «الهالك»، «صلاحية الأدوية» (staff request 63, 2026-12-27) in the one fixed look (docs/SWNW-CALM-STYLE.md). The pieces are the calm-one rules of swnw-calm.css;
+   only what these screens add. Loaded with the screens only; everything is under .ns */
+body:has(.ns-host){background:var(--calm-canvas)}
+.ns.calm-one{padding:0 0 28px;color:var(--calm-ink)}
+.ns .calm-card{overflow:hidden;min-width:0}
+.ns .calm-top h2{outline:0}.ns :is(h2,h3,h4){color:var(--calm-ink)}
+.ns .calm-steps button{cursor:pointer;font-family:inherit;min-width:0}
+.ns .calm-word{white-space:nowrap}
+.ns button{font-family:inherit;cursor:pointer}
+/* the table of the sections */
+.ns-t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ns-t th{font-size:13px;font-weight:400;color:var(--calm-mut);text-align:start;padding:6px 6px 8px;background:none}
+.ns-t td{font-size:14px;padding:12px 6px;border-top:1px solid var(--calm-line);background:none}
+.ns-t :is(th,td):not(:first-child){text-align:center}
+.ns-t :is(th,td):first-child{padding-inline-start:20px}.ns-t :is(th,td):last-child{padding-inline-end:20px}
+.ns-t td:first-child{font-weight:700}
+.ns-t tfoot td{border-top-color:var(--calm-ink-4);font-weight:700}
+/* rows */
+.ns-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:12px 20px;border-top:1px solid var(--calm-line);align-items:center}
+.ns-r h4{font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.ns-r .q{font-weight:700;font-size:16px;white-space:nowrap}
+.ns-r>p{grid-column:1/-1;font-size:13px;color:var(--calm-mut);overflow-wrap:anywhere}
+.ns-r .acts{grid-column:1/-1;margin-bottom:-8px}
+.ns .ns-r .acts .calm-go{margin-inline-start:-10px}
+.ns-more{padding:6px 20px 10px;border-top:1px solid var(--calm-line)}
+.ns .ns-line{padding:12px 20px;font-size:13px;color:var(--calm-mut);border-top:1px solid var(--calm-line)}
+.ns section>.ns-line:first-child{border-top:0}
+.ns-solo{display:grid;justify-content:center}
+.ns-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.ns .ns-tools .calm-search{background:var(--calm-surface)}
+.ns-list{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+/* two columns on a wide screen; on a phone: sections, who did not, who did, the last moves */
+.ns-two,.ns-two>div{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);align-items:start}
+/* the windows */
+.ns .calm-dlg-b>p{color:var(--calm-mut)}
+.ns-in{margin:0 -20px -18px}
+.ns-how{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+.ns-how li+li{border-top:1px solid var(--calm-line);padding-top:12px}
+.ns-ch{display:flex;flex-wrap:wrap;gap:8px}
+.ns-ch button{min-height:44px;padding:0 14px;border:1px solid var(--calm-line);border-radius:var(--calm-r-ctl);background:var(--calm-surface);font-size:14px;color:var(--calm-ink)}
+.ns-ch [aria-pressed=true]{border:2px solid var(--calm-ink);font-weight:700}
+.ns-dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}.ns .ns-dates :is(label,input){min-width:0}
+.ns .ns-err{color:var(--calm-red)}.ns .ns-err:empty{display:none}
+@media(max-width:759px){.ns-two>div{display:contents}.ns-a>section:last-child{order:5}}
+@media(min-width:760px){.ns-two{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+@media(max-width:600px){
+  .ns-r{padding-inline:16px}.ns-more{padding-inline:16px}.ns .ns-line{padding-inline:16px}
+  .ns-t :is(th,td):first-child{padding-inline-start:16px}.ns-t :is(th,td):last-child{padding-inline-end:16px}
+  .ns .calm-steps button{padding-inline:4px}
+}

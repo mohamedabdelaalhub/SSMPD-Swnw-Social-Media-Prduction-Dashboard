@@ -1,0 +1,137 @@
+/* The calm look for the accounts and stores screens that still had the old one (docs/SWNW-CALM-STYLE.md). Loaded with the accounts shell;
+   everything is under .ak, which accounts-look.js puts on a dressed screen only. The head pieces (.calm-*, .fcl) come from swnw-calm.css and
+   finance-calm-screens.css. Only the look: no content is hidden here except the old period form, which opens from the head. */
+@media screen{
+#view-container:has(.ak){background:var(--calm-canvas)}
+#view-container .ak{width:100%;box-sizing:border-box;--calm-mut:#6B7480;--acs-mute:var(--calm-mut);font-size:14px;line-height:1.6;color:var(--calm-ink);max-width:1080px;margin-inline:auto;font-variant-numeric:tabular-nums}
+#view-container .ak-hd.calm-one.fcl{padding:0;margin:0 0 14px;max-width:none}
+#view-container .ak-hd h4{margin:0;font-size:20px!important;line-height:1.35!important;font-weight:700}#view-container .ak-hd h4:focus{outline:none}
+#view-container .ak-hd .calm-btn.primary,#view-container .ak .ak-hd .btn.btn-primary{min-height:44px;margin-inline-start:8px;padding:0 18px;border-radius:var(--calm-r-ctl);font-size:14px;font-weight:700;background:var(--calm-blue);box-shadow:0 1px 2px rgba(15,54,157,.25)}
+#view-container .ak-hd [aria-expanded=true]{color:var(--calm-ink);font-weight:700}
+#view-container .ak .ak-how{margin:0 0 14px;padding:14px 20px;background:var(--calm-surface);border:0;border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow);color:var(--calm-ink-2)}
+#view-container .ak .ak-how>summary{display:none}#view-container .ak .ak-how :is(p,.fc-section-hint){margin:0 0 6px;font-size:14px;color:var(--calm-ink-2)}
+#view-container .ak:has(>[data-fc-body]>[data-ak-head])>.fc-filters:not(.fcl-sheet):not(.fr-custom-on){display:none}
+/* cards */
+#view-container .ak :is(.ta-item,.mv-section,.fc-my-shift,.mc,.tx-report,.tx-box,.fc-doctor-group,.le-entry,.le-tree,.le-trial-card,.le-entries,.rx-shared-records,.fc-main-bal .fc-mb-tile){background:var(--calm-surface);border:0;border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow)}
+#view-container .ak .fc-empty{margin:0 0 14px;padding:30px 20px;text-align:center;background:var(--calm-surface);border:0;border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow);color:var(--calm-mut)}
+#view-container .ak :is(.ta-item,.mv-section,.fc-my-shift,.mc,.tx-report,.tx-box,.rx-shared-records)+*{margin-top:14px}
+#view-container .ak :is(h3,h4,h5):not(.ak-hd *){font-size:16px;line-height:1.5;color:var(--calm-ink)}
+#view-container .ak :is(.fst-count,.fst-pager span,.fc-limit){font-size:13px;color:var(--calm-mut)}
+/* buttons: one filled blue (the head's, or a form's own save); in a list the next step is a bold word */
+#view-container .ak .btn{min-height:44px;border-radius:var(--calm-r-ctl);font-size:14px;font-weight:700}
+#view-container .ak .btn:not(.btn-primary):not(.danger):not(.alert):not(.active):not(.on){color:var(--calm-ink);background:var(--calm-surface);border:1px solid var(--calm-line);box-shadow:0 1px 2px rgba(22,33,46,.04)}
+#view-container .ak .btn:not(.btn-primary):not(.danger):not(.alert):not(.active):not(.on):hover{background:#F1F2F4;border-color:var(--calm-line)}
+#view-container .ak .btn.btn-primary{background:var(--calm-blue);border-color:var(--calm-blue);box-shadow:0 1px 2px rgba(15,54,157,.25)}
+#view-container .ak :is(.fc-table td,.ac-act,.fc-ho,.fc-drawer-act,.cs-act,.le-account,.mv-row) .btn:not(.danger),#view-container .ak :is(.btn-link,button.btn-link){min-height:44px;padding:0 8px;border:0!important;border-radius:var(--calm-r-ctl);background:none!important;box-shadow:none!important;color:var(--calm-ink)!important;font-size:14px;font-weight:700;text-decoration:none}
+#view-container .ak :is(.fc-table td,.ac-act,.cs-act) .btn.btn-primary::after{content:"←"}
+#view-container .ak :is(.btn,button,input,select,summary,a):focus-visible{outline:2px solid var(--calm-orange);outline-offset:2px}
+/* tables: one white card, thin lines */
+#view-container .ak .fc-table{margin:0 0 14px;background:var(--calm-surface);border:0;border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow);overflow:auto}
+#view-container .ak .fc-table table{width:100%;border:0;border-collapse:collapse;background:none}
+#view-container .ak .fc-table th,#view-container .ak .fc-table thead tr{background:none!important}#view-container .ak .fc-table th{padding:14px 10px 6px;border:0;background:none;font-size:13px;font-weight:400;color:var(--calm-mut);text-align:start}
+#view-container .ak .fc-table td{padding:12px 10px;border:0;border-top:1px solid var(--calm-line);background:none;font-size:14px;text-align:start}
+#view-container .ak .fc-table :is(th,td):first-child{padding-inline-start:20px}#view-container .ak .fc-table :is(th,td):last-child{padding-inline-end:20px}
+#view-container .ak .fc-table tr:hover td{background:none}
+/* a state is a coloured word, no box behind it */
+#view-container .ak :is(.ac-chip,.fc-chip,.fc-ho-st,.fc-ho-diff,.cs-st,.inv-badge,.fc-st-badge,.tx-st,.mv-tag,.le-tag,.ta-badge){min-height:0;height:auto;padding:0!important;border:0!important;border-radius:0;background:none!important;font-size:13px;font-weight:700;color:var(--calm-mut)}
+#view-container .ak :is(.ac-chip.t-ok,.fc-chip.is-ok,.fc-ho-st.is-ok,.fc-ho-diff.is-ok,.cs-st.ok,.fc-st-badge.paid,.tx-st.is-uploaded){color:var(--calm-green)}
+#view-container .ak :is(.ac-chip.t-wait,.fc-chip.is-wait,.fc-ho-st.is-warn,.cs-st.wait,.cs-st.blue,.inv-badge.warn,.fc-st-badge.insurance,.fc-st-badge.credit,.tx-st.is-not_uploaded,.mv-tag.fix,.ta-badge.is-need){color:var(--calm-orange-ink)}
+#view-container .ak :is(.ac-chip.t-bad,.fc-chip.is-bad,.fc-ho-diff.is-bad,.inv-badge.bad,.fc-st-badge.void,.mv-tag.out){color:var(--calm-red)}
+/* the summary: one card, the first figure is the big one */
+#view-container .ak .ac-sum{display:flex;grid-template-columns:none;flex-wrap:wrap;gap:0;margin:0 0 14px;padding:18px 20px 0;background:var(--calm-surface);border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow)}
+#view-container .ak .ac-tile{flex:1 1 90px;min-width:0;padding:12px 0 14px;border:0;border-top:1px solid var(--calm-line);border-radius:0;background:none;box-shadow:none;gap:0}
+#view-container .ak .ac-tile:first-child{flex:0 0 100%;padding:0 0 16px;border:0}
+#view-container .ak .ac-tile .ac-dot{display:none}#view-container .ak .ac-tile small{font-size:13px;color:var(--calm-mut)}
+#view-container .ak .ac-tile b{text-align:right;font-size:20px;font-weight:800;line-height:1.35;color:var(--calm-ink)}#view-container .ak .ac-tile:first-child b{font-size:28px}
+#view-container .ak .ac-tile:not(:first-child){display:flex;flex-direction:column-reverse;justify-content:flex-end}
+/* search and its filter words */
+#view-container .ak .ac-tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:0;background:none;border:0;box-shadow:none}
+#view-container .ak .ac-tools .ac-back{display:none}
+#view-container .ak .ac-tools input{flex:1 1 220px;min-width:0;height:46px;padding:0 14px;border:1px solid transparent;border-radius:var(--calm-r-ctl);background:var(--calm-surface);box-shadow:var(--calm-shadow);font-size:16px;color:var(--calm-ink)}
+#view-container .ak .ac-tools input:focus{border-color:var(--calm-blue);outline:0}
+#view-container .ak .ac-fs{display:flex;flex-wrap:wrap;gap:4px}#view-container .ak .ac-fs .btn.on{border-color:var(--calm-ink)!important;background:var(--calm-surface)!important;color:var(--calm-ink)!important}
+/* the rows of one list share one card */
+#view-container .ak .ac-cards{display:block;margin:0 0 14px;background:var(--calm-surface);border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow);overflow:hidden;container-type:inline-size}
+#view-container .ak .ac-card{display:grid;grid-template-columns:minmax(0,1fr);gap:2px 16px;padding:14px 20px;border:0;border-top:1px solid var(--calm-line);border-radius:0;background:none;box-shadow:none;transform:none!important}
+#view-container .ak .ac-card:first-child{border-top:0}#view-container .ak .ac-card[hidden]{display:none}
+#view-container .ak .ac-card::before,#view-container .ak .ac-av{display:none}
+#view-container .ak .ac-top{display:flex;align-items:baseline;gap:12px}#view-container .ak .ac-nm{flex:1;min-width:0}#view-container .ak .ac-nm b{font-size:16px;font-weight:700;overflow-wrap:anywhere}#view-container .ak .ac-nm small{display:block;font-size:13px;color:var(--calm-mut)}
+#view-container .ak .ac-amt{font-size:16px;font-weight:700;color:var(--calm-ink);white-space:nowrap}
+#view-container .ak .ac-chips{display:flex;flex-wrap:wrap;gap:0 14px;margin:0}
+#view-container .ak .ac-kv{display:flex;flex-wrap:wrap;gap:2px 28px;margin:4px 0 0}
+#view-container .ak .ac-kv>div{display:block;min-width:0;padding:0;border:0;border-radius:0;background:none;font-size:14px}
+#view-container .ak .ac-kv small{display:block;font-size:13px;color:var(--calm-mut)}#view-container .ak .ac-kv b{font-size:14px;font-weight:400;color:var(--calm-ink);overflow-wrap:anywhere}
+#view-container .ak .ac-act{display:flex;flex-wrap:wrap;gap:0 12px;margin:0 -8px;padding:0;border:0}
+@container (min-width:761px){#view-container .ak .ac-card:has(.ac-act){grid-template-columns:minmax(0,1fr) auto}#view-container .ak .ac-card>*{grid-column:1}#view-container .ak .ac-card>.ac-act{grid-column:2;grid-row:1/4;align-self:center;justify-content:flex-end;max-width:260px}}
+/* the stores and the price lists */
+#view-container .ak.inv-shell{gap:14px}#view-container .ak .ak-hd+.acs-tabs{margin:0}
+#view-container .ak :is(.inv-card,.acc-card,.inv-location-bar,.inv-filters,.inv-kpis){background:var(--calm-surface);border:0;border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow);padding:16px 20px;margin-block:0}
+#view-container .ak .acc-card{margin:0 0 14px}#view-container .ak :is(.inv-card,.acc-card) :is(h2,h3){font-size:16px}#view-container .ak .acc-eyebrow{font-size:13px;color:var(--calm-mut);background:none;padding:0}
+#view-container .ak .inv-alerts{border:0;border-radius:24px;padding:16px 20px;color:var(--calm-ink);background:radial-gradient(circle at 100% 0,rgba(249,183,156,.28),transparent 220px),var(--calm-surface);box-shadow:0 1px 2px rgba(22,33,46,.05),0 12px 30px rgba(22,33,46,.09)}
+#view-container .ak .acc-live-warn{margin:0 0 14px!important;padding:14px 20px!important;border:0!important;border-radius:var(--calm-r-card)!important;background:var(--calm-surface)!important;box-shadow:var(--calm-shadow);color:var(--calm-orange-ink)!important;font-size:14px}
+#view-container .ak :is(.inv-card,.acc-card) :is(.ac-cards,.ac-sum,.ac-tools input){box-shadow:none}
+#view-container .ak :is(.inv-card,.acc-card) .ac-sum{padding:4px 0 0;border-radius:0}#view-container .ak :is(.inv-card,.acc-card) .ac-cards{border-radius:0;border-top:1px solid var(--calm-line)}#view-container .ak :is(.inv-card,.acc-card) .ac-card{padding-inline:0}
+#view-container .ak [data-ac-hid][hidden]{display:none!important}
+#view-container .ak :is(.inv-card,.acc-card) .ac-tools input{background:var(--calm-sunk)}
+#view-container .ak .inv-kpis{display:flex;flex-wrap:wrap;gap:0}#view-container .ak .inv-kpis>:is(article,.inv-kpi){flex:1 1 130px;min-height:44px;padding:4px 0;border:0;border-radius:0;background:none;box-shadow:none;transform:none!important}
+#view-container .ak .inv-kpis strong{font-size:20px!important;font-weight:800;color:var(--calm-ink)!important}
+#view-container .ak :is(.inv-filters,.inv-location-bar) :is(label,span){font-size:13px;font-weight:400;color:var(--calm-mut)}
+#view-container .ak :is(input:not([type=checkbox]):not([type=radio]),select,textarea){min-height:46px;border:1px solid var(--calm-line);border-radius:var(--calm-r-ctl);background-color:var(--calm-surface);color:var(--calm-ink);font-size:16px}
+#view-container .ak :is(input,select,textarea){min-width:0;max-width:100%}#view-container .ak input:is([type=date],[type=month],[type=time]){font-size:14px;padding-inline:8px}
+#view-container .ak .ac-tools input{border-color:transparent}
+#view-container .ak :is(.inv-scroll,.table-wrap) table :is(th,td){border:0;background:none;text-align:start;padding:12px 10px;font-size:14px}#view-container .ak .inv-scroll table th{font-size:13px;font-weight:400;color:var(--calm-mut)}#view-container .ak .inv-scroll table td{border-top:1px solid var(--calm-line)}
+#view-container .ak .inv-empty{border:0;padding:30px 20px;color:var(--calm-mut)}#view-container .ak .inv-empty b{font-size:16px;color:var(--calm-ink)}
+#view-container .ak .acs-tabs{display:flex;flex-wrap:wrap;gap:0 4px;border:0}#view-container .ak .acs-tab{min-height:44px;padding:8px 12px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;box-shadow:none;color:var(--calm-mut);font-size:14px;font-weight:400}#view-container .ak .acs-tab[aria-current]{border-bottom-color:var(--calm-ink);color:var(--calm-ink);font-weight:700}
+#view-container .ak :is(.acc-margin,.acc-profit,.acc-final,.acc-price-mode){padding:0!important;border:0;background:none!important;color:inherit!important;font-size:inherit;font-weight:inherit}
+#view-container .ak .acc-actions .btn[aria-selected=true]{border-color:var(--calm-ink)!important}
+#view-container .ak :is(.inv-card,.acc-card),#view-container .ak :is(.inv-card,.acc-card):hover{background-color:var(--calm-surface);border:0;box-shadow:var(--calm-shadow);transform:none}
+#view-container .ak :is(.fc-st-card,.st-tile,.acc-kpi){background:var(--calm-surface);border:0;border-radius:var(--calm-r-inner);box-shadow:var(--calm-shadow)}#view-container .ak .fc-st-card strong{font-size:20px;font-weight:800;color:var(--calm-ink)}#view-container .ak .fc-st-card.wait strong{color:var(--calm-orange)}
+#view-container .ak .fc-actions .btn{flex:0 1 auto;width:auto}
+#view-container .ak .mp{padding:16px 20px;border:0;border-radius:var(--calm-r-card);background:var(--calm-surface);box-shadow:var(--calm-shadow)}
+/* «نظرة عامة» */
+#view-container .ak .ft{padding:0;border:0;background:none;box-shadow:none;gap:14px}#view-container .ak .ft-head{padding:0 4px;background:none;color:var(--calm-ink)}#view-container .ak .ft-head b{font-size:20px}#view-container .ak .ft-head small{font-size:13px;opacity:1;color:var(--calm-mut)}
+#view-container .ak .ft-group{font-size:16px;font-weight:700;color:var(--calm-ink)}
+#view-container .ak .ft-tasks{display:block!important;background:var(--calm-surface);border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow);overflow:hidden}
+#view-container .ak .ft-task,#view-container .ak .ft-calm .ft-task{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:0 12px;align-items:center;padding:12px 20px;border:0;border-top:1px solid var(--calm-line);border-radius:0;background:none;box-shadow:none}#view-container .ak .ft-task:first-child{border-top:0}
+#view-container .ak .ft-task>*{grid-column:1}#view-container .ak .ft-task .btn{grid-column:2;grid-row:1/3;justify-self:end;padding:0 8px;border:0!important;background:none!important;box-shadow:none!important;color:var(--calm-ink)!important}#view-container .ak .ft-task .btn::after{content:"←"}
+#view-container .ak .ft-task .ft-n{display:none}#view-container .ak .ft-task b{display:block;font-size:16px}#view-container .ak .ft-sub{font-size:13px;color:var(--calm-mut)}
+#view-container .ak .ft-task .ft-badge{display:inline;margin-inline-start:8px;padding:0;background:none;color:var(--calm-orange);font-size:16px;font-weight:700}
+#view-container .ak .ft-more{border:0;border-radius:var(--calm-r-card);padding:10px 20px;margin-top:14px;background:var(--calm-surface);box-shadow:var(--calm-shadow)}#view-container .ak .ft-more>summary{min-height:44px;display:flex;align-items:center;color:var(--calm-ink)}
+#view-container .ak .aco-k,#view-container .ak .aco-card{border:0;border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow)}#view-container .ak .ft-more :is(.aco-k,.aco-card){background:var(--calm-sunk);box-shadow:none}#view-container .ak .aco-ic{background:var(--calm-surface);color:var(--calm-ink)}#view-container .ak .aco-lnk{min-height:44px;color:var(--calm-ink)}
+/* the log and the tree */
+#view-container .ak .fc-aud{gap:0;background:var(--calm-surface);border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow)}#view-container .ak .fc-aud li{border:0;border-top:1px solid var(--calm-line);border-radius:0;background:none;padding:12px 20px}#view-container .ak .fc-aud li:first-child{border-top:0}#view-container .ak .fc-aud li[hidden]{display:none}
+#view-container .ak .fc-aud b{font-size:16px}#view-container .ak :is(.fc-aud small,.fc-aud-t,.fc-aud-who){font-size:13px;color:var(--calm-mut)}#view-container .ak .fc-aud-who{padding:0;background:none}
+#view-container .ak .ac-chart :is(h3,h4,b,strong,summary){color:var(--calm-ink)}
+/* the review screens */
+#view-container .ak :is(.cs-explain,.cs-list,.cs-tools,.acc-card,.fr-card,.dcv2-kpi,.mn-card,.mp-card,.fc-st-card){border:0}
+#view-container .ak :is(.cs-explain,.cs-list){padding:16px 20px;background:var(--calm-surface);border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow)}
+#view-container .ak .cs-list{display:block;padding:0}#view-container .ak .cs-legend>div{border:0;background:none;padding:0}
+#view-container .ak .cs-case{margin:0;border:0;border-top:1px solid var(--calm-line);border-radius:0;background:none;box-shadow:none}#view-container .ak .cs-case:first-child{border-top:0}#view-container .ak .cs-case .cs-row{padding:12px 20px}
+#view-container .ak .cs-tools{padding:0;background:none;box-shadow:none}
+#view-container .ak .cs-pill{min-height:44px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--calm-mut);font-size:14px}#view-container .ak .cs-pill[aria-pressed=true]{background:none;border-bottom-color:var(--calm-ink);color:var(--calm-ink);font-weight:700}
+#view-container .ak .cs-amt.pos{color:var(--calm-green)}#view-container .ak .cs-amt.neg{color:var(--calm-red)}
+#view-container .ak .rse-ex{background:var(--calm-surface);border:0;border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow)}
+/* «الخزائن والورديات» */
+#view-container .ak .ta{display:grid;gap:14px}#view-container .ak .ta .ta-item{margin:0;overflow:hidden}#view-container .ak .ta-h{min-height:60px;padding:12px 20px;background:none;border:0}#view-container .ak .ta-h b{font-size:16px}#view-container .ak .ta-h small{font-size:13px;color:var(--calm-mut)}
+#view-container .ak .ta-b{padding:0 20px 16px;border-top:1px solid var(--calm-line)}#view-container .ak .ta-b .fc-table{margin:0 -20px;box-shadow:none;border-radius:0}#view-container .ak .ta-b :is(.fc-empty,.mv-section){box-shadow:none}
+#view-container .ak .fc-mb-tile{color:var(--calm-ink);padding:18px 20px}#view-container .ak .fc-mb-tile small{opacity:1;font-size:13px;color:var(--calm-mut)}#view-container .ak .fc-mb-live{background:none;padding:0;color:var(--calm-mut)}#view-container .ak .fc-mb-meta{opacity:1;color:var(--calm-mut);font-size:13px}
+#view-container .ak .fc-mb-mini,#view-container .ak .mc-fact,#view-container .ak .fc-my-shift-tile,#view-container .ak .fc-my-shift-tile.is-total{border:0;border-radius:var(--calm-r-inner);background:var(--calm-surface);color:var(--calm-mut);box-shadow:var(--calm-shadow)}
+#view-container .ak :is(.mc,.fc-my-shift) :is(.mc-fact,.fc-my-shift-tile){background:var(--calm-sunk);box-shadow:none}
+#view-container .ak :is(.fc-my-shift-tile strong,.mc-fact b,.mc-head b,.fc-mb-mini b){color:var(--calm-ink)}#view-container .ak .mc-fact.is-late b{color:var(--calm-orange)}
+#view-container .ak .fc-drawer{border:0;border-top:1px solid var(--calm-line);border-radius:0;padding:12px 0}#view-container .ak .fc-drawer-cash{color:var(--calm-ink)}#view-container .ak .fc-drawers-main{background:var(--calm-sunk)}
+#view-container .ak .mv-row{border:0;border-top:1px solid var(--calm-line);border-radius:0;padding:12px 0;background:none}#view-container .ak .mv-list{gap:0}#view-container .ak .mv-emp{color:var(--calm-mut)}
+#view-container .ak .mv-filters button{min-height:44px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--calm-mut);font-size:14px}#view-container .ak .mv-filters button:is(:hover,[aria-pressed=true]){background:none;color:var(--calm-ink);border-bottom-color:var(--calm-ink)}
+@media(max-width:860px){
+/* phones: the shell turns a table into one block per row; here they share the one card */
+#view-container .ak :is(.fc-table,.rx-table) table[data-acs-cards] tbody{gap:0}
+#view-container .ak :is(.fc-table,.rx-table) table[data-acs-cards] tr{border:0;border-top:1px solid var(--calm-line);border-radius:0;padding:14px 16px;background:none}
+#view-container .ak :is(.fc-table,.rx-table) table[data-acs-cards] tr:first-child{border-top:0}
+#view-container .ak :is(.fc-table,.rx-table) table[data-acs-cards] td{font-size:14px}#view-container .ak .fc-table table[data-acs-cards] td[data-th]::before{font-size:13px;color:var(--calm-mut)}
+#view-container .ak .fc-table table[data-acs-cards] td:first-child{font-size:16px}
+}
+@media(max-width:600px){
+#view-container .ak .ac-sum{padding:16px 16px 0}#view-container .ak .ac-card{padding:14px 16px}
+#view-container .ak .ac-tile{padding-inline-end:6px}
+#view-container .ak-hd .calm-btn.primary,#view-container .ak .ak-hd .btn.btn-primary{margin:0;flex:1;white-space:normal;padding:0 12px}
+}
+}

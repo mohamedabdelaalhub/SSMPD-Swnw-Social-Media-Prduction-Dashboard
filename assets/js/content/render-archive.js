@@ -117,6 +117,7 @@
       W.contentFormatDetailsHtml(item) +
       '<div id="archive-publication-preview"></div>' +
       '<div id="archive-website-publish"></div>' +
+      '<div id="archive-reel-cover"></div>' +
       '<div id="archive-rating"></div>' +
       window.SSMPDScheduleHistory.sectionHtml(item, adminsById) +
       (window.SSMPDSources ? window.SSMPDSources.sectionHtml(item) : '') +
@@ -130,6 +131,8 @@
     document.body.appendChild(backdrop);
     window.SSMPDPublicationPreview.mount(backdrop.querySelector("#archive-publication-preview"),item);
     window.SSMPDWebsite.mountAction(backdrop.querySelector("#archive-website-publish"),item);
+    // A published video with no cover can still get one (2026-12-31): it goes to the website by itself; the social posts keep theirs.
+    if (window.SSMPDReelCover && W.missingCover && W.missingCover(item)) window.SSMPDReelCover.mount(backdrop.querySelector("#archive-reel-cover"), item);
     if (window.SSMPDContentRating) window.SSMPDContentRating.mount(backdrop.querySelector("#archive-rating"), item);
     window.SSMPDScheduleHistory.mountAll(backdrop, [item], adminsById);
     if (window.SSMPDSources) window.SSMPDSources.mount(backdrop.querySelector("[data-src-host]"), item, { editable: false });

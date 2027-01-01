@@ -1,5 +1,5 @@
 // help 277 (owner «طبقه», mockup finance-today-plain): real Chromium, the real finance-controls chain.
-// Requests list: date, plain reason, coloured status, reviewer reason under it, rejected first with «اعمل طلب جديد», quick filters, review button.
+// Requests list: date, plain reason, coloured status, reviewer reason under it, rejected first with «طلب جديد», quick filters, review button.
 // Shifts tools: «كشف الخزينة» only for reviewers, vouchers only with my own open main shift, «سجل السندات» for everyone.
 // Voucher modal: plain guide + «متستخدموش في…», no system accounts. Request form: doctor and expense names without codes.
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');const {chromium}=require('./helpers/page-playwright.cjs');const root=path.resolve(__dirname,'..');
@@ -24,17 +24,17 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
  // ---- requests list (accountant)
  await page.evaluate(()=>draw('requests'));
  const rows=await page.$$eval('.fc-rq',x=>x.map(r=>r.innerText.replace(/\s+/g,' ')));
- assert.match(rows[0],/24 نوفمبر · 3:10 م[\s\S]*شراء مياه للعيادة[\s\S]*إيصال 77[\s\S]*150 ج.م[\s\S]*✗ اترفض[\s\S]*«الإيصال مش واضح»[\s\S]*اعمل طلب جديد/,'rejected first with reason and a new-request button');
- assert.match(rows[1],/مستني مراجعة/);assert.equal(await page.locator('.fc-rq [data-fin-action="disbursement-review"]').count(),0,'accountant: no review button');
- assert.equal(await page.locator('.fc-rq-chip.is-on').innerText(),'الكل 4');
+ assert.match(rows[0],/شراء مياه للعيادة[\s\S]*مرفوض[\s\S]*150 ج.م[\s\S]*24 نوفمبر · 3:10 م[\s\S]*إيصال 77[\s\S]*«الإيصال مش واضح»[\s\S]*طلب جديد/,'rejected first with reason and a new-request button');
+ assert.match(rows[1],/قيد المراجعة/);assert.equal(await page.locator('.fc-rq [data-fin-action="disbursement-review"]').count(),0,'accountant: no review button');
+ assert.equal((await page.locator('.fc-rq-chip.is-on').innerText()).replace(/\s+/g,' '),'4 الكل');
  await page.click('[data-rq-filter="rejected"]');assert.equal(await page.locator('.fc-rq:not([hidden])').count(),1);await page.click('[data-rq-filter="pending"]');assert.equal(await page.locator('.fc-rq:not([hidden])').count(),2);await page.click('[data-rq-filter=""]');
  if(shots)await page.screenshot({path:path.join(shots,'ftp-requests-'+width+'.png'),fullPage:true});
- // «اعمل طلب جديد» opens the existing request form; doctor and expense names without codes
+ // «طلب جديد» opens the existing request form; doctor and expense names without codes
  await page.click('.fc-rq [data-fin-action="request"]');await page.waitForSelector('.fc-modal select[name=kind]');
  await page.selectOption('.fc-modal select[name=kind]','doctor_payment');assert.deepEqual(await page.$$eval('.fc-modal select[name=doctor_key] option',x=>x.map(o=>o.textContent)),['اختر','د. أحمد سامي']);
  await page.selectOption('.fc-modal select[name=kind]','general_expense');const cats=await page.$$eval('.fc-modal select[name=category] option',x=>x.map(o=>o.textContent));assert(cats.includes('مصروفات إدارية')&&!cats.some(c=>/\d{4}/.test(c)),'expense names without codes');
  await page.evaluate(()=>document.querySelectorAll('.fc-modal').forEach(m=>m.remove()));
- // reviewer sees «راجع» on others' pending requests only
+ // reviewer sees «مراجعة» on others' pending requests only
  await page.evaluate(()=>{D.can_review=true;draw('requests');});assert.equal(await page.locator('.fc-rq [data-fin-action="disbursement-review"]').count(),1);
  // ---- shifts tools
  await page.evaluate(()=>{D.can_review=false;draw('shifts');});let tools=await page.$$eval('#root > .fc-actions [data-fin-action]',x=>x.map(b=>b.dataset.finAction));assert.deepEqual(tools,['cash-vouchers'],'accountant without main shift: only the vouchers log');

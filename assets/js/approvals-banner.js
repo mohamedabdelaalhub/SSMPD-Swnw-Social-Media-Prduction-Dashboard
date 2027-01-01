@@ -62,6 +62,7 @@
   }
   /* ---------- tick: cheap (reads the inbox state already loaded); sound only when the count goes UP ---------- */
   function tick() {
+    supplyPrices();
     var list = pending(), n = waiting(list).length;
     bar(list); bell(list); paintWindow();
     if (last !== null && n > last) {
@@ -69,6 +70,17 @@
       if (w.SSMPDToast && w.SSMPDToast.show) w.SSMPDToast.show(n - last === 1 ? 'طلب جديد مستني موافقتك' : (n - last) + ' طلبات جديدة مستنية موافقتك', 'info');
     }
     if (R() && R()._state && R()._state.data) last = n;
+  }
+  /* «أصناف بانتظار التسعير» and «تسجيل سعر الشراء» (20261228180000): loaded only for who uses them */
+  var supplies = null;
+  function supplyPrices() {
+    if (w.SSMPDSupplyPrices) return w.SSMPDSupplyPrices.tick();
+    var a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin; if (!a || !w.SSMPDLazy || supplies) return;
+    var roles = w.SSMPDRoles && w.SSMPDRoles.rolesOf ? w.SSMPDRoles.rolesOf(a) : [a.role];
+    if (!d.querySelector('[data-inv-direct-invoice]') && !roles.some(function (r) { return /^(super_admin|general_manager|financial_manager)$/.test(r); })) return;
+    supplies = w.SSMPDLazy.css('assets/css/inventory-supplies-price.css?v=h-d6dddf281910')
+      .then(function () { return w.SSMPDLazy.script('assets/js/inventory/inventory-supplies-price.js?v=h-356b19358895'); })
+      .catch(function () { supplies = null; });
   }
   var timer = null;
   function start() { if (timer) return; tick(); timer = setInterval(tick, 1500); }

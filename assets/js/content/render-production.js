@@ -718,6 +718,8 @@ function openAgentImportModal(parentBackdrop) {
         saveCover.disabled = true;
         var createJobButton = slot.querySelector('#create-video-job-btn');
         if (createJobButton) createJobButton.disabled = true;
+        // Keep the rest of cover_settings: this used to erase the reel cover (cover_image_url) that was already saved.
+        settings = Object.assign({}, item.cover_settings || {}, settings);
         window.SSMPDDb.updateContentItem(item.id, { cover_settings: settings }).then(function () {
           item.cover_settings = settings;
           feedback.textContent = 'تم حفظ إعدادات الكفر للإنتاج القادم.';
