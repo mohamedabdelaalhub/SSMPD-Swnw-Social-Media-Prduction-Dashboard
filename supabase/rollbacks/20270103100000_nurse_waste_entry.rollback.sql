@@ -1,4 +1,4 @@
--- rollback of 20261230370000_nurse_waste_entry. The stock movements and their ledger entries stay: they are real stock. Refused once a nurse has recorded something,
+-- rollback of 20270103100000_nurse_waste_entry. The stock movements and their ledger entries stay: they are real stock. Refused once a nurse has recorded something,
 -- because the review (who, seen or wrong) would be lost; then hide the button instead. clinic_reception.stores_ops goes back letter by letter (md5).
 begin;
 set local lock_timeout = '5s';

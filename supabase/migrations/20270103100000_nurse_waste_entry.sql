@@ -15,7 +15,7 @@
 --   (branch_read_ids). Both entries are written in the branch of the store itself.
 -- One existing function changes, by one word and only from the text it has now (md5): clinic_reception.stores_ops leaves the returned quantity of a wrong entry out of «حركة المخازن» and
 --   «استهلاكي اليوم وأمس», otherwise the reviewer would read as someone who gave supplies back. New table clinic_reception.nurse_waste_entries. No trigger or policy changes.
--- Rollback: supabase/rollbacks/20261230370000_nurse_waste_entry.rollback.sql. Live dry-run: tests/nurse-waste-entry-live-rollback.sql
+-- Rollback: supabase/rollbacks/20270103100000_nurse_waste_entry.rollback.sql. Live dry-run: tests/nurse-waste-entry-live-rollback.sql
 begin;
 set local lock_timeout = '5s';
 
@@ -177,7 +177,8 @@ begin
   perform 1 from public.inventory_items i where i.id = e.item_id for update;
   lft := q; clean := clinic_reception.nurse_waste_clean_reversal();
   perform set_config('clinic_finance.entry_branch', (select l.branch_id::text from public.inventory_locations l where l.id = e.location_id), true);
-  for a in select m.* from public.inventory_movements m where m.reference_type = 'nurse_waste' and m.reference_id = e.id and m.movement_type in ('waste', 'expired') order by m.lot_id nulls last, m.id loop
+  for a in select m.* from public.inventory_movements m left join public.inventory_lots t on t.id = m.lot_id where m.reference_type = 'nurse_waste' and m.reference_id = e.id and m.movement_type in ('waste', 'expired')
+      order by t.expiry_date desc nulls first, m.lot_id desc nulls first, m.id loop      -- a part goes back to the batch taken last
     exit when lft <= 0; take := least(lft, -a.quantity_delta); lft := lft - take;
     insert into public.inventory_movements(item_id, location_id, lot_id, movement_type, quantity_delta, unit_cost, margin_percent, note, created_by, reference_type, reference_id)
       values (a.item_id, a.location_id, a.lot_id, case when clean then 'return' else 'count_adjustment' end, take, a.unit_cost, a.margin_percent, 'إلغاء هالك غير صحيح: ' || why, me, 'nurse_waste_return', e.id) returning id into mv;

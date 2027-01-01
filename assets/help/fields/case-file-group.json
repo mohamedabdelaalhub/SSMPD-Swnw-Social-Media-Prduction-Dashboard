@@ -1,0 +1,9 @@
+{
+  "match": "المجموعة",
+  "title": "المجموعة",
+  "text": "المجموعة التي يظهر تحتها البند في الحساب.",
+  "article": "case-file",
+  "tabs": [
+    "inpatient_services"
+  ]
+}

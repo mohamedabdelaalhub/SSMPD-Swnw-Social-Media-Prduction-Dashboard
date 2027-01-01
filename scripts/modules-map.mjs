@@ -11,7 +11,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const MODULES = [
-  ['hospital', 'خدمات المستشفى', /^(housekeeping|laundry|mortuary|security|shell|kit|notices)\.js$/],
+  ['hospital', 'خدمات المستشفى', /^(housekeeping|laundry|mortuary|security|shell|kit|notices|operations)\.js$/],
   ['inventory', 'المخزن', /^(inventory-|render-inventory\.js$|pharmacy-buy\.js$|medicines-pricing\.js$|performer-supplies\.js$)/],
   ['leads', 'الليدز', /^(leads-|render-leads\.js$|portal-booking-requests\.js$)/],
   ['contracts', 'العقود والأسعار', /^(contract-|contracting-|doctor-contracts-|render-contracting-entities\.js$|render-org-legal\.js$|legal-docs\.js$|partner-portal\.js$|price-|center-master-review\.js$)/],

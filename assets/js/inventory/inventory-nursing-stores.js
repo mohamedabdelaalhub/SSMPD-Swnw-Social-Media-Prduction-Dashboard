@@ -1,6 +1,6 @@
 /* «حركة المخازن»، «الهالك»، «صلاحية الأدوية» for the head nurse (staff request 63, look and content approved 2026-12-27; docs/SWNW-CALM-STYLE.md).
    Without any price: every figure comes from public.nursing_stores (20261227190000), which also refuses everyone but head nursing, the general manager and the
-   super admin. The one thing written here is the review of what a nurse recorded, in «الهالك»: public.nurse_waste (20261230370000), for head nursing. What «لسه ما سجلوش» counts is written there and, for the reader, behind «إزاي؟».
+   super admin. The one thing written here is the review of what a nurse recorded, in «الهالك»: public.nurse_waste (20270103100000), for head nursing. What «لسه ما سجلوش» counts is written there and, for the reader, behind «إزاي؟».
    Opened from «تشغيل اليوم — التمريض» (nursing-day-ops.js), loaded on the first press: SSMPDNursingStores.mount(el, 'moves' | 'waste' | 'expiry', { back: fn }). */
 (function (w, d) {
   'use strict';

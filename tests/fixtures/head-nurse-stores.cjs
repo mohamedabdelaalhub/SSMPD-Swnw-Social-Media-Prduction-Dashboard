@@ -29,7 +29,7 @@ function expiry() {
   rows.push(E('جوانتي تجربة', 40, 'حتة', null, 'مخزن التمريض', 'T-190', false), E('قطن تجربة', 9, 'علبة', null, 'مخزن الأسنان', null, false));
   return { today: TODAY, until, rows };
 }
-// a small public.nurse_waste (20261230370000) in its exact shape (tests/nurse-waste-entry-sql.cjs pins the keys). It keeps the shelf, so the screen is seen after a save.
+// a small public.nurse_waste (20270103100000) in its exact shape (tests/nurse-waste-entry-sql.cjs pins the keys). It keeps the shelf, so the screen is seen after a save.
 function nurseWaste(o) {
   const items = () => [{ id: 'i1', name: 'جوانتي تجربة', unit: 'حتة', quantity: 30, lots: [] }, { id: 'i2', name: 'بنج تجربة', unit: 'أمبول', quantity: 9, lots: [{ id: 'l1', lot: 'T-101', expiry: '2026-12-20', expired: true, quantity: 2 }, { id: 'l2', lot: 'T-114', expiry: '2027-06-10', expired: false, quantity: 7 }] },
     { id: 'i3', name: 'شاش معقم تجربة', unit: 'علبة', quantity: 1.5, lots: [{ id: 'l3', lot: null, expiry: '2027-03-01', expired: false, quantity: 1.5 }] }, ...Array.from({ length: 9 }, (_, i) => ({ id: 'x' + i, name: 'صنف تجربة ' + (i + 1), unit: 'قطعة', quantity: 5 + i, lots: [] }))];

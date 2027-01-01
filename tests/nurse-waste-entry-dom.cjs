@@ -1,5 +1,5 @@
 // ci:fast
-// «تسجيل هالك القسم» and its review in «الهالك» (20261230370000) in a real browser at 1280, 390 and 360, opened from the real «تشغيل اليوم — التمريض» with invented answers.
+// «تسجيل هالك القسم» and its review in «الهالك» (20270103100000) in a real browser at 1280, 390 and 360, opened from the real «تشغيل اليوم — التمريض» with invented answers.
 // Every button is pressed (rule 9), → and ✕ close every screen and window (rule 10), the item by typing (rule 12), who has the button, each refused form, a cut connection with the
 // same token, the empty shelf, the review: «تمت المراجعة», «غير صحيح» with a reason and a part, a manager who only looks, a server without the function, no price, and the one fixed look.
 const assert = require('node:assert/strict'), path = require('path'), { chromium } = require('./helpers/page-playwright.cjs'), F = require('./fixtures/head-nurse-stores.cjs');

@@ -1,5 +1,5 @@
 // ci:fast
-// 20261230370000 «تسجيل هالك القسم» (public.nurse_waste) on PGlite, over the LIVE reception chain that tests/supplies-performer-vitals-sql.cjs builds (real stock, stores, ledger and people; invented names).
+// 20270103100000 «تسجيل هالك القسم» (public.nurse_waste) on PGlite, over the LIVE reception chain that tests/supplies-performer-vitals-sql.cjs builds (real stock, stores, ledger and people; invented names).
 // Covers: who records, who reviews and who is refused; the stores of a section, of an assigned person and of another branch; stock down at once; the same movement row and the same
 // ledger entry as the keeper's «تسجيل هالك»; two batches; an expired batch; a chosen batch; never below zero; a token used twice; «تمت المراجعة»; «غير صحيح» (reason, part, never more, once);
 // no price key; the closed day; the table and helpers closed; the live dry-run file; the exact rollback.
@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path'), assert = require('node:assert/
 const SRC = fs.readFileSync(path.join(__dirname, 'supplies-performer-vitals-sql.cjs'), 'utf8'), MARK = '// A) gate + scope';
 assert(SRC.includes(MARK) && SRC.includes('async function bodyFn(){'), 'supplies-performer-vitals-sql.cjs markers moved; update this test');
 const scenario = `
-const R=f=>require('fs').readFileSync(f,'utf8'),V='20261230370000_nurse_waste_entry',up=R('supabase/migrations/'+V+'.sql'),down=R('supabase/rollbacks/'+V+'.rollback.sql'),live_=R('tests/nurse-waste-entry-live-rollback.sql');
+const R=f=>require('fs').readFileSync(f,'utf8'),V='20270103100000_nurse_waste_entry',up=R('supabase/migrations/'+V+'.sql'),down=R('supabase/rollbacks/'+V+'.rollback.sql'),live_=R('tests/nurse-waste-entry-live-rollback.sql');
 const cut=(s,m)=>s.split('-- >>> '+m+' >>>\\n')[1].split('-- <<< '+m+' <<<')[0];
 assert.equal(cut(live_,'body').trim(),cut(up,'body').trim(),'the live test holds the migration body');assert.equal(cut(live_,'rollback').trim(),cut(down,'rollback').trim(),'and the rollback body');
 await db.exec('reset role;'+R('supabase/migrations/20261214120000_dental_open_pack.sql'));await as(1);
@@ -125,7 +125,7 @@ const net=async()=>Object.fromEntries((await q("select l.account,sum(l.debit-l.c
 await W(55,'wrong',{id:x.id,reason:'العبوات سليمة'});await W(55,'wrong',{id:x.id,reason:'العبوات سليمة'});assert.deepEqual(await net(),{5217:0,1131:0},'both accounts are back to zero, to the piaster');
 const b1=await led(x.id,'nurse_waste_return');assert(b1.every(r=>r[0]==='inventory_waste_return')&&b1.length===4&&!b1.some(r=>r[1]==='4117'),'no 4117 and no count entry');assert((await link(x.id,'nurse_waste_return')).every(m=>m.movement_type==='return'));assert.equal(await bal(i3,ST),7);
 const nos=await q("select e.description d,(select w.event_no from clinic_finance.entries w join public.inventory_movements o on o.id=w.source_id where o.reference_id=$1 and o.reference_type='nurse_waste' and o.lot_id=m.lot_id) n from clinic_finance.entries e join public.inventory_movements m on m.id=e.source_id where m.reference_id=$1 and m.reference_type='nurse_waste_return'",[x.id]);assert(nos.length===2&&nos.every(r=>r.n&&r.d.includes('رقم '+r.n+' ')),'each names the entry it reverses');
-const y=await W(51,'save',P_({item:i3,quantity:4}));await W(55,'wrong',{id:y.id,reason:'جزء سليم',quantity:1});assert.deepEqual((await led(y.id,'nurse_waste_return')).map(r=>[r[1],r[2]]),[['1131',3.33],['5217',-3.33]],'a part');
+const y=await W(51,'save',P_({item:i3,quantity:4}));await W(55,'wrong',{id:y.id,reason:'جزء سليم',quantity:1});assert.deepEqual((await led(y.id,'nurse_waste_return')).map(r=>[r[1],r[2]]),[['1131',4],['5217',-4]],'a part goes back to the batch taken last');
 const free=await item('مجاني تجربة');await put(free,ST,null,5,0);const z=await W(51,'save',P_({item:free,quantity:1}));await W(55,'wrong',{id:z.id,reason:'العبوة سليمة'});assert.deepEqual([await bal(free,ST),(await led(z.id,'nurse_waste_return')).length],[5,0],'no cost, no entry');
 await set('false');const o=await W(51,'save',P_({item:i3,quantity:1}));await W(55,'wrong',{id:o.id,reason:'العبوة سليمة'});assert.deepEqual((await led(o.id,'nurse_waste_return')).map(r=>[r[0],r[1]]),[['inventory_count','1131'],['inventory_count','4117']]);await set('true');await as(1);}
 

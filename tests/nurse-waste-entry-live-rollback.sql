@@ -1,4 +1,4 @@
--- live dry-run of 20261230370000_nurse_waste_entry: everything is undone at the end. Invented people and items in a real store; no real person is signed in.
+-- live dry-run of 20270103100000_nurse_waste_entry: everything is undone at the end. Invented people and items in a real store; no real person is signed in.
 -- The rows below say only right or wrong, never a name or a live figure.
 begin;
 set local lock_timeout = '5s';
@@ -164,7 +164,8 @@ begin
   perform 1 from public.inventory_items i where i.id = e.item_id for update;
   lft := q; clean := clinic_reception.nurse_waste_clean_reversal();
   perform set_config('clinic_finance.entry_branch', (select l.branch_id::text from public.inventory_locations l where l.id = e.location_id), true);
-  for a in select m.* from public.inventory_movements m where m.reference_type = 'nurse_waste' and m.reference_id = e.id and m.movement_type in ('waste', 'expired') order by m.lot_id nulls last, m.id loop
+  for a in select m.* from public.inventory_movements m left join public.inventory_lots t on t.id = m.lot_id where m.reference_type = 'nurse_waste' and m.reference_id = e.id and m.movement_type in ('waste', 'expired')
+      order by t.expiry_date desc nulls first, m.lot_id desc nulls first, m.id loop      -- a part goes back to the batch taken last
     exit when lft <= 0; take := least(lft, -a.quantity_delta); lft := lft - take;
     insert into public.inventory_movements(item_id, location_id, lot_id, movement_type, quantity_delta, unit_cost, margin_percent, note, created_by, reference_type, reference_id)
       values (a.item_id, a.location_id, a.lot_id, case when clean then 'return' else 'count_adjustment' end, take, a.unit_cost, a.margin_percent, 'إلغاء هالك غير صحيح: ' || why, me, 'nurse_waste_return', e.id) returning id into mv;
@@ -288,6 +289,10 @@ begin
   -- the screens that count what was used
   perform pg_temp.act('head'); v := public.nursing_my_use(); x := public.nursing_stores('moves', jsonb_build_object('from', d, 'to', d)); perform pg_temp.act(null);
   insert into _r values (22, v#>'{days,0,moves}' = '[]' and v#>'{days,0,items}' = '[]' and not exists (select 1 from jsonb_array_elements(x->'moves') z where z->>'item' = 'هالك تجربة rollback' and z->>'kind' = 'back'), 'what came back is not a use of the reviewer in «استهلاكي اليوم وأمس», nor a hand-back in «حركة المخازن»');
+  insert into _r select 23, count(*) > 4 and bool_and(l.account in ('5217', '1131')) and sum(l.debit) = sum(l.credit)
+    and sum(l.debit - l.credit) filter (where l.account = '1131') = (select sum(round(m.quantity_delta * m.unit_cost, 2)) from public.inventory_movements m where m.item_id = it and m.reference_type in ('nurse_waste', 'nurse_waste_return')),
+    'the books move by exactly what left and came back to the shelf; no cash, drawer or shift account' from clinic_finance.lines l join clinic_finance.entries x on x.id = l.entry_id
+    join public.inventory_movements m on m.id = x.source_id where m.item_id = it and m.reference_type in ('nurse_waste', 'nurse_waste_return');
 exception when others then insert into _r values (99, false, 'stopped: ' || sqlerrm);
 end $t$;
 insert into _r select 16, not has_function_privilege('anon', 'public.nurse_waste(text, jsonb)', 'execute') and not has_function_privilege('authenticated', 'clinic_reception.nurse_waste_stores()', 'execute')

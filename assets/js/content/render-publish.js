@@ -143,6 +143,7 @@
     wire(container);
     window.SSMPDScheduleHistory.mountAll(container, scheduled, adminsById);
     window.SSMPDPublicationPreview.mountSlots(container,scheduled.concat(ready));
+    mountCoverSlots(container, scheduled.concat(ready), function () { render(document.getElementById("view-container")); });
     window.SSMPDWebsite.mountActions(container,scheduled.concat(ready));
     scheduled.concat(ready).forEach(function (i) {
       var slot = document.getElementById("comments-slot-" + i.id);
@@ -490,6 +491,7 @@
     wire(backdrop);
     window.SSMPDScheduleHistory.mountAll(backdrop, [item], ctx.adminsById);
     window.SSMPDPublicationPreview.mountSlots(backdrop,[item]);
+    mountCoverSlots(backdrop, [item], function () { backdrop.remove(); render(document.getElementById("view-container")); });
     window.SSMPDWebsite.mountActions(backdrop,[item]);
     updateManualLinkVisibility(item.id);
     var slot = backdrop.querySelector("#comments-slot-" + item.id);
@@ -505,6 +507,8 @@
     var st = JOB_STATUS_LABELS[job.status] || { label: job.status, cls: "draft" };
     var html = '<div style="margin-top:8px;padding:8px 10px;border:1px solid var(--c-border);border-radius:8px;font-size:12px;">' +
       (job.error_code === "DESIGN_MISSING" ? '<div class="no-design-job" style="color:var(--c-negative);font-weight:800;margin-bottom:4px;">⛔ مفيش تصميم — ماتنشرش (مانشرناش أي حاجة على أي منصة)</div>' : '') +
+      (job.error_code === "COVER_MISSING" || job.error_code === "COVER_FETCH_ERROR" ? '<div class="no-cover-job" style="color:var(--c-negative);font-weight:800;margin-bottom:4px;">⛔ ' + (job.error_code === "COVER_MISSING" ? 'مفيش غلاف — ماتنشرش' : 'ملف الغلاف مش بيفتح — ماتنشرش') + '</div>' : '') +
+      (job.error_code === "FB_COVER" && job.status === "published" ? '<div class="fb-cover-job" style="color:var(--c-alert);margin-bottom:4px;">⚠ ' + escapeHtml(job.error_message || "") + '</div>' : '') +
       '<div><b>حالة النشر التلقائي:</b> <span class="status-pill ' + st.cls + '">' + escapeHtml(st.label) + '</span>' +
       (job.last_attempt_at ? ' <span style="color:var(--c-muted);">— آخر محاولة: ' + new Date(job.last_attempt_at).toLocaleString("ar-EG-u-nu-latn") + '</span>' : '') + '</div>';
     if (job.publish_facebook && (job.facebook_permalink || !job.story_facebook_id)) {
@@ -603,9 +607,13 @@
 
     var actionsHtml;
     var noDesign = !!(W.missingDesign && W.missingDesign(i));
+    var noCover = !noDesign && !!(W.missingCover && W.missingCover(i));
     if (mode === "ready" && noDesign) {
       // «مفيش تصميم — مفيش نشر» (2026-12-07): the database refuses scheduling / publishing without a design → no buttons.
       actionsHtml = W.noDesignNoticeHtml() + jobHtml;
+    } else if (mode === "ready" && noCover) {
+      // «مفيش غلاف — مفيش نشر» (2026-12-31): the cover can be made right here, then the buttons come back.
+      actionsHtml = W.noCoverNoticeHtml() + '<div data-reel-cover-slot="' + i.id + '"></div>' + jobHtml;
     } else if (mode === "ready") {
       actionsHtml =
         "<div class=\"field\" id=\"pb-brand-wrap-" + i.id + "\" data-content-format=\"" + escapeHtml(i.content_format || "") + "\"><label> <!--ssmpd-i18n:%D8%A7%D9%84%D9%85%D8%A7%D8%AF%D8%A9%20%D8%AF%D9%8A%20%D9%84%D8%B5%D9%81%D8%AD%D8%A9-->المادة دي لصفحة</label>" + W.brandSelectHtml("pb-brand-" + i.id, i.brand || "") + '</div>' +
@@ -646,8 +654,9 @@
           '</div>';
       }
       if (noDesign) actionsHtml = W.noDesignNoticeHtml() + actionsHtml;
+      if (noCover) actionsHtml = W.noCoverNoticeHtml() + '<div data-reel-cover-slot="' + i.id + '"></div>' + actionsHtml;
       if (!jobIsLive) {
-        if (manualScheduled.length && !noDesign) {
+        if (manualScheduled.length && !noDesign && !noCover) {
           actionsHtml +=
             '<div class="field"><label>رابط المنشور للمنصات اليدوية فقط</label><input placeholder="https://..." id="pb-url-' + i.id + '"></div>' +
             '<div style="display:flex;gap:8px;margin-top:6px;">' +
@@ -677,6 +686,7 @@
       '<span class="status-pill ' + (mode === "scheduled" ? "received" : "approved") + '">' + statusLabel + '</span>' +
       (i.claude_hold ? '<span class="status-pill draft" title="Claude مش هيجدول المادة دي لحد ما تسمح له">⏸ موقوفة عن Claude</span>' : '') +
       (noDesign ? '<span class="status-pill revision no-design-pill">⛔ مفيش تصميم — ماتنشرش</span>' : '') +
+      (noCover ? '<span class="status-pill revision no-cover-pill">⛔ مفيش غلاف — ماتنشرش</span>' : '') +
       scheduledLine +
       '</div>' +
       '</div>' +
@@ -696,6 +706,17 @@
   }
 
   function canRevise(item){var me=window.SSMPDAuth.currentAdmin;return ['ready_to_publish','scheduled'].indexOf(item.stage)>=0&&(W.canEditItem(me,item)||window.SSMPDRoles.hasRole(me,'approver'));}
+  // The reel cover maker on a card that waits for its cover; once saved the list is drawn again.
+  function mountCoverSlots(root, items, done) {
+    if (!window.SSMPDReelCover) return;
+    items.forEach(function (item) {
+      var slot = root.querySelector('[data-reel-cover-slot="' + item.id + '"]');
+      if (!slot) return;
+      window.SSMPDReelCover.mount(slot, item);
+      slot.addEventListener("reel-cover-saved", done);
+    });
+  }
+
   function wire(container) {
     container.querySelectorAll('[data-prepublish-edit]').forEach(function(button){button.onclick=async function(){button.disabled=true;try{
       var item=await window.SSMPDDb.getContentItem(button.dataset.prepublishEdit);
