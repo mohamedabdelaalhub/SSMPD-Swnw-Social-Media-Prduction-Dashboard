@@ -292,9 +292,16 @@ begin
   raise exception 'إجراء غير معروف';
 end $$;
 
-revoke all on function clinic_finance.month_label(date), clinic_finance.month_parse(text), clinic_finance.charge_day(date, date), clinic_finance.charge_check(date, date, date),
-  clinic_finance.charge_plan(text, uuid), clinic_finance.charge_shares(numeric, date, date, date), clinic_finance.charge_request_check(), clinic_finance.charge_entry_day(),
-  clinic_finance.charge_request_post(), clinic_finance.charge_blocks_close() from public, anon, authenticated;
+revoke all on function clinic_finance.month_label(date) from public, anon, authenticated;
+revoke all on function clinic_finance.month_parse(text) from public, anon, authenticated;
+revoke all on function clinic_finance.charge_day(date, date) from public, anon, authenticated;
+revoke all on function clinic_finance.charge_check(date, date, date) from public, anon, authenticated;
+revoke all on function clinic_finance.charge_plan(text, uuid) from public, anon, authenticated;
+revoke all on function clinic_finance.charge_shares(numeric, date, date, date) from public, anon, authenticated;
+revoke all on function clinic_finance.charge_request_check() from public, anon, authenticated;
+revoke all on function clinic_finance.charge_entry_day() from public, anon, authenticated;
+revoke all on function clinic_finance.charge_request_post() from public, anon, authenticated;
+revoke all on function clinic_finance.charge_blocks_close() from public, anon, authenticated;
 revoke all on function public.clinic_finance_charge_month(text, jsonb) from public, anon;
 grant execute on function public.clinic_finance_charge_month(text, jsonb) to authenticated;
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
