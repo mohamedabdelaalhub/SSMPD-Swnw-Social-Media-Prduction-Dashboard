@@ -1,0 +1,113 @@
+/* «الستايل الهادي» for the two money screens «التأمين» and «عهدة المنصات» (owner 2026-12-29 «نفذ كل اللي وافقت عليه دينا»).
+   Pieces come from swnw-calm.css (.calm-one); here: the screen head, the table rows and the period sheet. Loaded with the screen. */
+.calm-one.fcl{max-width:1080px;padding:0 0 24px;margin:0 auto;container-type:inline-size;font-variant-numeric:tabular-nums}
+.fcl [hidden]{display:none!important}
+.fcl .calm-top{flex-wrap:wrap;gap:6px 4px}
+.fcl .fcl-tt{flex:1;min-width:0}.fcl .fcl-tt small{display:block;font-size:13px;color:var(--calm-mut);line-height:1.5}
+.fc-v2 .fcl .fst-path,.fcl .fst-path{display:inline;margin:0;font-size:inherit;color:inherit}
+.fcl .fcl-hx{display:flex;align-items:center;gap:4px}
+.fcl .calm-top .calm-btn.primary{margin-inline-start:8px}
+.fcl .calm-btn.quiet{min-width:44px}
+.fcl .n{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.fcl .fcl-bt{display:flex;gap:8px;flex-wrap:wrap}.fcl .fcl-bt .calm-btn{background:#fff}
+.fcl .calm-search{background:var(--calm-surface);box-shadow:var(--calm-shadow)}
+.fcl .fcl-sec{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.fcl .calm-card{min-width:0}
+.fcl .calm-lh{min-height:56px}
+.fcl .calm-row h4 .calm-word,.fcl .fcl-nm .calm-word{white-space:nowrap;margin-inline-start:6px}
+.fcl .calm-row>p{overflow-wrap:anywhere}
+.fcl .fcl-ft{border-top:1px solid var(--calm-line);padding:12px 20px;font-size:13px;color:var(--calm-mut)}
+.fcl .calm-hero p b{color:var(--calm-ink);white-space:nowrap}
+.fcl .calm-steps button{cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
+.fcl .calm-note .calm-acts,.fcl .calm-row .calm-acts{flex-wrap:wrap}
+/* table rows */
+.fcl .tb{display:grid;gap:0 12px;align-items:center;padding:12px 20px;border-top:1px solid var(--calm-line)}
+.fcl .tb.hd{font-size:13px;color:var(--calm-mut);border:0;padding-top:4px}
+.fcl .tb .fcl-nm{font-size:16px;font-weight:700;overflow-wrap:anywhere;min-width:0}
+.fcl .tb .fcl-nm small{display:block;font-size:13px;font-weight:400;color:var(--calm-mut)}
+.fcl .tb .c{font-size:14px;min-width:0}.fcl .tb .pr{font-size:16px;font-weight:700;white-space:nowrap}
+.fcl .tb .pr>small{display:none;font-size:12px;font-weight:400;color:var(--calm-mut)}
+.fcl .tb .ac{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:0 8px}
+.fcl .tb .ac .calm-go{margin:0;white-space:nowrap;padding:0}.fcl .tb .ac .calm-btn{padding:0;white-space:normal}
+.fcl .tb.pl{grid-template-columns:minmax(0,1fr) 88px 76px 76px 88px 116px 138px}
+.fcl .tb.cl{grid-template-columns:minmax(0,1fr) 110px 110px 110px 120px}
+.fcl .tb.ag{grid-template-columns:minmax(0,1fr) 130px 130px 130px}
+.fcl .tb.tr{grid-template-columns:minmax(0,1.3fr) 100px 100px 70px 120px 130px}
+.fcl .tb.li{grid-template-columns:minmax(0,1fr) 100px 90px 100px 90px 110px}
+/* the linked bookings section keeps its own period and texts (reception-shared.js) */
+.fcl .fcl-li>section{margin:0;padding:12px 20px 14px;background:var(--calm-surface);border:0;border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow);min-width:0}
+.fcl .fcl-li h3{font-size:16px;margin-bottom:8px}
+.fcl .fcl-li .rx-period{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.fcl .fcl-li .rx-period label{display:grid;gap:4px;font-size:13px;color:var(--calm-mut)}
+.fcl .fcl-li .rx-period input,.fcl .fcl-li .btn{min-height:44px}
+.fcl .fcl-li table{width:100%;border-collapse:collapse}
+.fcl .fcl-li th,.fcl .fcl-li td{padding:10px 6px;text-align:start;border-top:1px solid var(--calm-line);font-size:14px}
+/* windows */
+.fcl .fcl-mn{padding:0 20px 14px}
+.fcl .fcl-mn>button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;border:0;border-top:1px solid var(--calm-line);background:none;font:inherit;font-size:14px;color:var(--calm-ink);text-align:start;padding:0}
+.fcl .fcl-mn>button:first-child{border:0}
+.fcl .calm-dlg{margin:auto}.fcl .calm-dlg-b p{color:var(--calm-ink-2)}
+/* the section's own head and period form give way to the screen head; the form opens as a sheet from it */
+.fc-v2:has([data-fcl])>.fc-filters:not(.fcl-sheet){display:none}
+[data-fc-body]:has(>[data-platform-custody] [data-fcl])>:is(.fc-section-head,.fst-how,.fc-actions:not(.fst-pager)){display:none}
+.fc-v2>.fc-filters.fcl-sheet{position:fixed;z-index:1200;top:50%;left:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 24px));max-height:92dvh;overflow:auto;margin:0;padding:10px 20px 18px;background:#fff;border-radius:24px;box-shadow:0 0 0 100vmax rgba(22,33,46,.32)}
+.fc-v2>.fc-filters.fcl-sheet>.fcl-sheet-h{order:-1;flex:1 0 100%;display:flex;align-items:center;gap:4px;margin-inline:-10px}
+.fcl-sheet-h b{flex:1;font-size:16px;color:#16212E}
+.fcl-sheet-h button{width:44px;height:44px;border:0;background:none;border-radius:12px;font-size:18px;color:#4A5261;cursor:pointer}
+.fc-v2>.fc-filters.fcl-sheet>[data-fc-reload]{display:none}
+.fc-v2>.fc-filters.fcl-sheet>.fc-field{flex:1 1 140px}
+.fc-v2>.fc-filters.fcl-sheet>.btn[type=submit]{flex:1 0 100%;min-height:48px}
+/* «طلبات الصرف»: the old list's own classes stay (tests and the recurring-expense tag use them), its old grid does not */
+.fcl .calm-row.fc-rq{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;border-bottom:0}
+.fcl .calm-row.fc-rq[hidden]{display:none}
+.fcl .fc-rq .fc-rq-st{display:inline;min-height:0;padding:0;background:none;white-space:nowrap}.fcl .fc-rq .calm-word.wait{color:var(--calm-orange-ink)}.fcl .fc-rq .calm-word.ok{color:var(--calm-green)}.fcl .fc-rq .calm-word.no{color:var(--calm-red)}
+.fcl .fc-rq .fc-rq-m{font-weight:700}.fcl .fc-rq .fc-rq-d,.fcl .fc-rq .fc-rq-ref{font-size:13px;color:inherit;white-space:normal}.fcl .fc-rq .is-why{color:var(--calm-red)}
+.fcl .calm-steps button.fc-rq-chip{min-height:44px;border-radius:0;border:0;border-bottom:2px solid transparent;background:none;padding:12px 6px 10px}
+.fcl .calm-steps button.fc-rq-chip.is-on{border-bottom-color:var(--calm-ink);color:var(--calm-ink);background:none}
+@container (min-width:761px){.fcl .calm-row.fc-rq{grid-template-columns:minmax(0,1fr) 130px 150px;align-items:center}.fcl .fc-rq>p{grid-column:1;grid-row:2}.fcl .fc-rq .calm-amt{grid-column:2;grid-row:1/3}.fcl .fc-rq .calm-acts{grid-column:3;grid-row:1/3}}
+/* «طلبات صرف من الدرج» */
+[data-drawer-requests]:has([data-fcl]){max-width:none}
+.fc-v2 [data-fc-body]:has([data-drawer-requests] [data-fcl])>:is(.fc-section-head,.fst-how,.fc-actions:not(.fst-pager)){display:none}
+.fcl .calm-card.calm-hero.rdr-sum{display:block;margin:0}.fcl .calm-steps button.rdr-tile{position:static;border-radius:0;box-shadow:none;border:0;border-bottom:2px solid transparent;background:none}
+.fcl .calm-steps button.rdr-tile[aria-pressed=true]{border-bottom-color:var(--calm-ink)}
+.fcl .fcl-bar{display:flex;gap:8px}.fcl .fcl-bar .calm-search{flex:1;min-width:0}.fcl .fcl-bar .calm-btn{background:#fff}.fcl .fcl-bar .calm-btn.on{border-color:var(--calm-ink)}
+.fcl .calm-note .fcl-kv{grid-column:2/4;display:flex;flex-wrap:wrap;gap:8px 40px;padding:8px 0 4px;font-size:14px}.fcl .fcl-kv small{display:block;font-size:13px;color:var(--calm-mut)}
+.fcl .fcl-mn>button.on::after{content:"✓";margin-inline-start:auto}
+.fcl .fcl-ft .calm-go{white-space:normal;text-align:start}
+/* «المستلزمات»: the table stays (print, the shell's phone cards and the tests read it) */
+.fcl .calm-steps>span{flex:1;padding:12px 6px 14px;font-size:13px;line-height:1.35;color:var(--calm-mut)}
+.fcl .calm-hero>p:empty{padding:0 0 12px}
+.fcl .acc-live-warn{margin:0!important;border:0!important;border-radius:24px!important;background:var(--calm-orange-tint)!important;color:var(--calm-orange-ink)!important;padding:16px 18px!important}
+.fcl .fcl-tw{overflow-x:auto}
+.fcl .fcl-tw table.acc-table{width:100%;border-collapse:collapse;margin:0;background:none;box-shadow:none}
+.fcl .fcl-tw table.acc-table th{font-size:13px;font-weight:400;color:var(--calm-mut);background:none;text-align:start;padding:4px 10px;border:0}
+.fcl .fcl-tw table.acc-table td{padding:12px 10px;border:0;border-top:1px solid var(--calm-line);font-size:14px;text-align:start}
+.fcl .fcl-tw table.acc-table td:first-child{font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.fcl .fcl-tw table.acc-table td.acc-col-num{white-space:nowrap}.fcl .fcl-tw .acc-num{font-weight:700}.fcl .fcl-acts{white-space:nowrap}
+.fcl .fcl-tw table.acc-table tr[hidden]{display:none!important}
+@container (min-width:761px){.fcl .calm-row{grid-template-columns:minmax(0,1fr) 130px 150px}.fcl .calm-row .calm-acts{justify-content:flex-start}}
+@container (max-width:760px){
+.fcl .tb.hd{display:none}
+.fcl .tb{grid-template-columns:minmax(0,1fr) auto!important;padding:12px 16px}
+.fcl .tb .fcl-nm{grid-row:1;align-self:start;line-height:1.5}
+.fcl .tb .pr{grid-column:2;grid-row:1;align-self:start;text-align:end}
+.fcl .tb .pr>small{display:block}
+.fcl .tb .c:not(.pr){grid-column:1/-1;font-size:13px;color:var(--calm-mut)}
+.fcl .tb .c:not(.pr)::before{content:attr(data-l) ": "}
+.fcl .tb .ac{grid-column:1/-1;gap:0 16px}
+.fcl .tb .ac:empty{display:none}
+.fcl .fcl-li table,.fcl .fcl-li tbody,.fcl .fcl-li tr,.fcl .fcl-li td{display:block}
+.fcl .fcl-li thead,.fcl .fcl-li tr:first-child:has(th){display:none}
+.fcl .fcl-li tr{border-top:1px solid var(--calm-line);padding:8px 0}
+.fcl .fcl-li td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}
+.fcl .fcl-li td::before{content:attr(data-l);color:var(--calm-mut)}
+}
+@media(max-width:600px){
+.fcl .fcl-hx{order:3;flex:1 0 100%;gap:8px}
+.fcl .calm-top .calm-btn.primary{margin:0;flex:1;padding:0 12px}
+.fcl .calm-dlg{margin:auto 0 0}
+.fcl .fcl-ft{padding-inline:16px}
+.fcl .calm-steps.f4{padding:0 4px}.fcl .calm-steps.f4 button{padding-inline:4px}
+.fc-v2>.fc-filters.fcl-sheet{top:auto;bottom:0;left:0;transform:none;width:100%;box-sizing:border-box;border-radius:24px 24px 0 0}
+}
+@media(max-width:380px){.fcl .fcl-hx{gap:0}.fcl .calm-btn.quiet{padding:0 6px}}

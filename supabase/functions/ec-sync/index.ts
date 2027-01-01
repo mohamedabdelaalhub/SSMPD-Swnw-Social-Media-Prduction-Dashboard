@@ -5,7 +5,7 @@ import { syncGmail } from "../_shared/ec-gmail.ts";
 import { dailyReport } from "../_shared/ec-daily-report.ts";
 
 // «مصروفات ومطالبات» (help 424) — reads the ads/claims Google Sheet through the EXISTING ads-expenses Apps Script bridge, stores the
-// rows in clinic_finance.ec_source_rows (public.ec_ingest), then writes the queued lines back to the sheet (public.ec_outbox_lease/ack).
+// rows in clinic_finance.ec_source_rows (public.ec_ingest), after writing the queued lines to the sheet (public.ec_outbox_lease/ack).
 // Called (a) every hour by pg_cron with X-SW-EC-Token (vault secret, migration 20261201150100) or (b) by «↻ تحديث الآن» from the
 // screen — a signed-in financial manager / super admin. No new secret: the bridge URL + token are the ones ads-expenses-proxy uses.
 // The sheet write needs the bridge's new doPost (apps-script/ads-expenses-bridge.gs) — until it is deployed the queue simply waits.
@@ -112,8 +112,9 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   if (!(await allowed(req))) return json({ error: "مفيش صلاحية — المالك والمدير المالي والسوبر أدمن بس" }, 403);
   if (!BRIDGE_URL) return json({ error: "جسر الفايل مش متظبط على السيرفر" }, 503);
-  const read = await readSheet();
+  // write first, then read: a payment line written now is read back in the same run, so the screen's balance never lags behind the file
   const write = await writeBack();
+  const read = await readSheet();
   const originals = await cleanupOriginals();
   // PR3: the linked mailboxes (read only); before PR3 is applied there is no linked account and this does nothing
   const gmail = await syncGmail(db());

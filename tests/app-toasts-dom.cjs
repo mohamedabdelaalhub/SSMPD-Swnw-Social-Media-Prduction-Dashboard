@@ -67,6 +67,22 @@ const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
   dch.handlers[0][1](); await tick(60);
   assert.equal(card('decision').querySelector('.atx-t').textContent, 'اترفض طلب مستحقات الدكتور'); assert.match(card('decision').textContent, /رفضه المدير العام/); assert.match(card('decision').textContent, /السبب: الفاتورة مش مرفقة/);
   assert.equal(card('booking'), null);
+  // «قفل الكل» (owner 2026-12-29)
+  const old = (id, m) => ({ id, appointment_id: 'x' + id, source_label: 'ماسا', patient_name: 'مريض', starts_at: soon, day, created_at: iso(m) }), dis = () => calls.filter(c => c[0] === 'app_toasts_dismiss');
+  const dec = { id: 'd9', decision: 'approved', kind_label: 'طلب', created_at: iso(3) }, allB = () => dockEl().querySelectorAll('[data-atx-all]');
+  feed = { bookings: [old('n1', 9)], decisions: [] }; await w.SSMPDAppToasts.load(); assert.equal(allB().length, 0, 'one card: no «قفل الكل»');
+  feed = { bookings: [old('n1', 9), old('n2', 8)], decisions: [dec] }; await w.SSMPDAppToasts.load();
+  assert.equal(allB().length, 1, 'one button for both kinds'); assert.equal(allB()[0].textContent, 'قفل الكل (3)');
+  let before = dis().length; const late = { ...old('late', 0), created_at: new Date(Date.now() + 60000).toISOString() };
+  const rpc0 = w.SSMPDDb.client.rpc; let gone = 0;   // the server still held n3 behind the 50, and «late» arrives after the press
+  w.SSMPDDb.client.rpc = (n, a) => { if (n === 'app_toasts_dismiss') { gone++; feed = { bookings: a.p_ids.includes('n3') ? [late] : [old('n3', 7), late], decisions: [] }; } return rpc0(n, a); };
+  allB()[0].click(); assert.equal(dockEl().querySelector('[data-atx]'), null, 'all closed at once'); await tick(80);
+  const sent = dis().slice(before).map(c => c[1]);
+  assert.deepEqual(sent, [{ p_kind: 'booking', p_ids: ['n1', 'n2'] }, { p_kind: 'decision', p_ids: ['d9'] }, { p_kind: 'booking', p_ids: ['n3'] }], 'what waited is closed, the late one is not');
+  assert.equal(card('booking').getAttribute('data-id'), 'late', 'a new booking after the press still shows'); assert.equal(opened.length, 2, 'nothing opened');
+  feed = { bookings: [old('m1', 9), old('m2', 8)], decisions: [] }; w.SSMPDDb.client.rpc = rpc0; await w.SSMPDAppToasts.load();
+  w.SSMPDDb.client.rpc = (n, a) => n === 'app_toasts_dismiss' ? Promise.resolve({ error: { message: 'offline' } }) : rpc0(n, a);
+  allB()[0].click(); await tick(80); assert.equal(allB()[0].textContent, 'قفل الكل (2)', 'not saved: the cards come back'); w.SSMPDDb.client.rpc = rpc0;
   // logout
   w.SSMPDAuth.currentAdmin = null; w.SSMPDAppToasts.check(); assert.equal(dockEl(), null, 'logged out: gone');
   assert.deepEqual(errors, []);

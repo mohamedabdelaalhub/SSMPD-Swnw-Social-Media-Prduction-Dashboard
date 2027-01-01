@@ -69,9 +69,10 @@
         '<span><b>' + title + '</b><small style="display:block;font-size:11px;color:var(--c-muted);">' + note + '</small></span></label>';
     }
     return '<div data-supervisor-box style="border:1px solid var(--c-border);border-radius:10px;padding:8px;margin:4px 0;max-width:320px;">' +
+      '<div data-sup-entity="' + a.id + '" style="font-size:12px;margin-bottom:6px;white-space:normal;"><b>الكيان</b>: …</div>' +
       '<small data-supervisor-note style="display:block;font-size:11px;color:var(--c-muted);white-space:normal;">يطّلع على شاشات الاستقبال والحجوزات والخزينة وطلبات التعديل كما يراها الموظفون، ويتدرّب في وضع التجربة، ولا يستطيع الحفظ أو التعديل أو التحصيل أو الاعتماد على البيانات الحقيقية.</small>' +
       '<small style="display:block;font-size:11px;color:var(--c-muted);white-space:normal;margin:4px 0;">🔒 هذا الدور لا يُجمع مع أي دور آخر، ولا يمكن منحه صلاحيات إضافية.</small>' +
-      sw('sup_money', 'يرى الأرقام المالية', 'أرصدة الخزينة والإيرادات والتقارير المالية.') +
+      sw('sup_money', 'يرى الأرقام المالية', 'الخزينة وكشف الحساب والسندات لكيانه فقط.') +
       sw('sup_patients', 'يرى بيانات المرضى', 'عند الإيقاف تظهر أرقام الملفات والزيارات فقط، دون الأسماء والهواتف ومحتوى الملفات.') +
       '<div style="font-size:11px;margin:4px 0;white-space:normal;"><b>الموارد البشرية والرواتب</b> — غير متاح لهذا الدور.</div>' +
       '<div style="font-size:11px;margin:4px 0;white-space:normal;"><b>طلبات التعديل</b> — اطّلاع فقط: يرى جميع الطلبات وحالاتها، ويرسل طلباته الخاصة فقط.</div></div>';
@@ -95,7 +96,7 @@
         "<input id=\"new-email\" placeholder=\"البريد الإلكتروني\" data-i18n-placeholder=\"%D8%A7%D9%84%D8%A8%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A5%D9%84%D9%83%D8%AA%D8%B1%D9%88%D9%86%D9%8A\" data-i18n-placeholder=\"%D8%A7%D9%84%D8%A8%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A5%D9%84%D9%83%D8%AA%D8%B1%D9%88%D9%86%D9%8A\" style=\"flex:1;min-width:200px;padding:9px 12px;border-radius:10px;border:1px solid var(--c-border);\">" +
         "<input id=\"new-name\" placeholder=\"الاسم\" data-i18n-placeholder=\"%D8%A7%D9%84%D8%A7%D8%B3%D9%85\" data-i18n-placeholder=\"%D8%A7%D9%84%D8%A7%D8%B3%D9%85\" style=\"flex:1;min-width:150px;padding:9px 12px;border-radius:10px;border:1px solid var(--c-border);\">" +
         '<select id="new-role" style="padding:9px 12px;border-radius:10px;border:1px solid var(--c-border);">' +
-        Object.keys(R.ALL).map(function (k) { return '<option value="' + k + '">' + R.label(k) + '</option>'; }).join("") +
+        Object.keys(R.ALL).filter(function (k) { return k !== "system_supervisor"; }).map(function (k) { return '<option value="' + k + '">' + R.label(k) + '</option>'; }).join("") +
         "</select><button class=\"btn\" id=\"add-admin-btn\"> <!--ssmpd-i18n:%D8%A5%D8%B6%D8%A7%D9%81%D8%A9-->إضافة</button></div>" +
         '<p style="font-size:11px;color:var(--c-muted);margin-top:8px;">هو اللي هيفتح رابط اللوحة ويعمل "حساب جديد" بنفس البريد ده وينشئ كلمة سره — إنت مش بتحط له كلمة سر.</p></div>';
 
@@ -202,6 +203,9 @@
 
       container.querySelectorAll("[data-role]").forEach(function (sel) {
         sel.onchange = function () {
+          /* «مشرف النظام»: one entity for each supervisor (owner 2026-12-29), chosen in its own window; the server gives both in one step */
+          if (sel.value === "system_supervisor") { var one = admins.filter(function (x) { return x.id === sel.getAttribute("data-role"); })[0];
+            window.SSMPDLazy.script('assets/js/system-supervisor-entity.js?v=1').then(function () { return window.SSMPDSupervisorEntity.pick(one); }).catch(function (e) { alert("خطأ: " + e.message); }).then(function () { render(container); }); return; }
           window.SSMPDDb.updateAdmin(sel.getAttribute("data-role"), { role: sel.value }).then(function(){render(container);}).catch(function (e) { alert("خطأ: " + e.message); render(container); });
         };
       });
@@ -221,6 +225,7 @@
             .catch(function (e) { alert("خطأ: " + e.message); render(container); });
         };
       });
+      if (container.querySelector('[data-sup-entity]') && window.SSMPDLazy) window.SSMPDLazy.script('assets/js/system-supervisor-entity.js?v=1').then(function () { window.SSMPDSupervisorEntity.fill(container, admins, function () { render(container); }); }).catch(function () {});
       container.querySelectorAll('[data-sup-switch]').forEach(function(cb){cb.onchange=function(){var patch={};patch[cb.dataset.supKey]=cb.checked;cb.disabled=true;window.SSMPDDb.updateAdmin(cb.dataset.supSwitch,patch).then(function(){render(container);}).catch(function(err){alert('تعذر حفظ المفتاح: '+err.message);render(container);});};});
       container.querySelectorAll('[data-workforce-grant]').forEach(function(cb){cb.onchange=function(){var patch={};patch[cb.dataset.workforceKey]=cb.checked;cb.disabled=true;window.SSMPDDb.updateAdmin(cb.dataset.workforceGrant,patch).then(function(){render(container);}).catch(function(err){alert(err.message);render(container);});};});
       container.querySelectorAll("[data-archive-review]").forEach(function(cb){cb.onchange=function(){

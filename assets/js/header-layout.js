@@ -117,7 +117,7 @@
     var extra = dd && q('.hdr-extra', dd);
     if (extra) {
       var aq = d.getElementById('askq-btn');   /* «كلود بيسألك» / the owner's «أسئلة كلود»: only when there is something (modification-request.js) */
-      menuRow(extra, 'hx-row-ask', ICON.ask, (aq && aq.title) || 'كلود بيسألك', (aq && aq.getAttribute('data-note')) || '', aq, true);
+      menuRow(extra, 'hx-row-ask', ICON.ask, (aq && aq.title) || 'أسئلة الدعم الفني', (aq && aq.getAttribute('data-note')) || '', aq, true);
       menuRow(extra, 'hx-row-modreq', ICON.pen, 'طلب تعديل', '', d.getElementById('modreq-btn'), true);
       var pr = q('[data-practice-toggle]', tools);
       /* practice-mode.js hides its button while you are inside the practice space (the banner there has the exit) — so does the row */

@@ -1,0 +1,7 @@
+[Unit]
+Description=Phone notifications of the questions Claude asks (one short run)
+[Service]
+Type=oneshot
+ExecStart=%h/opt/node/bin/node %h/claude-work/ask-push/ask-push.mjs
+TimeoutStartSec=180
+NoNewPrivileges=true

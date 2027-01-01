@@ -1,0 +1,5 @@
+-- READ ONLY, counts and sizes only: what live data must answer before 20261227170000_medical_file_history (how much the history will hold).
+with t(n) as (values ('patient_medical_profile'), ('patient_visits'), ('patient_medical_reports'), ('patient_echo_reports'), ('patient_dental_reports'), ('patient_physio_reports'), ('patient_prescriptions'), ('patient_lab_requests'), ('patient_radiology_requests'),
+  ('patient_nutrition_visits'), ('patient_speech_profiles'), ('patient_speech_sessions'), ('patient_psychology_profiles'), ('patient_psychology_sessions'), ('patient_development_assessments'), ('patient_files'), ('patient_allergy_records'), ('patient_visit_medications'))
+select n "table", c.reltuples::bigint "rows (estimate)", pg_size_pretty(pg_total_relation_size(c.oid)) size, s.n_tup_ins "added since statistics started", s.n_tup_upd changed, s.n_tup_del deleted, (select stats_reset::date from pg_stat_database where datname = current_database()) "statistics since"
+  from t join pg_class c on c.oid = ('public.' || n)::regclass left join pg_stat_user_tables s on s.relid = c.oid order by s.n_tup_upd desc nulls last;

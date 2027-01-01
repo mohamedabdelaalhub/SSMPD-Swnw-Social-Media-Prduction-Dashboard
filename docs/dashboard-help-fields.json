@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2827,
-    "labels": 2077,
-    "files": 275,
-    "groups": 2174
+    "definitions": 2871,
+    "labels": 2094,
+    "files": 295,
+    "groups": 2208
   },
   "fields": [
     {
@@ -821,6 +821,26 @@
       "tab": "production",
       "article": "carousel-guide",
       "text_sha256": "7403495bb20faa795d05b2175c92fa428a5b238cc29e5c141ab16dbad4a776ce"
+    },
+    {
+      "file": "case-file.js",
+      "label": "بحث في الملفات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "case-file",
+      "text_sha256": "7e975aaf398bff8d6d33660cf8794aaf6c46c2e6090e2eb25d20a06705dae6d8"
+    },
+    {
+      "file": "case-file.js",
+      "label": "اسم المريض أو رقم الملف أو السرير",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "zamzam-bed-board",
+      "text_sha256": "be1de7cbc53dfb31074e8b6226e9222b18dd4703d24b304e64fabe6c19fe85fb"
     },
     {
       "file": "center-master-review.js",
@@ -7448,8 +7468,8 @@
       "kind": "html",
       "forms": [],
       "tab": "accounting",
-      "article": "accounting-platform-custody",
-      "text_sha256": "5ed6eb43dc7ac07d425ce175147d0a51ee339b7f57eac82d24af82f17748ba8c"
+      "article": "head-nurse-stores",
+      "text_sha256": "6cdb47f29fad2494a6b9fd3a076eb7e621eed12dc3330a3f70e0fe64c8242418"
     },
     {
       "file": "finance-drawer-float.js",
@@ -7458,8 +7478,8 @@
       "kind": "html",
       "forms": [],
       "tab": "accounting",
-      "article": "instapay-accounts-report",
-      "text_sha256": "a7c7542a6b93840187474127512a8da9017b6fe6703b0f4cbdc6a0f4c92d63d9"
+      "article": "head-nurse-stores",
+      "text_sha256": "9aa448301f6584af0b1e3e548d052765f9be34b41041607b38dcda6d8da2ccbe"
     },
     {
       "file": "finance-drawer-float.js",
@@ -7892,8 +7912,8 @@
       "kind": "html",
       "forms": [],
       "tab": "accounting",
-      "article": "instapay-accounts-report",
-      "text_sha256": "a7c7542a6b93840187474127512a8da9017b6fe6703b0f4cbdc6a0f4c92d63d9"
+      "article": "head-nurse-stores",
+      "text_sha256": "9aa448301f6584af0b1e3e548d052765f9be34b41041607b38dcda6d8da2ccbe"
     },
     {
       "file": "finance-instapay-deposits.js",
@@ -7914,6 +7934,26 @@
       "tab": "accounting",
       "article": "instapay-accounts-report",
       "text_sha256": "ff17e2736733279b0b80ec2b7d6cb828e291ab7db867d24423ad69e38fafbc43"
+    },
+    {
+      "file": "finance-insurance-look.js",
+      "label": "بحث في الصفوف",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounts-cards",
+      "text_sha256": "e7e362af6aba23eb7a01e64c74a29ed275469c03b2157fb028c5c4a810b179f3"
+    },
+    {
+      "file": "finance-insurance-look.js",
+      "label": "ابحث في الصفوف…",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounts-cards",
+      "text_sha256": "e7e362af6aba23eb7a01e64c74a29ed275469c03b2157fb028c5c4a810b179f3"
     },
     {
       "file": "finance-intermediate.js",
@@ -8199,13 +8239,13 @@
     },
     {
       "file": "finance-platform-custody.js",
-      "label": "كاش لمندوب المنصة",
+      "label": "نقدًا لمندوب المنصة",
       "name": "",
       "kind": "label",
       "forms": [],
       "tab": "accounting",
       "article": "accounting-platform-custody",
-      "text_sha256": "dac33b6adbc4a2132626bb61ce55fdb13905221fccdaa72e9b46c35ba0e0b823"
+      "text_sha256": "41a39d69181ae59be326a7fc85c6b6a07cfec73c2c9f363e6fa676349abcdbd2"
     },
     {
       "file": "finance-platform-custody.js",
@@ -8229,7 +8269,7 @@
     },
     {
       "file": "finance-platform-custody.js",
-      "label": "مثلاً: أحمد — إيصال 7781",
+      "label": "مثال: أحمد — إيصال 7781",
       "name": "",
       "kind": "placeholder",
       "forms": [],
@@ -8239,17 +8279,17 @@
     },
     {
       "file": "finance-platform-custody.js",
-      "label": "اسم المندوب ورقم إيصاله (إجباري)",
+      "label": "اسم المندوب ورقم إيصاله (مطلوب)",
       "name": "",
       "kind": "label",
       "forms": [],
       "tab": "accounting",
       "article": "accounting-platform-custody",
-      "text_sha256": "3d41c6990a2236fa89c4fb88b49542f73ef3ce8aa9f7f889a80688c7d7007922"
+      "text_sha256": "e94022901c427cf19f282141aad7b5ef3787a0da3b2a87fcc7ebb217c600c0f8"
     },
     {
       "file": "finance-platform-custody.js",
-      "label": "مثلاً: خصم مراجعة الفترة / تصحيح مصدر",
+      "label": "مثال: خصم مراجعة الفترة / تصحيح مصدر",
       "name": "",
       "kind": "placeholder",
       "forms": [],
@@ -8259,33 +8299,33 @@
     },
     {
       "file": "finance-platform-custody.js",
-      "label": "السبب (إجباري)",
+      "label": "السبب (مطلوب)",
       "name": "",
       "kind": "label",
       "forms": [],
       "tab": "accounting",
-      "article": "accounting-platform-custody",
-      "text_sha256": "60c89babff4a7069e8796cc7cc00bc4cce68305162c7174cb92861042ea9567a"
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "finance-platform-custody.js",
-      "label": "صاحبة العهدة",
+      "label": "صاحب العهدة",
       "name": "",
       "kind": "html",
       "forms": [],
       "tab": "accounting",
       "article": "accounting-platform-custody",
-      "text_sha256": "22bf53364a6bfc698ec3917c78f5fa5b1413c86578a51a44acc8404cf5f67912"
+      "text_sha256": "878a940bc382ec947ff01113c2f3d46fc5d0b4ed875c0782a4a20b6c0031a15d"
     },
     {
       "file": "finance-platform-custody.js",
-      "label": "من يوم",
+      "label": "تاريخ البداية",
       "name": "",
       "kind": "html",
       "forms": [],
       "tab": "accounting",
       "article": "accounting-platform-custody",
-      "text_sha256": "5ed6eb43dc7ac07d425ce175147d0a51ee339b7f57eac82d24af82f17748ba8c"
+      "text_sha256": "5fe2b744a56121596788f05a33f5a5a35f24de32ca7d5ee88c0288f2de71f374"
     },
     {
       "file": "finance-recurring.js",
@@ -8912,6 +8952,26 @@
       "text_sha256": "a946b0eb9673ee5b4868602ff111a739bbf81d17a7b395b4339345fe39cb18ce"
     },
     {
+      "file": "finance-stock-opening.js",
+      "label": "سبب الرفض",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "a21ad9d28e2191e6557244226e39fd526699de2cecda568291a4f8dceb372f43"
+    },
+    {
+      "file": "finance-stock-opening.js",
+      "label": "ابحث باسم الصنف أو المخزن",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "stock-opening",
+      "text_sha256": "d4460e285f9d841ad6aff6befd940e81e9388e534f27177cb3c958258f052e99"
+    },
+    {
       "file": "finance-supplier-invoices.js",
       "label": "المورد",
       "name": "",
@@ -8950,6 +9010,96 @@
       "tab": "accounting",
       "article": "ledger-guide",
       "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "finance-supplier-page.js",
+      "label": "مهلة السداد (يوم)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-page",
+      "text_sha256": "ce72ffc8f407f844ac60ba6efaef702855aeba1f5cc91b664f0ae742e221b7e2"
+    },
+    {
+      "file": "finance-supplier-page.js",
+      "label": "العنوان",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "92518474c189325a2ad4b3b0d9c66321a4bdd4de73fe7cbc53f7115d177fd4c5"
+    },
+    {
+      "file": "finance-supplier-page.js",
+      "label": "البنك",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-page",
+      "text_sha256": "54a1db11ec60bf42f563a07c8abe027416ba4f671ade63f4098dfb66fc9da9ab"
+    },
+    {
+      "file": "finance-supplier-page.js",
+      "label": "اسم صاحب الحساب",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounting-rcm-approval-cases",
+      "text_sha256": "fe22288eef7420326d38e4e1e5fb1e74722df948b5b4b794b1a0ea75d1a94aae"
+    },
+    {
+      "file": "finance-supplier-page.js",
+      "label": "رقم الحساب أو IBAN",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-page",
+      "text_sha256": "053d1e885dac5635e760737ec74e810553e2e05d8958c5d66f1f4d9f2655d7b4"
+    },
+    {
+      "file": "finance-supplier-page.js",
+      "label": "من",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "finance-supplier-page.js",
+      "label": "إلى",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
+    },
+    {
+      "file": "finance-supplier-page.js",
+      "label": "نوع المستند",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-page",
+      "text_sha256": "4a50bb8c2fcaa9ebd570a05eadb26cf9963cc18f5680e4550260a779a5e798c7"
+    },
+    {
+      "file": "finance-supplier-page.js",
+      "label": "الملف (صورة أو PDF، لحد 10 ميجا)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-page",
+      "text_sha256": "7025cdb574ecb39fbfeee23405f682fc1b5cc93abb6a3f9a5cfe338c53baf90e"
     },
     {
       "file": "finance-supplier-pay.js",
@@ -9455,6 +9605,26 @@
     },
     {
       "file": "finance-treasury.js",
+      "label": "بحث في الطلبات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounts-cards",
+      "text_sha256": "5f99251e44cfe6b3ee32221fbb93f905f9d63ec3cfefa1c1ab9a8066e2498fef"
+    },
+    {
+      "file": "finance-treasury.js",
+      "label": "ابحث بالاسم أو السبب أو رقم المستند",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounts-cards",
+      "text_sha256": "5f99251e44cfe6b3ee32221fbb93f905f9d63ec3cfefa1c1ab9a8066e2498fef"
+    },
+    {
+      "file": "finance-treasury.js",
       "label": "القرار",
       "name": "approval",
       "kind": "helper",
@@ -9818,6 +9988,36 @@
       "tab": "production",
       "article": "fix-visit",
       "text_sha256": "63604ef1eec243d8f5b782cd541154812077ed4594b0d23e16b6e04dada03039"
+    },
+    {
+      "file": "hospital-kitchen.js",
+      "label": "عدد الوجبات",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "hospital-kitchen",
+      "text_sha256": "d085a772dd451cb402efbc5af6730655e12a93be5761360befc2274f89194bc9"
+    },
+    {
+      "file": "hospital-supplies.js",
+      "label": "سعر البيع",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "profit",
+      "text_sha256": "2b22acc8b202ef206c40a83355acfed982a50800a1706742cca30f9b8fc4e5a4"
+    },
+    {
+      "file": "housekeeping.js",
+      "label": "الدور",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "indicators",
+      "text_sha256": "5c0d8bc6e7d747e6bf4c8af607e98ce79b9c33142c950bec2087672ed840c829"
     },
     {
       "file": "hr-attendance-reports.js",
@@ -12247,6 +12447,46 @@
       "text_sha256": "9cdebb04e65e31491e60f7a341bb8a23fe481498eb3ff1298f06b2e511f480f3"
     },
     {
+      "file": "inpatient-beds.js",
+      "label": "بحث",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "fcfcf93d2d0bde74aa0a1934993d34ae9f117562d8c56a3a563761ba68e24990"
+    },
+    {
+      "file": "inpatient-beds.js",
+      "label": "اسم المريض أو رقم الملف أو السرير",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "zamzam-bed-board",
+      "text_sha256": "be1de7cbc53dfb31074e8b6226e9222b18dd4703d24b304e64fabe6c19fe85fb"
+    },
+    {
+      "file": "inpatient-beds.js",
+      "label": "الاسم أو رقم الملف",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "zamzam-bed-board",
+      "text_sha256": "c64841fdb10fe74e9cc586b9335e884cb4bcfde5d30df0e534bfefc8f22cc155"
+    },
+    {
+      "file": "inpatient-beds.js",
+      "label": "المريض",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "patient",
+      "text_sha256": "34ae74f68692afd35d96b169b7ea58bda8c755399f80e852141385483719cffa"
+    },
+    {
       "file": "instinct-assistant.js",
       "label": "العنوان",
       "name": "",
@@ -12899,6 +13139,86 @@
       "text_sha256": "cf82373c06f9353b1f3a856bf642827abe5ad8f9693f7034f21f5a1966f3e179"
     },
     {
+      "file": "inventory-missing-items.js",
+      "label": "المخزن",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "inventory-count",
+      "text_sha256": "e122379738ad3d6afb3e24b51be69e2a0279dc6d4ec7ce5089532ae9d80bf4ad"
+    },
+    {
+      "file": "inventory-missing-items.js",
+      "label": "اسم الصنف الناقص",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "inventory",
+      "article": "missing-items-request",
+      "text_sha256": "3cc974c48232225c9be1df708f5e5635f0bc31743bc54e474846fc9e531061fc"
+    },
+    {
+      "file": "inventory-missing-items.js",
+      "label": "ملاحظة (اختياري)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "inventory-nursing-stores.js",
+      "label": "من يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "head-nurse-stores",
+      "text_sha256": "6cdb47f29fad2494a6b9fd3a076eb7e621eed12dc3330a3f70e0fe64c8242418"
+    },
+    {
+      "file": "inventory-nursing-stores.js",
+      "label": "لحد يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "head-nurse-stores",
+      "text_sha256": "9aa448301f6584af0b1e3e548d052765f9be34b41041607b38dcda6d8da2ccbe"
+    },
+    {
+      "file": "inventory-nursing-stores.js",
+      "label": "نوع الصنف",
+      "name": "type",
+      "kind": "helper",
+      "forms": [],
+      "tab": "inventory",
+      "article": "head-nurse-stores",
+      "text_sha256": "0a6d776fea105788dc3041df63a0c2d6a7c7d94622f30249a5842956c9b2ce8e"
+    },
+    {
+      "file": "inventory-nursing-stores.js",
+      "label": "قسم الهالك",
+      "name": "section",
+      "kind": "helper",
+      "forms": [],
+      "tab": "inventory",
+      "article": "head-nurse-stores",
+      "text_sha256": "ee87141cdfc07139cea91c9f91a73d7309b32a7180c6236bebbd36c9691988c9"
+    },
+    {
+      "file": "inventory-nursing-stores.js",
+      "label": "مخزن الصنف",
+      "name": "store",
+      "kind": "helper",
+      "forms": [],
+      "tab": "inventory",
+      "article": "head-nurse-stores",
+      "text_sha256": "b835f15ecb268863d4f39cec63fadb76894fc0f85d2f9eaa15a1015c69bd1302"
+    },
+    {
       "file": "inventory-open-pack.js",
       "label": "قليل",
       "name": "",
@@ -12947,6 +13267,26 @@
       "tab": "inventory",
       "article": "dental-open-pack",
       "text_sha256": "8836d6508c004012ddc44e3623276fad664afb4ce8efafe0d56a698e4f3a6262"
+    },
+    {
+      "file": "inventory-overview-all.js",
+      "label": "ابحث في الأصناف",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "inventory",
+      "article": "store-overview-all",
+      "text_sha256": "11ae4f66f2177a26347a15641b3cebb869c86b308b850807ea0dd7d6c034ae4a"
+    },
+    {
+      "file": "inventory-overview-all.js",
+      "label": "اكتب اسم المخزن",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "inventory",
+      "article": "store-overview-all",
+      "text_sha256": "ec35c11ff6413e5a80048bf809e6ede0db97b2d8798467c7f66189b03734ce0f"
     },
     {
       "file": "inventory-patient-supplies.js",
@@ -13141,6 +13481,96 @@
       "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
     },
     {
+      "file": "inventory-supplies-price.js",
+      "label": "ابحث باسم الصنف",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "inventory",
+      "article": "supplies-price-screens",
+      "text_sha256": "ca9d5c59c9117d537ca4321c2568e3734ba9de79f06de9557a539d32ff8178c9"
+    },
+    {
+      "file": "inventory-supplies-price.js",
+      "label": "الصنف",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "supply-map",
+      "text_sha256": "d7b62ce064f4fcb4219c9bddd102e417c99dc29b286530815f1f199a6d7fd314"
+    },
+    {
+      "file": "inventory-supplies-price.js",
+      "label": "عدد القطع في العلبة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "inventory",
+      "article": "supplies-price-screens",
+      "text_sha256": "66c416eaa9b26dcd365f155862ee514cf644ce5cefc9e601fc0f148d72c9925a"
+    },
+    {
+      "file": "inventory-supplies-price.js",
+      "label": "رقم التشغيلة (إن وجد)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "inventory",
+      "article": "supplies-price-screens",
+      "text_sha256": "f8e6193f3801460a17b2c9eb055835908e867a60c41d49db745df7874de5e60d"
+    },
+    {
+      "file": "inventory-supplies-price.js",
+      "label": "تاريخ الانتهاء",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "inventory",
+      "article": "batch",
+      "text_sha256": "d1eae8062fbe9a5d701b378d09caceaf513b5cc2dfdcc49ad6b20ba53659dc4d"
+    },
+    {
+      "file": "inventory-supplies-price.js",
+      "label": "المورد",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "purchases",
+      "text_sha256": "7d645560abaee108b2cf80de96e5c58ef6836cf210d74a26e87729a1f2b14814"
+    },
+    {
+      "file": "inventory-supplies-price.js",
+      "label": "رقم فاتورة المورد",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "inventory",
+      "article": "purchases",
+      "text_sha256": "2a2c2692cdcd1a329e2a0c89c9d7c0f862d55beb2cff144a8a55df6956c8094d"
+    },
+    {
+      "file": "inventory-supplies-price.js",
+      "label": "تاريخ فاتورة الشراء",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "supplies-price-screens",
+      "text_sha256": "c8a0c50bf8380fe2a7826a61e3879b1127c3bebcab79d0583bb80c3b52ebdd62"
+    },
+    {
+      "file": "inventory-supplies-price.js",
+      "label": "المخزن المستلم للبضاعة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "supplies-price-screens",
+      "text_sha256": "99352fd5c3b344e98e55311380dcff52b863815ac2b5175fb428d59391110359"
+    },
+    {
       "file": "inventory-supplies.js",
       "label": "المخزن المطلوب منه",
       "name": "",
@@ -13179,6 +13609,19 @@
       "tab": "inventory",
       "article": "supply-map",
       "text_sha256": "2e0b4f805a08925026535a1b41a17475c806152215285d42cc2eeb1901a937f5"
+    },
+    {
+      "file": "inventory-supplies.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "رفض طلب النواقص",
+        "الموافقة على طلب النواقص"
+      ],
+      "tab": "inventory",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "inventory-supplies.js",
@@ -13620,6 +14063,16 @@
     },
     {
       "file": "item-talk.js",
+      "label": "إرفاق صورة أو ملف",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "item-comments",
+      "text_sha256": "8336a049a05857dbc7be170eb0bce248dbbdced72d2747f5c614ab9dc48bb756"
+    },
+    {
+      "file": "item-talk.js",
       "label": "تعليق",
       "name": "",
       "kind": "aria",
@@ -13821,6 +14274,56 @@
       "tab": "price_lists",
       "article": "price-lists",
       "text_sha256": "d4e58156ff40d8c5aa7149e158c88c7be8b8599379008b22dec9f4d9f20dd953"
+    },
+    {
+      "file": "lab-rad-outside.js",
+      "label": "ملف النتيجة",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "lab-radiology-outside",
+      "text_sha256": "9fb7b4b3705c38552c10bbe3daf045f6c66e39bc29bd9413fdca4b02ca6ef371"
+    },
+    {
+      "file": "lab-rad-radiology.js",
+      "label": "بحث باسم المريض أو رقم الملف",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "lab-radiology-reports",
+      "text_sha256": "ba09802b9a58c026a5a3bf8b7373a7ec9a0f3e12a249b1c019d9d547a83fcfe6"
+    },
+    {
+      "file": "lab-rad-radiology.js",
+      "label": "إضافة صورة أو ملف",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "lab-radiology-radiology",
+      "text_sha256": "e1a4c333960a29d837e5b196704f170f447c808918b8530f914f45e40bc78877"
+    },
+    {
+      "file": "lab-rad-reports.js",
+      "label": "بحث باسم المريض أو رقم الملف",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "lab-radiology-reports",
+      "text_sha256": "ba09802b9a58c026a5a3bf8b7373a7ec9a0f3e12a249b1c019d9d547a83fcfe6"
+    },
+    {
+      "file": "lab-rad.js",
+      "label": "المريض",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "patient",
+      "text_sha256": "34ae74f68692afd35d96b169b7ea58bda8c755399f80e852141385483719cffa"
     },
     {
       "file": "leads-booking-funnel.js",
@@ -14276,7 +14779,7 @@
       "forms": [],
       "tab": "production",
       "article": "modification-request",
-      "text_sha256": "6905a708d9ca24de0c76c6b6842e4a21c15459d9e085b5a3feae569f62e2d9b3"
+      "text_sha256": "39bc19979915535260667b436f8854164ae78ffb46bebaf1b81a0b3d06070215"
     },
     {
       "file": "modification-request.js",
@@ -14542,43 +15045,13 @@
     },
     {
       "file": "nursing-day-ops.js",
-      "label": "ملاحظات التمريض",
-      "name": "",
-      "kind": "aria",
-      "forms": [],
-      "tab": "production",
-      "article": "nursing-triage",
-      "text_sha256": "2f5484611e5f45f0aa08e0184477b8ff327dda450bff9535c2147af8ba43dbd7"
-    },
-    {
-      "file": "nursing-day-ops.js",
-      "label": "لو أخرى، اكتب هنا",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "production",
-      "article": "nursing-triage",
-      "text_sha256": "87520ff18cb9891a44ac389aa4b4a43a8d66263e0a9b54ebbeb051a41a52c3b3"
-    },
-    {
-      "file": "nursing-day-ops.js",
       "label": "حساسية",
       "name": "",
-      "kind": "label",
+      "kind": "html",
       "forms": [],
       "tab": "production",
       "article": "nursing-triage",
       "text_sha256": "f002d99f7e2bc62cb1b740e1d4f7c8e56d2312b3e15f8fd2e4156b8e7fddfef4"
-    },
-    {
-      "file": "nursing-day-ops.js",
-      "label": "الشكوى الرئيسية",
-      "name": "",
-      "kind": "aria",
-      "forms": [],
-      "tab": "production",
-      "article": "nursing-triage",
-      "text_sha256": "4e478ffd5542800f0b62bc21cc9c46fb1297efdb58b2c7f069d70643ede38950"
     },
     {
       "file": "nursing-home.js",
@@ -14802,16 +15275,6 @@
     },
     {
       "file": "patient-medical-report.js",
-      "label": "اكتب نص التقرير زي ما هيتطبع بالظبط…",
-      "name": "",
-      "kind": "placeholder",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "c45da686451892e2a5f59ac4a11b8a17fef0ff633953858b696cf0685b9e7702"
-    },
-    {
-      "file": "patient-medical-report.js",
       "label": "نص التقرير بالعربي",
       "name": "",
       "kind": "label",
@@ -14859,6 +15322,36 @@
       "tab": "patients",
       "article": "patient-records",
       "text_sha256": "2de899129758bc8330595d10ddb753060eabee7b4c1cafda0efb1586f4a8f017"
+    },
+    {
+      "file": "patient-my-files.js",
+      "label": "بحث في حالاتي",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "81628cc9eccfa81427a29b9dedf130726c5885e0d9d3f4a416f894f9164744bf"
+    },
+    {
+      "file": "patient-my-files.js",
+      "label": "ابحث بالاسم أو رقم الملف",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "7ca8d202025375499b397242b5eb5ff4c1515166d7fbaf103503b41cc616479a"
+    },
+    {
+      "file": "patient-profile-ui.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "patient-rx-form.js",
@@ -15129,6 +15622,26 @@
       "tab": "production",
       "article": "supplies-performer-vitals",
       "text_sha256": "c237d77c6c4d30ca34bcfb9928b0fad1413fefac00216fc8bfd28f5fb8c829c7"
+    },
+    {
+      "file": "performer-supplies.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "performer-supplies.js",
+      "label": "مخزن الصرف",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "internal-issue",
+      "text_sha256": "3343a357f4c350f37b8beb9fb760bfa9acde12c3f966e57e7340af82807677ea"
     },
     {
       "file": "pharmacy-buy.js",
@@ -15621,6 +16134,46 @@
       "tab": "patients",
       "article": "patient-records",
       "text_sha256": "00135b5d6cd282bea537fb8658c57e3e41f428900b403396c1ff4fef0b2d6095"
+    },
+    {
+      "file": "push-hours.js",
+      "label": "إشعارات الفريق من الساعة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "push-hours",
+      "text_sha256": "18faebc1e81e0e1db3abe0b91ad126236ae285b31a86f214d51a35ad90d736ea"
+    },
+    {
+      "file": "push-hours.js",
+      "label": "إشعارات الفريق لحد الساعة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "push-hours",
+      "text_sha256": "18158734e60cb1754f894c29d1930541a49fbb985efd864e4b7fb874907655f9"
+    },
+    {
+      "file": "push-hours.js",
+      "label": "إشعاراتك إنت من الساعة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "push-hours",
+      "text_sha256": "2a7bb3b7d9c43ceea25a22ca79fec16b130e9cdf6a4766193b7e50683b3c9b80"
+    },
+    {
+      "file": "push-hours.js",
+      "label": "إشعاراتك إنت لحد الساعة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "push-hours",
+      "text_sha256": "5fd135ae6c20e3d0bb7edfc3c95bb220911b09a4312d9440f7a16fcd1e9a476c"
     },
     {
       "file": "questions-decisions.js",
@@ -17911,8 +18464,8 @@
       "kind": "html",
       "forms": [],
       "tab": "reception_services",
-      "article": "instapay-accounts-report",
-      "text_sha256": "a7c7542a6b93840187474127512a8da9017b6fe6703b0f4cbdc6a0f4c92d63d9"
+      "article": "head-nurse-stores",
+      "text_sha256": "9aa448301f6584af0b1e3e548d052765f9be34b41041607b38dcda6d8da2ccbe"
     },
     {
       "file": "reception-manual-time.js",
@@ -21708,6 +22261,26 @@
     },
     {
       "file": "render-accounting.js",
+      "label": "بحث في المستلزمات",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounts-cards-pricing",
+      "text_sha256": "548f737c0a6329951854665dff3c16fcbd415d2e25fa3427896fc7695117446c"
+    },
+    {
+      "file": "render-accounting.js",
+      "label": "ابحث باسم المستلزم",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "accounting",
+      "article": "accounts-cards-pricing",
+      "text_sha256": "548f737c0a6329951854665dff3c16fcbd415d2e25fa3427896fc7695117446c"
+    },
+    {
+      "file": "render-accounting.js",
       "label": "الاسم",
       "name": "",
       "kind": "label",
@@ -24035,26 +24608,6 @@
     },
     {
       "file": "render-patients.js",
-      "label": "التخصص (اختياري — لتمييز التقارير لو أكتر من تقرير لنفس المريض)",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "8781afaef1012c14a5b9f99b05513e1852e02bb6c191b2fc0b339518d671a4a9"
-    },
-    {
-      "file": "render-patients.js",
-      "label": "اكتب نص التقرير كامل زي ما هيتطبع بالظبط...",
-      "name": "",
-      "kind": "placeholder",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "4a68e9a4c5b23bf1b5e7199e0a7a4df7665c2b67c40579e3ebb77c9594e00893"
-    },
-    {
-      "file": "render-patients.js",
       "label": "نص التقرير",
       "name": "",
       "kind": "label",
@@ -24115,16 +24668,6 @@
     },
     {
       "file": "render-patients.js",
-      "label": "اكتب تفاصيل الروشتة كاملة زي ما هتتطبع بالظبط...",
-      "name": "",
-      "kind": "placeholder",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "db17bea990bbcf8004ee28861423335729c3d5a592769d18d0d44e9160ded178"
-    },
-    {
-      "file": "render-patients.js",
       "label": "الروشتة",
       "name": "",
       "kind": "label",
@@ -24142,16 +24685,6 @@
       "tab": "patients",
       "article": "patient-records",
       "text_sha256": "5f70f810fe5030dc7c88aabac6c51bcebdc1ec45b32d129e05e0fe097667d4ab"
-    },
-    {
-      "file": "render-patients.js",
-      "label": "تحاليل تانية غير موجودة في القائمة",
-      "name": "",
-      "kind": "placeholder",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "086edc879a42bc64066812afcd33fe0d721d46736ffb8be97961bf54590d2cf2"
     },
     {
       "file": "render-patients.js",
@@ -24175,16 +24708,6 @@
     },
     {
       "file": "render-patients.js",
-      "label": "أشعة تانية غير موجودة في القائمة",
-      "name": "",
-      "kind": "placeholder",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "086edc879a42bc64066812afcd33fe0d721d46736ffb8be97961bf54590d2cf2"
-    },
-    {
-      "file": "render-patients.js",
       "label": "أي ملاحظات من العميل",
       "name": "",
       "kind": "placeholder",
@@ -24192,26 +24715,6 @@
       "tab": "patients",
       "article": "patient-records",
       "text_sha256": "6365196497a1f93d8ecea8093e7c9251e26127b2e4d3ffcf5875a9e0497e9db5"
-    },
-    {
-      "file": "render-patients.js",
-      "label": "كومنت العميل (اختياري)",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "aec7b4dbad8010d51882e180234bea9c6ed3f801f88e9d03335ebb9660debd5f"
-    },
-    {
-      "file": "render-patients.js",
-      "label": "الاسم زي ما هيتطبع",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "63020fdf117fb40c808842463241f829410837bd3102a2e4fa9a1af1ab064e80"
     },
     {
       "file": "render-patients.js",
@@ -24245,16 +24748,6 @@
     },
     {
       "file": "render-patients.js",
-      "label": "سطر عادي = عنوان بولد (➢)، وسطر يبدأ بـ - = تفصيل تحته (•)",
-      "name": "",
-      "kind": "placeholder",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "d61444ddfcb1c05ea49f8620c8027900696572696fbd75276279afa99de8b6b4"
-    },
-    {
-      "file": "render-patients.js",
       "label": "Summary",
       "name": "",
       "kind": "label",
@@ -24285,16 +24778,6 @@
     },
     {
       "file": "render-patients.js",
-      "label": "صور الأشعة المرفقة (عدد مفتوح — اختار كذا صورة مرة واحدة)",
-      "name": "",
-      "kind": "html",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "9afd10078fc14060dde11f8671c74f6f627a1d984356d82b4f53ec0f0d197a0c"
-    },
-    {
-      "file": "render-patients.js",
       "label": "رقم السن",
       "name": "",
       "kind": "placeholder",
@@ -24302,16 +24785,6 @@
       "tab": "patients",
       "article": "patient-records",
       "text_sha256": "bc5edf167a7ad9e4f493b5b87cfc6d2d182f879a9145bbc504df70e3ed6aa984"
-    },
-    {
-      "file": "render-patients.js",
-      "label": "الخدمة اللي اتعملت",
-      "name": "",
-      "kind": "placeholder",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "253bc13cd0794dba5ceeaba1c8e71431fb1a49ddc6dc838732d20324c3f347e3"
     },
     {
       "file": "render-patients.js",
@@ -24372,16 +24845,6 @@
       "tab": "patients",
       "article": "patient-records",
       "text_sha256": "2d0553fa7268fa451fc791c7b5713e52fd94cc8928fae26ba566c28ca6f1b4dc"
-    },
-    {
-      "file": "render-patients.js",
-      "label": "أشعة الأسنان المرفقة (عدد مفتوح — اختار كذا صورة مرة واحدة)",
-      "name": "",
-      "kind": "html",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "9afd10078fc14060dde11f8671c74f6f627a1d984356d82b4f53ec0f0d197a0c"
     },
     {
       "file": "render-patients.js",
@@ -24455,16 +24918,6 @@
     },
     {
       "file": "render-patients.js",
-      "label": "تشخيص الحالة العام — منفصل عن تحديد نقط الـ area على الرسم",
-      "name": "",
-      "kind": "placeholder",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "1721ac86ce9bb6cb56de0d7740204c1eb244e37194ab8d217a7e3bb659261e39"
-    },
-    {
-      "file": "render-patients.js",
       "label": "Diagnosis (تشخيص الحالة بشكل عام)",
       "name": "",
       "kind": "label",
@@ -24472,16 +24925,6 @@
       "tab": "patients",
       "article": "patient-records",
       "text_sha256": "65560ed6844fb4bb21ea6782e00ce2502f895313976a2fd7d3474e6233b90a32"
-    },
-    {
-      "file": "render-patients.js",
-      "label": "صور أشعة/فحوصات مرفقة (عدد مفتوح — اختار كذا صورة مرة واحدة)",
-      "name": "",
-      "kind": "html",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "9afd10078fc14060dde11f8671c74f6f627a1d984356d82b4f53ec0f0d197a0c"
     },
     {
       "file": "render-patients.js",
@@ -24522,16 +24965,6 @@
       "tab": "patients",
       "article": "patient-records",
       "text_sha256": "9c8a4a21e98784a51947b11755ed8797fcabe75a4c6d3f115561ffcf744f276b"
-    },
-    {
-      "file": "render-patients.js",
-      "label": "التشخيص (الحالة اللي الجدول ده مناسب لها)",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "patients",
-      "article": "patient-records",
-      "text_sha256": "65560ed6844fb4bb21ea6782e00ce2502f895313976a2fd7d3474e6233b90a32"
     },
     {
       "file": "render-patients.js",
@@ -26594,6 +27027,16 @@
       "tab": "tasks",
       "article": "tasks-guide",
       "text_sha256": "d2eea2754a97cb6aed022894d7a712ecefa0457e5a9d6bbe451a8973b2a2d5c2"
+    },
+    {
+      "file": "security.js",
+      "label": "ملاحظات للوردية التالية",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "hospital-security",
+      "text_sha256": "d115920f9af0e1c9bbacce6e4c1a849a8a20ca93f8a5e767b419aa539e0f2d5e"
     },
     {
       "file": "select-search.js",

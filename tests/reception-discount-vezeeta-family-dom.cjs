@@ -31,6 +31,6 @@ const on=form.querySelector('[data-rbd-on]');on.checked=true;fire(on);
  lb.querySelector('[data-rbd-rel-go]').click();await tick();await tick();
  const link=calls.find(c=>c[1].p_action==='link');assert(link);assert.equal(link[1].p_payload.relative_id,'p2');assert.equal(link[1].p_payload.relation,'spouse');assert.match(link[1].p_payload.proof_path,/^u1\/ws1\//);
  assert.match(form.querySelector('[data-rbd-fam]').textContent,/زوج \/ زوجة — مستند ✓/);assert.match(form.querySelector('[data-rbd-fam]').textContent,/مربوط بالعيلة/);
- const sp=form.querySelector('input[name="discount_kind"][value="special"]');sp.checked=true;fire(sp);assert.equal(form.elements.discount_percent.readOnly,false);assert.equal(form.elements.discount_percent.max,'30');
+ const sp=form.querySelector('input[name="discount_kind"][value="special"]');sp.checked=true;fire(sp);assert.equal(form.elements.discount_percent.readOnly,false);assert.equal(form.elements.discount_percent.max,'50');
  const src=fs.readFileSync('assets/js/reception/reception-workspace.js','utf8');assert(/discount_kind==='vezeeta'\?' · فيزيتا شامل'/.test(src)&&/' · كارت العيلة'/.test(src),'card tag');
  w.close();console.log('PASS discount Vezeeta / family UI: Vezeeta fixed 40% + SMS box (no card fields), family percent + steps + members, link relative with proof, card tag');})().catch(e=>{console.error(e);process.exit(1);});

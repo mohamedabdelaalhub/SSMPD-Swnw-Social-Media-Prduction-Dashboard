@@ -621,6 +621,17 @@
   function noDesignNoticeHtml() {
     return '<div class="no-design-notice" role="alert" style="margin:8px 0;padding:8px 10px;border:1px solid var(--c-negative);border-radius:8px;color:var(--c-negative);font-weight:800;">⛔ مفيش تصميم — ماتنشرش. ' + NO_DESIGN_MESSAGE + '</div>';
   }
+  // «مفيش غلاف — مفيش نشر» (owner 2026-12-31): same rule as the database trigger guard_cover_before_publish()
+  // (supabase/migrations/20261231400000_no_cover_no_publish.sql) and the publishers. Only a video needs a cover.
+  var NO_COVER_MESSAGE = "مفيش غلاف للفيديو — ارفع الغلاف الأول";
+  function missingCover(item) {
+    item = item || {};
+    if (item.content_format !== "video" || item.cover_settings === undefined) return false;
+    return !String((item.cover_settings || {}).cover_image_url || "").trim();
+  }
+  function noCoverNoticeHtml() {
+    return '<div class="no-cover-notice" role="alert" style="margin:8px 0;padding:8px 10px;border:1px solid var(--c-negative);border-radius:8px;color:var(--c-negative);font-weight:800;">⛔ مفيش غلاف — ماتنشرش. ' + NO_COVER_MESSAGE + '</div>';
+  }
   function contentFormatBadgeHtml(item) {
     var key = contentFormatKey(item);
     var format = CONTENT_FORMATS[key];
@@ -1519,6 +1530,9 @@ function ciCopyFallbackBrief(ctx, returnOnly) {
     missingDesign: missingDesign,
     noDesignNoticeHtml: noDesignNoticeHtml,
     NO_DESIGN_MESSAGE: NO_DESIGN_MESSAGE,
+    missingCover: missingCover,
+    noCoverNoticeHtml: noCoverNoticeHtml,
+    NO_COVER_MESSAGE: NO_COVER_MESSAGE,
     specialtySelectHtml: specialtySelectHtml,
     platformSelectHtml: platformSelectHtml,
     platformCheckboxesHtml: platformCheckboxesHtml,

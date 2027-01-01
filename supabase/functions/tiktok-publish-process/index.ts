@@ -241,7 +241,7 @@ async function api(path, token, body) {
 async function processJob(job) {
   try {
     const [{ data: content, error: contentError }, { data: rawAccount, error: accountError }] = await Promise.all([
-      admin.from("content_items").select("id,title,body,caption_text,design_file_url,content_format,published_url,published_urls").eq("id", job.content_id).maybeSingle(),
+      admin.from("content_items").select("id,title,body,caption_text,design_file_url,content_format,published_url,published_urls,cover_settings").eq("id", job.content_id).maybeSingle(),
       admin.from("tiktok_accounts").select("*").eq("brand", job.brand).maybeSingle()
     ]);
     if (contentError) throw contentError;
@@ -252,6 +252,9 @@ async function processJob(job) {
     if (!creds) throw new Error("تطبيق TikTok الخاص بهذه الصفحة مش مضبوط لسه.");
     const mode = job.mode || "direct";
     if (mode !== "direct" && mode !== "inbox") throw new Error("نوع مهمة TikTok غير معروف (" + mode + ").");
+    // «مفيش غلاف — مفيش نشر» (owner 2026-12-31). Not for a video TikTok already received (publish_id: only followed up), nor for
+    // a draft (inbox): nothing is published there and the owner picks the cover himself in the TikTok app.
+    if (mode === "direct" && !job.publish_id && !String((content.cover_settings || {}).cover_image_url || "").trim()) throw new Error("مفيش غلاف — ماتنشرش: ارفع غلاف الفيديو الأول وبعدين اعمل إعادة محاولة.");
     const account = await refreshIfNeeded(rawAccount, creds);
     if (mode === "inbox") {
       // "Send as a draft" (Upload flow, video.upload): the video lands in the owner's TikTok inbox; privacy, caption and
