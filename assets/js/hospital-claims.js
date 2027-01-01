@@ -146,7 +146,7 @@
   function review(step, t, yes) { return { open: function (id) { var c = one && one.id === (id || one.id) ? one : K.S.b.asks.claims.find(function (x) { return x.id === id; }); return { claim: c.id, c: c, ok: '', note: '' }; }, html: function (F) { K.show(t, K.kv([['المطالبة', F.c.no], ['الجهة', F.c.payer], F.c.sums ? ['على الجهة', unit(F.c.sums.asked)] : null, ['الفاتورة', F.c.bill]].filter(Boolean)) + K.form(decide(yes, 'إعادة'), K.area('ملاحظة، أو سبب الإعادة', 'note')), { ok: 'حفظ القرار', foot: step === 'head' ? 'الإعادة تبدأ المراجعة من أولها.' : 'بعدها تصل إلى ' + approver() + '.' }); }, save: function (F) { return decided(F, step, { claim: F.claim }, F.ok === 'yes' ? 'تم الحفظ' : 'أُعيدت المطالبة'); } }; }
   H.service('hospital_claims', function () {
     return {
-      rpc: 'hospital_claims', noDay: true, home: 'ap', up: function (v) { return v === 'one' || v === 'payer' ? K.S.from || 'ap' : null; },
+      rpc: 'hospital_claims', noDay: true, home: 'ap', up: function (v) { return v === opts.view ? null : v === 'one' || v === 'payer' ? K.S.from || 'ap' : null; },
       how: function (v) {
         if (v === 'py' || v === 'payer') return '<p>حسابات المرضى تكتب تعليمات كل جهة من العقد، ويعتمدها رئيس حسابات المرضى. إلى أن تُشغل الوظيفة يعتمدها المدير المالي. من كتبها لا يعتمدها.</p><p><b>من الخطاب:</b> ما يختلف من مريض إلى آخر يُترك فارغًا هنا، ويُكتب مع كل موافقة.</p><p>قائمة الأسعار ورسوم الخدمة للعلم، ولا تغيّران الفاتورة.</p>';
         if (v === 'cl' || v === 'one' && cur[0] === 'c') return '<p>بعد خروج مريض له جهة تُفتح مطالبة واحدة بنصيب الجهة من الفاتورة.</p><p><b>الخطوات:</b> المستندات، ثم المراجعة الطبية، ثم مراجعة الحسابات، ثم الاعتماد النهائي، ثم الإرسال.</p><p><b>رد الجهة:</b> يُكتب المقبول، ويُحدد كل بند مرفوض. المرفوض يُرد عليه بالمستند خلال المهلة، أو يُقبل رفضه باعتماد رئيس حسابات المرضى فتتحمله المستشفى.</p><p><b>التحصيل للتسجيل فقط:</b> لا يُرحَّل إلى أي خزنة أو قيد محاسبي.</p>';
@@ -233,7 +233,7 @@
     };
   });
 
-  function start() { return H.start(host, { code: 'hospital_claims', branch: opts.branch, name: opts.name, title: 'الموافقات والمطالبات', back: opts.back || opts.close, close: opts.close }); }
-  /* h: where to draw · o.branch, o.name · o.stay: open this patient's approval at once · o.back · o.close: ✕ */
+  function start() { return H.start(host, { code: 'hospital_claims', branch: opts.branch, name: opts.name, title: 'الموافقات والمطالبات', back: opts.back || opts.close, close: opts.close, view: opts.view }); }
+  /* h: where to draw · o.branch, o.name · o.stay: open this patient's approval at once · o.view: the list to open on, and back leaves from it · o.back · o.close: ✕ */
   w.SSMPDHospitalClaims = { render: function (h, o) { host = h; opts = o; one = cur = seen = tried = null; q = ''; wanted = o.stay || null; return start(); } };
 })(window, document);

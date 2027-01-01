@@ -166,7 +166,7 @@
   H.service('hospital_bill', function () {
     return {
       rpc: 'hospital_bill', noDay: true, home: 'today',
-      up: function (v) { return v === 'print' ? 's2' : v === 'paper' ? 's3' : /^s\d$/.test(v) ? K.S.from || 'today' : v !== 'today' && !K.S.b.blind ? 'today' : null; },
+      up: function (v) { return v === opts.view ? null : v === 'print' ? 's2' : v === 'paper' ? 's3' : /^s\d$/.test(v) ? K.S.from || 'today' : v !== 'today' && !K.S.b.blind ? 'today' : null; },
       how: function (v) {
         if (v === 's2') return '<p>الفاتورة تُقرأ من حساب المريض المفتوح. كل مجموعة لها الإجمالي، ونصيب الجهة، ونصيب المريض.</p><p><b>على المريض دائمًا:</b> المرافق، والطلبات الإضافية، ومستلزمات الغرفة، وفرق درجة الغرفة.</p><p><b>الخدمة الإدارية:</b> ' + K.S.b.settings.service_percent + '% من الفاتورة بدون الأدوية والدم وأتعاب الأطباء. <b>الدمغة:</b> ' + egp(K.S.b.settings.stamp_amount) + ' مرة واحدة على الفاتورة.</p><p><b>الدواء</b> يُحسب عند إعطائه للمريض، فالمرتجع لا يُحسب. <b>الإفاقة</b> ضمن فتح غرفة العمليات.</p><p>لا تصدر الفاتورة وفيها بند بلا سعر. بعد الإصدار لا يتغير شيء إلا بإشعار تصحيح يعتمده شخص آخر. الخدمة الإدارية لا تتغير تلقائيًا مع التصحيح: لها إشعارها.</p>';
         if (v === 's3') return '<p>إذن الخروج تصدره حسابات المرضى فقط، بعد إصدار الفاتورة وتحصيل المتبقي كله وتوقيع الإقرار. إذا لم يكن مع المريض أحد يوقّع المريض.</p><p>لا يخرج مريض وعليه مبلغ، والشروط نفسها للتحويل وللخروج على مسؤوليته.</p><p>الأمن يطابق رقم الإذن عند البوابة، ثم يتحول السرير إلى «تحت التنظيف».</p>';
@@ -267,7 +267,7 @@
     };
   });
 
-  function start() { return H.start(host, { code: 'hospital_bill', branch: opts.branch, name: opts.name, title: 'الخروج والفاتورة', back: opts.back || opts.close, close: opts.close }); }
-  /* h: where to draw · o.branch, o.name · o.stay: open this patient at once · o.back: the bed board · o.close: ✕ */
+  function start() { return H.start(host, { code: 'hospital_bill', branch: opts.branch, name: opts.name, title: 'الخروج والفاتورة', back: opts.back || opts.close, close: opts.close, view: opts.view }); }
+  /* h: where to draw · o.branch, o.name · o.stay: open this patient at once · o.view: the list to open on, and back leaves from it · o.back: the bed board · o.close: ✕ */
   w.SSMPDHospitalBill = { render: function (h, o) { host = h; opts = o; one = cur = seen = tried = null; q = ''; copy = 'patient'; shape = 'sum'; wanted = o.stay || null; return start(); } };
 })(window, document);

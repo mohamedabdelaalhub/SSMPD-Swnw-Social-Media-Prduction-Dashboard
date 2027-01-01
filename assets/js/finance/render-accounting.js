@@ -142,7 +142,21 @@
     if (state.subTab === "cash") return (window.SSMPDFinanceCash.current && window.SSMPDFinanceCash.current()) || "";
     return "inv:" + ((window.SSMPDRenderInventory.group && window.SSMPDRenderInventory.group()) || "overview");
   }
+  /* a hospital whose finance is in two parts (owner 2027-01-01): «الحسابات العامة» = these same sections under other headings, and beside them «حسابات المرضى». Loaded only there.
+     The calm look of the accounts is waited for too: a hospital's colours are written on what is blue at the first drawing (branch-scope.js), and must not find the old blue band */
+  var hospitalGroups = null;
   function renderShell(container, canFinance, canInventory) {
+    if (hospitalGroups && container.hasAttribute('data-part-host')) return renderSections(container, canFinance, canInventory);   /* a section that draws itself again */
+    var B = window.SSMPDBranchScope, parts = B && B.financeParts && B.financeParts(); hospitalGroups = null;
+    if (!parts || !window.SSMPDLazy) return renderSections(container, canFinance, canInventory);
+    container.innerHTML = '<p class="acs-loading" role="status">جاري التحميل…</p>';
+    var whole = function () { if (container.isConnected) renderSections(container, canFinance, canInventory); };
+    Promise.all([window.SSMPDLazy.script(['assets/js/hospital-finance.js?v=1', 'assets/js/finance/accounts-look.js?v=h-4be96f45bfbf']), window.SSMPDLazy.css(['assets/css/inpatient-beds.css?v=h-64cab09b1d62', 'assets/css/hospital-support.css?v=h-0b038d182dbe', 'assets/css/hospital-finance.css?v=1', 'assets/css/finance-calm-screens.css?v=h-ce5ff3198f64', 'assets/css/accounts-look.css?v=h-df7b8a2dd613'])]).then(function () {
+      if (!container.isConnected) return; hospitalGroups = window.SSMPDHospitalFinance.groups(window.SSMPDAccountingShell.groups);
+      window.SSMPDHospitalFinance.render(container, { b: parts, general: function (host) { renderSections(host, canFinance, canInventory); }, close: function () { if (window.SSMPDBackNav && window.SSMPDBackNav.canBack && window.SSMPDBackNav.canBack() && window.SSMPDBackNav.back()) return; window.SSMPDGotoTab('home'); } });
+    }, whole);
+  }
+  function renderSections(container, canFinance, canInventory) {
     /* owner mockup: accounting opens on «نظرة عامة» unless the person was somewhere else before a refresh */
     if (!shellInit) { shellInit = true; if (!navFromState && !state.pendingRepair && overviewAllowed(canFinance)) state.subTab = "overview"; }
     if (state.subTab === "overview" && !overviewAllowed(canFinance)) state.subTab = canFinance ? "pricing" : "inventory";
@@ -150,6 +164,7 @@
     shellHost = container; shellCaps = { f: canFinance, i: canInventory };
     shellApi = window.SSMPDAccountingShell.mount(container, {
       active: shellActive(),
+      groups: hospitalGroups,
       allowed: function (id) { return shellAllowed(id, canFinance, canInventory); },
       onSelect: function (id) { shellSelect(id); }
     });

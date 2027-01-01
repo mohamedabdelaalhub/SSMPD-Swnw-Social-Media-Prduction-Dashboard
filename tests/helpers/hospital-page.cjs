@@ -1,5 +1,5 @@
 // The hospital support screens in the REAL page (index.html, every script and stylesheet) with the REAL migrations behind it (hospital-db.cjs: PGlite, invented people, a clock).
-// open(browser, width, db, { role, active, tab, first: the selector to wait for, rpc: other functions answered by the database, inpatient: true = the bed board's functions too }) → { page, dlg, press, chip, fill, shot … }. The account is the one db.me(n) chose; as(n) changes it and opens the tab again.
+// open(browser, width, db, { role, active, tab, first: the selector to wait for, rpc: other functions answered by the database, inpatient: true = the bed board's functions too, tables: { name: rows } answered by from() }) → { page, dlg, press, chip, fill, shot … }. The account is the one db.me(n) chose; as(n) changes it and opens the tab again.
 // check(name): no sideways scroll, nothing cut or outside, no blue, every button at least 44px, one filled button per layer. SHOTS=<folder> saves pictures (scale 2).
 const fs = require('fs'), path = require('path'), assert = require('node:assert/strict');
 const { chromium } = require('./page-playwright.cjs'), { SONO, ZM } = require('./hospital-db.cjs');
@@ -17,13 +17,13 @@ async function open(browser, width, db, o = {}) {
     const ME = { id: 'admin-1', user_id: 'user-1', email: 'a@b.c', name: 'موظف تجريبي', role: o.role, active: true, created_at: new Date().toISOString() };
     const mine = [{ id: o.SONO, name_ar: 'الفرع الرئيسي', kind: 'branch', is_default: true }, { id: o.ZM, name_ar: 'زمزم', kind: 'branch', is_default: false }]; let active = o.active;
     const ctxOf = () => ({ branches: mine, active_branch_id: active, can_switch: true, sees_all: true, can_report: false, company: {} });
-    function q(t) { const s = { single: false, p: new Proxy({}, { get(_, k) { if (k === 'then') return (ok, no) => Promise.resolve({ data: t === 'admins' ? (s.single ? ME : [ME]) : (s.single ? null : []), error: null }).then(ok, no); if (k === 'single' || k === 'maybeSingle') return () => { s.single = true; return s.p; }; return () => s.p; } }) }; return s.p; }
+    function q(t) { const s = { single: false, p: new Proxy({}, { get(_, k) { if (k === 'then') return (ok, no) => Promise.resolve({ data: t === 'admins' ? (s.single ? ME : [ME]) : (s.single ? null : o.tables[t] || []), error: null }).then(ok, no); if (k === 'single' || k === 'maybeSingle') return () => { s.single = true; return s.p; }; return () => s.p; } }) }; return s.p; }
     localStorage.setItem('ssmpd_usage_notice_v1_admin-1', 'x'); window.print = () => { window.__printed = (window.__printed || 0) + 1; };
     window.__fake = { from: q, auth: { getSession: () => Promise.resolve({ data: { session: { user: { id: ME.user_id, email: ME.email } } } }), signOut: () => Promise.resolve({}), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) },
       rpc: (n, a) => { if (/^hospital_/.test(n) || o.rpc && new RegExp(o.rpc).test(n) || o.inpatient && /^inpatient_/.test(n)) return window.__hospital(n, a || {}); if (n === 'set_active_branch') active = a.p_branch || null;
         return Promise.resolve({ data: n === 'branches_context' || n === 'set_active_branch' ? ctxOf() : n === 'list_admins_basic' ? [ME] : n === 'app_toasts_feed' ? { bookings: [], decisions: [] } : [], error: null }); },
       storage: { from: () => ({}) }, functions: { invoke: () => Promise.resolve({ data: null, error: null }) }, channel() { return { on() { return this; }, subscribe() { return this; } }; }, removeChannel() {} };
-  }, { SONO, ZM, active: o.active === undefined ? ZM : o.active, role: o.role || 'reception', rpc: o.rpc || '', inpatient: !!o.inpatient });
+  }, { SONO, ZM, active: o.active === undefined ? ZM : o.active, role: o.role || 'reception', rpc: o.rpc || '', inpatient: !!o.inpatient, tables: o.tables || {} });
   async function start() {
     await page.goto('https://app.test/'); await page.waitForSelector('#view-container', { timeout: 30000 }); await page.addStyleTag({ content: '.usage-notice{display:none!important}' });
     await page.waitForFunction(() => window.SSMPDBranchScope && window.SSMPDBranches && window.SSMPDBranches.context()); if (o.stay) return;
