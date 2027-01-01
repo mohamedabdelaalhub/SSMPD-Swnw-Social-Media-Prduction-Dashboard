@@ -56,7 +56,8 @@ recreate(){
 }
 # which of the mail setting NAMES the container has (never the values)
 mail_names(){ docker exec "$C" sh -c 'printenv | cut -d= -f1' 2>/dev/null | grep -E '^(RESEND_API_KEY|MODIFICATION_MAIL_FROM|MODIFICATION_MAIL_TO|MODIFICATION_MAIL_PROVIDER|CONTRACTING_EMAIL_FROM|GMAIL_FROM|GMAIL_CLIENT_ID|BREVO_API_KEY|SENDGRID_API_KEY)$' | sort | tr '\n' ' ' || true; }
-has_name(){ docker exec "$C" sh -c 'printenv | cut -d= -f1' 2>/dev/null | grep -qx "$1"; }
+# not grep -q: it stops at the first match, the writer can then fail on the closed pipe, and pipefail reports a present key as missing
+has_name(){ docker exec "$C" sh -c 'printenv | cut -d= -f1' 2>/dev/null | grep -x "$1" >/dev/null; }
 
 DIR=$(find_dir); [ -n "$DIR" ] || die "functions dir not found (set FUNCTIONS_DIR=/path/to/volumes/functions)"
 STACK=${STACK_DIR:-/home/swnw/selfhost/supabase}

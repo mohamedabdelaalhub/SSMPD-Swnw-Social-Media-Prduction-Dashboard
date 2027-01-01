@@ -3,6 +3,7 @@
 // set the duplicate inactive; refused when the duplicate has bookings; applying twice refused; rollback restores everything.
 // Then scripts/sql/doctor-contracts-owner-2026-12-04.sql files the right requests (C1 revise 20%→60%, C2 new 60% contracts for
 // the duplicate's scopes, C3 end the duplicate's contracts, A/B كشف 50%, D end the test doctor) — RPCs stubbed, ROLLBACK default.
+process.env.FIXED_DAY_NOW=process.env.FIXED_DAY_NOW||'2026-12-05T10:00:00Z';require('./helpers/fixed-day.cjs'); // the one-time script ran in December 2026; it ends a contract valid to 2026-12-31
 const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite');
 const A='fa459246-8db4-4495-b0f8-e2333d293ddf',D='1e95fa4c-314f-4eab-b4e7-b0cbe882db6c',WS='dc6e99a1-1e41-48f5-98e6-d5cfd4dcd9f3';
 (async()=>{const db=new PGlite(),one=async(s,p)=>(await db.query(s,p)).rows[0];

@@ -21,6 +21,8 @@ const html=`<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta
  assert((await page.locator('#f1 label + .fdp-zone').innerText()).includes('اختار ملف أو اسحبه هنا، أو الصقه'));
  // card look: header + big zone + «ارفع ملف» + limits; the native picker is visually hidden but still focusable
  assert((await page.locator('#f1 label + .fdp-zone .fdp-head').innerText()).includes('ارفع ملف'));
+ // without data-fdp-image (every other screen) the card is as it was: same words, no quiet button (the «طلب تعديل» box: tests/modification-request-files-ui.cjs)
+ assert.equal((await page.locator('#f1 label + .fdp-zone .fdp-btn').innerText()).trim(),'⬆ ارفع ملف');assert.equal(await page.locator('.fdp-quiet').count(),0);
  assert(await page.evaluate(()=>{const i=document.getElementById('card');return i.classList.contains('fdp-native')&&getComputedStyle(i).display!=='none';}));
  // drop
  await page.evaluate(()=>dropOn('card',[mkFile('card.png','image/png',2000)]));

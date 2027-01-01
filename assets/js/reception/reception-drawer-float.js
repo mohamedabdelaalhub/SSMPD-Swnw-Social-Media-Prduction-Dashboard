@@ -22,6 +22,13 @@ async function upload(file){var c=client();if(!c||!c.storage)throw new Error('ت
 
 /* where a spend of `amt` will come from — the owner's rule, mirrored by the server */
 function source(s,amt){var sh=s.shift||{},fl=s.float||{};amt=+amt||0;if(!(amt>0))return {k:'',msg:'اكتب المبلغ عشان نعرف هيتصرف منين'};
+ /* owner 2026-12-24 (mig 20261224130000): 1000 for the whole shift — from the drawer and the float together — without approval; beyond it → approval */
+ if(sh.free_left!=null&&+sh.approval_threshold!==0){var cash=+sh.cash||0,free=Math.max(0,+sh.free_left||0),fromShift=cash>=amt&&+sh.allowance>0,big=amt>Math.min(free,(fromShift?+sh.max:+fl.max)||0),
+   w1='باقي من غير اعتماد في ورديتك '+money(free)+' ج.م — المبلغ ده هيتبعت للمراجعة';
+  if(fromShift)return {k:'shift',msg:big?w1+'، ولما يتعتمد يتصرف من تحصيل ورديتك':'هيتصرف من: تحصيل ورديتك (متاح '+money(Math.min(free,cash))+')'};
+  if(cash>=amt)return {k:'',msg:'كاش ورديتك يكفي — مصروفات الوردية مش مفعّلة للخزنة دي، كلّم الحسابات'};
+  if(amt<=(+s.balance||0))return {k:'float',msg:'كاش الوردية ('+money(cash)+') مش كفاية — '+(big?w1+'، ولما يتعتمد يتصرف من العهدة':'هيتصرف من: العهدة')+' (متاح '+money(s.balance)+')'};
+  return {k:'',msg:'الباقي في العهدة ('+money(s.balance)+') مش كفاية — اطلب تعويض'};}
  var left=Math.max(0,(+sh.allowance||0)-(+sh.spent||0)),shiftCan=Math.min(+sh.max||0,left,+sh.cash||0),
   thr=sh.approval_threshold==null||sh.approval_threshold===''?null:+sh.approval_threshold,over=thr!=null&&amt>thr,
   wait=thr===0?'كل صرف هنا محتاج اعتماد صرف — هيتبعت للمراجعة':'أكتر من '+money(thr)+' ج.م محتاج اعتماد صرف — هيتبعت للمراجعة';
@@ -62,7 +69,7 @@ function spendModal(c,s,done){var fl=s.float||{};
   '<p class="rdf-src" data-wide data-rdf-source role="status">اكتب المبلغ عشان نعرف هيتصرف منين</p>';
  var m=c.modal('صرف',body,async function(v,key){var amt=+v.amount,src=source(s,amt);if(!src.k)throw new Error(src.msg);
    var it=(s.items||[]).filter(function(x){return x.key===v.item;})[0],nr=!!(it&&it.no_receipt);
-   if(nr&&String(v.reason||'').trim().length<5)throw new Error('اكتب سبب الإكرامية بالتفصيل (لمين وليه)');
+   if(nr&&String(v.reason||'').trim().length<5)throw new Error('اكتب السبب بالتفصيل (لمين وليه)');
    var path=nr?'':await upload(v.receipt),p={item:v.item,amount:amt,reason:v.reason,receipt_path:path};
    if(src.k==='shift')return call('clinic_finance_shift_expense',{p_action:'spend',p:Object.assign({shift_id:s.shift.shift_id,vendor:'',token:key},p)}).then(function(r){r=r||{};r._src='shift';return r;});
    return rpc('spend',p,key).then(function(r){r=r||{};r._src='float';return r;});},

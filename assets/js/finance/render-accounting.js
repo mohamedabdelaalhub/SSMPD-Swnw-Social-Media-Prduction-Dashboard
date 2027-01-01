@@ -265,30 +265,91 @@
   }
 
   // ============ ١) تسعير الخدمات ============
-  function renderPricingScreen(subView, container) {
-    var html = "";
-    if (state.section === "supplies") {
-    html += '<div class="acc-card acc-cost">' +
-      '<div class="acc-card-head"><div><span class="acc-eyebrow">ضلع التكلفة</span><h3>مستلزمات وإضافات طبية</h3></div>' +
-      '<div class="acc-actions"><button class="btn" id="acc-print-supplies">🖨 طباعة</button> ' +
-      '<button class="btn" id="acc-export-supplies">⬇ Excel</button> ' +
-      '<button class="btn" id="acc-import-supplies">رفع مستلزمات وأدوية Excel</button> '+
-      '<button class="btn btn-primary" id="acc-add-supply">+ إضافة مستلزم</button></div></div>' +
-      (state.supplies.length ?
-        '<div style="overflow-x:auto;"><table class="simple acc-table"><thead><tr>' +
+  /* owner 2026-12-18 «حل سريع»: the pricing screens write the REAL shared catalogue (public.pricing_supplies / pricing_services /
+     pricing_packages, incl. the package offer / booking fields) — four packages made «for practice» went live. A fixed warning at the top
+     and next to every save button, and one confirm before every save / delete («حفظ على النظام الفعلي» / «رجوع» / ✕). Nothing disabled. */
+  var LIVE_WARN = 'تنبيه: هذه الشاشة تعمل على البيانات الفعلية — أي حفظ هنا يظهر فورًا في النظام الحقيقي. للتجربة استخدم «ادخل وضع التجربة» من أعلى الشاشة.';
+  function liveNote(where) {
+    return '<p class="acc-live-warn" role="note" data-live-warn="' + where + '" style="margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#FFF3EC;border:1px solid #F15A22;color:#8A3410;font-weight:700;line-height:1.8">' + LIVE_WARN + '</p>';
+  }
+  function liveSaveNote(backdrop, sel) {
+    var b = backdrop && backdrop.querySelector(sel); if (!b || backdrop.querySelector('[data-live-warn="save"]')) return;
+    var row = b.parentNode && b.parentNode !== backdrop ? b.parentNode : b; row.insertAdjacentHTML('beforebegin', liveNote('save'));
+  }
+  /* → Promise<boolean>; extra = the old question kept («تأكيد حذف …؟») */
+  function liveConfirm(extra) {
+    return new Promise(function (done) {
+      var back = document.createElement('div'); back.className = 'modal-backdrop'; back.setAttribute('data-live-confirm', '');
+      back.style.cssText = 'position:fixed;inset:0;background:rgba(22,33,46,.45);display:flex;align-items:center;justify-content:center;z-index:100002;padding:16px';
+      back.innerHTML = '<div role="alertdialog" aria-modal="true" aria-labelledby="live-c-t" style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:16px;display:grid;gap:12px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b id="live-c-t" style="color:#0F369D">تأكيد الحفظ على النظام الفعلي</b>' +
+        '<button type="button" class="btn" data-live-x aria-label="إغلاق" style="width:40px;height:40px">✕</button></div>' +
+        (extra ? '<p style="margin:0;font-weight:700" data-live-extra>' + extra + '</p>' : '') +
+        '<p style="margin:0;line-height:1.8" data-live-msg>سيُحفظ هذا على النظام الفعلي. متابعة؟</p>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-primary" data-live-yes>حفظ على النظام الفعلي</button>' +
+        '<button type="button" class="btn" data-live-no>رجوع</button></div></div>';
+      document.body.appendChild(back);
+      function finish(v) { document.removeEventListener('keydown', key, true); back.remove(); done(v); }
+      function key(e) { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); finish(false); } }
+      document.addEventListener('keydown', key, true);
+      back.querySelector('[data-live-yes]').onclick = function () { finish(true); };
+      back.querySelector('[data-live-no]').onclick = function () { finish(false); };
+      back.querySelector('[data-live-x]').onclick = function () { finish(false); };
+      back.addEventListener('click', function (e) { if (e.target === back) finish(false); });
+      var no = back.querySelector('[data-live-no]'); if (no && no.focus) no.focus();
+    });
+  }
+  /* «المستلزمات» calm look (owner 2026-12-29 «التلاتة مناسبين», approved mockup). Same table, ids, figures and number format; the head counts are
+     the ones its cards head showed before. */
+  var IC = { back: '<path d="M5 12h14M13 6l6 6-6 6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="2.6"/>', find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',
+    print: '<path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/>', down: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', up: '<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>' };
+  function svg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + '</svg>'; }
+  function iconBtn(k, label, attr) { return '<button type="button" class="calm-icon-btn" aria-label="' + label + '" ' + attr + '>' + svg(k) + '</button>'; }
+  function dialog(name, title, inner) { return '<dialog class="calm-dlg" data-sup-dlg="' + name + '" aria-label="' + title + '"><div class="calm-dlg-h">' + iconBtn('back', 'رجوع', 'data-sup-x') + '<h3>' + title + '</h3>' + iconBtn('x', 'إغلاق', 'data-sup-x') + '</div>' + inner + '</dialog>'; }
+  function cash(n) { return numSpan(n) + ' <span class="calm-u">ج.م</span>'; }
+  function suppliesHtml(inShell) {
+    var list = state.supplies, types = {}, used = 0;
+    list.forEach(function (s) { types[s.unit_type || "—"] = 1; if (num(s.consumption_per_patient) > 0) used++; });
+    return '<div class="calm calm-one fcl" dir="rtl" data-fcl data-supplies-calm>' +
+      '<header class="calm-top">' + (inShell ? iconBtn('back', 'رجوع', 'data-sup-back') : '') + '<div class="fcl-tt"><h2 tabindex="-1"' + (inShell ? ' data-acc-heading' : '') + '>المستلزمات والإضافات الطبية</h2><small>الحسابات › التسعير · التكلفة</small></div>' +
+      '<div class="fcl-hx"><button type="button" class="calm-btn quiet" data-sup-open="how">شرح</button><button type="button" class="calm-btn primary" id="acc-add-supply">+ إضافة مستلزم</button></div>' + iconBtn('more', 'المزيد', 'data-sup-open="more"') + '</header>' +
+      liveNote('top') +
+      '<section class="calm-card calm-hero"><small>عدد المستلزمات</small><b>' + list.length + '</b><p></p><div class="calm-steps"><span><b>' + Object.keys(types).length + '</b>أنواع الوحدات</span><span><b>' + used + '</b>لها استهلاك افتراضي</span></div></section>' +
+      (list.length ? '<label class="calm-search">' + svg('find') + '<input type="search" data-sup-q data-ac-search placeholder="ابحث باسم المستلزم" aria-label="بحث في المستلزمات" autocomplete="off"></label>' : '') +
+      '<section class="calm-card"><div class="calm-lh"><h3>مستلزمات وإضافات طبية</h3></div>' +
+      (list.length ?
+        '<div class="fcl-tw"><table class="simple acc-table"><thead><tr>' +
         "<th> <!--ssmpd-i18n:%D8%A7%D9%84%D8%A7%D8%B3%D9%85-->الاسم</th><th>نوع الوحدة</th><th>عدد الوحدات/عبوة</th><th>سعر العبوة</th>" +
         "<th> <!--ssmpd-i18n:%D8%AA%D9%83%D9%84%D9%81%D8%A9%20%D8%A7%D9%84%D9%88%D8%AD%D8%AF%D8%A9-->تكلفة الوحدة</th><th>استهلاك افتراضي/مريض</th><th></th></tr></thead><tbody>" +
-        state.supplies.map(function (s) {
-          return '<tr><td>' + s.name + '</td><td>' + (s.unit_type || "—") + '</td>' +
-            '<td class="acc-col-num">' + numSpan(s.units_per_package) + '</td><td class="acc-col-num">' + numSpan(s.package_price) + '</td>' +
-            '<td class="acc-col-num">' + pill("acc-margin", fmt(unitCost(s))) + '</td><td class="acc-col-num">' + numSpan(s.consumption_per_patient) + '</td>' +
-            '<td><button class="btn-link" data-edit-supply="' + s.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button> " +
-            '<button class="btn-link" data-del-supply="' + s.id + "\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button></td></tr>";
+        list.map(function (s) {
+          return '<tr data-sup-row><td>' + s.name + '</td><td>' + (s.unit_type || "—") + '</td>' +
+            '<td class="acc-col-num">' + numSpan(s.units_per_package) + '</td><td class="acc-col-num">' + cash(s.package_price) + '</td>' +
+            '<td class="acc-col-num">' + cash(unitCost(s)) + '</td><td class="acc-col-num">' + numSpan(s.consumption_per_patient) + '</td>' +
+            '<td class="fcl-acts"><button class="calm-btn quiet" data-edit-supply="' + s.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button> " +
+            '<button class="calm-btn quiet" data-del-supply="' + s.id + "\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button></td></tr>";
         }).join("") + '</tbody></table></div>'
-        : '<div class="acc-empty"><span class="acc-empty-icon">🧾</span>لسه مفيش مستلزمات مضافة — ابدأ بإضافة أول مستلزم عشان تقدر تربطه بالخدمات</div>') +
+        : '<div class="acc-empty calm-empty">لا توجد مستلزمات بعد. ابدأ بإضافة أول مستلزم لربطه بالخدمات.</div>') +
+      '</section>' +
+      dialog('how', 'شرح', '<div class="calm-dlg-b"><p>تكلفة العبوة والوحدة واستهلاك المستلزمات.</p><p>تكلفة الوحدة = سعر العبوة ÷ عدد الوحدات في العبوة.</p></div>') +
+      dialog('more', 'المزيد', '<div class="fcl-mn"><button type="button" id="acc-print-supplies">' + svg('print') + 'طباعة</button><button type="button" id="acc-export-supplies">' + svg('down') + 'تنزيل Excel</button><button type="button" id="acc-import-supplies">' + svg('up') + 'رفع مستلزمات وأدوية Excel</button></div>') +
       '</div>';
-
-    }
+  }
+  function wireSupplies(root) {
+    if (window.SSMPDLazy) window.SSMPDLazy.css('assets/css/finance-calm-screens.css?v=h-ce5ff3198f64').catch(function () {});
+    function shut(x) { if (x.open && x.close) x.close(); else x.removeAttribute('open'); }
+    root.querySelectorAll('[data-sup-open]').forEach(function (b) { b.onclick = function () { var x = root.querySelector('[data-sup-dlg="' + b.getAttribute('data-sup-open') + '"]'); if (x.showModal) x.showModal(); else x.setAttribute('open', ''); }; });
+    root.querySelectorAll('[data-sup-x]').forEach(function (b) { b.onclick = function () { shut(b.closest('dialog')); }; });
+    /* a press on «طباعة / Excel / رفع» closes the «المزيد» window first; the button's own handler follows */
+    root.querySelectorAll('[data-sup-dlg="more"] .fcl-mn button').forEach(function (b) { b.addEventListener('click', function () { shut(b.closest('dialog')); }); });
+    var back = root.querySelector('[data-sup-back]'); if (back) back.onclick = function () { if (window.SSMPDBackNav) window.SSMPDBackNav.back(); else window.history.back(); };
+    var q = root.querySelector('[data-sup-q]');
+    if (q) q.oninput = function () { var t = q.value.trim(); root.querySelectorAll('[data-sup-row]').forEach(function (r) { r.hidden = !!t && r.textContent.indexOf(t) < 0; }); };
+    if (root.querySelector('[data-supplies-calm] [data-acc-heading]')) { var old = root.parentElement && root.parentElement.querySelector(':scope>.fc-section-head'); if (old) old.remove(); }
+  }
+  function renderPricingScreen(subView, container) {
+    var html = "";
+    var calmSupplies = state.section === "supplies";
+    if (calmSupplies) html += suppliesHtml(!!subView.closest(".acs"));
     if (state.section === "services") {
     var uncategorized = state.services.filter(function(s){return !String(s.category || "").trim();});
     var visibleServices = state.serviceFilter === "uncategorized" ? uncategorized : state.services;
@@ -315,8 +376,10 @@
       '</div>';
 
     }
-    subView.innerHTML = html;
-    setTimeout(function () { if (window.SSMPDAccountsCards && subView.isConnected) window.SSMPDAccountsCards.decorate(subView, 'pricing-' + state.section); }, 0);
+    /* «المستلزمات» carries the warning inside its own screen and has its own head counts and search, so no cards layer on top */
+    subView.innerHTML = (calmSupplies ? '' : liveNote('top')) + html;
+    if (!calmSupplies) setTimeout(function () { if (window.SSMPDAccountsCards && subView.isConnected) window.SSMPDAccountsCards.decorate(subView, 'pricing-' + state.section); }, 0);
+    else wireSupplies(subView);
     wirePricingScreen(subView, container);
   }
 
@@ -330,9 +393,10 @@
     });
     subView.querySelectorAll("[data-del-supply]").forEach(function (b) {
       b.onclick = function () {
-        if (!window.confirm("تأكيد حذف المستلزم؟")) return;
+        liveConfirm("تأكيد حذف المستلزم؟").then(function (ok) { if (!ok) return;
         window.SSMPDDb.deletePricingSupply(b.getAttribute("data-del-supply")).then(function () {
           state.loaded = false; render(container);
+        });
         });
       };
     });
@@ -344,9 +408,10 @@
     });
     subView.querySelectorAll("[data-del-service]").forEach(function (b) {
       b.onclick = function () {
-        if (!window.confirm("تأكيد حذف الخدمة؟")) return;
+        liveConfirm("تأكيد حذف الخدمة؟").then(function (ok) { if (!ok) return;
         window.SSMPDDb.deletePricingService(b.getAttribute("data-del-service")).then(function () {
           state.loaded = false; render(container);
+        });
         });
       };
     });
@@ -395,6 +460,8 @@
   }
 
   function exportExcel(name, rows) {
+    /* item 17: Excel library on demand — load it, then run this again */
+    if (!window.XLSX && window.SSMPDXlsx) { window.SSMPDXlsx.ready().then(function () { exportExcel(name, rows); }, function (e) { window.SSMPDToast && window.SSMPDToast.error && window.SSMPDToast.error(e.message); }); return; }
     if (!window.XLSX) { window.SSMPDToast && window.SSMPDToast.error && window.SSMPDToast.error("مكتبة Excel غير متاحة"); return; }
     var ws = window.XLSX.utils.aoa_to_sheet(rows);
     var wb = window.XLSX.utils.book_new();
@@ -418,6 +485,7 @@
       "<div style=\"margin-top:12px;\"><button class=\"btn btn-primary\" id=\"sp-save\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button> <button class=\"btn\" id=\"sp-cancel\"> <!--ssmpd-i18n:%D8%A5%D9%84%D8%BA%D8%A7%D8%A1-->إلغاء</button></div>" +
       '</div>';
     document.body.appendChild(backdrop);
+    liveSaveNote(backdrop, '#sp-save');
     if(window.SSMPDDb.client){backdrop.querySelector('#sp-save').disabled=true;window.SSMPDDb.client.from('inventory_items').select('id,name,base_unit').eq('active',true).order('name').then(function(res){if(!backdrop.isConnected)return;if(res.error)throw res.error;backdrop.querySelector('#sp-save').disabled=false;backdrop.querySelector('#sp-inventory').innerHTML='<option value="">بدون ربط</option>'+(res.data||[]).map(function(i){return '<option value="'+esc(i.id)+'" '+(supply.inventory_item_id===i.id?'selected':'')+'>'+esc(i.name)+' — '+esc(i.base_unit)+'</option>';}).join('');}).catch(function(err){if(backdrop.isConnected){backdrop.querySelector('[data-inventory-error]').textContent=err.message;backdrop.querySelector('#sp-save').disabled=true;}});}
     document.getElementById("sp-cancel").onclick = function () { backdrop.remove(); };
     document.getElementById("sp-save").onclick = function () {
@@ -433,11 +501,13 @@
         inventory_item_id: backdrop.querySelector('#sp-inventory').value||null,
         inventory_quantity_per_unit: Number(backdrop.querySelector('#sp-inventory-quantity').value)||null
       };
+      liveConfirm().then(function (ok) { if (!ok) return;
       window.SSMPDDb.savePricingSupply(patch, me && me.id).then(function () {
         backdrop.remove();
         state.loaded = false;
         onSaved();
       }).catch(function () { window.SSMPDToast && window.SSMPDToast.error && window.SSMPDToast.error("تعذر الحفظ"); });
+      });
     };
   }
 
@@ -462,6 +532,7 @@
       "<div style=\"margin-top:12px;\"><button class=\"btn btn-primary\" id=\"sv-save\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button> <button class=\"btn\" id=\"sv-cancel\"> <!--ssmpd-i18n:%D8%A5%D9%84%D8%BA%D8%A7%D8%A1-->إلغاء</button></div>" +
       '</div>';
     document.body.appendChild(backdrop);
+    liveSaveNote(backdrop, '#sv-save');
 
     var contractSelect = backdrop.querySelector('#sv-contract');
     var contractDetail = backdrop.querySelector('#sv-contract-detail');
@@ -583,12 +654,13 @@
       };
       if(patch.booking_enabled&&(!patch.booking_code||!patch.booking_department||!patch.booking_minutes)){message('أكمل كود وقسم ومدة الخدمة للحجز');return;}
       if(patch.booking_code && state.services.some(function(x){return x.id!==service.id && x.booking_code===patch.booking_code;})){message('كود الخدمة مستخدم بالفعل. افتح الخدمة المسجلة وعدّلها أو اختر كودًا مختلفًا للخدمة الجديدة.');return;}
-      var saveButton=backdrop.querySelector('#sv-save');saving=true;saveButton.disabled=true;saveButton.textContent='جاري الحفظ…';
-      Promise.resolve().then(function(){return window.SSMPDDb.savePricingService(patch, me && me.id);}).then(function () {
+      var saveButton=backdrop.querySelector('#sv-save'),saveLabel=saveButton.textContent;saving=true;saveButton.disabled=true;saveButton.textContent='جاري الحفظ…';
+      liveConfirm().then(function(ok){if(!ok){saving=false;saveButton.disabled=false;saveButton.textContent=saveLabel;var stop=new Error('live-cancel');stop.liveCancel=true;throw stop;}return window.SSMPDDb.savePricingService(patch, me && me.id);}).then(function () {
         backdrop.remove();
         state.loaded = false;
         onSaved();
       }).catch(function (e) {
+        if (e && e.liveCancel) return;
         var detail = e && e.message || '';
         if(e && e.code==='23505')detail='كود الخدمة مستخدم بالفعل. افتح الخدمة الأصلية أو اختر كودًا مختلفًا.';
         else if(e && e.code==='42501')detail='حسابك لا يملك صلاحية حفظ الخدمة. راجع صلاحية الإضافة أو التعديل في الحسابات مع مدير النظام.';
@@ -600,12 +672,16 @@
 
   // ============ ٢) الباكجز ============
   function renderPackagesScreen(subView, container) {
-    var totalValue = state.packages.reduce(function (s, p) { return s + packageTotals(p).finalTotal; }, 0);
-    var calcPackages = state.packages.filter(function (p) { return !packageTotals(p).fixed; });
+    /* owner 2026-12-18 «اخفي الباقات الأربعة»: a stopped package (active = false) is hidden, not deleted — folded under
+       «عرض الباكدجات الموقوفة (N)»; one tap shows them with a «موقوف» mark. The numbers count the active ones only. */
+    var allPackages = state.packages, stopped = allPackages.filter(function (p) { return p.active === false; });
+    var activePackages = allPackages.filter(function (p) { return p.active !== false; });
+    var totalValue = activePackages.reduce(function (s, p) { return s + packageTotals(p).finalTotal; }, 0);
+    var calcPackages = activePackages.filter(function (p) { return !packageTotals(p).fixed; });
     var avgMargin = calcPackages.length ? calcPackages.reduce(function (s, p) { return s + num(p.profit_margin_percent); }, 0) / calcPackages.length : 0;
 
     var html = '<div class="kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px;">' +
-      '<div class="kpi-card"><div class="label">باكجات مُجهّزة</div><div class="value">' + state.packages.length + '</div></div>' +
+      '<div class="kpi-card"><div class="label">باكجات مُجهّزة</div><div class="value">' + activePackages.length + '</div></div>' +
       '<div class="kpi-card"><div class="label">متوسط نسبة الربح</div><div class="value small acc-num">' + fmt(avgMargin) + '%</div></div>' +
       '<div class="kpi-card"><div class="label">إجمالي قيمة الباكجات</div><div class="value small acc-num">' + fmt(totalValue) + '</div></div>' +
       '</div>';
@@ -615,22 +691,30 @@
       '<div class="acc-actions"><button class="btn" id="acc-print-packages">🖨 طباعة</button> ' +
       '<button class="btn" id="acc-export-packages">⬇ Excel</button> ' +
       '<button class="btn btn-primary" id="acc-add-package">+ إضافة باكج</button></div></div>' +
-      (state.packages.length ?
+      (allPackages.length ?
         '<div style="overflow-x:auto;"><table class="simple acc-table"><thead><tr>' +
         '<th>الباكج</th><th>طريقة السعر</th><th>عدد الخدمات</th><th>الإجمالي الفرعي</th><th>نسبة الربح</th>' +
         "<th> <!--ssmpd-i18n:%D9%82%D9%8A%D9%85%D8%A9%20%D8%A7%D9%84%D8%B1%D8%A8%D8%AD-->قيمة الربح</th><th>الإجمالي النهائي</th><th></th></tr></thead><tbody>" +
-        state.packages.map(function (p) {
-          var t = packageTotals(p);
-          return '<tr><td>' + p.name + '</td><td>' + (t.fixed ? '<span class="acc-price-mode is-fixed">ثابت</span>' : '<span class="acc-price-mode">محسوب</span>') + '</td><td class="acc-col-num">' + (p.services_included || []).length + '</td>' +
+        allPackages.map(function (p) {
+          var t = packageTotals(p), off = p.active === false;
+          return '<tr' + (off ? ' data-pkg-stopped hidden' : '') + '><td>' + p.name + (off ? ' <span class="acc-price-mode" data-pkg-off style="background:#FDECEA;color:#8E2A1B">موقوف</span>' : '') + '</td><td>' + (t.fixed ? '<span class="acc-price-mode is-fixed">ثابت</span>' : '<span class="acc-price-mode">محسوب</span>') + '</td><td class="acc-col-num">' + (p.services_included || []).length + '</td>' +
             '<td class="acc-col-num">' + numSpan(t.subtotal) + '</td><td class="acc-col-num">' + (t.fixed ? '—' : pill("acc-margin", fmt(t.margin) + "%")) + '</td>' +
             '<td class="acc-col-num">' + (t.fixed ? '—' : pill("acc-profit", fmt(t.profitValue))) + '</td>' +
             '<td class="acc-col-num">' + pill("acc-final", fmt(t.finalTotal)) + '</td>' +
             '<td><button class="btn-link" data-edit-package="' + p.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button> " +
             '<button class="btn-link" data-del-package="' + p.id + "\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button></td></tr>";
-        }).join("") + '</tbody></table></div>'
+        }).join("") + '</tbody></table></div>' +
+        (stopped.length ? '<button type="button" class="btn" data-pkg-toggle aria-expanded="false" style="margin-top:8px">عرض الباكدجات الموقوفة (' + stopped.length + ')</button>' : '')
         : '<div class="acc-empty"><span class="acc-empty-icon">📦</span>لسه مفيش باكجات — جمّع أي مجموعة خدمات وحدد نسبة ربح الباكج نفسه</div>') +
       '</div>';
-    subView.innerHTML = html;
+    subView.innerHTML = liveNote('top') + html;
+    var pkgToggle = subView.querySelector('[data-pkg-toggle]');
+    if (pkgToggle) pkgToggle.onclick = function () {
+      var show = pkgToggle.getAttribute('aria-expanded') !== 'true';
+      subView.querySelectorAll('[data-pkg-stopped]').forEach(function (r) { r.hidden = !show; });
+      pkgToggle.setAttribute('aria-expanded', String(show));
+      pkgToggle.textContent = (show ? 'إخفاء الباكدجات الموقوفة (' : 'عرض الباكدجات الموقوفة (') + stopped.length + ')';
+    };
     setTimeout(function () { if (window.SSMPDAccountsCards && subView.isConnected) window.SSMPDAccountsCards.decorate(subView, 'pricing-packages'); }, 0);
 
     var reload = function () { render(container); };
@@ -640,9 +724,10 @@
     });
     subView.querySelectorAll("[data-del-package]").forEach(function (b) {
       b.onclick = function () {
-        if (!window.confirm("تأكيد حذف الباكج؟")) return;
+        liveConfirm("تأكيد حذف الباكج؟").then(function (ok) { if (!ok) return;
         window.SSMPDDb.deletePricingPackage(b.getAttribute("data-del-package")).then(function () {
           state.loaded = false; render(container);
+        });
         });
       };
     });
@@ -676,6 +761,7 @@
       "<div style=\"margin-top:12px;\"><button class=\"btn btn-primary\" id=\"pk-save\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button> <button class=\"btn\" id=\"pk-cancel\"> <!--ssmpd-i18n:%D8%A5%D9%84%D8%BA%D8%A7%D8%A1-->إلغاء</button></div>" +
       '</div>';
     document.body.appendChild(backdrop);
+    liveSaveNote(backdrop, '#pk-save');
 
     function serviceOptions(selected) {
       return "<option value=\"\"> <!--ssmpd-i18n:%E2%80%94%20%D8%A7%D8%AE%D8%AA%D8%B1%20%E2%80%94-->— اختر —</option>" + state.services.map(function (s) {
@@ -767,11 +853,13 @@
       if (fixedMode && !(patch.booking_fixed_price > 0)) { window.SSMPDToast && window.SSMPDToast.error && window.SSMPDToast.error("اكتب سعر الباكج الثابت (أكبر من صفر)"); return; }
       if (patch.booking_sell_from && patch.booking_sell_until && patch.booking_sell_from > patch.booking_sell_until) { window.SSMPDToast && window.SSMPDToast.error && window.SSMPDToast.error("«يتباع لحد» لازم يكون بعد «يتباع من»"); return; }
       if (patch.booking_min_first_percent != null && !(patch.booking_min_first_percent >= 0 && patch.booking_min_first_percent <= 100)) { window.SSMPDToast && window.SSMPDToast.error && window.SSMPDToast.error("أقل دفعة أولى بين 0 و100 ٪"); return; }
+      liveConfirm().then(function (ok) { if (!ok) return;
       window.SSMPDDb.savePricingPackage(patch, me && me.id).then(function () {
         backdrop.remove();
         state.loaded = false;
         onSaved();
       }).catch(function () { window.SSMPDToast && window.SSMPDToast.error && window.SSMPDToast.error("تعذر الحفظ"); });
+      });
     };
   }
 

@@ -50,7 +50,8 @@
     },
 
     signOut: function () {
-      return client.auth.signOut();
+      var M = window.SSMPDModRequest, go = function () { return client.auth.signOut(); };   // the phone notification stops with the session (ask-push.js)
+      return M && M.signingOut ? M.signingOut().then(go, go) : go();
     },
 
     getSession: function () {
@@ -68,6 +69,12 @@
     // بهدوء ويرجع بس [row.role] (نفس السلوك القديم قبل تعدد الأدوار).
     _attachRoles: function (row) {
       if (!row) return row;
+      // speed (owner 2026-12-16, checklist item 12): the two inventory checks don't depend on the roles, so they start now, side by
+      // side with the roles read, instead of one after the other after it (2 round trips less on every open). Same calls, same values,
+      // same «false» on any error, written onto the row at the same point as before. Nothing about what anyone can see changes.
+      var hasRpc = typeof client.rpc === 'function';
+      var invP = hasRpc ? Promise.resolve().then(function(){return client.rpc('inventory_my_access');}).then(function(r){return !!r&&!r.error&&r.data===true;},function(){return false;}) : null;
+      var supP = hasRpc ? Promise.resolve().then(function(){return client.rpc('inventory_supply_my_access');}).then(function(x){return !!x&&!x.error&&x.data===true;},function(){return false;}) : null;
       return retryNetwork(function () { return window.SSMPDDb.listAdminExtraRoles(row.id); }, 2, 350).then(function (extra) {
         var set = {}; set[row.role] = true;
         (extra || []).forEach(function (r) { set[r.role] = true; });
@@ -82,8 +89,10 @@
         row.module_permissions=[];
         return row;
       }).then(function(result){
-        if(typeof client.rpc!=='function')return result;
-        return Promise.resolve().then(function(){return client.rpc('inventory_my_access');}).then(function(r){result.inventory_assigned=!!r&&!r.error&&r.data===true;return result;},function(){result.inventory_assigned=false;return result;}).then(function(r){return Promise.resolve().then(function(){return client.rpc('inventory_supply_my_access');}).then(function(x){r.inventory_supply_access=!!x&&!x.error&&x.data===true;return r;},function(){r.inventory_supply_access=false;return r;});});
+        if(!hasRpc)return result;
+        // «الأسئلة والقرارات»: is this THE deciding account? Asked for a super admin only; any error = no tab (the server refuses the calls anyway)
+        var decP=result.roles.indexOf('super_admin')!==-1?Promise.resolve().then(function(){return client.rpc('claude_decisions_allowed');}).then(function(x){return !!x&&!x.error&&x.data===true;},function(){return false;}):false;
+        return Promise.all([invP,supP,decP]).then(function(v){result.questions_decider=v[2];result.inventory_assigned=v[0];result.inventory_supply_access=v[1];return result;});
       });
     },
 

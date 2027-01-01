@@ -27,9 +27,9 @@
 .bcv-row b{display:block;font-size:14px}.bcv-row small{display:block;color:#475467;font-size:12.5px;line-height:1.7;overflow-wrap:anywhere}
 .bcv-row-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .bcv-list{display:grid}
-.bcv-it{display:grid;grid-template-columns:190px minmax(0,1.3fr) 120px 120px minmax(150px,auto);gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid #E6EBF3}
+.bcv-it{display:grid;grid-template-columns:190px minmax(140px,1.3fr) 120px 120px minmax(150px,auto);gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid #E6EBF3}
 .bcv-it:last-child{border-bottom:0}
-.bcv-it3{grid-template-columns:minmax(0,1fr) 130px 110px 360px}
+.bcv-it3{grid-template-columns:minmax(140px,1fr) 130px 110px 360px}
 .bcv-it2{grid-template-columns:minmax(0,1fr) auto}
 .bcv-it b{display:block;font-size:14px;overflow-wrap:anywhere}.bcv-it small{display:block;color:#667085;font-size:12px;line-height:1.7}
 .bcv-d{font-size:13px;color:#344054}.bcv-m{font-weight:700;white-space:nowrap}
@@ -45,6 +45,10 @@
 .bcv-empty{color:#475467;font-size:13px;background:#F3F6FB;border-color:#F3F6FB;box-shadow:none}
 @media(max-width:760px){.bcv-card{padding:14px}.bcv-kp{grid-template-columns:repeat(2,minmax(0,1fr))}.bcv-row{grid-template-columns:minmax(0,1fr)}.bcv-row-acts{justify-content:flex-start}
  .bcv-it,.bcv-it3{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}.bcv-it>:nth-child(n+3){grid-column:auto}.bcv-it .bcv-row-acts{grid-column:1/-1;justify-content:flex-start}}
+
+/* owner 2026-12-23: a narrow LIST on a wide screen squeezed the name to nothing — stack by the list width */
+.bcv-list{container-type:inline-size}
+@container (max-width:860px){.bcv-it,.bcv-it3{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}.bcv-it>div:not(.bcv-row-acts){min-width:0}.bcv-it>.bcv-d+div{grid-column:1/-1;order:-1}.bcv-it3>div:first-child{grid-column:1/-1}.bcv-it .bcv-row-acts{grid-column:1/-1;justify-content:flex-start}}
 
 /* «تحصيلاتي بالتفصيل»: the movements view inside the reception cash card */
 .bcv-mv .mv-section{box-shadow:none;border:0;padding:0;background:transparent}

@@ -79,7 +79,7 @@ async function edge() {
   await w.submitTemplate(d2, { adminId: "A", category: "UTILITY", text: "  نص طويل كفاية للتجربة  " });
   assert.deepEqual(J(calls[0]), ["whatsapp_template_submit", { p_admin: "A", p_category: "UTILITY", p_body: "نص طويل كفاية للتجربة" }]);
   assert.deepEqual(J((await w.listTemplateRequests(d2)).requests), [{ name: "a" }]);
-  const mc = fs.readFileSync("supabase/functions/meta-comments/index.ts", "utf8"), gate = mc.indexOf('["page_manager", "approver", "general_manager", "super_admin"]');
+  const mc = fs.readFileSync("supabase/functions/meta-comments/index.ts", "utf8"), gate = mc.indexOf('["page_manager", "approver", "general_manager", "super_admin", "comments_replier"]');
   const a = mc.indexOf('body.action === "wa_template_submit"'); assert(a > gate, "behind the staff role check"); assert(mc.slice(a, a + 260).includes('roles.includes("super_admin")') && mc.slice(a, a + 260).includes("403"), "super_admin only");
 }
 async function ui() {

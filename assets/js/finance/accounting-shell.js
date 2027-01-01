@@ -69,10 +69,14 @@ function mount(container,opts){
   api.view.querySelectorAll('table:not([data-acs-cards]):not([data-acs-keep]),table[data-acs-flow]').forEach(function(t){if(t.closest('.dcv2-ct,.le-trial,.fc-doctor-group,.dp-table,.dp-held-t,.modal-backdrop'))return;var rows=t.querySelectorAll('thead tr');if(rows.length!==1||rows[0].querySelector('[colspan]'))return;
    var th=[].map.call(rows[0].children,function(x){return x.textContent.trim();});t.setAttribute('data-acs-cards','');t.setAttribute('data-acs-flow','');
    t.querySelectorAll('tbody tr,tfoot tr').forEach(function(tr){var i=0;[].forEach.call(tr.children,function(td){if(th[i]&&!td.hasAttribute('data-th'))td.setAttribute('data-th',th[i]);i+=+td.getAttribute('colspan')||1;});});});}
- if(window.MutationObserver){var mo=new MutationObserver(function(){if(!root.isConnected){mo.disconnect();return;}labelTables();if(window.SSMPDFinanceLabels)window.SSMPDFinanceLabels.translate(api.view);});mo.observe(api.view,{childList:true,subtree:true});}
+ /* the calm look (accounts-look.js): its files load with the accounts, and a section is dressed in the same turn it draws */
+ function look(){if(window.SSMPDAccountsLook)window.SSMPDAccountsLook.dress(api.view,active);}
+ if(window.SSMPDLazy)window.SSMPDLazy.css(['assets/css/finance-calm-screens.css?v=h-ce5ff3198f64','assets/css/accounts-look.css?v=h-df7b8a2dd613']).then(function(){return window.SSMPDLazy.script('assets/js/finance/accounts-look.js?v=h-4be96f45bfbf');}).then(function(){if(root.isConnected)look();}).catch(function(){});
+ if(window.MutationObserver){var mo=new MutationObserver(function(){if(!root.isConnected){mo.disconnect();return;}labelTables();look();if(window.SSMPDFinanceLabels)window.SSMPDFinanceLabels.translate(api.view);});mo.observe(api.view,{childList:true,subtree:true});}
+ function inner(){var I=window.SSMPDInnerBack;return !!(I&&I.can());}
  /* back arrow (help 298): sections first, then the screen before accounting (SSMPDBackNav) */
  var sb=root.querySelector('[data-acs-back]');if(sb)sb.onclick=function(){if(window.SSMPDBackNav)window.SSMPDBackNav.back();};
- if(window.SSMPDBackNav)window.SSMPDBackNav.setLocal({canBack:function(){return hist.some(function(x){return opts.allowed(x);});},back:function(){var prev=hist.pop();while(prev&&!opts.allowed(prev))prev=hist.pop();if(prev){api.setActive(prev);opts.onSelect(prev);window.scrollTo(0,0);}}});
+ if(window.SSMPDBackNav)window.SSMPDBackNav.setLocal({canBack:function(){return inner()||hist.some(function(x){return opts.allowed(x);});},back:function(){/* a page open inside the section (a supplier's page) closes first */if(inner()){window.SSMPDInnerBack.back();return;}var prev=hist.pop();while(prev&&!opts.allowed(prev))prev=hist.pop();if(prev){api.setActive(prev);opts.onSelect(prev);window.scrollTo(0,0);}}});
  document.body.classList.remove('acs-drawer-open');root.setAttribute('data-acs-grp',groupOf(active));draw();return api;
 }
 /* floating help / assistant buttons (owner 2026-11-18): on phones they slide away while you scroll down and come

@@ -17,8 +17,8 @@ const q=s=>w.document.querySelector(s),wait=async fn=>{for(let n=0;n<200;n++){if
 const st=()=>q('[data-peer-send] .peer-status').textContent,submit=f=>f.dispatchEvent(new w.Event('submit',{cancelable:true}));
 await w.SSMPDPeerHandover.openSend({});await wait(()=>q('[data-peer-form]'));const f=q('[data-peer-form]');
 // the intermediate register is labelled in the list
-const opt=[...f.elements.to.options].find(o=>o.value==='sm');assert.match(opt.textContent,/خزينة وسيطة/);assert(opt.hasAttribute('data-peer-inter'));
-assert(!/خزينة وسيطة/.test([...f.elements.to.options].find(o=>o.value==='s2').textContent));
+const opt=[...f.elements.to.options].find(o=>o.value==='sm');assert.match(opt.textContent,/الخزنة الوسيطة/);assert(opt.hasAttribute('data-peer-inter'));
+assert(!/الخزنة الوسيطة/.test([...f.elements.to.options].find(o=>o.value==='s2').textContent));
 f.querySelector('input[value=end]').checked=true;
 // 1. plain colleague + 0 → hint hidden, refused, nothing sent
 f.elements.to.value='s2';f.dispatchEvent(new w.Event('change'));assert.equal(f.querySelector('[data-peer-zero]').hidden,true);

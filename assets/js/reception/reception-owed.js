@@ -98,6 +98,7 @@ function contactModal(r){var c=state.ctx;if(!c||typeof c.modal!=='function')retu
  if(!root)return;var f=root.querySelector('form'),when=root.querySelector('[data-ow-when]');
  f.addEventListener('change',function(){var o=f.querySelector('[name=outcome]:checked');when.hidden=!(o&&o.value==='promised');});}
 function decorate(c,section){if(!c||!c.host||!c.data||!c.data.workspace||c.data.workspace.mode!=='live')return;if(section&&section!=='operations'&&section!=='appointments')return;
+ var R=w.SSMPDRoles,a=w.SSMPDAuth&&w.SSMPDAuth.currentAdmin;if(R&&R.isNursingOnly&&a&&R.isNursingOnly(a))return;   // #67: hidden for nursing alone
  state.ctx=c;state.ws=c.data.workspace.id||c.workspace;render();load();}
 
 /* ── after «إنهاء الزيارة»: «الباقي على المريض» ── */
@@ -114,20 +115,24 @@ function afterClose(o){o=o||{};var c=o.c,ws=o.workspace||(c&&c.workspace);if(!c|
 function paidOffer(c,ws,v){var AC=w.SSMPDArrivalCollect,cl=client();if(!AC||!AC.printOffer||!cl)return null;
  return Promise.resolve(cl.rpc('clinic_reception_arrival',{p_workspace:ws,p_action:'due',p_payload:{visit_id:v.visit_id}}))
   .then(function(r){var info=r&&r.data;if(info&&+info.paid>0)return AC.printOffer(c,ws,v.visit_id);return null;}).catch(function(){return null;});}
+/* R4 (Finance 6 #1573): visit_due.due already leaves out cash held before the service; held_by names who holds it — shown, never
+   asked again. A server without it sends no held_by → nothing extra. */
+function heldLine(v){var hb=(v&&v.held_by)||[];if(!(+(v&&v.held)>0)||!hb.length)return '';
+ return '<p class="ow-note" data-ow-held>'+hb.filter(function(h){return +h.amount>0;}).map(function(h){return 'ومع '+esc(h.holder_name||'زميل')+' <b>'+money(h.amount)+' ج.م</b> كاش قبل الخدمة (محسوب، مش هيتطلب تاني)';}).join('<br>')+'</p>';}
 function diffCollect(c,ws,v){var AC=w.SSMPDArrivalCollect;if(AC&&AC.expectPrint)AC.expectPrint(ws,v.visit_id,v.patient_id);
  var wait=function(){var t0=Date.now();return new Promise(function(done){(function t(){if(!d.querySelector('.rx-modal')||Date.now()-t0>4000)return done();setTimeout(t,60);})();});};
  return wait().then(function(){if(!collectVisit(c,v.invoice_ids))return null;
   var root=d.querySelector('.rx-modal'),f=root&&root.querySelector('form');if(!f)return root;css();
   var h=root.querySelector('#rx-title');if(h)h.textContent='تحصيل الفرق — '+(v.patient_name||'');
   var p=d.createElement('div');p.className='ow-diff';p.setAttribute('data-ow-diff','');p.setAttribute('data-wide','');
-  p.innerHTML='<p class="ow-note">الزيارة اتقفلت. المبلغ ده هو <b>الفرق بس</b> (اللي اتضاف جوه العيادة ومتدفعش): <b>'+money(v.due)+' ج.م</b>. بعد التحصيل بيطلع إيصال واحد للزيارة كلها.</p><button type="button" class="btn" data-ow-later>الباقي يتأجل</button>';
+  p.innerHTML='<p class="ow-note">الزيارة اتقفلت. المبلغ ده هو <b>الفرق بس</b> (اللي اتضاف جوه العيادة ومتدفعش): <b>'+money(v.due)+' ج.م</b>. بعد التحصيل بيطلع إيصال واحد للزيارة كلها.</p>'+heldLine(v)+'<button type="button" class="btn" data-ow-later>الباقي يتأجل</button>';
   f.insertBefore(p,f.firstChild);
   p.querySelector('[data-ow-later]').onclick=function(){root.remove();if(AC)AC.state.printFor=null;
    wait().then(function(){return rpc(ws,'followers',{}).catch(function(){return {rows:[]};});}).then(function(fl){openOwed(c,ws,v,(fl&&fl.rows)||[]);});};
   return root;});}
 function openOwed(c,ws,v,followers){css();var today=cairoToday(),fu=v.follow_up||{},col=canCollect()&&(v.invoice_ids||[]).length;
  var opts='<option value="">اختار من خدمة العملاء</option>'+followers.map(function(f){return '<option value="'+esc(f.id)+'"'+(fu.follower_id===f.id?' selected':'')+'>'+esc(f.name)+'</option>';}).join('');
- var body='<div class="ow-sum" data-wide><span>'+esc(v.patient_name||'المريض')+' — الزيارة اتقفلت</span><span></span><span>الباقي على المريض</span><b>'+money(v.due)+' ج.م</b></div>'+
+ var body='<div class="ow-sum" data-wide><span>'+esc(v.patient_name||'المريض')+' — الزيارة اتقفلت</span><span></span><span>الباقي على المريض</span><b>'+money(v.due)+' ج.م</b></div>'+heldLine(v)+
   '<div class="ow-seg" role="group" aria-label="الباقي يتحصّل إزاي" data-wide>'+(col?'<button type="button" data-ow-choice="collect" aria-pressed="false">حصّل دلوقتي<small>نفس «حصّل» العادي</small></button>':'')+
   '<button type="button" data-ow-choice="defer" class="on" aria-pressed="true">الباقي يتأجل<small>«على المريض» وخدمة العملاء تكلّمه</small></button></div>'+
   '<div class="ow-defer" data-ow-defer data-wide><label>هيدفع إمتى (تقريبًا)<input type="date" name="due_on" min="'+today+'" value="'+esc(fu.due_on||plusDays(today,3))+'"></label>'+
@@ -137,7 +142,8 @@ function openOwed(c,ws,v,followers){css();var today=cairoToday(),fu=v.follow_up|
  var choice='defer',root=c.modal('الباقي على المريض',body,function(x){
    if(choice==='collect')return Promise.resolve({collect:true});
    if(!x.due_on)throw new Error('اختار هيدفع إمتى');if(!x.follower_id)throw new Error('اختار مين من خدمة العملاء يتابع');
-   return rpc(ws,'defer',{visit_id:v.visit_id,due_on:x.due_on,follower_id:x.follower_id,note:x.note||undefined});
+   return rpc(ws,'defer',{visit_id:v.visit_id,due_on:x.due_on,follower_id:x.follower_id,note:x.note||undefined}).catch(function(e){
+     if(e&&e.hint==='held_covers')throw new Error('الكاش اللي اتحصّل قبل الخدمة بيغطي الباقي — مفيش حاجة تتأجل.');throw e;});
   },function(r){if(r&&r.collect){setTimeout(function(){collectVisit(c,v.invoice_ids);},0);return;}toast('اتسجّل — هيظهر في «مبالغ على المرضى»');if(state.ctx&&state.ws)load();},{ok:'حفظ',cancel:'بعدين'});
  if(!root)return null;
  var seg=root.querySelector('.ow-seg'),def=root.querySelector('[data-ow-defer]'),ok=root.querySelector('footer [type=submit]');
@@ -149,19 +155,26 @@ function openOwed(c,ws,v,followers){css();var today=cairoToday(),fu=v.follow_up|
 
 /* ── «💵 دفع مقدّم» on an open visit ── */
 function pending(c,visitId){return ((c&&c.data&&c.data.orders)||[]).filter(function(o){return o.visit_id===visitId&&o.status==='ordered';});}
-function prepayAmount(c,visitId){return r2(pending(c,visitId).reduce(function(a,o){return a+(Number(o.price)||0)*(Number(o.quantity)||1)*(1-(Number(o.discount)||0)/100);},0));}
 function canPrepay(c,v){return !!(v&&v.status==='open'&&canCollect()&&pending(c,v.id).length);}
-function prepay(visitId,c){var v=((c&&c.data&&c.data.visits)||[]).filter(function(x){return x.id===visitId;})[0],M=w.SSMPDReceptionModules;
+/* the amount is the server's answer for this visit (visit_pays_now, 20261224350000), asked at the press; no price formula here.
+   info = that answer when the caller already has it (SSMPDGotMoney); an entity's visit opens the sheet with both shares (owner 2026-12-24) */
+function prepay(visitId,c,info){
+ if(!info){var cl=client();if(!cl){toast('تعذر الاتصال','error');return false;}
+  Promise.resolve(cl.rpc('clinic_reception_arrival',{p_workspace:c.workspace||((c.data||{}).workspace||{}).id,p_action:'due',p_payload:{visit_id:visitId}})).then(function(r){if(r&&r.error)throw r.error;
+   if(!r||!r.data||!r.data.visit_id)throw new Error('الزيارة مش موجودة');var G=w.SSMPDGotMoney;if(+r.data.payer_total>0&&G&&G.open)return G.open(visitId,c);prepay(visitId,c,r.data);}).catch(function(e){toast('المبلغ ما اتحمّلش — جرّب تاني ('+msg(e)+')','error');});
+  return true;}
+ var v=((c&&c.data&&c.data.visits)||[]).filter(function(x){return x.id===visitId;})[0],M=w.SSMPDReceptionModules;
  if(!v||!M||!M.act){toast('افتح الزيارة تاني وجرّب','error');return false;}
- var amt=prepayAmount(c,visitId);if(!M.act('collect','',c))return false;
+ var now=info.pays_now||{},amt=r2(now.advance!=null?now.advance:info.to_collect),waiting=r2(now.waiting!=null?now.waiting:amt);if(!M.act('collect','',c))return false;
  var root=d.querySelector('.rx-modal'),f=root&&root.querySelector('form');if(!f)return true;css();
  var h=root.querySelector('#rx-title');if(h)h.textContent='دفع مقدّم — زيارة '+(v.visit_no||'');
  var set=function(n,val){var el=f.elements[n];if(!el||val==null)return;el.value=String(val);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));};
  set('patient_id',v.patient_id);if(amt>0)set('amount',amt);
+ if(!f.elements.visit_id){var vi=d.createElement('input');vi.type='hidden';vi.name='visit_id';vi.value=visitId;f.appendChild(vi);}   // the payment names its visit (20261224340000)
  var p=d.createElement('p');p.className='ow-pre';p.setAttribute('data-ow-prepay','');p.setAttribute('data-wide','');
- p.innerHTML='المبلغ ده هيتسجل <b>مدفوع مقدّم</b> للمريض (رصيد ليه)، ويتخصم لوحده أول ما كل خدمة تتنفذ. الخدمات اللي لسه متنفذتش: <b>'+money(amt)+' ج.م</b> — تقدر تكتب مبلغ أقل لو هيدفع جزء.';
+ p.innerHTML='المبلغ ده هيتسجل <b>مدفوع مقدّم</b> للمريض (رصيد ليه)، ويتخصم لوحده أول ما كل خدمة تتنفذ. الخدمات اللي لسه متنفذتش: <b>'+money(waiting)+' ج.م</b> — تقدر تكتب مبلغ أقل لو هيدفع جزء.';
  f.insertBefore(p,f.firstChild);return true;}
 
 w.SSMPDOwed={diffCollect:diffCollect,decorate:decorate,load:load,afterClose:afterClose,prepay:prepay,canPrepay:canPrepay,state:state,
- _t:{rowHtml:rowHtml,cardHtml:cardHtml,prepayAmount:prepayAmount,canCollect:canCollect,waLink:waLink,filtered:filtered,collectVisit:collectVisit}};
+ _t:{rowHtml:rowHtml,cardHtml:cardHtml,canCollect:canCollect,waLink:waLink,filtered:filtered,collectVisit:collectVisit}};
 })(window,document);

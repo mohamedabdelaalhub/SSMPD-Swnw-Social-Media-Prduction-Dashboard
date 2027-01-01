@@ -13,7 +13,7 @@ const day={manager:false,blind_count:false,can_set_blind:false,shifts:[{id:'s1',
  visits:[{id:'v236',visit_no:236,at:'2026-11-29T06:09:00Z',patient:'ريم سامي',file_no:'P-2026-900777',provider:'د. عمرو فكري',provider_id:'p1',source:'phone',fixes:[],
   services:[{id:'o1',name:'كشف استشاري',provider:'د. عمرو فكري',provider_id:'p1',status:'cancelled',gross:600,discount_percent:0,discount:0,due:600,claim:0,doctor_fee:300,
     collected_here:600,collected_total:600,payments:pay,request:null,finance_invoice_id:null,
-    void:{reason:'الكشف اتسجل على الدكتور الغلط',note:'تمام',by:'هبة',approved_by:'مازن',at:'2026-11-29T07:30:00Z',to_credit:600}}],
+    void:{reason:'الكشف اتسجل على الدكتور الغلط',note:'تمام',by:'هبة',approved_by:'مازن',at:'2026-11-29T07:30:00Z',to_credit:600,to_package:100}}],
   credit:{to_credit:600,at:'2026-11-29T07:30:00Z',balance:240,uses:[{amount:360,at:'2026-11-29T07:40:00Z',visit_id:'v252',visit_no:252,service:'كشف الاستشاري'}]}}]};
 const mv=[{at:'2026-11-29T06:09:00Z',direction:'in',kind:'self',title:'ريم سامي',detail:'كشف استشاري',method:'cash',reference:'RC-2026-900049',amount:600}];
 const calls=[];const rpc=(n,a)=>{calls.push(n);return Promise.resolve(n==='clinic_finance_day_movements'?day:{shifts:day.shifts,movements:mv,manager:false});};
@@ -26,7 +26,7 @@ assert(row.textContent.includes('اتحوّل رصيد'),'row is marked «اتح
 assert(!/مش متحصّل|متحصّل جزئي/.test(row.textContent),'a cancelled service is not «not collected»');
 row.click();const pop=host.querySelector('[data-dm-pop]'),t=pop.textContent;
 const vd=pop.querySelector('[data-dm-void]');assert(vd&&vd.querySelector('h4 s')&&vd.textContent.includes('كشف استشاري')&&vd.textContent.includes('اتلغت'),'cancelled service struck through');
-for(const s of ['الكشف اتسجل على الدكتور الغلط','هبة','مازن','اتحوّل رصيد للمريض'])assert(vd.textContent.includes(s),'void detail: '+s);
+for(const s of ['الكشف اتسجل على الدكتور الغلط','هبة','مازن','اتحوّل رصيد للمريض','الجلسة رجعت للباكج بقيمتها'])assert(vd.textContent.includes(s),'void detail: '+s);
 const rc=pop.querySelector('[data-dm-receipts]');assert(rc&&rc.textContent.includes('RC-2026-900049')&&rc.textContent.includes('نقدي')&&rc.textContent.includes('600'),'receipts: number, method, amount');
 const cr=pop.querySelector('[data-dm-credit]');assert(cr,'credit trail');
 assert(cr.textContent.includes('اتحوّل رصيد للمريض')&&cr.textContent.includes('600'));

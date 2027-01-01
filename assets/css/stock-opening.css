@@ -1,0 +1,13 @@
+/* «رصيد افتتاحي للمخزون»: what the page needs on top of swnw-calm.css. Everything is under .sop */
+.calm-one.sop{display:contents}.sop [hidden]{display:none!important}
+.sop .sop-page{border:0;padding:0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;background:#EEF0F3;color:var(--calm-ink);overflow:auto}
+.sop .sop-in{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);max-width:560px;margin:auto;padding:14px 16px 40px;font-family:var(--font);font-size:14px;line-height:1.6}
+.sop .sop-b{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.sop .sop-card{padding:16px 20px}.sop .sop-card h3{font-size:16px;margin-bottom:6px}
+.sop .sop-kv p{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--calm-line)}.sop .sop-kv p:first-child{border-top:0}
+.sop .sop-kv p>span{color:var(--calm-mut)}.sop .sop-kv b{text-align:end}
+.sop .sop-m{font-size:13px;color:var(--calm-mut);margin-top:8px}.sop .sop-c{text-align:center;margin:0}.sop .sop-none{padding:20px}
+.sop .sop-acts{display:flex;gap:8px;flex-wrap:wrap}
+.sop .sop-f{display:flex;gap:10px}.sop .sop-f .calm-btn{min-height:48px;padding:0 24px}.sop .sop-f .primary{flex:1}
+.sop .sop-note{display:grid;gap:4px;font-size:13px;color:var(--calm-mut)}
+.sop .sop-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:12px 20px;border-top:1px solid var(--calm-line)}.sop .sop-row h4{font-size:16px}.sop .sop-row p{grid-column:1/-1;font-size:13px;color:var(--calm-mut)}

@@ -23,7 +23,7 @@ calls.length=0;inbox.outgoing=[];await w.SSMPDPeerHandover.openSend();await wait
 const g=q('[data-peer-form]');g.elements.to.value='s2';g.querySelector('input[value=end]').checked=true;g.dispatchEvent(new w.Event('change'));
 assert.equal(g.querySelector('[data-peer-counts]').hidden,false);assert.equal(g.querySelector('[data-peer-amount]').hidden,true);
 g.elements.c100.value='19';g.elements.c50.value='1';g.dispatchEvent(new w.Event('input'));assert.match(g.querySelector('[data-peer-total]').textContent,/1,950|1950/);
-g.dispatchEvent(new w.Event('submit',{cancelable:true}));await wait(()=>calls.some(c=>c[0]==='request'));r=calls.find(c=>c[0]==='request');
+g.dispatchEvent(new w.Event('submit',{cancelable:true}));await wait(()=>q('[data-peer-confirm]'));assert.match(q('[data-peer-confirm]').textContent,/دي مش الخزنة الوسيطة/);assert(!calls.some(c=>c[0]==='request'),'end of shift to a plain colleague asks first');q('[data-peer-confirm-yes]').click();await wait(()=>calls.some(c=>c[0]==='request'));r=calls.find(c=>c[0]==='request');
 assert.equal(r[1].end_shift,true);assert.equal(r[1].counts['100'],19);assert.equal(r[1].counts['50'],1);await wait(()=>!q('[data-peer-send]'));
 // incoming: reject needs a reason, accept sends counted
 calls.length=0;inbox={incoming:[{id:'h9',from_name:'دينا',amount:700,note:''}],outgoing:[]};w.SSMPDPeerHandover.poll();await wait(()=>q('[data-peer-in]'));

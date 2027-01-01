@@ -81,7 +81,7 @@ async function edge(){
  await w.queueTemplate(db,{conversationId:'whatsapp:201000000001',name:'followup',language:'ar',adminId:'A'});await w.queueReturn(db,{conversationId:'whatsapp:201000000001',adminId:'A'});
  assert.deepEqual(J(calls.map(c=>c[1].p_type)),['send','template','return']);assert.deepEqual(J((await w.listTemplates(db)).templates),[{name:'followup'}]);
  assert.equal(w.isWhatsApp('whatsapp:201000000001'),true);assert.equal(w.isWhatsApp('t_123'),false);
- const mc=fs.readFileSync('supabase/functions/meta-comments/index.ts','utf8'),gate=mc.indexOf('["page_manager", "approver", "general_manager", "super_admin"]');
+ const mc=fs.readFileSync('supabase/functions/meta-comments/index.ts','utf8'),gate=mc.indexOf('["page_manager", "approver", "general_manager", "super_admin", "comments_replier"]');
  for(const a of ['"list_templates"','"send_template"','"return_to_bot"','"outbox_status"','isWhatsApp(body.conversation_id)'])assert(mc.indexOf(a)>gate,a+' behind the role check');
  assert(mc.indexOf('isWhatsApp(body.conversation_id)) return reply(await queueText')<mc.indexOf('sendManualMessage(db,'),'WhatsApp routed before the Messenger send');
 }

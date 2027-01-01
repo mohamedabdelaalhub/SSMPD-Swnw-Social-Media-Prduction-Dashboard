@@ -28,6 +28,8 @@
   function dateAr(v) { var p = parts(v); return p[2] + ' ' + MONTHS_AR[p[1] - 1] + ' ' + p[0]; }
   function dateEn(v) { var p = parts(v); return p[2] + ' ' + MONTHS_EN[p[1] - 1] + ' ' + p[0]; }
   function shortAr(v) { var p = parts(v); return p[2] + ' ' + MONTHS_AR[p[1] - 1] + (p[0] !== new Date().getFullYear() ? ' ' + p[0] : ''); }
+  // the doctor's account reads formal Arabic, everybody else the usual wording: one switch, SSMPDRoles.say (roles.js)
+  function say(egyptian, formal) { var R = window.SSMPDRoles; return R && R.say ? R.say(egyptian, formal) : egyptian; }
   function clean(s) { return String(s == null ? '' : s).replace(/\r\n?/g, '\n').replace(/^\n+|\s+$/g, ''); }
 
   // ---------- who can do what (mirrors the SQL; the server decides) ----------
@@ -59,8 +61,13 @@
   }
   // a pending report goes out only to the people who could approve it (or the full archive) — with the «مسودة» watermark
   function canPrint(ctx, r) { return isApproved(r) || canApprove(ctx, r) || !!(ctx && ctx.full_archive); }
+  // the treating doctor's read-only file (20261227160000): the server takes a new report from him under his OWN doctor name only (RLS «medical reports write» →
+  // medical_report_is_my_doctor, 20261215900000), so only his name is offered, and without one there is no «new report» button
+  function ownOnly(patient) { return !!(patient && patient._access && patient._access.read_only); }
+  function docsFor(ctx, patient) { var d = (ctx && ctx.doctors) || []; return ownOnly(patient) ? d.filter(function (x) { return (ctx.my_doctor_keys || []).indexOf(x.key) >= 0; }) : d; }
+  function canCreate(ctx, patient) { return !!(ctx && ctx.can_write && (!ownOnly(patient) || docsFor(ctx, patient).length)); }
   function canDelete(ctx) { return !!(ctx && ctx.full_archive); }
-  function statusLabel(r) { return isApproved(r) ? 'معتمد' : 'مستني اعتماد'; }
+  function statusLabel(r) { return isApproved(r) ? 'معتمد' : say('مستني اعتماد', 'بانتظار الاعتماد'); }
 
   // ---------- names ----------
   function lang(r) { return r && (r.language === 'en' || r.language === 'both') ? r.language : 'ar'; }
@@ -247,12 +254,12 @@
   // ---------- print ----------
   function blankWindow() {
     var win = window.open('', '_blank');
-    if (win) try { win.document.write('<!doctype html><meta charset="utf-8"><title>تقرير طبي</title><p style="font-family:Tahoma,sans-serif;padding:24px">جاري تجهيز التقرير…</p>'); } catch (e) { /* ignore */ }
+    if (win) try { win.document.write('<!doctype html><meta charset="utf-8"><title>تقرير طبي</title><p style="font-family:Tahoma,sans-serif;padding:24px">' + say('جاري تجهيز التقرير…', 'جارٍ تجهيز التقرير…') + '</p>'); } catch (e) { /* ignore */ }
     return win;
   }
   function printReport(p, r, win) {
     win = win || blankWindow();
-    if (!win) { toast('المتصفح منع فتح نافذة الطباعة — سمح بالنوافذ المنبثقة وحاول تاني', 'error'); return Promise.resolve(false); }
+    if (!win) { toast(say('المتصفح منع فتح نافذة الطباعة — سمح بالنوافذ المنبثقة وحاول تاني', 'منع المتصفح فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة ثم حاول مرة أخرى'), 'error'); return Promise.resolve(false); }
     var title = baseName(r, p), doc = win.document;
     doc.open(); doc.write(shellHtml(r, p, title)); doc.close();
     return build(doc, r, p).then(function () {
@@ -301,11 +308,11 @@
   function pdfClick(btn, p, r) {
     if (btn && btn.disabled) return Promise.resolve();
     var label = btn && btn.textContent;
-    if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = 'جاري تجهيز PDF…'; }
+    if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = say('جاري تجهيز PDF…', 'جارٍ تجهيز ملف PDF…'); }
     function end() { if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = label; } }
     return downloadPdf(p, r).then(end, function (e) {
       end();
-      if (e && e.message === 'library-load') { toast('تعذر تحميل ملف PDF — هتتفتح نافذة الطباعة، اختار فيها «حفظ كـ PDF».'); printReport(p, r); }
+      if (e && e.message === 'library-load') { toast(say('تعذر تحميل ملف PDF — هتتفتح نافذة الطباعة، اختار فيها «حفظ كـ PDF».', 'تعذّر تحميل ملف PDF. ستُفتح نافذة الطباعة، فاختر فيها «حفظ كـ PDF».')); printReport(p, r); }
       else toast('تعذر تجهيز ملف PDF' + (e && e.message ? ' — ' + e.message : ''), 'error');
     });
   }
@@ -315,7 +322,7 @@
   function me_() { return (window.SSMPDAuth && window.SSMPDAuth.currentAdmin) || null; }
   function client() { return window.SSMPDDb && window.SSMPDDb.client; }
   function rpc(name, args) {
-    var c = client(); if (!c || typeof c.rpc !== 'function') return Promise.reject(Error('قاعدة البيانات مش متاحة'));
+    var c = client(); if (!c || typeof c.rpc !== 'function') return Promise.reject(Error(say('قاعدة البيانات مش متاحة', 'قاعدة البيانات غير متاحة')));
     return Promise.resolve().then(function () { return c.rpc(name, args || {}); }).then(function (res) { if (!res || res.error) throw (res && res.error) || Error('no answer'); return res.data; });
   }
   function loadContext(force) {
@@ -349,22 +356,22 @@
     return loadContext().then(function (ctx) { formWith(ctx, patient, existing, onSaved); }, function (e) {
       // the migration is not on the server yet → the old form keeps working
       if (opts.fallback) return opts.fallback();
-      toast('تعذر فتح التقرير الطبي: ' + (e && e.message || e), 'error');
+      toast('تعذر فتح التقرير الطبي: ' + (window.SSMPDRoles && window.SSMPDRoles.sayError ? window.SSMPDRoles.sayError(e && e.message || e) : e && e.message || e), 'error');
     });
   }
   function formWith(ctx, patient, existing, onSaved) {
     var r = existing || {}, me = me_(), isEdit = !!existing;
-    if (isEdit && !canEdit(ctx, r, me)) { toast(isApproved(r) ? 'التقرير اتعتمد — التعديل للطبيب صاحب التقرير أو المدير أو السوبر أدمن بس' : 'تقدر تعدّل التقارير اللي انت كتبتها بس', 'error'); return; }
-    if (!isEdit && !ctx.can_write) { toast('مش مسموحلك تكتب تقارير طبية', 'error'); return; }
-    var docs = ctx.doctors || [], byKey = {};
+    if (isEdit && !canEdit(ctx, r, me)) { toast(isApproved(r) ? say('التقرير اتعتمد — التعديل للطبيب صاحب التقرير أو المدير أو السوبر أدمن بس', 'اعتُمد التقرير. التعديل للطبيب صاحب التقرير أو المدير أو السوبر أدمن فقط') : say('تقدر تعدّل التقارير اللي انت كتبتها بس', 'يمكنك تعديل التقارير التي كتبتها أنت فقط'), 'error'); return; }
+    if (!isEdit && !canCreate(ctx, patient)) { toast(say('مش مسموحلك تكتب تقارير طبية', 'لا يُسمح لحسابك بكتابة التقارير الطبية'), 'error'); return; }
+    var docs = docsFor(ctx, patient), byKey = {};
     docs.forEach(function (d) { byKey[d.key] = d; });
     var key = isEdit ? (r.doctor_key || '') : ((ctx.my_doctor_keys || []).filter(function (k) { return byKey[k]; })[0] || '');
     var other = isEdit && !r.doctor_key && clean(r.doctor_name);
     var L = lang(r);
-    var opt = '<option value="">— اختار الطبيب —</option>' + docs.map(function (d) {
+    var opt = '<option value="">' + say('— اختار الطبيب —', '— اختر الطبيب —') + '</option>' + docs.map(function (d) {
       return '<option value="' + esc(d.key) + '"' + (d.key === key ? ' selected' : '') + '>' + esc(d.name) + (d.specialty ? ' — ' + esc(d.specialty) : '') + '</option>';
     }).join('') + (isEdit && r.doctor_key && !byKey[r.doctor_key] ? '<option value="' + esc(r.doctor_key) + '" selected>' + esc(r.doctor_name) + '</option>' : '') +
-      '<option value="__other"' + (other ? ' selected' : '') + '>طبيب تاني (اكتب الاسم)</option>';
+      (ownOnly(patient) && !other ? '' : '<option value="__other"' + (other ? ' selected' : '') + '>' + say('طبيب تاني (اكتب الاسم)', 'طبيب آخر (اكتب الاسم)') + '</option>');
     var en0 = (key && ctx.en[key]) || {};
     var inner =
       '<p class="mr-sub">المريض: ' + esc(patient.full_name) + (patient.age != null && patient.age !== '' ? ' — ' + esc(ageAr(patient)) : '') + '</p>' +
@@ -375,9 +382,9 @@
       '<div class="field"><label for="mr-date">التاريخ</label><input id="mr-date" type="date" value="' + esc(isEdit ? ymd(r.report_date) : today()) + '"></div>' +
       '</div>' +
       '<div class="field"><label>لغة التقرير</label><div class="mr-seg" role="radiogroup" aria-label="لغة التقرير">' +
-      Object.keys(LANGS).map(function (k) { return '<label><input type="radio" name="mr-lang" value="' + k + '"' + (k === L ? ' checked' : '') + '><span>' + LANGS[k] + '</span></label>'; }).join('') +
+      Object.keys(LANGS).map(function (k) { return '<label><input type="radio" name="mr-lang" value="' + k + '"' + (k === L ? ' checked' : '') + '><span>' + (k === 'both' ? say(LANGS[k], 'اللغتان') : LANGS[k]) + '</span></label>'; }).join('') +
       '</div></div>' +
-      '<div class="field" data-mr-ar><label for="mr-body">نص التقرير بالعربي</label><textarea id="mr-body" rows="9" dir="rtl" placeholder="اكتب نص التقرير زي ما هيتطبع بالظبط…">' + esc(r.body_text || '') + '</textarea></div>' +
+      '<div class="field" data-mr-ar><label for="mr-body">نص التقرير بالعربي</label><textarea id="mr-body" rows="9" dir="rtl" placeholder="' + say('اكتب نص التقرير زي ما هيتطبع بالظبط…', 'اكتب نص التقرير كما سيُطبع…') + '">' + esc(r.body_text || '') + '</textarea></div>' +
       '<div data-mr-en>' +
       '<div class="field"><label for="mr-body-en">نص التقرير بالإنجليزي</label><textarea id="mr-body-en" rows="9" dir="ltr" placeholder="Write the report exactly as it will be printed…">' + esc(r.body_text_en || '') + '</textarea></div>' +
       '<div class="mr-grid"><div class="field"><label for="mr-doctor-en">اسم الطبيب بالإنجليزي (اختياري)</label><input id="mr-doctor-en" dir="ltr" type="text" value="' + esc(isEdit ? (r.doctor_name_en || '') : (en0.name_en || '')) + '" placeholder="Dr. …"></div>' +
@@ -404,20 +411,20 @@
       var b = function (act, label, cls) { return '<button type="button" class="btn ' + (cls || '') + '" data-mr-act="' + act + '">' + label + '</button>'; };
       if (!appr) {
         box.innerHTML = b('send', 'حفظ وإرسال للاعتماد', 'block');
-        note.textContent = 'التقرير هيتحفظ «مستني اعتماد» — الطباعة والـ PDF بعد ما الطبيب صاحب التقرير أو المدير أو السوبر أدمن يعتمده. تقدر تعدّله لحد ما يتعتمد.';
+        note.textContent = say('التقرير هيتحفظ «مستني اعتماد» — الطباعة والـ PDF بعد ما الطبيب صاحب التقرير أو المدير أو السوبر أدمن يعتمده. تقدر تعدّله لحد ما يتعتمد.', 'يُحفظ التقرير «بانتظار الاعتماد». تتاح الطباعة وملف PDF بعد أن يعتمده الطبيب صاحب التقرير أو المدير أو السوبر أدمن، ويمكنك تعديله حتى يُعتمد.');
       } else if (pending) {
-        box.innerHTML = b('save', 'حفظ واعتماد') + b('print', 'اعتماد وطباعة', 'ghost') + b('pdf', 'اعتماد وتحميل PDF', 'ghost') + b('keep', 'حفظ من غير اعتماد', 'ghost');
-        note.textContent = 'التقرير ده مستني اعتماد — اعتماده بيخليه يتطبع ويوصل للمريض.';
+        box.innerHTML = b('save', 'حفظ واعتماد') + b('print', 'اعتماد وطباعة', 'ghost') + b('pdf', 'اعتماد وتحميل PDF', 'ghost') + b('keep', say('حفظ من غير اعتماد', 'حفظ دون اعتماد'), 'ghost');
+        note.textContent = say('التقرير ده مستني اعتماد — اعتماده بيخليه يتطبع ويوصل للمريض.', 'هذا التقرير بانتظار الاعتماد. بعد اعتماده يمكن طباعته ويصل إلى المريض.');
       } else {
         box.innerHTML = b('save', 'حفظ') + b('print', 'حفظ وطباعة', 'ghost') + b('pdf', 'حفظ وتحميل PDF', 'ghost');
-        note.textContent = isEdit ? 'التقرير معتمد — التعديل بيفضل معتمد باسمك.' : 'التقرير هيتحفظ معتمد على طول.';
+        note.textContent = isEdit ? say('التقرير معتمد — التعديل بيفضل معتمد باسمك.', 'التقرير معتمد، ويبقى معتمدًا باسمك بعد التعديل.') : say('التقرير هيتحفظ معتمد على طول.', 'يُحفظ التقرير معتمدًا مباشرة.');
       }
       box.querySelectorAll('[data-mr-act]').forEach(function (btn) { btn.onclick = function () { submit(btn.getAttribute('data-mr-act'), btn); }; });
     }
     function submit(act, btn) {
       var l = curLang(), k = curKey(), ar = clean($('#mr-body').value), en = clean($('#mr-body-en').value);
       var name = k ? (byKey[k] ? byKey[k].name : clean(r.doctor_name)) : clean($('#mr-doctor-name').value);
-      if (!sel.value) { toast('اختار الطبيب الأول', 'error'); sel.focus(); return; }
+      if (!sel.value) { toast(say('اختار الطبيب الأول', 'اختر الطبيب أولًا'), 'error'); sel.focus(); return; }
       if (!name) { toast('اكتب اسم الطبيب', 'error'); $('#mr-doctor-name').focus(); return; }
       if (l !== 'en' && !ar) { toast('اكتب نص التقرير بالعربي', 'error'); $('#mr-body').focus(); return; }
       if (l !== 'ar' && !en) { toast('اكتب نص التقرير بالإنجليزي', 'error'); $('#mr-body-en').focus(); return; }
@@ -430,11 +437,11 @@
       };
       if (isEdit) patch.id = r.id;
       var win = act === 'print' ? blankWindow() : null;
-      if (act === 'print' && !win) { toast('المتصفح منع فتح نافذة الطباعة — سمح بالنوافذ المنبثقة وحاول تاني', 'error'); return; }
+      if (act === 'print' && !win) { toast(say('المتصفح منع فتح نافذة الطباعة — سمح بالنوافذ المنبثقة وحاول تاني', 'منع المتصفح فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة ثم حاول مرة أخرى'), 'error'); return; }
       root.querySelectorAll('[data-mr-act]').forEach(function (x) { x.disabled = true; });
       save(patient, patch).then(function (saved) {
         saved = Object.assign({}, r, patch, saved || {});
-        toast(saved.status === 'pending' ? 'اتحفظ التقرير — مستني اعتماد' : (isEdit ? 'اتحدث التقرير' : 'اتحفظ التقرير'));
+        toast(saved.status === 'pending' ? say('اتحفظ التقرير — مستني اعتماد', 'حُفظ التقرير، وهو بانتظار الاعتماد') : (isEdit ? say('اتحدث التقرير', 'حُدِّث التقرير') : say('اتحفظ التقرير', 'حُفظ التقرير')));
         m.close();
         if (act === 'print') printReport(patient, saved, win);
         else if (act === 'pdf') pdfClick(null, patient, saved);
@@ -442,7 +449,7 @@
       }).catch(function (e) {
         if (win) try { win.close(); } catch (er) { /* ignore */ }
         root.querySelectorAll('[data-mr-act]').forEach(function (x) { x.disabled = false; });
-        toast('خطأ: ' + (e && e.message || e), 'error');
+        toast('خطأ: ' + (window.SSMPDRoles && window.SSMPDRoles.sayError ? window.SSMPDRoles.sayError(e && e.message || e) : e && e.message || e), 'error');
       });
     }
     root.querySelectorAll('input[name="mr-lang"]').forEach(function (x) { x.onchange = langView; });
@@ -451,12 +458,12 @@
   }
 
   // ---------- the list (from the patient file's tile) ----------
-  function count(n) { return n === 0 ? 'لسه مفيش' : n === 1 ? 'تقرير واحد' : n === 2 ? 'تقريرين' : n + (n <= 10 ? ' تقارير' : ' تقرير'); }
-  function pendingText(n) { return n === 1 ? 'واحد مستني اعتماد' : n === 2 ? 'اتنين مستنيين اعتماد' : n + ' مستنيين اعتماد'; }
+  function count(n) { return n === 0 ? say('لسه مفيش', 'لا يوجد بعد') : n === 1 ? 'تقرير واحد' : n === 2 ? say('تقريرين', 'تقريران') : n + (n <= 10 ? ' تقارير' : ' تقرير'); }
+  function pendingText(n) { return n === 1 ? say('واحد مستني اعتماد', 'تقرير بانتظار الاعتماد') : n === 2 ? say('اتنين مستنيين اعتماد', 'تقريران بانتظار الاعتماد') : n + ' ' + say('مستنيين اعتماد', 'بانتظار الاعتماد'); }
   function sorted(reports) { return (reports || []).slice().sort(function (a, b) { return String(b.report_date || '').localeCompare(String(a.report_date || '')) || String(b.created_at || '').localeCompare(String(a.created_at || '')); }); }
-  function tileInfo(reports) {
+  function tileInfo(reports, patient) {
     var list = sorted(reports), pend = list.filter(function (x) { return !isApproved(x); }).length;
-    var sub = [pend ? pendingText(pend) : '', list.length ? 'آخر تقرير ' + shortAr(list[0].report_date) : '', list.length ? 'دوس عشان تشوفهم وتطبعهم' : 'دوس عشان تكتب أول تقرير'].filter(Boolean).join(' · ');
+    var sub = [pend ? pendingText(pend) : '', list.length ? 'آخر تقرير ' + shortAr(list[0].report_date) : '', list.length ? say('دوس عشان تشوفهم وتطبعهم', 'اضغط لعرضها وطباعتها') : ownOnly(patient) ? '' : say('دوس عشان تكتب أول تقرير', 'اضغط لكتابة أول تقرير')].filter(Boolean).join(' · ');
     return { count: list.length, pending: pend, value: count(list.length), sub: sub };
   }
   function openList(patient, reports, reload) {
@@ -478,9 +485,9 @@
         '</div></div>';
     }).join('');
     var anyLocked = list.some(function (x) { return !canPrint(ctx, x); });
-    var inner = (list.length ? '<div class="mr-rows">' + rows + '</div>' : '<p class="mr-empty">لسه مفيش تقارير طبية للمريض ده.</p>') +
-      (anyLocked ? '<p class="mr-note">التقارير اللي مستنية اعتماد مش بتتطبع غير بعد ما الطبيب صاحب التقرير أو المدير أو السوبر أدمن يعتمدها.</p>' : '') +
-      (ctx.can_write ? '<button type="button" class="btn block mr-new" data-act="new">+ تقرير طبي جديد</button>' : '');
+    var inner = (list.length ? '<div class="mr-rows">' + rows + '</div>' : '<p class="mr-empty">' + say('لسه مفيش تقارير طبية للمريض ده.', 'لا توجد تقارير طبية لهذا المريض بعد.') + '</p>') +
+      (anyLocked ? '<p class="mr-note">' + say('التقارير اللي مستنية اعتماد مش بتتطبع غير بعد ما الطبيب صاحب التقرير أو المدير أو السوبر أدمن يعتمدها.', 'لا تُطبع التقارير التي بانتظار الاعتماد إلا بعد أن يعتمدها الطبيب صاحب التقرير أو المدير أو السوبر أدمن.') + '</p>' : '') +
+      (canCreate(ctx, patient) ? '<button type="button" class="btn block mr-new" data-act="new">+ تقرير طبي جديد</button>' : '');
     var m = modal('التقارير الطبية (' + list.length + ')', inner, 'mr-list'), root = m.el;
     function after(saved) { m.close(); if (reload) reload(saved); }
     root.querySelectorAll('[data-act]').forEach(function (btn) {
@@ -493,8 +500,8 @@
         if (act === 'pdf') { if (canPrint(ctx, x)) pdfClick(btn, patient, x); return; }
         if (act === 'approve') {
           btn.disabled = true;
-          approve(x.id).then(function (res) { toast('اتعتمد التقرير'); after(Object.assign({}, x, res || {}, { status: 'approved' })); })
-            .catch(function (e) { btn.disabled = false; toast('خطأ: ' + (e && e.message || e), 'error'); });
+          approve(x.id).then(function (res) { toast(say('اتعتمد التقرير', 'اعتُمد التقرير')); after(Object.assign({}, x, res || {}, { status: 'approved' })); })
+            .catch(function (e) { btn.disabled = false; toast('خطأ: ' + (window.SSMPDRoles && window.SSMPDRoles.sayError ? window.SSMPDRoles.sayError(e && e.message || e) : e && e.message || e), 'error'); });
         }
       };
     });
@@ -502,13 +509,13 @@
   // the documents tab rows: print / PDF of one report, with the same rule
   function printFromRow(patient, r) {
     var ctx = cachedCtx();
-    if (!canPrint(ctx, r)) { toast('التقرير مستني اعتماد — الطباعة بعد ما الطبيب صاحب التقرير أو المدير أو السوبر أدمن يعتمده', 'error'); return; }
+    if (!canPrint(ctx, r)) { toast(say('التقرير مستني اعتماد — الطباعة بعد ما الطبيب صاحب التقرير أو المدير أو السوبر أدمن يعتمده', 'التقرير بانتظار الاعتماد. تتاح الطباعة بعد أن يعتمده الطبيب صاحب التقرير أو المدير أو السوبر أدمن'), 'error'); return; }
     printReport(patient, r);
   }
 
   window.SSMPDMedicalReport = {
     // pure helpers (tests/medical-report-ui.cjs)
-    canWriteClient: canWriteClient, clientCtx: clientCtx, isApproved: isApproved, canApprove: canApprove, createStatus: createStatus,
+    canWriteClient: canWriteClient, canCreate: canCreate, canEdit: canEdit, loadContext: loadContext, clientCtx: clientCtx, isApproved: isApproved, canApprove: canApprove, createStatus: createStatus,
     canEdit: canEdit, canPrint: canPrint, canDelete: canDelete, statusLabel: statusLabel, fileName: fileName, baseName: baseName,
     dateAr: dateAr, dateEn: dateEn, docHtml: docHtml, pageCss: pageCss, shellHtml: shellHtml, paginate: paginate, pagesHtml: pagesHtml,
     measure: measure, build: build, tileInfo: tileInfo, MM: MM, CAP_FIRST: CAP_FIRST, CAP_NEXT: CAP_NEXT,

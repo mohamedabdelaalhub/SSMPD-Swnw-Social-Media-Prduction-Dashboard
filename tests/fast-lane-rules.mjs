@@ -2,7 +2,7 @@
 // The fast-lane rules (scripts/fast-lane.mjs, docs/FAST-LANE.md): only small UI fixes qualify; anything touching money,
 // auth/roles, the data layer, migrations, server code, CI or adding a database write goes to the normal lane.
 import assert from 'node:assert/strict';
-import { classify, relatedTests, untestedJs, MAX_FILES, MAX_TEST_SECONDS, estimateSeconds } from '../scripts/fast-lane.mjs';
+import { classify, relatedTests, laneTests, untestedJs, MAX_FILES, MAX_TEST_SECONDS, estimateSeconds } from '../scripts/fast-lane.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
 
 const yes = (files, added = []) => assert.equal(classify(files, added).fast, true, files.join(', ') + ' should be fast: ' + classify(files, added).reasons);
@@ -51,4 +51,12 @@ const rd2 = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const rw = relatedTests(['assets/js/reception/reception-workspace.js'], all, rd2).map(rd2).filter(t => t.split('\n', 1)[0].trim() !== '// ci:fast');
 assert.ok(rw.length > 40, 'reception-workspace.js has more than 40 related tests (' + rw.length + ')');
 assert.ok(estimateSeconds(rw) <= MAX_TEST_SECONDS, 'reception-workspace.js related tests fit the fast lane: ' + estimateSeconds(rw) + 's');
+// the lane does not repeat the ci:fast files: feature-syntax runs them, and the gate needs it green for a fast PR too
+assert.deepEqual(laneTests(['tests/a-dom.cjs', 'tests/c.cjs'], f => text[f]), ['tests/a-dom.cjs']);
+{
+  const { decide } = await import('../scripts/merge-gate.mjs');
+  const ok = (name, i) => ({ id: i, name, status: 'completed', conclusion: 'success' }), base = { headSha: '1234567aaaa', labels: ['automerge-1234567'], files: ['assets/css/x.css'], mainRedOpen: false };
+  assert.notEqual(decide({ ...base, checks: [ok('fast-lane-tests', 1)] }).state, 'success', 'fast lane alone is never enough');
+  assert.equal(decide({ ...base, checks: [ok('fast-lane-tests', 1), ok('feature-syntax', 2)] }).state, 'success');
+}
 console.log('fast-lane-rules: OK');

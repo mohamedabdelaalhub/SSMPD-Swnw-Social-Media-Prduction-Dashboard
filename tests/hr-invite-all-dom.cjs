@@ -1,0 +1,45 @@
+// ci:fast
+// «ابعتهم كلهم» (owner 2026-12-23): the real HR people list with FAKE people and a fake invite function — no email leaves.
+// Only pending/failed are sent, one at a time, after a confirm; sent / sending / delivery_unknown are never resent; «إيقاف» and
+// leaving the screen stop after the current one; final names by result. 390px and a 690px content width.
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('./helpers/page-playwright.cjs');
+const people=[{id:'p1',admin_id:'hr',full_name:'منى أحمد السيد',code:'EMP-1',kind:'employee',department:'الاستقبال',status:'active',revision:2},{id:'p2',admin_id:'a2',full_name:'هالة مصطفى',code:'EMP-2',kind:'employee',status:'on_leave',revision:2},
+ {id:'p3',admin_id:null,full_name:'أحمد علي',code:'EMP-3',kind:'employee',status:'needs_setup',revision:1},{id:'p4',admin_id:null,full_name:'ياسمين خالد',code:'EMP-4',kind:'employee',status:'ended',revision:1}];
+const item=o=>Object.assign({id:'i'+Math.random(),code:'CUS-000001',item_name:'لاب توب Dell',category:'device',description:'',serial_ref:'SN1',value:25000,status:'with_holder',holder_id:'p1',holder_name:'منى أحمد السيد',came_from_note:'المخزن',issued_on:'2026-10-01',returned_on:null,revision:2},o);
+const custody={can_manage:true,can_view_all:true,today:'2026-11-25',people:[{id:'p1',code:'EMP-1',full_name:'منى أحمد السيد'}],items:[item({id:'i1'}),item({id:'i2',code:'CUS-000002',item_name:'مفتاح العيادة 3',value:0,status:'in_store',holder_id:null,holder_name:null,returned_on:'2026-10-05'}),item({id:'i3',code:'CUS-000003',item_name:'شاشة سامسونج',status:'lost',value:4000})],movements:[]};
+const ins={can_manage:true,can_view_all:true,today:'2026-11-25',people:[{id:'p1',code:'EMP-1',full_name:'منى أحمد السيد'}],items:[
+ {id:'a1',person_id:'p1',full_name:'منى أحمد السيد',code:'EMP-1',insurance_type:'social',insurance_number:'123',employee_deduction:200,center_share:300,status:'active',started_on:'2026-01-01',stopped_on:null,stop_reference:'',notification_deadline:null,revision:1},
+ {id:'a2',person_id:'p4',full_name:'ياسمين خالد',code:'EMP-4',insurance_type:'social',insurance_number:'456',employee_deduction:100,center_share:150,status:'stopped',started_on:'2026-01-01',stopped_on:'2026-11-20',stop_reference:'',notification_deadline:'2026-11-30',revision:2}]};
+const staff=[{id:'q0',admin_id:'u0',full_name:'د. سارة محمود',code:'EMP-10',kind:'doctor',status:'active',revision:1},{id:'q1',admin_id:'u1',full_name:'د. كريم عادل',code:'EMP-11',kind:'doctor',status:'active',revision:1},{id:'q2',admin_id:'u2',full_name:'د. نهى فؤاد',code:'EMP-12',kind:'doctor',status:'active',revision:1},{id:'q3',admin_id:'u3',full_name:'د. طارق سمير',code:'EMP-13',kind:'doctor',status:'active',revision:1},{id:'q4',admin_id:'u4',full_name:'د. دينا رأفت',code:'EMP-14',kind:'doctor',status:'active',revision:1},{id:'q5',admin_id:'u5',full_name:'د. مصطفى حسن',code:'EMP-15',kind:'doctor',status:'active',revision:1},{id:'q6',admin_id:'u6',full_name:'د. رنا شوقي',code:'EMP-16',kind:'doctor',status:'active',revision:1},{id:'gone',admin_id:'u9',full_name:'موظف ساب',code:'EMP-19',kind:'employee',status:'ended',revision:1}],STATUS=['pending', 'failed', 'sent', 'sending', 'delivery_unknown', 'pending', 'pending'];
+(async()=>{const browser=await chromium.launch({args:['--no-sandbox']});try{for(const width of [390,690]){
+ const page=await browser.newPage({viewport:{width,height:900},deviceScaleFactor:process.env.HIA_QA?2:1}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('https://hia.test/**',r=>{const p=new URL(r.request().url()).pathname;if(p==='/')return r.fulfill({contentType:'text/html',body:'<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body><main id="view-container" style="padding:10px"></main></body></html>'});const f=p.slice(1);return fs.existsSync(f)?r.fulfill({path:f}):r.abort();});
+ await page.goto('https://hia.test/');for(const f of ['styles','workforce','hr-look','hr-lists-look','hr-nav-groups','dashboard-theme','hr-people-list'])if(fs.existsSync('assets/css/'+f+'.css'))await page.addStyleTag({content:fs.readFileSync('assets/css/'+f+'.css','utf8')});
+ await page.addScriptTag({content:`window.SSMPDAuth={currentAdmin:{id:'hr',role:'super_admin',has_hr_access:true}};window.SSMPDToast={show:function(){}};var staff=${JSON.stringify(staff)},ST=${JSON.stringify(STATUS)};window.__jobs={};staff.forEach(function(p,i){window.__jobs[p.id]={job_id:'j-'+p.id,status:ST[i]||'pending'};});window.__sent=[];window.__open=0;window.__max=0;window.__gate=null;
+  window.SSMPDDb={client:{rpc:async function(fn){if(fn==='hr_workspace')return {data:{can_manage:true,people:staff,requests:[],attendance:[],documents:[],accounts:[],doctor_keys:[],employee_keys:[]}};return {data:{can_manage:false,items:[],people:[],movements:[],rules:[],adjustments:[],devices:[],imports:[],services:[]}};}},
+   hrAccountStatus:async function(id){return Object.assign({},window.__jobs[id]);},
+   staffAccountInvite:async function(job){window.__open++;window.__max=Math.max(window.__max,window.__open);if(window.__gate)await window.__gate;await new Promise(function(r){setTimeout(r,20);});window.__open--;window.__sent.push(job);var id=job.slice(2);if(id==='q5'){window.__jobs[id].status='failed';throw Error('لم يقبل بريد المركز إرسال الدعوة');}window.__jobs[id].status='sent';return {status:'sent'};}};`});
+ await page.addScriptTag({content:fs.readFileSync('assets/js/roles.js','utf8')});
+ for(const f of ['lazy-load','hr/workforce-prices','hr/hr-payroll-workspace','hr/hr-people-list','hr/hr-navigation'])await page.addScriptTag({content:fs.readFileSync('assets/js/'+f+'.js','utf8')});
+ await page.evaluate(()=>SSMPDHumanResources.render(document.getElementById('view-container')));await page.waitForSelector('[data-hr-group=people]');
+ await page.click('[data-hr-group=people]');await page.click('[data-hr-open=people]');await page.waitForSelector('[data-hia=all]');
+ const box=page.locator('[data-hia-box]');assert.match(await box.innerText(),/4 دعوة دخول لسه ما اتبعتتش/,'pending + failed only, the leaver excluded');
+ await box.locator('summary').click();const who=await box.locator('.hia-names li').allInnerTexts();assert.equal(who.length,4);assert(!who.join().includes('نهى')&&!who.join().includes('دينا')&&!who.join().includes('ساب'));
+ if(process.env.HIA_QA)await page.screenshot({path:process.env.HIA_QA+'/invite-all-'+width+'.png'});
+ // confirm first, «رجوع» sends nothing
+ await page.click('[data-hia=all]');assert.equal(await page.evaluate(()=>__sent.length),0);await page.click('[data-hia=back]');assert.equal(await page.evaluate(()=>__sent.length),0);
+ await page.click('[data-hia=all]');await page.click('[data-hia=yes]');await page.waitForSelector('[data-hia=close]');
+ assert.deepEqual(await page.evaluate(()=>__sent),['j-q0','j-q1','j-q5','j-q6']);assert.equal(await page.evaluate(()=>__max),1,'one after the other');
+ const res=await box.innerText();assert.match(res,/اتبعت 3 · ما اتبعتش 1/);assert.match(res,/مصطفى حسن — لم يقبل بريد المركز/);
+ if(process.env.HIA_QA)await page.screenshot({path:process.env.HIA_QA+'/invite-all-result-'+width+'.png'});
+ await page.click('[data-hia=close]');assert.match(await box.innerText(),/1 دعوة دخول/,'only the failed one is still waiting');
+ // «إيقاف»: the current one finishes, no other starts
+ await page.evaluate(()=>{__jobs.q6.status='pending';__jobs.q0.status='pending';__sent.length=0;window.__gate=new Promise(function(r){window.__release=r;});SSMPDHrInviteAll.mount(document.querySelector('.hia-slot'),{can_manage:true,people:staff});});
+ await page.click('[data-hia=all]');await page.click('[data-hia=yes]');await page.waitForSelector('[data-hia=stop]');await page.click('[data-hia=stop]');await page.evaluate(()=>__release());await page.waitForSelector('[data-hia=close]');
+ assert.equal(await page.evaluate(()=>__sent.length),1,'stopped after the current one');await page.click('[data-hia=close]');
+ // leaving the screen stops too
+ await page.evaluate(()=>{__jobs.q6.status='pending';__jobs.q0.status='pending';__jobs.q1.status='pending';__sent.length=0;window.__gate=new Promise(function(r){window.__release=r;});SSMPDHrInviteAll.mount(document.querySelector('.hia-slot'),{can_manage:true,people:staff});});
+ await page.waitForSelector('[data-hia=all]');await page.click('[data-hia=all]');await page.click('[data-hia=yes]');await page.waitForSelector('[data-hia=stop]');
+ await page.evaluate(()=>{document.getElementById('view-container').innerHTML='';__release();});await page.waitForTimeout(250);assert.equal(await page.evaluate(()=>__sent.length),1,'screen closed: no more sends');
+ assert(!/[\u0660-\u0669]/.test(res),'English digits');assert.deepEqual(errors,[]);await page.close();}
+ console.log('PASS hr invite all 390/690: count + names (pending/failed, no leavers), confirm, one at a time, never resends sent/sending/unknown, stop and screen close, results by name');}finally{await browser.close();}})().catch(e=>{console.error(e.message||e);process.exit(1);});

@@ -73,3 +73,8 @@
 .calm-hk .hk-s.pos b{color:var(--c-positive,#00B0BD)}.calm-hk .hk-s.neg b{color:#D0402A}.calm-hk .hk-s.warn b{color:#B8410F}.calm-hk .hk-s.zero b{color:#8A919C}
 @media (max-width:760px){.calm-hk{grid-template-columns:minmax(0,1fr)}.calm-hk .hk-main{border-inline-end:0;border-bottom:1px solid #E9ECF1;padding:16px}.calm-hk .hk-n b{font-size:32px}.calm-hk .hk-s{padding:12px}.calm-hk .hk-s b{font-size:17px}}
 .calm-hk .hk-side .hk-s{grid-column:auto}
+/* P3 «المتاح للصرف» — what it is made of (owner «موافق» 2026-12-18) */
+.int-avail{background:var(--calm-surface,#fff);border-radius:20px;box-shadow:var(--calm-shadow);padding:12px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 16px}
+.int-avail>div{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:4px 0;border-bottom:1px dashed #E3E6EB}.int-avail>div span{color:var(--calm-ink-3,#6B7480)}.int-avail>div b{unicode-bidi:isolate}
+.int-avail small{grid-column:1/-1;font-size:12px;color:var(--calm-ink-3,#6B7480)}
+@media (max-width:520px){.int-avail{grid-template-columns:1fr}}

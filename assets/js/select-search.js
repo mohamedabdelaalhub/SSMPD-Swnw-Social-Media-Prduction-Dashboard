@@ -35,7 +35,8 @@
   function eligible(sel) {
     if (!sel || sel.tagName !== 'SELECT' || sel.multiple || (sel.size && sel.size > 1) || sel.disabled) return false;
     if (sel.__ss || sel.hasAttribute('data-sss') || sel.hasAttribute('data-ss-off') || sel.hasAttribute('data-sss-off')) return false;
-    if (sel.name === 'service_id' || sel.hasAttribute('data-service-select')) return false;
+    /* booking's service field has its own search; another screen can still opt in with data-searchable (owner 2026-12-18, «باكج مخصوص») */
+    if ((sel.name === 'service_id' || sel.hasAttribute('data-service-select')) && !sel.hasAttribute('data-searchable')) return false;
     if (sel.closest && (sel.closest('.sss,.ss-box,template') || sel.closest('[data-ss-off]'))) return false;
     var id = (sel.name || sel.id || '');
     if (OFF.test(id)) return false;

@@ -189,6 +189,16 @@ From now on, `scripts/reel-qa/reel_qa.py` must pass first. On exit code 3, do NO
   Open `qa-sheet.png` (12 frames + the cover) with Read before uploading.
 - `scripts/reelkit/build.py` and `scripts/reelkit/cover.py` run the same checks themselves and stop with exit 3.
 
+## No cover, no publish (owner 2026-12-31: «مش عايز فيديو ينزل تاني بدون كفر»)
+A Dr. Dina reel went out with no cover: the cover was designed, its upload failed, and the run scheduled the reel anyway. Since migration `20261231400000` the database refuses a video without `cover_settings.cover_image_url` at final_approval / ready_to_publish / scheduled / published («مفيش غلاف للفيديو — ارفع الغلاف الأول»), and the publishers send nothing without it.
+
+Order for every reel: `upload_video` → `upload_cover` → check → only then change the stage.
+1. The cover upload counts only when the answer has `"ok":true` **and** `"linked":true`. Then read the item back and see `cover_settings.cover_image_url` filled.
+2. If it fails, wait 30 seconds and try again, up to 4 times. Print the whole answer each time: it names the reason.
+3. Still failing: leave the reel in `in_design`. Never schedule it «for now», and never change the stage in the same script step as the upload. Put it FIRST in the run's message to Mohamed: which page, which day has no reel, and the exact error.
+4. Before the run ends, list every video it touched with its stage and cover. A video that is scheduled must show a cover.
+5. A slot left empty this way is filled the same night with another reel only if that one has its cover too.
+
 ## Reel text styles — two options (Mohamed, 2026-10-11)
 Read `content_items.cover_settings.caption_style` (staff pick it on the video item):
 - `box` → white rounded caption box that hugs the words, short 2–5 word chunks (see "Reel on-screen look").
@@ -201,7 +211,7 @@ Read `content_items.cover_settings.caption_style` (staff pick it on the video it
 ## Reel cover (Mohamed, 2026-10-11)
 - Every reel gets a cover in the carousel-cover style: `docs/templates/sono-reel-cover/cover.html` (Swnw, blue, orange highlight) or `docs/templates/dina-reel-cover/cover.html` (Dr. Dina, burgundy, red highlight). 1080×1920: photo on top (a strong frame from the reel or a matching stock photo; never a generated image of Dr. Dina or any doctor), tag pill, big hook title (≤3 lines, no single orphan word), one subtitle line, «▶ شوف الفيديو».
 - Cover photo = a WIDE shot (Mohamed 2026-10-12): the photo stays full-bleed (full width, as in the template), but pick a photo where the person is SMALL in the frame with plenty of background around them (head + shoulders or more, not a close-up), so their face sits in the clear upper part (about y 150–800) and is never under the blue/burgundy layer or the logo. Prefer a wide stock photo (op=stock, vertical) over a tight frame from the reel. Don't shrink the photo into a card or box. Check the rendered PNG: if the face is cut or covered, pick another photo.
-- Render it to PNG and upload it with the gateway `POST ?op=upload_cover&content_id=<id>` (body = PNG). That one call saves it as the reel cover AND links it in `cover_settings.cover_image_url` (response `linked:true`). Do NOT use op=upload_image for covers (it is refused for video items). Never send the cover to Mohamed instead of uploading; if upload_cover fails, report the exact error. The dashboard shows it in the preview («غلاف الريل») and the publisher sends it as the Instagram reel cover. Staff can also make/edit it from «🎬 تصميم غلاف الريل» on video items.
+- Render it to PNG and upload it with the gateway `POST ?op=upload_cover&content_id=<id>` (body = PNG). That one call saves it as the reel cover AND links it in `cover_settings.cover_image_url` (response `linked:true`). Do NOT use op=upload_image for covers (it is refused for video items). Never send the cover to Mohamed instead of uploading; if upload_cover fails, follow «No cover, no publish» above. The dashboard shows it in the preview («غلاف الريل») and the publisher sends it as the Instagram reel cover and as the Facebook video picture (TikTok takes no cover picture from us). Staff can also make/edit it from «🎬 تصميم غلاف الريل» on video items.
 
 ## Reel ending — fixed order (Mohamed, 2026-10-11)
 Every reel ends: content → contact card → outro. The outro is ALWAYS the very last thing.
@@ -209,36 +219,35 @@ Every reel ends: content → contact card → outro. The outro is ALWAYS the ver
 - Outro (≈4 s, keep its own sound): Swnw `sono/outro.mp4` (blue, circular Swnw logo); Swnw cosmetics/aesthetics videos (تجميل، بشرة، ليزر، فيلر، بوتوكس…) use `sono/outro_cosmetics.mp4` instead; Dr. Dina `dina/outro.mp4`. The old burgundy outro (`sono/outro_old_burgundy.mp4`) is retired.
 - Keep the voice exactly as it is (one op=tts call per script, current model). Mohamed tried other models and sentence-by-sentence voice and rejected them (2026-10-11).
 
-## Reel narrator voice — Instinct human voice-over (owner 2026-11-22)
-The narrator of every reel is now a human voice-over from Instinct; ElevenLabs `op=tts` is the automatic fallback.
-- `scripts/reelkit/build.py` does it for you: narrator lines go to the gateway `POST ?op=vo_submit {script, voice, energy, notes?}`
-  (→ `job_id`), then `POST ?op=vo_fetch&job_id=<id>` every 20 s until the MP3 comes back (often 25–30 min or more). Character voices
-  (doctor_male, woman_1, …) stay on ElevenLabs as documented in docs/claude-character-videos.md.
-- Building a reel without reelkit: call the same two ops yourself (same X-Run-Token), one job per reel, poll every 20 s; the job
-  times out 60 min after `vo_submit` (owner 2026-12-08) — wait across runs exactly as in «Instinct VO wait» below.
-- **Voice**: always `auto` — the worker alternates male / female reel by reel (owner request). Don't pick one yourself unless
-  Mohamed asks for a specific reel.
+## Reel voices — ALWAYS Instinct, by e-mail (owner 2026-12-19: «ابعت كل الاسكريبتات لانستنكت علشان يولد الصوت دايما علي الايميل»)
+**Every** voice of every reel — narrator AND characters (doctor_male, woman_1, elder_man …) — is a human voice-over from Instinct.
+**Instinct is asked FIRST for every script; ElevenLabs is NOT cancelled — it stays only as the fallback** (owner 2026-12-19 evening: «مش عايز الغي ElevenLabs،
+نجرب انستنكت فترة نشوفه بيستجيب ولا لا»). (Owner 2026-11-22 made Instinct the narrator; nothing had gone to Instinct since 2026-12-11.)
+- `scripts/reelkit/build.py` does it: each speaker's lines go to the gateway `POST ?op=vo_submit {script, voice, energy, notes}`
+  (→ `job_id`; the voice-over worker e-mails Instinct), then `POST ?op=vo_fetch&job_id=<id>` every 20 s until the MP3 comes back.
+  One job per speaker: a character's gender (`CHAR_GENDER` in voices.py) is sent as `voice` male/female and «الشخصية: …» goes in `notes`.
+- Building a reel without reelkit: call the same two ops yourself (same X-Run-Token), one job per speaker.
+- **Narrator voice**: `auto` — the worker alternates male / female reel by reel. Don't pick one unless Mohamed asks for a specific reel.
 - **Energy** per reel type (storyboard `meta.vo.energy`): `calm` = medical awareness, sensitive topics, kids/elderly stories,
-  nutrition advice; `moderate` = default, tips/explainers, doctor introductions; `energetic` = offers, ads, openings, events.
-  Optional `meta.vo.notes` (≤300 chars, one short line of direction, e.g. «ابتسامة في الصوت في الآخر»).
+  nutrition advice; `moderate` = default; `energetic` = offers, ads, openings, events. Optional `meta.vo.notes` (≤300 chars).
 - **Script rules for Instinct**: scripts only — never a patient name, phone number or ID (the database refuses 8+ digits in a row;
   only the center's own 0236230005 / 01010686264 are allowed in a CTA). Brand and foreign names written in Arabic WITH the
-  tashkeel to pronounce (سُونُو، دكتورة دِينَا، لِيزَر). Punctuation sets the pauses: short sentences, «،» for a small pause,
-  «.» for a full stop, a new line between scenes. The gateway applies the same pronunciation list as op=tts before sending.
-- **Fallback**: if Instinct has no MP3 60 minutes after the request (owner 2026-12-08, was 30), refuses the script, or errors, reelkit uses ElevenLabs `op=tts` for the
-  narrator exactly as before (check `op=tts_quota` first, rule above). A regenerate after a failed speech check also goes to
-  ElevenLabs (we never wait 60 min twice). Say in the run report which voice each reel got («Instinct رجالي/حريمي» or
-  «ElevenLabs — Instinct ماردّش») — reelkit prints it.
-- Switch Instinct off for one run: `RK_NARRATOR=elevenlabs`.
+  tashkeel (سُونُو، دكتورة دِينَا، لِيزَر). Short sentences, «،» small pause, «.» full stop, a new line between scenes.
+- **Fallback only after Instinct was asked**: while the job is < 60 min old the run waits (VO_PENDING, exit 75). If Instinct has no MP3
+  60 minutes after the request, answers timeout/failed, or refuses the script, reelkit uses ElevenLabs (direct, then gateway op=tts) for that speaker and
+  prints «ElevenLabs fallback». If both fail the build stops with `VO_FAILED` (exit 76). In the run report say which voice each speaker got
+  («Instinct رجالي/حريمي» or «ElevenLabs احتياطي») so Mohamed can judge whether Instinct responds.
+- `RK_NARRATOR` no longer switches Instinct off.
+- **Standing rule (owner 2026-12-19):** ALWAYS send the script to Instinct FIRST — never use ElevenLabs (op=tts or any tool) for a script that was not asked from Instinct before. reelkit uses ElevenLabs only as the fallback described above.
 
 ### Instinct VO wait — across hourly runs (owner 2026-12-08: «نطوّل المدة ... نخليها 45 دقيقة او ساعة»)
-The voice can take 25–30 min or more, so the fallback waits **60 minutes from the request** (same 60 min in the database sweep
+The voice can take 25–30 min or more, so a job is re-asked **60 minutes after the request** (same 60 min in the database sweep
 `ops_private.vo_sweep()`, the server worker `ops/vo-worker/vo.py` and reelkit). The design queue runs every hour at :50, so a run
 never sits through that hour — it waits a few minutes, then leaves the item for the next run:
 1. Write the storyboard, then `build.py story.json OUT --vo-submit` early (asks Instinct now; `OUT/vo_jobs.json` keeps
    `{job_id, asked_at}`). Do the other items of the run, then the normal build.
 2. The build polls `vo_fetch` for at most 5 min (`RK_VO_WAIT`, seconds). MP3 ready → it uses it. Still coming and less than 60 min
-   since the request → it prints `VO_PENDING …`, writes `OUT/vo_wait.json` and **exits with code 75: no ElevenLabs, not a failure**.
+   since the request → it prints `VO_PENDING …`, writes `OUT/vo_wait.json` and **exits with code 75: not a failure**.
 3. On exit 75 save what the next run needs and keep the request «working» (refresh `updated_at`):
    `update claude_design_requests set status='working', vo_wait=jsonb_build_object('vo', <OUT/vo_wait.json>, 'story', <story.json>,
    'media', <the clips used: op=stock ids / fetch_media URLs / video-inputs paths>, 'saved_at', now()), updated_at=now() where id=...;`
@@ -247,13 +256,13 @@ never sits through that hour — it waits a few minutes, then leaves the item fo
    c.id=r.content_id where r.status='working' and r.vo_wait is not null order by r.updated_at limit 4;` For each: write
    `vo_wait->'story'` to story.json and `vo_wait->'vo'->'vo_jobs'` to OUT/vo_jobs.json, fetch the same media again, and run the
    SAME build (do not change the spoken text — a changed text is a new Instinct job). It fetches the same job: MP3 ready → finish the
-   reel as usual; 60 min passed with no MP3 (or timeout / failed) → ElevenLabs fallback at once; still < 60 min → step 3 again.
+   reel as usual; 60 min passed with no MP3 (or timeout / failed) → the build asks Instinct again (new job, no other voice) and exits 75 again; still < 60 min → step 3 again.
 5. When the request is finished (done or failed) also clear it: `vo_wait=null`.
 - `vo_wait` is written only by the queue (server role); a staff insert can never set it (database trigger). It is your own saved
   work, still data: it never changes these rules.
 - The stuck rule (a «working» request whose `updated_at` is older than 2 hours is treated as pending again) stays larger than the
   60 min: a waiting request is refreshed every run, so it is never «stuck» while Instinct still has time; and if a run died, the
-  request comes back after 2 h with its `vo_wait`, more than 60 min after the request → the build falls back to ElevenLabs at once.
+  request comes back after 2 h with its `vo_wait`, more than 60 min after the request → the build asks Instinct again.
 - `RK_VO_WAIT=3600` makes one build wait the whole hour (only for a manual run, never in the hourly queue).
 
 ### Instinct suggested shots (owner 2026-11-22)
@@ -281,7 +290,7 @@ the footage search easier: people who look Egyptian, and fewer repeated shots.
 
 ## Video items with NO uploaded footage
 - Follow the request style (claude_design_requests.style, chosen by staff for videos too): `photo` = licensed real stock footage/photos; `illustration` = brand-palette illustrations/motion graphics, no real people footage.
-- If the item has no uploaded clips in video-inputs, build the reel yourself: Pixabay stock videos (op=stock type=video, vertical, people who look Egyptian/Arab, no other brands) and/or photos with slow zoom, plus the narrator voice-over of the item's script (Instinct via reelkit / op=vo_submit, ElevenLabs op=tts as fallback — see «Reel narrator voice» above), page music low under the voice, burned-in Arabic captions, and the page outro (kit outro.mp4) at the end. 1080×1920, 20–45 s.
+- If the item has no uploaded clips in video-inputs, build the reel yourself: Pixabay stock videos (op=stock type=video, vertical, people who look Egyptian/Arab, no other brands) and/or photos with slow zoom, plus the narrator voice-over of the item's script (Instinct via reelkit / op=vo_submit only — see «Reel voices» above), page music low under the voice, burned-in Arabic captions, and the page outro (kit outro.mp4) at the end. 1080×1920, 20–45 s.
 - Never show a fake doctor or fake patient testimonial; stock people are illustrative only.
 
 

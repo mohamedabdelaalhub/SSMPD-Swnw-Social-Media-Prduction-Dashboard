@@ -211,6 +211,34 @@
     if (w.SSMPDToast && w.SSMPDToast.show) w.SSMPDToast.show(msg, "error");
     return { data: null, error: { message: msg, hint: "shift_guard:" + (g.reason || "need_open") } };
   }
+  /* simple shifts (owner 2026-12-23): the collect windows send shift_id "auto" ONLY while the switch is ON and the user has no open shift.
+     The shift is opened (or found) first, then the same payment goes with its real id. Opening fails → the payment is not sent. If the
+     payment is refused after that, the shift stays open and empty, and the retry uses it. */
+  var AUTO = "auto", PAY = ["collect", "collect_multi", "collect_split"], ensuring = null;
+  /* may a collect window offer "auto"? Live workspace, switch ON, and this wrapper is in place */
+  function autoShift(ws) { var D = w.SSMPDReceptionDrawer, c = client(); return !!(ws && ws.mode === "live" && D && D.simpleEnabled && D.simpleEnabled() && c && c.__rsgWrapped); }
+  function isAuto(x) { return !!x && x.shift_id === AUTO; }
+  function drawerMoney(x) { return x.method === "cash" || x.method === "pos"; }   /* the server ties only these two to a shift */
+  function wantsShift(p) { return isAuto(p) || !!(p && Array.isArray(p.parts) && p.parts.some(isAuto)); }
+  function fillShift(p, id) {
+    var one = function (x) { if (!isAuto(x)) return x; var y = Object.assign({}, x); if (drawerMoney(x)) y.shift_id = id; else delete y.shift_id; return y; };
+    p = one(p); return Array.isArray(p.parts) ? Object.assign({}, p, { parts: p.parts.map(one) }) : p;
+  }
+  function ensureShift(orig) {
+    if (ensuring) return ensuring;
+    var done = function (v) { ensuring = null; return v; };
+    return ensuring = new Promise(function (ok) { ok(orig("clinic_finance_shift_ensure", { p_token: w.crypto.randomUUID() })); }).then(done, function (e) { done(); throw e; });
+  }
+  function payWithShift(orig, name, args) {
+    var p = args.p_payload, send = function (id) { return orig(name, Object.assign({}, args, { p_payload: fillShift(p, id) })); };
+    if (![p].concat(p.parts || []).some(function (x) { return isAuto(x) && drawerMoney(x); })) return send(null);   /* wallet / bank / InstaPay: no drawer needed */
+    return ensureShift(orig).then(function (r) {
+      if (!r || r.error) return { data: null, error: (r && r.error) || { message: "ورديتك ما اتفتحتش، والدفعة ما اتسجلتش. جرّب تاني." } };
+      var id = r.data && r.data.shift_id; if (!id) return { data: null, error: { message: "افتح ورديتك الأول، وبعدين سجّل الدفعة." } };
+      if (r.data.opened) { load(true); var D = w.SSMPDReceptionDrawer; if (D && D.shiftOpened) D.shiftOpened(); }
+      return send(id);
+    });
+  }
   /* mirror the server list: stop the desk actions before they are sent, and refresh the card when the server refuses one */
   function wrap() {
     var c = client(); if (!c || c.__rsgWrapped) return !!c;
@@ -218,6 +246,7 @@
     c.rpc = function (name, args) {
       var act = args && args.p_action, guarded = (name === "clinic_reception_command" && DESK.indexOf(act) >= 0) || (name === "clinic_reception_journey_command" && JOURNEY.indexOf(act) >= 0);
       if (guarded && locked()) { paint(); return Promise.resolve(refusal()); }
+      if (name === "clinic_reception_command" && PAY.indexOf(act) >= 0 && wantsShift(args.p_payload)) return payWithShift(orig, name, args);
       var res = orig(name, args);
       if (guarded) return Promise.resolve(res).then(function (r) { if (r && r.error && LOCK_RE.test(r.error.message || "")) load(true); return r; });
       if ((name === "clinic_reception_command" && /^shift_(open|close)$/.test(act || "")) || name === "clinic_booking_shift" || name === "clinic_finance_peer_handover" || name === "clinic_finance_treasury_command")
@@ -233,6 +262,6 @@
     if (!obs && w.MutationObserver) { obs = new MutationObserver(function () { if (st.data || st.watch) paint(); }); obs.observe(d.body, { childList: true, subtree: true }); }
     w.setInterval(function () { load(false); }, 15000);
   }
-  w.SSMPDShiftGuard = { refresh: function () { return load(true); }, state: function () { return st.data; }, openAsk: openAsk, _paint: paint };
+  w.SSMPDShiftGuard = { refresh: function () { return load(true); }, state: function () { return st.data; }, openAsk: openAsk, autoShift: autoShift, _paint: paint };
   if (d.body) w.setTimeout(start, 0); else d.addEventListener("DOMContentLoaded", start, { once: true });
 })(window, document);

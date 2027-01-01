@@ -23,6 +23,9 @@ const TOUCH=/clinic_reception\.(serves_service|auto_time_service|provider_serves
 const DEF=/create (or replace )?function clinic_reception\.(serves_service|auto_time_service|provider_serves_code|auto_book_service|auto_book_service_for|consult_kind|consult_pickable|consult_rank)\(|alter function clinic_reception\.(serves_service|auto_time_service|provider_serves_code)\b/;
 const later=fs.readdirSync(M).filter(f=>f.endsWith('.sql')&&f>'20261126050000_restricted_doctor_scope.sql').sort().filter(f=>DEF.test(fs.readFileSync(M+f,'utf8')));
 assert(later.includes('20261127310000_auto_pick_own_department.sql'),'the own-department fix is part of the chain');
+const FIN=(()=>{const s=fs.readFileSync(M+'20261108230000_department_contracts.sql','utf8'),cutIt=(a,b)=>{const i=s.indexOf(a);assert(i>=0,a);return s.slice(i,s.indexOf(b,i)+b.length);};
+ return "do $c$ begin if to_regprocedure('clinic_finance.doctor_contract_for_service(text,text,text,text,date)') is null then execute $x$"+cutIt('create function clinic_finance.doctor_contract_for_service','\n$$;')+"$x$; end if; end $c$;"
+  +cutIt('create or replace function clinic_reception.sync_doctor_contract','end $$;')+fs.readFileSync(M+'20261126160000_unit_provider_no_doctor_fee.sql','utf8');})();
 // (4) coverage of the live check: every picker migration from the fix on has a live rollback with the check block verbatim
 const LC=fs.readFileSync(path.join(__dirname,'masa-auto-service-live-check.sql'),'utf8');
 const blk=(t)=>{const i=t.indexOf('-- >>> BEGIN masa-auto-service-check'),j=t.indexOf('-- >>> END masa-auto-service-check <<<');return i>=0&&j>i?t.slice(i,j):null;};
@@ -51,6 +54,8 @@ create function clinic_reception.auto_book_place_day_only(p_id uuid, p_workspace
   return clinic_reception.auto_time_service(p_workspace, b.provider_id, b.needed_service); end $f$;\`);
 // the «مين نفّذ الخدمة؟» rule (20261202110000) is not in this harness; 20261203010000 (ER by nursing) wraps it: a neutral stub when absent
 await db.exec("do $s$ begin if to_regprocedure('clinic_reception.order_is_nursing(uuid)') is null then execute 'create function clinic_reception.order_is_nursing(p uuid) returns boolean language sql stable as $f$ select false $f$'; end if; end $s$;");
+// the finishing rule (one live contract per doctor + service) is not in this harness either; 20261223310000 asks it: the REAL functions of 20261108230000 / 20261126160000
+await db.exec(${JSON.stringify(FIN)});
 for(const f of ${JSON.stringify(later)})await db.exec(require('fs').readFileSync(${JSON.stringify(M)}+f,'utf8'));
 await as(1);
 const D=['باطنة','جلدية','امراض الدم','اطفال','علاج طبيعي','الاسنان'];

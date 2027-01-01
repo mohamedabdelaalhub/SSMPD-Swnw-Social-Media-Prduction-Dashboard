@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/lazy-load.js",
+  "after": "xlsx-on-demand.js"
+}

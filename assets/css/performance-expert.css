@@ -246,3 +246,5 @@
  }
 }
 @media (prefers-reduced-motion:reduce){.pf-shell *{transition:none!important}}
+/* owner 2026-12-23: in a narrow column the numbers drop under the post title instead of squeezing it */
+.pf-shell .pfc-post{flex-wrap:wrap}.pf-shell .pfc-post .pfc-grow{flex:1 1 160px}

@@ -230,6 +230,15 @@ async function patientInScope(req: Request, patientId: string): Promise<boolean>
   return data === true;
 }
 
+// «الدكتور المعالج يقراه» (owner 2026-12-27, migration 20261227160000): asked as the caller; any error or an older database = no.
+// Identity and insurance documents are not part of what he reads.
+async function treatsPatient(req: Request, file: { patient_id: string; category: string }): Promise<boolean> {
+  if (["id_document", "insurance"].includes(file.category)) return false;
+  const c = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+  const { data, error } = await c.rpc("patient_file_access", { p_patient: file.patient_id });
+  return !error && !!data && (data as { treating?: boolean }).treating === true;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "GET") return json({ error: "Method not allowed" }, 405);
@@ -271,7 +280,8 @@ Deno.serve(async (req) => {
       const reception = !!caller.has_archive_reception_access; // Owner 2026-11-19: reception / CS archive scope can open files
       const doctorOnly = caller.has_archive_view_only && !canReviewOrFull && !reception;
       const allowed = canReviewOrFull || caller.has_archive_view_only || isNursing(caller) || reception;
-      if (!allowed) return json({ error: "مفيش صلاحية أرشيف المرضى" }, 403);
+      const doctorAccount = [caller.role, ...(caller.extra_roles ?? [])].includes("sono_doctor");
+      if (!allowed && !(doctorAccount && await treatsPatient(req, fileRow))) return json({ error: "مفيش صلاحية أرشيف المرضى" }, 403);
       try { if (!(await patientInScope(req, fileRow.patient_id))) return json({ error: "الملف غير موجود" }, 404); } catch (e) { return json({ error: (e as Error).message }, 500); }
 
       if (doctorOnly) {
@@ -282,7 +292,7 @@ Deno.serve(async (req) => {
           .eq("doctor_id", caller.id)
           .eq("status", "pending")
           .maybeSingle();
-        if (!assignment) return json({ error: "السجل ده مش محال لك" }, 403);
+        if (!assignment && !(await treatsPatient(req, fileRow))) return json({ error: "السجل ده مش محال لك" }, 403);
       }
     } else {
       const portalAuth: any = await authorizePortalAccess(admin, user.id, fileRow);

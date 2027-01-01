@@ -1,0 +1,13 @@
+/* «تسليمات بانتظارك» (assets/js/finance/handover-inbox.js) — Swnw Calm, loaded with the component (owner 2026-12-16 lazy). */
+.hib-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hib-row{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--calm-bg,#F5F7FA)}
+.hib-who{display:grid;gap:2px;min-width:0}.hib-who b{font-size:15px;color:var(--calm-ink,#16212E)}.hib-who small{font-size:12px;color:var(--calm-ink-3,#6B7480)}
+.hib-amt{display:flex;align-items:baseline;gap:4px;justify-self:end}.hib-amt b{font-size:20px;font-weight:600;color:var(--calm-ink,#16212E);unicode-bidi:isolate}.hib-amt i{font-style:normal;font-size:12px;color:var(--calm-ink-3,#6B7480)}
+.hib-acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.hib-acts .calm-btn{flex:1;justify-content:center;min-height:40px}
+.hib-foot{margin:0;font-size:12px;color:var(--calm-ink-3,#6B7480)}
+.hib-form{display:grid;gap:10px}.hib-kv{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed #E3E6EB}
+.hib-kv b{unicode-bidi:isolate}.hib-kv b.is-neg{color:#D0402A}.hib-kv b.is-pos{color:var(--c-positive,#00B0BD)}
+.hib-explain{margin:0;font-size:13px;color:var(--calm-ink-2,#3B4654)}
+.hib-win{display:grid;gap:10px}.hib-win .hib-card{box-shadow:none;padding:0}.hib-win footer{display:flex;justify-content:flex-start}
+.hib-bell{position:absolute;top:-8px;left:-8px;min-width:20px;height:20px;border-radius:99px;border:2px solid #fff;background:#0F369D;color:#fff;font:700 11px/16px system-ui,Tahoma,sans-serif;padding:0 5px;cursor:pointer;z-index:2}
+@media (max-width:520px){.hib-acts{display:grid;grid-template-columns:1fr}.hib-amt b{font-size:18px}}

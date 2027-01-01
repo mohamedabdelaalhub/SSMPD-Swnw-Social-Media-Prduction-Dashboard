@@ -73,7 +73,8 @@ if(mo&&d.body)mo.observe(d.body,{childList:true});
 function cardHtml(mine){return '<section class="rse-card emd-card" data-emd aria-label="على حساب الموظف"><div class="rse-head"><h4>على حساب الموظف <small>— يتخصم من المرتب</small></h4>'+
   '<button type="button" class="btn" data-emd-convert>تحويل تحصيل لمديونية على الموظف</button></div>'+
   '<p class="rse-note">للإيصال النقدي اللي اتسجل بالغلط ومادخلش فلوس، والمريض موظف أو قريبه. بعد الموافقة الكاش المتوقع في الدرج بيقل بنفس المبلغ.</p>'+
-  (mine.length?'<ul class="rse-list rdr-list">'+mine.map(function(x){return '<li><span>'+esc(KIND[x.kind]||x.kind)+' — '+who(x)+(x.visit_no?' · زيارة '+esc(x.visit_no):'')+'</span><b dir="ltr">'+money(x.amount)+'</b><small>'+esc(plan(x))+'</small>'+badge(x.status)+
+  /* owner 2026-12-18 «ودا ليه ظاهر لمازن وهو علي هدي؟»: the list is only what THIS user filed (server: requested_by = me) — say so */
+  (mine.length?'<p class="rse-note" data-emd-mine-note>دي طلبات إنت اللي بعتها بس — زمايلك مش بيشوفوها، والحسابات والمدير هم اللي بيعتمدوا.</p><ul class="rse-list rdr-list">'+mine.map(function(x){return '<li><span><b class="emd-mine" data-emd-mine>طلبك</b> '+esc(KIND[x.kind]||x.kind)+' — '+who(x)+(x.visit_no?' · زيارة '+esc(x.visit_no):'')+'</span><b dir="ltr">'+money(x.amount)+'</b><small>'+esc(plan(x))+'</small>'+badge(x.status)+
    (x.status==='rejected'&&x.note?'<small>'+esc(x.note)+'</small>':'')+(x.status==='pending'&&x.mine?'<button type="button" class="btn ghost" data-emd-cancel="'+esc(x.id)+'">الغي</button>':'')+'</li>';}).join('')+'</ul>':'')+'</section>';}
 function convertModal(c,items,done,next){if(!items.length){toast('مفيش إيصالات نقدي لموظف أو قريبه في آخر 14 يوم','error');return null;}
  var free=items.filter(function(x){return !x.open;});if(!free.length){toast('كل الإيصالات دي عليها طلب بالفعل','error');return null;}

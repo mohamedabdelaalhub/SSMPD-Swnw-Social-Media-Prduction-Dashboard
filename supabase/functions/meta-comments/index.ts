@@ -1,7 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { decideReply, clinicInfo, withContact } from "./ai.ts";
-import { syncMessages, sendManualMessage, suggestMessage, agentOwnsOf } from "./messages.ts";
+import { syncMessages, syncStoredInstagramReplies, syncOneConversation, sendManualMessage, suggestMessage, agentOwnsOf } from "./messages.ts";
+import { instantAllowed } from "../_shared/instant-messenger.ts";
 import { agentOn, messagesAutopilot, agentCommentDecision } from "./agent.mjs";
 import { cleanText, saveCommentRows, releaseStuckSending, sendApprovedComments } from "./comment-store.ts";
 import { readFbThreads } from "./fb-comments.ts";
@@ -30,7 +31,11 @@ const MAX_POST_AGE_DAYS = 30;
 const RUN_BUDGET_MS = Number(Deno.env.get("META_COMMENTS_BUDGET_MS")) || 25000;
 // One run re-reads at most this many posts per brand (oldest-read first): after a Meta pause every post is «stale» at once, and reading
 // them all in one run (2026-12-12: 85 posts) is what made the worker run out (546 WORKER_LIMIT). The rest follow on the next runs.
-const MAX_READS_PER_RUN = Number(Deno.env.get("META_COMMENTS_MAX_READS")) || 15;
+const MAX_READS_PER_RUN = Number(Deno.env.get("META_COMMENTS_MAX_READS")) || 6;
+// Graph requests one brand may make in one run. 2026-12-16: runs died at ~3.6 s with the budget nowhere near used — each HTTPS request (TLS + JSON)
+// costs CPU and the edge worker has a small CPU allowance; a post with 20 comments needs 1 + 20 requests (one per comment with replies).
+// A post is started only while the brand is under this number, so a post is always read completely (never half-read and stamped as read).
+const MAX_GRAPH_CALLS_PER_BRAND = Number(Deno.env.get("META_COMMENTS_MAX_CALLS")) || 40;
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -56,9 +61,10 @@ type Row = Record<string, unknown>;
 // pause is recorded for every sync (and the publisher) to see. Usage at/above SOFT_USAGE_PCT records a short soft pause for the
 // background syncs (publishing is not held by it).
 function pageGet(db: any, brand: string) {
-  let stopped = false, softNoted = false;
-  return async (path: string, params: Record<string, string>): Promise<GraphResult> => {
+  let stopped = false, softNoted = false, calls = 0;
+  const fn = async (path: string, params: Record<string, string>): Promise<GraphResult> => {
     if (stopped) return { ok: false, data: {}, error: "skipped: Meta asked to slow down on this page" };
+    calls++;
     const r = await gget(path, params);
     if (!r.ok && isMetaRateLimit(r.error)) {
       stopped = true;
@@ -69,6 +75,7 @@ function pageGet(db: any, brand: string) {
     }
     return r;
   };
+  return Object.assign(fn, { calls: () => calls });
 }
 
 async function syncBrand(db: any, brand: string, cfg: any, jobs: any[], report: any, deadline = Infinity) {
@@ -157,6 +164,8 @@ async function syncBrand(db: any, brand: string, cfg: any, jobs: any[], report: 
     const out = { rows: [] as Row[], replied: [] as string[], failedRef: null as string | null, permanentRef: null as string | null };
     // Out of time: do not start another post (it is not stamped as read, so the next run takes it first).
     if (Date.now() > deadline) { out.failedRef = job.facebook_post_id || job.instagram_media_id; report.deadline = true; return out; }
+    // Request budget of this brand for this run reached: leave the whole post (not stamped, first in line next run).
+    if (gget.calls() >= MAX_GRAPH_CALLS_PER_BRAND) { out.failedRef = job.facebook_post_id || job.instagram_media_id; report.call_budget = true; return out; }
     if (job.facebook_post_id) {
       const t = await readFbThreads(gget, job.facebook_post_id, token, report.errors, brand);
       if (!t.ok) { if (t.permanent) out.permanentRef = job.facebook_post_id; else out.failedRef = job.facebook_post_id; }
@@ -224,6 +233,7 @@ async function syncBrand(db: any, brand: string, cfg: any, jobs: any[], report: 
     await db.from("social_comments").update({ status: "replied", updated_at: new Date().toISOString() })
       .in("id", answered.slice(i, i + 80)).in("status", ["new", "drafted"]);
   }
+  report.graph_calls = (report.graph_calls || 0) + gget.calls();
 }
 function fbRow(brand: string, job: any, c: any, parent: string | null, isPage: boolean): Row {
   return {
@@ -365,6 +375,27 @@ async function autopilotComments(db: any, report: any, agent: any = {}, pausedBr
     report.autopilot = (report.autopilot || 0) + 1;
   }
 }
+// INSTANT Messenger reply (2026-12-18): called by meta-messenger-webhook (X-Cron-Secret) when a customer writes. Same rules as the poll — scope guard, booking flow,
+// 24h window, cooldown, agent hand-over — for ONE conversation (1 Graph call). Rollout switch: META_INSTANT_REPLIES / META_INSTANT_PSIDS (_shared/instant-messenger.ts).
+// The poll stays the safety net; the claim (public.social_claim_message) stops the two paths from answering the same message twice. Nothing of the message is returned.
+async function instantMessage(db: any, body: any) {
+  const psid = String(body?.psid || "").replace(/\D/g, "").slice(0, 40), pageId = String(body?.page_id || "").replace(/\D/g, "").slice(0, 40);
+  if (!instantAllowed(Deno.env.get("META_INSTANT_REPLIES"), Deno.env.get("META_INSTANT_PSIDS"), psid)) return { ok: true, skipped: "off_or_not_allowed" };
+  if (!psid || !pageId) return { ok: false, error: "page_id and psid required" };
+  const platform: "messenger" | "instagram" = body?.platform === "instagram" ? "instagram" : "messenger";   // Instagram events carry the Instagram account id in page_id
+  const { data: cfgs } = await db.from("meta_brand_config").select("*").eq(platform === "instagram" ? "instagram_business_account_id" : "facebook_page_id", pageId).limit(1);
+  const cfg = (cfgs || [])[0];
+  if (!cfg) return { ok: true, skipped: "unknown_page" };
+  const brand: string = cfg.brand, token = pageToken(brand);
+  if (!token) return { ok: false, error: "no page token" };
+  if (await cooldownUntil(db, brand)) return { ok: true, skipped: "cooldown" }; // Meta asked us to leave the page alone: the poll (also paused) takes it later
+  const auto = await autopilotSettings(db), agent = await agentSettings(db).catch(() => agentOwnsOf(null));
+  if (!messagesAutopilot(auto.messages, agent, brand)) return { ok: true, skipped: agentOn(agent, brand) ? "agent_owns" : "autopilot_off" };
+  const report: any = { seen: 0, sent: 0, errors: [] as string[] };
+  await syncOneConversation(db, brand, cfg, token, report, true, psid, platform);
+  if (report.instantGraphError && isMetaRateLimit(report.instantGraphError)) await setCooldown(db, brand, { hard: true, reason: String(report.instantGraphError), source: "meta-comments-instant" });
+  return { ok: true, brand, instant: report.instant || 0, replied: report.messagesReplied || 0, claimSkipped: report.claimSkipped || 0, errors: (report.errors || []).slice(0, 5).map((e: unknown) => String(e).slice(0, 120)) };
+}
 async function autopilotSettings(db: any): Promise<{ comments: boolean; messages: boolean }> {
   const { data } = await db.from("social_settings").select("value").eq("key", "autopilot").maybeSingle();
   return { comments: data?.value?.comments !== false, messages: data?.value?.messages !== false };
@@ -457,6 +488,10 @@ async function runSync(db: any, report: any, mode: RunMode = "all") {
     await budgeted("autopilotComments", () => autopilotComments(db, report, agent, pausedBrands, deadline));
     await budgeted("sendApproved (autopilot)", () => sendApproved(db, report, undefined, pausedBrands)); // replies the autopilot just approved go out in this run
   }
+  if (mode === "read") for (const [brand] of brands) {   // Instagram DMs stored by the webhook are answered in the read half too (halves alternate, so this halves the wait)
+    const cfg = (cfgs || []).find((c: any) => c.brand === brand), token = pageToken(brand);
+    if (token && cfg && !pausedBrands.has(brand)) await budgeted(`${brand} instagram stored`, () => syncStoredInstagramReplies(db, brand, cfg, token, report, messagesAutopilot(auto.messages, agent, brand), agentOn(agent, brand), deadline));
+  }
   if (mode !== "read") for (const [brand] of brands) {
     const cfg = (cfgs || []).find((c: any) => c.brand === brand);
     const token = pageToken(brand);
@@ -491,7 +526,8 @@ Deno.serve(async (req) => {
     const admin = (adminRows || [])[0] || null;
     const { data: extra } = admin ? await db.from("admin_extra_roles").select("role").in("admin_id", (adminRows || []).map((a: any) => a.id)) : { data: [] };
     const roles = admin ? [...(adminRows || []).map((a: any) => a.role), ...(extra || []).map((r: any) => r.role)] : [];
-    if (!roles.some((r: string) => ["page_manager", "approver", "general_manager", "super_admin"].includes(r))) return reply({ ok: false, error: "FORBIDDEN" }, 403);
+    // comments_replier («الرد على التعليقات والرسائل فقط», 2026-12-18) = the staff REPLY actions below only; wa_template_submit / wa_template_requests stay super_admin only (checked further down)
+    if (!roles.some((r: string) => ["page_manager", "approver", "general_manager", "super_admin", "comments_replier"].includes(r))) return reply({ ok: false, error: "FORBIDDEN" }, 403);
     if (body.action === "suggest") {
       if (typeof body.id !== "string") return reply({ ok: false, error: "id required" }, 400);
       const r = await suggestReply(db, body.id);
@@ -539,6 +575,7 @@ Deno.serve(async (req) => {
     return reply({ ok: true, ...report });
   }
 
+  if (body.action === "instant_message") return reply(await instantMessage(db, body)); // cron secret only (we are past the staff branch)
   const report = { seen: 0, sent: 0, errors: [] as string[] };
   const mode: RunMode = ["all", "read", "reply"].includes(body.mode) ? body.mode : await nextRunMode(db);
   await runSync(db, report, mode);

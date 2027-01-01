@@ -50,6 +50,7 @@ assets/css/finance-section-template.css
 assets/css/finance-today.css
 assets/css/fix-visit.css
 assets/css/floating-dock.css
+assets/css/header-layout.css
 assets/css/header-v2.css
 assets/css/home-settings.css
 assets/css/hr-early-leave.css
@@ -306,6 +307,9 @@ assets/js/finance/finance-staff-insurance.js
 assets/js/finance/finance-staff-settlement.js
 assets/js/finance/finance-staff-tax.js
 assets/js/finance/finance-statement-import.js
+assets/js/finance/finance-supplier-invoices.js
+assets/js/finance/finance-supplier-pay.js
+assets/js/finance/finance-supplier-return.js
 assets/js/finance/finance-suppliers.js
 assets/js/finance/finance-today.js
 assets/js/finance/finance-treasury.js
@@ -320,6 +324,7 @@ assets/js/finance/render-accounting.js
 assets/js/finance/tax-status.js
 assets/js/finance/treasury-accordion.js
 assets/js/floating-dock.js
+assets/js/header-layout.js
 assets/js/home-charts.js
 assets/js/hr/employee-debt.js
 assets/js/hr/employee-performance.js
@@ -385,6 +390,7 @@ assets/js/inventory/medicines-pricing.js
 assets/js/inventory/pharmacy-buy.js
 assets/js/inventory/render-inventory.js
 assets/js/latin-digits.js
+assets/js/lazy-load.js
 assets/js/leads/leads-booking-funnel.js
 assets/js/leads/leads-card-facts.js
 assets/js/leads/leads-dashboard-look.js
@@ -408,6 +414,7 @@ assets/js/nav-state.js
 assets/js/navigation-ui.js
 assets/js/nutrition-view.js
 assets/js/observer-throttle.js
+assets/js/owner-secret-drop.js
 assets/js/pages-redirect.js
 assets/js/patients/child-assessment-forms.js
 assets/js/patients/doctor-grades.js
@@ -421,6 +428,7 @@ assets/js/patients/patient-files-prewarm.js
 assets/js/patients/patient-medical-report.js
 assets/js/patients/patient-profile-ui.js
 assets/js/patients/patient-reception-visits.js
+assets/js/patients/patient-smoking.js
 assets/js/patients/portal-visibility-controls.js
 assets/js/patients/psychology-workspace.js
 assets/js/patients/render-clinic-info.js
@@ -483,6 +491,7 @@ assets/js/reception/reception-minicards.js
 assets/js/reception/reception-new-booking.js
 assets/js/reception/reception-no-meter.js
 assets/js/reception/reception-ops-approval.js
+assets/js/reception/reception-ortho-plan.js
 assets/js/reception/reception-outbox-more.js
 assets/js/reception/reception-overbook.js
 assets/js/reception/reception-owed.js
@@ -556,3 +565,4 @@ assets/js/upload-box.js
 assets/js/usage-counts.js
 assets/js/usage-heatmap.js
 assets/js/workflow.js
+assets/js/xlsx-on-demand.js

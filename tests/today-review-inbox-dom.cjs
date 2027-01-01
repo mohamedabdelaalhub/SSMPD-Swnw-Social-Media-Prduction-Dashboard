@@ -103,8 +103,9 @@ async function submit(t,note){const f=t.d.querySelector('.tri-modal form');f.ele
  // empty state
  const e=await run('accountant',{visible:true,can_review:true,treasury:null,shifts:[],open_shifts:[],handovers:[],requests:[],counts:{total:0}});
  assert(e.d.querySelector('[data-tri-empty]').textContent.includes('مفيش حاجة مستنياك'));assert(!e.d.querySelector('[data-tri-badge]'));e.w.SSMPDReviewInbox.stop();e.w.close();
- // reception: no inbox and no RPC call
- const rc=await run('reception',fixture());assert(!rc.d.querySelector('[data-review-inbox]'));assert(!rc.calls.length,'no RPC for reception');rc.w.SSMPDReviewInbox.stop();rc.w.close();
+ // reception: no inbox; one read per sign-in only (mig 20261220040000: the server says whether a store / HR / direct-manager «narrow» inbox applies)
+ const rc=await run('reception',fixture());assert(!rc.d.querySelector('[data-review-inbox]'));assert(rc.calls.length<=1&&rc.calls.every(c=>c[0]==='clinic_review_inbox'),'reception: at most the one sign-in read');
+ await rc.w.SSMPDReviewInbox.load(true);assert(rc.calls.length<=1,'no polling for reception');rc.w.SSMPDReviewInbox.stop();rc.w.close();
  console.log('PASS today review inbox DOM: groups as closed buttons with counts (remembered), fold «💰 الخزن» closed by default below the timeline (bar + header chip, orange when urgent, remembered per user, tab jump opens it), treasury/shifts/requests for reviewers, mandatory note, existing RPCs (reception request, desk payout, finance request, reception shift), decided item disappears, own item without approve, badge, empty state, remount, nothing for reception.');
  process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

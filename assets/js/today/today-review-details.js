@@ -65,8 +65,31 @@
     return out;
   }
   function openShiftOf(data, pred) { var l = arr(data && data.open_shifts).filter(pred); return l.length === 1 ? l[0] : null; }
-  function cashByShiftId(data, it, shiftId, amount, who) {
+  /* the open shift of a main treasury is not in open_shifts: it comes in main_shifts (mig 20261224150000) with what can be spent. Before that
+     migration the inbox still carries the main treasury's own open shift and its book balance. A shift in none of them is really closed. */
+  function mainShiftOf(data, id) {
+    if (Array.isArray(data && data.main_shifts)) return by(data.main_shifts, id);
+    var t = obj(data && data.treasury), s = t && obj(t.shift);
+    return s && s.id === id ? { id: id, register: t.register, cashier: s.custodian, book: t.balance } : null;
+  }
+  function mainBlock(s, amount, incoming) {
+    var name = s.register || 'الخزينة الرئيسية', amt = n2(amount), av = s.available == null ? null : n2(s.available), book = s.book == null ? null : n2(s.book);
+    var out = kv(name, 'مفتوحة' + (s.cashier ? ' · مع ' + esc(s.cashier) : ''), 'data-rvd-main="open"');
+    if (av != null) out += kv('المتاح للصرف دلوقتي', num(av, 'اللي ينفع يتصرف من «' + name + '» دلوقتي ' + money(av) + '.'), 'data-rvd-cash-now');
+    if (book != null && (av == null || av < book)) out += kv('الرصيد الدفتري', num(book, 'رصيد «' + name + '» حسب الحسابات ' + money(book) + '.'), 'data-rvd-cash-book');
+    if (av != null && book != null && av < book) out += line('المتاح أقل من الرصيد الدفتري: مش محسوب فيه الفلوس اللي اتبعتت ولسه ما اتستلمتش، ولا اللي طلع ناقص في آخر جرد' + (s.counted_at ? ' (' + esc(when(s.counted_at)) + ')' : '') + ' ولسه ما اتسوّاش.', '', 'data-rvd-cash-count');   /* one cash figure, 20261224300000 */
+    if (av == null) out += muted('المتاح للصرف مش ظاهر هنا.');
+    if (incoming) return out;
+    out += kv('المبلغ المطلوب', num(amt, 'الطلب ده عايز يصرف ' + money(amt) + ' من الكاش.'));
+    if (av != null) out += av >= amt ? line('✓ الكاش كفاية: بعد الصرف هيفضل ' + esc(money(av - amt)) + ' متاح.', 'ok', 'data-rvd-cash="ok"')
+      : line('⛔ المتاح (' + esc(money(av)) + ') أقل من المطلوب (' + esc(money(amt)) + ')، ناقص ' + esc(money(amt - av)) + '. الاعتماد هيترفض لحد ما يبقى فيها كاش كفاية.', 'bad', 'data-rvd-cash="short"');
+    return out;
+  }
+  /* incoming: the money comes INTO the drawer (رد مورد), so there is nothing to compare */
+  function cashByShiftId(data, it, shiftId, amount, who, incoming) {
     if (!shiftId) return '';
+    var m = mainShiftOf(data, shiftId);
+    if (m) return box('الكاش', mainBlock(m, amount, incoming), 'data-rvd-cash-box');
     var s = openShiftOf(data, function (x) { return x.id === shiftId; });
     if (!s) return box('الكاش', cashBlock({ amount: amount, who: who, noShift: true }), 'data-rvd-cash-box');
     return box('الكاش', cashBlock({ cash: s.expected, amount: amount, who: s.cashier || who }), 'data-rvd-cash-box');
@@ -111,9 +134,20 @@
   }
 
   /* ---------- the reception case (file, visit, services, invoice, payments, who collected) ---------- */
-  function rxSnapshot(ws, at) {
-    var day = cairoDay(at) || cairoDay();
-    return cached('rx|' + ws + '|' + day, function () { return rpc('clinic_reception_snapshot', { p_workspace: ws, p_from: addDays(day, -14), p_to: day }); });
+  /* owner bug 2026-12-18 («تفاصيل الحالة»: canceling statement due to statement timeout): one 15-day snapshot of the live workspace was too
+     heavy. Now the case's own day first, then 3 days, then 14 — the wider read only when the case isn't found (a failed wide read keeps
+     the narrower result). */
+  function rxSnapshot(ws, at, days) {
+    var day = cairoDay(at) || cairoDay(), back = days == null ? 14 : days;
+    return cached('rx|' + ws + '|' + day + '|' + back, function () { return rpc('clinic_reception_snapshot', { p_workspace: ws, p_from: addDays(day, -back), p_to: day }); });
+  }
+  function rxFind(ws, at, found) {
+    var steps = [0, 3, 14];
+    function step(i, last) {
+      return rxSnapshot(ws, at, steps[i]).then(function (s) { s = obj(s) || {}; return found(s) || i === steps.length - 1 ? s : step(i + 1, s); },
+        function (e) { if (last) return last; throw e; });
+    }
+    return step(0, null);
   }
   function peopleOf(s) { var m = {}; arr(s.people).concat(arr(s.actors)).forEach(function (p) { if (p && p.id) m[p.id] = p.name; }); return m; }
   function collectors(s, invIds) {
@@ -150,7 +184,9 @@
   }
   function rxRequest(it) {
     if (!it.workspace_id) return Promise.resolve(fallback(it));
-    return rxSnapshot(it.workspace_id, it.at).then(function (s) {
+    var hasVisit = function (s) { var req = it.source === 'rx_request' ? by(s.requests, it.id) : null, p = obj(req && req.payload) || {}, inv = req ? by(s.invoices, req.subject_id) : null;
+      return !!(by(s.visits, p.visit_id) || (inv && by(s.visits, inv.visit_id)) || (it.visit_no != null && arr(s.visits).some(function (v) { return String(v.visit_no) === String(it.visit_no); }))); };
+    return rxFind(it.workspace_id, it.at, hasVisit).then(function (s) {
       s = obj(s) || {};
       var req = it.source === 'rx_request' ? by(s.requests, it.id) : null, p = obj(req && req.payload) || {};
       var inv = req ? by(s.invoices, req.subject_id) : null;
@@ -233,7 +269,8 @@
       '<header><b><bdi dir="ltr">' + esc(c.reference || ('#' + n)) + '</bdi></b><span>' + esc(file || 'ملف مش ظاهر') + '</span>' + link + '</header>' +
       '<div class="rvd-grid">' +
         kv('الزيارة', esc(visit && visit.visit_no != null ? 'زيارة ' + visit.visit_no : '—')) +
-        kv('التاريخ والوقت', esc(when(c.created_at)) + (c.work_day ? '<small>يوم الشغل ' + esc(dayName(c.work_day)) + (c.shift_owner ? ' · وردية ' + esc(c.shift_owner) : '') + '</small>' : '')) +
+        kv('التاريخ والوقت', esc(when(c.created_at)) + (c.work_day ? '<small>يوم الشغل ' + esc(dayName(c.work_day)) + (c.shift_owner ? ' · وردية ' + esc(c.shift_owner) : '') + '</small>' : '') +
+          (c.arrived_day && c.done_day && String(c.arrived_day).slice(0, 10) !== String(c.done_day).slice(0, 10) ? '<small data-rvd-arr>وصل يوم ' + esc(dayName(c.arrived_day)) + ' / اتنفذت يوم ' + esc(dayName(c.done_day)) + '</small>' : '')) +
         kv('الخدمة', esc(svc)) +
         kv('سعر الخدمة', num(price, 'سعر «' + svc + '» ' + money(price) + (disc ? ' وعليه خصم ' + disc + '%' : '') + '، والفاتورة ' + (c.reference || '') + ' اتعملت بـ ' + money(billed) + '.')) +
         kv('نصيب الدكتور', num(fee, 'نصيب الدكتور من الحالة دي ' + money(fee) + (pct != null ? ' (' + pct + '% من ' + money(billed) + ')' : '') + ' — ده اللي هيتصرف له عنها في الطلب ده.', 'is-main')) +
@@ -399,7 +436,9 @@
       return { html: box(BIZ_SAY[br.kind] ? 'الموظف — ' + BIZ_SAY[br.kind] : 'الطلب', out, 'data-rvd-employee') + (own ? box('تفاصيل الطلب', own, 'data-rvd-req') : '') + cash };
     }, function (e) { return { html: fallback(it) + muted('تفاصيل الطلب مش ظاهرة هنا (' + e.message + ').') }; });
   }
-  var SUP_SAY = { supplier_payment: 'سداد', supplier_refund: 'استرداد من المورد', supplier_return: 'مرتجع للمورد', patient_return: 'مرتجع من مريض' };
+  var SUP_SAY = { supplier_payment: 'سداد', supplier_refund: 'استرداد من المورد', supplier_return: 'مرتجع للمورد', patient_return: 'مرتجع من مريض', supplier_opening: 'رصيد افتتاحي' };
+  /* owner 2026-12-16 اعمله زي العينة (رصيد افتتاحي لمورد): its direction and date, and the balance after approval */
+  var OPEN_DIR = { payable: 'علينا للمورد', receivable: 'لينا عند المورد' };
   function supplier(it, ctx) {
     return finSnap(it.at).then(function (s) {
       s = obj(s) || {};
@@ -408,14 +447,23 @@
       var sup = by(s.suppliers, a.supplier_id), amount = n2(a.amount), name = (sup && sup.name) || it.supplier || 'المورد';
       var out = kv('المورد', esc(name)) + kv('النوع', esc(SUP_SAY[a.kind] || a.kind)) + (a.reference ? kv('المرجع / رقم الفاتورة', esc(a.reference)) : '') + (a.method ? kv('الطريقة', esc(METHOD[a.method] || a.method)) : '') +
         (a.quantity != null ? kv('الكمية', esc(String(a.quantity))) : '') + (a.created_at ? kv('التاريخ', esc(when(a.created_at))) : '');
+      var op = a.kind === 'supplier_opening' ? (obj(a.payload) || {}) : null;
+      if (op) out += kv('الرصيد ده', esc(OPEN_DIR[op.direction] || '—')) + (op.as_of ? kv('لحد تاريخ', esc(op.as_of)) : '') + (op.note ? kv('ملاحظة', esc(op.note)) : '');
       var own = payloadKv(a.payload, ['reference', 'method', 'note']);
       if (sup && sup.balance != null) {
-        var bal = n2(sup.balance), after = a.kind === 'supplier_payment' ? bal - amount : a.kind === 'supplier_refund' ? bal + amount : null;
+        var bal = n2(sup.balance), after = a.kind === 'supplier_payment' ? bal - amount : a.kind === 'supplier_refund' ? bal + amount : op ? (op.direction === 'receivable' ? bal - amount : bal + amount) : null;
         out += kv('رصيد المورد دلوقتي', num(bal, bal >= 0 ? 'المركز عليه لـ«' + name + '» ' + money(bal) + ' حسب الحسابات.' : '«' + name + '» عليه للمركز ' + money(-bal) + ' حسب الحسابات.'), 'data-rvd-supplier-balance');
         if (after != null) out += kv('بعد ما تعتمد', num(after, 'بعد الحركة دي رصيد «' + name + '» هيبقى ' + money(after) + '.', after < 0 ? 'is-warn' : ''));
       }
-      var cash = a.method === 'cash' && a.shift_id ? cashByShiftId(ctx.data, it, a.shift_id, amount, '') : '';
-      return { html: box('المورد', out, 'data-rvd-supplier') + (own ? box('تفاصيل الفاتورة', own, 'data-rvd-req') : '') + cash };
+      var cash = a.method === 'cash' && a.shift_id ? cashByShiftId(ctx.data, it, a.shift_id, amount, '', a.kind === 'supplier_refund') : '';
+      /* what stops the approval is said first, with its numbers; the server checks again anyway */
+      var owed = sup && sup.balance != null ? n2(sup.balance) : null, first = '', block = '';
+      if (a.kind === 'supplier_payment' && owed != null && owed < amount) {
+        block = 'رصيد المورد مش مكفّي: ناقص ' + money(amount - owed) + '.';
+        first = box('رصيد المورد مش مكفّي', line('⛔ رصيد «' + esc(name) + '» عندنا ' + esc(money(owed)) + '، والمطلوب ' + esc(money(amount)) + '، ناقص ' + esc(money(amount - owed)) + '.', 'bad') +
+          muted('يمكن الفاتورة اتسددت قبل كده، أو فيه فاتورة لسه ما اتسجلتش. راجع كشف حساب المورد.'), 'data-rvd-supplier-short');
+      }
+      return { block: block, html: first + box('المورد', out, 'data-rvd-supplier') + (own ? box('تفاصيل الفاتورة', own, 'data-rvd-req') : '') + cash };
     }, function (e) { return { html: fallback(it) + muted('تفاصيل الحركة مش ظاهرة هنا (' + e.message + ').') }; });
   }
   function finRequest(it, ctx) {
@@ -426,7 +474,7 @@
       var p = obj(q.payload) || {}, inv = p.invoice_id ? by(s.invoices, p.invoice_id) : null, out = '';
       if (inv) out += kv('الفاتورة', esc((inv.reference || '') + (inv.created_at ? ' · ' + when(inv.created_at) : ''))) + kv('قيمة الفاتورة', num(inv.amount, 'الفاتورة ' + (inv.reference || '') + ' قيمتها ' + money(inv.amount) + '.'));
       out += payloadKv(p) + (q.creator_name ? kv('طلبه', esc(q.creator_name + (q.created_at ? ' · ' + when(q.created_at) : ''))) : '');
-      var sh = p.shift_id || q.shift_id, cash = sh ? cashByShiftId(ctx.data, it, sh, it.amount, '') : '';
+      var sh = p.shift_id || q.shift_id, cash = sh ? cashByShiftId(ctx.data, it, sh, it.amount, '', q.kind === 'fund' || q.kind === 'opening') : '';
       return { html: (out ? box('تفاصيل الطلب', out, 'data-rvd-req') : fallback(it)) + cash };
     }, function (e) { return { html: fallback(it) + muted('تفاصيل الطلب مش ظاهرة هنا (' + e.message + ').') }; });
   }
@@ -512,7 +560,7 @@
       .then(function (r) {
         el.removeAttribute('aria-busy');
         el.innerHTML = '<h4>راجع هنا قبل ما تقرر</h4>' + ((r && r.html) || muted('مفيش تفاصيل زيادة للطلب ده غير اللي فوق.'));
-        wire(el, modal); return el;
+        wire(el, modal); if (r && r.block && ctx.onBlock) ctx.onBlock(r.block); return el;
       });
   }
   /* owner 2026-12-12 «زرار تفاصيل ما بيفتحش حاجة»: «تفاصيل» under a request now shows the SAME full details as the «اعتماد / رفض» window
