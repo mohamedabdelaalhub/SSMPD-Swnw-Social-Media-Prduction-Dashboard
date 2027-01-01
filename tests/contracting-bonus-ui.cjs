@@ -35,7 +35,7 @@ async function open(browser, width, db, who, o = {}) {
   return { page, ctx, errors, calls };
 }
 (async () => {
-  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}), args: ['--no-sandbox'] });
   try {
     for (const width of (process.env.WIDTH ? [+process.env.WIDTH] : [390, 1280])) {
       const W = width + ' ', use = v => { const { page } = v, $ = (s, o) => page.locator(s, o), dlg = $('.cbn dialog'); return { ...v, $, dlg, txt: async s => (await $(s || '.cbn [data-body]').innerText()).replace(/[\u2066-\u2069\u200e\u200f]/g, '').replace(/\s+/g, ' ').trim(),
@@ -78,7 +78,7 @@ async function open(browser, width, db, who, o = {}) {
       v = use(await open(browser, width, db, 'gmH', { only: H1, active: H1 })); await v.$('[data-bonus-door]').click(); await v.page.waitForSelector('.cbn .calm-top'); await v.settle(); t = await v.txt(); assert.match(t, /19,000 ج\.م 95% من تارجت 20,000/); assert(!/موظف تجريبي [123]\b/.test(t)); assert.equal(await v.page.evaluate(() => getComputedStyle(document.querySelector('.cbn')).getPropertyValue('--calm-blue').trim()), '#037C84'); await v.check('6-hospital');
       await v.$('.cbn [data-a=close]').click(); await v.page.waitForSelector('[data-branch-empty]'); assert.deepEqual(v.errors, []); await v.ctx.close();
       // ── the owner: the branch picked at the top decides; no choice of an entity here, and the other one is nowhere on the screen ──
-      for (const [active, mine, other, teal] of [[B1, /عيادات تجريبية/, /مستشفى/, false], [H1, /مستشفى تجريبي/, /عيادات/, true]]) { v = use(await open(browser, width, db, 'owner', { active })); if (teal) await v.$('[data-bonus-door]').click(); else await v.enter(); await v.page.waitForSelector('.cbn .calm-top'); await v.settle(); t = await v.txt(); assert.match(t, mine); assert.doesNotMatch(t, other); assert.equal(await v.$('.cbn.teal').count(), teal ? 1 : 0);
+      for (const [active, mine, other, teal] of [[B1, /سونو/, /مستشفى/, false], [H1, /زمزم/, /عيادات/, true]]) { v = use(await open(browser, width, db, 'owner', { active })); if (teal) await v.$('[data-bonus-door]').click(); else await v.enter(); await v.page.waitForSelector('.cbn .calm-top'); await v.settle(); t = await v.txt(); assert.match(t, mine); assert.doesNotMatch(t, other); assert.equal(await v.$('.cbn.teal').count(), teal ? 1 : 0);
         await v.$('.cbn [data-a=more]').click(); assert.doesNotMatch(await v.dlg.innerText(), /الكيان|عيادات|مستشفى/, 'no choice between entities'); assert.equal(await v.dlg.locator('[data-org]').count(), 0); await v.press('إعداد'); await v.page.waitForSelector('[name=starts_on]'); await v.settle(); t = await v.txt(); assert.match(t, mine); assert.doesNotMatch(t, other); assert.deepEqual(v.errors, []); await v.ctx.close(); }
       // «كل الفروع»: choose a branch first
       v = use(await open(browser, width, db, 'owner', { active: null })); await v.enter(); t = await v.txt(); assert.match(t, /اختر الفرع أولًا/); assert.doesNotMatch(t, /عيادات|مستشفى|ج\.م|\d/); assert.equal(await v.$('.cbn input').count(), 0); await v.check('7-all-branches'); await v.$('.cbn [data-a=choose]').click(); await v.page.waitForSelector('.br-menu'); assert(!v.calls.some(c => !/_state$/.test(c)), 'nothing of any entity was asked for'); assert.deepEqual(v.errors, []); await v.ctx.close();

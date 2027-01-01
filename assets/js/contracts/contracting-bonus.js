@@ -1,5 +1,5 @@
 /* The contracting team's target and bonus (owner and medical director 2026-12-29; the look was approved from pictures). Loaded by contract-navigation.js when it is opened.
-   Every rule, right and figure is on the server (20261229900000_contracting_bonus.sql): _state = the entity of the branch I work in and as what (another one is never on this screen; «كل الفروع» → choose a branch first), _my = my own month only, _board = the team of one entity,
+   Every rule, right and figure is on the server (20270103510000_contracting_bonus.sql): _state = the entity of the branch I work in and as what (another one is never on this screen; «كل الفروع» → choose a branch first), _my = my own month only, _board = the team of one entity,
    _setup = rates, targets and who follows which entity, _act = changes. No rate is written here, and nothing here approves or pays a bonus: a closed month says «waiting for approval». */
 (function (w, d) {
   'use strict';

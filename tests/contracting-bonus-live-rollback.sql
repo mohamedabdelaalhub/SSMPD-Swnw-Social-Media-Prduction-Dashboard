@@ -1,7 +1,7 @@
--- LIVE DRY-RUN of 20261229900000_contracting_bonus.sql and its rollback. ONE transaction that ends in ROLLBACK: nothing is kept. Under a minute.
+-- LIVE DRY-RUN of 20270103510000_contracting_bonus.sql and its rollback. ONE transaction that ends in ROLLBACK: nothing is kept. Under a minute.
 -- Real money is only read. Four invented accounts, invented rates and invented targets exist inside this transaction only. The output is right / wrong and counts: no name, no amount.
--- When the entity level (20261229500000) is not applied yet, a small stand-in for its table and its function is created here, without touching branch_settings.
-begin isolation level repeatable read;
+begin;
+set transaction isolation level repeatable read;
 set local lock_timeout = '5s';
 set local statement_timeout = '55s';
 create temp table _r(n serial, ok boolean, what text) on commit drop;
@@ -13,26 +13,17 @@ create function pg_temp.state() returns table(k text, h text) language sql as $$
    where p.prokind = 'f' and n.nspname in ('public', 'clinic_finance', 'clinic_reception', 'clinic_people') and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
   union all select table_schema || '.' || table_name || '.' || column_name, md5(concat_ws('|', data_type, column_default, is_nullable)) from information_schema.columns where table_schema in ('public', 'clinic_finance', 'clinic_reception', 'clinic_people') $$;
 create function pg_temp.money_rows() returns text language sql as $$ select concat_ws('|', (select count(*) from clinic_finance.entries), (select count(*) from clinic_reception.journal), (select count(*) from clinic_reception.allocations),
-  (select count(*) from clinic_reception.requests), (select count(*) from clinic_finance.insurance_claims), (select count(*) from clinic_finance.insurance_claim_receipts), (select count(*) from clinic_finance.insurance_actions), (select count(*) from public.contracting_entity_contracts)) $$;
+  (select count(*) from clinic_reception.requests), (select count(*) from clinic_finance.insurance_claims), (select count(*) from clinic_finance.insurance_claim_receipts), (select count(*) from clinic_finance.insurance_actions), (select count(*) from public.contracting_entity_contracts),
+  (select concat_ws(',', count(*), sum(debit), sum(credit)) from clinic_finance.lines), (select sum(amount) from clinic_reception.allocations),
+  (select md5(coalesce(string_agg(md5(to_jsonb(s)::text), '' order by s.id), '')) from clinic_finance.shifts s where to_jsonb(s)->>'status' is distinct from 'closed')) $$;
 create temp table _money on commit drop as select pg_temp.money_rows() v;
-do $s$ begin
-  if to_regclass('public.org_entities') is null then
-    execute 'create table public.org_entities(id uuid primary key default gen_random_uuid(), name_ar text not null, kind text not null, sort integer not null default 50, created_at timestamptz not null default now())';
-    execute $q$insert into public.org_entities(name_ar, kind, sort) values ('كيان تجربة 1', 'clinic', 1), ('كيان تجربة 2', 'hospital', 2)$q$;
-    execute 'create table public.cb_dry_map(branch_id uuid primary key, entity_id uuid not null)';
-    execute $q$insert into public.cb_dry_map select s.branch_id, e.id from public.branch_settings s join public.org_entities e on e.kind = case when s.branch_id = public.default_branch_id() then 'clinic' else 'hospital' end$q$;
-    execute $q$create function public.entity_of(p_branch uuid) returns uuid language sql stable security definer set search_path = pg_catalog, public as 'select entity_id from public.cb_dry_map where branch_id = p_branch'$q$;
-    execute 'revoke all on function public.entity_of(uuid) from public, anon, authenticated';
-    insert into _r(ok, what) values (null, 'INFO the entity level is not applied: a stand-in is used');
-  end if; end $s$;
 create temp table _state on commit drop as select * from pg_temp.state();
 
--- >>> body 20261229900000_contracting_bonus >>>
+-- >>> body 20270103510000_contracting_bonus >>>
 set local lock_timeout = '5s';
 
 do $$ declare f text; begin
   if to_regnamespace('contracting_bonus') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
-  if to_regclass('public.org_entities') is null or to_regprocedure('public.entity_of(uuid)') is null then raise exception 'طبّق مستوى الكيان (20261229500000) أولًا'; end if;
   foreach f in array array['public.my_admin_id()', 'public.has_role(text)', 'public.can_see_branch(uuid)', 'public.default_branch_id()', 'public.active_branch_id()', 'public.report_target_is_approver()',
       'public.staff_bd_lo(date)', 'clinic_reception.business_day(timestamptz)', 'clinic_finance.order_direct_costs(uuid)', 'clinic_finance.claim_due(uuid)', 'clinic_finance.desk_claim_branch(uuid)'] loop
     if to_regprocedure(f) is null then raise exception 'ناقص: %', f; end if;
@@ -44,15 +35,30 @@ end $$;
 create schema contracting_bonus;
 revoke all on schema contracting_bonus from public, anon, authenticated;
 
+-- ───────────────────────── our entities, and the branches of each ─────────────────────────
+-- kept here, for this feature only: no general entity level is needed, so the file is right whether the two entities stay in one system or not. A branch without a row counts for nobody
+create table contracting_bonus.entities (
+  id uuid primary key default gen_random_uuid(), name_ar text not null unique check (length(btrim(name_ar)) between 2 and 120),
+  kind text not null check (kind in ('clinic', 'hospital')), sort integer not null default 50
+);
+create table contracting_bonus.entity_branches (
+  branch_id uuid primary key references public.inventory_branches(id), org_id uuid not null references contracting_bonus.entities(id)
+);
+insert into contracting_bonus.entities(id, name_ar, kind, sort) values ('e1000000-0000-4000-8000-000000000001', 'سونو', 'clinic', 1), ('e1000000-0000-4000-8000-000000000002', 'زمزم', 'hospital', 2);
+insert into contracting_bonus.entity_branches(branch_id, org_id)
+  select s.branch_id, case when s.is_default then 'e1000000-0000-4000-8000-000000000001'::uuid when s.doc_prefix = 'ZM' then 'e1000000-0000-4000-8000-000000000002'::uuid end from public.branch_settings s where s.kind = 'branch';   -- another branch stops the file: not null
+create function contracting_bonus.entity_of(p_branch uuid) returns uuid language sql stable security definer set search_path = pg_catalog, public as $$
+  select org_id from contracting_bonus.entity_branches where branch_id = p_branch $$;
+
 -- ───────────────────────── tables ─────────────────────────
 create table contracting_bonus.settings (
-  org_id uuid primary key references public.org_entities(id),
+  org_id uuid primary key references contracting_bonus.entities(id),
   enabled boolean not null default false,                                     -- THE switch
   changed_by uuid references public.admins(id), changed_at timestamptz not null default now()
 );
 create table contracting_bonus.versions (
   id uuid primary key default gen_random_uuid(),
-  org_id uuid not null references public.org_entities(id),
+  org_id uuid not null references contracting_bonus.entities(id),
   starts_on date not null check (extract(day from starts_on) = 1),
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'replaced')),
   deduct_fees boolean not null default true,                                  -- not decided: the careful reading is on
@@ -77,7 +83,7 @@ create table contracting_bonus.steps (
   primary key (version_id, from_percent)
 );
 create table contracting_bonus.members (
-  org_id uuid not null references public.org_entities(id), admin_id uuid not null references public.admins(id),
+  org_id uuid not null references contracting_bonus.entities(id), admin_id uuid not null references public.admins(id),
   active boolean not null default true, changed_by uuid not null references public.admins(id), changed_at timestamptz not null default now(),
   primary key (org_id, admin_id)
 );
@@ -120,22 +126,24 @@ create unique index closes_one_live on contracting_bonus.closes(org_id, admin_id
 -- a new contract is rewarded once
 create table contracting_bonus.grants (
   id bigint generated always as identity primary key,
-  org_id uuid not null references public.org_entities(id), contract_id uuid not null references public.contracting_entity_contracts(id),
+  org_id uuid not null references contracting_bonus.entities(id), contract_id uuid not null references public.contracting_entity_contracts(id),
   close_id uuid not null references contracting_bonus.closes(id), amount numeric(12,2) not null check (amount >= 0), released_at timestamptz
 );
 create unique index grants_once on contracting_bonus.grants(org_id, contract_id) where released_at is null;
 create table contracting_bonus.activation_amounts (
-  org_id uuid not null references public.org_entities(id), contract_id uuid not null references public.contracting_entity_contracts(id),
+  org_id uuid not null references contracting_bonus.entities(id), contract_id uuid not null references public.contracting_entity_contracts(id),
   amount numeric(12,2) not null check (amount >= 0), set_by uuid not null references public.admins(id), set_at timestamptz not null default now(),
   primary key (org_id, contract_id)
 );
 create table contracting_bonus.log (
   id bigint generated always as identity primary key,
-  org_id uuid not null references public.org_entities(id), at timestamptz not null default now(), actor_id uuid not null references public.admins(id),
+  org_id uuid not null references contracting_bonus.entities(id), at timestamptz not null default now(), actor_id uuid not null references public.admins(id),
   action text not null, detail jsonb not null default '{}'
 );
 create index log_recent on contracting_bonus.log(org_id, id desc);
 
+-- grant-decision: contracting_bonus.entities
+-- grant-decision: contracting_bonus.entity_branches
 -- grant-decision: contracting_bonus.settings
 -- grant-decision: contracting_bonus.versions
 -- grant-decision: contracting_bonus.steps
@@ -147,16 +155,16 @@ create index log_recent on contracting_bonus.log(org_id, id desc);
 -- grant-decision: contracting_bonus.activation_amounts
 -- grant-decision: contracting_bonus.log
 do $$ declare t text; begin
-  foreach t in array array['settings', 'versions', 'steps', 'members', 'targets', 'assignments', 'closes', 'grants', 'activation_amounts', 'log'] loop
+  foreach t in array array['entities', 'entity_branches', 'settings', 'versions', 'steps', 'members', 'targets', 'assignments', 'closes', 'grants', 'activation_amounts', 'log'] loop
     execute format('alter table contracting_bonus.%I enable row level security', t);
     execute format('revoke all on contracting_bonus.%I from public, anon, authenticated', t);
   end loop;
 end $$;
-insert into contracting_bonus.settings(org_id) select id from public.org_entities where kind <> 'management';
+insert into contracting_bonus.settings(org_id) select id from contracting_bonus.entities;
 
 -- ───────────────────────── who ─────────────────────────
 create function contracting_bonus.org_branches(p_org uuid) returns uuid[] language sql stable security definer set search_path = pg_catalog, public as $$
-  select coalesce(array_agg(b.id), '{}') from public.inventory_branches b where public.entity_of(b.id) = p_org $$;
+  select coalesce(array_agg(b.id), '{}') from public.inventory_branches b where contracting_bonus.entity_of(b.id) = p_org $$;
 
 -- 'manager' = a general manager or super admin who sees a branch of this entity; 'member' = in the team; null = nothing. OFF: a super admin only.
 create function contracting_bonus.right_in(p_org uuid) returns text language plpgsql stable security definer set search_path = pg_catalog, public as $$
@@ -174,7 +182,7 @@ end $$;
 -- One entity at a time (medical director 2026-12-29): a right is used only while the person works in a branch of that entity (public.active_branch_id()). Every reading and
 -- every change asks here, so a screen left open from another branch is refused. With «all branches» chosen there is no entity: the screen asks for a branch.
 create function contracting_bonus.role_in(p_org uuid) returns text language sql stable security definer set search_path = pg_catalog, public as $$
-  select case when public.entity_of(public.active_branch_id()) = p_org then contracting_bonus.right_in(p_org) end $$;
+  select case when contracting_bonus.entity_of(public.active_branch_id()) = p_org then contracting_bonus.right_in(p_org) end $$;
 
 create function contracting_bonus.need_manager(p_org uuid) returns uuid language plpgsql stable security definer set search_path = pg_catalog, public as $$
 begin
@@ -370,7 +378,7 @@ create function public.contracting_bonus_state() returns jsonb language sql stab
   select case when public.active_branch_id() is null then (select coalesce(jsonb_agg(jsonb_build_object('pick', true)), '[]') from (select 1 from contracting_bonus.settings s where contracting_bonus.right_in(s.org_id) is not null limit 1) z)
   else (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'name', e.name_ar, 'kind', e.kind, 'enabled', s.enabled, 'role', r.role, 'member', exists (select 1 from contracting_bonus.members m where m.org_id = e.id and m.admin_id = public.my_admin_id() and m.active),
            'branches', contracting_bonus.org_branches(e.id)) order by e.sort, e.name_ar), '[]')
-    from contracting_bonus.settings s join public.org_entities e on e.id = s.org_id cross join lateral (select contracting_bonus.role_in(e.id) role) r where r.role is not null) end $$;
+    from contracting_bonus.settings s join contracting_bonus.entities e on e.id = s.org_id cross join lateral (select contracting_bonus.role_in(e.id) role) r where r.role is not null) end $$;
 
 -- scope-decision: public.contracting_bonus_my = own
 create function public.contracting_bonus_my(p_org uuid, p_month date default null) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public as $$
@@ -560,6 +568,7 @@ begin
 end $$;
 
 -- the inner functions: for nobody but the five public ones
+-- grant-decision: contracting_bonus.entity_of
 -- grant-decision: contracting_bonus.org_branches
 -- grant-decision: contracting_bonus.right_in
 -- grant-decision: contracting_bonus.role_in
@@ -593,15 +602,8 @@ grant execute on function public.contracting_bonus_setup(uuid) to authenticated;
 revoke all on function public.contracting_bonus_act(uuid, text, jsonb) from public, anon;
 grant execute on function public.contracting_bonus_act(uuid, text, jsonb) to authenticated;
 
--- each table says at which level it lives (20261229500000)
-do $$ begin if to_regprocedure('public.branch_rule_set(text,text,text)') is not null then
-  perform public.branch_rule_set('contracting_bonus.settings', 'entity'); perform public.branch_rule_set('contracting_bonus.versions', 'entity'); perform public.branch_rule_set('contracting_bonus.steps', 'parent');
-  perform public.branch_rule_set('contracting_bonus.members', 'entity'); perform public.branch_rule_set('contracting_bonus.targets', 'entity'); perform public.branch_rule_set('contracting_bonus.assignments', 'entity');
-  perform public.branch_rule_set('contracting_bonus.closes', 'entity'); perform public.branch_rule_set('contracting_bonus.grants', 'entity'); perform public.branch_rule_set('contracting_bonus.activation_amounts', 'entity');
-  perform public.branch_rule_set('contracting_bonus.log', 'entity');
-end if; end $$;
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
--- <<< body 20261229900000_contracting_bonus <<<
+-- <<< body 20270103510000_contracting_bonus <<<
 
 insert into _r(ok, what) select not exists (select * from _state except select * from pg_temp.state()), 'no existing function, right or column changed';
 insert into _r(ok, what) select count(*) > 0 and not bool_or(enabled), 'OFF for every entity: ' || count(*) from contracting_bonus.settings;
@@ -612,8 +614,8 @@ insert into _r(ok, what) select bool_and(not has_function_privilege('anon', p.oi
 
 -- ── the money read, against the same tables read simply ──
 create temp table _v(k text primary key, v uuid) on commit drop;
-insert into _v select 'org', public.entity_of(public.default_branch_id());
-insert into _v select 'other', e.id from public.org_entities e where e.id <> (select v from _v where k = 'org') and exists (select 1 from contracting_bonus.settings s where s.org_id = e.id) order by e.sort limit 1;
+insert into _v select 'org', contracting_bonus.entity_of(public.default_branch_id());
+insert into _v select 'other', e.id from contracting_bonus.entities e where e.id <> (select v from _v where k = 'org') and exists (select 1 from contracting_bonus.settings s where s.org_id = e.id) order by e.sort limit 1;
 create temp table _m on commit drop as select s.org_id, x.* from contracting_bonus.settings s, lateral contracting_bonus.money(s.org_id, contracting_bonus.this_month() - 40, contracting_bonus.this_month() + 40) x;
 insert into _r(ok, what) select true, 'INFO collections read in about two months: cash ' || count(*) filter (where channel = 'cash') || ', credit ' || count(*) filter (where channel = 'credit') || ', entities ' || count(distinct entity_id) from _m;
 insert into _r(ok, what) select coalesce((select sum(amount) from _m where org_id = (select v from _v where k = 'org')), 0)
@@ -626,11 +628,11 @@ insert into _r(ok, what) select coalesce((select sum(amount) from _m where chann
 
 -- ── invented people ──
 do $p$ declare x record; a uuid; u uuid; other uuid; begin
-  select b.id into other from public.inventory_branches b where public.entity_of(b.id) = (select v from _v where k = 'other') limit 1;
-  for x in select * from (values ('boss', 'super_admin', public.default_branch_id()), ('one', 'contract_manager', public.default_branch_id()), ('two', 'contract_manager', public.default_branch_id()), ('far', 'contract_manager', other)) q(k, r, b) loop
+  select b.id into other from public.inventory_branches b where contracting_bonus.entity_of(b.id) = (select v from _v where k = 'other') limit 1;
+  for x in select * from (values ('boss', 'super_admin', public.default_branch_id(), 'مدير تجربة وهمي'), ('one', 'contract_manager', public.default_branch_id(), 'موظف تجربة أول'), ('two', 'contract_manager', public.default_branch_id(), 'موظف تجربة ثان'), ('far', 'contract_manager', other, 'موظف تجربة بعيد')) q(k, r, b, nm) loop
     if x.b is null then continue; end if; a := gen_random_uuid(); u := gen_random_uuid();
     insert into auth.users(id, aud, role, email, created_at, updated_at) values (u, 'authenticated', 'authenticated', 'cbn-' || left(u::text, 8) || '@invalid.test', now(), now());
-    insert into public.admins(id, user_id, name, email, role, active) values (a, u, 'تجربة ' || x.k || ' (rollback)', 'cbn-' || left(u::text, 8) || '@invalid.test', x.r, true);
+    insert into public.admins(id, user_id, name, email, role, active) values (a, u, x.nm, 'cbn-' || left(u::text, 8) || '@invalid.test', x.r, true);
     insert into public.admin_branches(admin_id, branch_id) values (a, x.b); insert into public.admin_active_branch(admin_id, branch_id) values (a, x.b);   -- the branch he works in
     insert into _v values ('u.' || x.k, u), ('a.' || x.k, a);
   end loop; insert into public.report_target_approvers(admin_id) select v from _v where k = 'a.boss'; end $p$;
@@ -649,7 +651,7 @@ do $x$ declare mo date := contracting_bonus.this_month(); pm date := (contractin
   insert into _r(ok, what) values (pg_temp.act('member', jsonb_build_object('admin_id', pg_temp.v('a.one'))) = 'ok' and pg_temp.act('member', jsonb_build_object('admin_id', pg_temp.v('a.two'))) = 'ok', 'two members added');
   if pg_temp.v('a.far') is not null then insert into _r(ok, what) values (pg_temp.act('member', jsonb_build_object('admin_id', pg_temp.v('a.far'))) <> 'ok', 'a person of the other entity is refused'); end if;
   insert into _r(ok, what) values (pg_temp.act('switch', '{"on": true}') = 'ok', 'ON, inside this test only');
-  for e in select distinct m.entity_id from _m m join public.contracting_entities c on c.id = m.entity_id and public.entity_of(c.branch_id) = pg_temp.v('org') where m.org_id = pg_temp.v('org') loop
+  for e in select distinct m.entity_id from _m m join public.contracting_entities c on c.id = m.entity_id and contracting_bonus.entity_of(c.branch_id) = pg_temp.v('org') where m.org_id = pg_temp.v('org') loop
     if pg_temp.act('assign', jsonb_build_object('entity_id', e, 'admin_id', pg_temp.v('a.one'), 'from_day', pm - 60)) <> 'ok' then bad := bad + 1; end if; done := done + 1; end loop;
   insert into _r(ok, what) values (bad = 0, 'entities given to the invented employee: ' || done);
   t0 := clock_timestamp(); b := pg_temp.board(mo); insert into _r(ok, what) values (extract(epoch from clock_timestamp() - t0) < 5, 'the month opens in ' || round(extract(epoch from clock_timestamp() - t0) * 1000) || ' ms');
@@ -672,19 +674,18 @@ do $x$ declare mo date := contracting_bonus.this_month(); pm date := (contractin
   insert into _r(ok, what) values (bad = 4, 'team, setup, change and another entity refused: ' || bad || ' of 4');
   perform pg_temp.sign(pg_temp.v('u.boss')); insert into _r(ok, what) values (pg_temp.act('reopen', jsonb_build_object('month', pm, 'reason', 'dry run')) = 'ok', 'opened again with a reason'); perform pg_temp.sign(null);
 end $x$;
-insert into _r(ok, what) select (select v from _money) = pg_temp.money_rows(), 'no entry, no payment, no claim, no contract was added or removed';
+insert into _r(ok, what) select (select v from _money) = pg_temp.money_rows(), 'no entry, payment, claim or contract was added or removed; the sums of the books and every open drawer are as they were';
 
--- >>> rollback 20261229900000_contracting_bonus >>>
+-- >>> rollback 20270103510000_contracting_bonus >>>
 set local lock_timeout = '5s';
 do $$ begin
   if to_regnamespace('contracting_bonus') is null then raise exception 'الملف غير مطبق'; end if;
   if exists (select 1 from contracting_bonus.closes where status = 'waiting') then raise exception 'توجد شهور مُغلقة تنتظر الاعتماد. لا يمكن الرجوع تلقائيًا'; end if;
-  if to_regclass('public.branch_rules') is not null then delete from public.branch_rules where table_name like 'contracting\_bonus.%'; end if;
 end $$;
 drop function public.contracting_bonus_state(), public.contracting_bonus_my(uuid, date), public.contracting_bonus_board(uuid, date), public.contracting_bonus_setup(uuid), public.contracting_bonus_act(uuid, text, jsonb);
 drop schema contracting_bonus cascade;
 notify pgrst, 'reload schema';
--- <<< rollback 20261229900000_contracting_bonus <<<
+-- <<< rollback 20270103510000_contracting_bonus <<<
 insert into _r(ok, what) select not exists ((select * from _state except select * from pg_temp.state()) union all (select * from pg_temp.state() except select * from _state)) and to_regnamespace('contracting_bonus') is null, 'the rollback puts everything back exactly';
 insert into _r(ok, what) select clock_timestamp() - t < interval '60 seconds', 'seconds: ' || round(extract(epoch from clock_timestamp() - t)) from _t0;
 

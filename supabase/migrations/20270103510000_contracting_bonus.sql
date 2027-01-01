@@ -2,7 +2,7 @@
 -- ONLY NEW OBJECTS, in the new private schema «contracting_bonus», plus five public functions. No existing table, function, policy or row changes.
 --   READ ONLY on money: collections are read from the existing tables. NO accounting entry, NO payment, NO payroll line is written. A closed month stays «waiting for approval»;
 --   who approves the payout is not decided, so there is no function that approves or pays.
---   Each entity (public.org_entities, 20261229500000) on its own: every table has org_id, every amount is taken from the branches of that entity (public.entity_of), and a person
+--   Each entity on its own: every table has org_id, every amount is taken from the branches of that entity (contracting_bonus.entity_branches), and a person
 --   is a member of an entity by a row. A new branch or a new entity needs no code. Nothing here knows a branch by its id.
 --   Rates, steps and the activation reward are rows with a start month and a history. NO rate is written in this file: the screen saves them, the owner approves them.
 --   A month uses the version whose start month is the latest one not after it; a month before the first start shows nothing; a closed month keeps its own figures.
@@ -15,14 +15,13 @@
 -- Reused: report_target_is_approver() (the owner approves targets), staff_bd_lo() / business_day() (the 04:00 day), order_direct_costs() (doctor's fee and supplies of a service),
 --   claim_due() (what is still open on a claim). A month without its own target uses the latest approved earlier one, as in the staff targets.
 -- Not decided by the owner, kept as visible settings: deduct_fees, deduct_supplies, clawback, clawback_days, activation_rule; and an entity counts for the employee recorded on it that day.
--- Rollback: supabase/rollbacks/20261229900000_contracting_bonus.rollback.sql · PGlite: tests/contracting-bonus-sql.cjs · Live dry-run: tests/contracting-bonus-live-rollback.sql
+-- Rollback: supabase/rollbacks/20270103510000_contracting_bonus.rollback.sql · PGlite: tests/contracting-bonus-sql.cjs · Live dry-run: tests/contracting-bonus-live-rollback.sql
 begin;
 -- >>> body >>>
 set local lock_timeout = '5s';
 
 do $$ declare f text; begin
   if to_regnamespace('contracting_bonus') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
-  if to_regclass('public.org_entities') is null or to_regprocedure('public.entity_of(uuid)') is null then raise exception 'طبّق مستوى الكيان (20261229500000) أولًا'; end if;
   foreach f in array array['public.my_admin_id()', 'public.has_role(text)', 'public.can_see_branch(uuid)', 'public.default_branch_id()', 'public.active_branch_id()', 'public.report_target_is_approver()',
       'public.staff_bd_lo(date)', 'clinic_reception.business_day(timestamptz)', 'clinic_finance.order_direct_costs(uuid)', 'clinic_finance.claim_due(uuid)', 'clinic_finance.desk_claim_branch(uuid)'] loop
     if to_regprocedure(f) is null then raise exception 'ناقص: %', f; end if;
@@ -34,15 +33,30 @@ end $$;
 create schema contracting_bonus;
 revoke all on schema contracting_bonus from public, anon, authenticated;
 
+-- ───────────────────────── our entities, and the branches of each ─────────────────────────
+-- kept here, for this feature only: no general entity level is needed, so the file is right whether the two entities stay in one system or not. A branch without a row counts for nobody
+create table contracting_bonus.entities (
+  id uuid primary key default gen_random_uuid(), name_ar text not null unique check (length(btrim(name_ar)) between 2 and 120),
+  kind text not null check (kind in ('clinic', 'hospital')), sort integer not null default 50
+);
+create table contracting_bonus.entity_branches (
+  branch_id uuid primary key references public.inventory_branches(id), org_id uuid not null references contracting_bonus.entities(id)
+);
+insert into contracting_bonus.entities(id, name_ar, kind, sort) values ('e1000000-0000-4000-8000-000000000001', 'سونو', 'clinic', 1), ('e1000000-0000-4000-8000-000000000002', 'زمزم', 'hospital', 2);
+insert into contracting_bonus.entity_branches(branch_id, org_id)
+  select s.branch_id, case when s.is_default then 'e1000000-0000-4000-8000-000000000001'::uuid when s.doc_prefix = 'ZM' then 'e1000000-0000-4000-8000-000000000002'::uuid end from public.branch_settings s where s.kind = 'branch';   -- another branch stops the file: not null
+create function contracting_bonus.entity_of(p_branch uuid) returns uuid language sql stable security definer set search_path = pg_catalog, public as $$
+  select org_id from contracting_bonus.entity_branches where branch_id = p_branch $$;
+
 -- ───────────────────────── tables ─────────────────────────
 create table contracting_bonus.settings (
-  org_id uuid primary key references public.org_entities(id),
+  org_id uuid primary key references contracting_bonus.entities(id),
   enabled boolean not null default false,                                     -- THE switch
   changed_by uuid references public.admins(id), changed_at timestamptz not null default now()
 );
 create table contracting_bonus.versions (
   id uuid primary key default gen_random_uuid(),
-  org_id uuid not null references public.org_entities(id),
+  org_id uuid not null references contracting_bonus.entities(id),
   starts_on date not null check (extract(day from starts_on) = 1),
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'replaced')),
   deduct_fees boolean not null default true,                                  -- not decided: the careful reading is on
@@ -67,7 +81,7 @@ create table contracting_bonus.steps (
   primary key (version_id, from_percent)
 );
 create table contracting_bonus.members (
-  org_id uuid not null references public.org_entities(id), admin_id uuid not null references public.admins(id),
+  org_id uuid not null references contracting_bonus.entities(id), admin_id uuid not null references public.admins(id),
   active boolean not null default true, changed_by uuid not null references public.admins(id), changed_at timestamptz not null default now(),
   primary key (org_id, admin_id)
 );
@@ -110,22 +124,24 @@ create unique index closes_one_live on contracting_bonus.closes(org_id, admin_id
 -- a new contract is rewarded once
 create table contracting_bonus.grants (
   id bigint generated always as identity primary key,
-  org_id uuid not null references public.org_entities(id), contract_id uuid not null references public.contracting_entity_contracts(id),
+  org_id uuid not null references contracting_bonus.entities(id), contract_id uuid not null references public.contracting_entity_contracts(id),
   close_id uuid not null references contracting_bonus.closes(id), amount numeric(12,2) not null check (amount >= 0), released_at timestamptz
 );
 create unique index grants_once on contracting_bonus.grants(org_id, contract_id) where released_at is null;
 create table contracting_bonus.activation_amounts (
-  org_id uuid not null references public.org_entities(id), contract_id uuid not null references public.contracting_entity_contracts(id),
+  org_id uuid not null references contracting_bonus.entities(id), contract_id uuid not null references public.contracting_entity_contracts(id),
   amount numeric(12,2) not null check (amount >= 0), set_by uuid not null references public.admins(id), set_at timestamptz not null default now(),
   primary key (org_id, contract_id)
 );
 create table contracting_bonus.log (
   id bigint generated always as identity primary key,
-  org_id uuid not null references public.org_entities(id), at timestamptz not null default now(), actor_id uuid not null references public.admins(id),
+  org_id uuid not null references contracting_bonus.entities(id), at timestamptz not null default now(), actor_id uuid not null references public.admins(id),
   action text not null, detail jsonb not null default '{}'
 );
 create index log_recent on contracting_bonus.log(org_id, id desc);
 
+-- grant-decision: contracting_bonus.entities
+-- grant-decision: contracting_bonus.entity_branches
 -- grant-decision: contracting_bonus.settings
 -- grant-decision: contracting_bonus.versions
 -- grant-decision: contracting_bonus.steps
@@ -137,16 +153,16 @@ create index log_recent on contracting_bonus.log(org_id, id desc);
 -- grant-decision: contracting_bonus.activation_amounts
 -- grant-decision: contracting_bonus.log
 do $$ declare t text; begin
-  foreach t in array array['settings', 'versions', 'steps', 'members', 'targets', 'assignments', 'closes', 'grants', 'activation_amounts', 'log'] loop
+  foreach t in array array['entities', 'entity_branches', 'settings', 'versions', 'steps', 'members', 'targets', 'assignments', 'closes', 'grants', 'activation_amounts', 'log'] loop
     execute format('alter table contracting_bonus.%I enable row level security', t);
     execute format('revoke all on contracting_bonus.%I from public, anon, authenticated', t);
   end loop;
 end $$;
-insert into contracting_bonus.settings(org_id) select id from public.org_entities where kind <> 'management';
+insert into contracting_bonus.settings(org_id) select id from contracting_bonus.entities;
 
 -- ───────────────────────── who ─────────────────────────
 create function contracting_bonus.org_branches(p_org uuid) returns uuid[] language sql stable security definer set search_path = pg_catalog, public as $$
-  select coalesce(array_agg(b.id), '{}') from public.inventory_branches b where public.entity_of(b.id) = p_org $$;
+  select coalesce(array_agg(b.id), '{}') from public.inventory_branches b where contracting_bonus.entity_of(b.id) = p_org $$;
 
 -- 'manager' = a general manager or super admin who sees a branch of this entity; 'member' = in the team; null = nothing. OFF: a super admin only.
 create function contracting_bonus.right_in(p_org uuid) returns text language plpgsql stable security definer set search_path = pg_catalog, public as $$
@@ -164,7 +180,7 @@ end $$;
 -- One entity at a time (medical director 2026-12-29): a right is used only while the person works in a branch of that entity (public.active_branch_id()). Every reading and
 -- every change asks here, so a screen left open from another branch is refused. With «all branches» chosen there is no entity: the screen asks for a branch.
 create function contracting_bonus.role_in(p_org uuid) returns text language sql stable security definer set search_path = pg_catalog, public as $$
-  select case when public.entity_of(public.active_branch_id()) = p_org then contracting_bonus.right_in(p_org) end $$;
+  select case when contracting_bonus.entity_of(public.active_branch_id()) = p_org then contracting_bonus.right_in(p_org) end $$;
 
 create function contracting_bonus.need_manager(p_org uuid) returns uuid language plpgsql stable security definer set search_path = pg_catalog, public as $$
 begin
@@ -360,7 +376,7 @@ create function public.contracting_bonus_state() returns jsonb language sql stab
   select case when public.active_branch_id() is null then (select coalesce(jsonb_agg(jsonb_build_object('pick', true)), '[]') from (select 1 from contracting_bonus.settings s where contracting_bonus.right_in(s.org_id) is not null limit 1) z)
   else (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'name', e.name_ar, 'kind', e.kind, 'enabled', s.enabled, 'role', r.role, 'member', exists (select 1 from contracting_bonus.members m where m.org_id = e.id and m.admin_id = public.my_admin_id() and m.active),
            'branches', contracting_bonus.org_branches(e.id)) order by e.sort, e.name_ar), '[]')
-    from contracting_bonus.settings s join public.org_entities e on e.id = s.org_id cross join lateral (select contracting_bonus.role_in(e.id) role) r where r.role is not null) end $$;
+    from contracting_bonus.settings s join contracting_bonus.entities e on e.id = s.org_id cross join lateral (select contracting_bonus.role_in(e.id) role) r where r.role is not null) end $$;
 
 -- scope-decision: public.contracting_bonus_my = own
 create function public.contracting_bonus_my(p_org uuid, p_month date default null) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public as $$
@@ -550,6 +566,7 @@ begin
 end $$;
 
 -- the inner functions: for nobody but the five public ones
+-- grant-decision: contracting_bonus.entity_of
 -- grant-decision: contracting_bonus.org_branches
 -- grant-decision: contracting_bonus.right_in
 -- grant-decision: contracting_bonus.role_in
@@ -583,13 +600,6 @@ grant execute on function public.contracting_bonus_setup(uuid) to authenticated;
 revoke all on function public.contracting_bonus_act(uuid, text, jsonb) from public, anon;
 grant execute on function public.contracting_bonus_act(uuid, text, jsonb) to authenticated;
 
--- each table says at which level it lives (20261229500000)
-do $$ begin if to_regprocedure('public.branch_rule_set(text,text,text)') is not null then
-  perform public.branch_rule_set('contracting_bonus.settings', 'entity'); perform public.branch_rule_set('contracting_bonus.versions', 'entity'); perform public.branch_rule_set('contracting_bonus.steps', 'parent');
-  perform public.branch_rule_set('contracting_bonus.members', 'entity'); perform public.branch_rule_set('contracting_bonus.targets', 'entity'); perform public.branch_rule_set('contracting_bonus.assignments', 'entity');
-  perform public.branch_rule_set('contracting_bonus.closes', 'entity'); perform public.branch_rule_set('contracting_bonus.grants', 'entity'); perform public.branch_rule_set('contracting_bonus.activation_amounts', 'entity');
-  perform public.branch_rule_set('contracting_bonus.log', 'entity');
-end if; end $$;
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
 notify pgrst, 'reload schema';

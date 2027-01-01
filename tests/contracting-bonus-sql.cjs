@@ -1,5 +1,5 @@
 // ci:fast
-// 20261229900000 on PGlite: the contracting team's target and bonus. Every step edge, cash and credit mixed, credit notes, money returned later, rates that change in the
+// 20270103510000 on PGlite: the contracting team's target and bonus. Every step edge, cash and credit mixed, credit notes, money returned later, rates that change in the
 // middle of a year, two entities (one with two branches), activation once, closing and reopening a month, who may read and write what, no entry and no payment, and the rollback.
 const assert = require('node:assert/strict'), fs = require('fs');
 const { boot, MIG, RB, cut, id, CLINIC, HOSPITAL, B1, B2, H1, STEPS } = require('./helpers/contracting-bonus-db.cjs');
@@ -101,8 +101,8 @@ async function entities() {
   await no(db.act(HOSPITAL, 'member', { admin_id: db.admin('e1') }), /نفس الكيان/); await no(db.act(CLINIC, 'member', { admin_id: db.admin('h1') }), /نفس الكيان/); await no(db.act(CLINIC, 'member', { admin_id: db.admin('nurse') }), /نفس الكيان/);
   await no(db.give(CLINIC, h, 'e1'), /ضمن هذا الكيان/); await no(db.give(CLINIC, a, 'h1'), /ضمن الفريق/);
   // a third entity and a new branch: rows only
-  const N = id('c', 9), NB = id('b', 9); await db.query(`insert into public.org_entities values ($1, 'كيان ثالث', 'hospital', 9)`, [N]); await db.query('insert into contracting_bonus.settings(org_id) values ($1)', [N]); await db.query(`insert into public.inventory_branches values ($1, 'جديد')`, [NB]);
-  await db.query('insert into public.branch_settings values ($1, $2)', [NB, CLINIC]); await db.query(`insert into clinic_reception.workspaces values ($1, 'live', $1)`, [NB]); await db.visit(a, 200, 200, '2027-01-07', { ws: NB }); ok((await db.board(CLINIC)).people[0].collected, 1200, 'a new branch of the clinic counts by its row');
+  const N = id('c', 9), NB = id('b', 9); await db.query(`insert into contracting_bonus.entities values ($1, 'كيان ثالث', 'hospital', 9)`, [N]); await db.query('insert into contracting_bonus.settings(org_id) values ($1)', [N]); await db.query(`insert into public.inventory_branches values ($1, 'جديد')`, [NB]);
+  await db.query('insert into contracting_bonus.entity_branches values ($1, $2)', [NB, CLINIC]); await db.query(`insert into clinic_reception.workspaces values ($1, 'live', $1)`, [NB]); await db.visit(a, 200, 200, '2027-01-07', { ws: NB }); ok((await db.board(CLINIC)).people[0].collected, 1200, 'a new branch of the clinic counts by its row');
   // one entity at a time: the one of the branch he works in. The other is refused in every call, read or write; «all branches» names none and saves nothing
   db.follow = false; const OTHER = /ليس كيان الفرع الذي تعمل عليه الآن/, st = async b => { await db.pick('owner', b); return (await db.rpc('contracting_bonus_state')).map(x => x.id || x); };
   ok([await st(B1), await st(NB), await st(H1), await st(null)], [[CLINIC], [CLINIC], [HOSPITAL], [{ pick: true }]], 'the state follows the branch');
@@ -155,16 +155,15 @@ async function files() {
   await assert.rejects(db.exec(db.sql), /تم تطبيق/); await db.exec('rollback'); await db.start(CLINIC, { e1: 1000 }); await db.at('2027-02-02'); await db.act(CLINIC, 'close', { month: '2027-01-01', total: '0' }); await assert.rejects(db.exec(RB), /شهور مُغلقة/); await db.exec('rollback');
   await db.act(CLINIC, 'reopen', { month: '2027-01-01', reason: 'سبب' + ' تجريبي' }); await db.exec(RB); ok([await outside(db), (await db.q(`select to_regnamespace('contracting_bonus') s, (select count(*)::int from pg_proc where proname ~ '^contracting_bonus_') f`))[0]], [a, { s: null, f: 0 }], 'the rollback is exact'); await db.exec(db.sql); await db.close();
   const live = 'tests/contracting-bonus-live-rollback.sql'; if (fs.existsSync(live)) { const t = fs.readFileSync(live, 'utf8'); ok([t.includes(cut(MIG, 'body', 'body')), t.includes(cut(RB, 'rollback', 'rollback')), /rollback;\s*$/.test(t), /^\s*commit/im.test(t)], [true, true, true, false], 'the live dry-run holds the same body and rollback, and keeps nothing'); }
-  ok(/insert into (clinic_|public\.(?!branch))|update (clinic_|public\.)|delete from (clinic_|public\.)/i.test(MIG.replace(/--[^\n]*/g, '')), false, 'the file writes to its own schema only');
+  ok(/insert into (clinic_|public\.)|update (clinic_|public\.)|delete from (clinic_|public\.)/i.test(MIG.replace(/--[^\n]*/g, '')), false, 'the file writes to its own schema only');
 }
-// the live dry-run itself, on the same stand-ins: with the entity level applied, and without it
+// the live dry-run itself, on the same stand-ins
 async function live() {
-  for (const has of [true, false]) {
+  {
     const db = await boot({ migrate: false }), a = await db.entity('جهة'); await db.exec(`create table auth.users(id uuid, aud text, role text, email text, created_at timestamptz, updated_at timestamptz); alter table public.admins add column email text; create schema clinic_people;
       create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;`);
     const d = new Date(), day = x => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, x)).toISOString().slice(0, 10); await db.visit(a, 7331.37, 7331.37, day(9)); await db.receipt(await db.claim(a, 900), 450.5, day(12));
-    if (!has) await db.exec(`drop function public.entity_of(uuid); drop table public.org_entities`);
-    const out = await db.exec(fs.readFileSync('tests/contracting-bonus-live-rollback.sql', 'utf8')), rows = out.filter(r => r.fields.some(f => f.name === 'what')).pop().rows; ok(rows.filter(r => /FAIL/.test(r.result)), [], 'live dry-run, entity level ' + has); ok(rows.filter(r => r.result === 'PASS').length >= 24, true, rows.length + ' rows'); if (process.env.SHOW) console.table(rows); await db.close();
+    const out = await db.exec(fs.readFileSync('tests/contracting-bonus-live-rollback.sql', 'utf8')), rows = out.filter(r => r.fields.some(f => f.name === 'what')).pop().rows; ok(rows.filter(r => /FAIL/.test(r.result)), [], 'live dry-run'); ok(rows.filter(r => r.result === 'PASS').length >= 24, true, rows.length + ' rows'); if (process.env.SHOW) console.table(rows); await db.close();
   }
 }
 (async () => { const all = { live, edges, mixed, costs, later, years, entities, rights, closing, files }, pick = process.env.PART ? process.env.PART.split(',') : Object.keys(all); for (const k of pick) await all[k](); console.log(`contracting-bonus-sql: ok (${n} checks: ${pick.join(', ')})`); })().catch(e => { console.error(e); process.exit(1); });

@@ -3,10 +3,10 @@
 // The time comes from a setting (db.at('2027-02-10')) so months can be closed.
 const fs = require('fs'), { PGlite } = require('@electric-sql/pglite');
 const R = f => fs.readFileSync(f, 'utf8');
-const MIG = R('supabase/migrations/20261229900000_contracting_bonus.sql'), RB = R('supabase/rollbacks/20261229900000_contracting_bonus.rollback.sql');
+const MIG = R('supabase/migrations/20270103510000_contracting_bonus.sql'), RB = R('supabase/rollbacks/20270103510000_contracting_bonus.rollback.sql');
 const cut = (s, a, b) => s.slice(s.indexOf('-- >>> ' + a + ' >>>') + a.length + 12, s.indexOf('-- <<< ' + b + ' <<<')).trim();
 const id = (k, n) => `${k}0000000-0000-4000-9000-${String(n).padStart(12, '0')}`;
-const CLINIC = id('c', 1), HOSPITAL = id('c', 2), OFFICE = id('c', 3), B1 = id('b', 1), B2 = id('b', 2), H1 = id('b', 3);
+const CLINIC = 'e1000000-0000-4000-8000-000000000001', HOSPITAL = 'e1000000-0000-4000-8000-000000000002', B1 = id('b', 1), B2 = id('b', 2), H1 = id('b', 3);
 // owner approves; gm sees the clinic only; gmH the hospital only; e1..e3 the clinic team; h1 the hospital team; nurse = no contracting role
 const WHO = { owner: 1, director: 2, gm: 3, gmH: 4, e1: 5, e2: 6, e3: 7, h1: 8, nurse: 9 };
 const NAMES = { 1: 'المالك التجريبي', 2: 'مدير طبي تجريبي', 3: 'مدير تجريبي 1', 4: 'مدير تجريبي 2', 5: 'موظف تجريبي 1', 6: 'موظف تجريبي 2', 7: 'موظف تجريبي 3', 8: 'موظف تجريبي 4', 9: 'تمريض تجريبي' };
@@ -26,11 +26,10 @@ async function boot({ migrate = true } = {}) {
     create function public.has_role(p text) returns boolean language sql stable security definer as $$ select exists (select 1 from public.admins where id = public.my_admin_id() and role = p) or exists (select 1 from public.admin_extra_roles where admin_id = public.my_admin_id() and role = p) $$;
     create table public.report_target_approvers(admin_id uuid); insert into public.report_target_approvers values ('${id('a', 1)}');
     create function public.report_target_is_approver() returns boolean language sql stable security definer as $$ select exists (select 1 from public.report_target_approvers where admin_id = public.my_admin_id()) $$;
-    create table public.org_entities(id uuid primary key, name_ar text, kind text, sort int);
-    insert into public.org_entities values ('${CLINIC}', 'عيادات تجريبية', 'clinic', 1), ('${HOSPITAL}', 'مستشفى تجريبي', 'hospital', 2), ('${OFFICE}', 'إدارة تجريبية', 'management', 3);
     create table public.inventory_branches(id uuid primary key, name text); insert into public.inventory_branches values ('${B1}', 'فرع 1'), ('${B2}', 'فرع 2'), ('${H1}', 'فرع 3');
-    create table public.branch_settings(branch_id uuid primary key, entity_id uuid); insert into public.branch_settings values ('${B1}', '${CLINIC}'), ('${B2}', '${CLINIC}'), ('${H1}', '${HOSPITAL}');
-    create function public.entity_of(p uuid) returns uuid language sql stable security definer as $$ select entity_id from public.branch_settings where branch_id = p $$;
+    insert into public.inventory_branches values ('${id('b', 7)}', 'إدارة');
+    create table public.branch_settings(branch_id uuid primary key, kind text, is_default boolean, doc_prefix text); insert into public.branch_settings values ('${B1}', 'branch', true, null), ('${H1}', 'branch', false, 'ZM'), ('${id('b', 7)}', 'group_office', false, 'GR');
+    create table clinic_finance.lines(debit numeric, credit numeric); create table clinic_finance.shifts(id uuid, status text);
     create function public.default_branch_id() returns uuid language sql stable as $$ select '${B1}'::uuid $$;
     create table public.admin_branches(admin_id uuid, branch_id uuid);
     insert into public.admin_branches values ('${id('a', 3)}', '${B2}'), ('${id('a', 4)}', '${H1}'), ('${id('a', 5)}', '${B1}'), ('${id('a', 7)}', '${B2}'), ('${id('a', 8)}', '${H1}');
@@ -64,7 +63,7 @@ async function boot({ migrate = true } = {}) {
       for r in select x.nspname, c.relname from pg_class c join pg_namespace x on x.oid = c.relnamespace where c.relkind = 'r' and x.nspname not in ('pg_catalog', 'information_schema', 'auth') and x.nspname !~ '^pg_' and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname = '_ro_wall') loop
         execute format('create trigger _ro_wall before insert or update or delete on %I.%I for each row execute function public.ro_wall()', r.nspname, r.relname); n := n + 1; end loop; return n; end $$;
     select public.ro_wall_attach();`);
-  db.sql = MIG.replace(/\bnow\(\)/g, 'public.tnow()'); if (migrate) await db.exec(db.sql);
+  db.sql = MIG.replace(/\bnow\(\)/g, 'public.tnow()'); if (migrate) { await db.exec(db.sql); await db.exec(`insert into contracting_bonus.entity_branches values ('${B2}', '${CLINIC}')`); }   // the clinic's second branch: a row
   const at = d => (d.length === 10 ? d + 'T12:00' : d), ts = d => `('${at(d)}'::timestamp at time zone 'Africa/Cairo')`, uid = k => id(k, ++n);
   db.q = async (s, a) => (await db.query(s, a)).rows;
   db.at = d => db.query(`select set_config('test.now', $1, false)`, [new Date(at(d) + ':00Z').toISOString()]);
@@ -72,7 +71,7 @@ async function boot({ migrate = true } = {}) {
   // the branch picked at the top of the page (null = all). db.follow: a call that names an entity is made from a branch of it, as the page does; false = the branch stays as picked
   db.pick = (who, branch) => db.query('insert into public.admin_active_branch values ($1, $2) on conflict (admin_id) do update set branch_id = excluded.branch_id', [id('a', WHO[who]), branch]); db.follow = true;
   // as a signed-in browser: the role «authenticated» and only the public functions
-  db.rpc = async (name, args) => { args = args || {}; const k = Object.keys(args); if (db.follow && args.p_org) await db.query('insert into public.admin_active_branch select public.my_admin_id(), (select b.branch_id from public.branch_settings b where b.entity_id = $1 and public.can_see_branch(b.branch_id) limit 1) where public.has_role($2) on conflict (admin_id) do update set branch_id = excluded.branch_id', [args.p_org, 'super_admin']); await db.exec('set role authenticated');
+  db.rpc = async (name, args) => { args = args || {}; const k = Object.keys(args); if (db.follow && args.p_org) await db.query('insert into public.admin_active_branch select public.my_admin_id(), (select b.branch_id from contracting_bonus.entity_branches b where b.org_id = $1 and public.can_see_branch(b.branch_id) limit 1) where public.has_role($2) on conflict (admin_id) do update set branch_id = excluded.branch_id', [args.p_org, 'super_admin']); await db.exec('set role authenticated');
     try { return (await db.query(`select public.${name}(${k.map((x, i) => `${x} => $${i + 1}`).join(', ')}) v`, k.map(x => (args[x] && typeof args[x] === 'object' ? JSON.stringify(args[x]) : args[x])))).rows[0].v; } finally { await db.exec('reset role'); } };
   db.act = (org, a, p) => db.rpc('contracting_bonus_act', { p_org: org, p_action: a, p: p || {} });
   db.board = (org, m) => db.rpc('contracting_bonus_board', { p_org: org, p_month: m || null });
