@@ -1,4 +1,4 @@
--- The bodies on main (all migrations up to 20261228180000) of the functions 20261229400000 changes, and the helpers they call. Used by tests/reports-branch-lock-sql.cjs.
+-- The bodies on main (all migrations up to 20261228180000) of the functions 20270103520000 changes, and the helpers they call. Used by tests/reports-branch-lock-sql.cjs.
 CREATE OR REPLACE FUNCTION public.active_branch_id()
  RETURNS uuid
  LANGUAGE plpgsql

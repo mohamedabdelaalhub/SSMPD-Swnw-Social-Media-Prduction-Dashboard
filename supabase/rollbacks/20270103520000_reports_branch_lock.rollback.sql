@@ -1,4 +1,4 @@
--- Rollback for 20261229400000_reports_branch_lock.sql: every function gets its previous text back, exactly. No data was changed.
+-- Rollback for 20270103520000_reports_branch_lock.sql: every function gets its previous text back, exactly. No data was changed.
 begin;
 set local lock_timeout = '5s';
 do $$

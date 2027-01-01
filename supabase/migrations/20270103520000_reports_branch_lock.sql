@@ -8,7 +8,7 @@
 -- 3) «unallocated» is not sent to a locked person.
 -- 4) Stores without a branch and refund requests of the accounts stay visible to the people of the branch they belong to.
 -- 5) report_gl works the person's branches out once, not once per ledger line (the timeout of the income statement). Same rows.
--- Rollback: supabase/rollbacks/20261229400000_reports_branch_lock.rollback.sql · Live dry-run: tests/reports-branch-lock-live-rollback.sql
+-- Rollback: supabase/rollbacks/20270103520000_reports_branch_lock.rollback.sql · Live dry-run: tests/reports-branch-lock-live-rollback.sql
 -- grant-decision: public.report_branch_locked
 -- grant-decision: public.report_branch_for
 -- grant-decision: public.report_locations_for

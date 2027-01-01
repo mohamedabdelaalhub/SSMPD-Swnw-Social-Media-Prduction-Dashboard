@@ -1,16 +1,19 @@
--- Live rollback dry-run 3 of 3 for 20261229400000_reports_branch_lock.sql: people locked to the main branch / another branch / a temporary extra branch / two branches.
--- The three files are independent. Each is ONE transaction ending with ROLLBACK: nothing is kept. Output: report codes, keys and run times, no names and no amounts.
+-- Live rollback dry-run 3 of 3 for 20270103520000_reports_branch_lock.sql: people locked to the main branch / another branch / a temporary extra branch / two branches.
+-- The three files are independent. Each is ONE transaction ending with ROLLBACK: nothing is kept. Output: one table, report codes, keys and run times, no names and no amounts. Invented people only.
 -- A failure does not stop the file: every FAIL is listed, and the last line is RESULT.
 -- One snapshot for the whole file (repeatable read), so work saved by others meanwhile does not enter the comparison. Two answers with the
 -- same rows in another order count as the same and are named: a report that sorts by an amount has no fixed order between equal amounts.
-begin isolation level repeatable read;
+begin;
+set transaction isolation level repeatable read;
 set local statement_timeout = '120s';
 create temp table t_res(run text, who text, br uuid, fn text, ok boolean, ms numeric, o jsonb) on commit drop;
 create temp table t_ids(k text, id uuid) on commit drop;
 create temp table t_fail(n serial, msg text) on commit drop;
 create temp table t_start(t timestamptz) on commit drop;
 insert into t_start values (clock_timestamp());
-create function pg_temp.fail(p text) returns void language plpgsql as $f$ begin insert into t_fail(msg) values (p); raise notice 'FAIL %', p; end $f$;
+create temp table t_out(n serial, line text) on commit drop;
+create function pg_temp.say(p text) returns void language sql as $f$ insert into t_out(line) values (p) $f$;
+create function pg_temp.fail(p text) returns void language plpgsql as $f$ begin insert into t_fail(msg) values (p); perform pg_temp.say(format('FAIL %s', p)); end $f$;
 -- the same content with every list in one fixed order
 create function pg_temp.canon(j jsonb) returns jsonb language plpgsql as $f$
 begin
@@ -44,11 +47,14 @@ begin
     end loop;
   end loop;
 end $f$;
-insert into t_ids select 'owner', user_id from (select user_id from public.admins where active and user_id is not null and role = 'super_admin' order by id limit 1) x;
-insert into t_ids select 'person', user_id from (select user_id from public.admins a where active and user_id is not null and role not in ('super_admin', 'financial_manager', 'ai_assistant')
-   and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id and x.role in ('super_admin', 'financial_manager'))
-   order by (role = 'general_manager') desc, id limit 1) x;
-insert into t_ids select 'person_admin', a.id from public.admins a join t_ids i on i.k = 'person' and i.id = a.user_id;
+-- two invented people: one who sees all branches, one whose branches the file sets
+do $$ declare x record; u uuid; a uuid; begin
+  for x in select * from (values ('owner', 'super_admin', 'مالك تجربة وهمي'), ('person', 'general_manager', 'مدير تجربة وهمي')) q(k, r, nm) loop
+    u := gen_random_uuid();
+    insert into auth.users(id, aud, role, email, created_at, updated_at) values (u, 'authenticated', 'authenticated', 'rbl-' || left(u::text, 8) || '@invalid.test', now(), now());
+    insert into public.admins(user_id, name, email, role, active) values (u, x.nm, 'rbl-' || left(u::text, 8) || '@invalid.test', x.r, true) returning id into a;
+    insert into t_ids values (x.k, u); if x.k = 'person' then insert into t_ids values ('person_admin', a); end if;
+  end loop; end $$;
 insert into t_ids values ('main', public.default_branch_id()), ('extra', gen_random_uuid());
 insert into t_ids select 'other', id from (select id from clinic_finance.branch_list where active and id <> public.default_branch_id() order by sort limit 1) x;
 do $$ begin if (select count(*) from t_ids where id is not null) <> 6 then raise exception 'FAIL 0: an owner, one more person and two branches are needed'; end if; end $$;
@@ -264,23 +270,24 @@ begin
     end loop;
     for r in select a.fn, a.ok ok1, b.ok ok2, a.o o1, b.o o2 from t_res a left join t_res b on b.who = w.who and b.fn = a.fn and b.br = own[1] where a.who = w.who and a.br is null order by a.fn loop
       d := case when r.ok2 is distinct from r.ok1 then 'answer' else pg_temp.diff(r.o1, r.o2) end;
-      if d = 'order' then raise notice 'INFO (%): % same rows, another order', w.who, r.fn;
+      if d = 'order' then perform pg_temp.say(format('INFO (%s): %s same rows, another order', w.who, r.fn));
       elsif d <> 'same' then bad := bad + 1; perform pg_temp.fail(format('3 (%s): %s with no branch asked for differs from their own branch in %s', w.who, r.fn, d)); end if;
-      if not r.ok1 then raise notice 'INFO (%): % gave no answer, state %', w.who, r.fn, r.o1; end if;
+      if not r.ok1 then perform pg_temp.say(format('INFO (%s): %s gave no answer, state %s', w.who, r.fn, r.o1)); end if;
     end loop;
     for r in select a.fn, a.o o1, b.o o2 from t_res a join t_res b on b.who = 'owner' and b.fn = a.fn and b.br = a.br where a.who = w.who and a.br = any(own) and a.ok and b.ok order by a.fn loop
       d := pg_temp.diff(r.o1, r.o2); if d not in ('same', 'order') then keys := concat_ws(', ', keys, r.fn || ':' || d); end if;
     end loop;
     if exists (select 1 from t_res where who = w.who and fn = 'report_branch_pnl' and ok and coalesce(o->'unallocated', 'null') <> 'null'::jsonb) then bad := bad + 1; perform pg_temp.fail(format('4 (%s): the income statement carries the note about entries outside the branch', w.who)); end if;
-    if bad = 0 then raise notice 'PASS 2+3+4 (%): refused outside, own branch inside', w.who; end if;
-    raise notice 'INFO (%): differs from the owner''s view of the branch (expected: adjustments, attendance, statements, stock of the main branch, cost and money columns): %', w.who, coalesce(keys, 'none');
+    if bad = 0 then perform pg_temp.say(format('PASS 2+3+4 (%s): refused outside, own branch inside', w.who)); end if;
+    perform pg_temp.say(format('INFO (%s): differs from the owner''s view of the branch (expected: adjustments, attendance, statements, stock of the main branch, cost and money columns): %s', w.who, coalesce(keys, 'none')));
   end loop;
   for r in select b.fn, max(b.ms) filter (where b.run = 'before') before_ms, max(b.ms) filter (where b.run = 'after') after_ms from t_res b group by 1 order by greatest(max(b.ms) filter (where b.run = 'before'), max(b.ms) filter (where b.run = 'after')) desc limit 8 loop
-    raise notice 'INFO slowest call: % % ms -> % ms', r.fn, r.before_ms, r.after_ms;
+    perform pg_temp.say(format('INFO slowest call: %s %s ms -> %s ms', r.fn, r.before_ms, r.after_ms));
   end loop;
 end $$;
 do $$ declare r record; begin
-  for r in select msg from t_fail order by n loop raise notice 'LIST FAIL %', r.msg; end loop;
-  raise notice 'RESULT: % FAIL, % calls, % s', (select count(*) from t_fail), (select count(*) from t_res), (select round(extract(epoch from clock_timestamp() - t))::int from t_start);
+  for r in select msg from t_fail order by n loop perform pg_temp.say(format('LIST FAIL %s', r.msg)); end loop;
+  perform pg_temp.say(format('RESULT: %s FAIL, %s calls, %s s', (select count(*) from t_fail), (select count(*) from t_res), (select round(extract(epoch from clock_timestamp() - t))::int from t_start)));
 end $$;
+select case when line like 'PASS%' then 'PASS' when line like '%FAIL %' and line not like 'RESULT%' then 'FAIL' else 'INFO' end as result, regexp_replace(line, '^(PASS|INFO|FAIL) ', '') as line from t_out order by (line like 'FAIL%') desc, n;
 rollback;

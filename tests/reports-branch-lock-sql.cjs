@@ -1,11 +1,11 @@
 // ci:fast
-// 20261229400000 — a person locked to branches reads only their branches in «التقارير» (PGlite, the real bodies on main):
+// 20270103520000 — a person locked to branches reads only their branches in «التقارير» (PGlite, the real bodies on main):
 //   - four people: all branches, the main branch, another branch, and two branches; plus a temporary extra branch made in the test
 //   - no branch asked for = own branch; outside = refused; the owner's answers do not change; no totals of other branches in the income statement
 //   - every report a signed-in person can call with a branch passes the gate; a changed function stops the file; exact rollback
 const fs = require('node:fs'), assert = require('node:assert/strict'), { PGlite } = require('@electric-sql/pglite');
 const R = f => fs.readFileSync(f, 'utf8');
-const MIG = R('supabase/migrations/20261229400000_reports_branch_lock.sql'), RB = R('supabase/rollbacks/20261229400000_reports_branch_lock.rollback.sql');
+const MIG = R('supabase/migrations/20270103520000_reports_branch_lock.sql'), RB = R('supabase/rollbacks/20270103520000_reports_branch_lock.rollback.sql');
 const LIVES = ['', '-2', '-3'].map(n => R('tests/reports-branch-lock' + n + '-live-rollback.sql'));
 const cut = s => s.slice(s.indexOf('-- >>> body >>>'), s.indexOf('-- <<< body <<<'));
 for (const l of LIVES) { assert.equal(cut(l), cut(MIG), 'each live dry-run carries the exact body'); assert.match(l.trim(), /\nrollback;$/); assert.ok(!/^commit;/m.test(l)); assert.match(l, /entity_id/); }
@@ -64,6 +64,18 @@ const B = { main: U(901), other: U(902), extra: U(903) }, P = { owner: U(1), mai
   const gna = (await db.query("select pg_get_functiondef('public.report_gna_expenses(date,date,uuid)'::regprocedure) d")).rows[0].d;
   await db.exec(gna.replace("perform public.report_require('gna_expenses');", "perform public.report_require('gna_expenses'); -- x"));
   await assert.rejects(() => db.exec(MIG), /report_gna_expenses.*مختلف عن المتوقع/); await db.exec('rollback'); await db.exec(gna);
+  // the three live dry-run files run as they are, on these stand-ins: no FAIL, nothing stays
+  await db.exec(`create schema if not exists auth; create table auth.users(id uuid, aud text, role text, email text, created_at timestamptz, updated_at timestamptz);
+    alter table public.admins alter column id set default gen_random_uuid(), add column user_id uuid, add column email text, add column active boolean default true; alter table public.branch_settings add column kind text; create table if not exists public.report_access(report_code text, admin_id uuid, unique(report_code, admin_id));`);
+  const mine = (await db.query("select pg_get_functiondef('public.my_admin_id()'::regprocedure) d")).rows[0].d, kept = await text();
+  await db.exec("create or replace function public.my_admin_id() returns uuid language sql stable security definer as $$ select id from public.admins where user_id = nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$");
+  for (const [i, l] of LIVES.entries()) {
+    const rows = (await db.exec(l)).filter(z => z.fields.some(c => c.name === 'result')).pop().rows; if (process.env.SHOW) console.log(rows.map(z => z.result + ' ' + z.line).join('\n'));
+    // the third asks every report there is; the stand-in has the tables of six of them, so only those six are judged here. On the server all of them are
+    const six = /report_(branch_pnl|balance_sheet|fixed_assets|tax_position|gna_expenses|lead_response) /; assert.deepEqual(rows.filter(z => z.result === 'FAIL' && (i < 2 || six.test(z.line + ' '))), [], 'live file ' + (i + 1));
+    if (i < 2) assert.equal(rows.filter(z => z.result === 'PASS').length, 1); assert.ok(rows.some(z => /^RESULT: /.test(z.line)), 'live file ' + (i + 1) + ' reached its end');
+  }
+  await db.exec(mine); assert.deepEqual(await text(), kept, 'the live files keep nothing');
   await db.exec(MIG); await assert.rejects(() => db.exec(MIG), /تم تطبيق هذا الملف من قبل/); await db.exec('rollback');
 
   assert.equal(await all(), before, 'whoever sees all branches, and a job with no person: identical');

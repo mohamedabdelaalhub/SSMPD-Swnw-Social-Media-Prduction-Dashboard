@@ -1,5 +1,5 @@
 // ci:fast
-// «التقارير» for a person locked to branches (20261229400000): Chromium at 390 px, the real render-reports.js and its sections plugin, mocked RPCs.
+// «التقارير» for a person locked to branches (20270103520000): Chromium at 390 px, the real render-reports.js and its sections plugin, mocked RPCs.
 // One branch (the main one, then another): its name, no list, no «كل الفروع», every request carries it, no totals of other branches.
 // Two branches, one of them a temporary extra: only theirs in the list, opens on the picked one. All branches: as before.
 const assert = require('node:assert/strict'), path = require('node:path'), fs = require('node:fs');
