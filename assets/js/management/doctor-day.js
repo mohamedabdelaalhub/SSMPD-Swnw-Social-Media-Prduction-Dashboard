@@ -152,17 +152,18 @@
     return '<div class="dd-refused" role="alert" data-dd-refused><b>' + keptText(v) + 'لم يُنهَ الكشف' + (v.closed ? ' لأن الزيارة أُنهيت من قبل.' : service ? ' لأن الخدمة لم تُنفَّذ بعد.' : '.') + '</b>' +
       (v.closed ? '' : '<p>' + (v.reason ? 'السبب: ' + esc(v.reason) + (/[.!؟]$/.test(v.reason) ? '' : '.') : 'حدث عطل مؤقت.') + ' ' + (service ? 'بعد تنفيذ الخدمة' : 'بعد حل السبب') + ' اضغط «إنهاء الكشف» مرة أخرى.</p>') + '</div>';
   }
-  function confirmBox(title, text, okLabel) {
+  // backLabel: the second button is an answer of its own ('no'), and ✕ / Esc / a click outside stay «false» = nothing chosen
+  function confirmBox(title, text, okLabel, backLabel) {
     return new Promise(function (resolve) {
       var sh = d.createElement('div'); sh.className = 'dd-shade'; sh.setAttribute('data-dd-confirm', '');
       sh.innerHTML = '<div class="dd-dlg" role="dialog" aria-modal="true"><div class="dd-row"><b style="font-size:16px">' + esc(title) + '</b><button type="button" class="dd-x" data-dd-x aria-label="إغلاق">✕</button></div>' +
-        '<p class="dd-note" style="font-size:14px;color:#16212E">' + esc(text) + '</p><div class="dd-grid2"><button type="button" class="dd-b ok" data-dd-yes>' + esc(okLabel) + '</button><button type="button" class="dd-b" data-dd-no>رجوع</button></div></div>';
+        '<p class="dd-note" style="font-size:14px;color:#16212E">' + esc(text) + '</p><div class="dd-grid2"><button type="button" class="dd-b ok" data-dd-yes>' + esc(okLabel) + '</button><button type="button" class="dd-b" data-dd-no>' + esc(backLabel || 'رجوع') + '</button></div></div>';
       d.body.appendChild(sh);
       function done(v) { sh.remove(); d.removeEventListener('keydown', onKey); resolve(v); }
       function onKey(e) { if (e.key === 'Escape') done(false); }
       d.addEventListener('keydown', onKey);
       sh.querySelector('[data-dd-yes]').onclick = function () { done(true); };
-      sh.querySelector('[data-dd-no]').onclick = function () { done(false); };
+      sh.querySelector('[data-dd-no]').onclick = function () { done(backLabel ? 'no' : false); };
       sh.querySelector('[data-dd-x]').onclick = function () { done(false); };
       sh.onclick = function (e) { if (e.target === sh) done(false); };
     });
@@ -277,7 +278,7 @@
   function sheetHtml(p, r) {
     var st = r ? r.state : '', canDone = ['waiting', 'called', 'on_hold', 'in_visit'].indexOf(st) !== -1, forms = !!(p.archive_patient_id && w.SSMPDRenderPatients && w.SSMPDRenderPatients.clinicalForms);
     var n = p.note || {};
-    return '<div class="dd-sheet" role="dialog" aria-modal="true" aria-label="ملف المريض"><div class="dd-grab"></div>' +
+    return '<div class="dd-sheet" data-form-guard role="dialog" aria-modal="true" aria-label="ملف المريض"><div class="dd-grab"></div>' +
       '<div class="dd-row"><div><div class="dd-nm" style="font-size:17px">' + esc(p.patient) + ' <span class="dd-fno">· ' + esc(p.file_no) + '</span></div>' +
       '<div class="dd-sv">' + esc(r ? (r.service || '') + ' · ' + r.time : '') + (r ? ' <span class="dd-c ' + (CHIP[st] || 'mu') + '">' + esc(LABEL[st] || st) + '</span> <span class="dd-c ' + (r.paid ? 'ok' : 'no') + '">' + (r.paid ? 'تم التحصيل ✓' : 'لم يُحصَّل') + '</span>' : '') + '</div></div>' +
       '<button type="button" class="dd-x" data-dd-close aria-label="إغلاق">✕</button></div>' +
@@ -320,24 +321,32 @@
     sh.innerHTML = '<div class="dd-sheet"><div class="dd-row"><div class="dd-load">جارٍ التحميل…</div><button type="button" class="dd-x" data-dd-close aria-label="إغلاق">✕</button></div></div>';
     d.body.appendChild(sh); d.body.classList.add('dd-open');
     function close() { sh.remove(); d.removeEventListener('keydown', onKey); if (!d.querySelector('[data-dd-sheet]')) d.body.classList.remove('dd-open'); }
-    function onKey(e) { if (e.key === 'Escape' && !d.querySelector('[data-dd-confirm],.modal-backdrop')) close(); }
-    function bindClose() { sh.querySelectorAll('[data-dd-close]').forEach(function (b) { b.onclick = close; }); }
+    // what was typed and not saved: ✕, Esc and a click outside ask before it is thrown away; a drag that starts inside the sheet never closes it
+    var kept = { note: '', diagnosis: '' }, inside = false;
+    function typed() { var n = sh.querySelector('[data-dd-note]'), g = sh.querySelector('[data-dd-diag]'); return !!(n && g) && (n.value !== kept.note || g.value !== kept.diagnosis || !!(w.SSMPDDoctorCare && w.SSMPDDoctorCare.dirty(id))); }
+    function leave() {
+      if (!typed()) { close(); return; }
+      if (d.querySelector('[data-dd-confirm]')) return;
+      confirmBox('ملاحظات لم تُحفظ', 'إذا أغلقت الآن فستفقد ما كتبته في هذا الكشف.', 'متابعة الكتابة', 'إغلاق دون حفظ').then(function (v) { if (v === 'no') close(); });
+    }
+    function onKey(e) { if (e.key === 'Escape' && !d.querySelector('[data-dd-confirm],.modal-backdrop')) leave(); }
+    function bindClose() { sh.querySelectorAll('[data-dd-close]').forEach(function (b) { b.onclick = leave; }); }
     d.addEventListener('keydown', onKey);
-    sh.onclick = function (e) { if (e.target === sh) close(); };
+    sh.addEventListener('mousedown', function (e) { inside = e.target !== sh; });
+    sh.onclick = function (e) { if (e.target === sh && !inside) leave(); };
     bindClose();
     rpc('patient', { appointment_id: id }).then(function (p) {
       if (!sh.isConnected) return;
       var r = rowOf(id);
       sh.innerHTML = sheetHtml(p || {}, r);
-      bindClose();
+      bindClose(); kept = { note: sh.querySelector('[data-dd-note]').value, diagnosis: sh.querySelector('[data-dd-diag]').value };
       var patient = { id: p.archive_patient_id, full_name: p.full_name || p.patient };
       adherence(sh.querySelector('[data-dd-adherence]'), patient);
       allergyLoad(sh, p || {}); wirePast(sh, id);
       // the whole file, read only (owner 2026-12-27 «الدكتور المعالج يقراه»); what was typed and not saved keeps the sheet open
       var file = sh.querySelector('[data-dd-file]');
       if (file) file.onclick = function () {
-        var n0 = p.note || {}, typed = sh.querySelector('[data-dd-note]').value !== (n0.note || '') || sh.querySelector('[data-dd-diag]').value !== (n0.diagnosis || '');
-        if (typed) { toast('احفظ الملاحظات أولًا، ثم افتح الملف الطبي', 'error'); return; }
+        if (typed()) { toast('احفظ الملاحظات أولًا، ثم افتح الملف الطبي', 'error'); return; }
         close(); w.SSMPDRenderPatients.openPatientById(p.archive_patient_id);
       };
       d.addEventListener('swnw:allergy-saved', function again(e) { if (!sh.isConnected) { d.removeEventListener('swnw:allergy-saved', again); return; } if (e.detail && e.detail.patient === p.archive_patient_id) allergyLoad(sh, p); });
@@ -348,9 +357,9 @@
       followUps(sh.querySelector('[data-dd-followups]'), id, p && p.follow_ups); care(sh, id, p && p.care);
       var save = sh.querySelector('[data-dd-save]');
       save.onclick = function () {
-        save.disabled = true;
-        rpc('note_save', notePayload())
-          .then(function () { toast('تم حفظ الملاحظات'); }).catch(function (e) { toast(errText(e), 'error'); }).then(function () { save.disabled = false; });
+        save.disabled = true; var sent = notePayload();
+        rpc('note_save', sent)
+          .then(function () { kept = { note: sent.note, diagnosis: sent.diagnosis }; toast('تم حفظ الملاحظات'); }).catch(function (e) { toast(errText(e), 'error'); }).then(function () { save.disabled = false; });
       };
       var lab = sh.querySelector('[data-dd-lab]'), rad = sh.querySelector('[data-dd-rad]'), F = w.SSMPDRenderPatients && w.SSMPDRenderPatients.clinicalForms;
       if (lab) lab.onclick = function () { F.labRequest(patient, null, function () { toast('تم حفظ طلب التحاليل'); if (w.SSMPDDoctorCare) w.SSMPDDoctorCare.sync(id); }); };

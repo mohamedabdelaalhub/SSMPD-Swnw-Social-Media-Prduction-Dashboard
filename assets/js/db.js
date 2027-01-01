@@ -115,6 +115,62 @@
     });
   }
 
+  // Records of the patient file. An edit carries the updated_at it was opened on (expected_updated_at) and is refused when somebody saved in
+  // between; a new record carries its own id (new_id, one per opened form), so a second press or a retry after a cut line never makes a second row.
+  // A save whose answer was lost is remembered by the time it wrote: when the record still carries that time, it is this page's own save, not «somebody else».
+  var unanswered = {};
+  function ownSave(key, row) { return !!row && (unanswered[key] || []).indexOf(Date.parse(row.updated_at)) >= 0; }
+  function stamp(key, row) { var at = new Date(); (unanswered[key] = unanswered[key] || []).push(at.getTime()); return Object.assign({}, row, { updated_at: at.toISOString() }); }
+  function answered(key, out) { delete unanswered[key]; return out; }
+  function changedMeanwhile(table) { return new Error(table === "patient_prescriptions" ? "عُدِّلت هذه الروشتة من شاشة أخرى، أو لم يعد تعديلها متاحًا لك. أغلقها وافتحها من جديد." : "عدّل شخص آخر هذا السجل بعد أن فتحته، فلم يُحفظ شيء. انسخ ما كتبته، ثم أغلق النموذج وافتحه من جديد."); }
+  // one row, found by `by` (id or patient_id), still as it was read at `seen`
+  function updateIfSeen(table, by, id, row, seen, again) {
+    var key = table + ":" + id;
+    return handle(client.from(table).update(stamp(key, row)).eq(by, id).eq("updated_at", seen).select()).then(function (rows) {
+      if (rows && rows.length) return answered(key, rows[0]);
+      return handle(client.from(table).select("updated_at").eq(by, id).maybeSingle()).catch(function () { return null; }).then(function (now) {
+        if (!again && ownSave(key, now) && now.updated_at !== seen) return updateIfSeen(table, by, id, row, now.updated_at, true);
+        // no row was written: somebody saved in between, or this account may read the record and not change it
+        throw now && now.updated_at === seen && table !== "patient_prescriptions" ? new Error("لا يملك حسابك صلاحية تعديل هذا السجل.") : changedMeanwhile(table);
+      });
+    });
+  }
+  function updateSeen(table, id, row, seen) {
+    if (!seen) return handle(client.from(table).update(Object.assign({}, row, { updated_at: new Date().toISOString() })).eq("id", id).select().single());
+    return updateIfSeen(table, "id", id, row, seen);
+  }
+  function insertOnce(table, row, newId, stamped) {
+    if (!newId) return handle(client.from(table).insert(row).select().single());
+    return handle(client.from(table).insert(Object.assign({ id: newId }, row)).select().single()).catch(function (e) {
+      if (!(e && e.code === "23505" && /_pkey/.test(String(e.message || "")))) throw e;
+      var again = Object.assign({}, row); delete again.created_by; if (stamped) again.updated_at = new Date().toISOString();   // the first press was saved: this one updates that row
+      return handle(client.from(table).update(again).eq("id", newId).select()).then(function (rows) {
+        if (!rows || !rows.length) throw new Error("حُفظ هذا السجل من قبل. أغلق النموذج وحدّث الملف.");
+        return rows[0];
+      });
+    });
+  }
+  function saveRecord(table, patientId, patch, createdBy) {
+    var row = Object.assign({}, patch, { patient_id: patientId }), id = row.id, seen = row.expected_updated_at, newId = row.new_id;
+    delete row.id; delete row.expected_updated_at; delete row.new_id;
+    if (id) return updateSeen(table, id, row, seen);
+    row.created_by = createdBy;
+    return insertOnce(table, row, newId, true);
+  }
+  // one row per patient (health history, first speech / psychology assessment). `seen` = its updated_at when the form was opened, null = there was none
+  function saveOnePerPatient(table, row, seen) {
+    if (seen === undefined) return handle(client.from(table).upsert(row, { onConflict: "patient_id" }).select().single());
+    var id = row.patient_id, key = table + ":" + id;
+    if (seen) return updateIfSeen(table, "patient_id", id, row, seen);
+    return handle(client.from(table).insert(stamp(key, row)).select().single()).then(function (r) { return answered(key, r); }, function (e) {
+      if (!(e && e.code === "23505")) throw e;
+      return handle(client.from(table).select("updated_at").eq("patient_id", id).maybeSingle()).catch(function () { return null; }).then(function (now) {
+        if (ownSave(key, now)) return updateIfSeen(table, "patient_id", id, row, now.updated_at, true);
+        throw changedMeanwhile();
+      });
+    });
+  }
+
   // ---------- Edge Functions (أرشيف المرضى + إدارة الليدز) ----------
   // كل الاتصال بموديولي أرشيف المرضى والليدز بيعدّي من Supabase Edge Functions
   // (مش استعلام مباشر على القاعدة زي باقي db.js) عشان التحقق من الصلاحيات
@@ -844,16 +900,16 @@
     getPatientMedicalProfile: function (patientId) {
       return handle(client.from("patient_medical_profile").select("*").eq("patient_id", patientId).maybeSingle());
     },
-    savePatientMedicalProfile: function (patientId, patch, updatedBy) {
-      var row = Object.assign({}, patch, { patient_id: patientId, updated_by: updatedBy, updated_at: new Date().toISOString() });
-      return handle(client.from("patient_medical_profile").upsert(row, { onConflict: "patient_id" }).select().single());
+    savePatientMedicalProfile: function (patientId, patch, updatedBy, seen) {
+      return saveOnePerPatient("patient_medical_profile", Object.assign({}, patch, { patient_id: patientId, updated_by: updatedBy, updated_at: new Date().toISOString() }), seen);
     },
     listPatientVisits: function (patientId) {
       return handle(client.from("patient_visits").select("*").eq("patient_id", patientId).order("visit_date", { ascending: false }));
     },
     addPatientVisit: function (patientId, visit, createdBy) {
-      var row = Object.assign({}, visit, { patient_id: patientId, created_by: createdBy });
-      return handle(client.from("patient_visits").insert(row).select().single());
+      var row = Object.assign({}, visit, { patient_id: patientId, created_by: createdBy }), newId = row.new_id;
+      delete row.new_id;
+      return insertOnce("patient_visits", row, newId);
     },
     updatePatientVisit: function (visitId, patch) {
       return handle(client.from("patient_visits").update(patch).eq("id", visitId).select().single());
@@ -884,20 +940,21 @@
     getPatientSpeechProfile: function (patientId) {
       return handle(client.from("patient_speech_profiles").select("*").eq("patient_id", patientId).maybeSingle());
     },
-    savePatientSpeechProfile: function (patientId, patch, adminId) {
+    savePatientSpeechProfile: function (patientId, patch, adminId, seen) {
       var row = Object.assign({}, patch, { patient_id: patientId, updated_by: adminId, updated_at: new Date().toISOString() });
       if (!row.created_by) row.created_by = adminId;
-      return handle(client.from("patient_speech_profiles").upsert(row, { onConflict: "patient_id" }).select().single());
+      return saveOnePerPatient("patient_speech_profiles", row, seen);
     },
     listPatientSpeechSessions: function (patientId) {
       return handle(client.from("patient_speech_sessions").select("*").eq("patient_id", patientId).order("session_at", { ascending: false }));
     },
     addPatientSpeechSession: function (patientId, session, adminId) {
-      var row = Object.assign({}, session, { patient_id: patientId, created_by: adminId, updated_by: adminId });
-      return handle(client.from("patient_speech_sessions").insert(row).select().single());
+      var row = Object.assign({}, session, { patient_id: patientId, created_by: adminId, updated_by: adminId }), newId = row.new_id; delete row.new_id;
+      return insertOnce("patient_speech_sessions", row, newId, true);
     },
     updatePatientSpeechSession: function (sessionId, patch, adminId) {
-      return handle(client.from("patient_speech_sessions").update(Object.assign({}, patch, { updated_by: adminId, updated_at: new Date().toISOString() })).eq("id", sessionId).select().single());
+      var row = Object.assign({}, patch, { updated_by: adminId }), seen = row.expected_updated_at; delete row.expected_updated_at;
+      return updateSeen("patient_speech_sessions", sessionId, row, seen);
     },
     deletePatientSpeechSession: function (sessionId, reason) {
       return voidMedicalRecord("patient_speech_sessions", sessionId, reason);
@@ -905,20 +962,21 @@
     getPatientPsychologyProfile: function (patientId) {
       return handle(client.from("patient_psychology_profiles").select("*").eq("patient_id", patientId).maybeSingle());
     },
-    savePatientPsychologyProfile: function (patientId, patch, adminId) {
+    savePatientPsychologyProfile: function (patientId, patch, adminId, seen) {
       var row = Object.assign({}, patch, { patient_id: patientId, updated_by: adminId, updated_at: new Date().toISOString() });
       if (!row.created_by) row.created_by = adminId;
-      return handle(client.from("patient_psychology_profiles").upsert(row, { onConflict: "patient_id" }).select().single());
+      return saveOnePerPatient("patient_psychology_profiles", row, seen);
     },
     listPatientPsychologySessions: function (patientId) {
       return handle(client.from("patient_psychology_sessions").select("*").eq("patient_id", patientId).order("session_at", { ascending: false }));
     },
     addPatientPsychologySession: function (patientId, session, adminId) {
-      var row = Object.assign({}, session, { patient_id: patientId, created_by: adminId, updated_by: adminId });
-      return handle(client.from("patient_psychology_sessions").insert(row).select().single());
+      var row = Object.assign({}, session, { patient_id: patientId, created_by: adminId, updated_by: adminId }), newId = row.new_id; delete row.new_id;
+      return insertOnce("patient_psychology_sessions", row, newId, true);
     },
     updatePatientPsychologySession: function (sessionId, patch, adminId) {
-      return handle(client.from("patient_psychology_sessions").update(Object.assign({}, patch, { updated_by: adminId, updated_at: new Date().toISOString() })).eq("id", sessionId).select().single());
+      var row = Object.assign({}, patch, { updated_by: adminId }), seen = row.expected_updated_at; delete row.expected_updated_at;
+      return updateSeen("patient_psychology_sessions", sessionId, row, seen);
     },
     deletePatientPsychologySession: function (sessionId, reason) {
       return voidMedicalRecord("patient_psychology_sessions", sessionId, reason);
@@ -1000,17 +1058,7 @@
     listMedicalReports: function (patientId) {
       return handle(client.from("patient_medical_reports").select("*").eq("patient_id", patientId).order("report_date", { ascending: false }));
     },
-    saveMedicalReport: function (patientId, patch, createdBy) {
-      var row = Object.assign({}, patch, { patient_id: patientId });
-      if (patch && patch.id) {
-        var id = patch.id;
-        delete row.id;
-        row.updated_at = new Date().toISOString();
-        return handle(client.from("patient_medical_reports").update(row).eq("id", id).select().single());
-      }
-      row.created_by = createdBy;
-      return handle(client.from("patient_medical_reports").insert(row).select().single());
-    },
+    saveMedicalReport: function (patientId, patch, createdBy) { return saveRecord("patient_medical_reports", patientId, patch, createdBy); },
     deleteMedicalReport: function (id, reason) {
       return voidMedicalRecord("patient_medical_reports", id, reason);
     },
@@ -1018,24 +1066,7 @@
     listPrescriptions: function (patientId) {
       return handle(client.from("patient_prescriptions").select("*").eq("patient_id", patientId).order("report_date", { ascending: false }));
     },
-    savePrescription: function (patientId, patch, createdBy) {
-      var row = Object.assign({}, patch, { patient_id: patientId });
-      if (patch && patch.id) {
-        var id = patch.id;
-        delete row.id;
-        delete row.expected_updated_at;
-        row.updated_at = new Date().toISOString();
-        if (patch.expected_updated_at) {   // the row must still be the one that was opened
-          return handle(client.from("patient_prescriptions").update(row).eq("id", id).eq("updated_at", patch.expected_updated_at).select()).then(function (rows) {
-            if (!rows || !rows.length) throw new Error("عُدِّلت هذه الروشتة من شاشة أخرى، أو لم يعد تعديلها متاحًا لك. أغلقها وافتحها من جديد.");
-            return rows[0];
-          });
-        }
-        return handle(client.from("patient_prescriptions").update(row).eq("id", id).select().single());
-      }
-      row.created_by = createdBy;
-      return handle(client.from("patient_prescriptions").insert(row).select().single());
-    },
+    savePrescription: function (patientId, patch, createdBy) { return saveRecord("patient_prescriptions", patientId, patch, createdBy); },
     rxFormContext: function (patientId, rxId) {
       return handle(client.rpc("rx_form_context", { p_patient: patientId, p_rx: rxId || null }));
     },
@@ -1053,17 +1084,7 @@
     listLabRequests: function (patientId) {
       return handle(client.from("patient_lab_requests").select("*").eq("patient_id", patientId).order("report_date", { ascending: false }));
     },
-    saveLabRequest: function (patientId, patch, createdBy) {
-      var row = Object.assign({}, patch, { patient_id: patientId });
-      if (patch && patch.id) {
-        var id = patch.id;
-        delete row.id;
-        row.updated_at = new Date().toISOString();
-        return handle(client.from("patient_lab_requests").update(row).eq("id", id).select().single());
-      }
-      row.created_by = createdBy;
-      return handle(client.from("patient_lab_requests").insert(row).select().single());
-    },
+    saveLabRequest: function (patientId, patch, createdBy) { return saveRecord("patient_lab_requests", patientId, patch, createdBy); },
     deleteLabRequest: function (id, reason) {
       return voidMedicalRecord("patient_lab_requests", id, reason);
     },
@@ -1071,17 +1092,7 @@
     listRadiologyRequests: function (patientId) {
       return handle(client.from("patient_radiology_requests").select("*").eq("patient_id", patientId).order("report_date", { ascending: false }));
     },
-    saveRadiologyRequest: function (patientId, patch, createdBy) {
-      var row = Object.assign({}, patch, { patient_id: patientId });
-      if (patch && patch.id) {
-        var id = patch.id;
-        delete row.id;
-        row.updated_at = new Date().toISOString();
-        return handle(client.from("patient_radiology_requests").update(row).eq("id", id).select().single());
-      }
-      row.created_by = createdBy;
-      return handle(client.from("patient_radiology_requests").insert(row).select().single());
-    },
+    saveRadiologyRequest: function (patientId, patch, createdBy) { return saveRecord("patient_radiology_requests", patientId, patch, createdBy); },
     deleteRadiologyRequest: function (id, reason) {
       return voidMedicalRecord("patient_radiology_requests", id, reason);
     },
@@ -1090,8 +1101,9 @@
       return handle(client.from("patient_experience_ratings").select("*").eq("patient_id", patientId).order("visit_date", { ascending: false }));
     },
     saveExperienceRating: function (patientId, patch, createdBy) {
-      var row = Object.assign({}, patch, { patient_id: patientId, created_by: createdBy });
-      return handle(client.from("patient_experience_ratings").insert(row).select().single());
+      var row = Object.assign({}, patch, { patient_id: patientId, created_by: createdBy }), newId = row.new_id;
+      delete row.new_id;
+      return insertOnce("patient_experience_ratings", row, newId);
     },
     deleteExperienceRating: function (id) {
       return handle(client.from("patient_experience_ratings").delete().eq("id", id));
@@ -1113,17 +1125,7 @@
     listEchoReports: function (patientId) {
       return handle(client.from("patient_echo_reports").select("*").eq("patient_id", patientId).order("report_date", { ascending: false }));
     },
-    saveEchoReport: function (patientId, patch, createdBy) {
-      var row = Object.assign({}, patch, { patient_id: patientId });
-      if (patch && patch.id) {
-        var id = patch.id;
-        delete row.id;
-        row.updated_at = new Date().toISOString();
-        return handle(client.from("patient_echo_reports").update(row).eq("id", id).select().single());
-      }
-      row.created_by = createdBy;
-      return handle(client.from("patient_echo_reports").insert(row).select().single());
-    },
+    saveEchoReport: function (patientId, patch, createdBy) { return saveRecord("patient_echo_reports", patientId, patch, createdBy); },
     deleteEchoReport: function (id, reason) {
       return voidMedicalRecord("patient_echo_reports", id, reason);
     },
@@ -1143,17 +1145,7 @@
     listDentalReports: function (patientId) {
       return handle(client.from("patient_dental_reports").select("*").eq("patient_id", patientId).order("report_date", { ascending: false }));
     },
-    saveDentalReport: function (patientId, patch, createdBy) {
-      var row = Object.assign({}, patch, { patient_id: patientId });
-      if (patch && patch.id) {
-        var id = patch.id;
-        delete row.id;
-        row.updated_at = new Date().toISOString();
-        return handle(client.from("patient_dental_reports").update(row).eq("id", id).select().single());
-      }
-      row.created_by = createdBy;
-      return handle(client.from("patient_dental_reports").insert(row).select().single());
-    },
+    saveDentalReport: function (patientId, patch, createdBy) { return saveRecord("patient_dental_reports", patientId, patch, createdBy); },
     deleteDentalReport: function (id, reason) {
       return voidMedicalRecord("patient_dental_reports", id, reason);
     },
@@ -1183,17 +1175,7 @@
     listPhysioReports: function (patientId) {
       return handle(client.from("patient_physio_reports").select("*").eq("patient_id", patientId).order("visit_date", { ascending: false }));
     },
-    savePhysioReport: function (patientId, patch, createdBy) {
-      var row = Object.assign({}, patch, { patient_id: patientId });
-      if (patch && patch.id) {
-        var id = patch.id;
-        delete row.id;
-        row.updated_at = new Date().toISOString();
-        return handle(client.from("patient_physio_reports").update(row).eq("id", id).select().single());
-      }
-      row.created_by = createdBy;
-      return handle(client.from("patient_physio_reports").insert(row).select().single());
-    },
+    savePhysioReport: function (patientId, patch, createdBy) { return saveRecord("patient_physio_reports", patientId, patch, createdBy); },
     deletePhysioReport: function (id, reason) {
       return voidMedicalRecord("patient_physio_reports", id, reason);
     },
@@ -1221,17 +1203,7 @@
     listNutritionVisits: function (patientId) {
       return handle(client.from("patient_nutrition_visits").select("*").eq("patient_id", patientId).order("visit_date", { ascending: false }));
     },
-    saveNutritionVisit: function (patientId, patch, createdBy) {
-      var row = Object.assign({}, patch, { patient_id: patientId });
-      if (patch && patch.id) {
-        var id = patch.id;
-        delete row.id;
-        row.updated_at = new Date().toISOString();
-        return handle(client.from("patient_nutrition_visits").update(row).eq("id", id).select().single());
-      }
-      row.created_by = createdBy;
-      return handle(client.from("patient_nutrition_visits").insert(row).select().single());
-    },
+    saveNutritionVisit: function (patientId, patch, createdBy) { return saveRecord("patient_nutrition_visits", patientId, patch, createdBy); },
     deleteNutritionVisit: function (id, reason) {
       return voidMedicalRecord("patient_nutrition_visits", id, reason);
     },

@@ -166,7 +166,7 @@
 
   // kit: {bg, css, wait, icd, fallback, me} from render-patients.js
   function open(p, rx, onSaved, kit) {
-    var s = shell(rx ? 'تعديل الروشتة' : 'روشتة جديدة'), saved = false, DB = w.SSMPDDb;
+    var s = shell(rx ? 'تعديل الروشتة' : 'روشتة جديدة'), saved = false, newId = w.crypto && w.crypto.randomUUID ? w.crypto.randomUUID() : '', DB = w.SSMPDDb;   // newId: one new prescription per open window, also when the answer is lost and it is saved again
     s.onclose = function () { if (saved && onSaved) onSaved({ shown: true }); };
     function load(id) { return Promise.resolve(DB.rxFormContext(p.id, id)).then(function (c) { if (c && c.now) c.t0 = Date.now(); return c; }); }
     function start() {
@@ -354,7 +354,7 @@
       function timesText(l) { var m = missing(l); if (m === null || m.length) return 'تُطبع فقط، بلا متابعة'; return l.kind === 'exercise' ? use(Object.assign({}, l, { how: '', note: '' })) : clocks(l).map(clock).join(' و') + '، ' + daysWord(digits(l.days)); }
       function patch() {
         return Object.assign({ report_date: st.date || c.now.slice(0, 10), doctor_name: st.doctor.trim(), specialty: st.specialty.trim(), diagnosis: st.diagnosis.trim(), rx_free_text: st.free.trim(),
-          lines: st.lines.concat(st.exs).map(function (l) { return l.stopped ? KEYS.reduce(function (o, k) { if (l[k] != null) o[k] = l[k]; return o; }, {}) : clean(l); }) }, st.icd || {}, rx ? { id: rx.id, expected_updated_at: rx.updated_at } : {});
+          lines: st.lines.concat(st.exs).map(function (l) { return l.stopped ? KEYS.reduce(function (o, k) { if (l[k] != null) o[k] = l[k]; return o; }, {}) : clean(l); }) }, st.icd || {}, rx ? { id: rx.id, expected_updated_at: rx.updated_at } : { new_id: newId });
       }
       $('#rx-save').onclick = function () {
         var al = $('[data-al-drug]'); if (al && al.value.trim()) { toast('احفظ الحساسية أولًا، أو اضغط «إلغاء» بجانبها', 'error'); al.focus(); return; }
