@@ -976,11 +976,11 @@
     if (!window.SSMPDLazy || typeof window.SSMPDDb.rxFormContext !== "function") return old();
     return withRxForm().then(function (F) { F.open(patient, existingRx, onSaved, rxKit(old)); }).catch(function (e) { T.show(e && e.message || "تعذّر فتح الروشتة", "error"); });
   }
-  // «أسماء الأدوية» (owner 2027-01-01): the manager approves the names the doctors typed; rx-names.js, loaded when opened
+  // «أسماء الأدوية» (owner 2027-01-01): the manager approves the names the doctors typed; patient-rx-names.js, loaded when opened
   function canRxNames() { return !!window.SSMPDLazy && (window.SSMPDRoles.hasRole(me, "general_manager") || window.SSMPDRoles.hasRole(me, "super_admin")); }
   function openRxNames() {
     window.SSMPDLazy.css("assets/css/rx-names.css?v=1").catch(function () { /* works without its styles */ });
-    return window.SSMPDLazy.script(["assets/js/patients/rx-names.js?v=1"]).then(function () { window.SSMPDRxNames.open(); }).catch(function (e) { T.show(e && e.message || "تعذّر فتح أسماء الأدوية", "error"); });
+    return window.SSMPDLazy.script(["assets/js/patients/patient-rx-names.js?v=1"]).then(function () { window.SSMPDRxNames.open(); }).catch(function (e) { T.show(e && e.message || "تعذّر فتح أسماء الأدوية", "error"); });
   }
   // «التزام المريض بالروشتة» (owner 2026-12-22): the doses the patient recorded in the portal
   function openRxAdherence(patient, rxId, onSaved) {

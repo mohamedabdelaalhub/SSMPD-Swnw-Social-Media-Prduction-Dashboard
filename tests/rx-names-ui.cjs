@@ -1,4 +1,4 @@
-// «أسماء الأدوية» at 390 and 1280: the REAL render-patients.js, rx-names.js and patient-rx-form.js on the REAL functions (PGlite). The button is for the manager only; review, correct, hide, add, turn on;
+// «أسماء الأدوية» at 390 and 1280: the REAL render-patients.js, patient-rx-names.js and patient-rx-form.js on the REAL functions (PGlite). The button is for the manager only; review, correct, hide, add, turn on;
 // then the doctor finds the name while typing, and everything can still be written by hand. SHOTS=<dir> writes screenshots. Invented names only.
 const fs = require('fs'), assert = require('node:assert/strict'), { chromium } = require('./helpers/page-playwright.cjs'), { makeForm, U, P, read } = require('./helpers/rx-form-db.cjs'), { livePatientGuards } = require('./helpers/live-patient-guards.cjs');
 const SHOTS = process.env.SHOTS;

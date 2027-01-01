@@ -1,4 +1,4 @@
-/* «أسماء الأدوية» (patients/rx-names.js), loaded with it. The pieces are in swnw-calm.css under .calm-one. */
+/* «أسماء الأدوية» (patients/patient-rx-names.js), loaded with it. The pieces are in swnw-calm.css under .calm-one. */
 .rxn.modal{width:100%;max-width:640px;max-height:92dvh;overflow-y:auto;background:var(--calm-canvas);border-radius:24px;align-content:start;padding:14px 16px 24px}
 .rxn-pad{padding-inline:20px}.rxn .calm-card{padding-bottom:8px}.rxn [data-rxn-lists]{display:grid;gap:14px}.rxn .calm-row>*{grid-column:1/-1;grid-row:auto}.rxn .calm-row{grid-template-columns:minmax(0,1fr)}.rxn .calm-row bdi{overflow-wrap:anywhere}
 .rxn .calm-acts{display:flex;justify-content:space-between;gap:8px}.rxn-bar{display:flex;flex-wrap:wrap;gap:8px}.rxn-bar .calm-search{flex:1 1 220px;background:#fff}

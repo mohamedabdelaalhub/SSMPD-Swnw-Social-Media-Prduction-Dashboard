@@ -4,7 +4,7 @@
      • the system never writes, completes or suggests a dose, a time, a day or an alternative; recorded allergy text is shown as written, nothing is matched against it; the doctor records it from here (a drug, or none after asking).
      • a medicine with all its times is followed in the portal; «عند اللزوم» or an incomplete one is printed only, and its line says so. Numbers after saving come from the server.
      • an edit starts from the next dose; «إيقاف الدواء» saves at once and needs no other change on the screen.
-   MEDICINE LIST: no outside list. The names the manager approved (rx_drug_names_op, 20270103710000, rx-names.js) are read when the form opens and put in
+   MEDICINE LIST: no outside list. The names the manager approved (rx_drug_names_op, 20270103710000, patient-rx-names.js) are read when the form opens and put in
    window.SSMPDRxDrugs = { items: [{ name, name_ar, form }] }: the search box appears by itself. Off, empty or not read = no search box, only «إضافة دواء». */
 (function (w, d) {
   'use strict';
