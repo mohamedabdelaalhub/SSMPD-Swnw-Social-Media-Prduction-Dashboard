@@ -164,21 +164,47 @@ function pageTokenForBrand(brand: string): string | null {
 
 type BrandConfig = { facebook_page_id: string | null; instagram_business_account_id: string | null };
 
+// Every call to the outside has a time limit (2027-01-01: Meta left one Instagram call of the server publisher without an answer at
+// 11:00 Cairo; nothing ended the wait, so every later post of both pages stayed behind it until the evening).
+const GRAPH_GET_LIMIT_MS = 20_000;
+const GRAPH_POST_LIMIT_MS = 120_000;   // Meta fetches our picture/video while this call is open
+const ASSET_COPY_LIMIT_MS = 90_000;    // one try of copying a design or a reel
+const NO_ANSWER_CHECKS = 4;            // a status check without an answer = still processing, and uses up 4 checks of the wait
+class TimeLimitError extends Error { name = "TimeoutError"; }
+// The answer (headers and body) must be complete within ms; then the connection is dropped and TimeLimitError is thrown.
+async function withTimeLimit<T>(ms: number, what: string, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const ctl = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => { reject(new TimeLimitError(`${what} ماردش خلال ${Math.round(ms / 1000)} ثانية (timeout)`)); ctl.abort(); }, ms);
+  });
+  try { return await Promise.race([run(ctl.signal), limit]); } finally { clearTimeout(timer); }
+}
+// A call cut by the limit is an ordinary refused answer, marked timedOut: a POST may still have reached Meta, so whoever sends
+// something public must not take it for «not published» (posts are looked up before the retry, stories stay «unconfirmed»).
+// deno-lint-ignore no-explicit-any
+async function graphCall(ms: number, url: string, init: RequestInit): Promise<{ ok: boolean; data: any; timedOut?: boolean }> {
+  try {
+    return await withTimeLimit(ms, "فيسبوك/انستجرام", async (signal) => {
+      const res = await fetch(url, { ...init, signal });
+      noteUsage(res.headers);
+      const data = await res.json().catch((e) => { if (signal.aborted) throw e; return {}; });
+      return { ok: res.ok && !data.error, data };
+    });
+  } catch (e) {
+    if (!(e instanceof TimeLimitError)) throw e;
+    console.warn(JSON.stringify({ event: "graph_timeout", method: init.method || "GET", path: new URL(url).pathname, limit_s: ms / 1000 }));
+    return { ok: false, timedOut: true, data: { error: { message: e.message } } };
+  }
+}
 async function graphGet(path: string, params: Record<string, string>) {
   const url = new URL(`https://graph.facebook.com/${GRAPH_VERSION}/${path}`);
   Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
-  const res = await fetch(url.toString());
-  noteUsage(res.headers);
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok && !data.error, data };
+  return await graphCall(GRAPH_GET_LIMIT_MS, url.toString(), {});
 }
 async function graphPost(path: string, params: Record<string, string>) {
   const url = new URL(`https://graph.facebook.com/${GRAPH_VERSION}/${path}`);
-  const body = new URLSearchParams(params);
-  const res = await fetch(url.toString(), { method: "POST", body });
-  noteUsage(res.headers);
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok && !data.error, data };
+  return await graphCall(GRAPH_POST_LIMIT_MS, url.toString(), { method: "POST", body: new URLSearchParams(params) });
 }
 
 // ---------- «طلبات كتير على الصفحة» (owner 2026-12-12: «عايز حل دايم للمشكلة دي») ----------
@@ -354,7 +380,7 @@ async function failOrRequeueAsset(admin: any, job: any, finalCode: string, e: un
 }
 
 async function rehostImageToStorage(admin: ReturnType<typeof createClient>, jobId: string, sourceUrl: string, suffix = "", allowVideo = false): Promise<string> {
-  return await withUploadRetry(() => rehostOnce(admin, jobId, sourceUrl, suffix, allowVideo));
+  return await withUploadRetry(() => withTimeLimit(ASSET_COPY_LIMIT_MS, "نسخ ملف التصميم", () => rehostOnce(admin, jobId, sourceUrl, suffix, allowVideo)));
 }
 async function rehostOnce(admin: ReturnType<typeof createClient>, jobId: string, sourceUrl: string, suffix = "", allowVideo = false): Promise<string> {
   const driveId = googleDriveFileId(sourceUrl);
@@ -433,7 +459,8 @@ async function publishInstagramSingleImage(igUserId: string, token: string, imag
   for (var i = 0; i < 10 && status === "IN_PROGRESS"; i++) {
     await new Promise((r) => setTimeout(r, 2000));
     const chk = await graphGet(containerId, { fields: "status_code", access_token: token });
-    status = chk.ok ? chk.data.status_code : "ERROR";
+    status = chk.ok ? chk.data.status_code : chk.timedOut ? "IN_PROGRESS" : "ERROR";
+    if (chk.timedOut) i += NO_ANSWER_CHECKS;
   }
   if (status !== "FINISHED") return { ok: false, containerId, error: "container انستجرام ماخلصش معالجة (status: " + status + ")" };
 
@@ -467,7 +494,8 @@ async function waitInstagramContainers(ids: string[], token: string, maxSeconds:
     await new Promise((r) => setTimeout(r, 2000));
     for (const id of [...pending]) {
       const chk = await graphGet(id, { fields: "status_code", access_token: token });
-      const code = chk.ok ? chk.data.status_code : "ERROR";
+      const code = chk.ok ? chk.data.status_code : chk.timedOut ? "IN_PROGRESS" : "ERROR";
+      if (chk.timedOut) waited += 2 * NO_ANSWER_CHECKS;
       if (code === "FINISHED") pending.delete(id);
       else if (code === "ERROR" || code === "EXPIRED") return code;
     }
@@ -517,17 +545,18 @@ async function setFacebookVideoCover(videoId: string, token: string, coverUrl: s
   for (let i = 0; i < 3; i++) {
     if (i) await uploadSleep(5000 * i); // Meta may still be receiving the video
     try {
-      const img = await fetch(coverUrl);
-      if (!img.ok) { last = "HTTP " + img.status; continue; }
+      const picture = await withTimeLimit(ASSET_COPY_LIMIT_MS, "ملف الغلاف", async (signal) => {
+        const img = await fetch(coverUrl, { signal });
+        return img.ok ? await img.blob() : "HTTP " + img.status;
+      });
+      if (typeof picture === "string") { last = picture; continue; }
       const form = new FormData();
-      form.append("source", await img.blob(), "cover.png");
+      form.append("source", picture, "cover.png");
       form.append("is_preferred", "true");
       form.append("access_token", token);
-      const res = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${videoId}/thumbnails`, { method: "POST", body: form });
-      noteUsage(res.headers);
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && !data.error) return null;
-      last = data.error?.message || "HTTP " + res.status;
+      const r = await graphCall(GRAPH_POST_LIMIT_MS, `https://graph.facebook.com/${GRAPH_VERSION}/${videoId}/thumbnails`, { method: "POST", body: form });
+      if (r.ok) return null;
+      last = r.data.error?.message || "unknown";
     } catch (e) { last = e instanceof Error ? e.message : String(e); }
   }
   console.warn(JSON.stringify({ event: "facebook_cover_not_set", video: videoId, error: last.slice(0, 200) }));
@@ -917,9 +946,12 @@ async function processJob(admin: ReturnType<typeof createClient>, job: any) {
 // الصورة (2026-11-09، معتمد من محمد): خلفية بلور ناعم من نفس التصميم متلوّنة بألوان هوية الصفحة
 // + التصميم في النص بحواف مدوّرة وظل + خط لون مميز تحته. الريل: نفس الفيديو (٩:١٦ أصلاً).
 async function composeStoryImage(admin: ReturnType<typeof createClient>, jobId: string, srcUrl: string, brand: string | null): Promise<string> {
-  const res = await fetch(srcUrl);
-  if (!res.ok) throw new Error("تعذّر قراءة التصميم لعمل الستوري (HTTP " + res.status + ")");
-  const src = await Image.decode(new Uint8Array(await res.arrayBuffer()));
+  const bytes = await withTimeLimit(ASSET_COPY_LIMIT_MS, "تصميم الستوري", async (signal) => {
+    const res = await fetch(srcUrl, { signal });
+    if (!res.ok) throw new Error("تعذّر قراءة التصميم لعمل الستوري (HTTP " + res.status + ")");
+    return new Uint8Array(await res.arrayBuffer());
+  });
+  const src = await Image.decode(bytes);
   const out = composeStoryBitmap(Image, src, brand);
   const jpg = await out.encodeJPEG(88);
   const path = `${jobId}-story.jpg`;
@@ -932,7 +964,7 @@ async function publishInstagramStory(igUserId: string, token: string, media: { i
   const status = await waitInstagramContainers([c.data.id], token, media.videoUrl ? 60 : 24);
   if (status) return { ok: false, error: "ستوري انستجرام ماخلصتش معالجة (status: " + status + ")" };
   const pub = await graphPost(`${igUserId}/media_publish`, { creation_id: c.data.id, access_token: token });
-  if (!pub.ok) return { ok: false, error: pub.data.error?.message || "فشل نشر ستوري انستجرام" };
+  if (!pub.ok) return { ok: false, unconfirmed: pub.timedOut, error: pub.data.error?.message || "فشل نشر ستوري انستجرام" };
   return { ok: true, id: pub.data.id as string };
 }
 
@@ -940,7 +972,7 @@ async function publishFacebookPhotoStory(pageId: string, token: string, imageUrl
   const up = await graphPost(`${pageId}/photos`, { url: imageUrl, published: "false", access_token: token });
   if (!up.ok) return { ok: false, error: up.data.error?.message || "فشل رفع صورة ستوري فيسبوك" };
   const st = await graphPost(`${pageId}/photo_stories`, { photo_id: up.data.id, access_token: token });
-  if (!st.ok) return { ok: false, error: st.data.error?.message || "فشل نشر ستوري فيسبوك" };
+  if (!st.ok) return { ok: false, unconfirmed: st.timedOut, error: st.data.error?.message || "فشل نشر ستوري فيسبوك" };
   return { ok: true, id: String(st.data.post_id || st.data.id || up.data.id) };
 }
 
@@ -951,7 +983,7 @@ async function publishFacebookVideoStory(pageId: string, token: string, videoUrl
   const upJson = await up.json().catch(() => ({}));
   if (!up.ok || upJson.error) return { ok: false, error: upJson.error?.message || "فشل رفع فيديو الستوري لفيسبوك" };
   const fin = await graphPost(`${pageId}/video_stories`, { upload_phase: "finish", video_id: start.data.video_id, access_token: token });
-  if (!fin.ok) return { ok: false, error: fin.data.error?.message || "فشل إنهاء ستوري فيديو فيسبوك" };
+  if (!fin.ok) return { ok: false, unconfirmed: fin.timedOut, error: fin.data.error?.message || "فشل إنهاء ستوري فيديو فيسبوك" };
   return { ok: true, id: String(fin.data.post_id || start.data.video_id) };
 }
 
@@ -973,12 +1005,12 @@ async function publishStories(admin: ReturnType<typeof createClient>, job: any, 
   if (needIg) {
     await saveNow(admin, job.id, { story_instagram_id: STORY_UNCONFIRMED });
     const r = await publishInstagramStory(cfg.instagram_business_account_id as string, token, video ? { videoUrl: video } : { imageUrl: storyImage as string });
-    if (r.ok) { patch.story_instagram_id = r.id; const saved = await admin.from("meta_publish_jobs").update({ story_instagram_id: r.id }).eq("id", job.id); if(saved.error) throw saved.error; } else { errs.push("انستجرام: " + r.error); patch.story_instagram_id = null; }
+    if (r.ok) { patch.story_instagram_id = r.id; const saved = await admin.from("meta_publish_jobs").update({ story_instagram_id: r.id }).eq("id", job.id); if(saved.error) throw saved.error; } else { errs.push("انستجرام: " + r.error); patch.story_instagram_id = r.unconfirmed ? STORY_UNCONFIRMED : null; }
   }
   if (needFb) {
     await saveNow(admin, job.id, { story_facebook_id: STORY_UNCONFIRMED });
     const r = video ? await publishFacebookVideoStory(cfg.facebook_page_id as string, token, video) : await publishFacebookPhotoStory(cfg.facebook_page_id as string, token, storyImage as string);
-    if (r.ok) { patch.story_facebook_id = r.id; const saved = await admin.from("meta_publish_jobs").update({ story_facebook_id: r.id }).eq("id", job.id); if(saved.error) throw saved.error; } else { errs.push("فيسبوك: " + r.error); patch.story_facebook_id = null; }
+    if (r.ok) { patch.story_facebook_id = r.id; const saved = await admin.from("meta_publish_jobs").update({ story_facebook_id: r.id }).eq("id", job.id); if(saved.error) throw saved.error; } else { errs.push("فيسبوك: " + r.error); patch.story_facebook_id = r.unconfirmed ? STORY_UNCONFIRMED : null; }
   }
   patch.story_error = errs.length ? errs.join(" | ").slice(0, 500) : null;
   if (!errs.length) patch.story_published_at = new Date().toISOString();
@@ -995,11 +1027,14 @@ Deno.serve(async (req) => {
   if (!SERVICE_ROLE_KEY) return json({ ok: false, error: "MISCONFIGURED: no service role key" }, 500);
 
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
-  const claimed = await admin.rpc("claim_due_meta_publish_jobs", { p_limit: 5 });
-  if (claimed.error) return json({ ok: false, error: claimed.error.message }, 500);
-
-  const jobs = claimed.data || [];
-  for (const job of jobs) {
+  // One job is claimed at a time: a run that is cut in the middle (CPU/memory limit) leaves the jobs behind it waiting, instead of
+  // using up their tries too (2027-01-01: a post failed for good while the reel claimed together with it was being copied).
+  let processed = 0;
+  for (; processed < 5; processed++) {
+    const claimed = await admin.rpc("claim_due_meta_publish_jobs", { p_limit: 1 });
+    if (claimed.error) return json({ ok: false, error: claimed.error.message, processed }, 500);
+    const job = (claimed.data || [])[0];
+    if (!job) break;
     try { await processJob(admin, job); }
     catch (e) {
       await admin.from("meta_publish_jobs").update({
@@ -1008,5 +1043,5 @@ Deno.serve(async (req) => {
       }).eq("id", job.id);
     }
   }
-  return json({ ok: true, processed: jobs.length });
+  return json({ ok: true, processed });
 });

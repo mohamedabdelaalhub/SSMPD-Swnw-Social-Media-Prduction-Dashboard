@@ -11,7 +11,7 @@ let calls=[],thumbs=[],dbWrites=[],content,persisted={},thumbAnswer=()=>new Resp
 async function mockFetch(url,init){url=String(url);
  if(/graph\.facebook\.com\/v[\d.]+\/[^/]+\/thumbnails$/.test(url)){thumbs.push({url,form:init.body});return thumbAnswer();}
  return new Response(new Uint8Array([137,80]),{status:200,headers:{'content-type':'image/png'}});}
-const sandbox={console:{log(){},warn(){},error(){}},URL,Request,Response,FormData,Blob,fetch:mockFetch,Uint8Array,Date,setTimeout,clearTimeout,Error,TypeError,Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.supabase.co':'configured'},serve(){}},createClient:()=>admin,makePublishAssetStore:()=>async()=>'https://test/stored.png'};
+const sandbox={console:{log(){},warn(){},error(){}},URL,Request,Response,FormData,Blob,fetch:mockFetch,Uint8Array,Date,setTimeout,clearTimeout,AbortController,Error,TypeError,Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.supabase.co':'configured'},serve(){}},createClient:()=>admin,makePublishAssetStore:()=>async()=>'https://test/stored.png'};
 const source=fs.readFileSync('supabase/functions/meta-publish-process/index.ts','utf8').replace(/^import .*;\n/gm,'');
 const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS},reportDiagnostics:true});assert.equal(js.diagnostics.length,0);
 vm.createContext(sandbox);vm.runInContext(fs.readFileSync('assets/js/publication-text.js','utf8'),sandbox);vm.runInContext(js.outputText,sandbox);

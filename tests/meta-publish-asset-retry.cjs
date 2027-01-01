@@ -21,7 +21,7 @@ async function mockStore(){storeCalls++;const step=storePlan.length?storePlan.sh
   if(step==='reset')throw new Error('فشل رفع الملف لـSupabase Storage: connection reset');
   if(step==='denied')throw new Error('فشل رفع الملف لـSupabase Storage: new row violates row-level security policy');
   return 'https://test/stored.mp4';}
-const sandbox={console:{log(){},warn(){},error(){}},URL,Request,Response,fetch:mockFetch,Uint8Array,Date,setTimeout,clearTimeout,TypeError,Error,
+const sandbox={console:{log(){},warn(){},error(){}},URL,Request,Response,fetch:mockFetch,Uint8Array,Date,setTimeout,clearTimeout,AbortController,TypeError,Error,
   Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.supabase.co':k==='META_PUBLISH_CRON_SECRET'?'cron':'configured'},serve:fn=>handler=fn},
   createClient:()=>admin,makePublishAssetStore:()=>mockStore};
 const source=fs.readFileSync('supabase/functions/meta-publish-process/index.ts','utf8').replace(/^import .*;\n/gm,'');
