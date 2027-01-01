@@ -23,8 +23,12 @@
     comments_replier: "الرد على التعليقات والرسائل فقط",
     // «مشرف النظام (اطّلاع فقط)» (المالك 2026-12-18): دور أساسي بس — يطّلع على الاستقبال والحجوزات والخزينة (لو «يرى الأرقام المالية») وطلبات التعديل،
     // ويتدرّب في وضع التجربة، ومايقدرش يحفظ أي حاجة على البيانات الحقيقية (السيرفر بيرفض: migration 20261218610000_system_supervisor)
-    system_supervisor: "مشرف النظام (اطّلاع فقط)"
+    system_supervisor: "مشرف النظام (اطّلاع فقط)",
+    // «مسئول الخزنة» (المالك 2026-12-18، الاختيار ب): دور إضافي فقط: يراجع ورديات تحصيل الاستقبال ومبالغ الوصول المردودة، ولا يُمنح كدور أساسي (migration 20270103306000)
+    treasury_officer: "مسئول الخزنة"
   };
+  // أدوار إضافية فقط: لا تظهر في اختيار الدور الأساسي
+  var EXTRA_ONLY = ["treasury_officer"];
   // «مساعد إنستنكت» (المالك 2026-11-24): الاستقبال، خدمة العملاء، فريق المحتوى، الحسابات، الإدارة — وحساب إنستنكت نفسه
   var INSTINCT_ROLES = ["reception", "customer_service", "page_manager", "designer", "approver", "accountant", "financial_manager", "general_manager", "super_admin", "ai_assistant"];
 
@@ -80,6 +84,7 @@
 
   var Roles = {
     ALL: ROLES,
+    EXTRA_ONLY: EXTRA_ONLY,
 
     label: function (role) {
       return ROLES[role] || role;
