@@ -1,0 +1,9 @@
+{
+  "match": "الرد على المرفوض",
+  "title": "مهلة الرد على المرفوض",
+  "text": "عدد الساعات من تسجيل رفض الجهة.",
+  "article": "hospital-claims-payers",
+  "tabs": [
+    "inpatient_services"
+  ]
+}

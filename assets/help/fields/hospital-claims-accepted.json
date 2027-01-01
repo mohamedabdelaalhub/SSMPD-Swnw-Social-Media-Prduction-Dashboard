@@ -1,0 +1,9 @@
+{
+  "match": "المقبول",
+  "title": "المبلغ الذي قبلته الجهة",
+  "text": "من المطلوب في المطالبة. الباقي يُحدد بندًا بندًا.",
+  "article": "hospital-claims",
+  "tabs": [
+    "inpatient_services"
+  ]
+}
