@@ -1,6 +1,6 @@
 -- LIVE dry-run of 20270103500000_pay_before_exam. ONE transaction ending in ROLLBACK, run as postgres BEFORE the migration: nothing is kept.
 -- Throwaway accounts (@invalid.test), two throwaway patients and invented amounts; real rows are only counted, no name or amount is printed. No cash, drawer or entry is touched.
--- It holds a lock on the reception services table until its rollback: run it at a quiet minute. Output: ONE table, FAILURES FIRST. Expect 18 rows, all PASS. The last row prints the seconds (limit 60).
+-- It holds a lock on the reception services table until its rollback: run it at a quiet minute. Output: ONE table, FAILURES FIRST. Expect 21 rows, all PASS. The last row prints the seconds (limit 60).
 -- tests/pay-before-exam-sql.cjs runs this file on PGlite and fails if the two bodies differ from the migration and the rollback.
 begin;
 savepoint pay_first_guard;   -- fails outside an explicit transaction: then nothing below runs and nothing is kept
@@ -26,6 +26,15 @@ declare u text; v jsonb; m text; home text := current_user; begin
   begin v := public.clinic_reception_pay_first(p_action, p); exception when others then get stacked diagnostics m = message_text; v := jsonb_build_object('error', left(m, 200)); end;
   perform set_config('role', home, true); perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
   return v;
+end $f$;
+-- a real function of the screens, called as that person: 'ok' or the refusal
+create function pg_temp.press(p_who uuid, p_sql text) returns text language plpgsql as $f$
+declare u text; m text := 'ok'; home text := current_user; begin
+  select user_id::text into u from public.admins where id = p_who;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', u, true); perform set_config('role', 'authenticated', true);
+  begin execute p_sql; exception when others then get stacked diagnostics m = message_text; m := left(m, 160); end;
+  perform set_config('role', home, true); perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+  return m;
 end $f$;
 create function pg_temp.done(p_order uuid) returns text language plpgsql as $f$
 begin update clinic_reception.orders set status = 'completed', completed_at = now() where id = p_order; return 'ok'; exception when others then return left(sqlerrm, 200); end $f$;
@@ -402,7 +411,7 @@ insert into _r(step, ok, detail) select '03 switch off: no service that waits no
   from (select clinic_reception.pay_first_state(o.id) s from clinic_reception.orders o join clinic_reception.workspaces w on w.id = o.workspace_id and w.mode = 'live' join clinic_reception.visits v on v.id = o.visit_id and v.status = 'open' where o.status = 'ordered' order by o.created_at desc limit 300) z;
 
 do $$
-declare res jsonb := '[]'; at text := 'accounts'; home text := current_user; ws uuid; br uuid; own uuid; desk uuid; head_ uuid; gm uuid; k text; u uuid; i uuid; prov uuid; pt uuid; ap uuid; va uuid; vb uuid; vold uuid;
+declare res jsonb := '[]'; at text := 'accounts'; home text := current_user; ws uuid; br uuid; own uuid; desk uuid; head_ uuid; gm uuid; k text; u uuid; i uuid; prov uuid; pt uuid; ap uuid; va uuid; vb uuid; vold uuid; vc uuid; aqb uuid; aqc uuid; room uuid; tick uuid; o_c uuid; t3 text;
   lab record; xr record; con record; o_con uuid; o_lab uuid; o_xr uuid; o_b uuid; o_old uuid; v jsonb; w jsonb; t text; t2 text; n int; need numeric;
 begin
 begin
@@ -415,24 +424,25 @@ begin
     if k in ('reception', 'head_nursing') then insert into public.admin_branches(admin_id, branch_id) values (i, br) on conflict do nothing;
     else insert into public.admin_active_branch(admin_id, branch_id) values (i, br); end if;   -- the branch he is working in
   end loop;
-  insert into clinic_reception.members(workspace_id, admin_id, capabilities) values (ws, desk, array['view', 'book', 'execute', 'collect']) on conflict do nothing;
+  insert into clinic_reception.members(workspace_id, admin_id, capabilities) values (ws, desk, array['view', 'book', 'execute', 'collect']), (ws, head_, array['view', 'execute']) on conflict do nothing;
   at := 'visits';
   select s.* into lab from clinic_reception.services s where s.workspace_id = ws and s.active and s.price >= 10 and clinic_reception.pay_first_kind(s.department) = 'lab' order by s.price desc, s.id limit 1;
   select s.* into xr from clinic_reception.services s where s.workspace_id = ws and s.active and s.price >= 10 and clinic_reception.pay_first_kind(s.department) = 'radiology' order by s.price desc, s.id limit 1;
   select s.* into con from clinic_reception.services s where s.workspace_id = ws and s.active and s.price >= 10 and clinic_reception.pay_first_kind(s.department) is null and not coalesce((to_jsonb(s)->>'placeholder')::boolean, false) order by s.price desc, s.id limit 1;
   insert into clinic_reception.providers(workspace_id, name, department, branch) values (ws, 'تجربة (rollback)', 'تجربة', 'تجربة') returning id into prov;
-  for n in 1..3 loop
+  for n in 1..4 loop
     insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by) values (ws, 'ZZ-PF-' || left(gen_random_uuid()::text, 8), 'مريض تجربة يتلغي', '0109' || lpad(floor(random() * 10000000)::int::text, 7, '0'), desk) returning id into pt;
     insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, created_by)
       values (ws, pt, prov, con.id, now() - interval '30 days' + n * interval '40 minutes', now() - interval '30 days' + n * interval '40 minutes' + interval '10 minutes', 'arrived', desk) returning id into ap;
     insert into clinic_reception.visits(workspace_id, appointment_id, patient_id, status, opened_by, opened_at) values (ws, ap, pt, 'open', desk, case when n = 3 then now() - interval '1 hour' else clock_timestamp() + interval '1 second' end) returning id into i;
-    if n = 1 then va := i; elsif n = 2 then vb := i; else vold := i; end if;
+    if n = 1 then va := i; elsif n = 2 then vb := i; elsif n = 3 then vold := i; else vc := i; end if;
   end loop;
   insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, created_by, created_at) values (ws, va, con.id, prov, 200, to_jsonb(con), desk, now()) returning id into o_con;
   insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, created_by, created_at) values (ws, va, lab.id, prov, 100, to_jsonb(lab), desk, now() + interval '10 minutes') returning id into o_lab;
   insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, created_by, created_at) values (ws, va, xr.id, prov, 300, to_jsonb(xr), desk, now() + interval '11 minutes') returning id into o_xr;
   insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, created_by) values (ws, vb, lab.id, prov, 100, to_jsonb(lab), desk) returning id into o_b;
   insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, created_by) values (ws, vold, lab.id, prov, 100, to_jsonb(lab), desk) returning id into o_old;
+  insert into clinic_reception.orders(workspace_id, visit_id, service_id, provider_id, price, snapshot, created_by) values (ws, vc, lab.id, prov, 100, to_jsonb(lab), desk) returning id into o_c;
   need := clinic_reception.order_patient_estimate(o_con);
 
   at := '04 setting';
@@ -442,10 +452,10 @@ begin
     and w->'branch'->>'id' = br::text and w->'branch'->>'scope' = 'tests' and not w ? 'branches' and jsonb_array_length(w->'log') = 1 and pg_temp.rpc(desk, 'setting') is null
     and pg_temp.rpc(own, 'setting', jsonb_build_object('branch_id', u)) ? 'error' and pg_temp.rpc(own, 'setting_save', jsonb_build_object('branch_id', u, 'scope', 'all')) ? 'error' and pg_temp.rpc(own, 'setting_save', jsonb_build_object('scope', 'all')) ? 'error'
     and (select count(*) from clinic_reception.pay_first_settings) = 1, concat_ws(' / ', w->>'error', w->'branch'->>'scope')));
-  update clinic_reception.visits set opened_at = clock_timestamp() + interval '1 second' where id in (va, vb);
+  update clinic_reception.visits set opened_at = clock_timestamp() + interval '1 second' where id in (va, vb, vc);
   at := '05 open visits';
   select count(*), count(*) filter (where s = 'unpaid') into n, k from (select clinic_reception.pay_first_state(o.id) s from clinic_reception.orders o join clinic_reception.visits x on x.id = o.visit_id and x.status = 'open'
-     where o.workspace_id = ws and o.status = 'ordered' and o.id not in (o_con, o_lab, o_xr, o_b) order by o.created_at desc limit 300) z;
+     where o.workspace_id = ws and o.status = 'ordered' and o.id not in (o_con, o_lab, o_xr, o_b, o_c) order by o.created_at desc limit 300) z;
   res := res || jsonb_build_array(jsonb_build_array('05 every visit already open when it is turned on is left alone (300 at most)', k = '0' and clinic_reception.pay_first_state(o_old) = 'before_switch', n || ' waiting'));
   at := '06 refuse';
   t := pg_temp.done(o_lab); t2 := pg_temp.done(o_xr);
@@ -467,15 +477,33 @@ begin
   t := pg_temp.done(o_xr);
   res := res || jsonb_build_array(jsonb_build_array('10 «حالة طارئة»: the head nurse refused, reception records it, the service goes through', v ? 'error' and not w ? 'error' and t = 'ok', concat_ws(' / ', w->>'error', t)));
   at := '11 list';
-  insert into clinic_reception.invoices(workspace_id, patient_id, visit_id, order_id, kind, amount, description) select ws, x.patient_id, va, o_xr, 'service', 300, 'تجربة — يتلغي' from clinic_reception.visits x where x.id = va;
+  insert into clinic_reception.invoices(workspace_id, patient_id, visit_id, order_id, kind, amount, description) select ws, x.patient_id, va, o_xr, 'service', 300, 'تجربة يتلغي' from clinic_reception.visits x where x.id = va;
   v := pg_temp.rpc(gm, 'emergencies', jsonb_build_object('branch_id', br)); w := pg_temp.rpc(desk, 'emergencies', jsonb_build_object('branch_id', br));
   res := res || jsonb_build_array(jsonb_build_array('11 the manager''s list of his branch has it while it is unpaid; another branch is refused; reception has no list', (v->>'count')::int = 1 and v->'branch'->>'id' = br::text and w ? 'error'
     and pg_temp.rpc(gm, 'emergencies', jsonb_build_object('branch_id', u)) ? 'error', concat_ws(' / ', v->>'error', v->>'count')));
   at := '12 turn';
-  begin insert into clinic_reception.queue_entries(workspace_id, appointment_id, visit_id, patient_id, provider_id, status, scheduled_at, updated_by) select ws, x.appointment_id, x.id, x.patient_id, prov, 'called', now(), desk from clinic_reception.visits x where x.id = vb
-      on conflict (appointment_id) do update set status = 'called';   -- on the server the visit already has its queue entry (one for each booking)
-    update clinic_reception.queue_entries set status = 'in_service' where visit_id = vb; t := 'started'; exception when others then t := left(sqlerrm, 120); end;
-  res := res || jsonb_build_array(jsonb_build_array('12 a turn that is only an unpaid test does not start', t like '%لا يمكن بدء الفحص قبل السداد%', t));
+  -- the server makes the queue entry of a booking by itself, and «بدء الكشف» is one function for every screen: reception, today's work, the doctor
+  select x.appointment_id into aqb from clinic_reception.visits x where x.id = vb; select x.appointment_id into aqc from clinic_reception.visits x where x.id = vc;
+  select count(*) into n from clinic_reception.queue_entries where appointment_id in (aqb, aqc) and status = 'waiting';
+  t := pg_temp.press(desk, format('select public.clinic_reception_journey_command(%L, ''consultation_start'', jsonb_build_object(''appointment_id'', %L::uuid), gen_random_uuid())', ws, aqb));
+  res := res || jsonb_build_array(jsonb_build_array('12 «بدء الكشف» of a turn that is only an unpaid test is refused, and the turn stays waiting', n = 2 and t like '%لا يمكن بدء الفحص قبل السداد%' and (select status from clinic_reception.queue_entries where appointment_id = aqb) = 'waiting', n || ' entries / ' || t));
+  at := '19 another turn';
+  -- the turn is called or held first, then started: the same answer
+  update clinic_reception.queue_entries set status = 'called' where appointment_id = aqb; get diagnostics n = row_count; t := pg_temp.press(desk, format('select public.clinic_reception_journey_command(%L, ''consultation_start'', jsonb_build_object(''appointment_id'', %L::uuid), gen_random_uuid())', ws, aqb));
+  update clinic_reception.queue_entries set status = 'on_hold' where appointment_id = aqb; t2 := pg_temp.press(head_, format('select public.clinic_reception_journey_command(%L, ''consultation_start'', jsonb_build_object(''appointment_id'', %L::uuid), gen_random_uuid())', ws, aqb));
+  res := res || jsonb_build_array(jsonb_build_array('19 called first, or put on hold first and started by nursing: refused too', n = 1 and t like '%قبل السداد%' and t2 like '%قبل السداد%', t || ' / ' || t2));
+  at := '20 lab room';
+  insert into clinic_reception.rooms(workspace_id, label, kind) values (ws, 'غرفة تجربة ' || left(gen_random_uuid()::text, 8), 'lab') returning id into room;
+  insert into clinic_reception.dept_tickets(workspace_id, room_id, ticket_date, ticket_no, appointment_id, created_by) values (ws, room, (now() at time zone 'Africa/Cairo')::date, 9999, aqb, desk) returning id into tick;
+  t := pg_temp.press(desk, format('select public.clinic_reception_queue(%L, ''dept_start'', jsonb_build_object(''id'', %L::uuid))', ws, tick));
+  res := res || jsonb_build_array(jsonb_build_array('20 «بدء» on the screen of the laboratory room is refused, and the number stays waiting', t like '%قبل السداد%' and (select status from clinic_reception.dept_tickets where id = tick) = 'waiting', t));
+  at := '21 after payment';
+  -- the same two buttons after the money is taken: they start, so the refusals above came from the rule and not from the test
+  t := pg_temp.press(desk, format('select public.clinic_reception_journey_command(%L, ''consultation_start'', jsonb_build_object(''appointment_id'', %L::uuid), gen_random_uuid())', ws, aqc));
+  insert into clinic_reception.pre_service_holds(workspace_id, branch_id, patient_id, visit_id, amount, taken_by, holder_id, token, created_at) select ws, br, x.patient_id, vc, clinic_reception.order_patient_estimate(o_c), desk, desk, gen_random_uuid(), now() + interval '1 minute' from clinic_reception.visits x where x.id = vc;
+  update clinic_reception.dept_tickets set appointment_id = aqc where id = tick;
+  t2 := pg_temp.press(desk, format('select public.clinic_reception_journey_command(%L, ''consultation_start'', jsonb_build_object(''appointment_id'', %L::uuid), gen_random_uuid())', ws, aqc)); t3 := pg_temp.press(desk, format('select public.clinic_reception_queue(%L, ''dept_start'', jsonb_build_object(''id'', %L::uuid))', ws, tick));
+  res := res || jsonb_build_array(jsonb_build_array('21 before payment refused, after it both buttons start', t like '%قبل السداد%' and t2 = 'ok' and t3 = 'ok' and (select status from clinic_reception.queue_entries where appointment_id = aqc) = 'in_service' and (select status from clinic_reception.dept_tickets where id = tick) = 'in_service', concat_ws(' / ', t, t2, t3)));
   at := '15 options';
   v := pg_temp.rpc(own, 'setting', jsonb_build_object('branch_id', br));
   res := res || jsonb_build_array(jsonb_build_array('15 the options start careful: nothing collected after the examination, «على حساب الموظف» is not paid before its approval, reception alone records an emergency', v->'more' = '{"after": [], "debt": false, "night": "desk", "from": "00:00", "to": "08:00"}'::jsonb, concat_ws(' / ', v->>'error', v->>'more')));

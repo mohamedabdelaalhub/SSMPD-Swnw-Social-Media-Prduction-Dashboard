@@ -11,7 +11,11 @@ const head=base.slice(0,base.indexOf(A0)).replace(/__dirname/g,JSON.stringify(__
 const setup=cut(own,'const part=(file,a,b)=>','const again=async').replace(/^assert\.(equal|match)\(.*$/gm,'');
 const mine=String.raw`
 const PF=require(${JSON.stringify(path.join(__dirname,'helpers','pay-first-db.cjs'))}),ME=PF.mig(PF.MIG),RBK=fs.readFileSync(path.join(R,'supabase/rollbacks/'+PF.NAME+'.rollback.sql'),'utf8');
-await db.exec('reset role');await db.exec(M2);await PF.stand(db);
+await db.exec('reset role');await db.exec(M2);
+// the REAL queue, as on the server: the entry of a booking is made by a trigger on the booking, with no visit on it, and «بدء الكشف» / «بدء» of a room are the real functions
+await db.exec("drop table if exists clinic_reception.queue_entries cascade;drop table if exists clinic_reception.dept_tickets cascade;alter table clinic_reception.outbox add column if not exists payload jsonb not null default '{}';alter table leads add column if not exists do_not_contact boolean default false;create table if not exists clinic_reception.masa_doctor_links(masa_doctor_id int primary key,workspace_id uuid,provider_id uuid,status text)");
+await db.exec(fs.readFileSync(path.join(R,'tests/fixtures/journey-backend.sql'),'utf8'));for(const m of ['reception_journey_action_permissions','reception_queue_rooms_tickets','reception_start_visit_and_payout','journey_mistaken_undo'])await db.exec(fs.readFileSync(path.join(R,'supabase/migrations',fs.readdirSync(path.join(R,'supabase/migrations')).find(f=>f.endsWith('_'+m+'.sql'))),'utf8'));
+await PF.stand(db);
 await q('update clinic_reception.workspaces set branch_id=$1 where id=$2',[PF.HOME,live]);
 await db.exec("alter table public.admins add column if not exists name text");await q("update admins set name='مدير '||role where name is null");
 const NURSE=id(21),HEADN=id(22),DOC=id(23),GM=id(24);await q("insert into admins(id,name,role) values($1,'ممرضة تجريبية','nursing'),($2,'رئيسة تمريض تجريبية','head_nursing'),($3,'طبيب تجريبي','sono_doctor'),($4,'مدير تجريبي','general_manager')",[NURSE,HEADN,DOC,GM]);
@@ -48,11 +52,9 @@ const was=await objs(),without=await dayRun();
  assert.match(LV.trim(),/\nrollback;$/);assert.doesNotMatch(LV,/\bcommit;/i);
  await db.exec("create schema if not exists auth;create table if not exists auth.users(id uuid primary key);alter table auth.users add column if not exists aud text,add column if not exists role text,add column if not exists email text,add column if not exists created_at timestamptz,add column if not exists updated_at timestamptz;alter table public.admins alter column id set default gen_random_uuid(),add column if not exists user_id uuid,add column if not exists email text");
  await db.exec("alter table clinic_reception.queue_entries add column if not exists workspace_id uuid,add column if not exists visit_id uuid,add column if not exists patient_id uuid,add column if not exists provider_id uuid,add column if not exists scheduled_at timestamptz");
- // as on the server: one queue entry for each booking, made by itself when the visit opens
- await db.exec("create unique index queue_entries_appointment_id_key on clinic_reception.queue_entries(appointment_id);create function clinic_reception.t_queue() returns trigger language plpgsql as $f$begin insert into clinic_reception.queue_entries(workspace_id,appointment_id,visit_id,patient_id,status) values(new.workspace_id,new.appointment_id,new.id,new.patient_id,'waiting') on conflict do nothing;return new;end$f$;create trigger t_queue after insert on clinic_reception.visits for each row execute function clinic_reception.t_queue()");
  const old=(await one("select pg_get_functiondef('public.my_admin_id()'::regprocedure) d")).d;await db.exec("create or replace function public.my_admin_id() returns uuid language sql stable security definer set search_path=pg_catalog,public as $f$select id from public.admins where user_id=nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$f$");
  const out=(await db.exec(LV)).filter(z=>z.fields&&z.fields.some(c=>c.name==='step')).pop().rows;if(process.env.LIVE_SHOW)for(const z of out)console.log(z.result,z.step,'—',z.detail);
- for(const z of out)assert.equal(z.result,'PASS',z.step+' — '+z.detail);assert.equal(out.length,18);await db.exec(old);await db.exec('drop trigger t_queue on clinic_reception.visits;drop function clinic_reception.t_queue();drop index clinic_reception.queue_entries_appointment_id_key');assert.equal(await objs(),was,'nothing stays');}
+ for(const z of out)assert.equal(z.result,'PASS',z.step+' — '+z.detail);assert.equal(out.length,21);await db.exec(old);assert.equal(await objs(),was,'nothing stays');}
 await db.exec(ME);await rejects(()=>db.exec(ME),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
 // ---------- OFF: identical
 assert.deepEqual(await dayRun(),without,'switch off: every answer is the same');
@@ -134,8 +136,15 @@ for(const done of [false,true]){const x=await V('CON');await take(x,200);if(done
  assert.match(await no(()=>rpcAs(id(RC),'emergency',{order_ids:[x.of.LAB],decided_by:'طبيب تجريبي'})),/في فرع آخر/);await PF.at(db,NURSE,PF.HOME);assert.equal((await rpcAs(NURSE,'check',{visit_id:x.v})).rows.length,2);await db.exec('reset role');await q('delete from public.admin_active_branch where admin_id=any($1)',[[NURSE,id(RC)]]);await q('delete from public.admin_branches');
  assert.equal(await no(()=>rpcAs(NURSE,'check',{order_ids:['x']})),'طلب غير صالح');}
 // ---------- the start of a turn: refused only when nothing on the visit may be done
-{const turn=async(x,t)=>{await db.exec('reset role');return no(async()=>{await q('insert into clinic_reception.'+t+"(appointment_id,status) values($1,'called')",[x.a]);await q('update clinic_reception.'+t+" set status='in_service' where appointment_id=$1",[x.a]);});};
- for(const t of ['queue_entries','dept_tickets']){assert.match(await turn(await V('LAB'),t),/لا يمكن بدء الفحص قبل السداد/,t);assert.equal(await turn(await V('LAB','CON'),t),'');const x=await V('XR');await take(x,300);assert.equal(await turn(x,t),'');const y=await V('LAB');await rpcAs(id(RC),'emergency',{order_ids:[y.of.LAB],decided_by:'طبيب تجريبي'});assert.equal(await turn(y,t),'');}}
+// through the REAL buttons: «بدء الكشف» (one function for reception, today's work and the doctor) and «بدء» of a laboratory room. Straight, after a call, after a hold
+{const room=(await (async()=>{await db.exec('reset role');return q("insert into clinic_reception.rooms(workspace_id,label,kind) values($1,'معمل تجربة','lab') returning id",[live]);})())[0].id;let no_=0;
+ const entry=async x=>{await db.exec('reset role');return (await one('select status from clinic_reception.queue_entries where appointment_id=$1',[x.a])).status;};
+ const start=async x=>{await as(RC);return no(()=>call('clinic_reception_journey_command',[live,'consultation_start',{appointment_id:x.a},key()]));};
+ const lab=async x=>{await db.exec('reset role');const t=(await q("insert into clinic_reception.dept_tickets(workspace_id,room_id,ticket_date,ticket_no,appointment_id) values($1,$2,current_date,$3,$4) returning id",[live,room,++no_,x.a]))[0].id;await as(RC);return no(()=>call('clinic_reception_queue',[live,'dept_start',{id:t}]));};
+ const NO=/لا يمكن بدء الفحص قبل السداد/,set=async(x,v)=>{await db.exec('reset role');await q('update clinic_reception.queue_entries set status=$2 where appointment_id=$1',[x.a,v]);};
+ for(const go of [start,lab]){const w=await V('LAB');const at0=await entry(w);assert.match(await go(w),NO);assert.equal(await entry(w),at0,'nothing moved');assert.equal(await go(await V('LAB','CON')),'');
+  const x=await V('XR');await take(x,300);assert.equal(await go(x),'');const y=await V('LAB');await rpcAs(id(RC),'emergency',{order_ids:[y.of.LAB],decided_by:'طبيب تجريبي'});assert.equal(await go(y),'');if(go===start)assert.equal(await entry(y),'in_service');}
+ const w=await V('LAB');for(const v of ['called','on_hold','waiting']){await set(w,v);assert.match(await start(w),NO,v);assert.equal(await entry(w),v);}}
 // ---------- one branch only: the same visit in another branch answers as today, and «all services» there reaches everything
 {const x=await V('LAB','CON');await db.exec('reset role');await q('update clinic_reception.workspaces set branch_id=$1 where id=$2',[PF.THIRD,live]);assert.deepEqual([await st(x,'LAB'),await st(x,'CON')],['off','off']);
  await q('update clinic_reception.workspaces set branch_id=$1 where id=$2',[PF.ZAM,live]);await PF.at(db,id(1),PF.ZAM);await rpcAs(id(1),'setting_save',{branch_id:PF.ZAM,scope:'all'});const y=await V('CON','SES','LAB');assert.deepEqual([await st(y,'CON'),await st(y,'SES'),await st(y,'LAB')],['unpaid','unpaid','unpaid']);assert.match(await no(()=>exec(y,'CON')),BLOCK);
