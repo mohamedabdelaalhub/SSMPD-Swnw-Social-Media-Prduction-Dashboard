@@ -7,23 +7,30 @@
 --   * An old claim whose insurer is only written text stays under that text, marked; no match is guessed.
 --   * Outside the totals, each on its own line: booking platforms, suppliers who owe us, claims still at the desk (reception, live spaces) that the claims screen does not hold yet, and
 --     what is left on cancelled or voided claims while the insurance screen still counts it.
+--   * One branch on the screen (owner: Swnw and Zamzam never on one screen): the branch picked at the top; nothing picked = the main branch, and the screen names the other branches that have
+--     something open, without adding them.
 -- Works with or without 20261224240000 (desk claims enter the entity's dues): a desk claim is counted once, on the side it is on.
--- Rollback: supabase/rollbacks/20261224410000_owe_overview.rollback.sql — live dry-run: tests/owe-overview-live-rollback.sql
+-- Rollback: supabase/rollbacks/20270103304000_owe_overview.rollback.sql — live dry-run: tests/owe-overview-live-rollback.sql
 begin;
 set local lock_timeout = '3s';
 do $$ declare t text; begin
-  if to_regprocedure('public.clinic_finance_owe(text,jsonb)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
-  foreach t in array array['clinic_finance.supplier_list_rows()', 'clinic_finance.supplier_page_writer()', 'clinic_finance.claim_due(uuid)', 'clinic_finance.platform_balances()', 'clinic_finance.visible_branches()',
+  if to_regprocedure('public.clinic_finance_owe(text,jsonb)') is not null then raise exception 'سبق تطبيق هذا الملف'; end if;
+  foreach t in array array['clinic_finance.supplier_list_rows()', 'clinic_finance.supplier_page_writer()', 'clinic_finance.claim_due(uuid)', 'clinic_finance.platform_balances()', 'clinic_finance.visible_branches()', 'public.default_branch_id()',
       'clinic_finance.in_branches(uuid,uuid[])', 'clinic_finance.sees_default_branch()', 'clinic_finance.allowed(text)', 'clinic_finance.require_access(text)', 'public.entity_claims_workspace(uuid,date,date,text)'] loop
-    if to_regprocedure(t) is null then raise exception 'ناقص % (طبّق 20261224400000 الأول)', t; end if;
+    if to_regprocedure(t) is null then raise exception 'ناقص % (طبّق 20261224400000 أولًا)', t; end if;
   end loop;
 end $$;
 -- >>> body >>>
+-- the branches one reading of this screen covers: the picked one; with nothing picked the main branch when the person sees it, else the person's own
+create function clinic_finance.owe_branches() returns uuid[] language sql stable security definer set search_path = pg_catalog, public as $$
+  select case when v.a is null or public.default_branch_id() = any(v.a) and cardinality(v.a) > 1 then array[public.default_branch_id()] else v.a end from (select clinic_finance.visible_branches() a) v $$;
+revoke all on function clinic_finance.owe_branches() from public, anon, authenticated;
+
 -- every claim this person may see, open or settled. key = the entity, or the written name when there is none
-create function clinic_finance.owe_claim_rows() returns table(id uuid, key text, entity_id uuid, name text, reference text, amount numeric, due numeric, collected numeric, cut numeric, day date, dead boolean,
+create function clinic_finance.owe_claim_rows(p_in uuid[] default clinic_finance.owe_branches()) returns table(id uuid, key text, entity_id uuid, name text, reference text, amount numeric, due numeric, collected numeric, cut numeric, day date, dead boolean,
   batch_id uuid, batch_ref text, batch_status text, claimed numeric, period_from date, period_to date, submitted date, due_date date)
 language sql stable security definer set search_path = pg_catalog, public as $$
-  with me as (select public.my_admin_id() id, coalesce(clinic_finance.allowed('review'), false) rev, clinic_finance.visible_branches() vis),
+  with me as (select public.my_admin_id() id, coalesce(clinic_finance.allowed('review'), false) rev, p_in vis),
   c as (
     select k.*, i.voided, i.branch_id, dw.branch_id desk_branch, dk.id desk_id, coalesce(x.entity_id, ct.entity_id, de.contracting_entity_id) eid, de.name desk_name,
            coalesce(x.service_date, ((case when dk.id is null then i.created_at else di.created_at end) at time zone 'Africa/Cairo')::date, (k.created_at at time zone 'Africa/Cairo')::date) sday
@@ -44,22 +51,22 @@ language sql stable security definer set search_path = pg_catalog, public as $$
     left join lateral (select u.due_date from clinic_finance.claim_followups u where u.claim_id = c.id order by u.created_at desc, u.id desc limit 1) f on true
    where (me.rev or c.created_by = me.id) and clinic_finance.in_branches(coalesce(c.branch_id, c.desk_branch), me.vis)
 $$;
-revoke all on function clinic_finance.owe_claim_rows() from public, anon, authenticated;
+revoke all on function clinic_finance.owe_claim_rows(uuid[]) from public, anon, authenticated;
 
 -- entity shares still at the desk: the reception's own claims (live spaces) that have no row in the claims screen
-create function clinic_finance.owe_desk_rows() returns table(id uuid, key text, name text, due numeric, day date)
+create function clinic_finance.owe_desk_rows(p_in uuid[] default clinic_finance.owe_branches()) returns table(id uuid, key text, name text, due numeric, day date)
 language sql stable security definer set search_path = pg_catalog, public as $$
   select c.id, coalesce(x.id::text, 'name:' || btrim(e.name)), coalesce(x.name, btrim(e.name)), c.amount - c.paid - c.contractual, (i.created_at at time zone 'Africa/Cairo')::date
     from clinic_reception.claims c join clinic_reception.workspaces w on w.id = c.workspace_id and w.mode = 'live' join clinic_reception.entities e on e.id = c.entity_id
     join clinic_reception.invoices i on i.id = c.invoice_id left join public.contracting_entities x on x.id = e.contracting_entity_id
-   where c.amount - c.paid - c.contractual > 0 and not coalesce((c.snapshot->>'voided')::boolean, false) and clinic_finance.in_branches(w.branch_id, clinic_finance.visible_branches())
+   where c.amount - c.paid - c.contractual > 0 and not coalesce((c.snapshot->>'voided')::boolean, false) and clinic_finance.in_branches(w.branch_id, p_in)
      and not exists (select 1 from clinic_finance.insurance_claims k where to_jsonb(k)->>'desk_claim_id' = c.id::text)
 $$;
-revoke all on function clinic_finance.owe_desk_rows() from public, anon, authenticated;
+revoke all on function clinic_finance.owe_desk_rows(uuid[]) from public, anon, authenticated;
 
 create function clinic_finance.owe_overview() returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare today date := (now() at time zone 'Africa/Cairo')::date; sees boolean := clinic_finance.sees_default_branch(); s jsonb := '[]'; ent jsonb; tot numeric; gone numeric; desk jsonb; plat jsonb := '[]';
+declare today date := (now() at time zone 'Africa/Cairo')::date; sees boolean := clinic_finance.sees_default_branch(); s jsonb := '[]'; ent jsonb; tot numeric; gone numeric; desk jsonb; plat jsonb := '[]'; vis uuid[] := clinic_finance.visible_branches(); mine uuid[] := clinic_finance.owe_branches(); away jsonb;
 begin
   if sees then
     s := clinic_finance.supplier_list_rows();
@@ -80,7 +87,10 @@ begin
     into ent, tot, gone;
   select coalesce(jsonb_agg(jsonb_build_object('key', d.key, 'name', d.name, 'amount', d.amount, 'count', d.n, 'oldest', d.oldest) order by d.amount desc, d.name), '[]'::jsonb) into desk
     from (select z.key, max(z.name) as name, sum(z.due) amount, count(*) n, max(today - z.day) oldest from clinic_finance.owe_desk_rows() z group by z.key) d;
-  return jsonb_build_object('today', today, 'suppliers_seen', sees, 'suppliers', s, 'owed', (select coalesce(sum((x->>'balance')::numeric), 0) from jsonb_array_elements(s) x where (x->>'balance')::numeric > 0),
+  select coalesce(jsonb_agg(b.name order by b.name), '[]'::jsonb) into away from public.inventory_branches b
+   where clinic_finance.in_branches(b.id, vis) and not clinic_finance.in_branches(b.id, mine)
+     and (exists (select 1 from clinic_finance.owe_claim_rows(array[b.id]) x where x.due > 0 and not x.dead) or exists (select 1 from clinic_finance.owe_desk_rows(array[b.id])));
+  return jsonb_build_object('today', today, 'elsewhere', away, 'suppliers_seen', sees, 'suppliers', s, 'owed', (select coalesce(sum((x->>'balance')::numeric), 0) from jsonb_array_elements(s) x where (x->>'balance')::numeric > 0),
     'owed_to_us', (select coalesce(-sum((x->>'balance')::numeric), 0) from jsonb_array_elements(s) x where (x->>'balance')::numeric < 0), 'platforms', plat,
     'entities', ent, 'claims', tot, 'gone', gone, 'desk', desk, 'own_only', not coalesce(clinic_finance.allowed('review'), false));
 end $$;
@@ -93,7 +103,7 @@ begin
   select array_agg(x.id) into ids from clinic_finance.owe_claim_rows() x where x.key = p_key and not x.dead;
   select max(z.name) into nm from (select x.name from clinic_finance.owe_claim_rows() x where x.key = p_key union all select d.name from clinic_finance.owe_desk_rows() d where d.key = p_key) z;
   eid := (select e.id from public.contracting_entities e where e.id::text = p_key);
-  nm := coalesce(nm, (select e.name from public.contracting_entities e where e.id = eid)); if nm is null then raise exception 'الجهة مش موجودة'; end if;
+  nm := coalesce(nm, (select e.name from public.contracting_entities e where e.id = eid)); if nm is null then raise exception 'الجهة غير موجودة'; end if;
   with r as materialized (select x.* from clinic_finance.owe_claim_rows() x where x.key = p_key and not x.dead)
   select jsonb_build_object('total', coalesce((select sum(r.due) from r where r.due > 0), 0),
     'late', coalesce((select sum(r.due) from r where r.due > 0 and r.batch_status = 'submitted' and r.due_date < today), 0),

@@ -1,4 +1,4 @@
--- LIVE dry-run of 20261224410000_owe_overview (ends in ROLLBACK, nothing is kept). Needs 20261224400000 applied. Run the WHOLE file as postgres, before the apply.
+-- LIVE dry-run of 20270103304000_owe_overview (ends in ROLLBACK, nothing is kept). Needs 20261224400000 applied. Run the WHOLE file as postgres, before the apply.
 -- Real figures are only read and compared; one throwaway reviewer, one throwaway receptionist. Prints t/f rows; no names and no real figures. Expected: every row t.
 begin;
 set local lock_timeout = '3s';
@@ -26,18 +26,25 @@ begin
   foreach r slice 1 in array array[['fin', 'super_admin'], ['desk', 'reception']] loop
     u := gen_random_uuid();
     insert into auth.users(id, aud, role, email, created_at, updated_at) values (u, 'authenticated', 'authenticated', 'owe-dryrun-' || r[1] || tag || '@invalid.test', now(), now());
-    insert into public.admins(user_id, email, name, role, active) values (u, 'owe-dryrun-' || r[1] || tag || '@invalid.test', 'تجربة (rollback) ' || r[1] || tag, r[2], true) returning id into a;
+    insert into public.admins(user_id, email, name, role, active) values (u, 'owe-dryrun-' || r[1] || tag || '@invalid.test', 'تجربة مستحقات ' || translate(left(u::text, 8), '0123456789abcdef', 'ابتثجحخدذرزسشصضط'), r[2], true) returning id into a;
     insert into owe_ctx values (r[1], a);
   end loop;
+  -- the screen shows one branch: the claims screen is read for the same one
+  insert into public.admin_active_branch(admin_id, branch_id) select v, public.default_branch_id() from owe_ctx where k = 'fin' on conflict (admin_id) do update set branch_id = excluded.branch_id;
 end $$;
 insert into owe_keep values ('defs', pg_temp.defs_());
--- migration body, verbatim: supabase/migrations/20261224410000_owe_overview.sql
+-- migration body, verbatim: supabase/migrations/20270103304000_owe_overview.sql
 -- >>> body >>>
+-- the branches one reading of this screen covers: the picked one; with nothing picked the main branch when the person sees it, else the person's own
+create function clinic_finance.owe_branches() returns uuid[] language sql stable security definer set search_path = pg_catalog, public as $$
+  select case when v.a is null or public.default_branch_id() = any(v.a) and cardinality(v.a) > 1 then array[public.default_branch_id()] else v.a end from (select clinic_finance.visible_branches() a) v $$;
+revoke all on function clinic_finance.owe_branches() from public, anon, authenticated;
+
 -- every claim this person may see, open or settled. key = the entity, or the written name when there is none
-create function clinic_finance.owe_claim_rows() returns table(id uuid, key text, entity_id uuid, name text, reference text, amount numeric, due numeric, collected numeric, cut numeric, day date, dead boolean,
+create function clinic_finance.owe_claim_rows(p_in uuid[] default clinic_finance.owe_branches()) returns table(id uuid, key text, entity_id uuid, name text, reference text, amount numeric, due numeric, collected numeric, cut numeric, day date, dead boolean,
   batch_id uuid, batch_ref text, batch_status text, claimed numeric, period_from date, period_to date, submitted date, due_date date)
 language sql stable security definer set search_path = pg_catalog, public as $$
-  with me as (select public.my_admin_id() id, coalesce(clinic_finance.allowed('review'), false) rev, clinic_finance.visible_branches() vis),
+  with me as (select public.my_admin_id() id, coalesce(clinic_finance.allowed('review'), false) rev, p_in vis),
   c as (
     select k.*, i.voided, i.branch_id, dw.branch_id desk_branch, dk.id desk_id, coalesce(x.entity_id, ct.entity_id, de.contracting_entity_id) eid, de.name desk_name,
            coalesce(x.service_date, ((case when dk.id is null then i.created_at else di.created_at end) at time zone 'Africa/Cairo')::date, (k.created_at at time zone 'Africa/Cairo')::date) sday
@@ -58,22 +65,22 @@ language sql stable security definer set search_path = pg_catalog, public as $$
     left join lateral (select u.due_date from clinic_finance.claim_followups u where u.claim_id = c.id order by u.created_at desc, u.id desc limit 1) f on true
    where (me.rev or c.created_by = me.id) and clinic_finance.in_branches(coalesce(c.branch_id, c.desk_branch), me.vis)
 $$;
-revoke all on function clinic_finance.owe_claim_rows() from public, anon, authenticated;
+revoke all on function clinic_finance.owe_claim_rows(uuid[]) from public, anon, authenticated;
 
 -- entity shares still at the desk: the reception's own claims (live spaces) that have no row in the claims screen
-create function clinic_finance.owe_desk_rows() returns table(id uuid, key text, name text, due numeric, day date)
+create function clinic_finance.owe_desk_rows(p_in uuid[] default clinic_finance.owe_branches()) returns table(id uuid, key text, name text, due numeric, day date)
 language sql stable security definer set search_path = pg_catalog, public as $$
   select c.id, coalesce(x.id::text, 'name:' || btrim(e.name)), coalesce(x.name, btrim(e.name)), c.amount - c.paid - c.contractual, (i.created_at at time zone 'Africa/Cairo')::date
     from clinic_reception.claims c join clinic_reception.workspaces w on w.id = c.workspace_id and w.mode = 'live' join clinic_reception.entities e on e.id = c.entity_id
     join clinic_reception.invoices i on i.id = c.invoice_id left join public.contracting_entities x on x.id = e.contracting_entity_id
-   where c.amount - c.paid - c.contractual > 0 and not coalesce((c.snapshot->>'voided')::boolean, false) and clinic_finance.in_branches(w.branch_id, clinic_finance.visible_branches())
+   where c.amount - c.paid - c.contractual > 0 and not coalesce((c.snapshot->>'voided')::boolean, false) and clinic_finance.in_branches(w.branch_id, p_in)
      and not exists (select 1 from clinic_finance.insurance_claims k where to_jsonb(k)->>'desk_claim_id' = c.id::text)
 $$;
-revoke all on function clinic_finance.owe_desk_rows() from public, anon, authenticated;
+revoke all on function clinic_finance.owe_desk_rows(uuid[]) from public, anon, authenticated;
 
 create function clinic_finance.owe_overview() returns jsonb
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
-declare today date := (now() at time zone 'Africa/Cairo')::date; sees boolean := clinic_finance.sees_default_branch(); s jsonb := '[]'; ent jsonb; tot numeric; gone numeric; desk jsonb; plat jsonb := '[]';
+declare today date := (now() at time zone 'Africa/Cairo')::date; sees boolean := clinic_finance.sees_default_branch(); s jsonb := '[]'; ent jsonb; tot numeric; gone numeric; desk jsonb; plat jsonb := '[]'; vis uuid[] := clinic_finance.visible_branches(); mine uuid[] := clinic_finance.owe_branches(); away jsonb;
 begin
   if sees then
     s := clinic_finance.supplier_list_rows();
@@ -94,7 +101,10 @@ begin
     into ent, tot, gone;
   select coalesce(jsonb_agg(jsonb_build_object('key', d.key, 'name', d.name, 'amount', d.amount, 'count', d.n, 'oldest', d.oldest) order by d.amount desc, d.name), '[]'::jsonb) into desk
     from (select z.key, max(z.name) as name, sum(z.due) amount, count(*) n, max(today - z.day) oldest from clinic_finance.owe_desk_rows() z group by z.key) d;
-  return jsonb_build_object('today', today, 'suppliers_seen', sees, 'suppliers', s, 'owed', (select coalesce(sum((x->>'balance')::numeric), 0) from jsonb_array_elements(s) x where (x->>'balance')::numeric > 0),
+  select coalesce(jsonb_agg(b.name order by b.name), '[]'::jsonb) into away from public.inventory_branches b
+   where clinic_finance.in_branches(b.id, vis) and not clinic_finance.in_branches(b.id, mine)
+     and (exists (select 1 from clinic_finance.owe_claim_rows(array[b.id]) x where x.due > 0 and not x.dead) or exists (select 1 from clinic_finance.owe_desk_rows(array[b.id])));
+  return jsonb_build_object('today', today, 'elsewhere', away, 'suppliers_seen', sees, 'suppliers', s, 'owed', (select coalesce(sum((x->>'balance')::numeric), 0) from jsonb_array_elements(s) x where (x->>'balance')::numeric > 0),
     'owed_to_us', (select coalesce(-sum((x->>'balance')::numeric), 0) from jsonb_array_elements(s) x where (x->>'balance')::numeric < 0), 'platforms', plat,
     'entities', ent, 'claims', tot, 'gone', gone, 'desk', desk, 'own_only', not coalesce(clinic_finance.allowed('review'), false));
 end $$;
@@ -107,7 +117,7 @@ begin
   select array_agg(x.id) into ids from clinic_finance.owe_claim_rows() x where x.key = p_key and not x.dead;
   select max(z.name) into nm from (select x.name from clinic_finance.owe_claim_rows() x where x.key = p_key union all select d.name from clinic_finance.owe_desk_rows() d where d.key = p_key) z;
   eid := (select e.id from public.contracting_entities e where e.id::text = p_key);
-  nm := coalesce(nm, (select e.name from public.contracting_entities e where e.id = eid)); if nm is null then raise exception 'الجهة مش موجودة'; end if;
+  nm := coalesce(nm, (select e.name from public.contracting_entities e where e.id = eid)); if nm is null then raise exception 'الجهة غير موجودة'; end if;
   with r as materialized (select x.* from clinic_finance.owe_claim_rows() x where x.key = p_key and not x.dead)
   select jsonb_build_object('total', coalesce((select sum(r.due) from r where r.due > 0), 0),
     'late', coalesce((select sum(r.due) from r where r.due > 0 and r.batch_status = 'submitted' and r.due_date < today), 0),
@@ -167,10 +177,11 @@ begin
     w := pg_temp.as_('fin', 'select public.entity_claims_workspace(null, ($1->>0)::date, ($1->>1)::date, '''')', jsonb_build_array(d0, least(d0 + 365, d))); scr := scr + coalesce((w->'totals'->>'remaining')::numeric, 0); d0 := d0 + 366;
   end loop;
   select coalesce(sum(c.due), 0) into own from (select greatest(clinic_finance.claim_due(k.id), 0) due from clinic_finance.insurance_claims k left join clinic_finance.invoices i on i.id = k.invoice_id
-    where k.status <> 'cancelled' and not coalesce(i.voided, false) and to_jsonb(k)->>'desk_claim_id' is null and not exists (select 1 from clinic_finance.entity_service_invoices x where x.invoice_id = k.invoice_id)) c;
+    where coalesce(i.branch_id, public.default_branch_id()) = public.default_branch_id() and k.status <> 'cancelled' and not coalesce(i.voided, false) and to_jsonb(k)->>'desk_claim_id' is null and not exists (select 1 from clinic_finance.entity_service_invoices x where x.invoice_id = k.invoice_id)) c;
   insert into owe_res values ('04 claims: the total = the claims screen + the old claims it cannot list', (o->>'claims')::numeric = scr + own, '');
   -- the insurance section sums every claim, cancelled ones too: that part is told apart
-  select coalesce(sum(greatest(clinic_finance.claim_due(k.id), 0)), 0) into raw_ from clinic_finance.insurance_claims k;
+  select coalesce(sum(greatest(clinic_finance.claim_due(k.id), 0)), 0) into raw_ from clinic_finance.insurance_claims k left join clinic_finance.invoices i on i.id = k.invoice_id left join clinic_reception.claims c on c.id = nullif(to_jsonb(k)->>'desk_claim_id', '')::uuid left join clinic_reception.workspaces z on z.id = c.workspace_id
+   where coalesce(i.branch_id, z.branch_id, public.default_branch_id()) = public.default_branch_id();
   insert into owe_res values ('05 claims: the total + what is on cancelled or voided ones = every open claim of the insurance section', (o->>'claims')::numeric + (o->>'gone')::numeric = raw_, '');
   for e in select x->>'key' k, (x->>'total')::numeric t, x j from jsonb_array_elements(o->'entities') x loop
     n := n + 1; if (e.j->>'a30')::numeric + (e.j->>'a45')::numeric + (e.j->>'a99')::numeric + (e.j->>'wait')::numeric <> e.t or (e.j->>'w30')::numeric + (e.j->>'w45')::numeric + (e.j->>'w99')::numeric <> (e.j->>'wait')::numeric then bad_age := bad_age + 1; end if;
@@ -178,7 +189,7 @@ begin
     if (p->>'total')::numeric is distinct from e.t or (select coalesce(sum((b->>'left')::numeric), 0) from jsonb_array_elements(p->'batches') b) + (p->'loose'->>'amount')::numeric is distinct from e.t then bad_page := bad_page + 1; end if;
   end loop;
   insert into owe_res values ('06 every entity: submitted by age + not submitted = its total', bad_age = 0, bad_age || ' of ' || n || ' differ'), ('07 every entity page: claims + invoices without one = its total', bad_page = 0, bad_page || ' of ' || n || ' differ');
-  select coalesce(sum(c.amount - c.paid - c.contractual), 0) into desk from clinic_reception.claims c join clinic_reception.workspaces z on z.id = c.workspace_id where z.mode = 'live' and not coalesce((c.snapshot->>'voided')::boolean, false)
+  select coalesce(sum(c.amount - c.paid - c.contractual), 0) into desk from clinic_reception.claims c join clinic_reception.workspaces z on z.id = c.workspace_id where z.mode = 'live' and coalesce(z.branch_id, public.default_branch_id()) = public.default_branch_id() and not coalesce((c.snapshot->>'voided')::boolean, false)
      and not exists (select 1 from clinic_finance.insurance_claims k where to_jsonb(k)->>'desk_claim_id' = c.id::text);
   insert into owe_res select '08 desk claims outside the total = the open live claims of the reception that are not on the claims screen', coalesce(sum((x->>'amount')::numeric), 0) = desk, count(*) || ' entities' from jsonb_array_elements(o->'desk') x;
   insert into owe_res select '09 platforms outside the total = platform_balances', (select coalesce(sum((x->>'balance')::numeric), 0) from jsonb_array_elements(o->'platforms') x) = coalesce(sum(b.balance), 0), '' from clinic_finance.platform_balances() b;
@@ -187,12 +198,13 @@ begin
 end $$;
 -- >>> rollback >>>
 set local lock_timeout = '3s';
-do $$ begin if to_regprocedure('public.clinic_finance_owe(text,jsonb)') is null then raise exception 'الملف مش مطبق'; end if; end $$;
+do $$ begin if to_regprocedure('public.clinic_finance_owe(text,jsonb)') is null then raise exception 'هذا الملف غير مطبّق'; end if; end $$;
 drop function public.clinic_finance_owe(text, jsonb);
 drop function clinic_finance.owe_entity(text);
 drop function clinic_finance.owe_overview();
-drop function clinic_finance.owe_desk_rows();
-drop function clinic_finance.owe_claim_rows();
+drop function clinic_finance.owe_desk_rows(uuid[]);
+drop function clinic_finance.owe_claim_rows(uuid[]);
+drop function clinic_finance.owe_branches();
 notify pgrst, 'reload schema';
 -- <<< rollback <<<
 insert into owe_res values ('12 the rollback leaves every function as it was', pg_temp.defs_() = (select v from owe_keep where k = 'defs'), '');

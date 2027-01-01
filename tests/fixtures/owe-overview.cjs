@@ -1,4 +1,4 @@
-// The claims half of «اللي علينا واللي لينا» (20261224410000) on top of tests/fixtures/supplier-page.cjs: stand-in tables shaped like the live ones, the REAL claim_due and the REAL
+// The claims half of «اللي علينا واللي لينا» (20270103304000) on top of tests/fixtures/supplier-page.cjs: stand-in tables shaped like the live ones, the REAL claim_due and the REAL
 // reads of «فواتير ومطالبات الجهات» (entity_claims_workspace, entity_claim_document), and invented entities at ages counted from today.
 const { U, read, at, day } = require('./supplier-page.cjs');
 const cut = (s, a, b) => { const i = s.indexOf(a); if (i < 0) throw Error(a); return s.slice(i, s.indexOf(b, i) + b.length) + '\n'; }, ENT = read('supabase/migrations/20261029003626_entity_service_claims.sql'), PLAT = read('supabase/migrations/20261126180000_platform_audit.sql');
@@ -16,6 +16,7 @@ const CLAIMS = `create table public.contracting_entities(id uuid primary key,nam
   create table clinic_reception.claims(id uuid primary key default gen_random_uuid(),workspace_id uuid,invoice_id uuid,entity_id uuid,amount numeric(14,2),paid numeric(14,2) default 0,contractual numeric(14,2) default 0,status text default 'ready',snapshot jsonb default '{}');
   alter table clinic_reception.workspaces add column branch_id uuid;
   create table clinic_finance.month_end_parties(key text primary key,name text,percent numeric,sort int); create table clinic_finance.month_end_settlements(party text,amount numeric,status text); create table clinic_finance.platform_audits(party text,ours numeric,agreed numeric,status text,to_month date);
+  create table if not exists public.admin_active_branch(admin_id uuid primary key,branch_id uuid); create table if not exists public.inventory_branches(id uuid primary key,name text); insert into public.inventory_branches values('${U(90)}','الفرع الرئيسي تجربة'),('${U(91)}','فرع آخر تجربة') on conflict do nothing; create or replace function public.default_branch_id() returns uuid language sql immutable as $$select '${U(90)}'::uuid$$;
   create function public.can_manage_contracting_entities() returns boolean language sql as $$select false$$;
   create function clinic_finance.visible_branches() returns uuid[] language sql stable as $$select case when nullif(current_setting('t.branch',true),'') is null then null else array[current_setting('t.branch',true)::uuid] end$$;
   create function clinic_finance.in_branches(p uuid,v uuid[]) returns boolean language sql stable as $$select v is null or coalesce(p,'${U(90)}'::uuid)=any(v)$$;
