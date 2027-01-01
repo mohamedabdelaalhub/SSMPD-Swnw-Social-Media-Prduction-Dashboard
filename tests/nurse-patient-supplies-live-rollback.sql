@@ -372,8 +372,9 @@ begin
     select x.id, ws, x.v, x.s, prov, 100, jsonb_build_object('name', x.name, 'department', 'قسم تجربة', 'bom', '[]'::jsonb), x.st, case when x.st = 'completed' then now() end, a[3], case when x.st = 'completed' then 100 else 0 end
       from (values (o1, vis, s1, 'غيار تجربة', 'completed'), (o2, vis, s2, 'كشف تجربة', 'ordered'), (o3, vis2, s2, 'كشف تجربة', 'ordered')) x(id, v, s, name, st);
   insert into clinic_reception.invoices(workspace_id, patient_id, visit_id, order_id, kind, amount, description) values (ws, pat, vis, o1, 'service', 100, 'غيار تجربة');
+  -- the store and the reception hold the same price: since 20270103220000 the store's price is the source, before it the cost and the margin were
   for i in 1 .. 5 loop
-    insert into public.inventory_items(name, category, base_unit, markup_percent, track_lots, created_by) values (names[i], 'عام', 'قطعة', 50, true, a[6]) returning id into iv;
+    insert into public.inventory_items(name, category, base_unit, markup_percent, current_sale_price, track_lots, created_by) values (names[i], 'عام', 'قطعة', 50, case when i in (3, 4) then 0 else round(cost[i] * 1.5, 2) end, true, a[6]) returning id into iv;
     insert into public.inventory_lots(item_id, lot_number, expiry_date, received_quantity, unit_cost, created_by) values (iv, 'ZZ-' || i, d + 300, 20, cost[i], a[6]) returning id into lt;
     insert into public.inventory_movements(item_id, location_id, lot_id, movement_type, quantity_delta, unit_cost, reference_type, note, created_by) values (iv, ist, lt, 'opening_balance', 20, cost[i], 'import', 'تجربة', a[6]);
     insert into clinic_reception.items(id, workspace_id, code, name, unit, markup, sale_price, highest_cost, track_expiry, inventory_item_id, patient_billable)
@@ -458,7 +459,17 @@ begin
   execute 'set local session_replication_role = replica'; update clinic_reception.items set sale_price = 1 where id = it[5]; execute 'set local session_replication_role = origin';
   w := pg_temp.say(ws, u[3], 'waiting', jsonb_build_object('visit_id', vis)); L0 := jsonb_build_object('visit_id', vis, 'lines', jsonb_build_array(jsonb_build_object('id', pg_temp.line(w, names[5])->>'id', 'amount', pg_temp.line(w, names[5])->>'amount')));
   r2 := pg_temp.say(ws, u[3], 'confirm', L0);
-  insert into dry(step, ok, actual) values ('59 a price that was behind the cost is brought up to date before it is shown', (pg_temp.line(w, names[5])->>'unit_price')::numeric > 1 and (pg_temp.line(w, names[5])->>'unit_price')::numeric = (select sale_price from clinic_reception.items where id = it[5]), null);
+  insert into dry(step, ok, actual) values ('59 a price that was behind the cost is brought up to date before it is shown', (pg_temp.line(w, names[5])->>'unit_price')::numeric > 1 and (pg_temp.line(w, names[5])->>'unit_price')::numeric = (select sale_price from clinic_reception.items where id = it[5]), (pg_temp.line(w, names[5])->>'unit_price'));
+  -- an item on the «keep today's price» list of 20270103220000 is shown, and later charged, at the price it keeps (the rows 61 and 71 go on with it)
+  if to_regclass('clinic_reception.store_price_keep') is null then insert into dry(step, ok, actual) values ('59b an item that keeps its price on purpose is not priced again', true, 'no such list on this server');
+  else
+    execute 'set local session_replication_role = replica';
+    execute 'insert into clinic_reception.store_price_keep(item_id, price, store_price) select i.id, 6, i.current_sale_price from public.inventory_items i where i.id = $1' using (select inventory_item_id from clinic_reception.items where id = it[5]);
+    update clinic_reception.items set sale_price = 6 where id = it[5]; execute 'set local session_replication_role = origin';
+    w := pg_temp.say(ws, u[3], 'waiting', jsonb_build_object('visit_id', vis)); L0 := jsonb_build_object('visit_id', vis, 'lines', jsonb_build_array(jsonb_build_object('id', pg_temp.line(w, names[5])->>'id', 'amount', pg_temp.line(w, names[5])->>'amount')));
+    execute 'select count(*) from clinic_reception.store_price_keep k join public.inventory_items i on i.id = k.item_id where i.id = $1 and k.price = 6 and i.current_sale_price = k.store_price' into i using (select inventory_item_id from clinic_reception.items where id = it[5]);
+    insert into dry(step, ok, actual) values ('59b an item that keeps its price on purpose is not priced again', (pg_temp.line(w, names[5])->>'unit_price')::numeric = 6 and i = 1, pg_temp.line(w, names[5])->>'unit_price');
+  end if;
   insert into dry(step, ok, actual) values ('60 recorded during the examination; reception is told to execute the service first', not r ? 'error' and r2->>'hint' = 'nurse_supplies_order', coalesce(r->>'error', r2->>'error'));
   execute 'set local session_replication_role = replica';
   insert into clinic_reception.order_done(order_id, workspace_id, visit_id, action, payload, token, recorded_by) values (o2, ws, vis, 'execute', '{}', gen_random_uuid(), a[3]);
