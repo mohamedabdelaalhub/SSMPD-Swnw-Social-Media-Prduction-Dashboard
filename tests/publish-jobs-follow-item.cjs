@@ -19,7 +19,7 @@ const OLD=RB.slice(RB.indexOf('-- grant-decision'),RB.indexOf('drop trigger')),M
  await db.exec(OLD);await db.exec('create trigger content_items_prepublication_revision before update on public.content_items for each row execute function public.guard_prepublication_revision()');
  const v=async(q,a)=>Object.values((await db.query(q,a)).rows[0]||{x:null})[0],back=async f=>{await db.exec('begin');try{await f();}finally{await db.exec('rollback');}};
  const item=(stage='scheduled',h=5)=>v("insert into public.content_items(title,stage,created_by,scheduled_publish_at) values('فيديو',$1,$2,now()+make_interval(hours=>$3)) returning id",[stage,ME,h]);
- const job=(t,c,o={})=>v(`insert into public.${T[t]}(content_id,scheduled_at,status${o.col?','+o.col:''}) values($1,now()+make_interval(hours=>$2),$3${o.col?','+`'${o.val}'`:''}) returning id`,[c,o.h==null?5:o.h,o.status||'pending']);
+ let made=0;const job=(t,c,o={})=>v(`insert into public.${T[t]}(content_id,scheduled_at,status,created_at${o.col?','+o.col:''}) values($1,now()+make_interval(hours=>$2),$3,now()-interval '1 hour'+make_interval(secs=>$4)${o.col?','+`'${o.val}'`:''}) returning id`,[c,o.h==null?5:o.h,o.status||'pending',++made]);   // one second apart: two rows of the same millisecond have no newest
  const st=async c=>Object.fromEntries(await Promise.all(Object.keys(T).map(async t=>[t,(await db.query(`select status from public.${T[t]} where content_id=$1 order by created_at`,[c])).rows.map(r=>r.status).join(',')])));
  const full=async()=>{const c=await item();for(const t in T)await job(t,c);return c;},edit=c=>db.query("update public.content_items set body='نص جديد',stage='final_approval' where id=$1",[c]);
  // ---- the faults
