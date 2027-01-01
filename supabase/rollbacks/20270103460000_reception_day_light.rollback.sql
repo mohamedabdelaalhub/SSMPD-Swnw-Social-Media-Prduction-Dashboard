@@ -1,4 +1,4 @@
--- Rollback of 20261223300000_reception_day_light: the five layers come back exactly as saved. If 20261223260000 was applied after it, roll that one back first.
+-- Rollback of 20270103460000_reception_day_light: the five layers come back exactly as saved. If 20261223260000 was applied after it, roll that one back first.
 begin;
 set local lock_timeout = '3s';
 drop function public.clinic_reception_day(uuid, date, date);

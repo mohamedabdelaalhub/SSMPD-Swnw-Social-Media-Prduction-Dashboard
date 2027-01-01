@@ -5,13 +5,13 @@
 --   trial line, and nothing else on the screen moves
 --   clinic_reception_light_screen(false) → back to the old screen (his own row only); (true) → the light one again
 -- Display only: no price, booking, right or amount depends on it.
--- Rollback: supabase/rollbacks/20261223340000_reception_light_switch.rollback.sql — live dry-run: tests/reception-light-switch-live-rollback.sql
+-- Rollback: supabase/rollbacks/20270103470000_reception_light_switch.rollback.sql — live dry-run: tests/reception-light-switch-live-rollback.sql
 begin;
 set local lock_timeout = '3s';
 do $$ begin
   if to_regclass('clinic_reception.light_screen_users') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   if to_regprocedure('public.clinic_reception_need(uuid,text,jsonb)') is null or to_regprocedure('public.clinic_reception_day(uuid,date,date)') is null then
-    raise exception 'طبّق 20261223290000 و20261223300000 الأول'; end if;
+    raise exception 'طبّق 20270103450000 و20270103460000 الأول'; end if;
 end $$;
 -- >>> body >>>
 create table clinic_reception.light_screen_users (

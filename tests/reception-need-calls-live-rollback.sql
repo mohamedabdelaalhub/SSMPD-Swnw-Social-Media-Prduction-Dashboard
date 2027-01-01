@@ -1,7 +1,17 @@
--- LIVE dry-run of 20261223290000_reception_need_calls (ends in ROLLBACK). It takes no lock on the workspace row: inside this transaction only, the read-time sync is an
+-- LIVE dry-run of 20270103450000_reception_need_calls (ends in ROLLBACK). It takes no lock on the workspace row: inside this transaction only, the read-time sync is an
 -- empty function, for the snapshot and the new calls alike. One snapshot for reception and one for a role with no money. Counts, bytes and times only.
 begin;
 set transaction isolation level repeatable read;
+-- throwaway staff (@invalid.test): every check signs in as one of them, never as a real person
+do $pre$ declare r text; u uuid; w uuid; begin
+  select id into w from clinic_reception.workspaces where mode = 'live' order by id limit 1;
+  foreach r in array array['reception:موظف تجربة أول', 'nursing:موظف تجربة تاني'] loop
+    u := gen_random_uuid();
+    insert into auth.users(id, aud, role, email, created_at, updated_at) values (u, 'authenticated', 'authenticated', 'light-' || left(u::text, 8) || '@invalid.test', now(), now());
+    insert into public.admins(id, user_id, email, name, role, active) values (u, u, 'light-' || left(u::text, 8) || '@invalid.test', split_part(r, ':', 2), split_part(r, ':', 1), true);
+    insert into clinic_reception.members(workspace_id, admin_id, capabilities) values (w, u, array['view', 'book', 'execute']);
+  end loop;
+end $pre$;
 set local lock_timeout = '3s';
 set local statement_timeout = '45s';
 -- >>> body >>>
@@ -168,14 +178,15 @@ begin
 end $$;
 revoke all on function public.clinic_reception_need(uuid, text, jsonb) from public, anon;
 grant execute on function public.clinic_reception_need(uuid, text, jsonb) to authenticated;
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
 create or replace function clinic_reception.sync_catalog_for_read(p_workspace uuid) returns void language plpgsql security definer set search_path = pg_catalog, public as $x$ begin return; end $x$;
 create temp table nc_out(n int, chk text, ok boolean, detail text) on commit drop;
 do $do$
 declare pd jsonb; sc jsonb; pr jsonb; ws uuid := (select id from clinic_reception.workspaces where mode = 'live'); w record; r record; s jsonb; j jsonb; a jsonb; b jsonb; t0 timestamptz; ms numeric[] := '{}'; bytes numeric[] := '{}'; cnt numeric[] := '{}'; more_ int := 0; less_ int := 0; x int; day date := clinic_reception.today(); started timestamptz := clock_timestamp(); bad int;
 begin
-  for w in (select 'reception' who, a.id, a.user_id from public.admins a join clinic_reception.members m on m.admin_id = a.id and m.workspace_id = ws where a.active and a.user_id is not null and a.role = 'reception' and not exists (select 1 from public.admin_extra_roles xr where xr.admin_id = a.id and xr.role in ('super_admin', 'general_manager', 'financial_manager', 'accountant', 'reception_manager')) order by a.id limit 1)
-    union all (select 'no money: ' || a.role, a.id, a.user_id from public.admins a join clinic_reception.members m on m.admin_id = a.id and m.workspace_id = ws where a.active and a.user_id is not null and a.role in ('customer_service', 'nursing', 'head_nursing', 'media_buyer') and not exists (select 1 from public.admin_extra_roles xr where xr.admin_id = a.id and xr.role in ('super_admin', 'general_manager', 'financial_manager', 'accountant', 'reception', 'reception_manager')) order by a.role, a.id limit 1) loop
+  for w in (select 'reception' who, a.id, a.user_id from public.admins a join clinic_reception.members m on m.admin_id = a.id and m.workspace_id = ws where a.active and a.email like 'light-%@invalid.test' and a.role = 'reception' and not exists (select 1 from public.admin_extra_roles xr where xr.admin_id = a.id and xr.role in ('super_admin', 'general_manager', 'financial_manager', 'accountant', 'reception_manager')) order by a.id limit 1)
+    union all (select 'no money: ' || a.role, a.id, a.user_id from public.admins a join clinic_reception.members m on m.admin_id = a.id and m.workspace_id = ws where a.active and a.email like 'light-%@invalid.test' and a.role in ('customer_service', 'nursing', 'head_nursing', 'media_buyer') and not exists (select 1 from public.admin_extra_roles xr where xr.admin_id = a.id and xr.role in ('super_admin', 'general_manager', 'financial_manager', 'accountant', 'reception', 'reception_manager')) order by a.role, a.id limit 1) loop
     perform set_config('request.jwt.claims', jsonb_build_object('sub', w.user_id, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', w.user_id::text, true), set_config('test.admin', w.id::text, true);
     s := public.clinic_reception_snapshot(ws, day, day);
     select jsonb_object_agg(e->>'id', e) into a from jsonb_array_elements(s->'services') e;
@@ -244,5 +255,5 @@ begin
   end loop;
   insert into nc_out values (7, 'INFO whole run', true, round(extract(epoch from clock_timestamp() - started)::numeric, 1) || ' s');
 end $do$;
-select n, chk, ok, detail from nc_out order by n, chk;
+select n, case when ok then 'PASS' else 'FAIL' end result, chk, ok, detail from nc_out order by n, chk;
 rollback;

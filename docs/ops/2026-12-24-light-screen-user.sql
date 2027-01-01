@@ -1,4 +1,4 @@
--- ONE user on the light reception screen (after 20261223290000, 20261223300000 and 20261223340000 are applied and the page is released).
+-- ONE user on the light reception screen (after 20270103450000, 20270103460000 and 20270103470000 are applied and the page is released).
 -- Needs the owner's words with the name. Put the account id of the named employee below; names stay out of this file.
 -- Back for that user at any time: his own button «ارجع للشاشة القديمة», or the last line here.
 begin;

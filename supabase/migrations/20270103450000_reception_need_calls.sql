@@ -6,7 +6,7 @@
 --   clinic_reception_need(workspace, 'patients',    q / phone / ids)                         → the best 20 patients, or the asked ones
 -- One rule each, the existing ones: who does a service = provider_serves_code (the booking's own gate); price = the catalogue row the booking uses,
 -- after the opening's own sync; due and credit = balance(); right to read = access('view'), as the snapshot; amounts hidden by money_strip.
--- Rollback: supabase/rollbacks/20261223290000_reception_need_calls.rollback.sql — live dry-run: tests/reception-need-calls-live-rollback.sql
+-- Rollback: supabase/rollbacks/20270103450000_reception_need_calls.rollback.sql — live dry-run: tests/reception-need-calls-live-rollback.sql
 begin;
 set local lock_timeout = '3s';
 do $$ declare t text; begin
@@ -180,5 +180,6 @@ begin
 end $$;
 revoke all on function public.clinic_reception_need(uuid, text, jsonb) from public, anon;
 grant execute on function public.clinic_reception_need(uuid, text, jsonb) to authenticated;
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
 commit;

@@ -1,4 +1,4 @@
-/* «شاشة الاستقبال الخفيفة», step 4: the switch (mig 20261223340000). Off for everyone; the employees the owner names see one line with one button and move
+/* «شاشة الاستقبال الخفيفة», step 4: the switch (mig 20270103470000). Off for everyone; the employees the owner names see one line with one button and move
    between the old and the light screen themselves. Asked once per signed-in account; no answer, a slow answer or an error = the old screen. */
 (function(w){'use strict';
 var asked=null,who='',allowed=false,saving=0;

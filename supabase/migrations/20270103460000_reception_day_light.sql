@@ -4,7 +4,7 @@
 --   clinic_reception_day(workspace, from, to)          → the opening: the period, its patients with ALL their invoices and packages, its services
 --   clinic_reception_patients_money(workspace, …)      → the same rows for asked patients, or for the tabs الأرصدة / الباكجز;
 --                                                         with service_id also the packages for sale that hold that service
--- Rollback: supabase/rollbacks/20261223300000_reception_day_light.rollback.sql — live dry-run: tests/reception-day-light-live-rollback.sql
+-- Rollback: supabase/rollbacks/20270103460000_reception_day_light.rollback.sql — live dry-run: tests/reception-day-light-live-rollback.sql
 begin;
 set local lock_timeout = '3s';
 do $$ begin
@@ -110,6 +110,6 @@ revoke all on function public.clinic_reception_day(uuid, date, date) from public
 grant execute on function public.clinic_reception_day(uuid, date, date) to authenticated;
 revoke all on function public.clinic_reception_patients_money(uuid, jsonb) from public, anon;
 grant execute on function public.clinic_reception_patients_money(uuid, jsonb) to authenticated;
--- <<< body <<<
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
+-- <<< body <<<
 commit;

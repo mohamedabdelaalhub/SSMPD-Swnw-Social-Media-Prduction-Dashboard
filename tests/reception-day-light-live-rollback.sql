@@ -1,14 +1,24 @@
--- LIVE dry-run of 20261223300000_reception_day_light (ends in ROLLBACK). No lock on the workspace row: inside this transaction only, the read-time sync is an empty function.
+-- LIVE dry-run of 20270103460000_reception_day_light (ends in ROLLBACK). No lock on the workspace row: inside this transaction only, the read-time sync is an empty function.
 -- Two roles: the full snapshot before and after the change (same rows), then the light day and the money of patients against the full one.
 -- Key names, counts, bytes and times only. 10 calls (4 full snapshots); each statement stops at 45 s.
 begin;
 set transaction isolation level repeatable read;
+-- throwaway staff (@invalid.test): every check signs in as one of them, never as a real person
+do $pre$ declare r text; u uuid; w uuid; begin
+  select id into w from clinic_reception.workspaces where mode = 'live' order by id limit 1;
+  foreach r in array array['reception:موظف تجربة أول', 'nursing:موظف تجربة تاني'] loop
+    u := gen_random_uuid();
+    insert into auth.users(id, aud, role, email, created_at, updated_at) values (u, 'authenticated', 'authenticated', 'light-' || left(u::text, 8) || '@invalid.test', now(), now());
+    insert into public.admins(id, user_id, email, name, role, active) values (u, u, 'light-' || left(u::text, 8) || '@invalid.test', split_part(r, ':', 2), split_part(r, ':', 1), true);
+    insert into clinic_reception.members(workspace_id, admin_id, capabilities) values (w, u, array['view', 'book', 'execute']);
+  end loop;
+end $pre$;
 set local lock_timeout = '3s';
 set local statement_timeout = '45s';
 create or replace function clinic_reception.sync_catalog_for_read(p_workspace uuid) returns void language plpgsql security definer set search_path = pg_catalog, public as $x$ begin return; end $x$;
 create temp table dl_ctx on commit drop as select w.id ws, clinic_reception.today() d from clinic_reception.workspaces w where w.mode = 'live';
-create temp table dl_who on commit drop as (select 'reception' who, a.id, a.user_id from public.admins a join dl_ctx c on true join clinic_reception.members m on m.admin_id = a.id and m.workspace_id = c.ws where a.active and a.user_id is not null and a.role = 'reception' and not exists (select 1 from public.admin_extra_roles xr where xr.admin_id = a.id and xr.role in ('super_admin', 'general_manager', 'financial_manager', 'accountant', 'reception_manager')) order by a.id limit 1)
-  union all (select 'no money: ' || a.role, a.id, a.user_id from public.admins a join dl_ctx c on true join clinic_reception.members m on m.admin_id = a.id and m.workspace_id = c.ws where a.active and a.user_id is not null and a.role in ('customer_service', 'nursing', 'head_nursing', 'media_buyer') and not exists (select 1 from public.admin_extra_roles xr where xr.admin_id = a.id and xr.role in ('super_admin', 'general_manager', 'financial_manager', 'accountant', 'reception', 'reception_manager')) order by a.role, a.id limit 1);
+create temp table dl_who on commit drop as (select 'reception' who, a.id, a.user_id from public.admins a join dl_ctx c on true join clinic_reception.members m on m.admin_id = a.id and m.workspace_id = c.ws where a.active and a.email like 'light-%@invalid.test' and a.role = 'reception' and not exists (select 1 from public.admin_extra_roles xr where xr.admin_id = a.id and xr.role in ('super_admin', 'general_manager', 'financial_manager', 'accountant', 'reception_manager')) order by a.id limit 1)
+  union all (select 'no money: ' || a.role, a.id, a.user_id from public.admins a join dl_ctx c on true join clinic_reception.members m on m.admin_id = a.id and m.workspace_id = c.ws where a.active and a.email like 'light-%@invalid.test' and a.role in ('customer_service', 'nursing', 'head_nursing', 'media_buyer') and not exists (select 1 from public.admin_extra_roles xr where xr.admin_id = a.id and xr.role in ('super_admin', 'general_manager', 'financial_manager', 'accountant', 'reception', 'reception_manager')) order by a.role, a.id limit 1);
 create temp table dl_out(step text, who text, j jsonb, ms numeric) on commit drop;
 create function pg_temp.norm(j jsonb) returns jsonb language sql immutable as $f$ select case when jsonb_typeof(j) = 'array' then (select jsonb_agg(e order by e::text) from jsonb_array_elements(j) e) else j end $f$;
 create function pg_temp.dl_run(p_step text, p_sql text) returns void language plpgsql as $f$ declare w record; j jsonb; t0 timestamptz; begin
@@ -116,6 +126,7 @@ revoke all on function public.clinic_reception_day(uuid, date, date) from public
 grant execute on function public.clinic_reception_day(uuid, date, date) to authenticated;
 revoke all on function public.clinic_reception_patients_money(uuid, jsonb) from public, anon;
 grant execute on function public.clinic_reception_patients_money(uuid, jsonb) to authenticated;
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
 select pg_temp.dl_run('after', 'select public.clinic_reception_snapshot($1,$2,$2)');
 select pg_temp.dl_run('day', 'select public.clinic_reception_day($1,$2,$2)');
@@ -149,5 +160,5 @@ insert into dl_res select 5, 'the packages for sale of one service = the full ro
 insert into dl_res select 6, 'INFO ' || step || ' — ' || who, true, round(ms) || ' ms, ' || octet_length(j::text) || ' bytes' from dl_out;
 insert into dl_res select 7, 'INFO the biggest keys of the light day — ' || who, true, (select string_agg(q.key || ' ' || q.b, ' · ' order by q.b desc) from (select e.key, octet_length(e.value::text) b from jsonb_each(j) e order by 2 desc limit 12) q) from dl_out where step = 'day';
 insert into dl_res values (8, 'INFO whole run', true, round(extract(epoch from clock_timestamp() - now())::numeric, 1) || ' s');
-select n, chk, ok, detail from dl_res order by n, chk;
+select n, case when ok then 'PASS' else 'FAIL' end result, chk, ok, detail from dl_res order by n, chk;
 rollback;

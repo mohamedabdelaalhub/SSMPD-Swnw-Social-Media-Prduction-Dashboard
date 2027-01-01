@@ -1,9 +1,9 @@
 // ci:fast
-// 20261223290000: the server calls of the light reception screen. PGlite on the LIVE scope rule (tests/fixtures/reception-speed-round2-live-defs.sql), the real
+// 20270103450000: the server calls of the light reception screen. PGlite on the LIVE scope rule (tests/fixtures/reception-speed-round2-live-defs.sql), the real
 // money and light-row functions, and a snapshot made of the real lines of 20261017041727 / 20261205210000. Random workspaces: each answer = the same rows
 // of the snapshot; a doctor's list = the booking's rule on every service; rights; search; the live dry-run file; exact rollback.
 const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('node:assert/strict'),R=f=>fs.readFileSync(f,'utf8'),M=n=>R('supabase/migrations/'+n+'.sql');
-const N='20261223290000_reception_need_calls',MIG=M(N),RB=R('supabase/rollbacks/'+N+'.rollback.sql'),LIVE=R('tests/reception-need-calls-live-rollback.sql'),MEASURE=R('docs/ops/2026-12-24-day-load-measure.sql');
+const N='20270103450000_reception_need_calls',MIG=M(N),RB=R('supabase/rollbacks/'+N+'.rollback.sql'),LIVE=R('tests/reception-need-calls-live-rollback.sql'),MEASURE=R('docs/ops/2026-12-24-day-load-measure.sql');
 {const g=R('tests/fixtures/doctor-contract-pair-gate.sql'),f=fs.readdirSync('supabase/migrations').find(x=>x.startsWith('20261223310000'));if(f){const m=R('supabase/migrations/'+f);for(const part of g.split(/\n(?=create function|alter )/).slice(1))assert(m.includes(part.trim()),'the #1743 fixture is word for word');}}
 const body=s=>s.split('-- >>> body >>>\n')[1].split('\n-- <<< body <<<')[0];assert.equal(body(LIVE),body(MIG));assert.match(LIVE.trim(),/rollback;$/);assert.match(MEASURE,/begin transaction read only;/);
 const old=R('tests/reception-speed-round2-sql.cjs'),cut=(s,a,b)=>{const i=s.indexOf(a);assert(i>=0,a);return s.slice(i,s.indexOf(b,i)+b.length);};
@@ -35,6 +35,7 @@ const PLINE=cut(PK,"'patients',(select coalesce(jsonb_agg(to_jsonb(x)-'patient_i
  const sigs=()=>q("select p.oid::regprocedure::text n,md5(pg_get_functiondef(p.oid)) d,p.proacl::text a from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname in ('clinic_reception','public') order by 1"),d0=await sigs();
  // the live file expects one live workspace
  await db.exec(`update clinic_reception.workspaces set mode='x' where id<>'${W[0]}';insert into clinic_reception.members values('${W[0]}','${U(1)}')`);
+ await db.exec("create schema if not exists auth;create table if not exists auth.users(id uuid primary key,aud text,role text,email text,created_at timestamptz,updated_at timestamptz);alter table public.admins add column if not exists user_id uuid;alter table public.admins add column if not exists email text;alter table public.admins add column if not exists name text;alter table public.admins add column if not exists active boolean default true;alter table clinic_reception.members add column if not exists capabilities text[]");
  const rows=(await db.exec(LIVE)).filter(r=>r.fields&&r.fields.some(f=>f.name==='chk')).pop().rows;if(process.env.SHOW||rows.some(r=>r.ok!==true))console.table(rows);assert(rows.length>=9&&rows.every(r=>r.ok===true));assert.deepEqual(await sigs(),d0,'nothing kept');
  await db.exec(`update clinic_reception.workspaces set mode='live'`);await db.exec(MIG);await assert.rejects(()=>db.exec(MIG),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
  const need=(w,what,p)=>one('select public.clinic_reception_need($1,$2,$3)',[w,what,JSON.stringify(p||{})]),by=l=>Object.fromEntries(l.map(x=>[x.id,x]));

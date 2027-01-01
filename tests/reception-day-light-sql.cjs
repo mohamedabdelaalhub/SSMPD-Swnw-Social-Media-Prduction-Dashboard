@@ -1,10 +1,10 @@
 // ci:fast
-// 20261223300000: the «today» switch inside the reception snapshot. The REAL chain: tables, layers and hide-money wrapper from the migrations
+// 20270103460000: the «today» switch inside the reception snapshot. The REAL chain: tables, layers and hide-money wrapper from the migrations
 // (helpers/reception-bridge + the later layers), random patients, visits, invoices, packages, balances and messages. The full snapshot does not change; every
 // light row is the full row; nobody of the day is missing or half loaded; the tabs forget nobody; the live dry-run file; exact rollback.
 const boot=require('./helpers/reception-bridge.cjs'),fs=require('fs'),assert=require('node:assert/strict');
 const R=f=>fs.readFileSync(f,'utf8'),FL=fs.readdirSync('supabase/migrations'),M=p=>R('supabase/migrations/'+FL.find(x=>x.startsWith(p)));
-const N='20261223300000_reception_day_light',MIG=M(N),RB=R('supabase/rollbacks/'+N+'.rollback.sql'),LIVE=R('tests/reception-day-light-live-rollback.sql'),body=s=>s.split('-- >>> body >>>\n')[1].split('\n-- <<< body <<<')[0];
+const N='20270103460000_reception_day_light',MIG=M(N),RB=R('supabase/rollbacks/'+N+'.rollback.sql'),LIVE=R('tests/reception-day-light-live-rollback.sql'),body=s=>s.split('-- >>> body >>>\n')[1].split('\n-- <<< body <<<')[0];
 assert.equal(body(LIVE),body(MIG));assert.match(LIVE.trim(),/rollback;$/);
 const cut=(s,a,b)=>{const i=s.indexOf(a);assert(i>=0,a);return s.slice(i,s.indexOf(b,i)+b.length);};
 const under=n=>`alter function public.clinic_reception_snapshot(uuid,date,date) rename to ${n};alter function public.${n}(uuid,date,date) set schema clinic_reception;`;
@@ -44,7 +44,7 @@ try{await db.exec('reset role');
  const as=n=>db.exec(`select set_config('test.admin','${id(n)}',false)`),full=(f=D,t=D)=>one('select public.clinic_reception_snapshot($1,$2,$3)',[WS,f,t]),sigs=()=>q("select p.oid::regprocedure::text n,md5(pg_get_functiondef(p.oid)) d,p.proacl::text a from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname in ('clinic_reception','public') order by 1");
  const norm=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,Array.isArray(v)?v.map(x=>JSON.stringify(x)).sort():v]).sort()),d0=await sigs(),ranges=[[D,D],['2026-12-22',D],['2026-12-30','2026-12-30'],['2026-12-01','2026-12-01']],was={};
  for(const w of [1,3,4]){await as(w);for(const r of ranges)was[w+r]=norm(await full(...r));}
- await as(1);const rows=(await db.exec(LIVE)).filter(r=>r.fields&&r.fields.some(f=>f.name==='chk')).pop().rows;if(process.env.SHOW||rows.some(r=>r.ok!==true))console.table(rows);assert(rows.length>=20&&rows.every(r=>r.ok===true));assert(rows.some(r=>/no money/.test(r.chk)));assert.deepEqual(await sigs(),d0,'nothing kept');
+ await db.exec("create schema if not exists auth;create table if not exists auth.users(id uuid primary key,aud text,role text,email text,created_at timestamptz,updated_at timestamptz);alter table public.admins add column if not exists user_id uuid;alter table public.admins add column if not exists email text;alter table public.admins add column if not exists name text;alter table public.admins add column if not exists active boolean default true;");await as(1);const rows=(await db.exec(LIVE)).filter(r=>r.fields&&r.fields.some(f=>f.name==='chk')).pop().rows;if(process.env.SHOW||rows.some(r=>r.ok!==true))console.table(rows);assert(rows.length>=20&&rows.every(r=>r.ok===true));assert(rows.some(r=>/no money/.test(r.chk)));assert.deepEqual(await sigs(),d0,'nothing kept');
  await db.exec(MIG);await assert.rejects(()=>db.exec(MIG),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
  const LISTS=['patients','services','invoices','packages','templates','outbox','provider_service_scopes','light'];let light=0,all=0;
  for(const w of [1,3,4]){await as(w);for(const r of ranges){const f=await full(...r);assert.deepEqual(norm(f),was[w+r],'the full snapshot is the same');

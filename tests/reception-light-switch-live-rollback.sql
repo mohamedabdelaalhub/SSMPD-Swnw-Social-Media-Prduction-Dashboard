@@ -1,10 +1,20 @@
--- LIVE dry-run of 20261223340000_reception_light_switch (ends in ROLLBACK). Any time: it adds one small table and one function, and undoes them.
+-- LIVE dry-run of 20270103470000_reception_light_switch (ends in ROLLBACK). Any time: it adds one small table and one function, and undoes them.
 -- The real apply needs #1739 and #1740 first; only the migration file checks that; the body here runs without them.
 begin;
 set local lock_timeout = '3s';
 set local statement_timeout = '15s';
+-- throwaway staff (@invalid.test): every check signs in as one of them, never as a real person
+do $pre$ declare r text; u uuid; w uuid; begin
+  select id into w from clinic_reception.workspaces where mode = 'live' order by id limit 1;
+  foreach r in array array['reception:موظف تجربة أول', 'nursing:موظف تجربة تاني'] loop
+    u := gen_random_uuid();
+    insert into auth.users(id, aud, role, email, created_at, updated_at) values (u, 'authenticated', 'authenticated', 'light-' || left(u::text, 8) || '@invalid.test', now(), now());
+    insert into public.admins(id, user_id, email, name, role, active) values (u, u, 'light-' || left(u::text, 8) || '@invalid.test', split_part(r, ':', 2), split_part(r, ':', 1), true);
+    insert into clinic_reception.members(workspace_id, admin_id, capabilities) values (w, u, array['view', 'book', 'execute']);
+  end loop;
+end $pre$;
 create temp table ls_out(n int, chk text, ok boolean, detail text) on commit drop;
--- migration body, verbatim: supabase/migrations/20261223340000_reception_light_switch.sql
+-- migration body, verbatim: supabase/migrations/20270103470000_reception_light_switch.sql
 -- >>> body >>>
 create table clinic_reception.light_screen_users (
   admin_id uuid primary key references public.admins(id) on delete cascade,
@@ -43,8 +53,8 @@ grant execute on function public.clinic_reception_light_screen(boolean) to authe
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
 do $do$ declare u record; o record; j jsonb; msg text; begin
-  select a.id, a.user_id into u from public.admins a where a.active and a.user_id is not null and a.role = 'reception' and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id) order by a.id limit 1;
-  select a.id, a.user_id into o from public.admins a where a.active and a.user_id is not null and a.id <> u.id order by a.id limit 1;   -- any other account
+  select a.id, a.user_id into u from public.admins a where a.active and a.email like 'light-%@invalid.test' and a.role = 'reception' and not exists (select 1 from public.admin_extra_roles x where x.admin_id = a.id) order by a.id limit 1;
+  select a.id, a.user_id into o from public.admins a where a.active and a.email like 'light-%@invalid.test' and a.id <> u.id order by a.id limit 1;   -- any other account
   perform set_config('request.jwt.claims', jsonb_build_object('sub', u.user_id, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', u.user_id::text, true), set_config('test.admin', u.id::text, true);
   insert into ls_out values (1, 'nobody is on the list: off', public.clinic_reception_light_screen() = '{"allowed": false, "on": false}', null);
   begin perform public.clinic_reception_light_screen(true); exception when others then msg := sqlerrm; end;
@@ -60,5 +70,5 @@ do $do$ declare u record; o record; j jsonb; msg text; begin
   update clinic_reception.light_screen_all set is_on = true;
   insert into ls_out values (8, 'the day it opens for everyone: on, without the trial line', public.clinic_reception_light_screen() = '{"allowed": false, "on": true}', null);
 end $do$;
-select n, chk, ok, detail from ls_out order by n;
+select n, case when ok then 'PASS' else 'FAIL' end result, chk, ok, detail from ls_out order by n;
 rollback;
