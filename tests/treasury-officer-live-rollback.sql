@@ -27,7 +27,7 @@ create function pg_temp.books() returns text language sql as $f$ select concat_w
   (select 'open shifts ' || count(*) || ' ' || md5(coalesce(string_agg(to_jsonb(s)::text, ',' order by s.id), '')) from clinic_finance.shifts s where s.status = 'open' and s.opened_at < now())) $f$;
 create temp table _books on commit drop as select pg_temp.books() b;
 create temp table _w(k text primary key, id uuid not null default gen_random_uuid(), u uuid not null default gen_random_uuid(), nm text) on commit drop;
-insert into _w(k, nm) values ('officer', 'مسئول خزنة تجربة'), ('fm', 'مدير مالي تجربة'), ('cash', 'كاشير تجربة أول'), ('cashmain', 'كاشير تجربة ثان'), ('cashint', 'كاشير تجربة ثالث');
+insert into _w(k, nm) values ('officer', 'مسئول خزنة تجربة'), ('fm', 'مدير مالي تجربة'), ('cash', 'كاشير تجربة أول'), ('cashmain', 'أمين تجربة رئيسية'), ('cashint', 'كاشير تجربة ثالث');
 create function pg_temp.w(p text) returns uuid language sql as $f$ select id from _w where k = p $f$;
 create function pg_temp.be(p text) returns void language plpgsql as $f$ declare x text := (select u::text from _w where k = p); begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', x, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', x, true); end $f$;
@@ -41,11 +41,12 @@ declare r uuid := gen_random_uuid(); a text; begin
             case when p_kind <> 'main' then (select m.id from clinic_finance.registers m where m.treasury_kind = 'main' and m.branch_id is not distinct from p_branch order by m.id limit 1) end, p_branch);
   if p_kind = 'intermediate' then insert into clinic_finance.intermediate_registers(register_id) values (r); end if;
   return r; end $f$;
--- a shift of it that waits for its review, counted 1 (a count of 0 reviews itself)
+-- a shift of it that waits for its review, counted 1 (a count of 0 reviews itself). Opened and counted in the name of its own cashier: a main safe opens for nobody else
 create function pg_temp.waiting(p_reg uuid, p_who text, p_branch uuid) returns uuid language plpgsql as $f$
 declare i uuid; begin
+  perform pg_temp.be(p_who);
   insert into clinic_finance.shifts(register_id, cashier_id, token, opening_book, branch_id) values (p_reg, pg_temp.w(p_who), gen_random_uuid(), 0, p_branch) returning id into i;
-  update clinic_finance.shifts set ended_at = now(), closed_at = now(), end_counted = 1, counted = 1, status = 'submitted' where id = i; return i; end $f$;
+  update clinic_finance.shifts set ended_at = now(), closed_at = now(), end_counted = 1, counted = 1, status = 'submitted' where id = i; perform pg_temp.be('fm'); return i; end $f$;
 
 -- >>> body >>>
 set local lock_timeout = '5s';
@@ -228,11 +229,12 @@ declare of_uid uuid; of_id uuid; fm_uid uuid; fm_id uuid; oth uuid; ws uuid; rsh
 begin
   of_id := pg_temp.w('officer'); fm_id := pg_temp.w('fm'); oth := pg_temp.w('cash'); select u into of_uid from _w where k = 'officer'; select u into fm_uid from _w where k = 'fm';
   insert into auth.users(id, aud, role, email, created_at, updated_at) select u, 'authenticated', 'authenticated', 'to-' || left(u::text, 8) || '@invalid.test', now(), now() from _w;
-  insert into public.admins(id, user_id, email, name, role, active) select id, u, 'to-' || left(u::text, 8) || '@invalid.test', nm, case k when 'officer' then 'accountant' when 'fm' then 'financial_manager' else 'reception' end, true from _w;
+  insert into public.admins(id, user_id, email, name, role, active) select id, u, 'to-' || left(u::text, 8) || '@invalid.test', nm, case k when 'officer' then 'accountant' when 'fm' then 'financial_manager' when 'cashmain' then 'financial_manager' else 'reception' end, true from _w;
+  insert into public.admin_module_permissions(admin_id, module_key, can_view, can_create, can_update, can_delete) select id, 'accounting', true, true, true, false from _w where k in ('officer', 'fm', 'cashmain') on conflict do nothing;
   select w.id, coalesce(w.branch_id, public.default_branch_id()) into ws, br from clinic_reception.workspaces w where w.mode = 'live' order by w.created_at limit 1;
   insert into public.inventory_branches(id, name) values (far, 'TO ' || far);
-  insert into public.admin_branches(admin_id, branch_id) select id, br from _w on conflict do nothing;
-  insert into public.admin_active_branch(admin_id, branch_id) select id, br from _w on conflict (admin_id) do update set branch_id = excluded.branch_id;
+  insert into public.admin_branches(admin_id, branch_id) select id, case k when 'cashmain' then far else br end from _w on conflict do nothing;
+  insert into public.admin_active_branch(admin_id, branch_id) select id, case k when 'cashmain' then far else br end from _w on conflict (admin_id) do update set branch_id = excluded.branch_id;
   insert into clinic_reception.members(workspace_id, admin_id, capabilities) select ws, id, array['view', 'book', 'collect'] from _w where k in ('officer', 'cash') on conflict do nothing;
   perform pg_temp.be('fm');
   -- the reception shift the returns belong to is opened by its own screen; the drawer shift behind it is the one she reviews

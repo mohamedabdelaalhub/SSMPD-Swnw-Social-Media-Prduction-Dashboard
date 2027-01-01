@@ -83,6 +83,33 @@ const BASE=`create role authenticated;create role anon;create schema auth;create
      insert into clinic_finance.audit(actor,action,entity_id) values(null,'shift_reviewed',new.id);
    end if;return null;end$f$;
   create trigger zz_shift_auto_review after update of status on clinic_finance.shifts for each row execute function clinic_finance.auto_review_stub();`;
+// The guards the server has on drawers and shifts, as they are in the migrations (the last text of each, with the later anchor patches), and the accounting permission by person.
+// The live file runs under all of them: a main safe opens only for its signed-in custodian, a drawer follows the main of its branch, one open shift, a count of a safe opens a case, …
+const DIR='supabase/migrations/',mig=v=>fs.readFileSync(DIR+fs.readdirSync(DIR).find(f=>f.startsWith(v)),'utf8');
+function real(v,name){const s=mig(v),i=s.search(new RegExp('create (or replace )?function '+name.replace('.','\\.')+' *\\('));assert(i>=0,name+' in '+v);const tag=s.slice(i).match(/\bas\s+(\$[a-z_]*\$)/i)[1],a=s.indexOf(tag,i)+tag.length,b=s.indexOf(tag,a);return s.slice(i,s.indexOf(';',b)+1).replace(/^create (or replace )?function/,'create or replace function')+'\n';}
+let GUARD=real('20261018205000','clinic_finance.register_guard'),hits=0;
+for(const m of mig('20261019001000').matchAll(/\$old\$([\s\S]*?)\$old\$,\$new\$([\s\S]*?)\$new\$/g))if(GUARD.includes(m[1])){GUARD=GUARD.replace(m[1],()=>m[2]);hits++;}
+{const m=mig('20261210130000').match(/'clinic_finance\.register_guard\(\)',\s*'((?:[^']|'')*)',\s*'((?:[^']|'')*)'\s*\|\| E'((?:[^']|'')*)', 1\)/),u=x=>x.replace(/''/g,"'");assert(GUARD.includes(u(m[1])));GUARD=GUARD.replace(u(m[1]),()=>u(m[2])+u(m[3]).replace(/\\n/g,'\n'));}
+assert.equal(hits,4,'every later patch of register_guard is applied');
+const trig=(v,name)=>{const m=mig(v).match(new RegExp('create trigger '+name+'\\s[^;]*?on clinic_finance\\.(?:shifts|registers)\\b[^;]*;'));assert(m,name);return m[0]+'\n';};
+const GUARDS=`set check_function_bodies=off;drop trigger zz_shift_auto_review on clinic_finance.shifts;drop index clinic_finance.fin_register_active;drop index clinic_finance.fin_cashier_active;
+  alter table clinic_finance.registers disable trigger zz_audit;update clinic_finance.registers set branch_id='00000000-0000-0000-0000-0000000000b1' where treasury_kind='main';alter table clinic_finance.registers enable trigger zz_audit;
+  alter table clinic_finance.registers add column operation_mode text,add column responsible_role text,add column revision int default 0;alter table clinic_finance.account_config add column if not exists active boolean default true,add column if not exists archived boolean default false;
+  alter table clinic_finance.shifts add column if not exists note text,add column if not exists close_event_no bigint;alter table clinic_finance.entries add column if not exists event_no bigserial;
+  create table clinic_finance.cash_accounts(code text primary key);create table clinic_finance.cash_cases(id uuid default gen_random_uuid(),shift_id uuid unique,difference numeric);
+  create table clinic_finance.peer_handovers(from_shift uuid,to_shift uuid,status text,end_of_shift boolean,decided_by uuid,decided_at timestamptz);create table clinic_finance.treasury_transfers(from_shift uuid,status text,reviewed_by uuid,reviewed_at timestamptz);
+  create table clinic_reception.pre_service_holds(holder_id uuid,amount numeric,status text);create table clinic_finance.uncounted_closes(shift_id uuid,settled_at timestamptz);
+  create table public.admin_module_permissions(admin_id uuid,module_key text,can_view boolean,can_create boolean,can_update boolean,can_delete boolean,primary key(admin_id,module_key));
+  create function public.finance_module_allowed(m text,a text) returns boolean language sql stable security definer as $f$select exists(select 1 from public.admin_module_permissions p where p.admin_id=public.my_admin_id() and p.module_key=m and case a when 'view' then p.can_view when 'create' then p.can_create else p.can_update end)$f$;
+  create function clinic_finance.intermediate_pending(p uuid) returns numeric language sql as $f$select 0::numeric$f$;
+  create unique index treasury_one_main on clinic_finance.registers(branch_id) where treasury_kind='main';create unique index treasury_unique_account on clinic_finance.registers(account_code) where account_code is not null;
+  create unique index fin_register_active on clinic_finance.shifts(register_id) where status<>'reviewed' and not is_main;create unique index fin_cashier_collection_active on clinic_finance.shifts(cashier_id) where status<>'reviewed' and not is_main;create unique index fin_cashier_main_open on clinic_finance.shifts(cashier_id) where status='open' and is_main;
+  ${[['20261017003349','clinic_finance.allowed'],['20261018205000','clinic_finance.is_cash_account'],['20261018205000','clinic_finance.treasury_balance'],['20261019001000','clinic_finance.main_custodian'],['20261019001000','clinic_finance.shift_assignment_guard'],['20261118160000','clinic_finance.peer_pending_guard'],['20261123100000','clinic_finance.shift_single_active_message'],
+    ['20261214180000','clinic_reception.pre_service_shift_guard'],['20261218010000','clinic_finance.shift_opening_zero'],['20261218150000','clinic_finance.shift_auto_review'],['20261218150000','clinic_finance.shift_auto_review_submit'],['20261206620000','clinic_finance.intermediate_register_of'],['20261218210000','clinic_finance.intermediate_end_guard'],
+    ['20261223170000','clinic_finance.uncounted_review_guard'],['20261223236000','clinic_finance.carries_cash'],['20261223236000','clinic_finance.safe_close_align'],['20261223236000','clinic_finance.safe_close_case'],['20261224420000','clinic_finance.safe_same_old_count'],['20261210130000','clinic_finance.stamp_branch']].filter(x=>x[1]!=='clinic_finance.stamp_branch').map(x=>real(...x)).join('')}
+  ${GUARD}
+  ${[['20261018205000','treasury_register_guard'],['20261018205000','treasury_shift_assignment'],['20261118160000','peer_pending_shift_guard'],['20261120110000','shift_single_active_message'],['20261214180000','pre_service_holds_guard'],['20261218010000','ab_shift_opening_zero'],['20261218020000','zz_shift_auto_review'],['20261218210000','zz_intermediate_end_guard'],
+    ['20261223170000','zz_uncounted_review_guard'],['20261223236000','ab_safe_close_align'],['20261223236000','ab_safe_close_case'],['20261224420000','ac_safe_same_old_count']].map(x=>trig(...x)).join('')}`;
 const B1='00000000-0000-0000-0000-0000000000b1',B2='00000000-0000-0000-0000-0000000000b2';
 async function seed(db){
   await db.exec('alter table clinic_finance.registers disable trigger zz_audit;alter table clinic_finance.shifts disable trigger zz_audit;alter table clinic_finance.shifts disable trigger zz_shift_auto_review;');
@@ -105,7 +132,9 @@ async function seed0(db){
  // ===== 1. the live dry-run file, whole, on a live-shaped fixture
  const live=new PGlite();
  try{
-  await live.exec(BASE);await seed(live);
+  await live.exec(BASE);await seed(live);await live.exec(GUARDS);
+  // without its own custodian signed in, a main safe does not open (the refusal the server gave on 2/1/2027)
+  await assert.rejects(live.exec(LIVE.replace("  perform pg_temp.be(p_who);\n",'')),/الخزينة الرئيسية للمدير المالي/);await live.exec('rollback');
   const res=await live.exec(LIVE);
   const rows=res.filter(r=>r.rows&&r.rows.length&&'step' in r.rows[0]).pop().rows;
   const bad=rows.filter(r=>!r.ok);assert.equal(bad.length,0,'live dry-run in PGlite: '+JSON.stringify(bad));
