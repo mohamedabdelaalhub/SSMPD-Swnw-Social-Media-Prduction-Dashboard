@@ -219,7 +219,7 @@ function enhance(root,form,ctx){
   return v||'';}
  function review(){var html='';[1,2,3].forEach(function(n){var items=[],dup={};fieldsOf(n).forEach(function(el){if(!el.name||dup[el.name])return;var v=shown(el);if(!v)return;dup[el.name]=1;items.push('<div><dt>'+esc(label(el))+'</dt><dd>'+esc(v)+'</dd></div>');});
    html+='<section class="bw-rv"><header><h5>'+esc(TITLES[n-1])+'</h5><button type="button" class="btn bw-edit" data-bw-edit="'+n+'">'+ICON.edit+'<span>تعديل</span></button></header><dl>'+(items.join('')||'<div><dd class="bw-muted">مفيش بيانات</dd></div>')+'</dl></section>';});
-  var s=svc(),money2=form.querySelectorAll('[data-rpk-csum]:not([hidden]),[data-rpk-usum]:not([hidden]),[data-rpk-xsum]:not([hidden]),.rbp-total:not([hidden])');
+  var s=svc(),money2=form.querySelectorAll('[data-rpk-csum]:not([hidden]),[data-rpk-usum]:not([hidden]),[data-rpk-xsum]:not([hidden]),[data-rbd-ask]:not([hidden]),.rbp-total:not([hidden])');
   html+='<section class="bw-rv bw-money"><header><h5>الحساب</h5></header><dl>'+(s&&s.price!=null?'<div><dt>سعر الخدمة</dt><dd class="bw-num">'+esc(money(s.price))+'</dd></div>':'')+Array.prototype.map.call(money2,function(m){return '<div><dd>'+esc(m.textContent.replace(/\s+/g,' ').trim())+'</dd></div>';}).join('')+'</dl></section>';
   panes[4].querySelector('[data-bw-review]').innerHTML=html;}
 

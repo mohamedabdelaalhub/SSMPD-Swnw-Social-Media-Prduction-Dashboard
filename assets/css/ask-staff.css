@@ -21,7 +21,9 @@
 .ask-q.ask-live{border:0;border-radius:0;padding:0;margin-top:12px}.ask-live+.ask-live{border-top:1px solid #E9ECF1;padding-top:14px}
 .ask-live .ask-pill{float:none;display:block;background:none;padding:0;margin:0;font-size:13px;color:#B8410F}.ask-live .ask-s{color:#6B7480;font-size:13px}
 .ask-thread{margin-top:14px;border-top:1px solid #E9ECF1;clear:both}.ask-cm{padding:10px 0;border-bottom:1px solid #E9ECF1}.ask-cm small{display:block;font-size:12px;color:#6B7480}.ask-cm p{margin:0;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.ask-cm .mr-link{min-height:44px}
-.ask-got{margin:10px 0 0;font-size:13px;font-weight:700;color:var(--c-positive)}.ask-got[hidden],.ask-note[hidden]{display:none}
+.ask-note[hidden]{display:none}
+.ask-sent{margin-top:14px;clear:both}.ask-sent b{display:block;font-size:20px;font-weight:700;line-height:1.6;color:var(--c-positive)}.ask-sent p{margin:2px 0 0;font-size:14px;line-height:1.6;color:#16212E}
+.ask-live .ask-more{align-self:center;min-height:44px;font-size:14px;font-weight:700;color:#16212E;text-decoration:none}
 .mr-panel .ask-live textarea.ask-in{min-height:84px;margin-top:12px;resize:none;font-size:16px;background:#F6F7F9;border-color:#E9ECF1;border-radius:12px}.mr-panel .ask-live textarea.ask-in:focus{background:#fff;border-color:#0F369D}
 .ask-cnt{margin-top:4px;font-size:12px;color:#6B7480}
 .ask-live .rf-add{display:none}
@@ -37,3 +39,6 @@
 /* the conversation and what became of the answer (owner 2026-12-26): coloured words without a background */
 .ask-cm small b{color:#16212E}.ask-msg p{color:#4A5261}.ask-fate{float:inline-end;margin-inline-start:10px;font-size:13px;font-weight:700;color:#6B7480}.ask-fate.ok{color:var(--c-positive)}.ask-fate.no{color:#D0402A}.ask-q[data-ask-done] .ask-note{margin-top:6px;text-align:start}
 .ask-live .ask-do:has([data-ask-clarify]){flex-flow:row wrap}.ask-live .ask-do:has([data-ask-clarify])>*{flex:1 1 100%}.ask-live .ask-do:has([data-ask-clarify])>:is([data-ask-send],[data-ask-clarify]){flex:1 1 40%;width:auto}
+/* questions that wait in another branch: under the card, or alone without its frame */
+.ask-else{flex:1 1 100%;display:grid;gap:8px}.ask-else:empty{display:none}.ask-card .br-else{margin:0}.ask-card .br-else span{color:#4A5261}.ask-card .br-else b{display:inline;font-size:14px}
+.ask-card.quiet{border:0;padding:0;background:none}.ask-card.quiet>:not(.ask-else){display:none}.ask-card.quiet .br-else{background:#fff}.ask-pop .br-else{margin-top:12px}

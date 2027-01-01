@@ -75,7 +75,7 @@ function makeDb(){
  // ---------- 2) the publisher ----------
  const source=read('supabase/functions/meta-publish-process/index.ts').replace(/^import .*;\n/gm,'');
  const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS},reportDiagnostics:true});assert.equal(js.diagnostics.length,0);
- const sandbox={console:{log(){},warn(){},error(){}},URL,URLSearchParams,Request,Response,Headers,fetch:async()=>{throw new Error('no network in tests');},Uint8Array,Date,setTimeout,clearTimeout,JSON,
+ const sandbox={console:{log(){},warn(){},error(){}},URL,URLSearchParams,Request,Response,Headers,fetch:async()=>{throw new Error('no network in tests');},Uint8Array,Date,setTimeout,clearTimeout,AbortController,JSON,
    Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.supabase.co':k==='META_PUBLISH_CRON_SECRET'?'cron':'configured'},serve:()=>{}},createClient:()=>null,makePublishAssetStore:()=>async()=>'https://test/x.png'};
  vm.createContext(sandbox);vm.runInContext(read('assets/js/publication-text.js'),sandbox);vm.runInContext(js.outputText,sandbox);
  // Graph: by default everything works; `plan` answers Facebook's /feed (the carousel post) and the page read
@@ -86,7 +86,7 @@ function makeDb(){
    const u=new URL(String(url)),p=u.pathname.replace(/^\/v\d+\.\d+\//,'');calls.push({p,method:init?.method||'GET'});
    const answer=(body,status=200,h={})=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json',...h}});
    if(p.endsWith('/published_posts'))return plan.read==='limit'?answer(LIMIT,400,BUC):answer({data:[]});
-   if(p.endsWith('/media')&&!init)return answer({data:[]});
+   if(p.endsWith('/media')&&init?.method!=='POST')return answer({data:[]});
    if(p.endsWith('/feed'))return plan.feed==='limit'?answer(LIMIT,400,BUC):answer({id:'351361291398271_99'});
    if(p.endsWith('/photos'))return answer({id:'photo-'+calls.length});
    if(p.endsWith('/media_publish'))return answer({id:'ig-media-1'});

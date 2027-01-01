@@ -69,11 +69,11 @@ function form(body,host,L,l,disc){[].forEach.call(body.querySelectorAll('[data-l
   (disc?'<label>نسبة الخصم الاستثنائي ٪<input class="calm-input" name="percent" type="number" min="'+(cap+0.01)+'" max="100" step="0.01" required inputmode="decimal"></label>':
    '<p class="lr-note">الدكتور بيتنازل عن نصيبه في الخدمة دي: المريض ياخد نصيب الدكتور خصم في سطر لوحده، وأتعاب الدكتور على الخدمة = صفر. '+(l.is_doctor?'إنت الدكتور — التنازل بيتطبّق على طول.':'بيتطبّق لما الدكتور يأكده من حسابه (أو السوبر أدمن يسجّل تأكيده).')+'</p>')+
   '<label>السبب<input class="calm-input" name="reason" minlength="5" maxlength="300" required placeholder="'+(disc?'مثلاً: حالة إنسانية — موافقة شفهية من المدير':'مثلاً: قريب الدكتور')+'"></label>'+
-  (disc?'<p class="lr-sum" data-lr-sum>فوق '+num(cap)+'٪ لحد 100٪ — لحد '+num(mx)+'٪ بيوافق المدير العام أو المالي أو السوبر أدمن، وفوقها السوبر أدمن بس.</p>':'')+
+  (disc?'<p class="lr-sum" data-lr-sum>فوق '+num(cap)+'٪ لحد 100٪ — لحد '+num(mx)+'٪ بيوافق المدير العام أو المالي أو السوبر أدمن أو المدير المباشر، وفوقها السوبر أدمن بس.</p>':'')+
   '<div class="lr-acts"><button type="submit" class="calm-btn calm-btn-primary" data-lr-send>'+(disc?'ابعت للموافقة':(l.is_doctor?'أكّد تنازلي':'ابعت للدكتور يأكد'))+'</button><button type="button" class="calm-btn" data-lr-back>رجوع</button></div></form>';
  var f=host.querySelector('form'),sum=f.querySelector('[data-lr-sum]');
  if(sum)f.percent.oninput=function(){var p=+f.percent.value;if(!(p>cap&&p<=100)){sum.textContent='اكتب نسبة فوق '+num(cap)+'٪ لحد 100٪';return;}
-  sum.textContent='الخصم '+money(Math.round(l.gross*p)/100)+' — المريض يدفع '+money(Math.round(l.gross*(100-p))/100)+' — '+(p>mx?'موافقة السوبر أدمن بس':'موافقة المدير العام أو المالي أو السوبر أدمن');};
+  sum.textContent='الخصم '+money(Math.round(l.gross*p)/100)+' — المريض يدفع '+money(Math.round(l.gross*(100-p))/100)+' — '+(p>mx?'موافقة السوبر أدمن بس':'موافقة المدير العام أو المالي أو السوبر أدمن أو المدير المباشر');};
  f.querySelector('[data-lr-back]').onclick=function(){host.innerHTML='';};
  f.onsubmit=function(e){e.preventDefault();var btn=f.querySelector('[data-lr-send]');btn.disabled=true;
   var p={order_id:l.order_id,reason:f.reason.value.trim()};if(disc)p.percent=f.percent.value;
@@ -91,8 +91,8 @@ function pending(body){body.innerHTML='<p class="lr-wait">جاري التحمي�
       '<button type="button" class="calm-btn" data-lr-no="'+esc(it.id)+'">رفض</button>';}
     if(it.mine)acts+='<button type="button" class="calm-btn" data-lr-cancel="'+esc(it.id)+'">اسحب الطلب</button>';
     return '<li class="lr-line"><div class="lr-l-h"><b>'+(it.kind==='discount'?'خصم استثنائي':'تنازل الطبيب')+(it.percent!=null?' '+num(it.percent)+'٪':'')+'</b>'+(it.amount!=null?'<span class="lr-price">'+money(it.amount)+'</span>':'')+'</div>'+
-     '<p class="lr-meta">'+esc(it.patient)+' <span class="lr-ltr">'+esc(it.file_no||'')+'</span> · '+esc(it.service)+(it.doctor?' · '+esc(it.doctor):'')+'</p><p class="lr-meta">السبب: '+esc(it.reason)+' — طلبه '+esc(it.created_by_name||'')+' '+esc(day(it.created_at))+'</p>'+
-     (it.kind==='discount'?'<p class="lr-meta">'+(it.band==='owner'?'فوق 50٪ — السوبر أدمن بس':'لحد 50٪ — المدير العام أو المالي أو السوبر أدمن')+'</p>':'')+'<div class="lr-acts">'+acts+'</div></li>';}).join('')+
+     '<p class="lr-meta">'+esc(it.patient)+' <span class="lr-ltr">'+esc(it.file_no||'')+'</span> · '+esc(it.service)+(it.doctor?' · '+esc(it.doctor):'')+(it.for_booking?' · حجز يوم <span class="lr-ltr">'+esc(it.visit_day||'')+'</span> · قبل الخصم '+money(it.price_before)+'، بعده '+money(it.price_after):'')+'</p><p class="lr-meta">السبب: '+esc(it.reason)+' — طلبه '+esc(it.created_by_name||'')+' '+esc(day(it.created_at))+'</p>'+
+     (it.kind==='discount'?'<p class="lr-meta">'+(it.band==='owner'?'فوق 50٪ — السوبر أدمن بس':'حتى 50% — المدير العام أو المالي أو السوبر أدمن أو المدير المباشر')+'</p>':'')+'<div class="lr-acts">'+acts+'</div></li>';}).join('')+
    tm.map(function(t){var acts='';if(t.can_decide)acts='<input class="calm-input lr-ref" data-lr-tnote="'+esc(t.id)+'" placeholder="ملاحظة / سبب الرفض" maxlength="300"><button type="button" class="calm-btn calm-btn-primary" data-lr-tok="'+esc(t.id)+'">موافقة</button><button type="button" class="calm-btn" data-lr-tno="'+esc(t.id)+'">رفض</button>';
     if(t.mine)acts+='<button type="button" class="calm-btn" data-lr-tcancel="'+esc(t.id)+'">اسحب الطلب</button>';
     return '<li class="lr-line"><div class="lr-l-h"><b>تنازل دائم في العقد</b></div><p class="lr-meta">'+esc(t.doctor||t.doctor_key||'')+' · الخدمة '+esc(t.service_code)+' · من <span class="lr-ltr">'+esc(t.valid_from)+'</span></p><p class="lr-meta">السبب: '+esc(t.reason)+'</p><div class="lr-acts">'+acts+'</div></li>';}).join('')+'</ul>';

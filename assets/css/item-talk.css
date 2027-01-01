@@ -8,3 +8,5 @@
 .itk-o{border:1px solid #E9ECF1;border-radius:14px;padding:12px;margin:4px 0 8px}.itk-o li button{display:block;width:100%;border:0;border-top:1px solid #E9ECF1;background:none;text-align:start;color:#16212E;padding:0 4px}.itk-o li:first-child button{border:0}.itk-o li button:hover{background:#F6F7F9}
 .itk-e{margin:6px 0 0;color:#D0402A;font-size:13px}
 .ask-shared .ask-q .ask-s{margin-top:2px}
+.itk-a{flex:none;display:grid;place-items:center;width:44px;min-height:46px;padding:0;border:0;border-radius:12px;background:none;color:#4A5261}.itk-a:hover{background:#F1F2F4}.itk-a:disabled{color:#8A919C;cursor:default}
+.itk .rf{margin-top:8px;border-radius:14px}.itk .rf-row,.itk .rf-bad,.itk .rf-add,.itk .rf-get{padding-block:6px}.itk .rf-ic{width:36px;height:36px}.itk-m .rf{margin:4px 0}.itk .rf-tx bdi{font-size:14px}
