@@ -31,23 +31,34 @@ function text(container,back){if(!container)return;style();
 function render(container){if(!container)return;var c=w.SSMPDDb&&w.SSMPDDb.client,B=w.SSMPDBranchScope;
  if(!w.SSMPDLazy||!c||typeof c.rpc!=='function'||!B||!B.inpatient)return text(container);
  container.innerHTML='<div data-inpatient-services><p role="status" style="padding:24px 16px">جاري التحميل…</p></div>';var host=container.firstChild;
- return Promise.all([B.inpatient(),B.caseFiles?B.caseFiles():[]]).then(function(r){if(!host.isConnected)return;var s=B.current(),here=function(b){return !s||s.all||s.id===b.id;},list=(r[0]||[]).filter(here),files=(r[1]||[]).filter(here);
+ return Promise.all([B.inpatient(),B.caseFiles?B.caseFiles():[],B.leaving?B.leaving():[]]).then(function(r){if(!host.isConnected)return;var s=B.current(),here=function(b){return !s||s.all||s.id===b.id;},list=(r[0]||[]).filter(here),files=(r[1]||[]).filter(here),bills=(r[2]||[]).filter(here);
   /* a person of «حسابات المرضى» or the hospital's cash is not a manager: no bed board, the case files open at once */
-  if(!list.length&&files.length)return caseFile(host,files[0],null,close);
-  list.forEach(function(b){b.files=files.some(function(f){return f.id===b.id;});});
+  if(!list.length&&files.length&&bills.length)return doors(host,files[0],bills[0]);
+  if(!list.length&&files.length)return caseFile(host,files[0],null,close);if(!list.length&&bills.length)return bill(host,bills[0],null,close);
+  list.forEach(function(b){b.files=files.some(function(f){return f.id===b.id;});b.bills=bills.some(function(f){return f.id===b.id;});});
   if(!list.length)return text(container);if(list.length===1)return board(container,host,list[0]);
   host.innerHTML='<section class="ips-wrap"><div class="ips-card"><div class="ips-head"><h2 class="ips-title">اختر المستشفى</h2><button type="button" class="ips-close" data-ips-close aria-label="قفل" title="قفل">✕</button></div><div class="ips-pick">'+list.map(function(b,i){return '<button type="button" data-ips-branch="'+i+'">'+esc(b.name)+'</button>';}).join('')+'</div></div></section>';
   style();host.querySelector('[data-ips-close]').onclick=close;host.querySelectorAll('[data-ips-branch]').forEach(function(b){b.onclick=function(){board(container,host,list[+b.dataset.ipsBranch]);};});});}
 function board(container,host,b){
  w.SSMPDLazy.css('assets/css/inpatient-beds.css?v=h-64cab09b1d62').catch(function(){});
  return w.SSMPDLazy.script('assets/js/inpatient-beds.js?v=h-4d31f68b4a33').then(function(){if(!host.isConnected)return;
-  return w.SSMPDInpatientBeds.render(host,{branch:b.id,name:b.name,close:close,files:b.files?function(stay){caseFile(host,b,stay,function(){board(container,host,b);});}:null,text:function(){text(container,function(){render(container);});},fallback:function(){text(container);},operations:operations(container,b)});
+  return w.SSMPDInpatientBeds.render(host,{branch:b.id,name:b.name,close:close,files:b.files?function(stay){caseFile(host,b,stay,function(){board(container,host,b);});}:null,bills:b.bills?function(stay){bill(host,b,stay,function(){board(container,host,b);});}:null,text:function(){text(container,function(){render(container);});},fallback:function(){text(container);},operations:operations(container,b)});
  },function(){if(host.isConnected)text(container);});}
 /* «ملفات الحالات والحساب المفتوح» (owner 2026-12-30): loaded only when opened. stay = open this patient's file at once */
 function caseFile(host,b,stay,back){
  host.innerHTML='<p role="status" style="padding:24px 16px">جاري التحميل…</p>';css();w.SSMPDLazy.css('assets/css/case-file.css?v=h-72b6f7c80528').catch(function(){});
  return w.SSMPDLazy.script(['assets/js/hospital/kit.js?v=h-93ad9f18e948','assets/js/case-file.js?v=h-7ee14a2166eb']).then(function(){if(host.isConnected)w.SSMPDCaseFile.render(host,{branch:b.id,name:b.name,stay:stay,back:back,close:close});},
   function(e){if(!host.isConnected)return;if(w.SSMPDToast)w.SSMPDToast.error(e.message);back();});}
+/* «الخروج والفاتورة» (owner 2027-01-01): loaded only when opened. stay = open this patient at once */
+function bill(host,b,stay,back){
+ host.innerHTML='<p role="status" style="padding:24px 16px">جاري التحميل…</p>';css();w.SSMPDLazy.css('assets/css/hospital-bill.css?v=1').catch(function(){});
+ return w.SSMPDLazy.script([KIT[0],'assets/js/hospital-bill.js?v=1']).then(function(){if(host.isConnected)w.SSMPDHospitalBill.render(host,{branch:b.id,name:b.name,stay:stay,back:back,close:close});},
+  function(e){if(!host.isConnected)return;if(w.SSMPDToast)w.SSMPDToast.error(e.message);back();});}
+/* a person of patient accounts or the cash who has both: choose one */
+function doors(host,f,b){var again=function(){doors(host,f,b);};css();
+ host.innerHTML='<div class="calm calm-one ibd hsp" dir="rtl" data-inpatient-doors><div class="g"><header class="calm-top"><div class="tt"><h2>خدمات الإقامة الداخلية</h2><small><b>'+esc(f.name)+'</b></small></div><button type="button" class="calm-icon-btn" data-ips-close aria-label="إغلاق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><section class="calm-card">'+
+  [['files','ملفات الحالات والحساب المفتوح','حساب كل مريض، وبنوده ودفعاته'],['bills','الخروج والفاتورة','أمر الخروج، والفاتورة، وإذن الخروج']].map(function(x){return '<button type="button" class="task" style="grid-template-columns:minmax(0,1fr) auto" data-ips-door="'+x[0]+'"><span><h4>'+x[1]+'</h4><small>'+x[2]+'</small></span><span class="calm-word" aria-hidden="true">←</span></button>';}).join('')+'</section></div></div>';
+ host.querySelector('[data-ips-close]').onclick=close;host.querySelector('[data-ips-door=files]').onclick=function(){caseFile(host,f,null,again);};host.querySelector('[data-ips-door=bills]').onclick=function(){bill(host,b,null,again);};}
 /* «العمليات» of the same hospital: a service of its own (assets/js/hospital/operations.js). The bed board shows its door only when the server says this account may open it */
 function operations(container,b){return function(){var B=w.SSMPDBranchScope;if(!B||!B.hospitalSupport)return Promise.resolve(null);
  return B.hospitalSupport().then(function(l){var h=(l||[]).find(function(x){return x.id===b.id;});if(!h||!h.services.some(function(s){return s.code==='operations';}))return null;
