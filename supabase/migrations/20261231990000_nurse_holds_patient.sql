@@ -224,11 +224,14 @@ begin
 exception when others then return;
 end $$;
 
-do $$ declare f regprocedure; begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'clinic_reception'::regnamespace
-            and p.proname in ('nursing_hold_over', 'nursing_hold_end', 'nursing_hold_lock', 'nursing_hold_put', 'nursing_day_holds', 'nursing_hold_key', 'nursing_with_holds', 'nursing_hold_supplies') loop
-    execute format('revoke all on function %s from public, anon, authenticated', f); end loop;
-end $$;
+revoke all on function clinic_reception.nursing_hold_over(clinic_reception.nursing_holds) from public, anon, authenticated;
+revoke all on function clinic_reception.nursing_hold_end(clinic_reception.nursing_holds, text) from public, anon, authenticated;
+revoke all on function clinic_reception.nursing_hold_lock(uuid) from public, anon, authenticated;
+revoke all on function clinic_reception.nursing_hold_put(uuid, uuid, uuid, text) from public, anon, authenticated;
+revoke all on function clinic_reception.nursing_day_holds(jsonb, uuid, boolean) from public, anon, authenticated;
+revoke all on function clinic_reception.nursing_hold_key(text) from public, anon, authenticated;
+revoke all on function clinic_reception.nursing_with_holds(uuid, text, jsonb) from public, anon, authenticated;
+revoke all on function clinic_reception.nursing_hold_supplies(uuid, jsonb) from public, anon, authenticated;
 
 -- ------------------------------------------------------------------------------------------------ 3. one word and one line in the two bodies
 do $$ declare d text := pg_get_functiondef('public.nursing_before_doctor_scope(uuid,text,jsonb)'::regprocedure);
