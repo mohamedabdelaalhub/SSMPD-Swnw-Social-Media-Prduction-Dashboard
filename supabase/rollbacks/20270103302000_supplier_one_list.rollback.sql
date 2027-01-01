@@ -1,15 +1,15 @@
--- Exact rollback of 20261227140000_supplier_one_list.
+-- Exact rollback of 20270103302000_supplier_one_list.
 begin;
 -- >>> rollback >>>
 set local lock_timeout = '5s';
 do $$ declare r record; t text; begin
-  if to_regclass('clinic_finance.supplier_ledger_saved_defs') is null then raise exception 'الملف 20261227140000 مش متطبق'; end if;
+  if to_regclass('clinic_finance.supplier_ledger_saved_defs') is null then raise exception 'الملف 20270103302000 غير مطبّق'; end if;
   foreach t in array array['supplier_payment_invoices', 'supplier_wht_lines', 'drawer_request_invoices'] loop
     execute format('select 1 from clinic_finance.%I z where z.choice_id is not null and not exists (select 1 from clinic_finance.asset_classifications c where c.id = z.choice_id) limit 1', t) into r;
-    if r is not null then raise exception 'فيه سداد اتسجل على دين مش جهاز ولا صيانة: مش هينفع نرجع من غير ما يتراجع الأول'; end if;
+    if r is not null then raise exception 'يوجد سداد مسجّل على دين ليس جهازًا ولا صيانة: تراجع عنه أولًا'; end if;
   end loop;
   for r in select * from clinic_finance.supplier_ledger_saved_defs where new_md5 is not null loop
-    if (select md5(p.prosrc) from pg_proc p where p.oid = to_regprocedure(r.name)) is distinct from r.new_md5 then raise exception '% اتغيرت بعد الملف ده: رجّع اللي بعده الأول', r.name; end if;
+    if (select md5(p.prosrc) from pg_proc p where p.oid = to_regprocedure(r.name)) is distinct from r.new_md5 then raise exception '% تغيّرت بعد هذا الملف: تراجع عن الأحدث أولًا', r.name; end if;
   end loop;
   for r in select * from clinic_finance.supplier_ledger_saved_defs order by ord loop execute r.def; end loop;
   foreach t in array array['supplier_payment_invoices', 'supplier_wht_lines', 'drawer_request_invoices'] loop

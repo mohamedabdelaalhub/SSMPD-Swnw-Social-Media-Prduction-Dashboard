@@ -1,4 +1,4 @@
--- LIVE dry-run of 20261227140000_supplier_one_list (ends in ROLLBACK, nothing is kept). Run the WHOLE file as postgres after 20261224400000 and 20261224480000 are applied, after closing:
+-- LIVE dry-run of 20270103302000_supplier_one_list (ends in ROLLBACK, nothing is kept). Run the WHOLE file as postgres after 20261224400000 and 20261224480000 are applied, after closing:
 -- the approvals hold the finance day lock until the rollback. Throwaway people, suppliers, item, invoice and drawer only. Prints t/f rows. Expected: every row t.
 begin;
 set local lock_timeout = '5s';
@@ -6,6 +6,13 @@ set local statement_timeout = '60s';
 create temp table sol_res(chk text, ok boolean, detail text) on commit drop;
 create temp table sol_ctx(k text primary key, v uuid) on commit drop;
 create temp table sol_keep(k text primary key, j jsonb) on commit drop;
+-- the books as they were before this run (everything made here carries now()): ledger, journal, every drawer and safe, and the shifts that are open
+create function pg_temp.books() returns text language sql as $f$ select concat_ws(' | ',
+  (select 'ledger ' || count(*) || ' ' || coalesce(sum(l.debit), 0) || ' ' || coalesce(sum(l.credit), 0) from clinic_finance.lines l join clinic_finance.entries e on e.id = l.entry_id where e.created_at < now()),
+  (select 'journal ' || count(*) || ' ' || coalesce(sum(l.debit), 0) || ' ' || coalesce(sum(l.credit), 0) from clinic_reception.journal_lines l join clinic_reception.journal j on j.id = l.entry_id where j.created_at < now()),
+  (select 'drawers ' || coalesce(sum(l.debit - l.credit), 0) from clinic_finance.lines l join clinic_finance.entries e on e.id = l.entry_id where e.created_at < now() and l.account in (select g.account_code from clinic_finance.registers g)),
+  (select 'open shifts ' || count(*) || ' ' || md5(coalesce(string_agg(to_jsonb(s)::text, ',' order by s.id), '')) from clinic_finance.shifts s where s.status = 'open' and s.opened_at < now())) $f$;
+create temp table _books on commit drop as select pg_temp.books() b;
 -- one call the way the browser makes it, signed in as that person; a refusal comes back as {"error": …, "hint": …}
 create function pg_temp.as_(p_who text, p_fn text, p_action text, p jsonb) returns jsonb language plpgsql as $f$
 declare u text := (select a.user_id::text from public.admins a join sol_ctx c on c.v = a.id where c.k = p_who); v jsonb; m text; h text; home text := current_user;
@@ -24,7 +31,7 @@ do $$ declare r text[]; u uuid; a uuid; g uuid; acct text; tag text := left(gen_
   foreach r slice 1 in array array[['maker', 'super_admin'], ['boss', 'super_admin'], ['acc', 'accountant'], ['cash', 'reception']] loop
     u := gen_random_uuid();
     insert into auth.users(id, aud, role, email, created_at, updated_at) values (u, 'authenticated', 'authenticated', 'sol-dryrun-' || r[1] || tag || '@invalid.test', now(), now());
-    insert into public.admins(user_id, email, name, role, active) values (u, 'sol-dryrun-' || r[1] || tag || '@invalid.test', 'تجربة (rollback) ' || r[1] || tag, r[2], true) returning id into a;
+    insert into public.admins(user_id, email, name, role, active) values (u, 'sol-dryrun-' || r[1] || tag || '@invalid.test', 'تجربة موردين ' || translate(left(u::text, 8), '0123456789abcdef', 'ابتثجحخدذرزسشصضط'), r[2], true) returning id into a;
     insert into sol_ctx values (r[1], a);
   end loop;
   insert into sol_ctx values ('cashuser', u);
@@ -43,11 +50,11 @@ do $$ declare r text[]; u uuid; a uuid; g uuid; acct text; tag text := left(gen_
   insert into clinic_finance.lines(entry_id, account, debit, credit) values (e, '1111', 2000, 0), (e, '4110', 0, 2000);
   -- a supplier with one received invoice of 300
   perform set_config('request.jwt.claim.sub', (select user_id::text from public.admins where id = (select v from sol_ctx where k = 'maker')), true);
-  insert into public.inventory_suppliers(name) values ('مورد تجربة (rollback) ' || tag) returning id into s; insert into sol_ctx values ('sup', s);
-  insert into public.inventory_items(name, created_by) values ('صنف تجربة (rollback) ' || tag, a) returning id into it;
+  insert into public.inventory_suppliers(name) values ('مورد تجربة ' || translate(tag, '0123456789abcdef', 'ابتثجحخدذرزسشصضط')) returning id into s; insert into sol_ctx values ('sup', s);
+  insert into public.inventory_items(name, created_by) values ('صنف تجربة ' || translate(tag, '0123456789abcdef', 'ابتثجحخدذرزسشصضط'), a) returning id into it;
   select l.id into loc from public.inventory_locations l where l.kind = 'central';
   for i in 2 .. 2 loop
-    insert into public.inventory_requests(request_type, status, requester_id, supplier_name) values ('purchase', 'completed', a, 'مورد تجربة (rollback) ' || tag) returning id into o;
+    insert into public.inventory_requests(request_type, status, requester_id, supplier_name) values ('purchase', 'completed', a, 'مورد تجربة ' || translate(tag, '0123456789abcdef', 'ابتثجحخدذرزسشصضط')) returning id into o;
     insert into public.inventory_movements(item_id, movement_type, quantity_delta, unit_cost, reference_type, reference_id, created_by, location_id) values (it, 'receipt', 1, case i when 1 then 500 else 300 end, 'purchase', o, a, loc);
     insert into clinic_finance.supplier_receipts(supplier_id, order_id, reference, payload, created_by, token, invoice_date) values (s, o, 'T-INV-' || i, '{}', a, gen_random_uuid(), (now() at time zone 'Africa/Cairo')::date - 3 + i) returning id into e;
     insert into sol_ctx values ('inv' || i, e);
@@ -97,7 +104,7 @@ do $$ declare e uuid; s uuid; r jsonb; begin
   -- an urgent purchase of 150 on the supplier's account, and an old payment of 100 nobody linked; a second supplier who owes us 80
   insert into clinic_finance.supplier_events(supplier_id, amount, description) values (pg_temp.id_('sup')::uuid, 150, 'شراء عاجل تجربة') returning id into e; insert into sol_ctx values ('urgent', e);
   insert into clinic_finance.supplier_events(supplier_id, amount, description) values (pg_temp.id_('sup')::uuid, -100, 'سداد قديم تجربة') returning id into e; insert into sol_ctx values ('old', e);
-  insert into public.inventory_suppliers(name) values ('مورد تجربة 2 (rollback) ' || left(gen_random_uuid()::text, 8)) returning id into s; insert into sol_ctx values ('sup2', s);
+  insert into public.inventory_suppliers(name) values ('مورد تجربة ثان ' || translate(left(gen_random_uuid()::text, 8), '0123456789abcdef', 'ابتثجحخدذرزسشصضط')) returning id into s; insert into sol_ctx values ('sup2', s);
   insert into clinic_finance.supplier_events(supplier_id, amount, description) values (s, -80, 'رصيد افتتاحي — تجربة');
   insert into sol_res values ('01 before: we owe 350 and the list says 300 (the fault)', pg_temp.bal() = 350 and pg_temp.sum_open() = 300, pg_temp.bal() || ' / ' || pg_temp.sum_open());
   r := pg_temp.pay(jsonb_build_array(pg_temp.inv('urgent', 150)));
@@ -106,11 +113,11 @@ end $$;
 -- >>> body >>>
 set local lock_timeout = '5s';
 do $$ declare t text; begin
-  if to_regclass('clinic_finance.supplier_ledger_saved_defs') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
-  if to_regclass('clinic_finance.supplier_page_credit_saved_defs') is null then raise exception 'طبّق 20261224480000 الأول'; end if;
+  if to_regclass('clinic_finance.supplier_ledger_saved_defs') is not null then raise exception 'سبق تطبيق هذا الملف'; end if;
+  if to_regclass('clinic_finance.supplier_page_credit_saved_defs') is null then raise exception 'طبّق أولًا 20261224480000'; end if;
   foreach t in array array['clinic_finance.supplier_line_rows()', 'clinic_finance.supplier_free_rows()', 'clinic_finance.supplier_credit_rows()', 'clinic_finance.supplier_open_lines(uuid)', 'clinic_finance.supplier_offset_rows()',
       'clinic_finance.legacy_supplier_balance(uuid)', 'clinic_finance.supplier_balance(uuid)', 'clinic_finance.supplier_page(uuid)', 'clinic_finance.supplier_pay_before_wht(text,jsonb)', 'clinic_finance.drawer_set_invoices(uuid,jsonb,uuid)'] loop
-    if to_regprocedure(t) is null then raise exception 'ناقص %: طبّق 20261224400000 و20261224470000 و20261224480000 الأول', t; end if;
+    if to_regprocedure(t) is null then raise exception 'ناقص %: طبّق أولًا 20261224400000 و20261224470000 و20261224480000', t; end if;
   end loop;
 end $$;
 create table clinic_finance.supplier_ledger_saved_defs(ord serial, name text primary key, def text not null, acl aclitem[], new_md5 text);
@@ -305,7 +312,7 @@ begin
     d := pg_get_functiondef(to_regprocedure(f.fn));
     for r in select * from supplier_ledger_patch p where p.fn = f.fn order by p.ord loop
       n := (length(d) - length(replace(d, r.a, ''))) / length(r.a);
-      if n <> r.n then raise exception 'نقطة التعديل % في % لقيتها % مرة', r.ord, f.fn, n; end if;
+      if n <> r.n then raise exception 'نقطة التعديل % في % وُجدت % مرة', r.ord, f.fn, n; end if;
       d := replace(d, r.a, r.b);
     end loop;
     execute d;
@@ -357,18 +364,19 @@ do $$ declare p jsonb; r jsonb; x jsonb; m text; n int; begin
   select count(*) into n from public.inventory_suppliers v where (select coalesce(sum(z.debit - z.credit), 0) from clinic_finance.supplier_statement_rows(v.id) z) <> clinic_finance.supplier_balance(v.id);
   insert into sol_res values ('16 every statement still ends at the balance', n = 0, n || ' differ');
 end $$;
+insert into sol_res select '17 what was in the books before is untouched: ledger, journal, drawers and safes, open shifts', pg_temp.books() = b, b || ' -> ' || pg_temp.books() from _books;
 -- a debt this file made payable was paid by name: the rollback refuses until that link is gone. Here the link goes, to show the exact way back
 delete from clinic_finance.supplier_payment_invoices where choice_id = pg_temp.id_('urgent')::uuid;
 -- >>> rollback >>>
 set local lock_timeout = '5s';
 do $$ declare r record; t text; begin
-  if to_regclass('clinic_finance.supplier_ledger_saved_defs') is null then raise exception 'الملف 20261227140000 مش متطبق'; end if;
+  if to_regclass('clinic_finance.supplier_ledger_saved_defs') is null then raise exception 'الملف 20270103302000 غير مطبّق'; end if;
   foreach t in array array['supplier_payment_invoices', 'supplier_wht_lines', 'drawer_request_invoices'] loop
     execute format('select 1 from clinic_finance.%I z where z.choice_id is not null and not exists (select 1 from clinic_finance.asset_classifications c where c.id = z.choice_id) limit 1', t) into r;
-    if r is not null then raise exception 'فيه سداد اتسجل على دين مش جهاز ولا صيانة: مش هينفع نرجع من غير ما يتراجع الأول'; end if;
+    if r is not null then raise exception 'يوجد سداد مسجّل على دين ليس جهازًا ولا صيانة: تراجع عنه أولًا'; end if;
   end loop;
   for r in select * from clinic_finance.supplier_ledger_saved_defs where new_md5 is not null loop
-    if (select md5(p.prosrc) from pg_proc p where p.oid = to_regprocedure(r.name)) is distinct from r.new_md5 then raise exception '% اتغيرت بعد الملف ده: رجّع اللي بعده الأول', r.name; end if;
+    if (select md5(p.prosrc) from pg_proc p where p.oid = to_regprocedure(r.name)) is distinct from r.new_md5 then raise exception '% تغيّرت بعد هذا الملف: تراجع عن الأحدث أولًا', r.name; end if;
   end loop;
   for r in select * from clinic_finance.supplier_ledger_saved_defs order by ord loop execute r.def; end loop;
   foreach t in array array['supplier_payment_invoices', 'supplier_wht_lines', 'drawer_request_invoices'] loop
@@ -390,6 +398,6 @@ drop function clinic_finance.supplier_debts(uuid);
 drop function clinic_finance.supplier_ledger(uuid);
 drop table clinic_finance.supplier_ledger_saved_defs;
 -- <<< rollback <<<
-insert into sol_res select '17 the rollback gives every body back byte for byte, same rights', (select j from sol_keep where k = 'defs') = pg_temp.defs(), coalesce((select string_agg(coalesce(a.key, b.key), ' ') from jsonb_each_text((select j from sol_keep where k = 'defs')) a full join jsonb_each_text(pg_temp.defs()) b on a.key = b.key where a.value is distinct from b.value), '');
+insert into sol_res select '18 the rollback gives every body back byte for byte, same rights', (select j from sol_keep where k = 'defs') = pg_temp.defs(), coalesce((select string_agg(coalesce(a.key, b.key), ' ') from jsonb_each_text((select j from sol_keep where k = 'defs')) a full join jsonb_each_text(pg_temp.defs()) b on a.key = b.key where a.value is distinct from b.value), '');
 select chk, ok, detail from sol_res union all select '99 all', bool_and(ok is true), count(*) filter (where ok is not true) || ' failed' from sol_res order by 1;
 rollback;

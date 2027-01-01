@@ -28,7 +28,7 @@
   function drawer(a, p) { return rpc('clinic_finance_drawer_request', { p_action: a, p: p }); }
   /* kinds: invoice (store goods), opening, and asset / expense = a device or a maintenance invoice recorded «آجل على المورد» in «مصروف أو أصل ثابت» (mig 20261224470000) */
   var CREDIT = { asset: 'أصل ثابت', expense: 'مصروف' };
-  /* charge = a purchase on account that is not a store invoice, reception = a debt from the reception (mig 20261227140000): their words are enough */
+  /* charge = a purchase on account that is not a store invoice, reception = a debt from the reception (mig 20270103302000): their words are enough */
   var WORDS = { charge: 1, reception: 1, refund: 1 };
   function name(l) { return l.kind === 'opening' ? 'رصيد افتتاحي' : WORDS[l.kind] ? esc(l.title || l.reference) : CREDIT[l.kind] ? esc(l.title) + ' — فاتورة ' + ltr(l.reference || 'من غير رقم') : 'فاتورة ' + ltr(l.reference || 'من غير رقم'); }
 

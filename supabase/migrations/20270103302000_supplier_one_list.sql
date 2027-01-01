@@ -1,18 +1,18 @@
--- 20261227140000_supplier_one_list — one table of a supplier's charges and credits, behind both the balance and the list of debts that can be paid
+-- 20270103302000_supplier_one_list — one table of a supplier's charges and credits, behind both the balance and the list of debts that can be paid
 -- (item 5 of the owner's plan of 2026-12-27). Until now the balance read the supplier's movements and the list read invoices, the opening balance and devices on credit only,
 -- so an urgent purchase or a debt from the reception was in the balance and could not be paid, and a payment nobody linked left its invoice open.
 -- After it, for every supplier: sum of the open debts + what waiting requests hold = what we owe. No balance moves: the file checks every supplier and stops if one would.
 -- Needs 20261224400000, 20261224470000 and 20261224480000. Nothing is posted and no record is changed.
--- Rollback: supabase/rollbacks/20261227140000_supplier_one_list.rollback.sql — live dry-run: tests/supplier-one-list-live-rollback.sql
+-- Rollback: supabase/rollbacks/20270103302000_supplier_one_list.rollback.sql — live dry-run: tests/supplier-one-list-live-rollback.sql
 begin;
 -- >>> body >>>
 set local lock_timeout = '5s';
 do $$ declare t text; begin
-  if to_regclass('clinic_finance.supplier_ledger_saved_defs') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
-  if to_regclass('clinic_finance.supplier_page_credit_saved_defs') is null then raise exception 'طبّق 20261224480000 الأول'; end if;
+  if to_regclass('clinic_finance.supplier_ledger_saved_defs') is not null then raise exception 'سبق تطبيق هذا الملف'; end if;
+  if to_regclass('clinic_finance.supplier_page_credit_saved_defs') is null then raise exception 'طبّق أولًا 20261224480000'; end if;
   foreach t in array array['clinic_finance.supplier_line_rows()', 'clinic_finance.supplier_free_rows()', 'clinic_finance.supplier_credit_rows()', 'clinic_finance.supplier_open_lines(uuid)', 'clinic_finance.supplier_offset_rows()',
       'clinic_finance.legacy_supplier_balance(uuid)', 'clinic_finance.supplier_balance(uuid)', 'clinic_finance.supplier_page(uuid)', 'clinic_finance.supplier_pay_before_wht(text,jsonb)', 'clinic_finance.drawer_set_invoices(uuid,jsonb,uuid)'] loop
-    if to_regprocedure(t) is null then raise exception 'ناقص %: طبّق 20261224400000 و20261224470000 و20261224480000 الأول', t; end if;
+    if to_regprocedure(t) is null then raise exception 'ناقص %: طبّق أولًا 20261224400000 و20261224470000 و20261224480000', t; end if;
   end loop;
 end $$;
 create table clinic_finance.supplier_ledger_saved_defs(ord serial, name text primary key, def text not null, acl aclitem[], new_md5 text);
@@ -207,7 +207,7 @@ begin
     d := pg_get_functiondef(to_regprocedure(f.fn));
     for r in select * from supplier_ledger_patch p where p.fn = f.fn order by p.ord loop
       n := (length(d) - length(replace(d, r.a, ''))) / length(r.a);
-      if n <> r.n then raise exception 'نقطة التعديل % في % لقيتها % مرة', r.ord, f.fn, n; end if;
+      if n <> r.n then raise exception 'نقطة التعديل % في % وُجدت % مرة', r.ord, f.fn, n; end if;
       d := replace(d, r.a, r.b);
     end loop;
     execute d;

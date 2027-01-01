@@ -17,7 +17,7 @@
   'use strict';
   var prior = w.SSMPDFinanceControls;
   if (!prior || prior.__supplierPay) return;
-  var METHOD = { cash: 'نقدي', bank: 'تحويل بنكي', instapay: 'إنستاباي', cheque: 'شيك', outside: 'خارج الخزينة' };
+  var METHOD = { cash: 'نقدي', bank: 'تحويل بنكي', instapay: 'إنستاباي', cheque: 'شيك' };
   var data = {};
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function money(n) { return w.SSMPDMoney ? w.SSMPDMoney.format(Number(n) || 0, { fixed: true }) : (Number(n) || 0).toFixed(2); }
@@ -124,7 +124,7 @@
       (w.SSMPDDashboardHelp ? '<button type="button" class="spay-how" data-spay-how>إزاي؟</button>' : '') + '</section>';
   }
 
-  // what a new request may take from each debt (mig 20261227140000): an old payment nobody linked is counted on the oldest first. Linking an old payment still reads the whole of it
+  // what a new request may take from each debt (mig 20270103302000): an old payment nobody linked is counted on the oldest first. Linking an old payment still reads the whole of it
   function payable(c) {
     if (!(c.invoices || []).some(function (i) { return i.can_pay != null; })) return c;
     return Object.assign({}, c, { invoices: c.invoices.map(function (i) { return i.can_pay == null ? i : Object.assign({}, i, { open: i.can_pay }); }).filter(function (i) { return Number(i.open) > 0; }) });
