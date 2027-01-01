@@ -106,15 +106,19 @@ do $$
 declare r record; call_ text; d text; src text; opened text[] := array['clinic_finance_snapshot', 'clinic_finance_overview', 'clinic_finance_my_collections', 'clinic_finance_shift_movements',
   'clinic_finance_account_statement', 'clinic_finance_entry_people', 'clinic_finance_entry_origin', 'clinic_finance_cash_vouchers'];
 begin
+  select string_agg(p.proname, '، ') into d from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = any(opened || array['clinic_finance_reports', 'clinic_finance_day_movements', 'clinic_finance_account_breakdown',
+    'clinic_finance_approval_cases', 'clinic_rcm_day_summary']) and not exists (select 1 from ro_inner.wrapped w where w.mode = 'finance' and w.fname = p.proname and w.ia = pg_get_function_identity_arguments(p.oid));
+  if d is not null then raise exception 'قراءات مالية غير مغلفة: %', d; end if;
   for r in select w.sig, w.fname, p.oid, p.prosrc from ro_inner.wrapped w join pg_proc p on p.pronamespace = 'public'::regnamespace and p.proname = w.fname and pg_get_function_identity_arguments(p.oid) = w.ia where w.mode = 'finance' order by w.sig loop
     call_ := substring(r.prosrc from '^begin return (public\.ro_shape\(''finance'', ro_inner\.[a-z_]+\(.*\)\)); end$');
     if call_ is null then raise exception 'نص % مختلف عن المتوقع', r.sig; end if;
     d := pg_get_functiondef(r.oid); insert into ro_inner.one_entity_saved_defs(sig, def) values (r.oid::regprocedure::text, d);
     if r.fname = any(opened) then
       src := format('declare r jsonb; o text; begin if not public.ro_is_sup_user() then return %1$s; end if;
-  o := current_setting(''ssmpd.sup_fin'', true); perform set_config(''ssmpd.sup_fin'', ''on'', true); r := %1$s; perform set_config(''ssmpd.sup_fin'', coalesce(o, ''''), true); return r; end', call_);
+  o := current_setting(''ssmpd.sup_fin'', true); perform set_config(''ssmpd.sup_fin'', ''on'', true); r := %1$s; perform set_config(''ssmpd.sup_fin'', coalesce(o, ''''), true); return r%2$s; end', call_,
+        case r.fname when 'clinic_finance_snapshot' then ' || case when r ? ''bank_unmatched'' then ''{"bank_unmatched": []}''::jsonb else ''{}''::jsonb end' else '' end);   -- its lines do not say their branch
     else
-      src := format('begin if public.ro_is_sup_user() then raise exception ''هذا التقرير غير متاح لحساب «مشرف النظام»'' using errcode = ''42501''; end if; return %s; end', call_);
+      src := format('begin if public.ro_is_sup_user() then if coalesce(current_setting(''ssmpd.sup_fin'', true), '''') = ''on'' then return null; end if; raise exception ''هذا التقرير غير متاح لحساب «مشرف النظام»'' using errcode = ''42501''; end if; return %s; end', call_);
     end if;
     execute replace(d, r.prosrc, src);
   end loop;
@@ -184,7 +188,7 @@ begin
   -- each wrapped reception read that takes a workspace first, asked for the other entity's workspace: a refusal or nothing
   for f in select p.proname, p.pronargs, p.pronargdefaults, p.proargtypes::oid[] t from ro_inner.wrapped w join pg_proc p on p.pronamespace = 'public'::regnamespace and p.proname = w.fname and pg_get_function_identity_arguments(p.oid) = w.ia where w.mode = 'patients' and p.pronargs > 0 and p.proargnames[1] ~ 'workspace' loop
     k := pg_temp.as_('two', pg_temp.sql_(f.proname, ws)); n := n + 1;
-    if k is not null and not (jsonb_typeof(k) = 'object' and (k ? '_error' or k = '{}')) and k not in ('[]', 'null') then bad := bad || ' ' || f.proname; end if;
+    if not coalesce(k ? '_error', false) and jsonb_path_exists(k, '$.** ? ((@.type() == "string" && @ != "") || (@.type() == "number" && @ != 0) || @ == true)') then bad := bad || ' ' || f.proname; end if;   -- any word, number or yes
     if k->>'_error' is not null and k->>'_error' not like '42501%' then odd := odd || ' ' || f.proname || '=' || left(k->>'_error', 5); end if;
   end loop;
   insert into _r(step, ok, detail) values ('08 every reception read for the other entity''s workspace gives nothing', bad = '' and n > 0, n || ' reads;' || bad || case when odd <> '' then ' stopped before the right was asked:' || odd else '' end);
@@ -199,7 +203,9 @@ begin
     for f in select p.proname from ro_inner.wrapped w join pg_proc p on p.pronamespace = 'public'::regnamespace and p.proname = w.fname and pg_get_function_identity_arguments(p.oid) = w.ia where w.fname in ('clinic_finance_snapshot', 'clinic_finance_overview', 'clinic_finance_cash_vouchers', 'clinic_finance_my_collections') loop
       j := pg_temp.as_(x.k, pg_temp.sql_(f.proname)); m_ := m_ + 1;
       if jsonb_typeof(j) = 'object' and j ? '_error' then bad := bad || ' ' || f.proname || ': ' || left(j->>'_error', 70); end if;
-      -- no register and no entry of the other entity anywhere in the answer
+      -- the statements of the whole company never come, and no register and no entry of the other entity anywhere in the answer
+      if jsonb_typeof(j) = 'object' and coalesce(jsonb_typeof(j->'financial_reports'), 'null') <> 'null' then bad := bad || ' ' || f.proname || ': company statements'; end if;
+      if jsonb_typeof(j) = 'object' and coalesce(j->'bank_unmatched', '[]') <> '[]' then bad := bad || ' ' || f.proname || ': bank lines without a branch'; end if;
       select count(*) into n from (select distinct m[1]::uuid id from regexp_matches(j::text, '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})', 'g') m) q
        where exists (select 1 from clinic_finance.registers g where g.id = q.id and coalesce(g.branch_id, br) <> pg_temp.v(x.k)) or exists (select 1 from clinic_finance.entries e where e.id = q.id and coalesce(e.branch_id, br) <> pg_temp.v(x.k));
       if n > 0 then bad := bad || ' ' || f.proname || ': ' || n || ' rows of the other'; end if;

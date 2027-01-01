@@ -4,7 +4,7 @@
 --      The single rights of an account (HR, archive, price lists, …) are refused with the role, like the extra roles.
 --   2. clinic_reception.access(): the live workspace of his branch only. clinic_reception_workspaces(): the same, for the list.
 --   3. Money («يرى الأرقام المالية»): opened function by function. clinic_finance.allowed() is true for him only inside the reads that are limited by branch
---      (20261210150000, 20261210160000); any other finance function refuses him, and the five wrapped reads that count more than one branch refuse him by name.
+--      (20261210150000, 20261210160000); any other finance function refuses him, and the five wrapped reads that count more than one branch refuse him by name; inside an opened read (the treasury snapshot carries the company's statements) they come empty.
 --   4. public.system_supervisor_set(admin, branch): the super admin gives the role and the entity in one step, or moves him. Without a branch: the choices only.
 -- Requests of the support follow the same branch already (20261229710000). Gives the role to NOBODY, and nobody holds it. Everybody else: the same answers.
 -- Rollback: supabase/rollbacks/20270103530000_supervisor_one_entity.rollback.sql · PGlite: tests/supervisor-one-entity-sql.cjs · Live dry-run: tests/supervisor-one-entity-live-rollback.sql
@@ -99,15 +99,19 @@ do $$
 declare r record; call_ text; d text; src text; opened text[] := array['clinic_finance_snapshot', 'clinic_finance_overview', 'clinic_finance_my_collections', 'clinic_finance_shift_movements',
   'clinic_finance_account_statement', 'clinic_finance_entry_people', 'clinic_finance_entry_origin', 'clinic_finance_cash_vouchers'];
 begin
+  select string_agg(p.proname, '، ') into d from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = any(opened || array['clinic_finance_reports', 'clinic_finance_day_movements', 'clinic_finance_account_breakdown',
+    'clinic_finance_approval_cases', 'clinic_rcm_day_summary']) and not exists (select 1 from ro_inner.wrapped w where w.mode = 'finance' and w.fname = p.proname and w.ia = pg_get_function_identity_arguments(p.oid));
+  if d is not null then raise exception 'قراءات مالية غير مغلفة: %', d; end if;
   for r in select w.sig, w.fname, p.oid, p.prosrc from ro_inner.wrapped w join pg_proc p on p.pronamespace = 'public'::regnamespace and p.proname = w.fname and pg_get_function_identity_arguments(p.oid) = w.ia where w.mode = 'finance' order by w.sig loop
     call_ := substring(r.prosrc from '^begin return (public\.ro_shape\(''finance'', ro_inner\.[a-z_]+\(.*\)\)); end$');
     if call_ is null then raise exception 'نص % مختلف عن المتوقع', r.sig; end if;
     d := pg_get_functiondef(r.oid); insert into ro_inner.one_entity_saved_defs(sig, def) values (r.oid::regprocedure::text, d);
     if r.fname = any(opened) then
       src := format('declare r jsonb; o text; begin if not public.ro_is_sup_user() then return %1$s; end if;
-  o := current_setting(''ssmpd.sup_fin'', true); perform set_config(''ssmpd.sup_fin'', ''on'', true); r := %1$s; perform set_config(''ssmpd.sup_fin'', coalesce(o, ''''), true); return r; end', call_);
+  o := current_setting(''ssmpd.sup_fin'', true); perform set_config(''ssmpd.sup_fin'', ''on'', true); r := %1$s; perform set_config(''ssmpd.sup_fin'', coalesce(o, ''''), true); return r%2$s; end', call_,
+        case r.fname when 'clinic_finance_snapshot' then ' || case when r ? ''bank_unmatched'' then ''{"bank_unmatched": []}''::jsonb else ''{}''::jsonb end' else '' end);   -- its lines do not say their branch
     else
-      src := format('begin if public.ro_is_sup_user() then raise exception ''هذا التقرير غير متاح لحساب «مشرف النظام»'' using errcode = ''42501''; end if; return %s; end', call_);
+      src := format('begin if public.ro_is_sup_user() then if coalesce(current_setting(''ssmpd.sup_fin'', true), '''') = ''on'' then return null; end if; raise exception ''هذا التقرير غير متاح لحساب «مشرف النظام»'' using errcode = ''42501''; end if; return %s; end', call_);
     end if;
     execute replace(d, r.prosrc, src);
   end loop;
