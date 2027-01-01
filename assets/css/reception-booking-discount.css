@@ -89,3 +89,14 @@ button.rbd-ny-p:focus-visible{outline:2px solid #F15A22;outline-offset:2px}
 .nyr-t{width:100%;border-collapse:collapse;font-size:13px}.nyr-t th{text-align:start;color:#3B4658;font-weight:700;border-bottom:1px solid #D5DEEE;padding:6px 4px}.nyr-t td{padding:8px 4px;border-bottom:1px solid #EEF1F6;overflow-wrap:anywhere}
 @media (max-width:420px){.nyr-tile b{font-size:19px}}
 .rbd-ny-choice[hidden],.rbd-ny-presets[hidden],.rbd-ny-hint[hidden],.rbd-ny-off[hidden],.rbd label.rbd-chip[hidden],.rbd .rbd-sw[hidden]{display:none!important}
+
+/* 20261228140000 — a discount above 30% is asked from the booking: what is saved now, what the approval changes; the live request of a booking */
+.rbd-ask,.rbd-live{display:grid;gap:6px;background:var(--calm-sunk,#F6F7F9);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.7;color:var(--calm-ink,#16212E);min-width:0;overflow-wrap:anywhere}
+.rbd-ask[hidden],.rbd-live[hidden]{display:none}
+.rbd-ask p,.rbd-live p{margin:0;color:inherit}
+.rbd-ask-w,.rbd-live-w{font-weight:700;color:var(--calm-orange-ink,#B8410F)}
+.rbd-live-w{font-size:13px}.rbd-live-w.st-approved{color:var(--calm-green,var(--c-positive))}.rbd-live-w.st-rejected{color:var(--calm-red,#D0402A)}
+.rbd-live-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.rbd-live-h>b{font-size:16px}
+.rbd-ask .rbd-ask-m,.rbd-live .rbd-ask-m{font-size:13px;color:#6B7480}
+.rbd-live .btn{justify-self:start;min-height:44px}
+.rbd.is-held{display:none}

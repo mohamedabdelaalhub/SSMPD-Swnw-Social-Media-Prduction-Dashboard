@@ -1,0 +1,9 @@
+/* The typing sign (assets/js/support-typing.js): quiet words and three dots, no box. */
+.sup-type{display:flex;align-items:center;gap:8px;margin:0;padding:10px 0;font-size:14px;line-height:1.6;color:#6B7480}
+.sup-type i{display:inline-flex;gap:4px;font-style:normal}.sup-type b{width:6px;height:6px;border-radius:50%;background:#0F369D;animation:sup-dot 1.2s ease-in-out infinite}
+.sup-type b:nth-child(2){animation-delay:.16s}.sup-type b:nth-child(3){animation-delay:.32s}
+.sup-type[data-sup-type=review] b{background:#6B7480;animation-duration:2s}
+@keyframes sup-dot{0%,60%,100%{transform:none;opacity:.35}30%{transform:translateY(-4px);opacity:1}}
+@media (prefers-reduced-motion:reduce){.sup-type b{animation:none;opacity:.6}}
+.sup-voice{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sup-told{margin:8px 0 0;font-size:13px;line-height:1.6;color:#6B7480}

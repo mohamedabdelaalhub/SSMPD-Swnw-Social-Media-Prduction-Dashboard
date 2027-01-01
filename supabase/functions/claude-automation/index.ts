@@ -227,12 +227,18 @@ async function claudeSession(admin: any, password: string): Promise<string | nul
   const user = createClient(SB, ANON, { auth: { persistSession: false } });
   const ses = await user.auth.signInWithPassword({ email: CLAUDE_EMAIL, password });
   if (ses.data.session?.access_token) return ses.data.session.access_token;
-  const { data: link, error: le } = await admin.auth.admin.generateLink({ type: "magiclink", email: CLAUDE_EMAIL });
-  const hash = link?.properties?.hashed_token;
-  if (le || !hash) { console.error("claude login", ses.error?.message, le?.message); return null; }
-  const v = await user.auth.verifyOtp({ token_hash: hash, type: "magiclink" });
-  if (!v.data.session?.access_token) console.error("claude login verify", ses.error?.message, v.error?.message);
-  return v.data.session?.access_token || null;
+  // A new link cancels the one before it, so two gateway calls at the same second make one of them fail with «Email link is
+  // invalid or has expired». That lost the cover of the 2026-12-30 reel. A failed try asks for a fresh link after a short wait.
+  for (let i = 0; i < 4; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 700 * i + Math.floor(Math.random() * 600)));
+    const { data: link, error: le } = await admin.auth.admin.generateLink({ type: "magiclink", email: CLAUDE_EMAIL });
+    const hash = link?.properties?.hashed_token;
+    if (le || !hash) { console.error("claude login", ses.error?.message, le?.message); continue; }
+    const v = await user.auth.verifyOtp({ token_hash: hash, type: "magiclink" });
+    if (v.data.session?.access_token) return v.data.session.access_token;
+    console.error("claude login verify", ses.error?.message, v.error?.message);
+  }
+  return null;
 }
 
 Deno.serve(async (req) => {
@@ -492,10 +498,11 @@ Deno.serve(async (req) => {
     if (e instanceof StorageUploadError) {
       const out = describeUploadFailure(op, e);
       console.error("claude-automation upload failed", JSON.stringify(out));
-      return json(out, 502);
+      // not 502/504: Cloudflare replaces those with its own page, so the reason never reached the caller (2026-12-30)
+      return json(out, 500);
     }
     console.error("claude-automation", op, "failed", String((e as Error)?.message || e).slice(0, 300));
-    return json({ ok: false, error: String((e as Error).message || e) }, 502);
+    return json({ ok: false, error: String((e as Error).message || e) }, 500);
   }
 
   const b = await req.json().catch(() => null);

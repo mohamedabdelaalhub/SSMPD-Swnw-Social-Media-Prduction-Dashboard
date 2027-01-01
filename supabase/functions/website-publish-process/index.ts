@@ -217,16 +217,18 @@ Deno.serve(async(req)=>{
     body.video={url:signed.signedUrl,mime:'video/mp4',expiresInSeconds:7200};
    }
    if(job.action==='upsert' && job.payload._videoUrl){
-    // Poster for the video card (Studio keeps no poster when a video publish omits it). A missing/broken cover never blocks the video.
+    // Poster for the video card. «مفيش غلاف — مفيش نشر» (owner 2026-12-31): no cover → not sent; a cover that can't be read → tried again.
     const cover=await videoCoverUrl(db,job.content_id);
-    if(cover){try{body.image=imageBytes(await posterJpeg(await readWebsiteImage(db,cover,new URL(url).origin)));}catch(e){console.warn('website poster skipped',job.content_id,String((e as Error)?.message||e).slice(0,80));}}
+    if(!cover)throw Error('COVER_MISSING');
+    try{body.image=imageBytes(await posterJpeg(await readWebsiteImage(db,cover,new URL(url).origin)));}
+    catch(e){console.warn('website cover unreadable',job.content_id,String((e as Error)?.message||e).slice(0,80));throw Error('COVER_UNREADABLE');}
    }
    result=await deliver(target.href,secret,body);
    if(result.status==='failed'||result.status==='retry')reason='HTTP_'+result.http;
   }catch(e){
    const code=e instanceof Error?e.message:'';
-   const known=['INVALID_FIELDS','INVALID_FILE','INVALID_PUBLISHED_URL','REQUEST_TOO_LARGE','UNSUPPORTED_IMAGE_SOURCE','DRIVE_SERVICE_ACCOUNT_MISSING','DRIVE_SERVICE_ACCOUNT_INVALID','DRIVE_IMAGE_ACCESS_DENIED'];
-   reason=known.includes(code)?code:'TRANSPORT_OR_STORAGE_ERROR';
+   const known=['COVER_MISSING','INVALID_FIELDS','INVALID_FILE','INVALID_PUBLISHED_URL','REQUEST_TOO_LARGE','UNSUPPORTED_IMAGE_SOURCE','DRIVE_SERVICE_ACCOUNT_MISSING','DRIVE_SERVICE_ACCOUNT_INVALID','DRIVE_IMAGE_ACCESS_DENIED'];
+   reason=known.includes(code)||code==='COVER_UNREADABLE'?code:'TRANSPORT_OR_STORAGE_ERROR';
    result.status=known.includes(code)?'failed':'retry';
   }
   const {error:finishError}=await db.rpc('website_finish',{p_id:job.content_id,p_revision:job.revision,p_token:job.claim_token,p_status:result.status,p_http:result.http,p_error:reason,p_path:result.path});

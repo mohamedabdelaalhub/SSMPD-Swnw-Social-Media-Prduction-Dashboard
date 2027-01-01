@@ -2,7 +2,9 @@
    One global enhancer: it adds a small drop zone under each visible <input type=file> (also ones added later), and routes a pasted
    file (Ctrl+V, or long-press → «لصق» on a phone) to ONE input: the zone you used last, else the input inside the form/modal you are in,
    else the only file input on the page. It sets input.files through DataTransfer and fires 'input' + 'change', so the existing upload
-   code runs unchanged. It respects accept / multiple / data-max-mb. Inputs that already have their own drop/paste are left alone. */
+   code runs unchanged. Two options for a window that has a picture box AND a files box («طلب تعديل»): data-fdp-image = the card says «ضيف صورة»
+   with a quiet button; data-fdp-other = files this input does not take are handed to the window (event 'fdp-other', all the files) instead of refused.
+   It respects accept / multiple / data-max-mb. Inputs that already have their own drop/paste are left alone. */
 (function(w,d){'use strict';
 if(w.SSMPDFileDropPaste)return;
 var SKIP='.pp,[data-fdp-skip],#design-file-input';
@@ -16,7 +18,7 @@ function accepts(inp,file){var a=(inp.getAttribute('accept')||'').trim();if(!a)r
 function named(file){if(file&&file.name)return file;var ext=((file&&file.type)||'image/png').split('/')[1]||'png';try{return new File([file],'صورة-ملصقة-'+(function(t){return ('0'+t.getHours()).slice(-2)+('0'+t.getMinutes()).slice(-2)+('0'+t.getSeconds()).slice(-2);})(new Date())+'.'+ext.replace('jpeg','jpg'),{type:file.type||'image/png'});}catch(_){return file;}}
 function say(zone,msg,bad){var m=zone&&zone.querySelector('.fdp-msg');if(!m)return;m.textContent=msg||'';m.hidden=!msg;m.classList.toggle('is-bad',!!bad);}
 function put(inp,files){var zone=inp.__fdpZone;files=[].slice.call(files||[]).filter(Boolean);if(!files.length)return false;
- var ok=files.filter(function(f){return accepts(inp,f);});if(!ok.length){say(zone,'نوع الملف ده مش مقبول هنا',true);return false;}
+ var ok=files.filter(function(f){return accepts(inp,f);});if(ok.length<files.length&&inp.hasAttribute('data-fdp-other')){last=null;say(zone,'');inp.dispatchEvent(new CustomEvent('fdp-other',{bubbles:true,detail:files.map(named)}));return true;}if(!ok.length){say(zone,'نوع الملف ده مش مقبول هنا',true);return false;}
  var max=Number(inp.getAttribute('data-max-mb'))||0;if(max&&ok.some(function(f){return f.size>max*1048576;})){say(zone,'الملف أكبر من '+max+' ميجا',true);return false;}
  if(!inp.multiple)ok=ok.slice(0,1);
  try{var dt=new DataTransfer();ok.forEach(function(f){dt.items.add(named(f));});inp.files=dt.files;}catch(_){say(zone,'المتصفح ده مش بيدعم السحب أو اللصق — استخدم «اختر ملف»',true);return false;}
@@ -43,9 +45,10 @@ function target(inp){if(inp.__fdpAnchor||skipped(inp))return;var a=inp.closest('
  a.addEventListener('drop',function(e){if(!e.dataTransfer||!e.dataTransfer.files||!e.dataTransfer.files.length)return;e.preventDefault();a.classList.remove('is-over');put(inp,e.dataTransfer.files);});
  a.addEventListener('click',function(){last=inp;},true);}
 function enhance(inp){if(inp.__fdpZone||skipped(inp))return;if(!visible(inp)){target(inp);return;}
- var zone=d.createElement('div');zone.className='fdp-zone fdp-card';zone.setAttribute('data-fdp-zone','');
- zone.innerHTML='<div class="fdp-head"><span class="fdp-ic" aria-hidden="true">⇪</span><span><b>'+(inp.multiple?'ارفع ملفات':'ارفع ملف')+'</b><small>'+esc(limits(inp))+'</small></span></div>'+
-  '<div class="fdp-drop"><button type="button" class="fdp-btn">⬆ '+(inp.multiple?'ارفع ملفات':'ارفع ملف')+'</button><p class="fdp-hint">اختار ملف أو اسحبه هنا، أو الصقه <span class="fdp-kbd">Ctrl+V</span></p>'+
+ var pic=inp.hasAttribute('data-fdp-image'),nm=pic?'ضيف صورة':inp.multiple?'ارفع ملفات':'ارفع ملف';
+ var zone=d.createElement('div');zone.className='fdp-zone fdp-card'+(pic?' fdp-quiet':'');zone.setAttribute('data-fdp-zone','');
+ zone.innerHTML='<div class="fdp-head"><span class="fdp-ic" aria-hidden="true">⇪</span><span><b>'+nm+'</b><small>'+esc(limits(inp))+'</small></span></div>'+
+  '<div class="fdp-drop"><button type="button" class="fdp-btn">'+(pic?'':'⬆ ')+nm+'</button><p class="fdp-hint">'+(pic?'اختار صورة أو اسحبها هنا، أو الصقها':'اختار ملف أو اسحبه هنا، أو الصقه')+' <span class="fdp-kbd">Ctrl+V</span></p>'+
   '<div class="fdp-paste" contenteditable="true" inputmode="none" role="textbox" aria-label="الصق صورة هنا" tabindex="0">الصق هنا (اضغط مطوّل)</div></div><div class="fdp-rows"></div><p class="fdp-msg" role="status" hidden></p>';
  inp.classList.add('fdp-native');inp.__fdpZone=zone;zone.__fdpInput=inp;inp.setAttribute('data-fdp','');var row=inp.closest('[data-fdp-before]');if(row)row.insertAdjacentElement('beforebegin',zone);else (inp.closest('label')||inp).insertAdjacentElement('afterend',zone); /* data-fdp-before: a button row (e.g. «إرسال التعليق») — the card goes above the row, not squeezed inside it (owner 2026-11-30) */ // outside a <label>, or every click there would open the picker
  ['dragenter','dragover'].forEach(function(t){zone.addEventListener(t,function(e){e.preventDefault();zone.classList.add('is-over');});});
@@ -65,6 +68,7 @@ function pick(e,files){var ae=d.activeElement,ins=function(s){return [].filter.c
  if(last&&list.indexOf(last)>=0)return last;
  var fit=list.filter(function(i){return files.some(function(f){return accepts(i,f);});});
  if(fit.length>1){var exact=fit.filter(function(i){return (i.getAttribute('accept')||'').trim();});if(exact.length)fit=exact;} // an input that names the type beats a catch-all
+ if(fit.length>1){var pics=fit.filter(function(i){return i.hasAttribute('data-fdp-other');});if(pics.length===1)return pics[0];} // a pasted picture goes to the picture box, not the files box next to it
  if(fit.length===1)return fit[0];
  if(fit.length>1){say(fit[0].__fdpZone,'فيه أكتر من خانة ملف — دوس على «الصق هنا» جوه الخانة اللي عايزها وبعدين الصق',true);return null;}
  return null;}

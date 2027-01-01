@@ -117,15 +117,16 @@ function calendar(opts) {
     nw.SSMPDReceptionModules = { sections: () => [['journey', 'x', 'y']], panel: () => '<p>j</p>' }; fixClock(nw);
     nw.eval(fs.readFileSync('assets/js/patients/nursing-day-ops.js', 'utf8'));
     nd.querySelector('#h').innerHTML = nw.SSMPDReceptionModules.panel('nursing', { workspace: 'w1', data: { workspace: { mode: 'live' } } });
-    for (let i = 0; i < 100 && !nd.querySelector('[data-nd-nurse="u9"]'); i++) await tick();
+    for (let i = 0; i < 100 && !nd.querySelector('[data-nd="staff"]'); i++) await tick();
+    nd.querySelector('[data-nd="staff"]').click();
     const row = nd.querySelector('[data-nd-nurse="u9"]'); assert(row, 'nurse row');
     assert.match(row.textContent, /حاضر من 01:27 م — مفيش وردية النهارده/, 'clocked in with no shift');
     const b = row.querySelector('[data-nd="quick"]');
     if (!can) { assert(!b, 'no button without permission'); nw.close(); continue; }
     assert(b && b.textContent === 'اعمل وردية النهارده');
-    b.click(); let m = nd.querySelector('[data-nd-quick]'); assert(m && m.querySelector('[data-q="close"][aria-label="إغلاق"]'), 'window with ✕');
+    b.click(); let m = nd.querySelector('[data-nd-quick]'); assert(m && m.querySelector('[data-nd="close"][aria-label="قفل"]'), 'window with ✕');
     assert.equal(m.querySelector('[name=q_start]').value, '13:00', 'starts at the punch, rounded down to 30 minutes');
-    m.querySelector('[data-q="close"]').click(); assert(!nd.querySelector('[data-nd-quick]'), '✕ closes');
+    m.querySelector('[data-nd="close"]').click(); assert(!nd.querySelector('[data-nd-quick]'), '✕ closes');
     b.click(); nd.dispatchEvent(new nw.KeyboardEvent('keydown', { key: 'Escape' })); assert(!nd.querySelector('[data-nd-quick]'), 'Esc closes');
     nd.querySelector('[data-nd-nurse="u9"] [data-nd="quick"]').click(); m = nd.querySelector('[data-nd-quick]');
     m.querySelector('[name=q_end]').value = '21:30'; m.querySelector('[data-q="save"]').click(); for (let i = 0; i < 20 && nd.querySelector('[data-nd-quick]'); i++) await tick();

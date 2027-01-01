@@ -108,7 +108,7 @@ const inbox = list => ({ visible: true, can_review: true, treasury: null, shifts
   box.querySelector('[data-rdr-ok="dr1"]').click();
   await until(() => drawer.status === 'approved', 'review reached the server');
   await until(() => !box.querySelector('[data-rdr-ok="dr1"]'), 'approved drawer request left «مستني موافقتك» without reload');
-  assert.ok(toasts.some(t => /اتوافق/.test(t)), 'success message on the drawer list');
+  assert.ok(toasts.some(t => /تمت الموافقة/.test(t)), 'success message on the drawer list');
   await until(() => inboxReads > readsBefore3, 'inbox re-read after the drawer decision');
   assert.ok(events.some(e => e.from === 'drawer-requests'));
 

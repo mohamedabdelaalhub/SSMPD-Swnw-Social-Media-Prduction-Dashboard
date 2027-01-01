@@ -62,3 +62,96 @@
 }
 @media (prefers-reduced-motion:reduce){.calm *{transition:none!important}}
 @media print{.calm .calm-card{box-shadow:none;border:1px solid #ddd}}
+
+/* The one fixed look (owner 2026-12-25, docs/SWNW-CALM-STYLE.md section 5): the pieces new screens are built from. Root: class="calm calm-one".
+   Nothing here touches an element outside a «.calm-one» root, so the live screens stay exactly as they are. */
+.calm-one{--calm-mut:#6B7480;font-family:var(--font);font-size:14px;line-height:1.6;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);max-width:1080px;margin:auto;padding:14px 16px 90px}
+.calm-one :is(h2,h3,h4,p){margin:0}
+.calm-one svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.calm-one .calm-u{font-size:12px;font-weight:400;color:var(--calm-mut)}
+/* controls */
+.calm-one .calm-btn{height:auto;min-height:44px}
+.calm-one .calm-btn.quiet{color:var(--calm-mut);padding:0 10px}
+.calm-one .calm-btn[disabled]{color:var(--calm-ink-3)}
+.calm-one .calm-icon-btn{width:44px;height:44px;background:none}
+.calm-one :is(.calm-btn.quiet,.calm-icon-btn,.calm-go):hover{background:#F1F2F4}
+.calm-one .calm-go{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;margin-inline-start:-10px;border:0;border-radius:var(--calm-r-ctl);background:none;color:var(--calm-ink);font-size:14px;font-weight:700}
+.calm-one .calm-go::after{content:"←";transition:transform .15s var(--calm-ease)}
+.calm-one .calm-go:hover::after{transform:translateX(-4px)}
+.calm-one .calm-input{height:46px;font-size:16px;width:100%}
+.calm-one .calm-search{border-radius:var(--calm-r-ctl);padding:0 14px;color:var(--calm-mut)}
+.calm-one .calm-search input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:16px;color:var(--calm-ink)}
+.calm-one :is(.calm-input:focus,.calm-search:focus-within){box-shadow:none}
+/* head */
+.calm-one .calm-top{display:flex;align-items:center;gap:6px}
+.calm-one .calm-top h2{flex:1;font-size:20px;line-height:1.35}
+/* one word, one amount */
+.calm-one .calm-word{font-size:13px;font-weight:700;color:var(--calm-mut)}
+.calm-one .calm-word.wait{color:var(--calm-orange-ink)}
+.calm-one .calm-word.ok{color:var(--calm-green)}
+.calm-one .calm-word.no{color:var(--calm-red)}
+.calm-one .calm-amt{font-weight:700;white-space:nowrap}
+.calm-one .calm-amt.late{color:var(--calm-orange)}
+/* the big number + steps */
+.calm-one .calm-hero{padding:18px 20px 0}
+.calm-one .calm-hero>small{display:block;font-size:13px;color:var(--calm-mut)}
+.calm-one .calm-hero>b{font-size:28px;font-weight:800;line-height:1.35}
+.calm-one .calm-hero>p{font-size:13px;color:var(--calm-mut);padding-bottom:16px}
+.calm-one .calm-hero em{font-style:normal;font-weight:700;color:var(--calm-orange-ink)}
+.calm-one .calm-steps{display:flex;margin:0 -20px;padding:0 12px;border-top:1px solid var(--calm-line)}
+.calm-one .calm-steps button{flex:1;padding:12px 6px 10px;border:0;border-bottom:2px solid transparent;background:none;text-align:start;font-size:13px;line-height:1.35;color:var(--calm-mut)}
+.calm-one .calm-steps b{display:block;font-size:20px;font-weight:800;color:var(--calm-ink)}
+.calm-one .calm-steps .zero b{color:var(--calm-ink-4)}
+.calm-one .calm-steps [aria-pressed=true]{font-weight:700;color:var(--calm-ink);border-bottom-color:var(--calm-ink)}
+/* the important card = the notification card */
+.calm-one .calm-cir{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--calm-ink);box-shadow:0 2px 8px rgba(22,33,46,.12)}
+.calm-one .calm-note{--tint:#8B95A1;--word:var(--calm-orange);position:relative;overflow:hidden;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:2px 14px;padding:18px 18px 12px;border-radius:24px;background:var(--calm-surface);box-shadow:0 1px 2px rgba(22,33,46,.05),0 12px 30px rgba(22,33,46,.09)}
+.calm-one .calm-note.wait{--tint:#F9B79C}
+.calm-one .calm-note.ok{--tint:var(--calm-green);--word:var(--calm-green)}
+.calm-one .calm-note.no{--tint:var(--calm-red);--word:var(--calm-red)}
+.calm-one .calm-note::before{content:"";position:absolute;top:0;inset-inline-start:0;width:220px;height:170px;pointer-events:none;background:radial-gradient(circle at 100% 0,color-mix(in srgb,var(--tint) 20%,transparent),transparent 70%)}
+.calm-one .calm-note>*{position:relative}
+.calm-one .calm-note .calm-cir{grid-row:1/4}
+.calm-one .calm-note h3{grid-column:2;font-size:16px;line-height:1.5;padding-top:2px}
+.calm-one .calm-note em{font-style:normal;color:var(--word)}
+.calm-one .calm-note .calm-amt{font-size:20px;font-weight:800}
+.calm-one .calm-note .calm-icon-btn{margin:-8px 0 0 -8px}
+.calm-one .calm-note>p{grid-column:2/4;color:var(--calm-mut)}
+.calm-one .calm-note .calm-acts{grid-column:2/4;display:flex;gap:8px;margin-top:4px}
+/* the list */
+.calm-one .calm-lh{display:flex;align-items:center;gap:8px;padding:12px 20px 6px}
+.calm-one .calm-lh h3{flex:1;font-size:16px}
+.calm-one .calm-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:baseline;padding:12px 20px 6px;border-top:1px solid var(--calm-line)}
+.calm-one .calm-row h4{font-size:16px;line-height:1.5}
+.calm-one .calm-row .calm-amt{font-size:16px}
+.calm-one .calm-row>p{grid-column:1/-1;font-size:13px;color:var(--calm-mut)}
+.calm-one .calm-row .calm-acts{grid-column:1/-1;display:flex;justify-content:space-between}
+/* nothing here */
+.calm-one .calm-empty{padding:30px 20px;text-align:center;color:var(--calm-mut)}
+.calm-one .calm-empty .calm-cir{margin:0 auto 10px}
+.calm-one .calm-empty b{display:block;font-size:16px;color:var(--calm-ink)}
+/* the window */
+.calm-one .calm-dlg{border:0;padding:0;width:min(520px,100%);max-height:92dvh;border-radius:24px;background:var(--calm-surface);color:var(--calm-ink);box-shadow:0 18px 40px rgba(22,33,46,.16)}
+.calm-one .calm-dlg::backdrop{background:rgba(22,33,46,.32)}
+.calm-one .calm-dlg-h{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:4px;padding:10px 10px 4px;background:var(--calm-surface)}
+.calm-one .calm-dlg-h h3{flex:1;font-size:16px}
+.calm-one .calm-dlg-b{display:grid;gap:16px;padding:4px 20px 18px}
+.calm-one .calm-dlg-b label{display:grid;gap:4px;font-size:13px;color:var(--calm-mut)}
+.calm-one .calm-dlg-f{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--calm-line);background:var(--calm-surface)}
+.calm-one .calm-dlg-f .primary{flex:1;min-height:48px}
+@media(min-width:760px){
+  .calm-one .calm-row{grid-template-columns:minmax(0,1fr) 130px 290px;align-items:center;padding:12px 20px}
+  .calm-one .calm-row>p{grid-column:1;grid-row:2}
+  .calm-one .calm-row .calm-amt{grid-column:2;grid-row:1/3}
+  .calm-one .calm-row .calm-acts{grid-column:3;grid-row:1/3}
+}
+@media(max-width:600px){
+  .calm-one .calm-note{grid-template-columns:42px minmax(0,1fr) auto;padding:14px 14px 8px}
+  .calm-one .calm-note .calm-cir{width:42px;height:42px}
+  .calm-one :is(.calm-row,.calm-lh){padding-inline:16px}
+  .calm-one .calm-hero{padding:16px 16px 0}
+  .calm-one .calm-steps{margin:0 -16px;padding:0 8px}
+  .calm-one .calm-dlg{margin:auto 0 0;max-width:none;border-radius:24px 24px 0 0}
+  .calm-one .calm-dlg-h{padding-top:18px}
+  .calm-one .calm-dlg-h::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:9px;background:#DDE1E7}
+}

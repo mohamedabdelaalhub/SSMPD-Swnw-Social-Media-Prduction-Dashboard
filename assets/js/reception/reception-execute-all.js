@@ -113,7 +113,9 @@ function open(c,visitId){var v=((c.data&&c.data.visits)||[]).filter(function(x){
 function draw(c,v,list,pulseCodes){var e=esc,data=c.data||{},ap=(data.appointments||[]).filter(function(a){return a.id===v.appointment_id;})[0]||{};
  var isPulse=function(o){return pulseCodes.indexOf(o.snapshot&&o.snapshot.code)>=0;};
  var depts=[];list.forEach(function(o){var dp=o.snapshot&&o.snapshot.department||'';if(depts.indexOf(dp)<0)depts.push(dp);});
- var provs=function(dp){return (data.providers||[]).filter(function(p){return p.active!==false&&(!dp||p.department===dp||((data.provider_departments||{})[p.id]||[]).indexOf(dp)>=0);});};/* + extra departments (provider_departments) */
+ var provs=function(dp){return (data.providers||[]).filter(function(p){return p.active!==false&&(!dp||p.department===dp||((data.provider_departments||{})[p.id]||[]).indexOf(dp)>=0||does(p,dp));});};/* + extra departments (provider_departments) */
+ /* + the doctor already on the service, and a doctor who does it by a service scope (أشعة الأسنان عند دكاترة الأسنان — staff 2026-12-24) */
+ function does(p,dp){return list.some(function(o){var sn=o.snapshot||{};return (sn.department||'')===dp&&(o.provider_id===p.id||(!!sn.code&&((data.provider_service_scopes||{})[p.id]||[]).indexOf(sn.code)>=0));});}
  var pick='<input type="search" class="xall-q" data-xall-q placeholder="دوّر في الخدمات" aria-label="دوّر في الخدمات"'+(list.length<9?' hidden':'')+'><div class="xall-list" data-xall-list>'+list.map(function(o){
    return '<label class="xall-pick" data-xall-row="'+e(o.id)+'"><input type="checkbox" data-xall-on value="'+e(o.id)+'" checked><span><b>'+e(nameOf(o))+'</b><small>'+e((o.snapshot&&o.snapshot.minutes||'')+(o.snapshot&&o.snapshot.minutes?' د':''))+(isPulse(o)?' · بالنبضة':'')+'</small></span><span>'+num(netOf(o))+'</span></label>';}).join('')+'</div>'+
    '<p class="rbm-hint">شيل العلامة من أي خدمة مش هتتعمل دلوقتي، وهتفضل «مستنية تنفيذ».</p>';
