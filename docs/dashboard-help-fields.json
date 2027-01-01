@@ -1,9 +1,9 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2875,
-    "labels": 2096,
-    "files": 296,
+    "definitions": 2871,
+    "labels": 2094,
+    "files": 295,
     "groups": 2208
   },
   "fields": [
@@ -9010,26 +9010,6 @@
       "tab": "accounting",
       "article": "ledger-guide",
       "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
-    },
-    {
-      "file": "finance-supplier-outside.js",
-      "label": "المبلغ",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "accounting",
-      "article": "collections",
-      "text_sha256": "125776655945829a368efb4a81dbc0efc7321372b5cd97b419805d08b8d6744d"
-    },
-    {
-      "file": "finance-supplier-outside.js",
-      "label": "سبب الرفض",
-      "name": "",
-      "kind": "label",
-      "forms": [],
-      "tab": "accounting",
-      "article": "ledger-guide",
-      "text_sha256": "a21ad9d28e2191e6557244226e39fd526699de2cecda568291a4f8dceb372f43"
     },
     {
       "file": "finance-supplier-page.js",
