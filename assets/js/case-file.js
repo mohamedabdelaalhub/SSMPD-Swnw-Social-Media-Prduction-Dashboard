@@ -18,12 +18,14 @@
   function dayName(v) { return K.date(v + 'T12:00:00Z'); }
   function stayDay(f) { return Math.round((Date.parse(K.S.b.today) - Date.parse(K.day(f.started_at))) / 864e5) + 1; }
   function where(f) { return (f.place || '—') + (f.ended_at ? ' · خرج ' + K.when(f.ended_at) : f.kind === 'day_case' ? ' · حالة نهارية' : ' · اليوم ' + stayDay(f)); }
+  /* left, and something is still open on the account: the file stays in the list until it is closed */
+  function owes(f) { var s = f.sums; return !!f.ended_at && (s.left > 0 || s.waiting > 0 || s.unpriced > 0 || s.unsplit > 0); }
   /* the one word of a file: what needs attention first */
   function state(f) {
-    var s = f.sums; if (s.alert) return [s.used + '% من ' + (cash(f) ? 'المدفوع' : 'الموافقة'), 'wait']; if (s.waiting) return ['بند ينتظر الاعتماد', 'wait']; if (!cash(f) && s.share == null) return ['نسبة الجهة لم تُحدد', 'wait'];
+    var s = f.sums; if (owes(f) && s.left > 0) return ['خرج وعليه مبلغ', 'no']; if (s.alert) return [s.used + '% من ' + (cash(f) ? 'المدفوع' : 'الموافقة'), 'wait']; if (s.waiting) return ['بند ينتظر الاعتماد', 'wait']; if (!cash(f) && s.share == null) return ['نسبة الجهة لم تُحدد', 'wait'];
     if (s.unpriced) return [lineCount(s.unpriced) + ' بلا سعر', 'wait']; return s.total > 0 && s.left <= 0 ? ['مغطى', 'ok'] : null;
   }
-  function money(f) { return [['الحساب الآن', unit(f.sums.total)], cash(f) ? ['المدفوع', unit(f.sums.paid)] : ['على الجهة', f.sums.unsplit ? { h: 'لم يُحدد' } : unit(f.sums.payer)], ['على المريض', f.sums.unsplit ? { h: 'لم يُحدد' } : unit(f.sums.patient)]]; }
+  function money(f) { return (owes(f) && f.sums.left > 0 ? [['المتبقي عليه', unit(f.sums.left)]] : []).concat([['الحساب الآن', unit(f.sums.total)], cash(f) ? ['المدفوع', unit(f.sums.paid)] : ['على الجهة', f.sums.unsplit ? { h: 'لم يُحدد' } : unit(f.sums.payer)], ['على المريض', f.sums.unsplit ? { h: 'لم يُحدد' } : unit(f.sums.patient)]]); }
   function bar(p) { return p == null ? '' : '<div class="cf-bar" role="img" aria-label="المستهلك ' + p + '%"><i style="width:' + Math.min(100, Math.max(0, p)) + '%"' + (K.S.b.rules.alert_percent <= p ? ' class="hi"' : '') + '></i></div>'; }
 
   /* ---------- the lists ---------- */
@@ -33,8 +35,8 @@
     return K.list(t ? 'found' : 'files', t ? 'نتيجة البحث' : 'الملفات', l.map(function (f) { return { t: f.patient, p: where(f), w: state(f), k: money(f), g: K.go('open', 'فتح الملف', f.id) }; }), t ? 'لا توجد نتيجة.' : 'لا يوجد مريض على سرير الآن.');
   }
   function files(b) {
-    var l = b.files, n = function (g) { return l.filter(g).length; };
-    return K.top('ملفات الحالات') + tabs(b, 'files') + K.hero('ملفات مفتوحة الآن', l.length, '', 'لكل مريض حساب واحد منذ دخوله', [[n(function (f) { return f.sums.alert; }), 'بلغ حد التنبيه', 'wait'], [n(function (f) { return f.sums.waiting; }), 'بند ينتظر', 'wait'], [n(function (f) { return f.sums.unpriced; }), 'به بنود بلا سعر', '']]) +
+    var l = b.files, n = function (g) { return l.filter(function (f) { return !f.ended_at && g(f); }).length; }, out = l.filter(owes).length;
+    return K.top('ملفات الحالات') + tabs(b, 'files') + K.hero('ملفات مفتوحة الآن', n(Boolean), '', 'لكل مريض حساب واحد منذ دخوله', [[n(function (f) { return f.sums.alert; }), 'بلغ حد التنبيه', 'wait'], [n(function (f) { return f.sums.waiting; }), 'بند ينتظر', 'wait'], [n(function (f) { return f.sums.unpriced; }), 'به بنود بلا سعر', '']].concat(out ? [[out, 'خرجوا والحساب مفتوح', 'no']] : [])) +
       (l.length ? '<label class="calm-search cf-find"><input data-g="find" placeholder="اسم المريض أو رقم الملف أو السرير" aria-label="بحث في الملفات" value="' + esc(q) + '"></label>' : '') + '<div data-files class="g">' + fileList(b) + '</div>' +
       (b.can.setup ? '<section class="calm-card"><button type="button" class="task" style="border:0" data-a="setup"><span class="calm-cir">' + K.I.set + '</span><span><h4>إعدادات الحساب</h4><small>درجات الغرف وأسعارها، وحساب الأيام، ومن يفعل ماذا</small></span><span></span></button></section>' : '');
   }
