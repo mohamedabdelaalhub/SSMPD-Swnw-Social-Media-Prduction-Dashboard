@@ -1,0 +1,15 @@
+/* «إشعار على الموبايل» (assets/js/ask-push.js): the card is built from the calm pieces (swnw-calm.css); the row lives in «إعداداتي» (home-settings.css). */
+.ask-push-card.calm-one{padding:12px 14px 0;box-sizing:border-box;width:100%}
+.ask-push-card .calm-note{padding-bottom:14px}.ask-push-card .calm-note h3{padding-top:8px}
+.ask-push-card .calm-note::before{height:220px;background:radial-gradient(circle 210px at 100% 0,color-mix(in srgb,var(--tint) 20%,transparent),transparent 100%)}
+.ask-push-in{grid-column:1/-1;display:grid;gap:10px;margin-top:10px}
+.ask-push-in p{color:var(--calm-ink)}
+.ask-push-in .calm-btn{width:100%;min-height:48px;justify-content:center}.ask-push-in .calm-btn.quiet{min-height:44px}
+.ask-push-steps{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;gap:10px}
+.ask-push-steps li{counter-increment:s;display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;font-size:14px;line-height:1.6;color:#16212E}
+.ask-push-steps li::before{content:counter(s);font-weight:800;color:#0F369D}
+.ask-push-steps svg{width:18px;height:18px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.calm-one .ask-push-in .ask-push-err,.ph-settings-body .ask-push-err{margin:8px 0 0;font-size:13px;font-weight:700;color:#D0402A}
+.ask-push-more{margin-top:10px;padding-top:12px;border-top:1px solid #E9ECF1;display:grid;gap:10px}.ask-push-more b{font-size:14px}
+.ask-push-how summary{display:inline-flex;align-items:center;min-height:44px;font-size:13px;color:#6B7480;cursor:pointer;list-style:none}.ask-push-how summary::-webkit-details-marker{display:none}
+.ph-settings-body .ask-push-how p{margin:0 0 4px}
