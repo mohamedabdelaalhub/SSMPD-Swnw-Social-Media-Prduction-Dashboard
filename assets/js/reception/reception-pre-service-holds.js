@@ -220,7 +220,9 @@
     var M = w.SSMPDMiniCards; if (!M || !M.slot) return;
     access(c).then(function (a) {
       if (!a || !c.host.isConnected) return;
-      if (a.take || +a.incoming > 0) {
+      var R = w.SSMPDRoles, who = w.SSMPDAuth && w.SSMPDAuth.currentAdmin, nurse = !!(R && R.isNursingOnly && who && R.isNursingOnly(who));
+      // #67: nursing alone does not see the card — unless money is on their name or waiting for them (never hidden)
+      if (nurse ? (+a.mine_count > 0 || +a.incoming > 0) : (a.take || +a.incoming > 0)) {
         var el = M.slot(c.host, 'pre-holds', 3); el.setAttribute('aria-label', 'تحصيل قبل إجراء الخدمة معايا — افتح التفاصيل');
         el.innerHTML = '<h4>تحصيل قبل إجراء الخدمة معايا</h4><span class="go">افتح ‹</span><span class="nums"><span class="n' + (+a.mine > 0 ? ' wait' : '') + '"><b>' + money(a.mine) + '</b> ج.م</span><span class="n"><b>' + (+a.mine_count || 0) + '</b> مبلغ</span>' + (+a.incoming > 0 ? '<span class="n late"><b>' + a.incoming + '</b> مستني تستلم</span>' : '') + '</span>';
         el.onclick = function () { mine(c); };

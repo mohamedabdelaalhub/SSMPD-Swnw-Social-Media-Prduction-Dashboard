@@ -25,7 +25,7 @@ const OPP=[{id:'pk1',item:'قطن',unit:'قطعة',location:'رئيسي أسنا
 for(const [w,h] of [[1280,900],[390,844]]){
  // NURSE — the line on «تنفيذ وتسجيل المستلزمات»
  let p=await page(b,w,h,['nursing']);await nursing(p);
- await p.click('[data-nd="performer"]');await p.waitForSelector('[data-pf-order="o2"] [data-pf="add"]');
+ await p.click('[data-nd="tools"]');await p.click('[data-nd="performer"]');await p.waitForSelector('[data-pf-order="o2"] [data-pf="add"]');
  await p.click('[data-pf-order="o2"] [data-pf="add"]');await p.fill('[data-pf-search="o2"]','قطن');await p.click('[data-pf-order="o2"] [data-pf="pick"][data-item="CTN"]');
  const L=line('o2','CTN');await p.waitForSelector(L+'.ps-op');
  assert.equal(await p.locator(L+' [data-pf="inc"]').count(),0,'no − / + on an open-pack line');assert.match(await p.textContent(L),/تكلفة بس/);assert.match(await p.textContent(L),/فاضل تقريباً 0\\.4/);
@@ -41,7 +41,7 @@ for(const [w,h] of [[1280,900],[390,844]]){
  // ✕ removes an open-pack line
  await p.click('[data-pf-order="o3"] [data-pf="add"]');await p.fill('[data-pf-search="o3"]','قطن');await p.click('[data-pf-order="o3"] [data-pf="pick"][data-item="CTN"]');
  await p.click(line('o3','CTN')+' [data-pf="rm"]');assert.equal(await p.locator(line('o3','CTN')).count(),0,'✕ removes the line');
- await p.click('[data-pf="back"]');await p.waitForSelector('.nd-pc');
+ await p.click('[data-pf="back"]');
  // NURSE — «العبوة المفتوحة»: packs only
  await p.click('[data-nd="openpack"]');await p.waitForSelector('[data-op-pack="pk1"]');
  assert.equal(await p.locator('[data-op="tab"][data-t="items"]').count(),0,'a nurse has no «الأصناف» tab');
@@ -51,9 +51,9 @@ for(const [w,h] of [[1280,900],[390,844]]){
  await p.waitForFunction(()=>__t.some(t=>/تسجيل هالك/.test(t[0])));
  c=(await calls(p,'close_waste')).pop();assert.deepEqual(c[2],{pack_id:'pk1',reason:'وقعت على الأرض'});
  await p.waitForSelector('[data-op-pack="pk1"] .op-tag.w');assert(await fit(p),'no sideways scroll on «العبوة المفتوحة» at '+w);
- await p.click('[data-op="back"]');await p.waitForSelector('.nd-pc');assert.deepEqual(p.errors,[]);await p.close();
+ await p.click('[data-op="back"]');await p.click('[data-nd="home"][aria-label="رجوع"]');await p.waitForSelector('.nd-pc');assert.deepEqual(p.errors,[]);await p.close();
  // HEAD NURSING — «الأصناف»
- p=await page(b,w,h,['head_nursing']);await nursing(p);await p.click('[data-nd="openpack"]');await p.waitForSelector('[data-op-item="CTN"]');
+ p=await page(b,w,h,['head_nursing']);await nursing(p);await p.click('[data-nd="tools"]');await p.click('[data-nd="openpack"]');await p.waitForSelector('[data-op-item="CTN"]');
  assert.equal(await p.locator('[data-op-item="ANS"] [data-op="save"]').count(),0,'billable item: no buttons');assert.match(await p.textContent('[data-op-item="ANS"]'),/بيتحاسب عليه المريض/);
  await p.fill('[data-op-q]','جلا');assert.equal(await p.locator('[data-op-item]').count(),1,'search by typing');
  await p.fill('[data-op-item="GLV"] [data-op-n="large"]','0.3');await p.click('[data-op-item="GLV"] [data-op="save"]');
@@ -62,7 +62,7 @@ for(const [w,h] of [[1280,900],[390,844]]){
  await p.fill('[data-op-q]','');await p.waitForSelector('[data-op-item="CTN"] [data-op="off"]');await p.click('[data-op-item="CTN"] [data-op="off"]');
  await p.waitForFunction(()=>__calls.filter(c=>c[1]==='set').length>=2);c=(await calls(p,'set')).pop();assert.equal(c[2].enabled,false);
  await p.click('[data-op="tab"][data-t="packs"]');await p.waitForSelector('[data-op-pack]');
- assert(await fit(p));await p.click('[data-op="back"]');await p.waitForSelector('.nd-pc');assert.deepEqual(p.errors,[]);await p.close();}
+ assert(await fit(p));await p.click('[data-op="back"]');await p.click('[data-nd="home"][aria-label="رجوع"]');await p.waitForSelector('.nd-pc');assert.deepEqual(p.errors,[]);await p.close();}
 console.log('PASS «العبوة المفتوحة» UI (1280 + 390): nurse — قليل/متوسط/كتير + «العبوة خلصت؟» + ✕ on the line, «نفّذت ✓» sends level + pack_finished, no consent; packs tab only, «اتبهدلت» needs a reason then close_waste + «تسجيل هالك» reminder, «→ رجوع»; head nursing — search, «حفظ» / «رجّعه عادي» send set, billable has no buttons; no sideways scroll');
 }finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1);});`;
 const file=path.join(require('os').tmpdir(),'open-pack-ui-'+process.pid+'.cjs');

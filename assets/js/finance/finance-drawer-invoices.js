@@ -26,7 +26,9 @@
     return Promise.resolve(c.rpc(name, args)).then(function (r) { if (r && r.error) { var e = new Error(r.error.message || 'حصل خطأ'); e.hint = r.error.hint; throw e; } return r ? r.data : null; });
   }
   function drawer(a, p) { return rpc('clinic_finance_drawer_request', { p_action: a, p: p }); }
-  function name(l) { return l.kind === 'opening' ? 'رصيد افتتاحي' : 'فاتورة ' + ltr(l.reference || 'من غير رقم'); }
+  /* kinds: invoice (store goods), opening, and asset / expense = a device or a maintenance invoice recorded «آجل على المورد» in «مصروف أو أصل ثابت» (mig 20261224470000) */
+  var CREDIT = { asset: 'أصل ثابت', expense: 'مصروف' };
+  function name(l) { return l.kind === 'opening' ? 'رصيد افتتاحي' : CREDIT[l.kind] ? esc(l.title) + ' — فاتورة ' + ltr(l.reference || 'من غير رقم') : 'فاتورة ' + ltr(l.reference || 'من غير رقم'); }
 
   /* o: supplier_id, request_id, amount() → the money to cover, preset [{id,amount}], later (desk), atMost (old payments) */
   function box(host, o) {
@@ -54,7 +56,7 @@
     }
     function draw() {
       if (!lines.length && !later) {
-        host.innerHTML = '<b class="dri-h">' + esc(o.title || 'المبلغ ده بيسدد إيه؟') + '</b><p class="dri-note" data-dri-none>مفيش فواتير مفتوحة للمورد ده. سجّل الفاتورة بأصنافها في المخزن الأول، وبعدين ارجع هنا.</p><button type="button" class="dri-go" data-dri-retry>سجلتها — حدّث</button>';
+        host.innerHTML = '<b class="dri-h">' + esc(o.title || 'المبلغ ده بيسدد إيه؟') + '</b><p class="dri-note" data-dri-none>مفيش فواتير مفتوحة للمورد ده. فاتورة أصناف: سجّلها في المخزن الأول. صيانة أو جهاز: سجّلها من «مصروف أو أصل ثابت» آجل على المورد. وبعدين ارجع هنا.</p><button type="button" class="dri-go" data-dri-retry>سجلتها — حدّث</button>';
         host.querySelector('[data-dri-retry]').onclick = load; return;
       }
       if (later) spread();
@@ -62,8 +64,8 @@
         (lines.length >= 9 ? '<input type="search" class="dri-find" data-dri-find placeholder="ابحث برقم الفاتورة أو التاريخ" aria-label="ابحث برقم الفاتورة أو التاريخ" autocomplete="off">' : '') +
         '<div class="dri-list">' + lines.map(function (l) {
           var on = order.indexOf(l.id) >= 0;
-          return '<div class="dri-i' + (on ? ' on' : '') + '" data-dri-line="' + esc(l.id) + '" data-q="' + esc(norm([l.kind === 'opening' ? 'رصيد افتتاحي' : l.reference, day(l.day)].join(' '))) + '">' +
-            '<label><input type="checkbox" data-dri-chk' + (on ? ' checked' : '') + '><span>' + name(l) + '<small>' + ltr(day(l.day)) + ' · <span style="white-space:nowrap">الباقي عليها ' + cash(l.open) + '</span>' + '</small></span></label>' +
+          return '<div class="dri-i' + (on ? ' on' : '') + '" data-dri-line="' + esc(l.id) + '" data-q="' + esc(norm([l.kind === 'opening' ? 'رصيد افتتاحي' : l.reference, l.title, CREDIT[l.kind], day(l.day)].join(' '))) + '">' +
+            '<label><input type="checkbox" data-dri-chk' + (on ? ' checked' : '') + '><span>' + name(l) + '<small>' + (CREDIT[l.kind] ? CREDIT[l.kind] + ' · ' : '') + ltr(day(l.day)) + ' · <span style="white-space:nowrap">الباقي عليها ' + cash(l.open) + '</span>' + '</small></span></label>' +
             (later ? '' : '<input class="dri-amt" data-dri-amt inputmode="decimal" autocomplete="off" aria-label="المبلغ من الفاتورة دي"' + (on ? ' value="' + (picked[l.id] / 100).toFixed(2) + '"' : ' hidden') + '>') + '</div>'; }).join('') +
         (later ? '<div class="dri-i' + (order.length ? '' : ' on') + '" data-dri-later><label><input type="checkbox" data-dri-later-chk' + (order.length ? '' : ' checked') + '><span>لسه ما اتسجلتش<small>المحاسب هيختارها قبل الموافقة</small></span></label></div>' : '') +
         '</div><div class="dri-sum" data-dri-sum role="status"></div>';
@@ -96,7 +98,7 @@
     function value() {
       if (!ready) { if (later) return null; throw new Error(failed || 'استنى لحظة، الفواتير لسه بتتحمّل'); }
       if (later) spread();
-      if (!order.length) { if (later) return null; throw new Error(lines.length ? 'اختار الفاتورة اللي المبلغ ده بيسددها' : 'سجّل فاتورة المورد في المخزن الأول، وبعدين وافق'); }
+      if (!order.length) { if (later) return null; throw new Error(lines.length ? 'اختار الفاتورة اللي المبلغ ده بيسددها' : 'سجّل فاتورة المورد الأول، وبعدين وافق'); }
       var t = total(), n = need();
       order.forEach(function (id) {
         var l = line(id), v = picked[id];

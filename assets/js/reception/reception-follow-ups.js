@@ -153,6 +153,7 @@ function newModal(){var c=state.ctx,data=c&&c.data;if(!data||typeof c.modal!=='f
  f.elements.from_appt.onchange=function(){var a=(data.appointments||[]).find(function(x){return x.id===this.value;}.bind(this));if(!a)return;f.elements.patient_id.value=a.patient_id;f.elements.provider_id.value=a.provider_id;};
  root.querySelector('.rfu-after').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-after]');if(!b)return;root.querySelectorAll('[data-after]').forEach(function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b));});f.elements.due_date.hidden=b.getAttribute('data-after')!=='date';});}
 function decorate(c,section){if(!c||!c.host||!c.data||!c.data.workspace||c.data.workspace.mode!=='live')return;if(section&&section!=='operations'&&section!=='appointments')return;
+ var R=w.SSMPDRoles,a=w.SSMPDAuth&&w.SSMPDAuth.currentAdmin;if(R&&R.isNursingOnly&&a&&R.isNursingOnly(a))return;   // #67: hidden for nursing alone
  state.ctx=c;state.ws=c.data.workspace.id||c.workspace;render();load();}
 w.SSMPDFollowUps={decorate:decorate,load:load,state:state,_t:{rowHtml:rowHtml,cardHtml:cardHtml,dueBadge:dueBadge,waLink:waLink,WINDOW_DAYS:WINDOW_DAYS}};
 })(window,document);
