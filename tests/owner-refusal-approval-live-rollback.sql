@@ -1,15 +1,22 @@
--- live dry-run of supabase/migrations/20261227130000_owner_refusal_approval.sql: everything is undone at the end. Invented people, branch, drawer and amounts only; no real case is
+-- live dry-run of supabase/migrations/20270103305000_owner_refusal_approval.sql: everything is undone at the end. Invented people, branch, drawer and amounts only; no real case is
 -- touched and no real person is signed in.
 begin;
 create temp table _r(n int, ok boolean, what text) on commit drop;
+-- the books as they were before this run (everything made here carries now()): ledger, journal, every drawer and safe, and the shifts that are open
+create function pg_temp.books() returns text language sql as $f$ select concat_ws(' | ',
+  (select 'ledger ' || count(*) || ' ' || coalesce(sum(l.debit), 0) || ' ' || coalesce(sum(l.credit), 0) from clinic_finance.lines l join clinic_finance.entries e on e.id = l.entry_id where e.created_at < now() and not exists (select 1 from public.admins a where a.id = e.created_by and a.email like 'orf-%@invalid.test')),
+  (select 'journal ' || count(*) || ' ' || coalesce(sum(l.debit), 0) || ' ' || coalesce(sum(l.credit), 0) from clinic_reception.journal_lines l join clinic_reception.journal j on j.id = l.entry_id where j.created_at < now()),
+  (select 'drawers ' || coalesce(sum(l.debit - l.credit), 0) from clinic_finance.lines l join clinic_finance.entries e on e.id = l.entry_id where e.created_at < now() and not exists (select 1 from public.admins a where a.id = e.created_by and a.email like 'orf-%@invalid.test') and l.account in (select g.account_code from clinic_finance.registers g)),
+  (select 'open shifts ' || count(*) || ' ' || md5(coalesce(string_agg(to_jsonb(s)::text, ',' order by s.id), '')) from clinic_finance.shifts s where s.status = 'open' and not exists (select 1 from public.admins a where a.id = s.cashier_id and a.email like 'orf-%@invalid.test'))) $f$;
+create temp table _books on commit drop as select pg_temp.books() b;
 -- every function that the rollback must give back exactly
 create temp table _fp on commit drop as select p.oid::regprocedure::text s, md5(pg_get_functiondef(p.oid)) h, (select string_agg(x::text, ',' order by x::text) from unnest(p.proacl) x) acl
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('clinic_finance', 'public', 'ro_inner') and p.prokind = 'f';
 -- >>> body >>>
 set local lock_timeout = '5s';
 do $$ begin
-  if to_regprocedure('clinic_finance.case_owner_refusal(uuid)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
-  if to_regclass('clinic_finance.owner_override') is null or to_regclass('clinic_finance.platform_repairs') is null then raise exception 'طبّق حساب المالك (20261205270000) ورجوع فلوس المنصات (20261224460000) الأول'; end if;
+  if to_regprocedure('clinic_finance.case_owner_refusal(uuid)') is not null then raise exception 'سبق تطبيق هذا الملف'; end if;
+  if to_regclass('clinic_finance.owner_override') is null or to_regclass('clinic_finance.platform_repairs') is null then raise exception 'طبّق حساب المالك (20261205270000) ورجوع فلوس المنصات (20261224460000) أولًا'; end if;
 end $$;
 
 -- the owner by ACCOUNT (the one row the owner's contract approvals already use), never by role: other people are super_admin too
@@ -44,7 +51,7 @@ create trigger owner_refusal_guard before update of settle_status on clinic_fina
 do $$ declare f constant regprocedure := 'public.clinic_finance_case_settle(text,jsonb,uuid)'; d text := pg_get_functiondef(f); a constant text := $a$'settle_by_name', (select$a$; n int;
 begin
   n := (length(d) - length(replace(d, a, ''))) / length(a);
-  if n <> 1 then raise exception 'نقطة الربط في clinic_finance_case_settle موجودة % مرة — النسخة الحية اتغيّرت (md5 %)', n, md5(d); end if;
+  if n <> 1 then raise exception 'نقطة الربط في clinic_finance_case_settle موجودة % مرة: تغيّرت النسخة الحية (md5 %)', n, md5(d); end if;
   execute replace(d, a, $b$'owner_refused', (select jsonb_build_object('at', w.at, 'note', w.note, 'me', clinic_finance.is_owner_account(me)) from clinic_finance.case_owner_refusal(x.id) w), $b$ || a);
 end $$;
 
@@ -70,7 +77,7 @@ do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perfo
 create temp table _w(k text primary key, id uuid not null default gen_random_uuid(), u uuid not null default gen_random_uuid()) on commit drop;
 insert into _w(k) values ('cashier'), ('cashier2'), ('asker'), ('keeper'), ('holder'), ('owner'), ('admin2'), ('other');
 insert into auth.users(id, aud, role, email, created_at, updated_at) select u, 'authenticated', 'authenticated', 'orf-' || left(u::text, 8) || '@invalid.test', now(), now() from _w;
-insert into public.admins(id, user_id, email, name, role, active) select id, u, 'orf-' || left(u::text, 8) || '@invalid.test', 'تجربة ' || k || ' (rollback)',
+insert into public.admins(id, user_id, email, name, role, active) select id, u, 'orf-' || left(u::text, 8) || '@invalid.test', case k when 'cashier' then 'كاشير تجربة أول' when 'cashier2' then 'كاشير تجربة ثان' when 'asker' then 'طالب تجربة تسوية' when 'keeper' then 'أمين تجربة خزينة' when 'holder' then 'حائز تجربة عهدة' when 'owner' then 'مالك تجربة تسوية' when 'admin2' then 'مدير تجربة عام' else 'مراجع تجربة تسوية' end,
   case when k in ('owner', 'admin2') then 'super_admin' when k like 'cashier%' then 'reception' else 'financial_manager' end, true from _w;
 insert into public.admin_module_permissions(admin_id, module_key, can_view, can_create, can_update) select id, 'accounting', true, true, true from _w where k in ('asker', 'keeper', 'holder', 'other');
 create function pg_temp.w(p text) returns uuid language sql as $f$ select id from _w where k = p $f$;
@@ -161,7 +168,7 @@ end $t$;
 
 delete from clinic_finance.owner_override where admin_id = pg_temp.w('owner');
 -- >>> rollback >>>
-do $$ begin if to_regprocedure('clinic_finance.review_inbox_before_owner_refusal()') is null then raise exception 'مش متطبّق'; end if; end $$;
+do $$ begin if to_regprocedure('clinic_finance.review_inbox_before_owner_refusal()') is null then raise exception 'غير مطبّق'; end if; end $$;
 drop function public.clinic_review_inbox();
 alter function clinic_finance.review_inbox_before_owner_refusal() rename to clinic_review_inbox;
 alter function clinic_finance.clinic_review_inbox() set schema public;
@@ -170,7 +177,7 @@ grant execute on function public.clinic_review_inbox() to authenticated;
 do $$ declare d text := pg_get_functiondef('public.clinic_finance_case_settle(text,jsonb,uuid)'::regprocedure);
   b constant text := $b$'owner_refused', (select jsonb_build_object('at', w.at, 'note', w.note, 'me', clinic_finance.is_owner_account(me)) from clinic_finance.case_owner_refusal(x.id) w), $b$;
 begin
-  if (length(d) - length(replace(d, b, ''))) / length(b) <> 1 then raise exception 'الإضافة في clinic_finance_case_settle مش موجودة مرة واحدة (md5 %)', md5(d); end if;
+  if (length(d) - length(replace(d, b, ''))) / length(b) <> 1 then raise exception 'الإضافة في clinic_finance_case_settle غير موجودة مرة واحدة (md5 %)', md5(d); end if;
   execute replace(d, b, '');
 end $$;
 drop trigger owner_refusal_guard on clinic_finance.cash_cases;
@@ -182,6 +189,7 @@ insert into _r select 10, count(*) = 0, 'the rollback gives every function and g
   from _fp f full join (select p.oid::regprocedure::text s, md5(pg_get_functiondef(p.oid)) h, (select string_agg(x::text, ',' order by x::text) from unnest(p.proacl) x) acl
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('clinic_finance', 'public', 'ro_inner') and p.prokind = 'f') q on q.s = f.s
  where (f.h, f.acl) is distinct from (q.h, q.acl);
-insert into _r select 99, count(*) = 10 and bool_and(ok is true), 'all rows' from _r;
+insert into _r select 11, pg_temp.books() = b, 'what was in the books before is untouched: ledger, journal, drawers and safes, open shifts: ' || b || ' -> ' || pg_temp.books() from _books;
+insert into _r select 99, count(*) = 11 and bool_and(ok is true), 'all rows' from _r;
 select n, ok, what from _r order by n;
 rollback;

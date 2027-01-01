@@ -1,5 +1,5 @@
 // ci:fast
-// The screens of 20261227130000 (a settlement the owner refused is approved by him only), live mode, sample data: «للمراجعة اليوم» as a financial
+// The screens of 20270103305000 (a settlement the owner refused is approved by him only), live mode, sample data: «للمراجعة اليوم» as a financial
 // manager (reason instead of «موافق», «رفض» still works) and as the owner («موافق» works; he is not offered to ask for it himself), and «فروق الخزينة».
 const fs = require('fs'), assert = require('node:assert/strict'), { JSDOM } = require('./helpers/page-jsdom.cjs');
 const R = f => fs.readFileSync(f, 'utf8'), tick = ms => new Promise(r => setTimeout(r, ms || 40)), now = new Date().toISOString(), BLOCK = 'سبق أن رفضها المالك — الموافقة له وحده';

@@ -1,17 +1,17 @@
--- What the owner refused is approved by the owner only (his plan of 27/12/2026, relayed by the main chat). Cash-case settlements only.
+-- What the owner refused is approved by the owner only (his plan of 27/12/2026, and his go of 1/1/2027). Cash-case settlements only.
 -- Fault: after he refused the settlement of a cash difference, the same settlement could be asked for again and approved by any other reviewer.
 -- Now, once he refused a settlement of a case (read from the audit, so older refusals count, and reopening the case does not clear it):
 --   * only his own ACCOUNT approves a settlement of that case. Every reviewer may still refuse it, and anybody who could ask may ask again;
 --   * he cannot file the request himself, because the one who asks never approves: somebody else asks, he approves;
 --   * the inbox and «فروق الخزينة» say so instead of showing a button that would be refused.
 -- Not changed: cases he never refused, «طلب تصحيح السجلات», the platform repair, all other approvals. No data is touched and nothing is posted.
--- Rollback: supabase/rollbacks/20261227130000_owner_refusal_approval.rollback.sql — live dry-run: tests/owner-refusal-approval-live-rollback.sql
+-- Rollback: supabase/rollbacks/20270103305000_owner_refusal_approval.rollback.sql — live dry-run: tests/owner-refusal-approval-live-rollback.sql
 begin;
 -- >>> body >>>
 set local lock_timeout = '5s';
 do $$ begin
-  if to_regprocedure('clinic_finance.case_owner_refusal(uuid)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
-  if to_regclass('clinic_finance.owner_override') is null or to_regclass('clinic_finance.platform_repairs') is null then raise exception 'طبّق حساب المالك (20261205270000) ورجوع فلوس المنصات (20261224460000) الأول'; end if;
+  if to_regprocedure('clinic_finance.case_owner_refusal(uuid)') is not null then raise exception 'سبق تطبيق هذا الملف'; end if;
+  if to_regclass('clinic_finance.owner_override') is null or to_regclass('clinic_finance.platform_repairs') is null then raise exception 'طبّق حساب المالك (20261205270000) ورجوع فلوس المنصات (20261224460000) أولًا'; end if;
 end $$;
 
 -- the owner by ACCOUNT (the one row the owner's contract approvals already use), never by role: other people are super_admin too
@@ -46,7 +46,7 @@ create trigger owner_refusal_guard before update of settle_status on clinic_fina
 do $$ declare f constant regprocedure := 'public.clinic_finance_case_settle(text,jsonb,uuid)'; d text := pg_get_functiondef(f); a constant text := $a$'settle_by_name', (select$a$; n int;
 begin
   n := (length(d) - length(replace(d, a, ''))) / length(a);
-  if n <> 1 then raise exception 'نقطة الربط في clinic_finance_case_settle موجودة % مرة — النسخة الحية اتغيّرت (md5 %)', n, md5(d); end if;
+  if n <> 1 then raise exception 'نقطة الربط في clinic_finance_case_settle موجودة % مرة: تغيّرت النسخة الحية (md5 %)', n, md5(d); end if;
   execute replace(d, a, $b$'owner_refused', (select jsonb_build_object('at', w.at, 'note', w.note, 'me', clinic_finance.is_owner_account(me)) from clinic_finance.case_owner_refusal(x.id) w), $b$ || a);
 end $$;
 

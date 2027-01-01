@@ -1,8 +1,8 @@
 // ci:fast
-// 20261227130000: a settlement the owner refused is approved by his own account only. The real migration text over small stand-ins (invented people and
+// 20270103305000: a settlement the owner refused is approved by his own account only. The real migration text over small stand-ins (invented people and
 // amounts). It first shows the fault (refused, asked again, approved by another reviewer), then the rule, and the exact rollback.
 const { PGlite } = require('@electric-sql/pglite'), fs = require('fs'), assert = require('node:assert/strict');
-const R = f => fs.readFileSync(f, 'utf8'), V = '20261227130000_owner_refusal_approval', up = R(`supabase/migrations/${V}.sql`), down = R(`supabase/rollbacks/${V}.rollback.sql`), live = R('tests/owner-refusal-approval-live-rollback.sql');
+const R = f => fs.readFileSync(f, 'utf8'), V = '20270103305000_owner_refusal_approval', up = R(`supabase/migrations/${V}.sql`), down = R(`supabase/rollbacks/${V}.rollback.sql`), live = R('tests/owner-refusal-approval-live-rollback.sql');
 const cut = (s, m) => s.split(`-- >>> ${m} >>>\n`)[1].split(`-- <<< ${m} <<<`)[0], id = n => '00000000-0000-4000-8000-0000000000' + n;
 const [ASKER, FM, ADMIN2, OWNER] = ['a1', 'a2', 'a3', 'a4'].map(id), [C1, C2] = ['d1', 'd2'].map(id);
 (async () => {
@@ -40,7 +40,7 @@ const [ASKER, FM, ADMIN2, OWNER] = ['a1', 'a2', 'a3', 'a4'].map(id), [C1, C2] = 
   await call(ASKER, 'request', ask(C1)); await call(OWNER, 'review', no(C1)); await call(ASKER, 'request', ask(C1));
   assert.equal((await call(FM, 'review', yes(C1))).settle_status, 'approved', 'the fault: what he refused was approved by somebody else');
   await db.query("update clinic_finance.cash_cases set settle_status='rejected' where id=$1", [C1]);
-  const before = await snap(); await db.exec(up); await assert.rejects(db.exec(up), /من قبل/); await db.exec('rollback');
+  const before = await snap(); await db.exec(up); await assert.rejects(db.exec(up), /سبق تطبيق/); await db.exec('rollback');
 
   assert.equal((await call(OWNER, 'request', ask(C1))).hint, 'owner_asks'); assert.equal((await call(ASKER, 'request', ask(C1))).settle_status, 'pending', 'an old refusal counts; others may ask');
   for (const who of [FM, ADMIN2]) assert.equal((await call(who, 'review', yes(C1))).hint, 'owner_only');
