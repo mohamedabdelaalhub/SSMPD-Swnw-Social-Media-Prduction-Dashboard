@@ -1,0 +1,9 @@
+{
+  "match": "رقم إيصال الصرف",
+  "title": "رقم إيصال الصرف",
+  "text": "رقم إيصال المبلغ الذي رُد للمريض. لا يتكرر.",
+  "article": "hospital-bill",
+  "tabs": [
+    "inpatient_services"
+  ]
+}

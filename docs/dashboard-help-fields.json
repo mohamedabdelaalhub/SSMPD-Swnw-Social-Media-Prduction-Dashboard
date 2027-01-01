@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2871,
-    "labels": 2094,
-    "files": 295,
-    "groups": 2208
+    "definitions": 2873,
+    "labels": 2095,
+    "files": 296,
+    "groups": 2209
   },
   "fields": [
     {
@@ -9988,6 +9988,26 @@
       "tab": "production",
       "article": "fix-visit",
       "text_sha256": "63604ef1eec243d8f5b782cd541154812077ed4594b0d23e16b6e04dada03039"
+    },
+    {
+      "file": "hospital-bill.js",
+      "label": "بحث في باقي المرضى",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "hospital-bill",
+      "text_sha256": "726a6c1a8c5dd859c167562ab12104f942d00177bb83f536e7eff3dfa5962a9e"
+    },
+    {
+      "file": "hospital-bill.js",
+      "label": "اسم المريض أو رقم الملف أو السرير",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "zamzam-bed-board",
+      "text_sha256": "be1de7cbc53dfb31074e8b6226e9222b18dd4703d24b304e64fabe6c19fe85fb"
     },
     {
       "file": "hospital-kitchen.js",
