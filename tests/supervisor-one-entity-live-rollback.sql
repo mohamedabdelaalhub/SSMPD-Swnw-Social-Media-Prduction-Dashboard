@@ -18,6 +18,8 @@ declare v jsonb; m text; s text; home text := current_user; u text := pg_temp.v(
   begin execute p_sql into v; exception when others then get stacked diagnostics m = message_text, s = returned_sqlstate; v := jsonb_build_object('_error', s || ' ' || left(m, 160)); end;
   perform set_config('role', home, true); perform set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
   return v; end $f$;
+-- how many people hold the role (a count only)
+create function pg_temp.sup_count() returns int language sql as $f$ select count(*)::int from public.admins where role = 'system_supervisor' $f$;
 -- a call of a read with every needed value: the workspace, the last week, else empty
 create function pg_temp.sql_(p_name text, p_ws uuid default null) returns text language sql as $f$
   select format('select to_jsonb(public.%I(%s))', p.proname, (select string_agg(case when n like '%workspace%' then format('%L::uuid', p_ws) when n in ('p_from', 'p_day', 'p_date') then '(current_date - 6)' when n = 'p_to' then 'current_date' else 'null::' || format_type(t, null) end, ', ' order by o)
@@ -148,7 +150,7 @@ revoke all on function public.system_supervisor_set(uuid, uuid) from public, ano
 grant execute on function public.system_supervisor_set(uuid, uuid) to authenticated;
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
-insert into _r(step, ok, detail) select '01 nobody holds the role', count(*) = 0, count(*)::text from public.admins where role = 'system_supervisor';
+insert into _r(step, ok, detail) values ('01 nobody holds the role', pg_temp.sup_count() = 0, pg_temp.sup_count()::text);
 do $t$
 declare x record; u uuid; a uuid; br uuid; other uuid; ws uuid; wso uuid; j jsonb; k jsonb; s text; bad text := ''; odd text := ''; m_ int; n int := 0; f record; i int; at text := 'people'; home text := current_user;
 begin
@@ -171,7 +173,7 @@ begin
   j := pg_temp.as_('one', format('select public.system_supervisor_set(%L, %L)', pg_temp.v('a.one'), br)); k := pg_temp.as_('boss', format('select public.system_supervisor_set(%L, %L)', pg_temp.v('a.one'), br));
   insert into _r(step, ok, detail) values ('03 only the super admin gives it, with one entity', j ? '_error' and k->>'branch_id' = br::text, coalesce(j->>'_error', '') || ' / ' || coalesce(k->>'_error', 'ok'));
   k := pg_temp.as_('boss', format('select public.system_supervisor_set(%L, %L)', pg_temp.v('a.two'), other));
-  insert into _r(step, ok, detail) values ('04 a second supervisor for the other entity', k->>'branch_id' = other::text and (select count(*) from public.admins where role = 'system_supervisor') = 2, coalesce(k->>'_error', 'ok'));
+  insert into _r(step, ok, detail) values ('04 a second supervisor for the other entity', k->>'branch_id' = other::text and pg_temp.sup_count() = 2, coalesce(k->>'_error', 'ok'));
   at := '05 second branch';
   set constraints public.ro_supervisor_branch_guard immediate;
   begin insert into public.admin_branches(admin_id, branch_id) values (pg_temp.v('a.one'), other); s := 'accepted'; exception when others then s := sqlstate; end;
