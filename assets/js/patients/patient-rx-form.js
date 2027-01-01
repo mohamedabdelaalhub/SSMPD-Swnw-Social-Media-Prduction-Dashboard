@@ -4,8 +4,8 @@
      • the system never writes, completes or suggests a dose, a time, a day or an alternative; recorded allergy text is shown as written, nothing is matched against it; the doctor records it from here (a drug, or none after asking).
      • a medicine with all its times is followed in the portal; «عند اللزوم» or an incomplete one is printed only, and its line says so. Numbers after saving come from the server.
      • an edit starts from the next dose; «إيقاف الدواء» saves at once and needs no other change on the screen.
-   MEDICINE LIST: none is shipped. To add one later set window.SSMPDRxDrugs = { items: [{ name, name_ar, form }] } before the form opens: the search box
-   appears by itself. While it is empty there is no search box, only «إضافة دواء». */
+   MEDICINE LIST: no outside list. The names the manager approved (rx_drug_names_op, 20270103710000, rx-names.js) are read when the form opens and put in
+   window.SSMPDRxDrugs = { items: [{ name, name_ar, form }] }: the search box appears by itself. Off, empty or not read = no search box, only «إضافة دواء». */
 (function (w, d) {
   'use strict';
   if (w.SSMPDRxForm) return;
@@ -169,9 +169,14 @@
     var s = shell(rx ? 'تعديل الروشتة' : 'روشتة جديدة'), saved = false, DB = w.SSMPDDb;
     s.onclose = function () { if (saved && onSaved) onSaved({ shown: true }); };
     function load(id) { return Promise.resolve(DB.rxFormContext(p.id, id)).then(function (c) { if (c && c.now) c.t0 = Date.now(); return c; }); }
+    function names() {   // never holds the form: after 1.5 seconds it opens without the search box
+      var c = DB.client; if (!c || !c.rpc) return null;
+      return Promise.race([Promise.resolve(c.rpc('rx_drug_names_op', { p_action: 'suggest', p_payload: {} })).then(function (r) { if (r && !r.error && r.data) w.SSMPDRxDrugs = { items: r.data.on && r.data.items || [] }; }).catch(function () {}), new Promise(function (ok) { setTimeout(ok, 1500); })]);
+    }
     function start() {
       s.body.innerHTML = '<div class="rxf-note" data-rxf-wait>جارٍ التحميل…</div>';
-      load(rx && rx.id).then(function (c) {
+      Promise.all([load(rx && rx.id), names()]).then(function (r) {
+        var c = r[0];
         if (!c || !c.now) throw { code: 'PGRST202' };
         form(c);
       }).catch(function (e) {
