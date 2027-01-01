@@ -47,6 +47,15 @@ function table(head,rows,total){return '<table class="t"><thead><tr>'+head.map(f
 function sig(labels){return '<div class="sig'+(labels.length===2?' two':'')+'">'+labels.map(function(l){return '<div><b>'+esc(l[0])+'</b><i>'+(l[1]?esc(l[1]):'&nbsp;')+'</i></div>';}).join('')+'</div>';}
 function page(body){return '<section class="pg"><img class="bg" crossorigin="anonymous" src="'+BASE+'assets/img/swnw-official-letterhead.png" alt=""><div class="bd">'+body+'</div></section>';}
 function flow(body){return '<img class="bgf" crossorigin="anonymous" src="'+BASE+'assets/img/swnw-official-letterhead.png" alt=""><table class="flow"><thead><tr><td><div class="sp-top"></div></td></tr></thead><tfoot><tr><td><div class="sp-bot"></div></td></tr></tfoot><tbody><tr><td><div class="fb">'+body+'</div></td></tr></tbody></table>';}
+/* the same official paper on A4 LANDSCAPE for wide internal statements: the logo and the contact lines keep their shape, only the empty part of the wave is
+   stretched to the wider page. x / y are in units of the letterhead picture taken as 600 × 848. */
+function paperSlice(box,x,y,sx,sy,clip){return '<div style="position:absolute;overflow:hidden;'+box+(clip?';clip-path:'+clip:'')+'"><img crossorigin="anonymous" src="'+BASE+'assets/img/swnw-official-letterhead.png" alt="" style="position:absolute;width:'+(600*sx).toFixed(2)+'mm;height:'+(848*sy).toFixed(2)+'mm;left:'+(-x*sx).toFixed(2)+'mm;top:'+(-y*sy).toFixed(2)+'mm"></div>';}
+function flowLandscape(body){var s=0.21,logo=236,f=0.235,sx=(297-logo*s)/(600-logo);
+ return '<style>@page{size:A4 landscape;margin:0 0 7mm;@bottom-left{content:"صفحة " counter(page) " من " counter(pages);font:9px Tahoma,sans-serif;color:#5B6676;padding-left:10mm}}.lsp{position:fixed;top:0;left:0;width:297mm;height:202mm;z-index:0}.flow{width:297mm;table-layout:fixed}.flow .sp-top{height:28mm}.flow .sp-bot{height:27mm}.flow .fb{padding:0 10mm}</style>'+
+  '<div class="lsp" aria-hidden="true">'+paperSlice('left:0;top:0;width:'+(logo*s).toFixed(2)+'mm;height:25.2mm',0,0,s,s)+paperSlice('left:'+(logo*s-sx).toFixed(2)+'mm;top:0;right:0;height:25.2mm',logo-1,0,sx,s)+
+  paperSlice('left:0;bottom:0;width:46mm;height:25mm',0,741.6,f,f,'polygon(0 6%,22% 14%,62% 30%,80% 58%,100% 80%,100% 100%,0 100%)')+
+  paperSlice('right:0;bottom:0;width:106mm;height:25.5mm',149,739.5,f,f,'polygon(0 0,100% 0,100% 100%,18% 100%,0 70%)')+'</div>'+
+  '<table class="flow"><thead><tr><td><div class="sp-top"></div></td></tr></thead><tfoot><tr><td><div class="sp-bot"></div></td></tr></tfoot><tbody><tr><td><div class="fb">'+body+'</div></td></tr></tbody></table>';}
 function documentHtml(docTitle,inner){return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+esc(docTitle)+'</title><style>'+css()+'</style></head><body>'+inner+'</body></html>';}
 function open(html,win){win=win||w.open('','_blank');if(!win)throw Error('المتصفح منع نافذة الطباعة — اسمح بالنوافذ المنبثقة');
  var d=win.document;if(d.open)d.open();d.write(html);if(d.close)d.close();var done=false,go=function(){if(done)return;done=true;try{win.focus();win.print();}catch(e){}};
@@ -66,5 +75,5 @@ function receiptHtml(r){var inv=r.invoice||null,rest=inv?Math.max(0,Number(inv.d
   sig([['توقيع الموظف',r.cashier],['توقيع المريض','الاسم والتوقيع'],['ختم المركز','']])+
   '<div class="note">هذا إيصال بدفعة واحدة، وتُستخرج الفاتورة الكاملة بجميع الدفعات من «طباعة فاتورة الزيارة». طُبع من لوحة التحكم بتاريخ <span class="ltr">'+esc(day(new Date()))+'</span> الساعة '+esc(time(new Date()))+'.</div>';
  return documentHtml('إيصال '+(r.receipt_no||r.reference||''),page(body));}
-w.SSMPDPrint={BASE:BASE,METHOD:METHOD,esc:esc,money:money,day:day,time:time,stamp:stamp,words:words,css:css,title:title,meta:meta,kv:kv,table:table,sig:sig,page:page,flow:flow,documentHtml:documentHtml,open:open,blank:blank,receiptHtml:receiptHtml};
+w.SSMPDPrint={BASE:BASE,METHOD:METHOD,esc:esc,money:money,day:day,time:time,stamp:stamp,words:words,css:css,title:title,meta:meta,kv:kv,table:table,sig:sig,page:page,flow:flow,flowLandscape:flowLandscape,documentHtml:documentHtml,open:open,blank:blank,receiptHtml:receiptHtml};
 })(typeof window!=='undefined'?window:globalThis);

@@ -214,6 +214,11 @@
 
   function handleUpload(file, item, backdrop) {
     var status = document.getElementById("upload-status");
+    // «مفيش غلاف — مفيش نشر» (2026-12-31): said before the long upload, not after it — the upload also sends to final approval.
+    if (window.SSMPDWorkflow.missingCover && window.SSMPDWorkflow.missingCover(item) && ["in_design", "needs_revision"].indexOf(item.stage) !== -1) {
+      status.textContent = "⛔ " + window.SSMPDWorkflow.NO_COVER_MESSAGE + " من زرار «🎬 تصميم غلاف الريل» فوق، وبعدين ارفع الفيديو.";
+      return;
+    }
     status.textContent = "بيرفع على أرشيف Google Drive…";
     var me = window.SSMPDAuth.currentAdmin;
     if(backdrop.dataset.uploading)return;backdrop.dataset.uploading="1";

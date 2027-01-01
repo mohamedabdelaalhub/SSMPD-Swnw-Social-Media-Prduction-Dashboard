@@ -309,7 +309,9 @@
       // «مفيش تصميم — مفيش نشر» (2026-12-07): the database refuses final approval without a design, so the button is not shown.
       actionsHtml = (W.missingDesign && W.missingDesign(item))
         ? W.noDesignNoticeHtml() + '<div style="display:flex;gap:8px;"><button class="btn danger" id="rv-reject">طلب تعديل</button></div>'
-        : '<div style="display:flex;gap:8px;"><button class="btn" id="rv-approve">اعتماد نهائي — جاهز للنشر</button>' +
+        // «مفيش غلاف — مفيش نشر» (2026-12-31): a video with no cover waits for one; saving it above brings the button back.
+        : (W.missingCover && W.missingCover(item) ? W.noCoverNoticeHtml() : '') +
+        '<div style="display:flex;gap:8px;"><button class="btn" id="rv-approve"' + (W.missingCover && W.missingCover(item) ? ' hidden style="display:none;"' : '') + '>اعتماد نهائي — جاهز للنشر</button>' +
         '<button class="btn danger" id="rv-reject">طلب تعديل</button></div>';
     } else if (aiActive) {
       actionsHtml = '<p>جهة التنفيذ — وكيل التصميم بالذكاء الاصطناعي</p>' +
@@ -355,7 +357,11 @@
     document.body.appendChild(backdrop);
     window.SSMPDPublicationPreview.mount(backdrop.querySelector("#review-publication-preview"),item);
     window.SSMPDWebsite.mountAction(backdrop.querySelector("#review-website-publish"),item);
-    if(item.design_file_url||item.stage==='final_approval')window.SSMPDDesignStudio.mount(backdrop.querySelector("#review-design-edit-slot"),item);
+    if(item.design_file_url||item.stage==='final_approval'||(aiActive&&item.content_format==='video'))window.SSMPDDesignStudio.mount(backdrop.querySelector("#review-design-edit-slot"),item);
+    backdrop.addEventListener('reel-cover-saved',function(){
+      var wait=backdrop.querySelector('.no-cover-notice'),ok=backdrop.querySelector('#rv-approve');
+      if(wait)wait.remove();if(ok){ok.hidden=false;ok.style.display='';}
+    });
     backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
     backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
     W.wireItemActions(backdrop, item, function () { backdrop.remove(); render(document.getElementById("view-container")); });

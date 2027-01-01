@@ -1,0 +1,65 @@
+/* Supplies: purchase price, pricing alert, sale price (20261228180000). Calm pieces come from swnw-calm.css (.calm-one). */
+.spr-full,.spr-win{border:0;padding:0;color:var(--calm-ink)}
+.spr-full{width:100%;max-width:100%;height:100%;max-height:100%;background:var(--calm-canvas)}
+.spr-full::backdrop,.spr-win::backdrop{background:rgba(22,33,46,.32)}
+.spr-win{width:min(520px,100%);max-height:92dvh;border-radius:24px;background:var(--calm-surface);margin:auto}
+.calm-one.spr{padding:14px 16px 90px}
+.calm-one.spr [hidden]{display:none!important}
+.spr .calm-top small{display:block;font-size:13px;color:var(--calm-mut)}
+.spr .spr-tt{flex:1;min-width:0}
+.spr-card{padding:16px 20px 18px;display:grid;gap:14px}
+.spr label,.spr .spr-fld{display:grid;gap:4px;font-size:13px;color:var(--calm-mut);min-width:0}
+.spr :is(input,select).calm-input{border:1px solid var(--calm-line);min-width:0}
+.spr .spr-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.spr-seg{display:flex;border-bottom:1px solid var(--calm-line)}
+.spr-seg button{flex:1;min-height:44px;border:0;border-bottom:2px solid transparent;background:none;font:inherit;font-size:14px;color:var(--calm-mut)}
+.spr-seg [aria-pressed=true]{color:var(--calm-ink);font-weight:700;border-bottom-color:var(--calm-ink)}
+.spr-cost>small{display:block;font-size:13px;color:var(--calm-mut)}
+.spr-cost>b{font-size:28px;font-weight:800;line-height:1.5}
+.spr-cost p{font-size:13px;color:var(--calm-mut)}
+.spr .spr-warn{font-size:13px;font-weight:700;color:var(--calm-orange-ink)}
+.spr .spr-wide{width:100%;min-height:48px}
+.spr-hint{text-align:center;font-size:13px;color:var(--calm-mut)}
+.spr-item{border-top:1px solid var(--calm-line);padding:14px 20px 8px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.spr-item h4{font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.spr-id{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.spr-id>div:first-child{min-width:0}
+.spr-buy{text-align:end;flex:none}
+.spr-buy small,.spr-res small{display:block;font-size:13px;color:var(--calm-mut)}
+.spr-buy b{font-size:20px;font-weight:800;white-space:nowrap}
+.spr-buy em{display:block;font-style:normal;font-size:12px;color:var(--calm-mut)}
+.spr-set{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px;align-items:end}
+.spr-res{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px}
+.spr-res b{font-size:16px;white-space:nowrap}
+.spr bdi{direction:ltr;unicode-bidi:isolate}
+.spr-act{display:flex;justify-content:flex-end}
+.spr-act .calm-go{margin:0;white-space:nowrap}
+.spr-all{padding:14px 20px 16px;display:grid;gap:8px;border-top:1px solid var(--calm-line)}
+.spr-ln{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--calm-line);padding:10px 0}
+.spr-ln>div{min-width:0;overflow-wrap:anywhere}
+.spr-ln small{display:block;font-size:13px;color:var(--calm-mut)}
+.spr-ln>b{white-space:nowrap}
+.spr-win .calm-one.spr{padding:0;gap:0;display:block}
+.spr-win .calm-note{border-radius:0;box-shadow:none}
+.spr-win .calm-note .spr-list,.spr-win .calm-note .calm-acts{grid-column:1/-1}
+.spr-winhead{display:flex;justify-content:space-between;padding:10px 10px 0}
+/* the alert line under the tabs */
+.spr-bar{display:flex;align-items:center;gap:8px;padding:6px 16px;background:#fff;border-bottom:1px solid var(--calm-line);font-size:14px;color:var(--calm-ink)}
+.spr-bar b{flex:1;min-width:0}
+.spr-bar button{min-height:44px;border:0;background:none;font:inherit;font-weight:700;color:var(--calm-ink);white-space:nowrap;cursor:pointer}
+.spr-cols,.spr-cols>div{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media(min-width:760px){
+  .spr-cols{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}
+  .spr-item{grid-template-columns:minmax(0,1fr) 320px 300px 130px;gap:24px;align-items:center;padding:16px 20px}
+  .spr-id{flex-direction:column;gap:6px}
+  .spr-buy{text-align:start}
+  .spr-res{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .spr-act{grid-column:4;grid-row:1}
+  .spr-item .spr-warn{grid-column:2/-1;grid-row:2;margin-top:-16px}
+  .spr-all{justify-content:end}
+  .spr-all .spr-wide{width:360px}
+}
+@media(max-width:600px){
+  .spr-item,.spr-all,.spr-card{padding-inline:16px}
+  .spr-win{margin:auto 0 0;width:100%;max-width:100%;border-radius:24px 24px 0 0}
+}

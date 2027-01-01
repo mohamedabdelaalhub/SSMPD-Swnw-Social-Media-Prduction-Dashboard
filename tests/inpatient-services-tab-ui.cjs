@@ -3,7 +3,7 @@
 // back-nav, section-icons) with every stylesheet of index.html, at 390 and 1280:
 //  - super_admin and general_manager see «خدمات الإقامة الداخلية» in the user menu under «الاستقبال والمرضى», right after
 //    «خدمات العيادات الخارجية» (the renamed «الاستقبال والخدمات» — same tab key reception_services);
-//  - clicking it opens the placeholder: title «خدمات الإقامة الداخلية — مستشفى زمزم», the line, the 6 coming parts as plain
+//  - clicking it opens the placeholder: title «خدمات الإقامة الداخلية» (+ the picked branch's name), the line, the 6 coming parts as plain
 //    text (no buttons, no inputs, no RPC) and only ✕, which goes back to the previous screen; no sideways scroll;
 //  - reception / accountant / customer_service / nursing never see it, and the goto refuses it;
 //  - the old name is gone from the menu and still finds the outpatient tab in search.
@@ -72,7 +72,7 @@ const noSideScroll = page => page.evaluate(() => document.documentElement.scroll
         await page.locator('[data-goto="inpatient_services"]:visible').first().click();
         await page.waitForSelector('[data-inpatient-services]');
         const v = await page.evaluate(() => { const s = document.querySelector('[data-inpatient-services]'); return { title: s.querySelector('h2').textContent.trim(), lead: s.querySelector('.ips-lead').textContent.trim(), parts: [...s.querySelectorAll('.ips-parts li')].map(l => l.textContent.replace(/^\d+\.\s*/, '').trim()), buttons: [...s.querySelectorAll('button,a,input,select,textarea')].map(b => b.textContent.trim()), brand: (document.querySelector('#brand-section-name .brand-section') || {}).textContent }; });
-        assert.equal(v.title, 'خدمات الإقامة الداخلية — مستشفى زمزم', tag);
+        assert.equal(v.title, 'خدمات الإقامة الداخلية', tag);
         assert.equal(v.lead, 'الشاشة دي بتتجهز خطوة بخطوة. أول ما كل جزء يتعتمد هيظهر هنا.', tag);
         assert.deepEqual(v.parts, PARTS, tag + ' the 6 parts as plain text');
         assert.deepEqual(v.buttons, ['✕'], tag + ' only ✕');
