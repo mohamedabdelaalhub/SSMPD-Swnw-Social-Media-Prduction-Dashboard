@@ -10,4 +10,6 @@ let n=0;for(const t of fs.readdirSync('tests').filter(x=>/^prepaid-readers.*-liv
  assert.match(part(mig,'body',N),/ro_wall_attach\(\)/);assert.ok(!/insert into clinic|update clinic|delete from clinic/.test(part(mig,'body',N)),N+' posts nothing and changes no row');n++;}
 const list=part(rd('supabase/migrations/20270104600000_prepaid_receipt_readers.sql'),'body','list');
 assert.match(list,/where a\.payment_id is not null\n  union all\n/,'directly');assert.match(list,/from clinic_reception\.credit_uses u join clinic_reception\.allocations a on a\.id = u\.allocation_id/,'through the credit');assert.match(list,/revoke all on clinic_reception\.receipt_pays from public, anon, authenticated;/);
+// the second file's dry-run carries the first while the server does not have it, word for word
+assert.equal(rd('tests/prepaid-readers-more-live-rollback.sql').split('$file$')[1].trimEnd(),list.trimEnd());
 console.log(`PASS prepaid receipt readers: ${n} migrations, dry-runs and ways back match.`);
