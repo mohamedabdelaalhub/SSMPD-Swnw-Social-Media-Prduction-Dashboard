@@ -61,7 +61,7 @@ language sql stable security definer set search_path = pg_catalog, public as $$
 revoke all on function clinic_reception.report_credit_left(uuid) from public, anon, authenticated;
 do $p$ declare x record; d text; begin
   for x in select * from (values
-    ('clinic_reception.corrections_before_case_doctor(text,jsonb,uuid)', array['9c61e2bdacd986e9a7994d98a0154277'], array['35764fbc18c199c13da3e18d4762c51d'])) t(f, was, now_) loop
+    ('clinic_reception.corrections_before_case_doctor(text,jsonb,uuid)', array['614549a4c751c903f354fabea1b99160'], array['bf48de9d18948ab55e7c6302c727b746'])) t(f, was, now_) loop
     if to_regprocedure(x.f) is null then raise exception 'الدالة % غير موجودة — لم يُطبَّق أي شيء', x.f; end if;
     d := md5(pg_get_functiondef(x.f::regprocedure));
     if d = any(x.now_) then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
@@ -96,15 +96,15 @@ select pg_temp.say(4, 'after the 1,000 went back it closes, even when the patien
 update clinic_reception.error_reports set status = 'open', closed_at = null, closed_by = null where id = pg_temp.val('e')::uuid;
 select pg_temp.say(5, '«مفيش غلطة» on an open report is as before', x = 'no_fix', x) from pg_temp.cl() x;
 create or replace function clinic_finance.refund_report_checked_on() returns boolean language sql stable set search_path = pg_catalog as $$ select false $$;
-select pg_temp.say(90, 'only the expected functions changed', (select array_agg(split_part(sig, '(', 1) order by sig) from (select coalesce(x.sig, y.sig) sig from t_defs x full join pg_temp.sigs() y using (sig) where x.d is distinct from y.d) z) = (select array_agg(f order by f) from unnest(array['clinic_finance.refund_report_checked_on', 'clinic_reception.corrections_before_case_doctor', 'clinic_reception.report_credit_left']) f),
-  (select string_agg(coalesce(x.sig, y.sig), ' ') from t_defs x full join pg_temp.sigs() y using (sig) where x.d is distinct from y.d));
+select pg_temp.say(90, 'only the expected functions changed', x is null, x) from (select string_agg(coalesce('+ ' || z.f, '- ' || e.f), ' ') x from (select coalesce(x.sig, y.sig) f from t_defs x full join pg_temp.sigs() y using (sig) where x.d is distinct from y.d) z
+  full join unnest(array['clinic_finance.refund_report_checked_on', 'clinic_reception.corrections_before_case_doctor', 'clinic_reception.report_credit_left']) e(f) on e.f = split_part(z.f, '(', 1) where z.f is null or e.f is null) q;
 select pg_temp.say(91, 'the open shifts and every entry made before are as they were', not exists (select 1 from t_keep_s k left join clinic_finance.shifts s on s.id = k.id where md5(s::text) is distinct from k.m)
   and (select (count(*), coalesce(sum(l.debit), 0), coalesce(sum(l.credit), 0)) = (k.n, k.d, k.c) from clinic_finance.lines l join clinic_finance.entries e on e.id = l.entry_id where e.event_no <= k.e), k.n || ' lines') from t_keep_l k;
 -- >>> rollback >>>
 set local lock_timeout = '5s';
 do $p$ declare x record; d text; begin
   for x in select * from (values
-    ('clinic_reception.corrections_before_case_doctor(text,jsonb,uuid)', array['35764fbc18c199c13da3e18d4762c51d'], array['9c61e2bdacd986e9a7994d98a0154277'])) t(f, was, now_) loop
+    ('clinic_reception.corrections_before_case_doctor(text,jsonb,uuid)', array['bf48de9d18948ab55e7c6302c727b746'], array['614549a4c751c903f354fabea1b99160'])) t(f, was, now_) loop
     if to_regprocedure(x.f) is null then raise exception 'الدالة % غير موجودة — لم يُطبَّق أي شيء', x.f; end if;
     d := md5(pg_get_functiondef(x.f::regprocedure));
     if d = any(x.now_) then raise exception 'الملف مش مطبق'; end if;

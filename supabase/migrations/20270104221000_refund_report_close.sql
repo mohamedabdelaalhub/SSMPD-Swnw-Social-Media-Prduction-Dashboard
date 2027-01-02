@@ -21,7 +21,7 @@ language sql stable security definer set search_path = pg_catalog, public as $$
 revoke all on function clinic_reception.report_credit_left(uuid) from public, anon, authenticated;
 do $p$ declare x record; d text; begin
   for x in select * from (values
-    ('clinic_reception.corrections_before_case_doctor(text,jsonb,uuid)', array['9c61e2bdacd986e9a7994d98a0154277'], array['35764fbc18c199c13da3e18d4762c51d'])) t(f, was, now_) loop
+    ('clinic_reception.corrections_before_case_doctor(text,jsonb,uuid)', array['614549a4c751c903f354fabea1b99160'], array['bf48de9d18948ab55e7c6302c727b746'])) t(f, was, now_) loop
     if to_regprocedure(x.f) is null then raise exception 'الدالة % غير موجودة — لم يُطبَّق أي شيء', x.f; end if;
     d := md5(pg_get_functiondef(x.f::regprocedure));
     if d = any(x.now_) then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
