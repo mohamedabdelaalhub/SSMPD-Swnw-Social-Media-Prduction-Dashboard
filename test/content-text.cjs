@@ -54,10 +54,10 @@ async function main() {
   assert.equal(await result, true);
   // Exercise both real UI entry points. Cancelling the preview must not queue a post.
   let updates = 0, jobs = 0, previewAnswer = false;
-  window.SSMPDWorkflow = { readPlatformCheckboxes: () => ['facebook'] };
+  window.SSMPDWorkflow = { readPlatformCheckboxes: () => ['facebook'], platformsLabel: p => p.join() };
   window.SSMPDAuth = { currentAdmin: { id: 'admin' } };
   window.SSMPDToast = { show() {} };
-  document.getElementById = id => ({ value: id.startsWith('pb-brand-') ? 'sono' : id.startsWith('pb-when-') ? '2026-12-01T12:00' : '' });
+  document.getElementById = id => ({ value: id.startsWith('pb-brand-') ? 'sono' : id.startsWith('pb-when-') ? new Date(Date.now() + 864e5).toISOString().slice(0, 16) : '' });
   document.querySelectorAll = () => [];
   window.SSMPDDb = {
     getContentItem: async () => ({ stage: 'ready_to_publish', body: paragraph }),

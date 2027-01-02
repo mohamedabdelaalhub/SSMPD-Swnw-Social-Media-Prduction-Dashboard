@@ -297,7 +297,7 @@ setTimeout(() => {
             const instagram = window.document.getElementById("pb-platform-c3-instagram");
             if (instagram) instagram.checked = true;
             const whenInput = window.document.getElementById("pb-when-c3");
-            whenInput.value = "2026-12-01T10:00";
+            whenInput.value = "2099-12-01T10:00";
             window.document.querySelector('[data-schedule="c3"]').click();
 
             setTimeout(() => {
@@ -320,7 +320,7 @@ setTimeout(() => {
               // opening the section loads the log (another await): wait for it too
               waitUntil(() => /جدولة للنشر/.test((doc.querySelector('[data-sched-hist="c3"] [data-sched-log]') || {}).textContent || ""), () => {
                 const log = doc.querySelector('[data-sched-hist="c3"] [data-sched-log]').textContent;
-                assert(/جدولة للنشر — ميعاد النشر 2026-12-01 \d\d:\d\d \(توقيت القاهرة\)/.test(log), "سجل الجدولة فيه الإجراء بميعاده");
+                assert(/جدولة للنشر — ميعاد النشر 2099-12-01 \d\d:\d\d \(توقيت القاهرة\)/.test(log), "سجل الجدولة فيه الإجراء بميعاده");
                 assert(log.indexOf(ME.name) !== -1, "سجل الجدولة فيه اسم اللي جدول");
                 doc.getElementById("pb-view-days").click();
                 setTimeout(() => {

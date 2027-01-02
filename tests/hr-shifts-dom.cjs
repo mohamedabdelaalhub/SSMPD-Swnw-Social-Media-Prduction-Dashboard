@@ -52,6 +52,14 @@ const ws = () => ({ can_manage: true, today: '2026-11-12', templates: [
   [...root().querySelectorAll('[data-shifts=tpl]')].find(b => b.dataset.id === T2).click(); f = d.querySelector('.wp-modal form'); assert.equal(f.elements.name.value, 'ليلي'); f.elements.active.value = 'false';
   f.dispatchEvent(new w.Event('submit', { cancelable: true })); await t.tick(); await t.tick();
   assert.deepEqual(calls()[1].p_payload, { id: T2, name: 'ليلي', start_time: '21:00', end_time: '05:00', grace_minutes: 15, color: '#f15a22', active: false });
+  // ---- new hours start from a day (20270104404000): the date is sent only when the hours really change; a waiting change opens in the form
+  const openT = i => { [...root().querySelectorAll('[data-shifts=tpl]')].find(b => b.dataset.id === i).click(); return d.querySelector('.wp-modal form'); }, send = async () => { f.dispatchEvent(new w.Event('submit', { cancelable: true })); await t.tick(); await t.tick(); return calls().pop().p_payload; };
+  const n0 = calls().length; f = openT(T1); assert.equal(f.elements.valid_from.value, '2026-11-12', 'today by default'); f.elements.start_time.value = '08:00'; f.elements.valid_from.value = '2026-12-01';
+  wsData = ws(); wsData.templates[0].next = { from: '2026-12-01', start_time: '08:00', end_time: '17:00', grace_minutes: 10 }; const sent = await send(); assert.equal(sent.valid_from, '2026-12-01'); assert.equal(sent.start_time, '08:00');
+  assert(root().querySelector('[data-shifts-templates]').textContent.includes('من 2026-12-01 تبقى 08:00 → 17:00'), 'the waiting change is written on the shift'); f = openT(T1);
+  assert.equal(f.elements.start_time.value, '08:00'); assert.equal(f.elements.valid_from.value, '2026-12-01'); assert(d.querySelector('[data-shifts-next]').textContent.includes('09:00 → 17:00'), 'the hours still in force are named');
+  assert.equal((await send()).valid_from, undefined, 'saving it untouched sends no date'); f = openT(T1); f.elements.valid_from.value = '2026-12-05'; assert.equal((await send()).valid_from, '2026-12-05', 'postponed');
+  t.calls.splice(0, t.calls.length, ...t.calls.filter((c, i, a) => c[0] !== 'hr_shifts_command' || a.slice(0, i).filter(x => x[0] === 'hr_shifts_command').length < n0)); wsData = ws();
   // ---- weekly schedule: any cell opens the editor, prefilled; quick fill skips Friday
   [...root().querySelectorAll('[data-shifts=sched]')].find(b => b.dataset.id === 'p1' && b.classList.contains('sc')).click(); f = d.querySelector('.wp-modal form');
   assert.equal(f.elements.d0.value, T1); assert.equal(f.elements.d5.value, ''); assert.equal(f.elements.valid_from.value, '2026-11-12'); assert.deepEqual([...f.elements.d0.options].map(o => o.value), ['', T1, T2, T3], 'active templates + day off');

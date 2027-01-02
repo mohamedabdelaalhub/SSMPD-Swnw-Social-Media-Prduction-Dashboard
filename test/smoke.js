@@ -318,7 +318,7 @@ setTimeout(() => {
             const instagram = window.document.getElementById("pb-platform-c3-instagram");
             if (instagram) instagram.checked = true;
             const whenInput = window.document.getElementById("pb-when-c3");
-            whenInput.value = "2026-12-01T10:00";
+            whenInput.value = "2099-12-01T10:00";
             window.document.querySelector('[data-schedule="c3"]').click();
 
             setTimeout(() => {

@@ -33,14 +33,16 @@
 
     function typeName(code) { var t = data.tax_types.find(function (x) { return x.code === code; }); return t ? t.name : code; }
 
+    // accounts without a money role get the list without amounts (data.money_hidden): say «مخفي», never 0 or «—»
+    function amt(v) { return v == null && data.money_hidden ? 'مخفي' : v == null ? '—' : money(v); }
     function draw() {
       var total = data.items.reduce(function (t, i) { return t + Number(i.amount || 0); }, 0);
       var rows = data.items.map(function (i) {
-        return ['<b>' + esc(i.full_name) + '</b><br><small>' + esc(i.code) + '</small>', esc(typeName(i.tax_type)), i.taxable_base == null ? '—' : money(i.taxable_base), money(i.amount), esc(i.reference || '—'), data.can_manage ? btn('edit', 'تعديل', i.id) : '—'];
+        return ['<b>' + esc(i.full_name) + '</b><br><small>' + esc(i.code) + '</small>', esc(typeName(i.tax_type)), amt(i.taxable_base), amt(i.amount), esc(i.reference || '—'), data.can_manage ? btn('edit', 'تعديل', i.id) : '—'];
       });
       host.innerHTML = '<p>الضريبة المستقطعة من مرتب كل موظف في الشهر (من مستند الضريبة). الرقم هنا هو الذي يظهر تلقائيًا في شاشة حساب المرتب، والحسابات تسدّد إجمالي الشهر للجهة من «سداد ضريبة المرتبات».</p>' +
         '<div class="wp-actions">' + U.field('tax_month', 'الشهر', 'month', month, 'required') + (data.can_manage ? btn('new', 'تسجيل ضريبة موظف') : '') + '</div>' +
-        '<div class="wp-grid" data-tax-cards><div class="wp-card"><b>' + esc(data.items.length) + '</b><span>موظفين عليهم ضريبة</span></div><div class="wp-card"><b>' + esc(money(total)) + '</b><span>إجمالي المستحق للجهة عن الشهر</span></div></div>' +
+        '<div class="wp-grid" data-tax-cards><div class="wp-card"><b>' + esc(data.items.length) + '</b><span>موظفين عليهم ضريبة</span></div><div class="wp-card"><b>' + esc(data.money_hidden && data.items.length ? 'مخفي' : money(total)) + '</b><span>إجمالي المستحق للجهة عن الشهر</span></div></div>' +
         (rows.length ? U.table(['الموظف', 'نوع الضريبة', 'الوعاء الخاضع', 'الضريبة المستقطعة', 'مرجع المستند', 'الإجراء'], rows) : '<p class="wn-empty">لم تُسجل ضريبة لهذا الشهر</p>');
       var m = host.querySelector('[name=tax_month]');
       m.onchange = function () { if (/^\d{4}-\d{2}$/.test(m.value)) { month = m.value; load(); } };
@@ -48,9 +50,10 @@
     }
 
     function amountFields(i) {
+      var hid = !!(i && data.money_hidden && i.amount == null), keep = 'placeholder="مخفي — سيبها فاضية علشان تفضل زي ما هي" ';
       i = i || {};
-      return U.field('amount', 'الضريبة المستقطعة بالجنيه', 'number', i.amount == null ? '' : i.amount, 'required min="0" step="0.01"') +
-        U.field('taxable_base', 'الوعاء الخاضع للضريبة (اختياري)', 'number', i.taxable_base == null ? '' : i.taxable_base, 'min="0" step="0.01"') +
+      return U.field('amount', 'الضريبة المستقطعة بالجنيه', 'number', i.amount == null ? '' : i.amount, (hid ? keep : 'required ') + 'min="0" step="0.01"') +
+        U.field('taxable_base', 'الوعاء الخاضع للضريبة (اختياري)', 'number', i.taxable_base == null ? '' : i.taxable_base, (hid ? keep : '') + 'min="0" step="0.01"') +
         U.field('reference', 'مرجع مستند الضريبة', 'text', i.reference || '', 'maxlength="200"');
     }
 

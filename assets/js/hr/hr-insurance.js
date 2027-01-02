@@ -53,8 +53,8 @@
           '<b>' + esc(i.full_name) + '</b><br><small>' + esc(i.code) + '</small>',
           esc(TYPE[i.insurance_type] || i.insurance_type),
           esc(i.insurance_number || '—'),
-          money(i.employee_deduction),
-          money(i.center_share),
+          amt(i.employee_deduction),
+          amt(i.center_share),
           '<span data-insurance-status="' + esc(i.status) + '">' + esc(STATUS[i.status] || i.status) + '</span>',
           esc(i.started_on || '—'),
           i.status === 'stopped' ? esc(i.stopped_on) + (i.stop_reference ? '<br><small>إخطار: ' + esc(i.stop_reference) + '</small>' : '') + '<br><small>' + (i.notification_deadline ? 'آخر موعد للإخطار: ' + esc(i.notification_deadline) : 'موعد الإخطار لم يُسجَّل') + '</small>' : '—',
@@ -73,8 +73,8 @@
     }
     function draw() {
       var act = data.items.filter(function (i) { return i.status === 'active'; });
-      var sum = function (k) { return act.reduce(function (t, i) { return t + Number(i[k] || 0); }, 0); };
-      var cards = [['اشتراكات قائمة', act.length], ['استقطاع الموظفين شهريًا', money(sum('employee_deduction'))], ['حصة المركز شهريًا', money(sum('center_share'))], ['إجمالي المستحق للجهة شهريًا', money(sum('employee_deduction') + sum('center_share'))]];
+      var sum = function (k) { return act.some(function (i) { return i[k] == null; }) && data.money_hidden ? null : act.reduce(function (t, i) { return t + Number(i[k] || 0); }, 0); }, ded = sum('employee_deduction'), shr = sum('center_share');
+      var cards = [['اشتراكات قائمة', act.length], ['استقطاع الموظفين شهريًا', amt(ded)], ['حصة المركز شهريًا', amt(shr)], ['إجمالي المستحق للجهة شهريًا', amt(ded == null || shr == null ? null : ded + shr)]];
       host.innerHTML = '<p>لكل موظف نوع التأمين ورقمه وقيمة الاستقطاع من المرتب وحصة المركز وحالة الاشتراك. هذه الأرقام تُقرأ تلقائيًا في شاشة حساب المرتب، والحسابات تسدّد للجهة من «سداد التأمينات».</p>' +
         insBanner() + '<div class="wp-grid hrl-kpis" data-insurance-cards>' + cards.map(function (c) { return '<div class="wp-card"><b>' + esc(c[1]) + '</b><span>' + esc(c[0]) + '</span></div>'; }).join('') + '</div>' +
         '<div class="wp-actions">' + (data.can_manage ? btn('new', 'إضافة اشتراك') : '') + U.select('ins_type', 'النوع', [['', 'الكل']].concat(opts(TYPE)), filter.type) + U.select('ins_status', 'الحالة', [['', 'الكل']].concat(opts(STATUS)), filter.status) + U.field('ins_q', 'بحث بالاسم أو الكود أو رقم التأمين', 'search', filter.q) + '</div>' +
@@ -91,10 +91,13 @@
       t.innerHTML = r.length ? U.table(['الموظف', 'النوع', 'رقم التأمين', 'استقطاع الموظف', 'حصة المركز', 'الحالة', 'بدأ في', 'الإيقاف', 'الإجراء'], r) : '<p class="wn-empty">' + (data.items.length ? 'لا توجد اشتراكات مطابقة' : 'لم تُسجل أي اشتراكات بعد') + '</p>';
     }
 
+    // accounts without a money role get the list without some amounts (data.money_hidden): say «مخفي», never 0, and send an amount only when it was typed
+    function amt(v) { return v == null && data.money_hidden ? 'مخفي' : money(v); }
     function amountFields(i) {
+      var hid = !!(i && data.money_hidden && i.employee_deduction == null);
       i = i || {};
       return U.field('insurance_number', 'رقم التأمين', 'text', i.insurance_number || '', 'maxlength="100"') +
-        U.field('employee_deduction', 'استقطاع الموظف شهريًا من الراتب', 'number', i.employee_deduction == null ? 0 : i.employee_deduction, 'required min="0" step="0.01"') +
+        U.field('employee_deduction', 'استقطاع الموظف شهريًا من الراتب', 'number', hid ? '' : i.employee_deduction == null ? 0 : i.employee_deduction, (hid ? 'placeholder="مخفي — سيبها فاضية علشان تفضل زي ما هي" ' : 'required ') + 'min="0" step="0.01"') +
         U.field('center_share', 'حصة المركز شهريًا (إن وجدت)', 'number', i.center_share == null ? 0 : i.center_share, 'required min="0" step="0.01"');
     }
 

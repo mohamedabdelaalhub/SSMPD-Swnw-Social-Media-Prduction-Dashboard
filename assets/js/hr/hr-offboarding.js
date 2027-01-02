@@ -36,7 +36,7 @@
 
   function mount(shell, active) {
     if (!shell || !active) return;
-    var U = w.SSMPDWorkforceUtils, owner = w.SSMPDAuth && w.SSMPDAuth.currentAdmin && w.SSMPDAuth.currentAdmin.id, data = null, sel = null, serial = 0;
+    var U = w.SSMPDWorkforceUtils, owner = w.SSMPDAuth && w.SSMPDAuth.currentAdmin && w.SSMPDAuth.currentAdmin.id, data = null, rules = {}, sel = null, serial = 0;
     var host = document.createElement('div');
     host.dataset.hrOffboarding = '';
     shell.append(host);
@@ -51,11 +51,12 @@
     function load() {
       var n = ++serial;
       host.innerHTML = '<p role="status">جاري تحميل إجراءات إنهاء الخدمة…</p>';
-      return U.rpc('hr_offboarding_workspace', {}).then(function (d) {
-        if (!live() || n !== serial) return;
-        data = d; if (sel && !item(sel)) sel = null; draw();
+      // staff_rules(): the switches still waiting for a decision (all off = as today)
+      return Promise.all([U.rpc('hr_offboarding_workspace', {}), U.rpc('staff_rules', {}).catch(function () { return {}; })]).then(function (r) {
+        var d = r[0]; if (!live() || n !== serial) return;
+        rules = r[1] || {}; data = d; if (sel && !item(sel)) sel = null; draw();
         // locks the dashboard account of anyone whose closed file has reached its last day (idempotent)
-        if (d.can_manage || d.can_prepare) U.rpc('hr_offboarding_lock_due', {}).catch(function () { /* not critical for the screen */ });
+        if (d.can_manage || d.can_prepare) U.rpc('hr_offboarding_lock_due', {}).catch(function (err) { if (live() && n === serial) fail({ message: 'حساب موظف خلصت خدمته لسه مفتوح على النظام وما اتقفلش: ' + (err && err.message || '') }); });
       }).catch(function (err) {
         if (!live()) return;
         var missing = /hr_offboarding_workspace|404|schema cache/i.test(err.message || '');
@@ -68,7 +69,7 @@
       if (c.status === 'requested') return 'المحاسب يعدّ الكشف ثم يرسله للاعتماد';
       if (c.status === 'sheet_ready') return 'المدير المالي يعتمد الكشف';
       if (c.status === 'approved') return 'طباعة المخالصة وتوقيعها ثم رفع الملف الموقع';
-      if (c.status === 'signed') return c.paid_on ? 'إصدار الشهادة وإيقاف التأمينات ثم إغلاق الملف' : 'تسجيل صرف الصافي ثم إغلاق الملف';
+      if (c.status === 'signed') return c.paid_on ? 'إصدار الشهادة وإيقاف التأمينات ثم إغلاق الملف' : Number(c.net_amount) < 0 ? 'تسجيل تحصيل اللي عليه ثم إغلاق الملف' : 'تسجيل صرف الصافي ثم إغلاق الملف';
       return '—';
     }
 
@@ -95,7 +96,7 @@
         done(true, 'فتح الطلب', day(c.created_at)) + done(!!c.sheet_at, 'إعداد الكشف', day(c.sheet_at)) + done(!!c.approved_at, 'اعتماد المدير المالي', day(c.approved_at)) +
         done(!!c.signed_at, 'رفع المخالصة الموقعة', day(c.signed_at)) + done(!!c.cert_issued_at, 'شهادة الخبرة', c.cert_override_reason ? 'باستثناء المالك: ' + c.cert_override_reason : day(c.cert_issued_at)) +
         done(!!c.insurance_stopped_on, 'إيقاف التأمينات', c.insurance_stopped_on ? day(c.insurance_stopped_on) + (c.insurance_deadline ? ' — آخر موعد للإخطار: ' + day(c.insurance_deadline) : ' — موعد الإخطار لم يُسجَّل') : '') +
-        done(!!c.paid_on, 'صرف صافي المخالصة', c.payment_reference) + done(c.status === 'completed', 'إغلاق الملف', day(c.completed_at)) + '</ol>';
+        done(!!c.paid_on, Number(c.net_amount) < 0 ? 'تحصيل اللي عليه' : 'صرف صافي المخالصة', c.payment_reference) + done(c.status === 'completed', 'إغلاق الملف', day(c.completed_at)) + '</ol>';
     }
 
     function detail() {
@@ -121,7 +122,7 @@
         }
         if (c.status === 'approved' || c.status === 'signed' || c.status === 'completed') b.push(btn('print', 'طباعة المخالصة', c.id));
         if (data.can_manage && c.status === 'approved') b.push(btn('upload', 'رفع المخالصة الموقعة', c.id));
-        if (data.can_prepare && (c.status === 'approved' || c.status === 'signed') && !c.paid_on) b.push(btn('pay', 'تسجيل صرف الصافي', c.id));
+        if (data.can_prepare && (c.status === 'approved' || c.status === 'signed') && !c.paid_on) b.push(btn('pay', Number(c.net_amount) < 0 ? 'تسجيل تحصيل اللي عليه' : 'تسجيل صرف الصافي', c.id));
         if (data.can_manage && (c.status === 'approved' || c.status === 'signed')) {
           if (c.signed_url || c.cert_issued_at) b.push(btn('cert', c.cert_issued_at ? 'إعادة طباعة شهادة الخبرة' : 'إصدار شهادة الخبرة', c.id));
           else b.push('<span data-offb-locked>شهادة الخبرة مقفلة حتى رفع المخالصة الموقعة</span>');
@@ -190,6 +191,9 @@
         return U.modal('رفع المخالصة الموقعة', '<p class="wp-wide">ارفع الملف الموقع إلى مجلد مستندات المركز ثم الصق رابطه هنا (يبدأ بـ https://).</p>' + U.field('url', 'رابط الملف الموقع', 'url', '', 'required placeholder="https://"'), function (v) { return command('upload_signed', { id: c.id, url: v.url }); });
       }
       if (action === 'pay') {
+        if (Number(c.net_amount) < 0) return U.modal('تسجيل تحصيل اللي عليه', '<p class="wp-wide">عليه ' + money(-Number(c.net_amount)) + ' جنيه. سجّل مرجع التحصيل الفعلي (إيصال أو تحويل)؛ لا يُنشأ قيد جديد من هنا.</p>' + U.field('reference', 'مرجع التحصيل', 'text', '', 'required minlength="2"') + U.field('paid_on', 'تاريخ التحصيل', 'date', today), function (v) {
+          return command('record_payment', { id: c.id, reference: v.reference, paid_on: v.paid_on });
+        });
         return U.modal('تسجيل صرف الصافي', '<p class="wp-wide">الصافي ' + money(c.net_amount) + ' جنيه. سجّل مرجع الصرف الفعلي (تحويل أو إيصال)؛ لا يُنشأ قيد جديد من هنا.</p>' + U.field('reference', 'مرجع الصرف', 'text', '', 'required minlength="2"') + U.field('paid_on', 'تاريخ الصرف', 'date', today), function (v) {
           return command('record_payment', { id: c.id, reference: v.reference, paid_on: v.paid_on });
         });
@@ -209,7 +213,8 @@
           U.field('deadline', 'آخر موعد للإخطار (يكتبه المسؤول يدويًا)', 'date', ''), function (v) { return command('stop_insurance', { id: c.id, stopped_on: v.stopped_on, reference: v.reference, deadline: v.deadline }); });
       }
       if (action === 'complete') {
-        return U.modal('إغلاق ملف الموظف', '<p class="wp-wide">سيتم: إنهاء عقوده كطبيب في آخر يوم، وإنهاء ملفه، وإيقاف اشتراكاته، وقفل حسابه على النظام من آخر يوم. لا رجوع تلقائي.</p>', function () { return command('complete', { id: c.id }); });
+        return U.modal('إغلاق ملف الموظف', '<p class="wp-wide">سيتم: إنهاء عقوده كطبيب في آخر يوم، وإنهاء ملفه، وإيقاف اشتراكاته' + (data.is_owner || rules.leaver_lock_by_hr === true ? '، وقفل حسابه على النظام من آخر يوم. لا رجوع تلقائي.' : '. لا رجوع تلقائي. حساب الدخول يقفله السوبر أدمن.') + '</p>' +
+          (Number(c.net_amount) < 0 && !c.paid_on ? '<p class="wp-wide" role="note">عليه ' + money(-Number(c.net_amount)) + ' جنيه في المخالصة، ولم يُسجَّل تحصيلها.</p>' : ''), function () { return command('complete', { id: c.id }); });
       }
     }
 

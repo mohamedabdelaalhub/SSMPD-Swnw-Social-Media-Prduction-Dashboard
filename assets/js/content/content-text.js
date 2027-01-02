@@ -45,6 +45,7 @@
       modal.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="معاينة نص النشر">' +
         "<div class=\"modal-head\"><h3>معاينة نص النشر</h3><button class=\"modal-close\" aria-label=\"إغلاق\" data-i18n-aria-label=\"%D8%A5%D8%BA%D9%84%D8%A7%D9%82\" data-i18n-aria-label=\"%D8%A5%D8%BA%D9%84%D8%A7%D9%82\">×</button></div>" +
         '<p data-source style="color:var(--c-muted)"></p>' +
+        '<p data-when style="font-weight:700"></p>' +
         '<p data-repeat role="alert" style="color:var(--c-negative);white-space:pre-wrap"></p>' +
         '<div data-post-preview></div>' +
         '<div style="display:flex;gap:8px;margin-top:16px"><button class="btn" data-continue></button>' +
@@ -52,6 +53,7 @@
       var text = publicationText(item);
       var repeated = repeatedExcerpt(text);
       modal.querySelector("[data-source]").textContent = "راجع النص والتصميم قبل التأكيد.";
+      modal.querySelector("[data-when]").textContent = (options && options.when) || "";
 
       modal.querySelector("[data-repeat]").textContent = repeated ? "فيه مقطع مكرر\n«" + repeated.slice(0, 180) + "»\nيمكنك الرجوع للتعديل أو تأكيد التكرار لو مقصود." : "";
       modal.querySelector("[data-continue]").textContent = repeated ? actionLabel + " بالنص المكرر" : actionLabel;
