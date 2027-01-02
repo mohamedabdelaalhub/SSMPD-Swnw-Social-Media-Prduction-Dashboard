@@ -106,7 +106,7 @@ function empty(container,tab,b){css();var title=(w.SSMPDUITitles&&w.SSMPDUITitle
   container.querySelector('[data-bsc-close]').onclick=close;}
 function wrap(obj,tab){if(!obj||typeof obj.render!=='function'||obj.render.__branchScope)return;var orig=obj.render;
   obj.render=function(container){var self=this,args=arguments,s=current();
-    var b=blocked(tab);if(b){empty(container,tab,b);return;}
+    var b=blocked(tab);if(b){empty(container,tab,b);if(tab==='contracting_entities'&&w.SSMPDContractNavigation&&w.SSMPDContractNavigation.bonusDoor)w.SSMPDContractNavigation.bonusDoor(container,function(){obj.render.apply(self,args);});return;}
     if(container&&container.closest&&container.closest('[data-branch-host]'))return orig.apply(self,args);/* an in-place refresh (today-operations-display) */
     if(s&&s.all&&s.ids.length>1&&s.defaultName){css();container.innerHTML='<div class="bsc-note" data-branch-note>📍 بيانات فرع: '+esc(s.defaultName)+'</div><div data-branch-host></div>';
       return orig.apply(self,[container.querySelector('[data-branch-host]')].concat([].slice.call(args,1)));}

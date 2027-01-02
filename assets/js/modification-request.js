@@ -89,7 +89,7 @@
     S.ctx = context(); S.view = view || 'form'; S.ff = ''; S.ask = null; S.askText = ''; S.hist = []; S.err = ''; S.note = ''; S.last = null; S.q = '';
     var p = ensurePop(); if (d.body.lastElementChild !== p) d.body.appendChild(p);   /* above «أسئلة الدعم الفني» when that one is open */
     p.hidden = false;
-    return load().then(function () { try { panel().focus(); } catch (e) {} return true; });
+    return load().then(function () { var P = panel(); if (!P.contains(d.activeElement)) try { P.focus(); } catch (e) {} return true; });   /* a box pressed while the rest was loading keeps the cursor */
   }
   var turn = 0;   /* another branch was picked: an answer that was asked for before it is not shown */
   function load() {

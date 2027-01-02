@@ -275,8 +275,7 @@
   function barHtml(kind) {
     var f = S.f, o = S.opts || {}, h = '<div class="rc-card rs-bar">';
     h += '<button type="button" class="rs-date" data-rs="cal" aria-haspopup="dialog"><span class="rs-cal-ic" aria-hidden="true">📅</span><span class="rs-date-t">' + rangeLabel() + "</span></button>";
-    h += '<div class="rs-fields"><label class="rc-f"><span>الفرع</span><select data-sf="branch"><option value="">جميع الفروع</option>' +
-      (S.st.catalog.branches || []).map(function (b) { return opt(b.id, b.name, f.branch); }).join("") + "</select></label>";
+    h += '<div class="rs-fields">' + A.branchField(S.st.catalog, f.branch, "data-sf", "جميع الفروع");
     h += '<label class="rc-f"><span>القسم</span><select data-sf="specialty" data-searchable><option value="">جميع الأقسام</option>' + (o.specialties || []).map(function (s) { return opt(s, s, f.specialty); }).join("") + "</select></label>";
     h += '<label class="rc-f"><span>الطبيب</span><select data-sf="provider" data-searchable><option value="">جميع الأطباء</option>' + (o.doctors || []).map(function (x) { return opt(x.id, x.name, f.provider); }).join("") + "</select></label>";
     h += '<label class="rc-f"><span>الموظف</span><select data-sf="employee" data-searchable><option value="">جميع الموظفين</option>' + (o.employees || []).map(function (x) { return opt(x.id, x.name, f.employee); }).join("") + "</select></label></div>";
@@ -307,7 +306,7 @@
     return h;
   }
   function showSection(st, root, kind) {
-    S.st = st; S.root = root; S.kind = kind; st.code = null; st.back = null; ensureF();
+    S.st = st; S.root = root; S.kind = kind; st.code = null; st.back = null; ensureF(); S.f.branch = A.branchValue(st.catalog, S.f.branch);
     root.innerHTML = sectionHtml(kind); bindSection();
     if (!S.opts) A.rpc("report_case_filters", { p_branch: S.f.branch || null }).then(function (o) { S.opts = o || {}; S.optsErr = ""; repaintBar(); })
       .catch(function () { S.opts = {}; S.optsErr = "تعذّر تحميل قوائم الأقسام والأطباء والموظفين."; repaintBar(); });
@@ -450,7 +449,7 @@
     S.st.code = null; S.st.seq++;
     var skipped = ["specialty", "provider", "employee"].filter(function (k) { return f[k] && x[4].indexOf(k) === -1; }).map(function (k) { return FILTER_NAMES[k]; });
     root.innerHTML = '<div class="rs-top"><button type="button" class="rc-back" data-rs="sec">' + A.ICON.chev + 'توزيع الإيرادات</button><button type="button" class="rs-x" data-rs="home" aria-label="إغلاق">✕</button></div>' +
-      A.header("توزيع الإيرادات", x[2], "من " + dateAr(from) + " إلى " + dateAr(f.to)) +
+      A.header("توزيع الإيرادات", x[2], "الفرع: " + A.branchName(f.branch || "") + " — من " + dateAr(from) + " إلى " + dateAr(f.to)) +
       (from !== f.from ? '<div class="rc-error rc-notice" role="note">يغطي هذا التوزيع عامًا واحدًا بحد أقصى، لذلك يبدأ من ' + esc(dateAr(from)) + ".</div>" : "") +
       (skipped.length ? '<div class="rc-error rc-notice" role="note">لا يدعم هذا التوزيع التصفية حسب: ' + esc(skipped.join("، ")) + "، لذلك تظهر الأرقام دونها.</div>" : "") +
       '<div id="rs-dist"><div class="rc-empty">جارٍ التحميل…</div></div>';
@@ -483,7 +482,7 @@
     var rows = (data.rows || []).filter(function (r) { return num(r.net) || num(r.gross); }).sort(function (a, b) { return num(b.net) - num(a.net); });
     var tot = rows.reduce(function (a, r) { return a + num(r.net); }, 0), g = rows.reduce(function (a, r) { return a + num(r.gross); }, 0), dc = rows.reduce(function (a, r) { return a + num(r.discount); }, 0);
     if (!rows.length || !tot) { host.innerHTML = '<div class="rc-empty">لا توجد بيانات في هذه الفترة.</div>'; return; }
-    var pct = function (v) { return tot ? (num(v) / tot * 100) : 0; }, h = '<div class="rc-printable"><div class="rc-print-head"><b>' + esc(x[2]) + "</b><span>من " + esc(dateAr(from)) + " إلى " + esc(dateAr(S.f.to)) + "</span></div>";
+    var pct = function (v) { return tot ? (num(v) / tot * 100) : 0; }, h = '<div class="rc-printable"><div class="rc-print-head"><b>' + esc(x[2]) + "</b><span>الفرع: " + esc(A.branchName(S.f.branch || "")) + " — من " + esc(dateAr(from)) + " إلى " + esc(dateAr(S.f.to)) + "</span></div>";
     h += '<div class="rc-tiles">' + (data.netOnly ? "" : '<div class="rc-card rc-tile"><div class="rc-l">الإجمالي</div><div class="rc-v">' + esc(A.money(g)) + '</div></div><div class="rc-card rc-tile rc-neg"><div class="rc-l">الخصومات</div><div class="rc-v">' + esc(A.money(dc)) + "</div></div>") +
       '<div class="rc-card rc-tile rc-hero"><div class="rc-l">الصافي</div><div class="rc-v">' + esc(A.money(tot)) + '</div><div class="rc-sub">' + rows.length + " بند</div></div></div>";
     if (x[0] === "sum") h += summaryBlocks(data.extra || {});

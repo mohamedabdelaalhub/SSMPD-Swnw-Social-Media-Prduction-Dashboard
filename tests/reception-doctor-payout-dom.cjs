@@ -41,6 +41,10 @@ const tick=ms=>new Promise(r=>setTimeout(r,ms||30));
  assert(pill('d2'),'doctor with a patient left still gets «صرف الحساب» when the server says ready (owner 2026-11-20)');
  assert.equal(q('[data-doctor-pay-workspace]').getAttribute('data-doctor-pay-workspace'),'ws1');
  // «حساب الطبيب»: total + details + review + request
+ // «التسجيل عند إنهاء الزيارة» (20270103810000): what he did in visits not finished yet is named above the amounts
+ S.not_finished=[{service:'جلسة <b>ليزر</b>',file_no:'ZZ-7',visit_no:12}];pill('d1').click();await tick(40);
+ {const nf=q('[data-dp-not-finished]');assert(nf,'not finished');assert.match(nf.textContent,/خدمات نُفّذت ولم تُنهَ زيارتها \(1\)/);assert.match(nf.textContent,/جلسة <b>ليزر<\/b> — ملف ZZ-7 · زيارة 12/);assert(/500/.test(q('.dp-total strong').textContent),'the amount is not changed by it');}
+ delete S.not_finished;q('[data-dp-modal] .dp-x').click();
  pill('d1').click();await tick(40);
  assert(/حساب الطبيب — د. رامي/.test(q('[data-dp-modal] h2').textContent));assert(/500/.test(q('.dp-total strong').textContent));
  assert.equal(q('[data-dp-modal] .dp-details summary').textContent,'التفاصيل (2 حالة)');assert.equal(q('[data-dp-modal] .dp-table tbody').children.length,2);

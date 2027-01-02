@@ -2660,6 +2660,97 @@
       "reviewed": true
     },
     {
+      "title": "تبدأ من شهر",
+      "labels": [
+        "تبدأ من شهر"
+      ],
+      "text": "أول شهر تُطبَّق فيه الشرائح والنسب بعد اعتماد المالك. الشهور السابقة تحتفظ بنسبها، ولا يمكن اختيار شهر مُغلق.",
+      "article": "contracting-bonus",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "تحديد مبلغ المكافأة",
+      "labels": [
+        "تحديد مبلغ المكافأة"
+      ],
+      "text": "«أقل مكافأة لكل عقد» تحتسب الحد الأدنى دائمًا. «يحدده المدير» يسمح بمبلغ بين أقل وأعلى مكافأة لكل عقد.",
+      "article": "contracting-bonus",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "بحث باسم الجهة",
+      "labels": [
+        "بحث باسم الجهة"
+      ],
+      "text": "اكتب جزءًا من اسم الجهة لتحديد الموظف المسؤول عنها. البحث في جهات هذا الكيان فقط.",
+      "article": "contracting-bonus",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "سبب الرفض",
+      "labels": [
+        "سبب الرفض"
+      ],
+      "text": "اشرح ما الذي منع اعتماد السجل أو الطلب بعد المراجعة، مع الخطوة المطلوبة لتصحيحه. لا ترفض سجلًا من غير مراجعة المستند وصلاحية القرار.",
+      "article": "patient-records",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "يبدأ من شهر",
+      "labels": [
+        "يبدأ من شهر"
+      ],
+      "text": "أول شهر يُطبَّق فيه التارجت. يستمر في الشهور التالية حتى يُدخل تارجت جديد.",
+      "article": "contracting-bonus",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "الموظف",
+      "labels": [
+        "الموظف"
+      ],
+      "text": "اختر الموظف الذي يخصه التكليف أو العقد أو الاستحقاق أو الفلترة. في مستحقات الرواتب طابق الاسم بالعقد والفترة ولا تستخدم اسم مسجل الطلب بدل المستفيد.",
+      "article": "payroll",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "من يوم",
+      "labels": [
+        "من يوم"
+      ],
+      "text": "أول يوم في الفترة، من 12 بالليل بتوقيت القاهرة.",
+      "article": "head-nurse-stores",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "مثلًا: مريض دفع ولسه ما اتسجّلش",
       "labels": [
         "مثلًا: مريض دفع ولسه ما اتسجّلش"
@@ -3736,19 +3827,6 @@
       ],
       "text": "الدرجة العلمية للطبيب بنفس تقسيم نقابة الأطباء: أستاذ / استشاري، أستاذ مساعد، أو مدرس / أخصائي. بتظهر للاستقبال جنب اسم الطبيب وقت الحجز، وهتتستخدم في أسعار كشف النقابة. «— مش متسجّلة —» يشيل الدرجة.",
       "article": "doctor-grades",
-      "tabs": [
-        "production"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
-      "title": "الموظف",
-      "labels": [
-        "الموظف"
-      ],
-      "text": "اختر الموظف الذي يخصه التكليف أو العقد أو الاستحقاق أو الفلترة. في مستحقات الرواتب طابق الاسم بالعقد والفترة ولا تستخدم اسم مسجل الطلب بدل المستفيد.",
-      "article": "payroll",
       "tabs": [
         "production"
       ],
@@ -6044,20 +6122,6 @@
       ],
       "text": "التاريخان حسب العقد؛ الخدمة أو الحجز خارج الفترة قد لا يستفيد من العقد ولو كان معتمدًا.",
       "article": "doctor-missing",
-      "tabs": [
-        "accounting",
-        "booking_cash"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
-      "title": "مرتب شهر",
-      "labels": [
-        "مرتب شهر"
-      ],
-      "text": "الشهر اللي المرتب ده بتاعه.",
-      "article": "finance-request-plain",
       "tabs": [
         "accounting",
         "booking_cash"
@@ -14764,6 +14828,7 @@
       "title": "المخزن",
       "labels": [
         "المخزن",
+        "اسم المخزن",
         "المكان"
       ],
       "text": "اختر مكان حفظ الكمية المقصودة، أو اكتب اسمًا يميز المخزن عند إنشائه. الأرصدة والجرد والحركات تُراجع على المكان المحدد.",
@@ -15164,6 +15229,48 @@
       "forms": [
         "<div class=\"stx-head\"><b>نقل أصناف</b><button type=\"button\" class=\"stx-x\" data-stx-x aria-label=\"إغلاق\">✕</button></div>"
       ],
+      "reviewed": true
+    },
+    {
+      "title": "الفرع",
+      "labels": [
+        "الفرع"
+      ],
+      "text": "حدد الفرع الذي يخص السجل أو المخزن أو الطبيب. راجع أن المكان والتكليف تابعان لنفس الفرع عند تنفيذ حركة.",
+      "article": "inventory-count",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "نوع المخزن",
+      "labels": [
+        "نوع المخزن"
+      ],
+      "text": "الفرعي يستلم بضاعته من المخزن الرئيسي. الرئيسي يستقبل فواتير الموردين مباشرة. تغيير نوع مخزن قائم للمدير العام وصاحب المركز.",
+      "article": "stores-screens",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
+      "title": "ملاحظات على المخزن",
+      "labels": [
+        "ملاحظات على المخزن"
+      ],
+      "text": "معلومة اختيارية تساعد من يقرأ القائمة، مثل مكان المخزن. تظهر تحت اسمه، بحد أقصى 500 حرف.",
+      "article": "stores-screens",
+      "tabs": [
+        "inventory",
+        "accounting"
+      ],
+      "forms": [],
       "reviewed": true
     },
     {
@@ -16575,19 +16682,6 @@
       ],
       "text": "رابط صورة أو ملف إشعار الخصم من المورد عشان المدير المالي يراجعه. اختياري ومبيغيّرش المبلغ.",
       "article": "medicines-pricing-discount",
-      "tabs": [
-        "production"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
-      "title": "سبب الرفض",
-      "labels": [
-        "سبب الرفض"
-      ],
-      "text": "اشرح ما الذي منع اعتماد السجل أو الطلب بعد المراجعة، مع الخطوة المطلوبة لتصحيحه. لا ترفض سجلًا من غير مراجعة المستند وصلاحية القرار.",
-      "article": "patient-records",
       "tabs": [
         "production"
       ],
@@ -27614,6 +27708,19 @@
       "reviewed": true
     },
     {
+      "title": "الفرع",
+      "labels": [
+        "الفرع"
+      ],
+      "text": "حدد الفرع الذي يخص السجل أو المخزن أو الطبيب. راجع أن المكان والتكليف تابعان لنفس الفرع عند تنفيذ حركة.",
+      "article": "inventory-count",
+      "tabs": [
+        "reports"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "اليوم",
       "labels": [
         "اليوم",
@@ -27635,19 +27742,6 @@
       ],
       "text": "فلتر بيقصر تقرير الإيرادات على دكتور واحد. «كل الدكاترة» بيعرض الكل. الفلتر للعرض بس ومبيغيّرش أي بيانات.",
       "article": "reports-center",
-      "tabs": [
-        "reports"
-      ],
-      "forms": [],
-      "reviewed": true
-    },
-    {
-      "title": "الفرع",
-      "labels": [
-        "الفرع"
-      ],
-      "text": "حدد الفرع الذي يخص السجل أو المخزن أو الطبيب. راجع أن المكان والتكليف تابعان لنفس الفرع عند تنفيذ حركة.",
-      "article": "inventory-count",
       "tabs": [
         "reports"
       ],
@@ -31921,9 +32015,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2873,
-    "labels": 2095,
-    "files": 296,
-    "groups": 2209
+    "definitions": 2885,
+    "labels": 2100,
+    "files": 298,
+    "groups": 2216
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();

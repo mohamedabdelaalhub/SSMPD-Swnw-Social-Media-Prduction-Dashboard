@@ -26,7 +26,7 @@ function render(host,opts){
 /* money between two people (20261223200000): in nobody's safe, so it is said beside the safes' total. Nothing while simple shifts are off and nothing is on its way */
 function onWay(root){var c=window.SSMPDDb&&window.SSMPDDb.client,el=root.querySelector('.aco-k[data-aco-go="shifts"]>i');if(!c||!el)return;
  Promise.resolve(c.rpc('clinic_finance_cash_on_way')).then(function(r){var v=r&&!r.error&&r.data;if(!v||!(Number(v.count)>0)||!el.isConnected)return;el.style.whiteSpace='normal';
-  var s=document.createElement('span');s.setAttribute('data-aco-way','');s.innerHTML=(el.textContent?' · ':'')+(v.amount==null?'وفيه فلوس في الطريق':'وفي الطريق <bdi>'+fmt(v.amount)+'</bdi> ج.م');el.appendChild(s);}).catch(function(){});}
+  var s=document.createElement('span');s.setAttribute('data-aco-way','');s.innerHTML=(el.textContent?' · ':'')+(v.amount==null?'وفيه فلوس في الطريق'/* an older server */:'وفي الطريق <bdi>'+fmt(v.amount)+'</bdi> ج.م');el.appendChild(s);}).catch(function(){});}
 function draw(root,d,opts){
  root.removeAttribute('aria-busy');
  var cash=d.cash_on_hand,today=d.today_collections,dues=d.doctor_dues_now,req=d.pending_requests;

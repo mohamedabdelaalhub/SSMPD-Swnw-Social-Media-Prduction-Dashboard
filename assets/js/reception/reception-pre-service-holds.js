@@ -105,6 +105,8 @@
   }
 
   /* 1. the visit window */
+  /* simple shifts: the shift opens by itself with the first cash taken (20270103800000) */
+  function opensItself() { var D = w.SSMPDReceptionDrawer; return !!(D && D.simpleEnabled && D.simpleEnabled()); }
   function open(visitId, c) {
     var v = ((c && c.data && c.data.visits) || []).filter(function (x) { return x.id === visitId; })[0] || { id: visitId };
     var m = shell('تحصيل قبل إجراء الخدمة', 'visit'), ws = wsOf(c), token = uuid();
@@ -114,13 +116,13 @@
         var name = c && c.lookup ? c.lookup('patients', v.patient_id) : '';
         var h = '<div class="pr-head"><span class="calm-halo green" aria-hidden="true">' + ICON + '</span><div><b>' + esc(name || 'المريض') + '</b>' +
           '<small>الكاش اللي المريض بيدفعه قبل الخدمة بيفضل معاك — مش بيدخل الدرج ومفيش إيصال ولا قيد — لحد «إنهاء الزيارة»، وبعدها بيتحوّل لإيصال عادي على ورديتك. لو المريض مشي من غير خدمة: «رجّع الفلوس» وخلاص.</small></div></div>' +
-          '<div class="pr-sum"><div><small>معاك دلوقتي للزيارة دي</small><b>' + money(pend) + '</b></div><div><small>معاك في الوردية كلها</small><b>' + money(x.mine) + '</b></div><div><small>ورديتك</small><b>' + (x.shift_id ? 'مفتوحة' : 'مقفولة') + '</b></div></div>' +
+          '<div class="pr-sum"><div><small>معاك دلوقتي للزيارة دي</small><b>' + money(pend) + '</b></div><div><small>معاك في الوردية كلها</small><b>' + money(x.mine) + '</b></div><div><small>ورديتك</small><b>' + (x.shift_id ? 'مفتوحة' : opensItself() ? 'هتتفتح لوحدها' : 'مقفولة') + '</b></div></div>' +
           rowsTable(rows, { empty: 'لسه مفيش كاش قبل الخدمة للزيارة دي.' });
-        if (v.status !== 'completed' && x.can_take && x.shift_id) h += '<form class="pr-form" data-ph-take novalidate><label class="pr-f">المبلغ اللي استلمته كاش<input class="calm-input" name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></label>' +
+        if (v.status !== 'completed' && x.can_take && (x.shift_id || opensItself())) h += '<form class="pr-form" data-ph-take novalidate><label class="pr-f">المبلغ اللي استلمته كاش<input class="calm-input" name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></label>' +
           '<label class="pr-f">ملاحظة (اختياري)<input class="calm-input" name="note" maxlength="300" placeholder="مثلاً: دفع وهو مستني الكشف"></label>' +
           '<p class="pr-note">كاش بس. الفيزا وإنستا باي والمحفظة الفلوس بتبقى في البنك فعلاً — سجّلها «💵 دفع مقدّم» زي ما هي.</p><p class="pr-err" data-ph-err role="alert"></p>' +
           '<div class="pr-foot"><button type="button" class="calm-btn outline" data-ph-back>رجوع</button><button type="submit" class="calm-btn primary">استلمت الكاش</button></div></form>';
-        else h += '<p class="pr-note">' + (!x.shift_id ? 'افتح ورديتك الأول علشان تستلم كاش قبل الخدمة.' : !x.can_take ? 'استلام الفلوس للي بيحصّل بس.' : 'الزيارة خلصت — اللي معاك يتحوّل لإيصال.') + '</p><div class="pr-foot"><button type="button" class="calm-btn outline" data-ph-back>رجوع</button></div>';
+        else h += '<p class="pr-note">' + (!x.shift_id && !opensItself() ? 'افتح ورديتك الأول علشان تستلم كاش قبل الخدمة.' : !x.can_take ? 'استلام الفلوس للي بيحصّل بس.' : 'الزيارة خلصت — اللي معاك يتحوّل لإيصال.') + '</p><div class="pr-foot"><button type="button" class="calm-btn outline" data-ph-back>رجوع</button></div>';
         m.body.innerHTML = h; wireRows(m.body, c, draw);
         m.body.querySelector('[data-ph-back]').onclick = m.close;
         var f = m.body.querySelector('[data-ph-take]'); if (!f) return;
