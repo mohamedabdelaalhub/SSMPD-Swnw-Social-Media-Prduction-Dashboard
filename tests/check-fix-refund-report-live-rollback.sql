@@ -1,61 +1,175 @@
--- LIVE dry-run of 20270104221000_refund_report_close: ONE transaction ending in ROLLBACK. Throwaway people (@invalid.test) and invented rows only; nothing real is printed. Expect 10 rows, all ok.
+-- LIVE dry-run of 20270104221000_refund_report_close: ONE transaction ending in ROLLBACK. Throwaway people (@invalid.test) and invented rows only; nothing real is printed. Expect 17 rows, all ok.
 -- a report «الفلوس هترجع» is closed only when the money left the credit
 -- The body and the way back are the files themselves, word for word.
 begin;
 set local lock_timeout = '5s';
 set local statement_timeout = '60s';
 create temp table t_out(n int, chk text, ok boolean, detail text) on commit drop;
-create temp table t_who(k text primary key, id uuid, u uuid) on commit drop;
-create temp table t_v(k text primary key, v text) on commit drop;
+create temp table k(k text primary key, id uuid) on commit drop;
 create function pg_temp.say(n int, what text, good boolean, more text default null) returns void language sql as $f$ insert into t_out values (n, what, coalesce(good, false), left(more, 300)) $f$;
-create function pg_temp.put(p_k text, p_v text) returns text language sql as $f$ insert into t_v values (p_k, p_v) on conflict (k) do update set v = excluded.v returning v $f$;
-create function pg_temp.val(p_k text) returns text language sql stable as $f$ select v from t_v where k = p_k $f$;
-create function pg_temp.act(p_k text) returns void language sql as $f$ select set_config('request.jwt.claims', jsonb_build_object('sub', u, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', u::text, true) from t_who where k = p_k $f$;
--- runs one statement as that person: its value, or «no: » and the server's message
-create function pg_temp.try(p_k text, p_sql text) returns text language plpgsql as $f$ declare r text; begin perform pg_temp.act(p_k); execute p_sql into r; return coalesce(r, '-'); exception when others then return 'no: ' || sqlerrm; end $f$;
-create function pg_temp.sigs() returns table(sig text, d text) language sql as $f$ select p.oid::regprocedure::text, md5(pg_get_functiondef(p.oid)) || coalesce(p.proacl::text, '') from pg_proc p join pg_namespace s on s.oid = p.pronamespace where p.prokind = 'f' and s.nspname in ('public', 'clinic_finance', 'clinic_reception', 'clinic_prices', 'clinic_people', 'clinic_inventory') $f$;
+create function pg_temp.g(p text) returns uuid language sql as $f$ select id from k where k = p $f$;
+create function pg_temp.put(p text, p_id uuid) returns void language sql as $f$ insert into k values (p, p_id) on conflict (k) do update set id = excluded.id $f$;
+create function pg_temp.sigs() returns table(sig text, d text) language sql as $f$ select p.oid::regprocedure::text, md5(pg_get_functiondef(p.oid)) || coalesce(p.proacl::text, '') from pg_proc p join pg_namespace s on s.oid = p.pronamespace where p.prokind = 'f' and s.nspname in ('public', 'clinic_finance', 'clinic_reception', 'clinic_prices', 'clinic_people', 'clinic_inventory', 'ro_inner') $f$;
 create temp table t_defs on commit drop as select * from pg_temp.sigs();
-create temp table t_ent on commit drop as select coalesce(max(event_no), 0) n from clinic_finance.entries;
-do $pre$ declare x record; g uuid; b uuid := public.default_branch_id(); uu uuid; begin
-  for x in select * from (values ('owner', 'super_admin'), ('gm', 'general_manager'), ('fm', 'financial_manager'), ('acc', 'accountant'), ('desk', 'reception'), ('desk2', 'reception')) t(k, r) loop
-    uu := gen_random_uuid();
-    insert into auth.users(id, aud, role, email, created_at, updated_at) values (uu, 'authenticated', 'authenticated', 'cf-' || left(uu::text, 8) || '@invalid.test', now(), now());
-    insert into public.admins(user_id, email, name, role, active) values (uu, 'cf-' || left(uu::text, 8) || '@invalid.test', 'تجربة ' || case x.k when 'owner' then 'مالك' when 'gm' then 'مدير عام' when 'fm' then 'مدير مالي' when 'acc' then 'محاسب' when 'desk' then 'استقبال أول' else 'استقبال ثان' end, x.r, true) returning id into g;
-    insert into public.admin_branches(admin_id, branch_id) values (g, b) on conflict do nothing;
-    insert into public.admin_active_branch(admin_id, branch_id) values (g, b) on conflict (admin_id) do update set branch_id = excluded.branch_id;
-    if x.k in ('fm', 'acc') then insert into public.admin_module_permissions(admin_id, module_key, can_view, can_create, can_update, can_delete) values (g, 'accounting', true, true, true, true); end if;
-    insert into t_who values (x.k, g, uu);
-  end loop;
-end $pre$;
 create temp table t_keep_s on commit drop as select id, md5(s::text) m from clinic_finance.shifts s where status = 'open';
 create temp table t_keep_l on commit drop as select count(*) n, coalesce(sum(l.debit), 0) d, coalesce(sum(l.credit), 0) c, coalesce(max(e.event_no), 0) e from clinic_finance.lines l join clinic_finance.entries e on e.id = l.entry_id;
-do $s$ declare w uuid; p uuid; d uuid; s uuid; a uuid; who uuid := (select id from t_who where k = 'desk'); e uuid; begin
-  select id into w from clinic_reception.workspaces where mode = 'live' and branch_id = public.default_branch_id() order by created_at limit 1;
-  insert into clinic_reception.patients(workspace_id, file_no, name, phone, created_by) values (w, 'ZZ-CF', 'مريض تجربة استرداد', '', who) returning id into p;
-  insert into clinic_reception.providers(workspace_id, name, department, branch) values (w, 'طبيب تجربة استرداد', 'قسم', 'فرع') returning id into d;
-  insert into clinic_reception.services(workspace_id, code, name, department, minutes, price) values (w, 'ZZ-CF', 'خدمة تجربة', 'قسم', 10, 1000) returning id into s;
-  insert into clinic_reception.appointments(workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, created_by) values (w, p, d, s, now(), now() + interval '10 min', 'completed', who) returning id into a;
+create temp table tm(ms int) on commit drop;
+create function pg_temp.rpc(p_who text, p_sql text, p jsonb default '{}', p_token uuid default gen_random_uuid()) returns jsonb language plpgsql as $f$
+declare u text; v jsonb; m text; h text; home text := current_user; t0 timestamptz := clock_timestamp(); begin
+  if t0 > now() + interval '48 seconds' then raise exception 'stopped after 48 seconds so that nobody waits'; end if;
+  select user_id::text into u from public.admins where id = pg_temp.g(p_who);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', u, true);
+  perform set_config('role', 'authenticated', true);
+  begin execute p_sql into v using p, p_token; execute 'set constraints all immediate'; execute 'set constraints all deferred';
+  exception when others then get stacked diagnostics m = message_text, h = pg_exception_hint; v := jsonb_build_object('error', left(m, 300), 'hint', h); end;
+  perform set_config('role', home, true); perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+  insert into tm values ((extract(epoch from clock_timestamp() - t0) * 1000)::int);
+  return coalesce(v, '{}'::jsonb);
+end $f$;
+create function pg_temp.cmd(p_who text, p_action text, p jsonb, p_token uuid default gen_random_uuid()) returns jsonb language sql as $f$
+  select pg_temp.rpc(p_who, format('select public.clinic_reception_command(%L, %L, $1, $2)', pg_temp.g('ws'), p_action), p, p_token) $f$;
+create function pg_temp.ask(p_who text, p_fn text, p_action text, p jsonb) returns jsonb language sql as $f$
+  select pg_temp.rpc(p_who, format('select public.%I(%L, %L, $1)', p_fn, pg_temp.g('ws'), p_action), p) $f$;
+-- everything one visit wrote: the reception journal by source and account, the invoice, the share of the doctor, the stock, the claims
+create function pg_temp.fp(p text) returns text language sql as $f$ select concat_ws(' ; ',
+  (select string_agg(z.source || ' ' || z.account || ' ' || z.a, ', ' order by z.source, z.account) from (select j.source, l.account, sum(l.debit - l.credit) a from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id = j.id where j.dimensions->>'visit_id' = pg_temp.g(p || '.v')::text or j.dimensions->>'invoice_id' in (select i.id::text from clinic_reception.invoices i where i.visit_id = pg_temp.g(p || '.v')) group by 1, 2) z),
+  (select 'inv ' || count(*) || ' ' || coalesce(sum(i.amount), 0) || ' due ' || coalesce(sum(clinic_reception.due(i.id)), 0) from clinic_reception.invoices i where i.visit_id = pg_temp.g(p || '.v')),
+  (select 'orders ' || string_agg(o.status || ' ' || o.quantity || ' fee ' || coalesce(o.doctor_fee, 0) || ' cost ' || coalesce(o.cost, 0) || ' net ' || coalesce(o.net_revenue, 0), ' + ' order by o.snapshot->>'name') from clinic_reception.orders o where o.visit_id = pg_temp.g(p || '.v')),
+  (select 'stock ' || coalesce(sum(m.quantity), 0) from clinic_reception.movements m join clinic_reception.orders o on o.id = m.source_id where o.visit_id = pg_temp.g(p || '.v')),
+  (select 'claims ' || coalesce(sum(c.amount), 0) from clinic_reception.claims c join clinic_reception.invoices i on i.id = c.invoice_id where i.visit_id = pg_temp.g(p || '.v'))) $f$;
+create function pg_temp.moved() returns text language sql as $f$ select concat_ws(' ', (select count(*) from clinic_finance.entries where created_at >= now()), (select count(*) from clinic_reception.journal where created_at >= now()),
+  (select count(*) from clinic_reception.invoices where created_at >= now()), (select count(*) from clinic_reception.movements where created_at >= now()), (select count(*) from public.inventory_movements where created_at >= now()), (select count(*) from clinic_reception.device_uses where created_at >= now()),
+  (select coalesce(sum(l.debit - l.credit), 0) from clinic_finance.lines l join clinic_finance.entries e on e.id = l.entry_id join clinic_finance.registers g on g.account_code = l.account where g.id in (pg_temp.g('reg1'), pg_temp.g('reg2')))) $f$;
+create function pg_temp.drawer(p text) returns numeric language sql as $f$ select clinic_finance.shift_cash(pg_temp.g(p)) $f$;
+
+-- an invented patient with an open visit and its waiting services; p_svcs names them
+create function pg_temp.visit(p text, p_svcs text[], p_opt jsonb default '{}') returns void language plpgsql as $f$
+declare pt uuid := gen_random_uuid(); ap uuid := gen_random_uuid(); vi uuid := gen_random_uuid(); o uuid; s text; i int := 0; t timestamptz := coalesce((p_opt->>'at')::timestamptz, now() - interval '1 hour'); begin
+  execute 'set local session_replication_role = replica';
+  insert into clinic_reception.patients(id, workspace_id, file_no, name, phone, created_by) values (pt, pg_temp.g('ws'), 'ZZ-DSK-' || left(pt::text, 8), 'زمردة تجربة استقبال', '010' || lpad((floor(random() * 100000000))::bigint::text, 8, '0'), pg_temp.g('desk1'));
+  insert into clinic_reception.appointments(id, workspace_id, patient_id, provider_id, service_id, starts_at, ends_at, status, source, created_by, referrer_kind, referrer_provider_id, arrived_at)
+    values (ap, pg_temp.g('ws'), pt, pg_temp.g('doc'), pg_temp.g('s.' || p_svcs[1]), t, t + interval '10 minutes', 'arrived', coalesce(p_opt->>'source', 'reception'), pg_temp.g('desk1'), case when p_opt ? 'ref' then 'internal' end, case when p_opt ? 'ref' then pg_temp.g('doc2') end, t);
+  insert into clinic_reception.visits(id, workspace_id, appointment_id, patient_id, opened_by, opened_at) values (vi, pg_temp.g('ws'), ap, pt, pg_temp.g('desk1'), t);
+  insert into clinic_reception.queue_entries(workspace_id, appointment_id, visit_id, patient_id, provider_id, status, scheduled_at, queued_at) values (pg_temp.g('ws'), ap, vi, pt, pg_temp.g('doc'), 'in_service', t, t);
+  foreach s in array p_svcs loop
+    i := i + 1; o := gen_random_uuid();
+    insert into clinic_reception.orders(id, workspace_id, visit_id, service_id, provider_id, price, discount, snapshot, created_by, created_at) select o, x.workspace_id, vi, x.id, pg_temp.g('doc'), x.price, coalesce((p_opt->>'discount')::numeric, 0), to_jsonb(x), pg_temp.g('desk1'), t + i * interval '1 second' from clinic_reception.services x where x.id = pg_temp.g('s.' || s);
+    perform pg_temp.put(p || '.o' || i, o);
+  end loop;
+  if p_opt ? 'cover' then insert into clinic_reception.order_quotes(order_id, workspace_id, contract_id, snapshot, authorization_ref, quoted_by)
+    values (pg_temp.g(p || '.o1'), pg_temp.g('ws'), pg_temp.g('contract'), (select to_jsonb(c) || jsonb_build_object('entity_name', 'شركة تجربة استقبال', 'entity_kind', 'insurer') from clinic_reception.entity_contracts c where c.id = pg_temp.g('contract')), 'خطاب تجربة', pg_temp.g('desk1')); end if;
+  if p_opt ? 'pack' then
+    insert into clinic_reception.packages(workspace_id, patient_id, template_id, name, contract_price, visits, expires_on, terms, funded, created_by) values (pg_temp.g('ws'), pt, pg_temp.g('tpl'), 'باكيدج تجربة', 900, 3, current_date + 90, 'تجربة', 900, pg_temp.g('desk1')) returning id into ap;
+    insert into clinic_reception.entitlements(package_id, visit_no, service_id, quantity, allocated_value, snapshot) values (ap, 1, pg_temp.g('s.' || p_svcs[1]), 1, 300, '{}') returning id into ap;
+    update clinic_reception.orders set entitlement_id = ap where id = pg_temp.g(p || '.o1'); perform pg_temp.put(p || '.en', ap);
+  end if;
+  execute 'set local session_replication_role = origin';
+  perform pg_temp.put(p || '.v', vi); perform pg_temp.put(p || '.p', pt); perform pg_temp.put(p || '.a', (select appointment_id from clinic_reception.visits where id = vi));
+end $f$;
+create function pg_temp.exec(p_who text, p text, p_n int default 1, p_more jsonb default '{}') returns jsonb language sql as $f$
+  select pg_temp.cmd(p_who, 'execute', jsonb_build_object('id', pg_temp.g(p || '.o' || p_n), 'provider_id', pg_temp.g('doc'), 'materials', '[]'::jsonb) || p_more) $f$;
+create function pg_temp.fin(p_who text, p text, p_more jsonb default '{}') returns jsonb language sql as $f$ select pg_temp.cmd(p_who, 'visit_close', jsonb_build_object('id', pg_temp.g(p || '.v')) || p_more) $f$;
+create function pg_temp.pay(p_who text, p text, p_amount numeric, p_shift text) returns jsonb language sql as $f$
+  select pg_temp.cmd(p_who, 'collect', jsonb_build_object('patient_id', pg_temp.g(p || '.p'), 'visit_id', pg_temp.g(p || '.v'), 'method', 'cash', 'amount', p_amount::text, 'reference', 'ZZ-DSK-' || p, 'shift_id', pg_temp.g(p_shift))) $f$;
+
+do $$
+declare at text := 'fixture'; ws uuid; br uuid; main uuid; u uuid; g uuid; x uuid; i int; acct text; st uuid; ist uuid; it uuid; iv uuid; lt uuid; d date := (now() at time zone 'Africa/Cairo')::date; dk text := 'zz-dsk-' || left(gen_random_uuid()::text, 8); dk2 text := 'zz-dsl-' || left(gen_random_uuid()::text, 8);
+  nm constant text[] := array['استقبال تجربة أول', 'استقبال تجربة ثانٍ', 'ممرضة تجربة استقبال', 'مديرة تجربة استقبال']; rl constant text[] := array['reception', 'reception', 'nursing', 'super_admin']; kk constant text[] := array['desk1', 'desk2', 'nurse', 'boss'];
+  r jsonb; r2 jsonb; w jsonb; m0 text; m1 text; t text; a text; b text; n int; mats jsonb; q record; cash1 numeric; day0 date;
+begin
+begin
+  select y.id, coalesce(y.branch_id, public.default_branch_id()) into ws, br from clinic_reception.workspaces y where y.mode = 'live' and y.branch_id is not distinct from coalesce((select z.branch_id from clinic_reception.workspaces z where z.mode = 'live' and z.branch_id = public.default_branch_id() limit 1), y.branch_id) order by y.created_at limit 1;
+  perform pg_temp.put('ws', ws);
+  select y.id into main from clinic_finance.registers y where y.treasury_kind = 'main' and y.branch_id = br order by y.created_at limit 1;
+  for i in 1..4 loop
+    u := gen_random_uuid();
+    insert into auth.users(id, aud, role, email, created_at, updated_at) values (u, 'authenticated', 'authenticated', 'dsk-' || left(u::text, 8) || '@invalid.test', now(), now());
+    insert into public.admins(user_id, email, name, role, active) values (u, 'dsk-' || left(u::text, 8) || '@invalid.test', nm[i], rl[i], true) returning id into g; perform pg_temp.put(kk[i], g);
+    insert into public.admin_branches(admin_id, branch_id) values (g, br) on conflict do nothing;
+    insert into clinic_reception.members(workspace_id, admin_id, capabilities) values (ws, g, case when i <= 2 then array['view', 'book', 'execute', 'collect'] when i = 3 then array['view', 'execute'] else array['view', 'manage', 'execute', 'collect', 'review'] end) on conflict do nothing;
+  end loop;
+  at := 'drawers';
+  for i in 1..2 loop
+    loop acct := '9' || lpad((floor(random() * 1000000000))::bigint::text, 9, '0'); exit when not exists (select 1 from clinic_finance.accounts y where y.code = acct); end loop;
+    insert into clinic_finance.accounts(code, name, kind) values (acct, 'DSK dry-run ' || i, 'asset'); insert into clinic_finance.account_config(code, is_system, is_postable) values (acct, false, true);
+    g := gen_random_uuid(); perform pg_temp.put('reg' || i, g);
+    insert into clinic_finance.registers(id, name, petty_limit, created_by, treasury_kind, account_code, assigned_to, parent_register_id, branch_id) values (g, 'DSK dry-run ' || g, 0, pg_temp.g('boss'), 'collection', acct, pg_temp.g('desk' || i), main, br);
+    r := pg_temp.rpc('desk' || i, 'select to_jsonb(public.clinic_booking_shift(''open'', $1, $2))', jsonb_build_object('register_id', g)); if r ? 'error' then raise exception 'open: %', r->>'error'; end if;
+  end loop;
+  perform clinic_reception.sync_native_links(ws);
+  for i in 1..2 loop
+    select y.id into x from clinic_finance.shifts y where y.register_id = pg_temp.g('reg' || i); perform pg_temp.put('fs' || i, x);
+    select y.id into x from clinic_reception.shifts y where y.finance_shift_id = x; perform pg_temp.put('sh' || i, x);
+  end loop;
+  at := 'doctor, services and stock';
+  st := (clinic_reception.dept_locations(ws, 'قسم تجربة'))[1]; select l.inventory_location_id into ist from clinic_reception.locations l where l.id = st; if ist is null then raise exception 'no store of the general section'; end if;
+  perform pg_temp.put('st', st);
+  execute 'set local session_replication_role = replica';
+  insert into clinic_reception.providers(workspace_id, name, department, branch, doctor_key) values (ws, 'طبيب تجربة استقبال', 'قسم تجربة', 'تجربة', dk) returning id into x; perform pg_temp.put('doc', x);
+  insert into clinic_reception.providers(workspace_id, name, department, branch, doctor_key) values (ws, 'طبيب تجربة بديل', 'قسم تجربة', 'تجربة', dk2) returning id into x; perform pg_temp.put('doc2', x);
+  insert into public.inventory_items(name, category, base_unit, markup_percent, current_sale_price, track_lots, created_by) values ('شاش تجربة استقبال', 'عام', 'قطعة', 50, 30, true, pg_temp.g('boss')) returning id into iv;
+  insert into public.inventory_lots(item_id, lot_number, expiry_date, received_quantity, unit_cost, created_by) values (iv, 'ZZ-DSK', d + 300, 200, 20, pg_temp.g('boss')) returning id into lt;
+  insert into public.inventory_movements(item_id, location_id, lot_id, movement_type, quantity_delta, unit_cost, reference_type, note, created_by, created_at) values (iv, ist, lt, 'opening_balance', 200, 20, 'import', 'تجربة', pg_temp.g('boss'), now() - interval '1 day');
+  insert into clinic_reception.items(workspace_id, code, name, unit, markup, sale_price, highest_cost, track_expiry, inventory_item_id, patient_billable) values (ws, 'ZZ-DSK-' || left(iv::text, 8), 'شاش تجربة استقبال', 'قطعة', 50, 30, 20, true, iv, true) returning id into it; perform pg_temp.put('it', it); perform pg_temp.put('iv', iv);
+  for q in select * from (values ('A', 'كشف تجربة', 400, '[]'::jsonb), ('B', 'جلسة تجربة', 250, '[]'), ('C', 'غيار تجربة', 200, jsonb_build_array(jsonb_build_object('item_id', it, 'quantity', 1, 'included', true))), ('L', 'ليزر تجربة', 10, '[]'), ('X', 'خدمة عقدها انتهى', 100, '[]')) y(c, nm, price, bom) loop
+    insert into clinic_reception.services select (jsonb_populate_record(null::clinic_reception.services, to_jsonb(y) || jsonb_build_object('id', gen_random_uuid(), 'code', 'ZZDSK-' || q.c || '-' || left(iv::text, 8), 'name', q.nm, 'department', 'قسم تجربة', 'bom', q.bom, 'price', q.price, 'requires_device', q.c = 'L', 'nursing', false, 'supplies_included', false, 'pricing_service_id', null, 'active', true))).*
+      from (select * from clinic_reception.services z where z.workspace_id = ws order by z.id limit 1) y returning id into x;
+    perform pg_temp.put('s.' || q.c, x);
+    insert into clinic_finance.doctor_contracts(doctor_key, doctor_name, service_scope, valid_from, valid_to, rate, basis, base_scope, deduction, refund_policy, reference, status, payload, created_by, token, reviewed_by)
+      select y.k, 'طبيب تجربة', 'ZZDSK-' || q.c || '-' || left(iv::text, 8), d - 60, d + 60, y.r, 'performed', 'service', 'none', 'proportional_revenue', 'ZZ-DSK-' || q.c || y.r, 'active', '{}', pg_temp.g('boss'), gen_random_uuid(), pg_temp.g('boss') from (values (dk, 50), (dk2, 30)) y(k, r);
+  end loop;
+  insert into clinic_reception.laser_pulse_services(service_code) select code from clinic_reception.services where id = pg_temp.g('s.L');
+  insert into clinic_reception.devices(workspace_id, code, name, meter_kind) values (ws, 'ZZ-DSK-' || left(iv::text, 8), 'جهاز تجربة', 'shots') returning id into x; perform pg_temp.put('dev', x);
+  insert into clinic_reception.package_templates(workspace_id, code, name, version, price, visits, validity_days, terms) values (ws, 'ZZ-DSK-' || left(iv::text, 8), 'باكيدج تجربة', 1, 900, 3, 90, 'تجربة') returning id into x; perform pg_temp.put('tpl', x);
+  insert into clinic_reception.entities(workspace_id, name, kind) values (ws, 'شركة تجربة استقبال', 'insurer') returning id into x; perform pg_temp.put('entity', x);
+  insert into clinic_reception.entity_contracts(workspace_id, entity_id, service_code, price, coverage, valid_from, valid_to, reference, terms, status, created_by, reviewed_by)
+    select ws, x, y.code, 400, 80, d - 30, d + 30, 'عقد تجربة', 'شروط تجربة', 'active', pg_temp.g('boss'), pg_temp.g('desk2') from clinic_reception.services y where y.id = pg_temp.g('s.A') returning id into x; perform pg_temp.put('contract', x);
+  execute 'set local session_replication_role = origin';
+  perform pg_temp.say(0, 'invented people, doctor, services, stock and two drawers', true);
+exception when others then
+  execute 'set local session_replication_role = origin';
+  raise exception 'fixture stopped at %: %', at, sqlerrm;
+end;
+end $$;
+
+-- «التسجيل عند إنهاء الزيارة» is tried both ways inside this transaction; the switch is put back as it was before the last rows
+create temp table t_sw on commit drop as select pg_get_functiondef('clinic_reception.post_at_finish_on()'::regprocedure) d;
+create function pg_temp.sw(p_on boolean) returns void language plpgsql as $f$ begin execute format('create or replace function clinic_reception.post_at_finish_on() returns boolean language sql stable as $b$ select %L::boolean $b$', p_on); end $f$;
+create function pg_temp.sw_back() returns void language plpgsql as $f$ begin execute (select d from t_sw); end $f$;
+-- «تنفيذ» then «إنهاء الزيارة», as the desk does it; the first refusal is the answer
+create function pg_temp.exfin(p text, p_n int default 1, p_more jsonb default '{}') returns text language plpgsql as $f$ declare r jsonb; i int; begin
+  for i in 1..p_n loop r := pg_temp.exec('desk1', p, i, p_more); if r ? 'error' then return r->>'error'; end if; end loop;
+  r := pg_temp.fin('desk1', p, '{"missing_ack": true}'); return coalesce(r->>'error', 'ok'); end $f$;
+-- an open visit (p_paid taken before the service) with a report whose correction left p_amount with the patient as credit, one hour ago
+create function pg_temp.rep(p text, p_amount numeric, p_paid numeric default 0) returns text language plpgsql as $f$ declare x uuid; z text := ''; begin
+  perform pg_temp.visit(p, array['A']); if p_paid > 0 then z := coalesce(pg_temp.pay('desk1', p, p_paid, 'sh1')->>'error', 'ok'); end if;   -- what he pays before the service
   insert into clinic_reception.error_reports(workspace_id, appointment_id, kind, description, reported_by, status, settle, impact, handled_at, decided_at)
-    values (w, a, 'service', 'تجربة cf بلاغ', who, 'refund_due', 'refund', '{"credit":1000}', now() - interval '2 hours', now() - interval '1 hour') returning id into e;
-  perform pg_temp.act('fm');
-  perform clinic_reception.post(w, 'cf_trial', gen_random_uuid(), 'تجربة', '4110', '2150', 1000, jsonb_build_object('patient_id', p));
-  perform pg_temp.put('w', w::text), pg_temp.put('p', p::text), pg_temp.put('e', e::text);
-end $s$;
-create function pg_temp.cl(p_more jsonb default '{}') returns text language sql as $f$ select pg_temp.try('fm', format('select public.clinic_finance_corrections(''close'', %L::jsonb, null)->>''status''', jsonb_build_object('id', pg_temp.val('e'), 'workspace_id', pg_temp.val('w'), 'note', 'تمام') || p_more)) $f$;
-create function pg_temp.again() returns void language sql as $f$ update clinic_reception.error_reports set status = 'refund_due', closed_at = null, closed_by = null where id = pg_temp.val('e')::uuid $f$;
-select pg_temp.say(1, 'before: closed with a note while 1,000 is still the patient''s credit', x = 'done', x) from pg_temp.cl() x; select pg_temp.again();
+    values (pg_temp.g('ws'), pg_temp.g(p || '.a'), 'service', 'تجربة بلاغ', pg_temp.g('desk1'), 'refund_due', 'refund', jsonb_build_object('credit', p_amount), now() - interval '2 hours', now() - interval '1 hour') returning id into x;
+  perform pg_temp.put(p || '.e', x); perform pg_temp.move(p, p_amount); return z; end $f$;
+-- p_amount more (or less: paid back) of the patient's credit
+create function pg_temp.move(p text, p_amount numeric) returns void language plpgsql as $f$ begin
+  perform set_config('request.jwt.claim.sub', (select user_id::text from public.admins where id = pg_temp.g('boss')), true);
+  perform clinic_reception.post(pg_temp.g('ws'), 'cf_trial', gen_random_uuid(), 'تجربة', case when p_amount > 0 then '4110' else '2150' end, case when p_amount > 0 then '2150' else '4110' end, abs(p_amount), jsonb_build_object('patient_id', pg_temp.g(p || '.p')));
+  perform set_config('request.jwt.claim.sub', '', true); end $f$;
+create function pg_temp.cl(p text, p_more jsonb default '{}') returns text language sql as $f$ select coalesce('no: ' || (r->>'error'), r->>'status') from pg_temp.rpc('boss', 'select public.clinic_finance_corrections(''close'', $1, null)', jsonb_build_object('id', pg_temp.g(p || '.e'), 'workspace_id', pg_temp.g('ws'), 'note', 'تمام') || p_more) r $f$;
+create function pg_temp.again(p text) returns void language sql as $f$ update clinic_reception.error_reports set status = 'refund_due', closed_at = null, closed_by = null where id = pg_temp.g(p || '.e') $f$;
+create function pg_temp.step(p text) returns text language sql as $f$ select history->-1->>'step' from clinic_reception.error_reports where id = pg_temp.g(p || '.e') $f$;
+create function pg_temp.cr(p text) returns numeric language sql as $f$ select -clinic_reception.balance(pg_temp.g('ws'), '2150', 'patient_id', pg_temp.g(p || '.p')::text) $f$;
+select pg_temp.rep('r', 1000);
+select pg_temp.say(1, 'before: closed with a note while 1,000 is still the patient''s credit', x = 'done', x) from pg_temp.cl('r') x; select pg_temp.again('r');
 -- >>> body >>>
 set local lock_timeout = '5s';
 -- false = as today: a report waiting for a refund closes with a note
 create function clinic_finance.refund_report_checked_on() returns boolean language sql stable set search_path = pg_catalog as $$ select false $$;
 revoke all on function clinic_finance.refund_report_checked_on() from public, anon, authenticated;
--- what a «refund due» report still has to give back: its amount, when the patient's credit still covers it and nothing of that size left the credit since the approval; else 0
+-- what a «refund due» report still has to give back: its amount, when the patient's credit still covers it and nothing of that size was paid out of the credit since the approval; else 0. Credit used on a service («تنفيذ» or «إنهاء الزيارة») is not money given back
 create function clinic_reception.report_credit_left(p_report uuid) returns numeric
 language sql stable security definer set search_path = pg_catalog, public as $$
   select coalesce((select x.owed from (
     select (e.impact->>'credit')::numeric owed, -clinic_reception.balance(e.workspace_id, '2150', 'patient_id', a.patient_id::text) credit,
            (select coalesce(sum(l.debit), 0) from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id = j.id
-             where j.workspace_id = e.workspace_id and l.account = '2150' and j.dimensions->>'patient_id' = a.patient_id::text and j.created_at > coalesce(e.decided_at, e.handled_at)) gone
+             where j.workspace_id = e.workspace_id and l.account = '2150' and j.dimensions->>'patient_id' = a.patient_id::text and j.created_at > coalesce(e.decided_at, e.handled_at)
+               and j.source <> 'credit_apply') gone
       from clinic_reception.error_reports e join clinic_reception.appointments a on a.id = e.appointment_id
      where e.id = p_report and e.status = 'refund_due') x where x.owed > 0 and x.credit >= x.owed and x.gone < x.owed), 0) $$;
 revoke all on function clinic_reception.report_credit_left(uuid) from public, anon, authenticated;
@@ -83,18 +197,23 @@ do $p$ declare x record; d text; begin
 end $p$;
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
-select pg_temp.say(6, 'the setting is off: closed with a note, as today', x = 'done', x) from pg_temp.cl() x; select pg_temp.again();
+select pg_temp.say(6, 'the setting is off: closed with a note, as today', x = 'done', x) from pg_temp.cl('r') x; select pg_temp.again('r');
 create or replace function clinic_finance.refund_report_checked_on() returns boolean language sql stable set search_path = pg_catalog as $$ select true $$;
-select pg_temp.say(2, 'after: refused, with the amount', x like 'no: الفلوس لسه ما اترجعتش: 1000%', x) from pg_temp.cl() x;
-select pg_temp.put('x', pg_temp.cl('{"keep_credit":true}'));
-select pg_temp.say(3, 'the patient leaves it as credit: closed, and the history says so', pg_temp.val('x') = 'done' and history->-1->>'step' = 'kept_credit', history->-1->>'step') from clinic_reception.error_reports where id = pg_temp.val('e')::uuid;
-select pg_temp.again();
-do $r$ begin perform pg_temp.act('fm'); perform clinic_reception.post(pg_temp.val('w')::uuid, 'cf_trial', gen_random_uuid(), 'دفعة تانية', '4110', '2150', 5000, jsonb_build_object('patient_id', pg_temp.val('p')));
-  perform clinic_reception.post(pg_temp.val('w')::uuid, 'cf_trial', gen_random_uuid(), 'رد', '2150', '4110', 1000, jsonb_build_object('patient_id', pg_temp.val('p'))); end $r$;
-select pg_temp.put('x', pg_temp.cl());
-select pg_temp.say(4, 'after the 1,000 went back it closes, even when the patient has another 5,000 of credit', pg_temp.val('x') = 'done' and history->-1->>'step' = 'refunded', pg_temp.val('x')) from clinic_reception.error_reports where id = pg_temp.val('e')::uuid;
-update clinic_reception.error_reports set status = 'open', closed_at = null, closed_by = null where id = pg_temp.val('e')::uuid;
-select pg_temp.say(5, '«مفيش غلطة» on an open report is as before', x = 'no_fix', x) from pg_temp.cl() x;
+select pg_temp.say(2, 'after: refused, with the amount', x like 'no: الفلوس لسه ما اترجعتش: 1000%', x) from pg_temp.cl('r') x;
+do $b$ declare m boolean; n int; w text; p text; z text; begin
+  z := pg_temp.cl('r', '{"keep_credit": true}'); perform pg_temp.say(3, 'the patient leaves it as credit: closed, and the history says so', z = 'done' and pg_temp.step('r') = 'kept_credit', z || ' ' || pg_temp.step('r'));
+  perform pg_temp.again('r'); perform pg_temp.move('r', 5000), pg_temp.move('r', -1000); z := pg_temp.cl('r');
+  perform pg_temp.say(4, 'after the 1,000 went back it closes, even when the patient has another 5,000 of credit', z = 'done' and pg_temp.step('r') = 'refunded', z || ' ' || pg_temp.step('r'));
+  update clinic_reception.error_reports set status = 'open', closed_at = null, closed_by = null where id = pg_temp.g('r.e'); z := pg_temp.cl('r');
+  perform pg_temp.say(5, '«مفيش غلطة» on an open report is as before', z = 'no_fix', z);
+  foreach m in array array[false, true] loop
+    perform pg_temp.sw(m); n := case when m then 200 else 100 end; w := case when m then 'posting at «إنهاء»: ' else 'posting at «تنفيذ»: ' end; p := 'u' || n;
+    z := pg_temp.rep(p, 400, 400); z := z || ' ' || pg_temp.cr(p); z := z || ' / ' || pg_temp.exfin(p); z := z || ' ' || pg_temp.cr(p) || ' / ' || pg_temp.cl(p);
+    perform pg_temp.say(n + 1, w || '400 taken before the service and used by it is not a refund: the 400 of the report is still there, so closing is refused', z like 'ok 800.00 / ok 400.00 / no: الفلوس لسه ما اترجعتش: 400%', z);
+    perform pg_temp.move(p, -400); z := pg_temp.cl(p); perform pg_temp.say(n + 2, w || 'then the 400 goes back to the patient: it closes', z = 'done' and pg_temp.step(p) = 'refunded', z || ' ' || pg_temp.step(p));
+    p := 'v' || n; perform pg_temp.rep(p, 400); z := pg_temp.exfin(p); z := z || ' ' || pg_temp.cr(p) || ' / ' || pg_temp.cl(p);
+    perform pg_temp.say(n + 3, w || 'the 400 of the report itself paid for the service: nothing is left to give back, it closes', z = 'ok 0.00 / done', z);
+  end loop; perform pg_temp.sw_back(); end $b$;
 create or replace function clinic_finance.refund_report_checked_on() returns boolean language sql stable set search_path = pg_catalog as $$ select false $$;
 select pg_temp.say(90, 'only the expected functions changed', x is null, x) from (select string_agg(coalesce('+ ' || z.f, '- ' || e.f), ' ') x from (select coalesce(x.sig, y.sig) f from t_defs x full join pg_temp.sigs() y using (sig) where x.d is distinct from y.d) z
   full join unnest(array['clinic_finance.refund_report_checked_on', 'clinic_reception.corrections_before_case_doctor', 'clinic_reception.report_credit_left']) e(f) on e.f = split_part(z.f, '(', 1) where z.f is null or e.f is null) q;
