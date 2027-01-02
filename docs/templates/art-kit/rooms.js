@@ -1,0 +1,49 @@
+// Rooms. Each fills 0..1080 x 0..1350 behind the figure. P = {wall:[dark,mid,light], trim, floor...}; light comes from the right.
+const K=require('./kit.js'),Q=require('./props.js'),O=require('./objects.js');const {sp,P,soft,clip,brush,lit,R,lin,rad,GP,poly,f,tex,T}=K;
+const full='M0 0H1080V1350H0Z';
+const pals={
+ swnw:{wall:['#0b1f66','#1b46a8','#3d74dd'],line:'#0a1b5c',lineHi:'#5b8af0',trim:{mid:'#9db6ee',sh:'#4562b4',hi:'#f2f7ff'},wood:{mid:'#3b4a92',sh:'#1b2560',hi:'#9fb0f0'},curtain:{mid:'#3557b8',sh:'#122a80',hi:'#a9c3fb'},sofa:{mid:'#5577cc',sh:'#253f91',deep:'#162a68',hi:'#bcd2ff'},accent:'#F15A22'},
+ swnwDay:{wall:['#6f9be8','#a8c8f8','#dcebff'],line:'#5b86d6',lineHi:'#fff',trim:{mid:'#eef4ff',sh:'#93abd9',hi:'#fff'},wood:{mid:'#c98f5c',sh:'#80502f',hi:'#ffdca8'},curtain:{mid:'#f5f8ff',sh:'#a3b9e4',hi:'#fff'},sofa:{mid:'#3f6fd1',sh:'#1f3f93',deep:'#152a68',hi:'#a8c6ff'},accent:'#F15A22'},
+ dina:{wall:['#3a0f33','#6a2459','#a14a80'],line:'#2c0b26',lineHi:'#c07aa4',trim:{mid:'#d8a7b8',sh:'#7d4163',hi:'#ffe9e0'},wood:{mid:'#7a3a3a',sh:'#40162a',hi:'#eaa877'},curtain:{mid:'#8c2a52',sh:'#4a1236',hi:'#e58ba4'},sofa:{mid:'#a8485f',sh:'#642043',deep:'#3d1030',hi:'#f0a79d'},accent:'#E3141B'},
+ dinaDay:{wall:['#e3c4a4','#f3dec2','#fff3dd'],line:'#cfa583',lineHi:'#fff',trim:{mid:'#fffaf0',sh:'#cba98a',hi:'#fff'},wood:{mid:'#a9683f',sh:'#623324',hi:'#ffcf98'},curtain:{mid:'#c0496a',sh:'#7a2049',hi:'#ffb3b0'},sofa:{mid:'#8a2f63',sh:'#571a45',deep:'#380f30',hi:'#d98bad'},accent:'#E3141B'}};
+exports.pals=pals;
+const wall=p=>GP(full,lin(0,0,1080,200,[[0,p.wall[0]],[.55,p.wall[1]],[1,p.wall[2]]]))+tex(full,'mott',.07);
+const panel=(p,x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${p.line}" stroke-width="4" opacity=".4"/><rect x="${x+4}" y="${y+4}" width="${w}" height="${h}" fill="none" stroke="${p.lineHi}" stroke-width="2" opacity=".5"/>`;
+// window: night (moon, skyline) or day (soft sky, skyline, dome + minaret)
+const win=exports.window=(p,x,y,w,h,night=true,seed=4)=>{const s0=`M${x} ${y}h${w}v${h}h${-w}z`,t=p.trim;let s=soft(`M${x-30} ${y-20}h${w+60}v${h+50}h${-w-60}z`,night?'#6f95ee':'#fff',40,night?.28:.55);
+ s+=GP(s0,night?lin(0,y,0,y+h,[[0,'#08103a'],[.6,'#27408f'],[1,'#8f86c9']]):lin(0,y,0,y+h,[[0,'#8fc3f5'],[.7,'#dff1ff'],[1,'#fff1d8']]));
+ s+=clip(s0,night?Q.stars(x,y,w,h*.55,34)+Q.moon(x+w*.68,y+h*.24,Math.min(w,h)*.13)+Q.sky(x,y+h*.1,w,h*.9,{b1:'#1a2664',b2:'#0c1440',win:'#ffc56b'},seed):soft(sp([[x,y+h*.25],[x+w*.3,y+h*.18],[x+w*.6,y+h*.26],[x+w*.3,y+h*.33]]),'#fff',10,.9)+soft(sp([[x+w*.5,y+h*.42],[x+w*.8,y+h*.36],[x+w*1.1,y+h*.44],[x+w*.8,y+h*.5]]),'#fff',10,.8)+`<g opacity=".55">${Q.sky(x,y+h*.1,w,h*.9,{b1:'#c7b7a6',b2:'#a89a98',win:'#fff3cf'},seed)}</g>`+P(poly([[x+w*.1,y],[x+w*.4,y],[x,y+h*.7],[x,y+h*.3]]),'#fff','opacity=".16"'));
+ const bar=(a,b,c,d)=>lit(`M${a} ${b}h${c}v${d}h${-c}z`,{base:t.mid,sh:t.sh,hi:t.hi,dx:-4,dy:4,b:2});
+ return s+bar(x-14,y-14,w+28,16)+bar(x-14,y-10,16,h+20)+bar(x+w-2,y-10,16,h+20)+bar(x+w*.5-5,y,10,h)+bar(x,y+h*.44,w,10)+soft(`M${x-30} ${y+h+20}h${w+60}v16h${-w-60}z`,'#0c0718',8,.4)+bar(x-30,y+h-2,w+60,22)};
+const curtain=exports.curtain=(p,x0,x1,y0,y1,n=5,seed=3)=>soft(`M${x0} ${y0}H${x1}V${y1}H${x0}Z`,'#0c0718',14,.4,'transform="translate(-8 4)"')+Q.curtain(x0,x1,y0,y1,n,p.curtain,seed);
+const glow=exports.glow=(x,y,r,c,o=.5)=>`<g style="mix-blend-mode:screen">${GP(full,rad(x,y,r,[[0,c,o],[1,c,0]]))}</g>`;
+const shaft=exports.shaft=(c='#fff',o=.16)=>`<g style="mix-blend-mode:screen">${soft(poly([[1080,0],[820,0],[120,1000],[620,1000]]),c,40,o)}</g>`;
+// horizontal table / counter across the picture from y down
+const table=exports.table=(p,y,o={})=>{const d=`M-20 ${y}H1100V1370H-20Z`,w=o.c||p.wood;return soft(`M-20 ${y-16}H1100V${y+4}H-20Z`,'#0c0718',10,.45)+GP(d,lin(0,y,0,y+380,[[0,w.mid],[1,w.sh]]))+tex(d,'wood',.5)+P(`M-20 ${y}H1100v5H-20z`,w.hi,'opacity=".7"')+soft(sp([[520,y+20],[1000,y+10],[1060,y+80],[700,y+120]]),w.hi,30,.35)};
+exports.living=(p,o={})=>wall(p)+panel(p,60,60,330,460)+win(p,o.wx||640,o.wy||90,300,370,o.night??false,o.seed)+curtain(p,(o.wx||640)+288,1100,40,760,4)+curtain(p,(o.wx||640)-100,(o.wx||640)+16,40,700,3,8)+O.frame(110,130,170,130,GP('M0 0H400V400H0Z',lin(0,130,0,260,[[0,'#ffdca8'],[1,'#ee8a60']]))+P(sp([[110,240],[170,190],[210,220],[290,180],[300,270],[110,270]]),p.sofa.sh))+(o.shaft===0?'':shaft());
+exports.sofa=(p,y=640,o={})=>{const c=p.sofa,x0=o.x0??-60,x1=o.x1??1140,w=x1-x0;const back=sp([[x0,y+60],[x0+40,y+6],[x0+w*.25,y-10],[x0+w*.5,y-4],[x0+w*.75,y-10],[x1-40,y+6],[x1,y+60],[x1,y+500,1],[x0,y+500,1]]);const seam=u=>soft(brush([[x0+w*u,y-4],[x0+w*u+4,y+160],[x0+w*u,y+400]],22,'c'),c.sh,6,.8)+P(brush([[x0+w*u,y-2],[x0+w*u+4,y+160],[x0+w*u,y+400]],3,'c'),c.deep,'opacity=".7"')+soft(brush([[x0+w*u+14,y+6],[x0+w*u+18,y+160],[x0+w*u+14,y+400]],14,'c'),c.hi,6,.35);
+ return soft(back,'#0c0718',24,.5,'transform="translate(-6 -8)"')+lit(back,{base:c.mid,sh:c.sh,hi:c.hi,dx:-20,dy:24,b:30,ho:.55,inner:seam(.34)+seam(.68)+[.17,.51,.84].map(u=>`<circle cx="${x0+w*u}" cy="${y+150}" r="9" fill="${c.deep}" opacity=".7"/><circle cx="${x0+w*u+1}" cy="${y+148}" r="7" fill="${c.mid}"/>`+[[-70,-20],[70,-20],[-46,-56],[46,-56],[-50,40],[50,40]].map(v=>soft(brush([[x0+w*u+v[0]*.12,y+150+v[1]*.12],[x0+w*u+v[0],y+150+v[1]]],14,'s'),c.sh,5,.4)).join('')).join('')})+tex(back,'knit',.12)};
+exports.kitchen=(p,o={})=>{let s=wall(p);K.setSeed(6);for(let r=0;r<5;r++)for(let c=0;c<16;c++){const x=c*72-(r%2)*36,y=420+r*52;s+=lit(O.rr(x+2,y+2,68,48,4),{base:p.trim.mid,sh:p.trim.sh,hi:p.trim.hi,dx:-4,dy:4,b:4,so:.6,ho:.5})+`<rect x="${x+2}" y="${y+2}" width="68" height="48" fill="${p.wall[1]}" opacity="${f(R(.25,.6))}"/>`}
+ const cab=(x,y,w,h)=>lit(O.rr(x,y,w,h,5),{base:p.trim.mid,sh:p.trim.sh,hi:p.trim.hi,dx:-10,dy:10,b:10})+`<rect x="${x+22}" y="${y+22}" width="${w-44}" height="${h-44}" fill="none" stroke="${p.trim.sh}" stroke-width="3" opacity=".7"/><rect x="${x+w-20}" y="${y+h-80}" width="7" height="44" rx="3" fill="${p.wood.mid}"/>`;
+ s+=soft('M0 300H520V330H0Z','#0c0718',16,.4)+cab(-30,20,260,300)+cab(236,20,260,300)+win(p,620,90,330,300,o.night??false,7);
+ s+=lit('M560 420H1010V434H560Z',{base:p.wood.mid,sh:p.wood.sh,hi:p.wood.hi,dx:0,dy:5,b:3});
+ // jars on the shelf, kettle
+ return s+(o.shaft===0?'':shaft())};
+exports.clinic=(p,o={})=>{let s=wall(p)+win(p,690,90,270,340,false,5);// blind slats
+ for(let i=0;i<9;i++)s+=lit(`M684 ${86+i*17}h282v11h-282z`,{base:p.trim.mid,sh:p.trim.sh,hi:p.trim.hi,dx:0,dy:4,b:2});
+ s+=O.frame(90,110,190,230,P('M0 0H400V500H0Z','#f6f9ff')+P(sp([[185,172],[204,150],[234,152],[246,182],[226,218],[185,256,1],[144,218],[124,182],[136,152],[166,150]]),p.accent,'opacity=".9"')+`<path d="M108 206h46l12 -24l18 48l14 -36l8 12h56" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>`,{mid:p.trim.mid,sh:p.trim.sh,hi:p.trim.hi});
+ // wall rail + couch hint
+ return s+lit('M-20 560H1100V576H-20Z',{base:p.trim.mid,sh:p.trim.sh,hi:p.trim.hi,dx:0,dy:5,b:3})+P('M-20 576H1100V1350H-20Z',p.wall[0],'opacity=".35"')+(o.shaft===0?'':shaft())};
+exports.chair=(p,x,y,s=1)=>{const c=p.sofa;return T(x,y,0,s,[[-130,1],[130,1]].map(a=>lit(`M${a[0]-9} -60h18v330h-18z`,{base:p.trim.mid,sh:p.trim.sh,hi:p.trim.hi,dx:-6,dy:0,b:4})).join('')+lit(O.rr(-150,-260,300,230,34),{base:c.mid,sh:c.sh,hi:c.hi,dx:-16,dy:16,b:18})+lit(O.rr(-165,20,330,70,26),{base:c.mid,sh:c.sh,hi:c.hi,dx:-16,dy:12,b:12})+[-1,1].map(k=>lit(O.rr(k*165-22,-70,44,26,12),{base:p.wood.mid,sh:p.wood.sh,hi:p.wood.hi,dx:-4,dy:6,b:5})).join(''))};
+exports.bedroom=(p,o={})=>{const y=o.head??430;const hb=sp([[-40,y+30,1],[60,y-20],[360,y-40],[700,y-20],[790,y+30,1],[790,y+600,1],[-40,y+600,1]]);let s=wall(p)+panel(p,40,50,420,280)+win(p,660,80,300,360,o.night??true,o.seed||4)+curtain(p,950,1100,30,760,4);
+ s+=soft(hb,'#0c0718',20,.5,'transform="translate(-6 -8)"')+lit(hb,{base:p.wood.mid,sh:p.wood.sh,hi:p.wood.hi,dx:-20,dy:18,b:18})+tex(hb,'wood',.5);return s};
+exports.study=(p,o={})=>{let s=wall(p)+win(p,90,110,270,350,o.night??true,o.seed||9)+curtain(p,-20,80,40,760,3,4);// bookshelf
+ s+=[300,480].map((y,r)=>{K.setSeed(20+r);let x=650,b='';while(x<1060){const w=R(20,38),h=R(90,134),cs=[p.sofa,p.curtain,{mid:p.accent,sh:'#8c2030',hi:'#ffb59a'},p.trim][Math.floor(R(0,3.99))];b+=lit(`M${f(x)} ${f(y-h)}h${f(w)}v${f(h)}h${f(-w)}z`,{base:cs.mid,sh:cs.sh,hi:cs.hi,dx:-5,dy:2,b:4})+`<rect x="${f(x+3)}" y="${f(y-h+14)}" width="${f(w-6)}" height="4" fill="#fff" opacity=".45"/>`;x+=w+R(1,5)}return b+lit(`M630 ${y}h460v16h-460z`,{base:p.wood.mid,sh:p.wood.sh,hi:p.wood.hi,dx:0,dy:5,b:3})+soft(`M630 ${y+18}h460v16h-460z`,'#0c0718',8,.4)}).join('');return s};
+// blanket / quilt with a wavy top edge
+exports.blanket=(pts,c,o={})=>{const d=sp([...pts,[1120,1370,1],[-40,1370,1]].map((q,i)=>i==0||i==pts.length-1?[q[0],q[1],1]:q));const B=require('./body.js');const hem=pts.map(q=>[q[0],q[1]+4,o.hem||15]);
+ return soft(d,'#0c0718',18,.55,'transform="translate(0 -12)"')+lit(d,{base:c.mid,sh:c.sh,hi:c.hi,dx:-10,dy:24,b:30,so:.15,ho:.6,inner:[.1,.27,.45,.62,.8].map((u,i)=>{const k=K.samp(pts.map(q=>[q[0],q[1],0]),40)[Math.round(u*40)];return B.fold([[k[0],k[1]+20],[k[0]-20+i*16,k[1]+120],[k[0]-90+i*40,k[1]+260]],30,c,1,.6)}).join('')+(o.pattern||'')})+tex(d,'cloth',.14)+lit(limb2(hem),{base:o.hemC||c.hi,sh:c.sh,hi:'#fff',dx:-4,dy:9,b:8})};
+const limb2=p=>K.limb(p,40);
+// fade to a brand colour (for the text zone), vignette, grain: always last
+exports.logoShade=(c='#06144a',o=.8)=>GP(full,rad(140,60,470,[[0,c,o],[.45,c,o*.7],[1,c,0]]));
+exports.fade=(y0,y1,c)=>GP(full,lin(0,y0,0,y1,[[0,c,0],[.45,c,.5],[.8,c,.95],[1,c]]));
+exports.finish=(o={})=>GP(full,rad(540,560,980,[[.55,'#0c0718',0],[1,'#0c0718',o.v??.3]]))+`<rect width="1080" height="1350" filter="url(#grainW)" opacity=".09"/><rect width="1080" height="1350" filter="url(#grainK)" opacity="${o.g??.12}"/>`;

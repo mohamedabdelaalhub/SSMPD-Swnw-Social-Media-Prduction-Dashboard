@@ -6,7 +6,9 @@
      and when; reception adds a supply. A duplicate (who / when / qty) or an item already in the price of the service needs
      «متأكد، ضيفه». A billable supply goes on that service's invoice at the sale price.
    - «تعديل قبل التحصيل» (clinic_reception_visit_reopen): a visit finished today with nothing collected goes back to open.
-   - visit_close from «تفاصيل الزيارة» goes through the same guard. */
+   - visit_close from «تفاصيل الزيارة» goes through the same guard.
+   - «مستلزمات سجلها التمريض» (request 63, mig 20270103110000): what a nurse recorded on the spot is reviewed here first (reception-nurse-supplies.js, loaded only
+     when something waits); the server does not close a visit while a line waits. */
 (function(w,d){'use strict';
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function money(n){return window.SSMPDMoney.format(n,{hideZero:true});}
@@ -19,6 +21,9 @@ function msg(e){return (e&&(e.message||e.hint))||'تعذر تنفيذ الإجر
 function onCancel(m,fn){if(!m)return;var done=false,once=function(){if(!done){done=true;fn();}};var b=m.querySelector('[data-rx-cancel]'),x=m.querySelector('.modal-close');if(b)b.addEventListener('click',once);if(x)x.addEventListener('click',once);m.addEventListener('keydown',function(e){if(e.key==='Escape')once();});}
 
 function noteText(chk){return 'تم التنبيه على '+(chk.employee||'الموظف')+' إن فيه مستلزم ناقص '+(chk.missing||[]).map(function(x){return x.item+' قيمته '+money(x.value)+' ج.م';}).join(' و')+' واختار الإنهاء رغم ذلك';}
+/* what the nurses recorded for this visit and reception did not answer yet; null = she closed the window, so the visit stays open. Before 20270103110000 is on the server there is nothing to ask. */
+function nurseLines(ws,payload){return rpc('nurse_supplies',{p_workspace:ws,p_action:'waiting',p:payload}).catch(function(){return null;}).then(function(v){if(!v||!v.lines||!v.lines.length)return {changed:false};
+ return Promise.all([w.SSMPDLazy.css('assets/css/nurse-supplies.css?v=h-ec0293dbf514'),w.SSMPDLazy.script(['assets/js/reception/reception-nurse-supplies.js?v=h-9b2cb9fc3df2'])]).then(function(){return w.SSMPDNurseSupplies.review({workspace:ws,data:v});});});}
 /* o: {c (has modal), workspace, payload:{appointment_id|visit_id}} → Promise<{ack:boolean}|null> */
 function finishGuard(o){var c=o.c;
  return rpc('clinic_reception_finish_check',{p_workspace:o.workspace,p_payload:o.payload}).then(function(chk){
@@ -26,6 +31,7 @@ function finishGuard(o){var c=o.c;
   return (w.SSMPDEmptyVisit?w.SSMPDEmptyVisit.finishOk(o.workspace,chk,c):Promise.resolve(true)).then(function(go){if(!go)return null;
   /* «✓ نفّذ وحصّل» executed → the gate again (supplies), then the caller closes with no extra confirmation; «اقفل من غير تنفيذ» → close now */
   if(go.redo)return finishGuard(o).then(function(g){if(g)g.direct=true;return g;});
+  return nurseLines(o.workspace,o.payload).then(function(n){if(!n)return null;return n.changed?rpc('clinic_reception_finish_check',{p_workspace:o.workspace,p_payload:o.payload}).then(function(x){chk=x;return true;}):true;}).then(function(ok){if(!ok)return null;
   if(go.direct)return {ack:false,check:chk,direct:true};
   if(!chk||!chk.missing||!chk.missing.length)return {ack:false,check:chk};
   return new Promise(function(resolve){
@@ -36,7 +42,7 @@ function finishGuard(o){var c=o.c;
      if(!m2)resolve(null);else onCancel(m2,function(){resolve(null);});},
     {ok:'كمّل الإنهاء',cancel:'رجوع وسجّل المستلزم',danger:true});
    if(!m1)resolve(null);else onCancel(m1,function(){resolve(null);});
-  });});});}
+  });});});});}
 
 /* «مستلزمات الزيارة» */
 function open(c,visitId){var st={data:null,pending:null,busy:false};
@@ -45,9 +51,10 @@ function open(c,visitId){var st={data:null,pending:null,busy:false};
  cancel.addEventListener('click',function(){if(c.load)c.load();});
  var root=m.querySelector('[data-vs-root]'),status=m.querySelector('[data-rx-status]');
  function say(t,bad){status.textContent=t||'';status.className=bad?'vs-bad':'';}
- function load(){return rpc('clinic_reception_visit_supplies',{p_workspace:c.workspace,p_action:'list',p_payload:{visit_id:visitId}}).then(function(data){st.data=data;draw();}).catch(function(e){say(msg(e),true);});}
+ function load(){return rpc('clinic_reception_visit_supplies',{p_workspace:c.workspace,p_action:'list',p_payload:{visit_id:visitId}}).then(function(data){st.data=data;draw();return rpc('nurse_supplies',{p_workspace:c.workspace,p_action:'waiting',p:{visit_id:visitId}}).then(function(n){st.nurse=n&&n.lines?n.lines.length:0;if(st.nurse)draw();},function(){});}).catch(function(e){say(msg(e),true);});}
  function draw(){var D=st.data,open=D.visit.status==='open',done=(D.orders||[]).filter(function(o){return o.status==='completed';});
   var html=(D.missing&&D.missing.length?'<div class="vs-alert vs-warn" data-vs-missing>ناقص بيتحاسب: '+D.missing.map(function(x){return esc(x.item)+' ('+esc(x.service)+') '+money(x.value)+' ج.م';}).join('، ')+'</div>':'');
+  if(st.nurse)html+='<div class="vs-alert vs-warn" data-vs-nurse>سجّل التمريض '+(st.nurse===1?'صنفًا واحدًا':st.nurse===2?'صنفين':st.nurse+(st.nurse<=10?' أصناف':' صنفًا'))+' لهذا المريض في انتظار مراجعتك.<div class="vs-act"><button type="button" class="btn btn-primary" data-vs-nurse-go>مراجعة</button></div></div>';
   html+=(D.orders||[]).map(function(o){var lines=o.lines||[];
    return '<section class="vs-order"><h4>'+esc(o.name)+' <small>'+(o.status==='completed'?'اتنفذت':o.status==='ordered'?'لسه متنفذتش':esc(o.status))+'</small></h4>'+
     (lines.length?'<table class="vs-t"><thead><tr><th>المستلزم</th><th>الكمية</th><th></th><th>سجّله</th></tr></thead><tbody>'+lines.map(function(l){return '<tr><td>'+esc(l.item)+'</td><td dir="ltr">'+qty(l.quantity)+'</td><td>'+(l.billed?'<span class="vs-chip vs-bil">بيتحاسب'+(l.amount?' '+money(l.amount)+' ج.م':'')+'</span>':'<span class="vs-chip vs-inc">في سعر الخدمة</span>')+'</td><td>'+esc(l.by)+' — '+esc(when(l.at))+(l.source==='reception'?' (الاستقبال)':'')+'</td></tr>';}).join('')+'</tbody></table>':'<p class="vs-note">مفيش مستلزمات متسجّلة.</p>')+'</section>';}).join('');
@@ -65,7 +72,7 @@ function open(c,visitId){var st={data:null,pending:null,busy:false};
   return rpc('clinic_reception_visit_supplies',{p_workspace:c.workspace,p_action:'add',p_payload:Object.assign({},f,confirm||{},{token:st.pending&&st.pending.token||uuid()})})
    .then(function(r){st.pending=null;say(r.billable?'اتضاف — '+money(r.amount)+' ج.م على فاتورة الخدمة':'اتضاف — في سعر الخدمة (مش على الفاتورة)');return load();})
    .catch(function(e){say(msg(e),true);}).then(function(){st.busy=false;});}
- function wire(){var go=root.querySelector('[data-vs-go]');if(!go)return;
+ function wire(){var ng=root.querySelector('[data-vs-nurse-go]');if(ng)ng.onclick=function(){nurseLines(c.workspace,{visit_id:visitId}).then(function(){st.nurse=0;return load();}).catch(function(e){say(msg(e),true);});};var go=root.querySelector('[data-vs-go]');if(!go)return;
   /* «المخزن» shows if the supply is there (owner 2026-12-11, mig 20261212960000) */
   if(w.SSMPDStoreStock)w.SSMPDStoreStock.visitSupply(root,c,st.data&&st.data.items);
   go.onclick=function(){var f=form();if(!f.item_id)return say('اختار المستلزم',true);if(!f.location_id)return say('اختار المخزن اللي هيتصرف منه',true);if(!(Number(f.quantity)>0))return say('اكتب الكمية',true);

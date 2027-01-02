@@ -209,6 +209,6 @@ function decorateBoard(root,c){if(!root||!c||!canCollect()||!live(c))return;var 
    if(a==='reason')return openArrival(cx,wsx,info,true);return collectNow(cx,info);}).catch(function(err){toast((err&&err.message)||'تعذر','error');});},true);}
  root.__acCtx=c;}
 
-w.SSMPDArrivalCollect={afterArrive:afterArrive,canOffer:canOffer,openMerged:openMerged,onCommand:onCommand,decorateBoard:decorateBoard,collectVisit:collectVisit,printOffer:printOffer,expectPrint:expectPrint,state:state,
+w.SSMPDArrivalCollect={afterArrive:afterArrive,canOffer:canOffer,openMerged:openMerged,onCommand:onCommand,decorateBoard:decorateBoard,collectVisit:collectVisit,/* «تحصيل» of a service that waits for its payment (pay-first.js) */openCredit:openCredit,printOffer:printOffer,expectPrint:expectPrint,state:state,
  _t:{REASONS:REASONS,reasonText:reasonText,collectNow:collectNow,collectForm:collectForm,openArrival:openArrival,canCollect:canCollect}};
 })(window,document);
