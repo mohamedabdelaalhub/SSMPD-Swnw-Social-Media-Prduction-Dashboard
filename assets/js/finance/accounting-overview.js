@@ -40,6 +40,9 @@ function draw(root,d,opts){
  if(tiles.length)html+='<div class="aco-kpis aco-n'+tiles.length+'">'+tiles.join('')+'</div>';
  var days=Array.isArray(d.collections_14d)?d.collections_14d:[],anyCol=days.some(function(x){return SERIES.some(function(s){return num(x[s[0]])>0;});});
  var needs=Array.isArray(d.needs)?d.needs:[],exp=Array.isArray(d.expenses_month)?d.expenses_month.filter(function(x){return num(x.amount)>0;}):[];
+ /* the orange bar counts more kinds of requests than the overview: never «nothing waiting» while it shows a number */
+ var B=window.SSMPDApprovalsBanner,apb=B&&B.count&&d.can_review!==false?B.count():0;
+ if(apb>needs.reduce(function(s,x){return s+(x.kind==='requests'?Number(x.count)||0:0);},0))needs=[{kind:'requests',section:'@approvals',count:apb,label:'اعتمادات مستنياك',detail:'كل اللي محتاج موافقتك'}].concat(needs.filter(function(x){return x.kind!=='requests';}));
  var cards='';
  if(anyCol)cards+='<article class="aco-card aco-wide"><div class="aco-ch"><div><h2>التحصيل آخر 14 يوم</h2><small>حسب طريقة الدفع</small></div><button type="button" class="aco-lnk" data-aco-go="payments">التحصيل</button></div><div class="aco-chart"><svg data-aco-cols height="200" role="img" aria-label="التحصيل اليومي آخر 14 يوم"></svg></div><div class="aco-lg">'+SERIES.filter(function(s){return days.some(function(x){return num(x[s[0]])>0;});}).map(function(s){return '<span><i style="background:'+s[2]+'"></i>'+s[1]+'</span>';}).join('')+'</div></article>';
  if(d.can_review!==false)cards+='<article class="aco-card"><div class="aco-ch"><div><h2>محتاج منك</h2><small>'+(needs.length?'مرتبة بالأهم':'')+'</small></div></div>'+(needs.length?'<ul class="aco-need">'+needs.map(function(n){var m=NEED[n.kind]||['requests','#475569','#EEF1F5',''];var pill=num(n.count)>1||!m[3]?(num(n.count)!=null?n.count:''):m[3];return '<li><button type="button" data-aco-go="'+esc(n.section||'')+'" style="--c:'+m[1]+';--t:'+m[2]+'"><span class="aco-ic">'+icon(m[0])+'</span><span class="aco-nt"><b>'+esc(n.label||'')+'</b><small>'+esc([n.detail,num(n.amount)?fmt(n.amount)+' ج.م':'',num(n.days_since)!=null?'من '+n.days_since+' يوم':''].filter(Boolean).join(' · '))+'</small></span>'+(pill!==''?'<em>'+esc(pill)+'</em>':'')+'</button></li>';}).join('')+'</ul>':'<p class="aco-clear">مفيش حاجة مستنياك دلوقتي 👌</p>')+'</article>';
@@ -49,7 +52,7 @@ function draw(root,d,opts){
  root.innerHTML=html;
  /* owner 2026-11-23 (20261122390000): «تحصيل النهارده» says how many receipts covered more than one visit */
  if(window.SSMPDMultiPay)window.SSMPDMultiPay.load({}).then(function(sum){var i=root.isConnected&&root.querySelector('[data-aco-go="payments"] i');if(!i||!sum||!Number(sum.multi))return;i.textContent+=' · '+sum.multi+(Number(sum.multi)===1?' دفعة':' دفعات')+' لأكتر من زيارة';i.title='الإيصال الواحد ممكن يغطي أكتر من زيارة — التفاصيل في «التحصيل»';});
- root.querySelectorAll('[data-aco-go]').forEach(function(b){if(!b.dataset.acoGo){b.disabled=true;return;}b.onclick=function(){if(opts.go)opts.go(b.dataset.acoGo);};});
+ root.querySelectorAll('[data-aco-go]').forEach(function(b){if(!b.dataset.acoGo){b.disabled=true;return;}b.onclick=function(){if(b.dataset.acoGo==='@approvals')return B.open();if(opts.go)opts.go(b.dataset.acoGo);};});
  var rl=root.querySelector('[data-aco-reload]');if(rl)rl.onclick=function(){render(root.parentNode,opts);};
  animate(root,days);
  if(cash)onWay(root);if(opts.onReady)opts.onReady(d);

@@ -20,15 +20,19 @@ function band(title,sub,tasks){var hot=tasks.filter(function(t){return n(t.count
 function need(dd,kind){var x=(dd.needs||[]).filter(function(v){return v.kind===kind;})[0];return x?n(x.count):0;}
 
 /* reviewer / accountant tasks from the overview payload; `allowed(id)` hides a task whose section this person cannot open */
+/* The overview counts spend / correction requests only. The orange bar also counts refunds, discounts, leaves…: when it holds more, the card shows
+   the bar's number and opens the same window, so the page never says «nothing waiting» under a bar that says 5. */
+function waitingApprovals(){var b=w.SSMPDApprovalsBanner;return b&&b.count?n(b.count()):0;}
 function financeTasks(dd,allowed){
- var ok=function(id){return !allowed||allowed(id);},t=[];
+ var ok=function(id){return !allowed||allowed(id);},t=[],req=need(dd,'requests'),apb=waitingApprovals(),inWindow='data-ft-approvals';
  if(dd.can_review){
   t.push({title:'استلم كاش',count:need(dd,'handover'),sub:'خزن التحصيل اللي طلبت التسليم — عدّ الفلوس واعتمد.',btn:'استلم',attr:'data-ft-go="shifts"'});
-  t.push({title:'اعتمادات مستنياك',count:need(dd,'requests'),sub:'صرف وتصحيح وإلغاء خدمة — كل اللي محتاج موافقة تانية.',btn:'اعتمد',attr:'data-ft-go="requests"'});
+  t.push({title:'اعتمادات مستنياك',count:Math.max(req,apb),sub:'صرف وتصحيح وإلغاء خدمة — كل اللي محتاج موافقة تانية.',btn:'اعتمد',attr:apb>req?inWindow:'data-ft-go="requests"'});
   t.push({title:'فروق الخزينة',count:need(dd,'cash_cases'),sub:'وردية اتقفلت بفرق في الجرد — قرّر من غير خصم تلقائي.',btn:'راجع الفروق',attr:'data-ft-go="cases"'});
   t.push({title:'ورديات للمراجعة',count:need(dd,'shift_review'),sub:'ورديات اتقفلت ومستنية مراجعة شخص تاني.',btn:'راجع',attr:'data-ft-go="shifts"'});
   t.push({title:'ملخص اليوم',count:0,sub:'التحصيل والصرف والكاش في الخزن والبنك.',btn:'افتح الملخص',attr:'data-ft-more-open'});
  }else{
+  if(apb)t.push({title:'اعتمادات مستنياك',count:apb,sub:'طلبات محتاجة قرارك.',btn:'اعتمد',attr:inWindow});
   t.push({title:'طلبات الصرف',count:need(dd,'requests'),sub:'سجّل طلب صرف أو تابع طلباتك واللي اترفض منها.',btn:'افتح طلباتي',attr:'data-ft-go="requests"'});
   /* «سند قبض / سند صرف» is added by mountAccounting only for the main-treasury custodian with an open shift; «كشف الخزينة» is reviewer-only on the server */
   t.push({title:'حساب دكتور',count:0,sub:'له كام، اتصرف له كام، والباقي.',btn:'اختار الدكتور',attr:'data-ft-go="doctor-accounts"'});
@@ -38,6 +42,8 @@ function financeTasks(dd,allowed){
 }
 
 function moneyScreen(){w.SSMPDLazy.css('assets/css/simple-shifts.css?v=h-e38a7da63bed').catch(function(){});return w.SSMPDLazy.script(['assets/js/reception/reception-simple-shifts.js?v=h-42d72b61cc8d','assets/js/finance/finance-safes.js?v=h-0cfe9c821044','assets/js/finance/finance-money-holders.js?v=h-5dfc30779d1c']).then(function(){return w.SSMPDMoneyHolders;});}
+function wireApprovals(host){host.querySelectorAll('[data-ft-approvals]').forEach(function(b){b.onclick=function(){w.SSMPDApprovalsBanner.open();};});}
+var repaint=null;d.addEventListener('ssmpd:approvals-count',function(){if(repaint)repaint();});
 /* Accounting home: band on top, the existing overview under «تفاصيل أكتر» (rendered the first time it is opened). */
 function mountAccounting(host,o){
  o=o||{};var db=w.SSMPDDb;if(!db||!db.client)return Promise.resolve(null);
@@ -50,10 +56,11 @@ function mountAccounting(host,o){
   var day=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long'}).format(new Date());
   var mainT=[],moneyT=[],paint=function(extra){if(extra)mainT=extra;host.querySelector('[data-ft-band]').innerHTML=band('اللي مستنيك النهارده',day,mainT.concat(moneyT,financeTasks(dd,o.allowed)));
    host.querySelectorAll('[data-ft-go]').forEach(function(b){b.onclick=function(){if(o.go)o.go(b.getAttribute('data-ft-go'));};});
+   wireApprovals(host);
    host.querySelectorAll('[data-ft-main-count]').forEach(function(b){b.onclick=function(){if(w.SSMPDMainCount)w.SSMPDMainCount.autoOpen=true;if(o.go)o.go('shifts');};});
    host.querySelectorAll('[data-ft-money]').forEach(function(b){b.onclick=function(){moneyScreen().then(function(m){if(b.getAttribute('data-ft-money')==='setup')m.openSetup();else m.open();},function(){if(w.SSMPDToast)w.SSMPDToast.show('الشاشة ما اتحمّلتش. جرّب تاني.','error');});};});
    var mo=host.querySelector('[data-ft-more-open]');if(mo)mo.onclick=function(){more.open=true;draw();more.scrollIntoView({behavior:'smooth',block:'start'});};};
-  paint([]);
+  paint([]);repaint=function(){if(host.isConnected)paint();};
   /* «مين لسه عنده فلوس» (owner 2026-12-23, 20261223180000): a card once simple shifts are ON; while OFF only the super admin sees it, for the settings */
   if(dd.can_review&&w.SSMPDLazy)Promise.resolve(db.client.rpc('clinic_finance_money_holders',{p_action:'list',p:{}})).then(function(m){var v=m&&!m.error&&m.data;if(!v||!host.isConnected||!(v.enabled||v.can_setup||(v.items||[]).length))return;
    moneyT=[v.enabled||(v.items||[]).length?{title:'مين لسه عنده فلوس',count:n(v.late),sub:n(v.late)?'فلوس عدّى ميعاد استلامها ولسه ما وصلتش خزنة الفرع.':'الكاش اللي لسه ما وصلش خزنة الفرع، بالاسم.',btn:'شوف مين',attr:'data-ft-money="list"'}:{title:'الورديات البسيطة',count:0,sub:'لسه مقفولة. اختار مين بيستلم الفلوس في كل فرع قبل ما تتشغّل.',btn:'الإعداد',attr:'data-ft-money="setup"'}];paint();}).catch(function(){});

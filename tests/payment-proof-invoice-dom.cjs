@@ -33,7 +33,7 @@ const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=requir
   payments:[{receipt_no:'RC-2026-000001',method:'cash',reference:null,amount:1000},{receipt_no:'RC-2026-000002',method:'pos',reference:'778899',amount:500,proof:true}],
   totals:{net:1500,insurer:0,paid:1500,due:0},printed_by:'دينا',printed_at:'2026-11-19T19:42:00Z'};
  const html=w.SSMPDPatientInvoicePrint.documentHtml(data);
- for(const s of ['INV-2026-000001','RC-2026-000001','RC-2026-000002','778899','مسدّدة بالكامل','توقيع المريض','ختم المركز','1,600.00','100.00','1,500.00','010••••••12','أكثر من طبيب'])assert(html.includes(s),'invoice shows '+s);
+ for(const s of ['INV-2026-000001','RC-2026-000001','RC-2026-000002','778899','مسدّدة بالكامل','توقيع المريض','المبلغ المطلوب','ختم المركز','1,600.00','100.00','1,500.00','010••••••12','أكثر من طبيب'])assert(html.includes(s),'invoice shows '+s);
  assert(!html.includes('01012345612'),'phone masked');assert.equal((html.match(/class="pg"/g)||[]).length,1);
  const many=Object.assign({},data,{lines:Array.from({length:25},(_, i)=>Object.assign({},data.lines[0],{no:i+1}))});
  const h2=w.SSMPDPatientInvoicePrint.documentHtml(many);assert.equal((h2.match(/class="pg"/g)||[]).length,3,'paginates 12 lines per page');assert.equal((h2.match(/توقيع المريض/g)||[]).length,1,'signatures on the last page only');

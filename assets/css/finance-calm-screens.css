@@ -103,7 +103,9 @@
 .fcl .fcl-li td::before{content:attr(data-l);color:var(--calm-mut)}
 }
 @media(max-width:600px){
-.fcl .fcl-hx{order:3;flex:1 0 100%;gap:8px}
+.fcl .fcl-hx{order:3;flex:1 0 100%;gap:8px;flex-wrap:wrap}
+/* three buttons do not fit one phone row: they wrap, none is squeezed to three lines or pushed off the screen */
+.fcl .fcl-hx>button{flex:0 0 auto;max-width:100%}
 .fcl .calm-top .calm-btn.primary{margin:0;flex:1;padding:0 12px}
 .fcl .calm-dlg{margin:auto 0 0}
 .fcl .fcl-ft{padding-inline:16px}

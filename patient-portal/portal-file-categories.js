@@ -57,7 +57,7 @@ function getGeneratedDocuments(){
 }
 
 function reportBody(doc){
-  var meta=[{label:"المريض",value:doc.patient&&doc.patient.full_name},{label:"رقم الملف",value:doc.patient&&doc.patient.patient_code},{label:"التاريخ",value:fmtDate(doc.date)},{label:"الطبيب / مقدم الخدمة",value:doc.doctor_name},{label:"التخصص",value:doc.specialty}];
+  var meta=[{label:"الاسم",value:doc.patient&&doc.patient.full_name},{label:"رقم الملف",value:doc.patient&&doc.patient.patient_code},{label:"التاريخ",value:fmtDate(doc.date)},{label:"الطبيب / مقدم الخدمة",value:doc.doctor_name},{label:"التخصص",value:doc.specialty}];
   return '<h1>'+esc(doc.title)+'</h1>'+meta.concat(doc.details||[]).filter(function(d){return d.value;}).map(function(d){return '<section><h3>'+esc(d.label)+'</h3><p dir="auto">'+esc(d.value)+'</p></section>';}).join('')+
     ((doc.attachments||[]).length?'<h3>المرفقات</h3><p>تُعرض وتُحمّل الملفات المرفقة من داخل البوابة.</p><ul>'+doc.attachments.map(function(f){return '<li>'+esc(f.file_name)+'</li>';}).join('')+'</ul>':'');
 }
@@ -88,7 +88,7 @@ function detailModal(doc){
   backdrop.innerHTML='<div class="portal-document-modal" role="dialog" aria-modal="true">'+
     '<div class="portal-document-modal-head"><div><span>'+esc(labelForCategory(doc.category))+'</span><h2>'+esc(doc.title||"مستند طبي")+'</h2></div><button type="button" aria-label="إغلاق">×</button></div>'+
     '<div class="portal-document-summary-grid">'+
-      (doc.patient&&doc.patient.full_name?'<div><small>المريض</small><b>'+esc(doc.patient.full_name)+'</b></div>':'')+
+      (doc.patient&&doc.patient.full_name?'<div><small>الاسم</small><b>'+esc(doc.patient.full_name)+'</b></div>':'')+
       '<div><small>التاريخ</small><b>'+fmtDate(doc.date)+'</b></div>'+
       (doc.doctor_name?'<div><small>الطبيب / مقدم الخدمة</small><b>'+esc(doc.doctor_name)+'</b></div>':'')+
       (doc.specialty?'<div><small>التخصص</small><b>'+esc(doc.specialty)+'</b></div>':'')+

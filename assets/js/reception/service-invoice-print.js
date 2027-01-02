@@ -3,6 +3,7 @@
 var BASE='https://mohamedabdelaalhub.github.io/SSMPD-Swnw-Social-Media-Prduction-Dashboard/';
 var DEPT={consult:'الكشوفات والخدمات',service:'الكشوفات والخدمات',radiology:'الأشعة',lab:'المعامل',pharmacy:'الأدوية',supplies:'المستلزمات'};
 var PER_PAGE=14;
+function sw(k){var c=w.SSMPD_CONFIG;return !!(c&&c.switches&&c.switches[k]);}   // config.js: a wording that waits for the financial manager's answer
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function money(n){return w.SSMPDMoney.format(n,{fixed:true});}
 var METHOD={cash:'نقدي',pos:'فيزا',bank:'تحويل بنكي',instapay:'إنستا باي',wallet:'محفظة'};
@@ -26,17 +27,17 @@ function uniq(a){return a.filter(function(x,i){return x&&a.indexOf(x)===i;});}
 function doctorMeta(lines){var docs=uniq((lines||[]).map(function(l){return l.doctorName;})),sp=uniq((lines||[]).map(function(l){return l.doctorSpecialty;}));if(!docs.length)return '';return '<div><span class="k">الطبيب:</span> '+esc(docs.length===1?docs[0]:'أكثر من طبيب')+'</div><div><span class="k">التخصص:</span> '+esc(sp.join('، ')||'—')+'</div>';}
 function pageHtml(inv,ctx,rows,last,no,of){
   var t=inv.totals||{};
-  var head='<tr><th>م</th><th>الخدمة</th><th>الطبيب / التخصص</th><th>قبل الخصم</th><th>الخصم</th><th>بعد الخصم</th><th>حصة المريض</th><th>حصة الجهة</th></tr>';
+  var head='<tr><th>م</th><th>الخدمة</th><th>الطبيب / التخصص</th><th>قبل الخصم</th><th>الخصم</th><th>بعد الخصم</th><th>حصة المستفيد</th><th>حصة الجهة</th></tr>';
   var tot=last?'<tr class="tot"><td colspan="3">الإجمالي</td><td>'+money(t.before)+'</td><td>'+money(t.discount)+'</td><td>'+money(t.after)+'</td><td>'+money(t.patientShare)+'</td><td>'+money(t.insurerShare)+'</td></tr>':'';
   var pays=ctx.payments||[],cover=Number(t.after)>0?Math.round(Number(t.insurerShare)/Number(t.after)*100):0;
-  var tail=last?'<div class="sum"><div class="box"><h4>حصة المريض — المدفوعات</h4>'+(pays.length?'<table><tr><th>رقم الإيصال</th><th>الطريقة</th><th>رقم العملية</th><th>المبلغ</th></tr>'+pays.map(function(p){return '<tr><td class="ltr">'+esc(p.receipt_no||'—')+'</td><td>'+esc(METHOD[p.method]||p.method||'')+'</td><td class="ltr">'+esc(p.reference||'—')+'</td><td>'+money(p.amount)+'</td></tr>'+(Number(p.visits)>1?'<tr><td colspan="4" style="font-size:11px;color:#5b6577">جزء من دفعة '+money(p.total)+' غطّت '+Number(p.visits)+' زيارات'+(p.note?' — '+esc(p.note):'')+'</td></tr>':'');}).join('')+'</table>':'<p>لا توجد مدفوعات مسجّلة على الزيارة.</p>')+'</div>'+
+  var tail=last?'<div class="sum"><div class="box"><h4>حصة المستفيد — المدفوعات</h4>'+(pays.length?'<table><tr><th>رقم الإيصال</th><th>الطريقة</th><th>رقم العملية</th><th>المبلغ</th></tr>'+pays.map(function(p){return '<tr><td class="ltr">'+esc(p.receipt_no||'—')+'</td><td>'+esc(METHOD[p.method]||p.method||'')+'</td><td class="ltr">'+esc(p.reference||'—')+'</td><td>'+money(p.amount)+'</td></tr>'+(Number(p.visits)>1?'<tr><td colspan="4" style="font-size:11px;color:#5b6577">جزء من دفعة '+money(p.total)+' غطّت '+Number(p.visits)+' زيارات'+(p.note?' — '+esc(p.note):'')+'</td></tr>':'');}).join('')+'</table>':'<p>لا توجد مدفوعات مسجّلة على الزيارة.</p>')+'</div>'+
     '<div class="box"><h4>المطلوب من الجهة</h4><div class="kv big"><span>المبلغ المطالَب به</span><span>'+money(t.insurerShare)+'</span></div><div class="kv"><span>نسبة التغطية</span><span>'+cover+'٪</span></div>'+(ctx.approvalNo?'<div class="kv"><span>رقم الموافقة</span><span class="ltr">'+esc(ctx.approvalNo)+'</span></div>':'')+'</div></div>'+
-    '<div class="sig"><div><b>توقيع المحاسب</b><i>الاسم والتوقيع</i></div><div><b>توقيع المريض / المستفيد</b><i>الاسم والتوقيع</i></div><div><b>ختم المركز</b><i>&nbsp;</i></div></div>'+
-    '<div class="note">مرفق: صورة الموافقة وصورة إيصال سداد حصة المريض. الأسعار بالجنيه المصري.</div>':'';
+    '<div class="sig"><div><b>توقيع المحاسب</b><i>الاسم والتوقيع</i></div><div><b>'+(sw('receiptSign')?'توقيع المستفيد':'توقيع المريض / المستفيد')+'</b><i>الاسم والتوقيع</i></div><div><b>ختم المركز</b><i>&nbsp;</i></div></div>'+
+    '<div class="note">مرفق: صورة الموافقة وصورة إيصال سداد حصة المستفيد. الأسعار بالجنيه المصري.</div>':'';
   return '<section class="pg"><img class="bg" crossorigin="anonymous" src="'+BASE+'assets/img/swnw-official-letterhead.png" alt=""><div class="bd">'+
    '<div class="ttl"><h2>فاتورة مطالبة — '+esc(DEPT[inv.department]||inv.department)+'</h2><div class="no">رقم الفاتورة<b>'+esc(ctx.invoiceNo||'—')+'</b>'+(of>1?'<span class="pgno">صفحة '+no+' / '+of+'</span>':'')+'</div></div>'+
    '<div class="meta"><div><span class="k">جهة التعاقد:</span> '+esc(ctx.insurerName||'—')+'</div><div><span class="k">رقم العضوية:</span> <span class="ltr">'+esc(ctx.memberNo||'—')+'</span></div><div><span class="k">رقم الموافقة:</span> <span class="ltr">'+esc(ctx.approvalNo||'—')+'</span></div>'+
-   '<div><span class="k">المريض:</span> '+esc(ctx.patientName)+'</div><div><span class="k">رقم الملف:</span> <span class="ltr">'+esc(ctx.fileNo||'—')+'</span></div><div><span class="k">تاريخ الخدمة:</span> <span class="ltr">'+esc(ctx.date||'')+'</span></div>'+doctorMeta(inv.lines)+'</div>'+
+   '<div><span class="k">الاسم:</span> '+esc(ctx.patientName)+'</div><div><span class="k">رقم الملف:</span> <span class="ltr">'+esc(ctx.fileNo||'—')+'</span></div><div><span class="k">تاريخ الخدمة:</span> <span class="ltr">'+esc(ctx.date||'')+'</span></div>'+doctorMeta(inv.lines)+'</div>'+
    '<table>'+head+rows+tot+'</table>'+tail+'</div></section>';
 }
 function invoiceHtml(inv,ctx){
