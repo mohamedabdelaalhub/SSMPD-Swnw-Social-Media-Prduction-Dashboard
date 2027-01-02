@@ -30,7 +30,15 @@
   /* drawing a window again never takes the box from under the person's hands (2026-12-29: the letters after it went nowhere): the same box gets the cursor back, and the window its place */
   var BOX = ['data-ask-text', 'data-ask-note-text', 'data-i-com', 'data-i-q', 'data-mr-body', 'data-mr-still', 'data-mr-q', 'data-mr-note'];
   function mark(el) { var k = el.closest('[data-itk]'); return (k ? k.getAttribute('data-itk') : '') + BOX.map(function (n) { return el.hasAttribute(n) ? n + '=' + el.getAttribute(n) : ''; }).join('|'); }
+  /* a phone keyboard holds the word in the box until it is finished; a box drawn again inside that word gets the letters twice. The drawing waits for the end of the word (or for a press elsewhere). */
+  var word = null, wait = [], timer = 0;
+  function midWord() { return !!word && word.isConnected && word === d.activeElement; }
+  function later() { w.clearTimeout(timer); timer = w.setTimeout(function () { if (midWord()) return; word = null; var l = wait; wait = []; l.forEach(function (x) { if (x.P.isConnected) hold(x.P, x.draw); }); }, 400); }   /* not under a press that has begun */
+  d.addEventListener('compositionstart', function (e) { word = e.target; }, true);
+  ['compositionend', 'focusout', 'click'].forEach(function (n) { d.addEventListener(n, function () { if (!word) return; word = null; later(); }, true); });
   function hold(P, draw) {
+    if (word && !midWord()) { word = null; later(); }
+    if (midWord() && P.contains(word)) { if (!wait.some(function (x) { return x.P === P && x.draw === draw; })) wait.push({ P: P, draw: draw }); return; }
     var a = d.activeElement, on = a && P.contains(a) && /^(TEXTAREA|INPUT)$/.test(a.tagName) && BOX.some(function (n) { return a.hasAttribute(n); }), k = on && mark(a), at = on && [a.selectionStart, a.selectionEnd], v = on && a.value, O = P.parentNode, y = P.scrollTop, z = O.scrollTop;
     draw();
     if (on && !P.contains(d.activeElement)) {
