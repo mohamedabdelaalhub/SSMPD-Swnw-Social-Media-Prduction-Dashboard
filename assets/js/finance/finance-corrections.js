@@ -111,11 +111,11 @@
       if (g !== 'log') state.data = x;
       box.innerHTML = html(x); wire(box, x); return x;
     }, function (e) { box.innerHTML = '<div class="cr calm"><div class="cr-head"><h3>بلاغات الغلطات</h3><button type="button" class="btn ghost" data-cr-back aria-label="رجوع">← رجوع</button></div><p class="fc-empty">' + esc(e.message || 'تعذر التحميل') + '</p></div>';
-      var b = box.querySelector('[data-cr-back]'); if (b) b.onclick = function () { w.history.back(); }; });
+      var b = box.querySelector('[data-cr-back]'); if (b) b.onclick = function () { if (w.SSMPDBackNav) w.SSMPDBackNav.back(); else w.history.back(); }; });
   }
   function find(x, id) { return ((x && x.rows) || []).filter(function (r) { return r.id === id; })[0]; }
   function wire(box, x) {
-    box.querySelector('[data-cr-back]').onclick = function () { w.history.back(); };
+    box.querySelector('[data-cr-back]').onclick = function () { if (w.SSMPDBackNav) w.SSMPDBackNav.back(); else w.history.back(); };
     box.querySelectorAll('[data-cr-group]').forEach(function (b) { b.onclick = function () { state.group = b.getAttribute('data-cr-group'); load(box); }; });
     var q = box.querySelector('[data-cr-q]');
     q.oninput = function () { state.q = String(q.value || '').trim(); clearTimeout(state.timer); state.timer = setTimeout(function () { load(box).then(function () { var n = box.querySelector('[data-cr-q]'); if (n) { n.focus(); try { n.setSelectionRange(n.value.length, n.value.length); } catch (_) {} } }); }, 300); };

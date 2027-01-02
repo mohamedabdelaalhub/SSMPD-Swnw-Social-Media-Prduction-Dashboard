@@ -109,7 +109,7 @@ function csv(r){var rows=[['التاريخ','النوع','البيان','وار�
  var text='﻿'+rows.map(function(x){return x.map(function(c){c=String(c==null?'':c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;}).join(',');}).join('\n');
  var a=d.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.download='الخزينة-الوسيطة_'+r.from+'_'+r.to+'.csv';d.body.appendChild(a);a.click();a.remove();return text;}
 function wire(box,s){var q=function(sel){return box.querySelector(sel);},on=function(sel,fn){var el=q(sel);if(el)el.onclick=function(){fn(el);};};
- on('[data-int-back]',function(){w.history.back();});
+ on('[data-int-back]',function(){if (w.SSMPDBackNav) w.SSMPDBackNav.back(); else w.history.back();});
  on('[data-int-open]',function(){if(!goTab('shifts'))toast('افتح «الخزائن والورديات» وافتح وردية على خزنتك','warning');});
  on('[data-int-csv]',function(el){el.disabled=true;rpc('report',{}).then(function(r){csv(r);el.disabled=false;},function(e){el.disabled=false;toast(e.message||'تعذر','error');});});
  on('[data-int-deposit]',function(){if(w.SSMPDInstapay&&w.SSMPDInstapay.cashier)w.SSMPDInstapay.cashier({onDone:function(){load(box);},onClose:function(){load(box);}});else toast('شاشة التوريد مش محمّلة — حدّث الصفحة','error');});

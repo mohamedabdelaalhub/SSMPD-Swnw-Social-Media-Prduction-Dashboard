@@ -104,15 +104,16 @@
       '<img class="logo" src="assets/img/logo.svg" alt="Swnw">' +
       "<h1> <!--ssmpd-i18n:%D9%84%D9%88%D8%AD%D8%A9%20%D8%A5%D9%86%D8%AA%D8%A7%D8%AC%20%D8%A7%D9%84%D9%85%D8%AD%D8%AA%D9%88%D9%89-->لوحة إنتاج المحتوى</h1><p class=\"sub\">" + window.SSMPD_CONFIG.centerName + '</p>' +
       (errorMsg ? '<div class="err-msg">' + errorMsg + '</div>' : '') +
-      "<div class=\"field\"><label> <!--ssmpd-i18n:%D8%A7%D9%84%D8%A8%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A5%D9%84%D9%83%D8%AA%D8%B1%D9%88%D9%86%D9%8A-->البريد الإلكتروني</label><input id=\"auth-email\" type=\"email\" autocomplete=\"username\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\"></div>" +
+      /* a real form: Enter in any field presses the button, and the browser's password saver knows it */
+      "<form id=\"auth-form\" novalidate><div class=\"field\"><label> <!--ssmpd-i18n:%D8%A7%D9%84%D8%A8%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A5%D9%84%D9%83%D8%AA%D8%B1%D9%88%D9%86%D9%8A-->البريد الإلكتروني</label><input id=\"auth-email\" type=\"email\" autocomplete=\"username\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\"></div>" +
       "<div class=\"field\"><label> <!--ssmpd-i18n:%D9%83%D9%84%D9%85%D8%A9%20%D8%A7%D9%84%D8%B3%D8%B1-->كلمة السر</label><input id=\"auth-pass\" type=\"password\" autocomplete=\"current-password\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\"></div>";
 
     if (mode === "signup") {
       html += "<div class=\"field\"><label> <!--ssmpd-i18n:%D8%A7%D9%84%D8%A7%D8%B3%D9%85-->الاسم</label><input id=\"auth-name\"></div>" +
-        "<button class=\"btn block\" id=\"auth-submit\"> <!--ssmpd-i18n:%D8%A5%D9%86%D8%B4%D8%A7%D8%A1%20%D8%A7%D9%84%D8%AD%D8%B3%D8%A7%D8%A8-->إنشاء الحساب</button>" +
+        "<button type=\"submit\" class=\"btn block\" id=\"auth-submit\"> <!--ssmpd-i18n:%D8%A5%D9%86%D8%B4%D8%A7%D8%A1%20%D8%A7%D9%84%D8%AD%D8%B3%D8%A7%D8%A8-->إنشاء الحساب</button></form>" +
         "<p style=\"margin-top:14px;font-size:12px;\"><a href=\"#\" id=\"switch-mode\"> <!--ssmpd-i18n:%D8%B9%D9%86%D8%AF%D9%83%20%D8%AD%D8%B3%D8%A7%D8%A8%D8%9F%20%D8%B3%D8%AC%D9%91%D9%84%20%D8%A7%D9%84%D8%AF%D8%AE%D9%88%D9%84-->عندك حساب؟ سجّل الدخول</a></p>";
     } else {
-      html += "<button class=\"btn block\" id=\"auth-submit\"> <!--ssmpd-i18n:%D8%AF%D8%AE%D9%88%D9%84-->دخول</button>" +
+      html += "<button type=\"submit\" class=\"btn block\" id=\"auth-submit\"> <!--ssmpd-i18n:%D8%AF%D8%AE%D9%88%D9%84-->دخول</button></form>" +
         "<p style=\"margin-top:14px;font-size:12px;\"><a href=\"#\" id=\"forgot-pass\"> <!--ssmpd-i18n:%D9%86%D8%B3%D9%8A%D8%AA%20%D9%83%D9%84%D9%85%D8%A9%20%D8%A7%D9%84%D8%B3%D8%B1%D8%9F-->نسيت كلمة السر؟</a></p>" +
         "<p style=\"margin-top:6px;font-size:12px;\"><a href=\"#\" id=\"switch-mode\"> <!--ssmpd-i18n:%D8%AD%D8%B3%D8%A7%D8%A8%20%D8%AC%D8%AF%D9%8A%D8%AF%D8%9F%20%D8%A7%D8%B6%D8%BA%D8%B7%20%D9%87%D9%86%D8%A7%20(%D9%84%D9%88%20%D8%A7%D8%AA%D8%B6%D9%81%D8%AA%20%D9%85%D9%86%20%D8%A7%D9%84%D8%A3%D8%AF%D9%85%D9%86)-->حساب جديد؟ اضغط هنا (لو اتضفت من الأدمن)</a></p>";
     }
@@ -133,13 +134,17 @@
       };
     }
 
+    var sending = false;
+    document.getElementById("auth-form").onsubmit = function (e) { e.preventDefault(); };  // Enter clicks «دخول» itself
     document.getElementById("auth-submit").onclick = function () {
+      if (sending) return;
       var email = document.getElementById("auth-email").value.trim();
       // تريم زي الإيميل بالظبط — بيمنع مسافة/سطر جديد مخفي (شائع لو الباسورد
       // اتنسخ من رسالة واتساب/ماسنجر) يسبب "الباسورد غلط" وهو أصلاً صح
       var pass = document.getElementById("auth-pass").value.trim();
       if (!email || !pass) { showAuthScreen(mode, "اكتب البريد وكلمة السر"); return; }
 
+      sending = true;
       var action;
       if (mode === "signup") {
         var name = document.getElementById("auth-name").value.trim();
@@ -688,6 +693,22 @@
     var input=document.getElementById('global-search-input'),toggle=document.getElementById('global-search-toggle'),panel=document.getElementById('global-search-panel'),resultsBox=document.getElementById('global-search-results'),revision=0,timer;
     if(!input||!toggle||!panel||!resultsBox)return;
     var navigationOnly=R.isControlledFinance(admin);
+    var canPatients = !navigationOnly && !R.isPsychologySpecialist(admin) && tabs.indexOf("patients") !== -1;
+    // the reception works with patients inside «خدمات العيادات» and has no archive tab: the box says «ابحث عن مريض» to them, so it searches with
+    // the reception's own search (clinic_reception_directory: name, phone, file number; the server checks the right to book)
+    var SW = (window.SSMPD_CONFIG || {}).switches || {}, deskPatients = !!SW.receptionPatientSearch && !navigationOnly && !canPatients && !R.isPsychologySpecialist(admin) && tabs.indexOf("reception_services") !== -1 && !!window.SSMPDDb.receptionDirectory, deskSpace = null;
+    document.documentElement.setAttribute('data-gs-patients', canPatients || deskPatients ? '1' : '0');  // header-layout.js words the box by it
+    function deskSearch(term) {
+      var P = window.SSMPDReceptionPatientSearch;
+      deskSpace = deskSpace || window.SSMPDDb.receptionWorkspaces().then(function (l) { return (l || []).find(function (x) { return x.mode === 'live'; }) || null; });
+      return deskSpace.then(function (s) { return s ? window.SSMPDDb.receptionDirectory(s.id, P && P.normalize ? P.normalize(term) : term) : []; }).catch(function () { deskSpace = null; return []; });
+    }
+    function openDeskPatient(code) {
+      if (!window.SSMPDReception || !window.SSMPDReception.openSection) { switchTab('reception_services'); return; }
+      Promise.resolve(window.SSMPDReception.openSection('patients')).then(function () {
+        var n = 0; (function fill() { var i = document.querySelector('#view-container [data-archive-search]'); if (i) { i.value = code; i.dispatchEvent(new Event('input', { bubbles: true })); i.scrollIntoView({ block: 'center' }); return; } if (++n < 100) setTimeout(fill, 100); })();
+      }).catch(function () { switchTab('reception_services'); });
+    }
     function closePanel(focus){clearTimeout(timer);revision++;panel.hidden=true;toggle.setAttribute('aria-expanded','false');hideResults();if(focus)toggle.focus();}
     function openPanel(){var tbar=document.querySelector('.topbar');if(tbar)panel.style.setProperty('--gs-top',Math.round(tbar.getBoundingClientRect().bottom+8)+'px');/* mobile header B: the panel opens under the real (two-row) bar */panel.hidden=false;toggle.setAttribute('aria-expanded','true');input.focus();input.select();if(input.value.trim().length>=2)runSearch(input.value);}
     toggle.onclick=function(){if(panel.hidden)openPanel();else closePanel(true);};
@@ -709,16 +730,16 @@
       if (term.length < 2) { hideResults(); return; }
       var canContent = !navigationOnly && (tabs.indexOf("review") !== -1 || tabs.indexOf("production") !== -1);
       var canLeads = !navigationOnly && tabs.indexOf("leads") !== -1;
-      var canPatients = !navigationOnly && !R.isPsychologySpecialist(admin) && tabs.indexOf("patients") !== -1;
 
       var destinations=window.SSMPDSearchDestinations?window.SSMPDSearchDestinations.find(term,admin,tabs):[];
       var navigationHtml=destinations.length?'<div class="gsearch-group">'+window.SSMPDI18n.textHtml('الأقسام والخدمات')+'</div>'+destinations.map(function(r){return itemBtn('destination',r.id,r.label).replace('</button>','<small class="gsearch-path">'+escapeHtml(r.path)+'</small></button>');}).join(''):'';
-      function bindResults(){resultsBox.querySelectorAll('.gsearch-item').forEach(function(btn){btn.onclick=function(){var type=btn.getAttribute('data-type'),id=btn.getAttribute('data-id');closePanel(true);input.value='';if(type==='destination'){window.SSMPDSearchDestinations.open(id,admin,tabs,switchTab);}else if(type==='content'){window.SSMPDPendingOpenContentId=id;switchTab(tabs.indexOf('review')!==-1?'review':'production');}else if(type==='leads'){window.SSMPDRenderLeads.openSearch(term);switchTab('leads');}else if(type==='patients'){window.SSMPDRenderPatients.openSearch(term);switchTab('patients');}};});}
+      function bindResults(){resultsBox.querySelectorAll('.gsearch-item').forEach(function(btn){btn.onclick=function(){var type=btn.getAttribute('data-type'),id=btn.getAttribute('data-id');closePanel(true);input.value='';if(type==='destination'){window.SSMPDSearchDestinations.open(id,admin,tabs,switchTab);}else if(type==='content'){window.SSMPDPendingOpenContentId=id;switchTab(tabs.indexOf('review')!==-1?'review':'production');}else if(type==='leads'){window.SSMPDRenderLeads.openSearch(term);switchTab('leads');}else if(type==='patients'){window.SSMPDRenderPatients.openSearch(term);switchTab('patients');}else if(type==='desk'){openDeskPatient(id||term);}};});}
       resultsBox.innerHTML=navigationHtml+'<p class="gsearch-status">'+window.SSMPDI18n.textHtml('جاري البحث…')+'</p>';resultsBox.hidden=false;bindResults();
       Promise.all([
         canContent ? window.SSMPDDb.searchContentItems(term) : Promise.resolve([]),
         canLeads ? window.SSMPDDb.listLeads({ search: term, page_size: 6 }) : Promise.resolve(null),
-        canPatients ? window.SSMPDDb.listPatientsArchive({ search: term, page_size: 6 }) : Promise.resolve(null)
+        canPatients ? window.SSMPDDb.listPatientsArchive({ search: term, page_size: 6 }) : Promise.resolve(null),
+        deskPatients ? deskSearch(term) : Promise.resolve([])
       ]).then(function (res) {
         if(request!==revision||!input.isConnected||panel.hidden)return;
         var contentItems = res[0] || [];
@@ -737,6 +758,11 @@
         if (patientsItems.length) {
           html += "<div style=\"padding:6px 10px;font-size:11px;color:var(--c-muted);\"> <!--ssmpd-i18n:%D8%A3%D8%B1%D8%B4%D9%8A%D9%81%20%D8%A7%D9%84%D9%85%D8%B1%D8%B6%D9%89-->أرشيف المرضى</div>";
           patientsItems.forEach(function (p) { html += itemBtn("patients", "", p.full_name || p.phone || "—"); });
+        }
+        var deskItems = (res[3] || []).slice(0, 6);
+        if (deskItems.length) {
+          html += "<div style=\"padding:6px 10px;font-size:11px;color:var(--c-muted);\">ملفات المرضى</div>";
+          deskItems.forEach(function (p) { html += itemBtn("desk", /^[\w-]+$/.test(p.patient_code || "") ? p.patient_code : "", [p.full_name || "—", p.patient_code, p.phone ? "تليفون آخره " + String(p.phone).slice(-4) : ""].filter(Boolean).join(" — ")); });
         }
         if (!html) html = '<div style="padding:10px;font-size:12px;color:var(--c-muted);">مفيش نتائج</div>';
         resultsBox.innerHTML = html;
@@ -841,6 +867,7 @@
 
     if (tab !== 'patients' && window.SSMPDPatientUI) window.SSMPDPatientUI.clearRoute();
     removeRefreshNotice();
+    var otherTab = currentTab !== tab;
     currentTab = tab;
     if(window.SSMPDNavigationUI)window.SSMPDNavigationUI.setCurrent(titleTab);
     if(window.SSMPDBackNav)window.SSMPDBackNav.record(titleTab);
@@ -871,6 +898,8 @@
     var renderer = RENDERERS[tab];
     var previousView=document.getElementById('view-container');
     if(renderer && previousView){var freshView=previousView.cloneNode(false);previousView.replaceWith(freshView);renderer.render(freshView);}
+    // a new screen opens from its top; the old place comes back only with the back arrow (back-nav.js)
+    if (otherTab && window.scrollY > 0) window.scrollTo(0, 0);
   }
 
   // «عيادتي اليوم» as a big, obvious button at the top of EVERY screen a doctor opens (owner 2026-12-21: «زرار واضح جدا في شاشات الطبيب»)
