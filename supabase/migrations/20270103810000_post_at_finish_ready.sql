@@ -165,7 +165,10 @@ begin
   end loop;
   update clinic_reception.post_at_finish_saved_defs s set new_def = pg_get_functiondef(s.sig::regprocedure);
 end $$;
-revoke all on function clinic_reception.order_kept(uuid), clinic_reception.order_kept_materials(uuid), clinic_reception.doctor_not_finished(text, uuid), clinic_reception.order_done_add(uuid, uuid, jsonb) from public, anon, authenticated;
+revoke all on function clinic_reception.order_kept(uuid) from public, anon, authenticated;
+revoke all on function clinic_reception.order_kept_materials(uuid) from public, anon, authenticated;
+revoke all on function clinic_reception.doctor_not_finished(text, uuid) from public, anon, authenticated;
+revoke all on function clinic_reception.order_done_add(uuid, uuid, jsonb) from public, anon, authenticated;
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
 notify pgrst, 'reload schema';
