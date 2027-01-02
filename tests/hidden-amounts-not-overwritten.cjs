@@ -4,7 +4,7 @@
 // PGlite with the REAL functions (old bodies from the rollback) + the real screens in jsdom, joined: the payload the form sends goes to the function.
 const {PGlite}=require('@electric-sql/pglite'),{JSDOM}=require('jsdom'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),N='20270104406000_hidden_amounts_not_overwritten',MIG=read('supabase/migrations/'+N+'.sql'),RB=read('supabase/rollbacks/'+N+'.rollback.sql');
-const OLD=RB.slice(RB.indexOf('-- grant-decision'),RB.lastIndexOf('commit;')),A='00000000-0000-4000-8000-00000000000a',P='00000000-0000-4000-8000-00000000000b';
+const OLD=RB.slice(RB.indexOf('-- grant-decision'),RB.indexOf('-- <<< rollback')),A='00000000-0000-4000-8000-00000000000a',P='00000000-0000-4000-8000-00000000000b';
 const PAT='(salar|amount|deduct|balance|value|taxable_base|tax)';
 (async()=>{const db=new PGlite();try{
  await db.exec(`create role anon;create role authenticated;create role service_role;create schema clinic_people;create schema clinic_finance;

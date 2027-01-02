@@ -22,7 +22,7 @@ const screen=preset=>`<section class="sk sk2"><div class="sk2-tools"><button cla
   w.eval(src);
   const main=d.querySelector('main');
   for(const preset of ['month','30d','week','prev_month']){
-    main.innerHTML=screen(preset);await wait(260);
+    main.innerHTML=screen(preset);for(let i=0;i<60&&!(d.querySelector('.ep-team-overview')&&d.querySelector('.ep-vop'));i++)await wait(100);
     assert(d.querySelector('.ep-team-overview'),preset+': the strip shows');
     assert(d.querySelector('.ep-vop'),preset+': the patient voice shows');
   }

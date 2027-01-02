@@ -7,7 +7,7 @@
 //  - «سحب الطلب»: who wrote it, whose it is, or HR, only while it waits; a stranger is refused; a reviewed one is refused.
 const {PGlite}=require('@electric-sql/pglite'),{JSDOM}=require('jsdom'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),N='20270104410000_leave_cancel',MIG=read('supabase/migrations/'+N+'.sql'),RULES=read('supabase/migrations/20270104400000_staff_rule_switches.sql'),RB=read('supabase/rollbacks/'+N+'.rollback.sql');
-const OLD=RB.slice(RB.indexOf('-- grant-decision'),RB.lastIndexOf('commit;')),id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0'),tick=()=>new Promise(r=>setTimeout(r,60));
+const OLD=RB.slice(RB.indexOf('-- grant-decision'),RB.indexOf('-- <<< rollback')),id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0'),tick=()=>new Promise(r=>setTimeout(r,60));
 (async()=>{const db=new PGlite();try{
  await db.exec(`create role anon;create role authenticated;create role service_role;create schema clinic_people;create schema clinic_finance;
  create table public.admins(id uuid primary key,name text,role text);insert into public.admins values('${id(1)}','المالك','super_admin'),('${id(2)}','موارد 1','hr'),('${id(3)}','موارد 2','hr'),('${id(4)}','موظف','reception'),('${id(5)}','زميل','reception');

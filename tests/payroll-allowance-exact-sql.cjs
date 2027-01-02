@@ -7,7 +7,7 @@
 //  - a second run is refused and the rollback restores the old body exactly.
 const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),N='20270104402000_payroll_allowance_exact',MIG=fs.readFileSync(path.join(root,'supabase/migrations',N+'.sql'),'utf8'),RB=fs.readFileSync(path.join(root,'supabase/rollbacks',N+'.rollback.sql'),'utf8');
-const OLD=RB.slice(RB.indexOf('CREATE OR REPLACE FUNCTION'),RB.lastIndexOf('commit;'));
+const OLD=RB.slice(RB.indexOf('CREATE OR REPLACE FUNCTION'),RB.indexOf('-- <<< rollback'));
 (async()=>{const db=new PGlite();try{
  await db.exec(`create schema clinic_people;create table clinic_people.pay_rules(id uuid primary key,overtime_hour numeric);create table clinic_people.overtime_settings(id boolean primary key,pay_enabled boolean);
   insert into clinic_people.pay_rules values('00000000-0000-4000-8000-000000000001',50);insert into clinic_people.overtime_settings values(true,false);

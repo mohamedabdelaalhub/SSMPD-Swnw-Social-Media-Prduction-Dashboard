@@ -3,7 +3,7 @@
 // failed with «column reference "x" is ambiguous»; now the split is stored, and its checks (100%, own roles, who may) are as before.
 const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),N='20270104416000_role_shares_save',MIG=fs.readFileSync(path.join(root,'supabase/migrations',N+'.sql'),'utf8'),RB=fs.readFileSync(path.join(root,'supabase/rollbacks',N+'.rollback.sql'),'utf8');
-const OLD=RB.slice(RB.indexOf('-- grant-decision'),RB.lastIndexOf('commit;')),A='00000000-0000-4000-8000-000000000001',E='00000000-0000-4000-8000-000000000002';
+const OLD=RB.slice(RB.indexOf('-- grant-decision'),RB.indexOf('-- <<< rollback')),A='00000000-0000-4000-8000-000000000001',E='00000000-0000-4000-8000-000000000002';
 (async()=>{const db=new PGlite();try{
  await db.exec(`create table public.admins(id uuid primary key,role text,active boolean default true);create table public.admin_extra_roles(admin_id uuid,role text);insert into public.admins values('${A}','general_manager'),('${E}','reception');insert into public.admin_extra_roles values('${E}','nursing');
  create function public.my_admin_id() returns uuid language sql stable as $$select nullif(current_setting('t.me',true),'')::uuid$$;create function public.has_role(r text) returns boolean language sql stable as $$select exists(select 1 from public.admins where id=public.my_admin_id() and role=r)$$;
