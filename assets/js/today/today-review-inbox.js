@@ -1030,7 +1030,7 @@
     m.querySelector('[data-tri-x]').onclick = function () { m.remove(); }; /* rule 10: ✕ always (owner 2026-12-08) */
     if (rvd) { m.querySelector('.tri-box').classList.add('has-rvd'); w.SSMPDReviewDetails.mount(m.querySelector('[data-rvd]'), it, { data: state.data, onBlock: approve ? stop : null }); }
     if (picks) loadPick();
-    if (chm && w.SSMPDLazy) w.SSMPDLazy.script(['assets/js/finance/finance-charge-month.js?v=1']).then(function () {
+    if (chm && w.SSMPDLazy) w.SSMPDLazy.script(['assets/js/finance/finance-charge-month.js?v=h-b20d88fabca2']).then(function () {
       return w.SSMPDChargeMonth.review(m.querySelector('[data-chm-slot]'), { source: it.source === 'business' ? 'business' : 'request', id: it.id }); }).then(function (x) { months = x; }, function () {});
     function loadPick() {
       var L = w.SSMPDLazy, h = m.querySelector('[data-tri-invoices]');

@@ -94,7 +94,7 @@
     buying.who = a.id; buying.at = Date.now();
     Promise.resolve(c.rpc('purchase_cycle', { p_action: 'status', p: {} })).then(function (r) {
       if (!r || r.error || !r.data || !r.data.on) { if (ask && r && r.data && r.data.pick_branch && w.SSMPDToast) w.SSMPDToast.show('اختر الفرع أولًا من أعلى الشاشة', 'info'); return; }
-      buying.on = w.SSMPDLazy.css('assets/css/inventory-purchase-cycle.css?v=1').then(function () { return w.SSMPDLazy.script('assets/js/inventory/inventory-purchase-cycle.js?v=1'); })
+      buying.on = w.SSMPDLazy.css('assets/css/inventory-purchase-cycle.css?v=h-4202c01b2c29').then(function () { return w.SSMPDLazy.script('assets/js/inventory/inventory-purchase-cycle.js?v=h-90918075ee6f'); })
         .then(function () { if (ask) w.SSMPDPurchaseCycle.open(id); }).catch(function () { buying.on = null; });
     }).catch(function () {});
   }
