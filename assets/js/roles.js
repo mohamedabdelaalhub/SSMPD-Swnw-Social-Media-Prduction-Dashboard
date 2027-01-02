@@ -21,6 +21,9 @@
     ai_assistant: "مساعد إنستنكت (ذكاء اصطناعي)",
     // «الرد على التعليقات والرسائل فقط» (المالك 2026-12-18): يفتح شاشة التعليقات والرسائل بس — مفيش أي تاب محتوى تاني (migration 20261218430000)
     comments_replier: "الرد على التعليقات والرسائل فقط",
+    // «مشرف النظام (اطّلاع فقط)» (المالك 2026-12-18): دور أساسي بس — يطّلع على الاستقبال والحجوزات والخزينة (لو «يرى الأرقام المالية») وطلبات التعديل،
+    // ويتدرّب في وضع التجربة، ومايقدرش يحفظ أي حاجة على البيانات الحقيقية (السيرفر بيرفض: migration 20261218610000_system_supervisor)
+    system_supervisor: "مشرف النظام (اطّلاع فقط)",
     // «مسئول الخزنة» (المالك 2026-12-18، الاختيار ب): دور إضافي فقط: يراجع ورديات تحصيل الاستقبال ومبالغ الوصول المردودة، ولا يُمنح كدور أساسي (migration 20270103306000)
     treasury_officer: "مسئول الخزنة"
   };
@@ -124,6 +127,7 @@
     },
     canModuleAction: function (adminOrRole, module, action) {
       var admin = normalizeAdmin(adminOrRole);
+      if (Roles.isSupervisor(admin)) return module === 'accounting' && action === 'view' && admin.sup_money === true;
       if(module==='human_resources')return Roles.hasAnyRole(admin,['super_admin','general_manager'])||admin.has_hr_access===true;
       if(module==='price_lists')return Roles.hasAnyRole(admin,['super_admin','general_manager'])||admin.has_price_lists_access===true;
       if (Roles.isControlledFinance(admin)) {
@@ -177,12 +181,17 @@
       return Roles.hasRole(a, "comments_replier") && !Roles.hasAnyRole(a, Object.keys(ROLES).filter(function (k) { return k !== "comments_replier"; }));
     },
 
+    // «مشرف النظام (اطّلاع فقط)»: دور أساسي لوحده (السيرفر بيمنع جمعه مع أي دور). الأرقام المالية بمفتاح sup_money من المالك.
+    isSupervisor: function (a) { return Roles.hasRole(a, "system_supervisor"); },
+    SUPERVISOR_TABS: ["reception_services", "booking_cash", "accounting", "system_guides"],
+
     canSeeTab: function (adminOrRole, tab) {
       var admin = normalizeAdmin(adminOrRole);
       /* Paused by owner order 2026-11-28 (flags.legacyAssistantsOff in config.js): set it to false to bring «مساعد إنستنكت» back. */
       if (tab === "instinct" && (window.SSMPD_CONFIG&&window.SSMPD_CONFIG.flags&&window.SSMPD_CONFIG.flags.legacyAssistantsOff===true)) return false;
       if (Roles.isInstinctOnly(admin)) return tab === "instinct" && admin.active !== false;
       if (Roles.isCommentsOnly(admin)) return tab === "comments" && admin.active !== false;
+      if (Roles.isSupervisor(admin)) return admin.active !== false && Roles.SUPERVISOR_TABS.indexOf(tab) !== -1 && (tab !== "accounting" || admin.sup_money === true);
       /* «كل شاشة تتبع الفرع المختار» (owner 2026-12-10): a branch-limited tab (Zamzam «خدمات الإقامة الداخلية») only with that branch picked — branch-scope.js */
       if(window.SSMPDBranchScope&&!window.SSMPDBranchScope.tabAllowed(tab))return false;
       if(tab==='inpatient_services'&&window.SSMPDBranchScope&&(window.SSMPDBranchScope.hasCases&&window.SSMPDBranchScope.hasCases()||window.SSMPDBranchScope.hasLeaving&&window.SSMPDBranchScope.hasLeaving()))return admin.active!==false;  // «ملفات الحالات» (owner 2026-12-30): a duty the server knows, not a role
@@ -215,6 +224,7 @@
       var admin = normalizeAdmin(adminOrRole);
       if (Roles.isInstinctOnly(admin)) return "instinct";
       if (Roles.isCommentsOnly(admin)) return "comments";
+      if (Roles.isSupervisor(admin)) return "reception_services";
       if(Roles.isPsychologySpecialist(admin))return "home";
       if (Roles.isControlledFinance(admin)) {
         var tabs=["accounting","contracting_entities","tasks"];

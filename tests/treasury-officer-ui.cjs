@@ -27,7 +27,9 @@ const tick=()=>new Promise(r=>setTimeout(r,20));
   const baseOpts=sel=>[...d.querySelectorAll(sel+' option')].map(o=>o.value);
   assert(!baseOpts('#new-role').includes('treasury_officer'),'not offered as a base role for a new user');
   assert(!baseOpts('select[data-role]').includes('treasury_officer'),'not offered as a base role for an existing user');
-  for(const k of Object.keys(R.ALL).filter(k=>k!=='treasury_officer'))assert(baseOpts('#new-role').includes(k),k+' still offered');
+  for(const k of Object.keys(R.ALL).filter(k=>!['treasury_officer','system_supervisor'].includes(k)))assert(baseOpts('#new-role').includes(k),k+' still offered');
+  // «مشرف النظام» needs its entity first (20270103530000): given to an existing account only
+  assert(!baseOpts('#new-role').includes('system_supervisor')&&baseOpts('select[data-role]').includes('system_supervisor'),'the supervisor is offered for an existing account only');
   const cb=()=>d.querySelector('[data-extra-role-value="treasury_officer"]');
   assert.ok(cb(),'checkbox for the key');assert.equal(cb().checked,false);assert.match(cb().closest('label').textContent,/مسئول الخزنة/);
   const note=d.querySelector('[data-treasury-officer-note]');assert.ok(note);
