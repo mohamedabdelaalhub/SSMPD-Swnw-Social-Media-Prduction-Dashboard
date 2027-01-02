@@ -5,17 +5,14 @@
 -- Now: the two share functions ask clinic_reception.line_relief_agreement: the contract the execution itself will take (one approved contract, the same checks as
 --   clinic_reception.sync_doctor_contract), and only when there is none, the copy as before.
 -- Unchanged: the share's own arithmetic, who may waive, who pays, the cases already recorded. Read only: no copy is written here.
--- New helper + clinic_reception.line_relief_share and line_relief_term_share patched on exact anchors.
--- Rollback: supabase/rollbacks/20261231710000_waiver_first_case.rollback.sql
+-- A standing waiver stays tied to the contract it was given on, as today: after a renewal it is asked for again (open question for the financial manager).
+-- Rollback: supabase/rollbacks/20270104300000_waiver_first_case.rollback.sql — live test: tests/desk-fix-waiver-live-rollback.sql
 begin;
 -- >>> body >>>
 set local lock_timeout = '5s';
-
 do $$ begin
-  if to_regprocedure('clinic_reception.line_relief_agreement(uuid)') is not null then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
   if to_regprocedure('clinic_reception.pair_contract_problem(uuid,text,date)') is null then raise exception 'فحص عقد الدكتور للخدمة غير موجود على السيرفر'; end if;
 end $$;
-
 -- the agreement the execution of this line will use (as a row of the copy, not saved)
 create function clinic_reception.line_relief_agreement(p_order uuid) returns clinic_reception.doctor_agreements
 language plpgsql stable security definer set search_path = pg_catalog, public as $$
@@ -44,37 +41,36 @@ begin
 end $$;
 revoke all on function clinic_reception.line_relief_agreement(uuid) from public, anon, authenticated;
 do $$ begin if exists (select 1 from pg_roles where rolname = 'service_role') then revoke all on function clinic_reception.line_relief_agreement(uuid) from service_role; end if; end $$;
-
-do $m$
-declare g regprocedure; n int; d text; r record;
-begin
-  -- f = the function, by name (any layer that holds the text); each place must be there exactly once, or nothing is applied
-  for r in select * from (values
-      (1, '^clinic_reception\.line_relief_share$',
-       $a$select * into ag from clinic_reception.doctor_agreements x
+do $p$ declare x record; d text; begin
+  for x in select * from (values
+    ('clinic_reception.line_relief_share(uuid,numeric)', array['fd88f97348951d1d1f13253a92cfa920'], array['cd0bb6be57579fdce13b6424e84f48ba']),
+    ('clinic_reception.line_relief_term_share(uuid)', array['7cc766741e7959b86673aafd77121c0a'], array['569129dd9f4f230c33f9a9273c30a95e'])) t(f, was, now_) loop
+    if to_regprocedure(x.f) is null then raise exception 'الدالة % غير موجودة — لم يُطبَّق أي شيء', x.f; end if;
+    d := md5(pg_get_functiondef(x.f::regprocedure));
+    if d = any(x.now_) then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
+    if d <> all(x.was) then raise exception 'نص الدالة % على السيرفر مختلف عن المتوقع (%) — لم يُطبَّق أي شيء', x.f, d; end if;
+  end loop;
+  for x in select * from (values
+    ('clinic_reception.line_relief_share(uuid,numeric)', $q$select * into ag from clinic_reception.doctor_agreements x
    where x.workspace_id = o.workspace_id and x.provider_id = o.provider_id and x.service_code = o.snapshot->>'code' and x.status = 'active'
      and (now() at time zone 'Africa/Cairo')::date between x.valid_from and x.valid_to
    order by x.valid_from desc limit 1;
-  if not found then return$a$,
-       $b$ag := clinic_reception.line_relief_agreement(o.id);
-  if ag.provider_id is null then return$b$),
-      (2, '^clinic_reception\.line_relief_term_share$',
-       $a$select * into ag from clinic_reception.doctor_agreements x
+  if not found then return$q$,
+     $q$ag := clinic_reception.line_relief_agreement(o.id);
+  if ag.provider_id is null then return$q$),
+    ('clinic_reception.line_relief_term_share(uuid)', $q$select * into ag from clinic_reception.doctor_agreements x
    where x.workspace_id = o.workspace_id and x.provider_id = o.provider_id and x.service_code = o.snapshot->>'code' and x.status = 'active'
      and v_today between x.valid_from and x.valid_to and x.finance_contract_id is not null
    order by x.valid_from desc limit 1;
-  if not found then return null;$a$,
-       $b$ag := clinic_reception.line_relief_agreement(o.id);
-  if ag.finance_contract_id is null then return null;$b$)) v(k, f, a, b) order by k loop
-    select count(*), min(p.oid) into n, g from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-     where p.prokind = 'f' and s.nspname || '.' || p.proname ~ r.f and position(r.a in p.prosrc) > 0;
-    if n <> 1 then raise exception 'موضع التعديل رقم % موجود في % دالة (المتوقع واحدة) — لم يُطبَّق أي شيء', r.k, n; end if;
-    d := pg_get_functiondef(g);
-    n := (length(d) - length(replace(d, r.a, ''))) / length(r.a);
-    if n <> 1 or (position(r.b in r.a) = 0 and position(r.b in d) > 0) then raise exception 'موضع التعديل رقم % موجود % مرة (المتوقع مرة واحدة) — لم يُطبَّق أي شيء', r.k, n; end if;
-    execute replace(d, r.a, r.b);
+  if not found then return null;$q$,
+     $q$ag := clinic_reception.line_relief_agreement(o.id);
+  if ag.finance_contract_id is null then return null;$q$)) t(f, was, now_) loop
+    d := pg_get_functiondef(x.f::regprocedure);
+    if (length(d) - length(replace(d, x.was, ''))) / length(x.was) <> 1 then raise exception 'سطر التعديل في الدالة % غير موجود مرة واحدة — لم يُطبَّق أي شيء', x.f; end if;
+    execute replace(d, x.was, x.now_);
   end loop;
-end $m$;
+end $p$;
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
 notify pgrst, 'reload schema';
 commit;

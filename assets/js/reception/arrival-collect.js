@@ -212,5 +212,6 @@ function decorateBoard(root,c){if(!root||!c||!canCollect()||!live(c))return;var 
  root.__acCtx=c;}
 
 w.SSMPDArrivalCollect={afterArrive:afterArrive,canOffer:canOffer,openMerged:openMerged,onCommand:onCommand,decorateBoard:decorateBoard,collectVisit:collectVisit,printOffer:printOffer,expectPrint:expectPrint,state:state,
- _t:{linesHtml:linesHtml,REASONS:REASONS,reasonText:reasonText,collectNow:collectNow,collectForm:collectForm,openArrival:openArrival,canCollect:canCollect}};
+ _t:{REASONS:REASONS,reasonText:reasonText,collectNow:collectNow,collectForm:collectForm,openArrival:openArrival,canCollect:canCollect}};
+w.SSMPDArrivalCollect._t.linesHtml=linesHtml;
 })(window,document);

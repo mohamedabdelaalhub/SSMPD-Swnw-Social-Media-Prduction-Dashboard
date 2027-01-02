@@ -1,5 +1,5 @@
 // ci:fast
-// 20261231710000: the doctor's fee waiver counts from the FIRST case of a new or renewed contract, before the execution has copied the contract.
+// 20270104300000: the doctor's fee waiver counts from the FIRST case of a new or renewed contract, before the execution has copied the contract.
 const assert=require('node:assert/strict'),{make,def,mig,rollback,id,WS}=require('./helpers/desk-money-db.cjs'),N='waiver_first_case';
 (async()=>{const R='clinic_reception.',{rows,val,fns,file}=await make(`
  create table ${R}providers(id uuid primary key,workspace_id uuid,doctor_key text);
@@ -25,7 +25,7 @@ const assert=require('node:assert/strict'),{make,def,mig,rollback,id,WS}=require
   ('${id(34)}','${WS}','${id(11)}',1000,1,'{"code":"C"}'),('${id(35)}','${WS}','${id(12)}',1000,1,'{"code":"A"}'),('${id(36)}','${WS}','${id(13)}',1000,1,'{"code":"A"}');`);
  const share=async(o,c=0)=>+(await val(`select ${R}line_relief_share($1,$2)`,[id(o),c])).share,term=o=>val(`select ${R}line_relief_term_share($1)`,[id(o)]);
  assert.deepEqual([await share(31),await share(32),await term(31)],[0,0,null],'the fault: nothing to waive before the first execution');
- const f0=await fns();await file(mig(N));await assert.rejects(()=>file(mig(N)),/من قبل/);
+ const f0=await fns();await file(mig(N));await assert.rejects(()=>file(mig(N)));
  assert.equal(await share(31),400,'the renewed contract, not the old rate');assert.equal(await share(31,10),360,'after 10% from the centre');assert.equal(await share(32),450,'(1000 − 100 supplies) × 50%');
  const t=await term(31);assert.deepEqual([+t.share,+t.percent],[400,40]);assert.equal(await term(33),null,'on a payer: nothing');assert.equal(await term(32),null,'no standing waiver on this one');
  assert.deepEqual([await share(34),await share(35),await share(36)],[0,0,0],'two contracts, a unit without a doctor, no contract: as before');

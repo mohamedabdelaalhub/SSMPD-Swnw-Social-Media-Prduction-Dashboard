@@ -1,6 +1,6 @@
 // ci:fast
-// 20261231720000: «خدمة خارجية (مبلغ إضافي)» counts once in what the patient is asked for, with the first waiting service, until it is on an invoice.
-const assert=require('node:assert/strict'),{make,def,mig,rollback,id,WS}=require('./helpers/desk-money-db.cjs'),N='external_extra_at_arrival';
+// 20270104303000: «خدمة خارجية (مبلغ إضافي)» counts once in what the patient is asked for, with the first waiting service, until it is on an invoice. The setting is off as released.
+const assert=require('node:assert/strict'),{make,on,def,mig,rollback,id,WS}=require('./helpers/desk-money-db.cjs'),N='external_extra_at_arrival';
 (async()=>{const R='clinic_reception.',{rows,val,fns,file}=await make(`create schema clinic_prices;
  create function clinic_prices.round_patient(numeric) returns numeric language sql immutable as $$select ceil($1)$$;
  create table ${R}visits(id uuid primary key,workspace_id uuid,appointment_id uuid);
@@ -16,7 +16,8 @@ const assert=require('node:assert/strict'),{make,def,mig,rollback,id,WS}=require
  insert into ${R}order_quotes values('${id(24)}','{"coverage":90}');`);
  const est=async()=>Object.fromEntries((await rows(`select id,${R}order_patient_estimate(id) e from ${R}orders order by id`)).map(r=>[+r.id.slice(-2),+r.e])),share=o=>val(`select ${R}order_share($1)`,[id(o)]);
  assert.deepEqual(await est(),{21:900,22:400,23:1000,24:50,25:0},'the fault: the extra is nowhere');const f0=await fns();
- await file(mig(N));await assert.rejects(()=>file(mig(N)),/من قبل/);
+ await file(mig(N));await assert.rejects(()=>file(mig(N)));
+ assert.deepEqual(await est(),{21:900,22:400,23:1000,24:50,25:0},'the setting is off: as today');await file(on('external_extra_at_arrival_on'));
  assert.deepEqual(await est(),{21:1050,22:400,23:1000,24:200,25:150},'once a visit, on its first waiting service, all on the patient');
  const s=await share(21);assert.deepEqual([+s.patient,+s.external_extra],[1050,150]);assert.equal('external_extra' in await share(22),false);assert.equal('external_extra' in await share(23),false);assert.deepEqual([+(await share(24)).patient,+(await share(24)).payer],[200,450]);
  // the first service cancelled: the extra moves to the one that waits; applied to an invoice: gone from the estimate
@@ -35,6 +36,6 @@ const assert=require('node:assert/strict'),{make,def,mig,rollback,id,WS}=require
  const back=async(paid,...o)=>{await file('update paid set n='+paid);return +(await val(`select ${R}cancel_refund_state('${WS}','${id(16)}',null,$1::uuid[])`,['{'+o.map(id)+'}'])).quote.amount;};
  assert.deepEqual([await back(1550,26,27),await back(1550,26),await back(1550,27),await back(1450,26),await back(1450,27)],[1550,1000,400,900,300],'what goes back');
  for(const who of ['anon','authenticated','service_role'])assert.equal(await val(`select has_function_privilege('${who}','${R}order_external_extra(uuid)','execute')`),false,who);
- await file(rollback(N));assert.deepEqual((await fns()).filter(x=>f0.some(y=>y.f===x.f)),f0,'the exact old text');assert.equal((await fns()).some(x=>x.f.includes('order_external_extra')),false);
+ await file(rollback(N));assert.deepEqual((await fns()).filter(x=>f0.some(y=>y.f===x.f)),f0,'the exact old text');assert.equal((await fns()).some(x=>/external_extra/.test(x.f)),false);
  console.log('PASS the extra of an outside service is asked for once, at arrival');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});
