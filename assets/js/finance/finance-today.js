@@ -37,7 +37,7 @@ function financeTasks(dd,allowed){
  return t.filter(function(x){var m=/data-ft-go="([^"]+)"/.exec(x.attr);return !m||ok(m[1]);});
 }
 
-function moneyScreen(){w.SSMPDLazy.css('assets/css/simple-shifts.css?v=h-e38a7da63bed').catch(function(){});return w.SSMPDLazy.script(['assets/js/reception/reception-simple-shifts.js?v=h-42d72b61cc8d','assets/js/finance/finance-safes.js?v=h-0cfe9c821044','assets/js/finance/finance-money-holders.js?v=h-5dfc30779d1c']).then(function(){return w.SSMPDMoneyHolders;});}
+function moneyScreen(){w.SSMPDLazy.css('assets/css/simple-shifts.css?v=h-da84e7695ed2').catch(function(){});return w.SSMPDLazy.script(['assets/js/reception/reception-simple-shifts.js?v=h-d5064334068d','assets/js/finance/finance-safes.js?v=h-940b04c18e36','assets/js/finance/finance-money-holders.js?v=h-6f623b28a2bc']).then(function(){return w.SSMPDMoneyHolders;});}
 /* Accounting home: band on top, the existing overview under «تفاصيل أكتر» (rendered the first time it is opened). */
 function mountAccounting(host,o){
  o=o||{};var db=w.SSMPDDb;if(!db||!db.client)return Promise.resolve(null);

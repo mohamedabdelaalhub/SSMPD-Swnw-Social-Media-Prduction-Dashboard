@@ -1,0 +1,24 @@
+/* «مستلزمات المريض» (nursing-patient-supplies.js) and «مستلزمات سجلها التمريض» (reception-nurse-supplies.js): what these two add to the pieces of swnw-calm.css. Loaded with them only. */
+.np{display:grid;gap:14px;padding:0 0 28px;color:var(--calm-ink);grid-template-columns:minmax(0,1fr)}
+.np :is(h2,h3,h4){color:var(--calm-ink)}.np button{font-family:inherit;cursor:pointer}.np .calm-top h2{outline:0}
+.np .calm-card{overflow:hidden;min-width:0}
+.np-f{display:grid;gap:12px;padding:0 20px 14px}.np-f label{display:grid;gap:4px;font-size:13px;color:var(--calm-mut)}
+.np-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 20px;border-top:1px solid var(--calm-line);align-items:center}
+.np-r h4{font-size:16px;line-height:1.5;overflow-wrap:anywhere}.np-r>p{grid-column:1/-1;font-size:13px;color:var(--calm-mut);overflow-wrap:anywhere}
+.np-r .q{font-weight:700;font-size:16px;white-space:nowrap}.np-r .q small{font-size:12px;font-weight:400;color:var(--calm-mut)}
+.np-r .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.np-r.ask>p b{color:var(--calm-orange-ink)}
+.np .calm-word.wait{color:var(--calm-orange-ink)}.np .calm-word.no{color:var(--calm-red)}
+.np-st{display:flex;align-items:center;gap:4px;direction:ltr}
+.np-st button{width:44px;height:44px;border:1px solid var(--calm-line);border-radius:var(--calm-r-ctl);background:var(--calm-surface);font-size:20px;color:var(--calm-ink)}
+.np-st input{width:58px;height:44px;border:0;background:none;text-align:center;font:700 16px/1 var(--font);color:var(--calm-ink)}
+.np-o{border-top:1px solid var(--calm-line)}.np-o button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 20px;border:0;border-bottom:1px solid var(--calm-line);background:none;text-align:start;font-size:14px;color:var(--calm-ink)}
+.np-o b{overflow-wrap:anywhere}.np-o span{font-size:13px;color:var(--calm-mut);text-align:end}.np-o p,.np-line{padding:12px 20px;font-size:13px;color:var(--calm-mut)}
+.np-err{color:var(--calm-red);font-size:14px}.np-err:empty{display:none}
+.np-go{display:grid;gap:6px;text-align:center;font-size:13px;color:var(--calm-mut)}.np-go .primary{min-height:48px;font-size:16px}
+.np-ch{display:flex;flex-wrap:wrap;gap:8px}.np-ch button{min-height:44px;padding:0 14px;border:1px solid var(--calm-line);border-radius:var(--calm-r-ctl);background:var(--calm-surface);font-size:14px;color:var(--calm-ink)}
+.np-ch [aria-pressed=true]{border:2px solid var(--calm-ink);font-weight:700}
+.np-sum{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 20px;border-top:1px solid var(--calm-ink-4);font-size:14px}.np-sum b{font-size:20px;font-weight:800}.np-sum small{font-size:12px;font-weight:400}
+.np-win{padding:0;display:block}.np-win .calm-dlg-b{padding-inline:0;gap:0}.np-win .calm-dlg-b>.np-line{padding-top:0}
+.np-win .np-ok{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;color:var(--calm-ink);flex:1 1 100%}.np-win .np-ok input{width:20px;height:20px}
+@media(max-width:600px){.np-f,.np-r,.np-line,.np-sum,.np-o button,.np-o p{padding-inline:16px}}

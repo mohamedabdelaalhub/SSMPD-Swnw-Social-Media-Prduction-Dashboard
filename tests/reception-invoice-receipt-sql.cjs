@@ -7,7 +7,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./help
   await db.exec(`create schema if not exists storage; create table if not exists storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
    create table if not exists storage.objects(bucket_id text,name text); alter table storage.objects enable row level security;`);
   const M=mig('20261119030000');await db.exec(M);await assert.rejects(()=>db.exec(M),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
-  const year=new Date().getFullYear();
+  const year=Number(new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric'}).format(new Date()));
   const mk=async mode=>{const ws=(await owner("insert into clinic_reception.workspaces(name,mode,owner_id) values($1,$1,$2) returning id",[mode,id(mode==='live'?1:2)]))[0].id;
    await owner("insert into clinic_reception.members(workspace_id,admin_id,capabilities) values($1,$2,$3)",[ws,id(4),['book','collect','view']]);return ws;};
   await owner("insert into clinic_reception.settings(id) values(true) on conflict do nothing");await owner("update clinic_reception.settings set live_enabled=true,cutover_at=now() where id");

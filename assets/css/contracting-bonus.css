@@ -1,0 +1,32 @@
+/* The contracting team's target and bonus (assets/js/contracts/contracting-bonus.js). Built from swnw-calm.css; only the layout of this screen is here. */
+.cbn button,.cbn input,.cbn select,.cbn textarea{font:inherit}.cbn button{cursor:pointer}.cbn .calm-btn{font-weight:700}.cbn .calm-btn.quiet{font-weight:400}.cbn bdi{unicode-bidi:isolate}
+.cbn.teal{--calm-blue:#037C84;--calm-blue-hover:#026A71}
+.cbn .calm-top .tt{flex:1;min-width:0}.cbn .calm-top .tt h2{overflow-wrap:anywhere}.cbn .calm-top .tt small{display:block;font-size:13px;line-height:1.4;color:var(--calm-mut)}.cbn .calm-top .tt small b{color:var(--calm-blue)}
+.cbn .g,.cbn .g>div{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);align-items:start}
+.cbn .calm-hero .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--calm-mut)}.cbn .calm-hero .hd .calm-btn{margin-block:-10px;margin-inline-end:-10px}
+.cbn .calm-hero .big{display:block;font-size:28px;font-weight:800;line-height:1.35}.cbn .calm-hero>p{padding-bottom:12px}
+.cbn .bar{height:4px;border-radius:4px;background:var(--calm-line);overflow:hidden;margin-bottom:16px}.cbn .bar i{display:block;height:100%;border-radius:4px;background:var(--calm-ink)}
+.cbn .parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 -20px;border-top:1px solid var(--calm-line)}.cbn .parts>div{padding:12px 20px 16px;font-size:13px;color:var(--calm-mut);line-height:1.5}.cbn .parts b{display:block;font-size:16px;font-weight:800;color:var(--calm-ink)}
+.cbn .r{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 20px;align-items:center;padding:12px 20px;border-top:1px solid var(--calm-line)}.cbn .r.two{grid-template-columns:minmax(0,1fr) auto}
+.cbn .r h4{font-size:16px;line-height:1.5;overflow-wrap:anywhere}.cbn .r p{font-size:13px;color:var(--calm-mut)}.cbn .r small{display:block;font-size:12px;color:var(--calm-mut)}.cbn .r .calm-word{display:block}
+.cbn .r .c{white-space:nowrap}.cbn .r .c b{font-size:16px;font-weight:700}.cbn .r .full{grid-column:1/-1}.cbn .r .acts{display:flex;flex-wrap:wrap;gap:0 8px;justify-content:space-between;margin-block:-6px}.cbn .r .acts .calm-btn{margin-inline-end:-10px}
+.cbn .eq{display:grid;gap:4px;font-size:13px;color:var(--calm-mut)}.cbn .eq div{display:flex;justify-content:space-between;gap:12px}.cbn .eq span:last-child{white-space:nowrap;color:var(--calm-ink)}
+.cbn .sum{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 20px 16px;border-top:1px solid var(--calm-ink-4);font-weight:700}.cbn .sum b{font-size:20px;font-weight:800;white-space:nowrap}
+.cbn .sec{padding:4px 20px 18px;display:grid;gap:12px}.cbn .sec p{font-size:13px;color:var(--calm-mut)}.cbn .sec.ln{border-top:1px solid var(--calm-line);padding-top:12px}
+.cbn .f2,.cbn .f3{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}.cbn .f3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cbn .fld{display:grid;gap:4px;font-size:13px;line-height:1.5;color:var(--calm-mut)}.cbn .val{position:relative;display:block}.cbn .val .calm-input{padding-inline-end:46px;font-weight:700}.cbn .val i{position:absolute;inset-inline-end:14px;top:0;line-height:46px;font-style:normal;font-size:12px}
+.cbn .ck{display:flex!important;align-items:center;gap:10px;min-height:44px;font-size:14px!important;color:var(--calm-ink)!important}.cbn .ck input{width:20px;height:20px;flex:none;accent-color:var(--calm-blue)}
+.cbn select.calm-input{appearance:auto;padding-inline:10px}.cbn textarea.calm-input{height:92px;padding:10px 14px;resize:vertical;line-height:1.6}
+.cbn .find{padding:0 20px 14px}.cbn .find .calm-search{height:46px;border:1px solid var(--calm-line)}
+.cbn .foot{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}.cbn .foot .calm-btn{min-height:48px}.cbn .foot p{font-size:13px;color:var(--calm-mut);text-align:center}
+.cbn .err{color:var(--calm-red)!important;font-size:14px!important}.cbn .mn{display:grid}.cbn .mn button{min-height:48px;padding:0;border:0;border-top:1px solid var(--calm-line);background:none;text-align:start;font-size:14px;color:var(--calm-ink)}.cbn .mn button[aria-pressed=true]{font-weight:700}
+.cbn .calm-dlg-b h4{font-size:14px}.cbn .calm-dlg-b .x p{color:var(--calm-mut)}
+@media(min-width:760px){.cbn .g.two{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.cbn .g.half{grid-template-columns:repeat(2,minmax(0,1fr))}.cbn .r{column-gap:36px}
+  .cbn .bn .r{grid-template-columns:220px minmax(0,1fr) 130px}.cbn .bn .r .full{grid-column:2;grid-row:1}.cbn .bn .r .c{grid-column:3;grid-row:1}
+  .cbn .g>.foot{grid-template-columns:minmax(0,1fr) 300px;align-items:center}.cbn .foot p{text-align:start}}
+@media(max-width:600px){.cbn.calm-one{padding-inline:0}.cbn :is(.r,.sec,.sum,.find){padding-inline:16px}.cbn .r{column-gap:16px}.cbn .parts{margin:0 -16px}.cbn .parts>div{padding:12px 6px 14px}.cbn .parts>div:first-child{padding-inline-start:16px}.cbn .parts>div:last-child{padding-inline-end:16px}.cbn .parts b{font-size:14px}
+  .cbn .calm-dlg{inset:auto 0 0 0;width:100%}.cbn .f3 .val .calm-input{padding-inline:8px 28px}.cbn .f3 .val i{inset-inline-end:8px}}
+@media(prefers-reduced-motion:reduce){.cbn *{transition:none!important}}
+/* phones: the round «الأدوات» button (floating-dock.js) floats over the bottom left corner, where the amounts are. On this screen it stays at the end of the page, in the space
+   the shelf already keeps under the content, so no figure is ever under it */
+@media(max-width:768px){body:has(.cbn){position:relative;min-height:100dvh}body:has(.cbn):not(.fd-open) .fd-item.fd-toggle{position:absolute!important}}

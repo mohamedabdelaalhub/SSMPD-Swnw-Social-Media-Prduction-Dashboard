@@ -36,7 +36,7 @@ Fonts are in the repo: assets/fonts (Tajawal-*.ttf for Dina; BigVesta-*.woff2 + 
 - 1080×1350 posts/carousel slides; 1080×1920 reels/covers. Generous margins (≥ 60 px), max 2 font families, max ~35 words per image (carousel slides ≤ 25).
 - Hierarchy: one dominant title, one subtitle, then points. Arabic RTL, check no clipped or broken letters (render then Read the PNG).
 - Use these templates as the baseline and push quality: cleaner spacing, consistent footers, stronger hook on slide 1, clear CTA. Do not copy their exact old texts.
-- Photos: these templates use real photos. Until a stock-photo source is connected, use clean flat/3D-style SVG illustrations in the brand palette; never use Dr. Dina's or any doctor's photo without it being in the kit, and never put another brand's logo.
+- Photos: these templates use real photos. Until a stock-photo source is connected, use the lit illustration style of `docs/templates/art-kit/` (see «Drawing style» below) in the brand palette; never use Dr. Dina's or any doctor's photo without it being in the kit, and never put another brand's logo.
 - Never write prices. Always include the footer contacts.
 - PERMANENT spacing rules (Mohamed, 2026-10-11):
   - A multi-line title must never leave ONE word alone on a line. Shrink the font or rephrase (e.g. make the last line two words). The dashboard studio does this automatically by pulling a word down.
@@ -45,6 +45,17 @@ Fonts are in the repo: assets/fonts (Tajawal-*.ttf for Dina; BigVesta-*.woff2 + 
   - Title line spacing on covers and posts: line-height ≈1.24, so dots of ث/ش/ق are never touched by the line above.
   - On inner slides the title, number and subtitle always sit ABOVE the photo layer (z-index 6) so no dot is hidden.
 - Dr. Dina variants 3/4: the headline is red (#e50026, the same as the CTA). Whenever the headline colour is changed, the CTA button takes the same colour.
+
+## Drawing style — both pages (owner-approved 2027-01-02, replaces flat / simple SVG figures)
+- **Every illustrated item of Swnw and Dr. Dina is drawn with the kit in `docs/templates/art-kit/`** (README = quick start, topic table, checklist): single posts, carousel covers and point slides, and illustrated reel scenes. Look at its `refs/*.webp` before drawing. Flat figures, stick people, circle faces and clip-art icons as the main picture are not used any more. Small flat decoration around a layout (ribbons, soft shapes, number badges) stays as it is.
+- Nothing else changes: zones, logo, footer frames, fonts, Western digits, the medical source, doctor-photo rules, the QA gate and the «PHOTO FRAMING RULE» stay exactly as written in this file.
+- **Story first:** one person (or one object group), one readable gesture, one light source, 4–6 props that tell the topic. Crop to half figure. The title zone gets only fading material.
+- **Variety rule (mandatory):** before drawing, open the covers of the page's last 5 illustrated items. The new one must not repeat the face (who + skin + hair or scarf colour + glasses/beard), nor the room, nor the pose of any of them. Change at least those three; also vary view (front / three-quarter / mirrored), day or night and clothes. Write the choice in the daily summary as one line: who, room, pose.
+- **Hard stop:** render, zoom ×2 on the face and on each hand, fix, at most **five rounds**. If a face or hand still looks wrong, do an objects-only scene or a real photo. Never publish a wrong face or hand.
+- Never a real person's likeness, a doctor figure, Dr. Dina, blood, wounds or a readable brand or medicine name. Clothing is modest; people look Egyptian.
+- **Reels:** same figures on 1080×1920: export room, figure, and front objects as three transparent PNG layers and move them slightly (room 0–12 px, figure 0–24 px, front 0–40 px over the scene, scale at most 1.04). No limb or mouth animation; change the expression by cutting to a second render.
+- **Photos** (op=stock / op=image) in a single post: use `L.photo({...})` from the kit in place of a plain gradient. It sets the crop from the subject's centre, keeps the lower part as a soft continuation of the photo, tints the shadows to the brand and darkens only the logo corner. Ask op=stock for the large URL; the short side must be at least 1080 px (the renderer prints `photo is too small` otherwise: take another hit). Ask op=image for a wide shot, soft window light from the upper right, calm background, subject in the upper half, no text. All brand / no-repeat / max-per-day rules above stay.
+- Cost measured on 2027-01-01: 1–7 s and no paid call per picture, one short-lived browser at a time.
 
 ## Dr. Dina official frames WITH her photo (use these for Dina image posts — preferred over illustrations)
 Kit: dina/templates/frame_*.png are 1080×1350 PNGs; the transparent areas are where your content/image goes. dina/templates/example_01..12.png show each frame filled correctly.
@@ -67,7 +78,7 @@ Designs and reels kept re-using the same stock photos/clips, so the work looked 
 - Same item re-using its own earlier photo during a revision is fine (it is not counted as a repeat).
 - Staff-uploaded center footage (video_assets) and the kit files are not limited by this rule.
 - Never generate or alter images of Dr. Dina or any real doctor — use only the kit frames that already contain her photo.
-- If these ops return an error (function not updated yet), fall back to illustrations.
+- If these ops return an error (function not updated yet), fall back to illustrations in the «Drawing style» below (`docs/templates/art-kit/`).
 
 ## Swnw fixed frame (MANDATORY on every Swnw post/slide — approved by Mohamed 2026-10-11)
 - Kit: sono/frame_light.png (colored logo + blue contact pills — for light backgrounds) and sono/frame_dark.png (white version — for blue/dark backgrounds). 1080×1350 transparent overlays containing the logo (top-left), the grey wave lines, the two contact pills (0236230005 / +201010686264) and the address line. Put the frame ABOVE photos/backgrounds and BELOW your text; never redraw or alter the logo/footer yourself.
@@ -289,7 +300,7 @@ the footage search easier: people who look Egyptian, and fewer repeated shots.
 - Write scripts so they read right: ordinals أولاً / ثانياً / ثالثاً (never تانياً / تالتاً), «بالراحة» not «براحة», add tashkeel on words that can be misread (الحِمْل، اثْبَتْ، قِسْم).
 
 ## Video items with NO uploaded footage
-- Follow the request style (claude_design_requests.style, chosen by staff for videos too): `photo` = licensed real stock footage/photos; `illustration` = brand-palette illustrations/motion graphics, no real people footage.
+- Follow the request style (claude_design_requests.style, chosen by staff for videos too): `photo` = licensed real stock footage/photos; `illustration` = brand-palette illustrations/motion graphics in the «Drawing style» below (same figures, light parallax), no real people footage.
 - If the item has no uploaded clips in video-inputs, build the reel yourself: Pixabay stock videos (op=stock type=video, vertical, people who look Egyptian/Arab, no other brands) and/or photos with slow zoom, plus the narrator voice-over of the item's script (Instinct via reelkit / op=vo_submit only — see «Reel voices» above), page music low under the voice, burned-in Arabic captions, and the page outro (kit outro.mp4) at the end. 1080×1920, 20–45 s.
 - Never show a fake doctor or fake patient testimonial; stock people are illustrative only.
 
@@ -320,12 +331,12 @@ The in-dashboard generator is the content-ai Edge Function. Custom GPT instructi
   - Cover = DARK: burgundy radial gradient, red tag pill, big Black title with key words in light red, one-line subtitle, ONE large topic illustration (~600×500) bottom-left, white "← اسحب وشوف" pill. Frame 12.
   - Point slides = beige #f6edd6: red numbered circle + Black title on one line (key words red), ONE large illustration (~760×470) in the middle showing the idea (people/objects, never her), white card with burgundy right border + label pill (الصح / الخرافة / الحقيقة / السؤال) and the body. Frame 11. No small icon tiles.
   - Last slide = DARK burgundy like the cover: title, one-line reason, "د. دينا حسني / استشاري المخ والأعصاب", red booking pill, white number pills 01010686264 / 0236230005, address pill, one large illustration at the bottom (above y≈1240). Frame 12.
-  - Slide counter "١ / ٦" top-right. Illustrations are flat SVG you draw, big and friendly; never fake her or any doctor.
+  - Slide counter "١ / ٦" top-right. Illustrations use the «Drawing style» (`docs/templates/art-kit/`: `L.post({brand:'dina',count:…})` for the dark cover, `L.point` for point slides), big and friendly; never fake her or any doctor.
 - Keep the frames' printed footer exactly as it is (Mohamed, 2026-10-11) — do NOT cover or redraw the footer number in Claude's designs. He will send a new footer if it changes.
 - New templates: when you discover a Dina template that is not in catalog.json, look at it; if it shows her photo treat it as single-post only, and tell Mohamed in the run summary to add it to the catalog.
 
 ## Carousel styles — APPROVED by Mohamed 2026-10-11 (pick by claude_design_requests.style)
-- style = 'illustration' → illustrated sets: Dina `docs/templates/dina-carousel/01-cover-dark.html, 02-point.html, 99-contact-dark.html` (refs dina_sample_01..03); Sono = the approved Sono carousel references (back/flu sets).
+- style = 'illustration' → illustrated sets (layout and zones from these files and refs; **the drawing itself always comes from `docs/templates/art-kit/`**, replacing the old flat art in them): Dina `docs/templates/dina-carousel/01-cover-dark.html, 02-point.html, 99-contact-dark.html` (refs dina_sample_01..03); Sono = the approved Sono carousel references (back/flu sets).
 - style = 'photo' (and the default for the daily run when a good photo exists) → photo sets:
   - Sono `docs/templates/sono-carousel-photo/01-cover.html, 02-point.html, 99-contact.html` (refs sono_photo_01..03). Cover = full-bleed photo fading into royal blue, white BigVesta title with orange key words, orange tag, white "اسحب وشوف" pill. Point = photo on the top ~720 px fading to white (white fade behind the logo too), orange number + blue title with cyan gradient word + grey one-line subtitle + #F3F6FC card with "الصح". Contact = blue gradient, round photo, orange booking pill. Mandatory frames: frame_dark.png on dark slides, frame_light.png on light slides (kit). Keep text above y≈1190.
   - Dina `docs/templates/dina-carousel/photo-01-cover.html, photo-02-point.html` + `99-contact-dark.html` (refs dina_photo_01..03). Cover = full-bleed photo fading into burgundy, Black title with light-red key words. Point = beige, big photo (rounded 44 px, white 8 px + red 3 px outline) under the badge, red number + title, white card with burgundy border. Contact = the dark illustrated contact slide (no photo of any woman near "د. دينا حسني").

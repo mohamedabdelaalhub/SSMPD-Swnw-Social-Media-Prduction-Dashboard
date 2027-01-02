@@ -59,7 +59,9 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbp]'))return;var
  function cap(){var s=svc(),C=w.SSMPDQtyCap;return Math.max(C&&C.max?C.max(ctx.workspace,s&&s.code):99,ap&&+ap.quantity>99&&s&&s.id===ap.service_id?+ap.quantity:0);}
  function qty(){var n=Math.floor(+input.value||1);return Math.min(cap(),Math.max(1,n));}
  function paint(){var p=pkg(),s=svc(),on=cb.checked;input.max=String(cap());q.hidden=p||on;box.hidden=p||!live;if(p||on){input.value=1;}
-  var n=qty();total.hidden=!(s&&n>1&&!on&&!p);if(!total.hidden)total.innerHTML='<span>'+n+' × '+esc(money(s.price))+'</span><b>الإجمالي '+esc(money(Math.round(n*(+s.price||0)*100)/100))+'</b>';}
+  var n=qty();total.hidden=!(s&&n>1&&!on&&!p);/* an entity patient on a contract price (the new booking order): the contract's price × the quantity, or that it has none; never the centre's */
+  var c=!total.hidden&&form._rpkPrice?form._rpkPrice():null;if(c&&c.price==null){total.innerHTML='<span>'+n+' ×</span><b>'+(c.wait?'…':c.failed?'سعر العقد مش معروف':'مفيش سعر في العقد')+'</b>';return;}var unit=c?c.price:s?+s.price||0:0;
+  if(!total.hidden)total.innerHTML='<span>'+n+' × '+esc(money(c?unit:s.price))+'</span><b>الإجمالي '+esc(money(Math.round(n*unit*100)/100))+'</b>';}
  function choose(id){hid.value=id||'';pick.querySelectorAll('[data-rbp-id]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-rbp-id')===hid.value));});}
  function load(){var v=++ver,pid=form.elements.patient_id&&form.elements.patient_id.value,sid=form.elements.service_id.value;hid.value='';
   if(!cb.checked){pick.hidden=true;pick.innerHTML='';return;}
@@ -71,7 +73,7 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbp]'))return;var
    pick.querySelectorAll('[data-rbp-id]').forEach(function(b){b.onclick=function(){choose(b.getAttribute('data-rbp-id'));};});
    choose(list.some(function(c){return c.id===want;})?want:list[0].id);},function(e){if(v===ver)pick.innerHTML='<p class="rbp-warn">'+esc(e&&e.message||'تعذر تحميل الجلسات السابقة')+'</p>';});}
  q.querySelectorAll('[data-rbp-step]').forEach(function(b){b.onclick=function(){input.value=Math.min(cap(),Math.max(1,qty()+(+b.getAttribute('data-rbp-step'))));paint();};});
- input.addEventListener('input',paint);input.addEventListener('change',function(){input.value=qty();paint();});
+ form.addEventListener('rbp-paint',paint);input.addEventListener('input',paint);input.addEventListener('change',function(){input.value=qty();paint();});
  cb.onchange=function(){paint();load();};
  if(w.SSMPDQtyCap&&w.SSMPDQtyCap.load)w.SSMPDQtyCap.load(ctx.workspace).then(function(){if(form.isConnected)paint();});
  form.elements.service_id.addEventListener('change',function(){paint();if(cb.checked)load();});

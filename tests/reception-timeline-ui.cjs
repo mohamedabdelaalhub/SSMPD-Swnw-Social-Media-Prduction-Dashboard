@@ -5,7 +5,7 @@ const cairoDay=(t)=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',yea
 (async()=>{const browser=await chromium.launch({...(process.env.PW_CHROMIUM?{executablePath:process.env.PW_CHROMIUM}:{}),args:['--no-sandbox']});try{for(const width of [1280,390,360]){
  const {db,rpc}=await boot(['booking_confirm_duration']);
  const today=cairoDay(new Date()),d=new Date(today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);const tomorrow=d.toISOString().slice(0,10);
- const at=(day,hhmm)=>{const [h,m]=hhmm.split(':').map(Number);return new Date(Date.UTC(+day.slice(0,4),+day.slice(5,7)-1,+day.slice(8,10),h-2,m)).toISOString();}; // Cairo = UTC+2 in Nov
+ const at=(day,hhmm)=>new Date(day+'T'+hhmm+':00'+new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',timeZoneName:'longOffset'}).format(new Date(day+'T12:00:00Z')).slice(-6)).toISOString(); // Cairo: +02:00, +03:00 in summer
  const w=await rpc('clinic_reception_bootstrap');const snap=await rpc('clinic_reception_snapshot',{p_workspace:w,p_from:today,p_to:tomorrow});
  const provider=snap.providers[0].id,service=snap.services.find(s=>s.code==='CONSULT').id,[p1,p2]=snap.patients.map(p=>p.id);let k=100;const key=()=>'62000000-0000-4000-8000-'+String(++k).padStart(12,'0');
  const cmd=(a,p)=>rpc('clinic_reception_command',{p_workspace:w,p_action:a,p_payload:p,p_token:key()});

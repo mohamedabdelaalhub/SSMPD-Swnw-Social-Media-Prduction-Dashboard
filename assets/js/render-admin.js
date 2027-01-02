@@ -61,6 +61,23 @@
     }).catch(function (e) { host.textContent = 'تعذر تحميل إعدادات البراندات: ' + e.message; });
   }
 
+  /* «مشرف النظام (اطّلاع فقط)» (owner-approved mockup 2026-12-18, screen 1): base role only — no extra roles; the owner's two switches
+     (sup_money / sup_patients, server-guarded: only the owner can change them) + the two fixed lines (HR never, edit requests read-only). */
+  function supervisorBox(a) {
+    function sw(key, title, note) {
+      return '<label style="display:flex;gap:6px;align-items:flex-start;margin:4px 0;white-space:normal;max-width:300px;"><input type="checkbox" data-sup-switch="' + a.id + '" data-sup-key="' + key + '" ' + (a[key] ? 'checked' : '') + '>' +
+        '<span><b>' + title + '</b><small style="display:block;font-size:11px;color:var(--c-muted);">' + note + '</small></span></label>';
+    }
+    return '<div data-supervisor-box style="border:1px solid var(--c-border);border-radius:10px;padding:8px;margin:4px 0;max-width:320px;">' +
+      '<div data-sup-entity="' + a.id + '" style="font-size:12px;margin-bottom:6px;white-space:normal;"><b>الكيان</b>: …</div>' +
+      '<small data-supervisor-note style="display:block;font-size:11px;color:var(--c-muted);white-space:normal;">يطّلع على شاشات الاستقبال والحجوزات والخزينة وطلبات التعديل كما يراها الموظفون، ويتدرّب في وضع التجربة، ولا يستطيع الحفظ أو التعديل أو التحصيل أو الاعتماد على البيانات الحقيقية.</small>' +
+      '<small style="display:block;font-size:11px;color:var(--c-muted);white-space:normal;margin:4px 0;">🔒 هذا الدور لا يُجمع مع أي دور آخر، ولا يمكن منحه صلاحيات إضافية.</small>' +
+      sw('sup_money', 'يرى الأرقام المالية', 'الخزينة وكشف الحساب والسندات لكيانه فقط.') +
+      sw('sup_patients', 'يرى بيانات المرضى', 'عند الإيقاف تظهر أرقام الملفات والزيارات فقط، دون الأسماء والهواتف ومحتوى الملفات.') +
+      '<div style="font-size:11px;margin:4px 0;white-space:normal;"><b>الموارد البشرية والرواتب</b> — غير متاح لهذا الدور.</div>' +
+      '<div style="font-size:11px;margin:4px 0;white-space:normal;"><b>طلبات التعديل</b> — اطّلاع فقط: يرى جميع الطلبات وحالاتها، ويرسل طلباته الخاصة فقط.</div></div>';
+  }
+
   function render(container) {
     container.innerHTML = "<div class=\"loading\"> <!--ssmpd-i18n:%D8%A8%D9%8A%D8%AD%D9%85%D9%91%D9%84%E2%80%A6-->بيحمّل…</div>";
     Promise.all([
@@ -79,7 +96,7 @@
         "<input id=\"new-email\" placeholder=\"البريد الإلكتروني\" data-i18n-placeholder=\"%D8%A7%D9%84%D8%A8%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A5%D9%84%D9%83%D8%AA%D8%B1%D9%88%D9%86%D9%8A\" data-i18n-placeholder=\"%D8%A7%D9%84%D8%A8%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A5%D9%84%D9%83%D8%AA%D8%B1%D9%88%D9%86%D9%8A\" style=\"flex:1;min-width:200px;padding:9px 12px;border-radius:10px;border:1px solid var(--c-border);\">" +
         "<input id=\"new-name\" placeholder=\"الاسم\" data-i18n-placeholder=\"%D8%A7%D9%84%D8%A7%D8%B3%D9%85\" data-i18n-placeholder=\"%D8%A7%D9%84%D8%A7%D8%B3%D9%85\" style=\"flex:1;min-width:150px;padding:9px 12px;border-radius:10px;border:1px solid var(--c-border);\">" +
         '<select id="new-role" style="padding:9px 12px;border-radius:10px;border:1px solid var(--c-border);">' +
-        Object.keys(R.ALL).map(function (k) { return '<option value="' + k + '">' + R.label(k) + '</option>'; }).join("") +
+        Object.keys(R.ALL).filter(function (k) { return (R.EXTRA_ONLY || []).indexOf(k) === -1 && k !== "system_supervisor"; }).map(function (k) { return '<option value="' + k + '">' + R.label(k) + '</option>'; }).join("") +
         "</select><button class=\"btn\" id=\"add-admin-btn\"> <!--ssmpd-i18n:%D8%A5%D8%B6%D8%A7%D9%81%D8%A9-->إضافة</button></div>" +
         '<p style="font-size:11px;color:var(--c-muted);margin-top:8px;">هو اللي هيفتح رابط اللوحة ويعمل "حساب جديد" بنفس البريد ده وينشئ كلمة سره — إنت مش بتحط له كلمة سر.</p></div>';
 
@@ -93,12 +110,12 @@
         var hasPsychologyRole = a.role==="psychology_specialist" || extraRoles.indexOf("psychology_specialist")!==-1;
         html += '<tr><td>' + escapeHtml(a.name || "—") + '</td><td>' + escapeHtml(a.email) + '</td>' +
           '<td><select data-role="' + a.id + '" ' + (lastSuper ? "disabled" : "") + '>' +
-          Object.keys(R.ALL).map(function (k) {
+          Object.keys(R.ALL).filter(function (k) { return (R.EXTRA_ONLY || []).indexOf(k) === -1 || k === a.role; }).map(function (k) {
             return '<option value="' + k + '" ' + (k === a.role ? "selected" : "") + '>' + R.label(k) + '</option>';
           }).join("") + '</select>'+(hasPsychologyRole?'<p>الدور يتيح النفسية والتخاطب وتعديل السلوك. يمكنك إضافة أدوار وصلاحيات أخرى لهذا الحساب.</p>':'')+(hasHeadNursingRole?'<p>رئيس التمريض يراجع ملفات المرضى المرفوعة ويعتمدها أو يرفضها. أضفه كدور إضافي للاحتفاظ بصلاحيات الحساب الحالية.</p>':'')+'</td>' +
-          '<td>'+[['has_hr_access','إدارة الموارد البشرية'],['has_price_lists_access','إدارة لوائح الأسعار'],['can_approve_doctor_payouts','اعتماد صرف حسابات الأطباء']].map(function(x){return '<label style="display:block"><input type="checkbox" data-workforce-grant="'+a.id+'" data-workforce-key="'+x[0]+'" '+((a[x[0]]||a.role==='super_admin'||a.role==='general_manager'||extraRoles.indexOf('super_admin')!==-1||extraRoles.indexOf('general_manager')!==-1)?'checked':'')+' '+((a.role==='super_admin'||a.role==='general_manager'||extraRoles.indexOf('super_admin')!==-1||extraRoles.indexOf('general_manager')!==-1)?'disabled':'')+'> '+x[1]+'</label>';}).join('') + Object.keys(R.ALL).filter(function (k) { return k !== a.role; }).map(function (k) {
+          '<td>'+[['has_hr_access','إدارة الموارد البشرية'],['has_price_lists_access','إدارة لوائح الأسعار'],['can_approve_doctor_payouts','اعتماد صرف حسابات الأطباء']].map(function(x){return '<label style="display:block"><input type="checkbox" data-workforce-grant="'+a.id+'" data-workforce-key="'+x[0]+'" '+((a[x[0]]||a.role==='super_admin'||a.role==='general_manager'||extraRoles.indexOf('super_admin')!==-1||extraRoles.indexOf('general_manager')!==-1)?'checked':'')+' '+((a.role==='super_admin'||a.role==='general_manager'||extraRoles.indexOf('super_admin')!==-1||extraRoles.indexOf('general_manager')!==-1)?'disabled':'')+'> '+x[1]+'</label>';}).join('') + (a.role === "system_supervisor" ? supervisorBox(a) : '') + Object.keys(R.ALL).filter(function (k) { return k !== a.role && k !== "system_supervisor" && a.role !== "system_supervisor"; }).map(function (k) {
             return '<label style="display:inline-flex;align-items:center;gap:3px;font-size:11px;margin-inline-end:8px;white-space:nowrap;">' +
-              '<input type="checkbox" data-extra-role="' + a.id + '" data-extra-role-value="' + k + '" ' + (extraRoles.indexOf(k) !== -1 ? "checked" : "") + '>' + R.label(k) + '</label>' + (k === "comments_replier" ? '<small data-comments-replier-note style="display:block;font-size:11px;color:var(--c-muted);margin-bottom:4px;max-width:260px;white-space:normal;">تتيح للمستخدم قراءة التعليقات والرسائل على صفحات السوشيال ميديا والرد عليها فقط. لا تفتح له باقي أقسام المحتوى (الجدولة والإنتاج والنشر والإعدادات والتشغيل التلقائي).</small>' : '');
+              '<input type="checkbox" data-extra-role="' + a.id + '" data-extra-role-value="' + k + '" ' + (extraRoles.indexOf(k) !== -1 ? "checked" : "") + '>' + R.label(k) + '</label>' + (k === "treasury_officer" ? '<small data-treasury-officer-note style="display:block;font-size:11px;color:var(--c-muted);margin-bottom:4px;max-width:260px;white-space:normal;">تتيح مراجعة ورديات تحصيل الاستقبال المغلقة وإلغاءات الوصول التي نفّذها موظفون آخرون. لا تشمل الخزينة الرئيسية ولا خزينة الحسابات ولا ورديات المستخدم نفسه ولا الاعتماد أو الرفض.</small>' : '') + (k === "comments_replier" ? '<small data-comments-replier-note style="display:block;font-size:11px;color:var(--c-muted);margin-bottom:4px;max-width:260px;white-space:normal;">تتيح للمستخدم قراءة التعليقات والرسائل على صفحات السوشيال ميديا والرد عليها فقط. لا تفتح له باقي أقسام المحتوى (الجدولة والإنتاج والنشر والإعدادات والتشغيل التلقائي).</small>' : '');
           }).join("") + '</td>' +
           '<td style="text-align:center;"><input type="checkbox" data-archive="' + a.id + '" ' + (a.has_archive_access ? "checked" : "") + '></td>' +
           '<td style="text-align:center;"><input type="checkbox" data-archive-review="' + a.id + '" ' + ((a.has_archive_review_access || hasHeadNursingRole || (a.role==="super_admin" || extraRoles.indexOf("super_admin")!==-1)) ? "checked" : "") + ' '+((hasHeadNursingRole || (a.role==="super_admin" || extraRoles.indexOf("super_admin")!==-1))?'disabled':'')+'>' + ((hasHeadNursingRole || (a.role==="super_admin" || extraRoles.indexOf("super_admin")!==-1))?'<small>متاحة من الدور</small>':'')+'</td>' +
@@ -186,6 +203,9 @@
 
       container.querySelectorAll("[data-role]").forEach(function (sel) {
         sel.onchange = function () {
+          /* «مشرف النظام»: one entity for each supervisor (owner 2026-12-29), chosen in its own window; the server gives both in one step */
+          if (sel.value === "system_supervisor") { var one = admins.filter(function (x) { return x.id === sel.getAttribute("data-role"); })[0];
+            window.SSMPDLazy.script('assets/js/system-supervisor-entity.js?v=h-da0825885ab4').then(function () { return window.SSMPDSupervisorEntity.pick(one); }).catch(function (e) { alert("خطأ: " + e.message); }).then(function () { render(container); }); return; }
           window.SSMPDDb.updateAdmin(sel.getAttribute("data-role"), { role: sel.value }).then(function(){render(container);}).catch(function (e) { alert("خطأ: " + e.message); render(container); });
         };
       });
@@ -205,6 +225,8 @@
             .catch(function (e) { alert("خطأ: " + e.message); render(container); });
         };
       });
+      if (container.querySelector('[data-sup-entity]') && window.SSMPDLazy) window.SSMPDLazy.script('assets/js/system-supervisor-entity.js?v=h-da0825885ab4').then(function () { window.SSMPDSupervisorEntity.fill(container, admins, function () { render(container); }); }).catch(function () {});
+      container.querySelectorAll('[data-sup-switch]').forEach(function(cb){cb.onchange=function(){var patch={};patch[cb.dataset.supKey]=cb.checked;cb.disabled=true;window.SSMPDDb.updateAdmin(cb.dataset.supSwitch,patch).then(function(){render(container);}).catch(function(err){alert('تعذر حفظ المفتاح: '+err.message);render(container);});};});
       container.querySelectorAll('[data-workforce-grant]').forEach(function(cb){cb.onchange=function(){var patch={};patch[cb.dataset.workforceKey]=cb.checked;cb.disabled=true;window.SSMPDDb.updateAdmin(cb.dataset.workforceGrant,patch).then(function(){render(container);}).catch(function(err){alert(err.message);render(container);});};});
       container.querySelectorAll("[data-archive-review]").forEach(function(cb){cb.onchange=function(){
         var desired=cb.checked;cb.disabled=true;

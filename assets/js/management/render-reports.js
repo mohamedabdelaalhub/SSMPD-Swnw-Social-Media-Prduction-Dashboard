@@ -264,13 +264,18 @@
       cols: [C("section", "القسم", "status", SECTION), C("group", "المجموعة"), C("account", "الحساب"), C("name", "اسم الحساب"),
         C("current", "الفترة", "money"), C("previous", "الفترة السابقة", "money")],
       totalKeys: {},
-      load: function (f) { return rpc("report_branch_pnl", { p_from: f.from, p_to: f.to, p_branch: f.branch || null }); },
+      load: function (f) {
+        // owner 2027-01-01: expenses approved in one month and carried by another (mig 20270101500000); without them the report is as it was
+        return Promise.all([rpc("report_branch_pnl", { p_from: f.from, p_to: f.to, p_branch: f.branch || null }),
+          Promise.resolve().then(function () { return rpc("clinic_finance_charge_month", { p_action: "report", p: { from: f.from, to: f.to, branch: f.branch || null } }); }).catch(function () { return null; })])
+          .then(function (r) { if (r[0]) r[0].carried = r[1]; return r[0]; });
+      },
       tiles: function (d) {
         var t = d.totals || {};
         return [{ l: "صافي الربح", v: money(t.net), hero: true, neg: num(t.net) < 0, sub: "الفترة السابقة: " + money(t.net_prev) },
           { l: "الإيرادات", v: money(t.revenue), sub: "السابقة: " + money(t.revenue_prev) },
           { l: "مجمل الربح", v: money(t.gross), sub: "بعد تكلفة الخدمات " + money(t.cost) },
-          { l: "المصروفات الإدارية والأخرى", v: money(num(t.gna) + num(t.other)) }];
+          { l: "المصروفات الإدارية والأخرى", v: money(num(t.gna) + num(t.other)), sub: carriedText(d.carried) }];
       },
       extraFoot: function (d) { var t = d.totals || {}; return [["إجمالي الإيرادات", t.revenue, t.revenue_prev], ["تكلفة الخدمات", t.cost, t.cost_prev], ["مجمل الربح", t.gross, t.gross_prev],
         ["مصروفات إدارية وعمومية", t.gna, t.gna_prev], ["مصروفات أخرى", t.other, t.other_prev], ["صافي الربح", t.net, t.net_prev]]; }
@@ -720,6 +725,18 @@
     return html;
   }
 
+  // A person locked to branches (report_catalog → branch_locked, the server's decision) has no «كل الفروع»: one branch = its name, several = only theirs.
+  function branchField(cat, value, attr, allLabel) {
+    var list = cat.branches || [], locked = cat.branch_locked === true;
+    if (locked && list.length < 2) return '<div class="rc-f" data-branch-fixed><span>الفرع</span><b>' + esc(list.length ? list[0].name : "—") + "</b></div>";
+    return '<label class="rc-f"><span>الفرع</span><select ' + attr + '="branch">' + (locked ? "" : '<option value="">' + esc(allLabel) + "</option>") +
+      list.map(function (b) { return '<option value="' + esc(b.id) + '"' + (value === b.id ? " selected" : "") + ">" + esc(b.name) + "</option>"; }).join("") + "</select></label>";
+  }
+  function branchValue(cat, value) {
+    if (cat.branch_locked !== true) return value || "";
+    var list = cat.branches || [], has = function (id) { return list.some(function (b) { return b.id === id; }); };
+    return has(value) ? value : has(cat.branch_id) ? cat.branch_id : (list[0] || {}).id || "";
+  }
   function filterHtml(code) {
     var def = DEFS[code], f = state.f, h = '<div class="rc-card rc-filters">';
     if (def.doctorDay) {
@@ -734,8 +751,7 @@
     } else {
       h += '<label class="rc-f"><span>' + esc(def.dayLabel || "اليوم") + '</span><input type="date" data-f="day" value="' + esc(f.day) + '"></label>';
     }
-    var br = '<option value="">كل الفروع</option>' + (state.catalog.branches || []).map(function (b) { return '<option value="' + esc(b.id) + '"' + (f.branch === b.id ? " selected" : "") + ">" + esc(b.name) + "</option>"; }).join("");
-    h += '<label class="rc-f"><span>الفرع</span><select data-f="branch">' + br + '</select></label>';
+    h += branchField(state.catalog, f.branch, "data-f", "كل الفروع");
     var o = (state.data && state.data.options) || {};
     // owner 2026-12-17 «بيان الحالات» (20261217100000): a report from the sections plugin adds its own filters (department / doctor / employee …)
     if (def.extraFilters) h += def.extraFilters(f, o, esc);
@@ -755,6 +771,13 @@
     return '<svg viewBox="0 0 ' + w + " " + h + '" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="' +
       pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ") + '"/><circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="3.5"/></svg>';
   }
+  function carriedText(c) {
+    var M = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+    var say = function (list, before) { return (list || []).map(function (x) { return money(x.amount) + " " + before + " " + M[+String(x.month).slice(5, 7) - 1] + " " + String(x.month).slice(0, 4); }); };
+    if (!c) return "";
+    var a = say(c["in"], "اتوافق عليها في"), b = say(c.out, "محسوبة على");
+    return (a.length ? "منها " + a.join("، و") + "." : "") + (a.length && b.length ? " " : "") + (b.length ? (a.length ? "و" : "") + "مش منها " + b.join("، و") + "." : "");
+  }
   function tilesHtml(tiles) {
     return '<div class="rc-tiles">' + tiles.map(function (t) {
       return '<div class="rc-card rc-tile' + (t.hero ? " rc-hero" : "") + (t.neg ? " rc-neg" : "") + '"><div class="rc-l">' + esc(t.l) + '</div><div class="rc-v">' + esc(t.v) + (t.u ? "<small>" + esc(t.u) + "</small>" : "") + '</div>' +
@@ -772,7 +795,7 @@
   function noticesHtml(d) {
     var n = [];
     if (num(d.unposted) > 0) n.push("فيه " + fmtNum(d.unposted) + " قيد في الاستقبال لسه ماتنقلش لدفتر الحسابات (غير مُرحّل) — الأرقام ناقصاه، بلّغ الحسابات.");
-    if (d.unallocated && (num(d.unallocated.revenue) || num(d.unallocated.expense)))
+    if (state.catalog.branch_locked !== true && d.unallocated && (num(d.unallocated.revenue) || num(d.unallocated.expense)))
       n.push("قيود عامة مش متوزعة على فرع ومش داخلة في الأرقام دي: إيرادات " + money(d.unallocated.revenue) + " ومصروفات " + money(d.unallocated.expense) + ". اختار «كل الفروع» علشان تشوفها.");
     if (num(d.stock_unposted) > 0) n.push("فيه " + fmtNum(d.stock_unposted) + " حركة مخزن في الاستقبال ماتنقلتش لدفتر المخزن — الأرصدة والاستهلاك ناقصينها، بلّغ أمين المخزن.");
     var dn = DEFS[state.code] && DEFS[state.code].notice ? DEFS[state.code].notice(d) : ""; if (dn) n.push(dn);
@@ -808,8 +831,8 @@
 
   function bd(d) { return '<bdi dir="ltr">' + esc(fmtDate(d)) + "</bdi>"; }
   function periodText(code) { var f = state.f; return DEFS[code].range ? bd(f.from) + " ← " + bd(f.to) : bd(f.day); }
-  function branchName() {
-    var b = (state.catalog.branches || []).filter(function (x) { return x.id === state.f.branch; })[0];
+  function branchName(id) {
+    var b = (state.catalog.branches || []).filter(function (x) { return x.id === (id === undefined ? state.f.branch : id); })[0];
     return b ? b.name : "كل الفروع";
   }
   function reportHtml(code) {
@@ -868,7 +891,7 @@
       state.loading = false; state.error = errMsg(e); state.data = null; paintBody(root, code);
     });
   }
-  // Every report opens on «كل الفروع» (owner 2026-12-06, reports audit fix 5): on the first branch the ledger reports dropped
+  // Whoever sees all branches: every report opens on «كل الفروع» (owner 2026-12-06, reports audit fix 5): on the first branch the ledger reports dropped
   // every entry not made at the reception (G&A, payroll, suppliers, treasury) and the stock reports dropped the central store.
   // preset / back (owner 2026-12-17 «بيان الحالات»): a report opened from a section starts on the section's filters and «رجوع» goes back to it.
   // «عيادتي النهارده» (owner 2026-12-21 «ابني الشكل الأول الكروت»): a doctor gets «حالاتي اليوم» as cards with actions
@@ -883,7 +906,7 @@
       window.SSMPDDoctorDay.render(root, { onBack: function () { showHome(root); } });
     };
     root.innerHTML = '<div class="rc-empty">جارٍ التحميل…</div>';
-    var p = window.SSMPDDoctorDay ? Promise.resolve() : (window.SSMPDLazy ? window.SSMPDLazy.script(["assets/js/management/doctor-day.js?v=h-9efa49056b40"]) : Promise.reject(new Error("no lazy")));
+    var p = window.SSMPDDoctorDay ? Promise.resolve() : (window.SSMPDLazy ? window.SSMPDLazy.script(["assets/js/management/doctor-day.js?v=h-34b684b4233d"]) : Promise.reject(new Error("no lazy")));
     p.then(go).catch(function () { openReport(root, "doctor_day", preset, back, true); });
   }
   function openReport(root, code, preset, back, asTable) {
@@ -891,6 +914,7 @@
     state.code = code; state.data = null; state.error = ""; state.optsPainted = false; state.provName = ""; state.back = back || null;
     state.f = { from: monthStart(), to: iso(today()), day: DEFS[code].dayDefault === "today" ? iso(today()) : yesterday(), branch: "", specialty: "", provider: "", payer: "", dockey: "" };
     if (preset) Object.keys(preset).forEach(function (k) { if (preset[k] != null) state.f[k] = preset[k]; });
+    state.f.branch = branchValue(state.catalog, state.f.branch);
     root.innerHTML = reportHtml(code); bindFilters(root, code); wire(root); load(root, code);
   }
   function showHome(root) {
@@ -929,7 +953,7 @@
     state = { seq: 0, catalog: null };
     container.innerHTML = '<div class="rc-root" dir="rtl"><div class="rc-empty">بيحمّل…</div></div>';
     var root = q(container, ".rc-root");
-    var plugin = window.SSMPDLazy ? window.SSMPDLazy.script("assets/js/management/business-intelligence-report-sections.js?v=h-4b1d5fd3467a").catch(function () { return null; }) : Promise.resolve();
+    var plugin = window.SSMPDLazy ? window.SSMPDLazy.script("assets/js/management/business-intelligence-report-sections.js?v=h-3c5bdd94f5c5").catch(function () { return null; }) : Promise.resolve();
     Promise.all([rpc("report_catalog"), plugin]).then(function (x) { return x[0]; }).then(function (cat) {
       state.catalog = cat && cat.reports ? cat : { reports: [], branches: [] };
       return rpc("report_target_can_propose").catch(function () { return false; }).then(function (ok) { state.canTargets = ok === true; wire(root);
@@ -1047,6 +1071,6 @@
   }
   // the internals the sections plugin (reports-sections.js) uses
   var api = { openReport: openReport, showHome: showHome, rpc: rpc, esc: esc, iso: iso, money: money, fmtNum: fmtNum, num: num, buildCsv: buildCsv,
-    download: download, header: header, ICON: ICON, errMsg: errMsg, defs: DEFS };
+    download: download, header: header, ICON: ICON, errMsg: errMsg, defs: DEFS, branchField: branchField, branchValue: branchValue, branchName: branchName };
   window.SSMPDRenderReports = { render: render, mountAccess: mountAccess, mountTargets: mountTargets, buildCsv: buildCsv, _defs: DEFS, _api: api };
 })();

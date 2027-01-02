@@ -20,3 +20,7 @@
 .journey-chip-sub.rfu-chip{color:var(--calm-orange-ink)}
 .rfu-from{display:grid;gap:4px;padding:12px 16px;margin:0;border-bottom:1px solid var(--calm-line);font-size:14px;color:var(--calm-ink)}.rfu-from .btn{justify-self:start;min-height:44px;font-size:14px}
 .rfu-no{display:grid;gap:6px}.rfu-nol{display:flex!important;align-items:center;gap:8px;min-height:44px}.rfu-nol input{width:20px;height:20px;min-height:0}
+/* «مرضى سابقون» (reception-old-visits.js) */
+.rfu-list[data-rfu-old]{margin-top:16px}.ov-head{width:100%;border:0;background:none;font:inherit;color:inherit;cursor:pointer;min-height:48px;text-align:start}.ov-head>span{font-size:13px;color:var(--calm-mut);text-decoration:underline;text-underline-offset:4px}
+.ov-pad{padding-inline:20px}[data-rfu-old] .rfu-how{padding:0 20px 8px}[data-rfu-old] .rfu-how .rfu-hint{padding-bottom:8px}
+@media(max-width:600px){.ov-pad,[data-rfu-old] .rfu-how{padding-inline:16px}}

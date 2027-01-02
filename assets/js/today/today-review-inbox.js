@@ -743,6 +743,7 @@
     else if (it.source === 'stock_opening') acts = it.mine ? '<span class="tri-mine">طلبك — لازم حد تاني يوافق</span>' : '<button type="button" class="btn tri-ok" data-tri-sop="' + esc(k) + '">افتح وراجع</button>';
     else if (it.source === 'platform_repair') acts = it.mine ? '<span class="tri-mine">لازم حد تاني يوافق</span>' : '<button type="button" class="btn tri-ok" data-tri-ppr="' + esc(k) + '">افتح وراجع</button>';
     else if (it.source === 'late_handover') acts = '<span class="tri-mine" data-tri-late>للمتابعة — يستلمه المستلِم بالعدّ من شاشته</span>';
+    else if (it.source === 'cash_case' && it.todo === 'settle' && !it.platform && !it.mine && it.owner_refused && it.owner_refused.me) acts = '<span class="tri-mine" data-tri-owner>سبق أن رفضت هذه التسوية — يطلبها شخص آخر وتعتمدها أنت</span>';
     else if (it.source === 'cash_case') acts = it.mine ? '<span class="tri-mine">فرق ورديتك — لازم حد تاني ' + (it.todo === 'settle' ? 'يطلب تسويته' : 'يقرّر') + '</span>' : '<button type="button" class="btn tri-ok" data-tri-case="' + esc(k) + '">' + (it.todo === 'settle' ? 'اطلب التسوية' : 'قرّر') + '</button>';
     else acts = (it.mine ? '<span class="tri-mine">' + (it.source === 'rx_cross_payment' ? 'تحصيلك — لازم حد تاني يراجعه' : 'طلبك — لازم حد تاني يعتمده') + '</span>' : '<button type="button" class="btn tri-ok" data-tri-do="approve" data-tri-key="' + esc(k) + '">' + verbOf(it, true) + '</button><button type="button" class="btn tri-no" data-tri-do="reject" data-tri-key="' + esc(k) + '">' + verbOf(it, false) + '</button>');
     acts += '<button type="button" class="btn" data-tri-details="' + esc(k) + '" aria-expanded="' + (state.open[k] ? 'true' : 'false') + '">تفاصيل</button>';
@@ -1013,12 +1014,15 @@
        (today-review-details.js, read-only), and the window has a ✕ (rule 10) */
     /* a supplier paid from a drawer: no approval without the invoice it settles (owner 2026-12-24, finance-drawer-invoices.js) */
     var picks = approve && it.source === 'drawer' && it.kind === 'supplier', pick = null, pickErr = 'استنى لحظة، الفواتير لسه بتتحمّل';
+    /* the two months of an expense or a salary, and the profit after the approval (owner 2027-01-01, finance-charge-month.js) */
+    var chm = approve && ((it.source === 'fin_request' && it.kind === 'general_expense') || (it.source === 'business' && it.kind === 'payroll')), months = null;
     var rvd = !!(w.SSMPDReviewDetails && w.SSMPDReviewDetails.mount);
     var m = modal('<div class="tri-ch tri-dh"><h3>' + verb + ' — ' + esc(it.group === 'shift' ? 'وردية ' + (it.cashier || '') : it.group === 'handover' ? 'تسليم للرئيسية' : title(it)) + '</h3><button type="button" class="tri-x" data-tri-x aria-label="قفل">✕</button></div>' +
       '<p class="tri-muted">' + esc(it.group === 'request' ? subject(it) : (it.register || it.reference || '')) + (noAmount(it) ? '' : ' · ' + money(it.amount != null ? it.amount : it.counted)) + (it.by ? ' · ' + esc(it.by) : '') + '</p>' +
       (it.reason ? '<div class="tri-why">السبب: «' + esc(it.reason) + '»</div>' : '') +
       (approve ? '<p class="tri-note">اللي هيحصل: ' + esc(effect(it)) + '</p>' : it.source === 'error_report' ? '<p class="tri-note">اللي هيحصل: ' + esc(REPORT_REJECT) + '</p>' : '') +
       (rvd ? '<section class="rvd" data-rvd aria-live="polite"></section>' : '') +
+      (chm ? '<section data-chm-slot></section>' : '') +
       (picks ? '<section data-tri-invoices><p class="rse-note" role="status">بنجيب فواتير المورد…</p></section>' : '') +
       '<form data-tri-form><label>' + (it.source === 'rx_cross_payment' ? (approve ? 'تعليقك (إجباري)' : 'الملاحظة (إجباري)') : approve ? 'سبب القرار (إجباري)' : 'سبب الرفض (إجباري)') + '<input name="note" maxlength="300" required placeholder="مثلاً: راجعت الفاتورة"></label>' +
       '<p class="tri-err" data-tri-err hidden></p><div class="tri-acts"><button type="submit" class="btn ' + (approve ? 'tri-ok' : 'tri-no') + '">' + verb + '</button><button type="button" class="btn" data-tri-cancel>رجوع</button></div></form>');
@@ -1027,9 +1031,11 @@
     m.querySelector('[data-tri-x]').onclick = function () { m.remove(); }; /* rule 10: ✕ always (owner 2026-12-08) */
     if (rvd) { m.querySelector('.tri-box').classList.add('has-rvd'); w.SSMPDReviewDetails.mount(m.querySelector('[data-rvd]'), it, { data: state.data, onBlock: approve ? stop : null }); }
     if (picks) loadPick();
+    if (chm && w.SSMPDLazy) w.SSMPDLazy.script(['assets/js/finance/finance-charge-month.js?v=h-b20d88fabca2']).then(function () {
+      return w.SSMPDChargeMonth.review(m.querySelector('[data-chm-slot]'), { source: it.source === 'business' ? 'business' : 'request', id: it.id }); }).then(function (x) { months = x; }, function () {});
     function loadPick() {
       var L = w.SSMPDLazy, h = m.querySelector('[data-tri-invoices]');
-      (w.SSMPDDrawerInvoices ? Promise.resolve() : L ? L.script(['assets/js/finance/finance-drawer-invoices.js?v=h-cc3f317dc975']) : Promise.reject(new Error('حدّث الصفحة وجرّب تاني')))
+      (w.SSMPDDrawerInvoices ? Promise.resolve() : L ? L.script(['assets/js/finance/finance-drawer-invoices.js?v=h-8010d9f438c8']) : Promise.reject(new Error('حدّث الصفحة وجرّب تاني')))
         .then(function () { return rpc('clinic_finance_drawer_request', { p_action: 'status', p: {} }); })
         .then(function (s) {
           var x = ((s && s.inbox) || []).filter(function (y) { return y.id === it.id; })[0];
@@ -1050,7 +1056,8 @@
       var inv = null;
       if (picks) { try { if (!pick) throw new Error(pickErr); inv = pick.value(); } catch (e1) { err.hidden = false; err.textContent = e1.message; return; } }
       var btn = f.querySelector('[type=submit]'); btn.disabled = true; err.hidden = true;
-      decide(inv ? Object.assign({}, it, { invoices: inv }) : it, approve, note).then(function () {
+      var go; try { go = months ? months.decide(approve, note, uuid()) : decide(inv ? Object.assign({}, it, { invoices: inv }) : it, approve, note); } catch (e0) { go = Promise.reject(e0); }
+      go.then(function () {
         m.remove(); state.hidden[key(it)] = Date.now(); paint();
         decided('inbox', it.source || it.group);
         toast(it.group === 'shift' ? 'اتسلمت الوردية ✓' : it.source === 'rx_cross_payment' ? (approve ? 'اتسجل إنك اطّلعت ✓' : 'اتسجلت الملاحظة ✓') : (approve ? 'اتعتمد ✓ — الطلب اتشال من القايمة' : 'اترفض — الطلب اتشال من القايمة'));
@@ -1083,7 +1090,7 @@
   /* P5: «قرّر» on a cash case → the lazy sheet (clinic_finance_case_decide, Finance 6 #1582); the request leaves this list and comes back as «تسوية فرق خزينة» for the second person */
   function caseSheet(it) {
     var L = w.SSMPDLazy; if (!L) return toast('حدّث الصفحة', true);
-    return L.script(['assets/js/today/today-cash-case.js?v=h-73f1cf41691c']).then(function () {
+    return L.script(['assets/js/today/today-cash-case.js?v=h-36ff68b0aad5']).then(function () {
       w.SSMPDCashCase.open(it, { onDone: function (kind) {
         state.hidden[key(it)] = Date.now(); paint(); decided('inbox', 'cash_case');
         toast(kind === 'platform' ? 'اتطلب رجوع فلوس المنصات. مستنية موافقة شخص تاني.' : it.todo === 'settle' ? 'اتطلبت التسوية — مستنية اعتماد شخص تاني.' : kind === 'needs_review' ? 'اتسجّل السبب — الحالة فاضلة مفتوحة للمراجعة.' : 'اتسجّل القرار — مستني اعتماد شخص تاني.'); load(true);

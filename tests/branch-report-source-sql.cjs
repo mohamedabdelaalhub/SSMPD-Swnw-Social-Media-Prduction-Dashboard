@@ -60,7 +60,7 @@ const M0 = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }).
   await db.query('insert into clinic_reception.appointments values ($1,$2),($3,$4)', [U(91), WS, U(92), WZ]);
   await db.query('insert into lrr values ($1,null,120),($2,null,80)', [U(91), U(92)]);
   const gl = async b => (await db.query(`select account, sum(debit) d, sum(credit) c from public.report_gl($1) where in_branch group by 1 order by 1`, [b])).rows.map(r => [r.account, +r.d, +r.c]);
-  const dnm = async b => (await db.query(b === undefined ? 'select * from clinic_finance.dept_net_month(current_date)' : 'select * from clinic_finance.dept_net_month(current_date, $1)', b === undefined ? [] : [b])).rows
+  const dnm = async b => (await db.query(b === undefined ? 'select * from clinic_finance.dept_net_month($1)' : 'select * from clinic_finance.dept_net_month($1, $2)', b === undefined ? [M0] : [M0, b])).rows
     .map(r => [r.dept, +r.revenue, +r.performer_fees, +r.supplies, +r.overhead_share, +r.net, +r.overhead_total]);
   const glAll0 = await gl(null), glSono0 = await gl(SONO), dnm0 = await dnm();
   assert.deepEqual(glSono0, [['1111', 1000, 0], ['4111', 0, 1000]], 'before: Sono branch report misses the Sono rent (unallocated)');

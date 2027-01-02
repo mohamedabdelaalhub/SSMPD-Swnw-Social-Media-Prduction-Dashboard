@@ -24,7 +24,7 @@ Read from the migrations in this repo on 2026-12-23. Live bodies may differ wher
 | Arrival void in cash (`arrival_void_apply`) | drawer door needs the shift open | Refused | Not moved |
 | Refund settlement from a shift (`refund_settlement_apply`) | the chosen shift must be open | Refused | Not moved: approver picks another channel |
 | Main register: vouchers, month end, partners, transfers | main shift | Not a reception drawer: unchanged | Unchanged |
-| Colleague handover (`peer_handover`) | both shifts must be open | Does not block (step 4b, `20261223160000`): at the close it becomes money on its way (1119), received blind with or without an open shift. Only an old-style END of shift waiting for me still blocks | – |
+| Colleague handover (`peer_handover`) | both shifts must be open | Does not block (step 4b, `20261223160000`): at the close it becomes money on its way (1119), received with a count, with or without an open shift. Only an old-style END of shift waiting for me still blocks | – |
 | Non-cash approvals (bank, wallet, credit, service void) | none | Work | Work |
 
 The five reception rows marked "Not moved" did not block a close before this work either, so nothing gets worse for them.
@@ -35,7 +35,7 @@ For every row above, an automatic close behaves exactly like the button: same co
 
 - **What still holds a shift open:** an opening balance waiting for approval, an old-style END of shift from a colleague. The shift stays open, the reason is kept in `auto_close_blocked`, and the next night tries again. Payments on it still work.
 - **Pre-service cash in hand (step 9, `20261223220000`, the owner's «أ»):** the shift closes and the cash stays pending on the cashier's name. It is in no drawer and no ledger account, so nothing moves. The late count is of the drawer only. When the visit ends, the cashier's next shift opens by itself and takes the receipt. It can also be returned to the patient with no shift open, or handed to a colleague. «سلّمت الفلوس» was still refused with that cash in hand; step 11 changes that.
-- **«سلّمت الفلوس» with pre-service cash (step 11, `20261223233000`, the owner's «موافق على التلاتة»):** the button closes the shift and that cash stays on the cashier's name, as after 04:00. The count screen shows how much to leave out. The receiver never gets it or sees it. Every other close, and the old system, still refuse.
+- **«سلّمت الفلوس» with pre-service cash (step 11, `20261223233000`, the owner's «موافق على التلاتة»):** the button closes the shift and that cash stays on the cashier's name, as after 04:00. The count screen shows how much to leave out. The receiver never gets it. Every other close, and the old system, still refuse.
 - **After it closes,** the count is empty (null), never 0. If the drawer's book is not zero, the shift waits in `uncounted_closes` under the cashier's name and can't be marked reviewed, so the month can't be closed over it. No difference or case exists until somebody counts.
 - **Pending requests** move to the cashier's next shift as usual. The late count is of the old shift's money only.
 

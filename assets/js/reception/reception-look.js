@@ -31,10 +31,12 @@ function pctText(n){return String(+Number(n).toFixed(2));}
 /* «360 ج.م» + struck «600» + «خصم 40%» when the order carries a discount */
 function lineHtml(c,o){var p=pct(o);if(!p)return amount(c,line(o));return '<s class="rv-was" data-rv-was>'+amount(c,gross(o))+'</s> <span data-rv-net>'+amount(c,line(o))+'</span> <small class="rv-off" data-rv-off>خصم '+pctText(pctShown(o))+'%</small>';}
 function totalHtml(c,v){var t=total(c,v),g=grossTotal(c,v);return g>t?'<s class="rv-was" data-rv-was>'+amount(c,g)+'</s> <span data-rv-net>'+amount(c,t)+'</span>':amount(c,t);}
-function state(c,v){if(v.status!=='open')return 'closed';return ordersOf(c,v).some(function(o){return o.status==='ordered';})?'wait':'done';}
+/* recorded and waiting only for «إنهاء الزيارة» (20261214210000): done, not waiting */
+function isKept(c,o){return (c.data.orders_done||[]).some(function(x){return x.order_id===o.id;});}
+function state(c,v){if(v.status!=='open')return 'closed';return ordersOf(c,v).some(function(o){return o.status==='ordered'&&!isKept(c,o);})?'wait':'done';}
 function patient(c,id){return (c.data.patients||[]).find(function(p){return p.id===id;})||{};}
 function doctor(c,v){var o=ordersOf(c,v)[0];return o?c.lookup('providers',o.provider_id):'';}
-function pill(o,c){var k=o.status==='completed'?'done':o.status==='cancelled'?'cancel':'wait';return '<span class="rv-pill '+k+'">'+c.esc(o.snapshot&&o.snapshot.name||c.lookup('services',o.service_id))+'</span>';}
+function pill(o,c){var k=o.status==='completed'||isKept(c,o)?'done':o.status==='cancelled'?'cancel':'wait';return '<span class="rv-pill '+k+'">'+c.esc(o.snapshot&&o.snapshot.name||c.lookup('services',o.service_id))+'</span>';}
 /* «💰 استلمت فلوس» (owner 2026-12-17): any visit state while something is owed; «مدفوعة ✓ — استلمها …» once covered. The feature file
    loads with this screen (SSMPDLazy, owner rule 2026-12-16); until it is there the button still works (the click loads it). */
 function gmBlock(c,v,open,due){var h=gmInner(c,v,open,due);return '<div data-gm-host="'+c.esc(v.id)+'" data-gm-due="'+(+due||0)+'">'+h+'</div>';}
@@ -54,7 +56,7 @@ function menu(label,items){return '<details class="rv-menu"><summary class="btn 
 
 /* ── الزيارات والخدمات ── */
 function periodKey(c){var t=day();if(c.from===t&&c.to===t)return 'today';if(c.from===weekStart(t)&&c.to===t)return 'week';return 'custom';}
-function tiles(c){var d=c.data,visits=d.visits||[],open=visits.filter(function(v){return v.status==='open';}),openIds=open.map(function(v){return v.id;}),waiting=(d.orders||[]).filter(function(o){return o.status==='ordered'&&openIds.indexOf(o.visit_id)>-1;}),oldest=waiting.map(function(o){return o.created_at;}).filter(Boolean).sort()[0],today=periodKey(c)==='today',done=(d.orders||[]).filter(function(o){return o.status==='completed';}),seen={},due=0,dueCount=0;
+function tiles(c){var d=c.data,visits=d.visits||[],open=visits.filter(function(v){return v.status==='open';}),openIds=open.map(function(v){return v.id;}),waiting=(d.orders||[]).filter(function(o){return o.status==='ordered'&&!isKept(c,o)&&openIds.indexOf(o.visit_id)>-1;}),oldest=waiting.map(function(o){return o.created_at;}).filter(Boolean).sort()[0],today=periodKey(c)==='today',done=(d.orders||[]).filter(function(o){return o.status==='completed';}),seen={},due=0,dueCount=0;
  visits.forEach(function(v){var p=patient(c,v.patient_id);if(seen[v.patient_id])return;seen[v.patient_id]=1;if(dueOf(p)>0){due+=dueOf(p);dueCount++;}});
  function tile(k,cls,label,val,sub){return '<button type="button" class="rv-tile '+cls+'" data-rv-tile="'+k+'"><small>'+label+'</small><b>'+val+'</b><span>'+sub+'</span></button>';}
  return '<div class="rv-tiles">'+tile('open','','زيارات مفتوحة',open.length,'المريض لسه في المركز')+tile('wait','warn','خدمات مستنية تنفيذ',waiting.length,oldest?'أقدمها '+since(oldest):'مفيش حاجة مستنية')+tile('done','ok',today?'اتنفذ النهارده':'اتنفذ في الفترة',done.length,'خدمة')+tile('due','',"مستحق على المرضى",amount(c,due).replace(' ج.م',''),'ج.م · '+dueCount+' '+(dueCount===1?'مريض':'مرضى'))+'</div>';}
