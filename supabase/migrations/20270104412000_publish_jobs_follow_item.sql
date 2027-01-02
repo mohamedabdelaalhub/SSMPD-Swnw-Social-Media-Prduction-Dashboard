@@ -2,13 +2,18 @@
 -- Before: editing a scheduled video cancelled its Facebook job only: TikTok and YouTube posted the old text at the old time while the item waited for
 --   approval, and after a second approval the video went up twice (those two tables had no «one active job» rule). Staff could schedule 11 days ago.
 -- Now:
---   1. guard_prepublication_revision(): the edit cancels the three waiting jobs, and is refused when any of the three has started.
+--   1. guard_prepublication_revision(): the edit cancels the three waiting jobs, and is refused when any of the three has started or is already out
+--      (YouTube out while Facebook still waits: a second approval would have sent the same video to YouTube again).
 --   2. claim_due_*: a due TikTok / YouTube job is taken only while its item is ready, scheduled or published (one already sent is still followed).
 --   3. one waiting or running job per item on both tables, like Facebook; a new one replaces an older one that has not started.
---   4. a signed-in person cannot schedule an item more than 15 minutes in the past. Claude's own runs (service role) are not touched.
+--   4. a signed-in person cannot schedule an item more than 15 minutes in the past, only when staff_rule_switches.no_past_schedule is on (OFF as today:
+--      such an item is posted at once, and the review window says so). Claude's own runs (service role) are not touched.
+--   5. a job left «processing» for more than two hours was cut off (nothing picks a TikTok one up again): it becomes «failed» at the next edit or the next
+--      schedule of its item, so it never locks the item.
 -- Data: only jobs still waiting that would post a wrong or a second copy are cancelled (see below). Nothing published is touched.
--- Rollback: supabase/rollbacks/20261231860000_publish_jobs_follow_item.rollback.sql
+-- Rollback: supabase/rollbacks/20270104412000_publish_jobs_follow_item.rollback.sql
 begin;
+-- >>> body >>>
 set local lock_timeout = '5s';
 do $$ begin
   if to_regprocedure('public.guard_prepublication_revision()') is null or md5(pg_get_functiondef('public.guard_prepublication_revision()'::regprocedure)) <> '61d2acbf6ce4c15198b4186d04461bc7' then raise exception 'نص الدالة public.guard_prepublication_revision على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
@@ -27,6 +32,15 @@ update public.youtube_publish_jobs j set status = 'cancelled', error_message = '
         or exists (select 1 from public.youtube_publish_jobs n where n.content_id = j.content_id and n.id <> j.id and n.status in ('pending', 'processing')
                     and (n.status = 'processing' or n.upload_url is not null or (n.created_at, n.id) > (j.created_at, j.id))));
 
+-- a job that stopped in the middle more than two hours ago is not running any more
+create function public.publish_jobs_cut_off(p_content uuid) returns void
+language sql security definer set search_path to 'public' as $function$
+  update public.tiktok_publish_jobs set status = 'failed', error_message = 'وقف قبل ما يكمل. راجع الصفحة قبل ما تنشره تاني', updated_at = now()
+   where content_id = p_content and mode = 'direct' and status = 'processing' and last_attempt_at < now() - interval '2 hours';
+  update public.youtube_publish_jobs set status = 'failed', error_message = 'وقف قبل ما يكمل. راجع القناة قبل ما تنشره تاني', updated_at = now()
+   where content_id = p_content and status = 'processing' and last_attempt_at < now() - interval '2 hours';
+$function$;
+revoke all on function public.publish_jobs_cut_off(uuid) from public, anon, authenticated;
 -- one waiting job per item: a new TikTok / YouTube job takes the place of an older one that has not started; one that has started is not doubled
 create function public.publish_job_supersede() returns trigger
 language plpgsql security definer set search_path to 'public' as $function$
@@ -34,6 +48,7 @@ declare busy boolean;
 begin
   if new.status is distinct from 'pending' then return new; end if;
   perform 1 from public.content_items where id = new.content_id for update;
+  perform public.publish_jobs_cut_off(new.content_id);
   if tg_table_name = 'tiktok_publish_jobs' then
     if new.mode is distinct from 'direct' then return new; end if;
     select exists (select 1 from public.tiktok_publish_jobs j where j.content_id = new.content_id and j.mode = 'direct' and (j.status = 'processing' or j.status = 'pending' and j.publish_id is not null)) into busy;
@@ -56,10 +71,11 @@ create unique index youtube_publish_jobs_one_active_per_content on public.youtub
 
 -- staff cannot schedule into the past (the new time of an already scheduled item was checked before, the first one was not)
 create function public.guard_schedule_time() returns trigger
-language plpgsql set search_path to 'public' as $function$
+language plpgsql security definer set search_path to 'public' as $function$
 begin
   if new.stage = 'scheduled' and new.scheduled_publish_at < now() - interval '15 minutes' and coalesce(auth.role(), '') <> 'service_role'
-     and (tg_op = 'INSERT' or old.stage is distinct from 'scheduled' or new.scheduled_publish_at is distinct from old.scheduled_publish_at) then
+     and (tg_op = 'INSERT' or old.stage is distinct from 'scheduled' or new.scheduled_publish_at is distinct from old.scheduled_publish_at)
+     and (select s.no_past_schedule from public.staff_rule_switches s) then
     raise exception 'الميعاد ده فات (%). اختار ميعاد جاي، أو انشر دلوقتي', to_char(new.scheduled_publish_at at time zone 'Africa/Cairo', 'YYYY-MM-DD HH24:MI');
   end if;
   return new;
@@ -91,9 +107,10 @@ begin
  -- TikTok and YouTube go with it. A TikTok job waits again while its sent video is processed (publish_id), a YouTube one while it uploads (upload_url).
  perform 1 from public.tiktok_publish_jobs where content_id=old.id for update;
  perform 1 from public.youtube_publish_jobs where content_id=old.id for update;
- if exists(select 1 from public.tiktok_publish_jobs where content_id=old.id and mode='direct' and (status='processing' or status='pending' and publish_id is not null))
-  or exists(select 1 from public.youtube_publish_jobs where content_id=old.id and (status='processing' or status='pending' and upload_url is not null)) then
-  raise exception 'النشر على تيك توك أو يوتيوب بدأ. حدّث الحالة قبل التعديل'; end if;
+ perform public.publish_jobs_cut_off(old.id);
+ if exists(select 1 from public.tiktok_publish_jobs where content_id=old.id and mode='direct' and (status in ('processing','published','partial') or status='pending' and publish_id is not null))
+  or exists(select 1 from public.youtube_publish_jobs where content_id=old.id and (status in ('processing','published') or status='pending' and upload_url is not null)) then
+  raise exception 'النشر على تيك توك أو يوتيوب بدأ أو تم. حدّث الحالة قبل التعديل'; end if;
  update public.tiktok_publish_jobs set status='cancelled',updated_at=now() where content_id=old.id and mode='direct' and status='pending';
  update public.youtube_publish_jobs set status='cancelled',updated_at=now() where content_id=old.id and status='pending';
  update public.meta_publish_jobs set status='cancelled' where content_id=old.id and status='pending';
@@ -140,4 +157,7 @@ begin
       limit p_limit for update skip locked)
   returning j.*;
 end $function$;
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
+-- <<< body <<<
+notify pgrst, 'reload schema';
 commit;

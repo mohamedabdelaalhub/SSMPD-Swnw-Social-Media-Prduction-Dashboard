@@ -1,8 +1,9 @@
 -- «توزيع الأدوار الوظيفية» saves (check of the staff and content areas, F-F22 / H-F25).
 -- Before: every save failed with «column reference "x" is ambiguous»: the last insert named its rows x, and so is a variable of the function.
 -- Now: the rows have their own name. The checks, the roles allowed to save and the total of 100 are unchanged.
--- Rollback: supabase/rollbacks/20261231880000_role_shares_save.rollback.sql
+-- Rollback: supabase/rollbacks/20270104416000_role_shares_save.rollback.sql
 begin;
+-- >>> body >>>
 set local lock_timeout = '5s';
 do $$ begin
   if to_regprocedure('public.performance_set_role_allocations(uuid,jsonb)') is null or md5(pg_get_functiondef('public.performance_set_role_allocations(uuid,jsonb)'::regprocedure)) <> 'ba2d5abde510869f7a2b9599d4917b3a' then raise exception 'نص الدالة public.performance_set_role_allocations على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
@@ -30,4 +31,7 @@ begin
   insert into public.performance_role_allocations(admin_id,role,allocation_pct,set_by)
   select p_admin,trim(e.v->>'role'),(e.v->>'allocation_pct')::numeric,public.my_admin_id() from jsonb_array_elements(p_allocations) e(v);
 end $function$;
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
+-- <<< body <<<
+notify pgrst, 'reload schema';
 commit;

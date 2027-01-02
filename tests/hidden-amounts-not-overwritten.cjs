@@ -1,9 +1,9 @@
 // ci:fast
-// 20261231830000 + hr-insurance / hr-custody / hr-tax: an account the amounts are hidden from (HR access without a money role) sees «مخفي», never 0,
+// 20270104406000 + hr-insurance / hr-custody / hr-tax: an account the amounts are hidden from (HR access without a money role) sees «مخفي», never 0,
 // sees the leave balance (days, not money), and its save never writes over an amount it could not see.
 // PGlite with the REAL functions (old bodies from the rollback) + the real screens in jsdom, joined: the payload the form sends goes to the function.
 const {PGlite}=require('@electric-sql/pglite'),{JSDOM}=require('jsdom'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),N='20261231830000_hidden_amounts_not_overwritten',MIG=read('supabase/migrations/'+N+'.sql'),RB=read('supabase/rollbacks/'+N+'.rollback.sql');
+const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),N='20270104406000_hidden_amounts_not_overwritten',MIG=read('supabase/migrations/'+N+'.sql'),RB=read('supabase/rollbacks/'+N+'.rollback.sql');
 const OLD=RB.slice(RB.indexOf('-- grant-decision'),RB.lastIndexOf('commit;')),A='00000000-0000-4000-8000-00000000000a',P='00000000-0000-4000-8000-00000000000b';
 const PAT='(salar|amount|deduct|balance|value|taxable_base|tax)';
 (async()=>{const db=new PGlite();try{

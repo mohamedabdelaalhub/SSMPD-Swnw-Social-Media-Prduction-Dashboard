@@ -48,7 +48,7 @@
   var ICON_BACK = '<span class="calm-halo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></span>';
   var ICON_OK = '<span class="calm-halo green"><svg viewBox="0 0 24 24" style="stroke-width:2.4"><path d="m5 12 5 5L20 7"/></svg></span>';
 
-  /* ---------- «إلغاء الإجازة»: he came to work, the leave did not happen (20261231850000). Same request and same second approval as «رجع بدري», from its first day ---------- */
+  /* ---------- «إلغاء الإجازة»: he came to work, the leave did not happen (20270104410000, only when the server says cancel_on). Same request and same second approval as «رجع بدري», from its first day ---------- */
   function wholeBack(x) { return !!x && x.return_date === x.from_date; }
   function voidForm(leave) {
     if (!leave) return;
@@ -174,7 +174,7 @@
       '<button type="button" class="calm-btn danger" data-lr-act="reject" data-id="' + esc(x.id) + '">ارفض</button>');
     if (pend && x.can_cancel) acts.push('<button type="button" class="calm-btn outline" data-lr-act="cancel" data-id="' + esc(x.id) + '">إلغاء الطلب</button>');
     if (!pend && x.to_date >= (data.today || '') && x.to_date > x.from_date) acts.push('<button type="button" class="calm-btn outline" data-lr-act="open" data-id="' + esc(x.id) + '">رجع بدري</button>');
-    if (!pend) acts.push('<button type="button" class="calm-btn outline" data-lr-act="void" data-id="' + esc(x.id) + '">إلغاء الإجازة</button>');
+    if (!pend && data.cancel_on) acts.push('<button type="button" class="calm-btn outline" data-lr-act="void" data-id="' + esc(x.id) + '">إلغاء الإجازة</button>');
     var st = pend ? '<span class="calm-status orange">مستني مراجعة</span>' : x.return_status === 'approved' ? '<span class="calm-status blue">اتقصّرت</span>' : '<span class="calm-status green">معتمدة</span>';
     return '<article class="lr-row" data-lr-row="' + esc(x.id) + '" data-lr-q="' + esc(fold(x.name + ' ' + x.code + ' ' + (x.department || ''))) + '">' +
       '<span class="calm-halo ' + (pend ? 'orange' : 'grey') + '"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span>' +
@@ -231,7 +231,7 @@
   function slotHtml(x) {
     if (x.return_status === 'pending') return '<small>' + (wholeBack(x) ? 'إلغاء الإجازة' : 'رجع بدري ' + esc(fdate(x.return_date))) + ' — مستني مراجعة</small> <button type="button" class="btn ghost" data-lr-panel>مراجعة الرجوع</button>';
     return (x.to_date > x.from_date && x.to_date >= (data.today || '') ? '<button type="button" class="btn ghost" data-lr-open="' + esc(x.id) + '">رجع بدري</button> ' : '') +
-      '<button type="button" class="btn ghost" data-lr-void="' + esc(x.id) + '">إلغاء الإجازة</button>';
+      (data.cancel_on ? '<button type="button" class="btn ghost" data-lr-void="' + esc(x.id) + '">إلغاء الإجازة</button>' : '');
   }
   function fillSlots(root) {
     var slots = (root || d).querySelectorAll('[data-lr-slot]:not([data-lr-done])'); if (!slots.length) return;

@@ -141,13 +141,15 @@
       });
     }
 
+    // the first day new hours may start from: today, or as many days back as the switch allows (ws.past_days)
+    function firstDay() { var x = new Date(ws.today + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - (Number(ws.past_days) || 0)); return x.toISOString().slice(0, 10); }
     function openTemplate(id) {
       // t.next = a change of hours that has not started yet: the form opens on it, and saving replaces it
       var t = id ? tpl(id) : null, n = t && t.next || null, h = n || t, from = n ? n.from : ws.today;
       U.modal(t ? 'تعديل وردية' : 'إضافة وردية',
         U.field('name', 'اسم الوردية', 'text', t ? t.name : '', 'required maxlength="40"') + U.field('start_time', 'تبدأ', 'time', h ? h.start_time : '09:00', 'required') + U.field('end_time', 'تنتهي', 'time', h ? h.end_time : '17:00', 'required') +
         U.field('grace_minutes', 'دقائق السماح قبل احتساب التأخير', 'number', h ? h.grace_minutes : 10, 'required min="0" max="120"') + U.field('color', 'اللون', 'color', t ? t.color : '#0F369D') +
-        (t ? U.select('active', 'الحالة', [['true', 'مفعّلة'], ['false', 'متوقفة']], String(t.active)) + U.field('valid_from', 'المواعيد دي تسري من', 'date', from, 'required') : '') +
+        (t ? U.select('active', 'الحالة', [['true', 'مفعّلة'], ['false', 'متوقفة']], String(t.active)) + U.field('valid_from', 'المواعيد دي تسري من', 'date', from, 'required min="' + esc(firstDay()) + '"') : '') +
         (n ? '<p class="wp-wide" data-shifts-next>المواعيد الحالية <span class="ltr">' + esc(t.start_time + ' → ' + t.end_time) + '</span> شغالة لحد ما المواعيد الجديدة تبدأ يوم <span class="ltr">' + esc(n.from) + '</span>. أي تعديل هنا بيحل محل المواعيد الجديدة.</p>' : '') +
         (t ? '<p class="wp-wide">لو غيّرت المواعيد أو السماح، الأيام اللي قبل التاريخ ده بتفضل محسوبة بالمواعيد القديمة.</p>' : '') +
         '<p class="wp-wide">إذا كانت النهاية أقل من البداية (مثل 21:00 → 05:00) تُحتسب وردية ليلية تنتهي في اليوم التالي.</p>',

@@ -1,12 +1,12 @@
 // ci:fast
-// 20261231850000 + hr-leave-return.js + workforce-prices.js: a leave that did not happen is cancelled as a whole, and a waiting request is taken back.
+// 20270104410000 + hr-leave-return.js + workforce-prices.js: a leave that did not happen is cancelled as a whole, and a waiting request is taken back.
 // PGlite with the REAL hr_leave_return / leave_return_apply / hr_command (old bodies from the rollback) over a small schema, then the real screen in
 // jsdom calling those functions:
 //  - before: «يوم الرجوع لازم يكون بعد أول يوم», a one-day leave had no way out; now HR writes it, ANOTHER HR person approves (a super admin alone), the
 //    balance is whole again, a sent salary gives its deduction back as an addition to review; the early return itself works as before;
 //  - «سحب الطلب»: who wrote it, whose it is, or HR, only while it waits; a stranger is refused; a reviewed one is refused.
 const {PGlite}=require('@electric-sql/pglite'),{JSDOM}=require('jsdom'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),N='20261231850000_leave_cancel',MIG=read('supabase/migrations/'+N+'.sql'),RB=read('supabase/rollbacks/'+N+'.rollback.sql');
+const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),N='20270104410000_leave_cancel',MIG=read('supabase/migrations/'+N+'.sql'),RULES=read('supabase/migrations/20270104400000_staff_rule_switches.sql'),RB=read('supabase/rollbacks/'+N+'.rollback.sql');
 const OLD=RB.slice(RB.indexOf('-- grant-decision'),RB.lastIndexOf('commit;')),id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0'),tick=()=>new Promise(r=>setTimeout(r,60));
 (async()=>{const db=new PGlite();try{
  await db.exec(`create role anon;create role authenticated;create role service_role;create schema clinic_people;create schema clinic_finance;
@@ -21,7 +21,7 @@ const OLD=RB.slice(RB.indexOf('-- grant-decision'),RB.lastIndexOf('commit;')),id
  create table clinic_finance.business_requests(kind text,subject text,status text,payload jsonb);create table clinic_finance.doctor_contracts(doctor_key text);create table clinic_people.documents(id uuid,person_id uuid,title text,document_url text,expires_on date,created_by uuid);create table clinic_people.attendance(id uuid,person_id uuid,day date,scheduled_start timestamptz,scheduled_end timestamptz,actual_start timestamptz,actual_end timestamptz,note text,created_by uuid,status text,reviewed_by uuid,review_note text);
  create function clinic_people.leave_unpaid_days(a date,b date,u numeric,m date) returns numeric language sql stable as $$select case when b<a then 0 else u end$$;create function clinic_people.day_wage(p uuid,d date) returns numeric language sql stable as $$select 200::numeric$$;create function clinic_people.leave_allowance(y int) returns numeric language sql as $$select 30::numeric$$;
  create function clinic_people.leave_break_labels(b text[]) returns text[] language sql as $$select b$$;create function clinic_people.leave_refund(a uuid,b uuid) returns uuid language sql as $$select null::uuid$$;`);
- await db.exec(OLD);
+ await db.exec(RULES);await db.exec(OLD);
  const v=async(q,a)=>Object.values((await db.query(q,a)).rows[0]||{x:null})[0],as=n=>db.query("select set_config('t.me',$1,false)",[id(n)]),D=n=>v("select ((now() at time zone 'Africa/Cairo')::date+$1::int)::text",[n]);
  const lr=(a,p)=>v('select public.hr_leave_return($1,$2::jsonb)',[a,JSON.stringify(p)]),cmd=(a,p)=>v('select public.hr_command($1,$2::jsonb)',[a,JSON.stringify(p)]),row=async i=>(await db.query('select * from clinic_people.requests where id=$1',[i])).rows[0];
  const leave=async(a,b,u,st='approved',by=4)=>v("insert into clinic_people.requests(person_id,kind,leave_type,from_date,to_date,units,note,created_by,status) values($1,'leave','annual',$2::date,$3::date,$4,'إجازة',$5,$6) returning id",[id(14),await D(a),await D(b),u,id(by),st]);
@@ -29,11 +29,14 @@ const OLD=RB.slice(RB.indexOf('-- grant-decision'),RB.lastIndexOf('commit;')),id
  // ---- the fault
  await as(1);let i=await leave(-5,-5,1);await assert.rejects(async()=>lr('request',{id:i,return_date:await D(-5),note:'اشتغل'}),/بعد أول يوم في الإجازة/,'the fault');await assert.rejects(()=>cmd('request_cancel',{id:i}),/إجراء غير متاح/);
  await db.exec(MIG);await assert.rejects(()=>db.exec(MIG),/مختلف عن المتوقع/);await db.exec('rollback');
+ // ---- switches off = as today, on the server and on the screen
+ await assert.rejects(async()=>lr('request',{id:i,return_date:await D(-5),note:'اشتغل'}),/بعد أول يوم في الإجازة/);await assert.rejects(()=>cmd('request_cancel',{id:i}),/إجراء غير متاح/);assert.equal((await lr('list',{})).cancel_on,false);
  // ---- the screen, one user at a time, on the real functions
  const screen=async n=>{await as(n);const dom=new JSDOM('<main></main>',{url:'https://test.invalid',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window,d=w.document;w.__toasts=[];w.SSMPDToast={show:t=>w.__toasts.push(t)};w.SSMPDAuth={currentAdmin:{id:id(n)}};w.SSMPDLeaveRules={extra:()=>''};
   w.SSMPDDb={client:{rpc:async(fn,a)=>{try{return {data:await lr(a.p_action,a.p_payload),error:null};}catch(e){return {data:null,error:{message:e.message}};}}}};w.eval(read('assets/js/hr/hr-leave-return.js'));w.SSMPDLeaveReturn.panel();await tick();
   const q=s=>d.querySelector(s);return {w,d,q,act:async(a,x)=>{q(`[data-lr-act=${a}][data-id="${x}"]`).click();await tick();},send:async(sel,name,val)=>{const f=q(sel+' form');if(val!=null)f.elements[name].value=val;f.dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();await tick();},close:()=>w.close()};};
- assert.equal(await bal(),29);let s=await screen(2);assert(!s.q(`[data-lr-act=open][data-id="${i}"]`),'one day: no «رجع بدري»');await s.act('void',i);assert(s.q('.lr-void').textContent.includes('الإجازة كلها هتتلغي'));await s.send('.lr-void','reason','');assert.match(s.q('.lr-void .lr-err').textContent,/سبب/);
+ let s=await screen(2);assert(!s.q('[data-lr-act=void]'),'no button while off');s.close();await db.exec('update public.staff_rule_switches set leave_cancel_whole=true,request_withdraw=true');
+ assert.equal(await bal(),29);s=await screen(2);assert(!s.q(`[data-lr-act=open][data-id="${i}"]`),'one day: no «رجع بدري»');await s.act('void',i);assert(s.q('.lr-void').textContent.includes('الإجازة كلها هتتلغي'));await s.send('.lr-void','reason','');assert.match(s.q('.lr-void .lr-err').textContent,/سبب/);
  await s.send('.lr-void','reason','جه اشتغل اليوم كله');assert(!s.q('.lr-void'));assert.equal(await bal(),29,'nothing before the second approval');assert(!s.q(`[data-lr-act=approve][data-id="${i}"]`)&&s.q(`[data-lr-act=cancel][data-id="${i}"]`),'who wrote it cannot approve it');assert(s.q(`[data-lr-row="${i}"]`).textContent.includes('إلغاء الإجازة كلها'));s.close();
  await assert.rejects(()=>lr('review',{id:i,decision:'approved'}),/حد تاني/);
  s=await screen(3);await s.act('approve',i);assert(s.q('.lr-review').textContent.includes('إلغاء الإجازة كلها'));await s.send('.lr-review');assert(s.q('.lr-done').textContent.includes('الإجازة اتلغت'));assert.equal(await bal(),30);let r=await row(i);assert.deepEqual([r.status,Number(r.units),r.return_status],['cancelled',1,'approved']);assert(!s.q(`[data-lr-row="${i}"]`));s.close();
@@ -49,7 +52,8 @@ const OLD=RB.slice(RB.indexOf('-- grant-decision'),RB.lastIndexOf('commit;')),id
  i=await leave(9,9,1,'pending');await as(5);await assert.rejects(()=>cmd('request_cancel',{id:i}),/غير موجود/);await as(4);await cmd('request_cancel',{id:i});assert.equal((await row(i)).status,'cancelled');await assert.rejects(()=>cmd('request_cancel',{id:i}),/اتراجع خلاص/);
  i=await leave(10,10,1,'pending',2);await as(4);await cmd('request_cancel',{id:i});i=await leave(11,11,1);await assert.rejects(()=>cmd('request_cancel',{id:i}),/اتراجع خلاص/,'approved: HR only, through the leave list');assert.equal(await v("select count(*)::int from clinic_people.audit where action='request_cancel'"),2);
  // the button: on a waiting request of the one who wrote it, nowhere else
- {const dom=new JSDOM('<main></main>',{url:'https://test.invalid',runScripts:'outside-only'}),w=dom.window;w.SSMPDAuth={currentAdmin:{id:'me'}};w.SSMPDRoles={};w.eval(read('assets/js/hr/workforce-prices.js'));const x=(o)=>/request-cancel/.test(w.SSMPDLeaveRules.extra({kind:'leave',leave_type:'annual',id:'q',status:'pending',created_by:'me',...o},(l,a,q)=>'<b '+a+'>'+l+q));
+ {const dom=new JSDOM('<main></main>',{url:'https://test.invalid',runScripts:'outside-only'}),w=dom.window;w.SSMPDAuth={currentAdmin:{id:'me'}};w.SSMPDRoles={};let on=false;w.SSMPDDb={client:{rpc:async()=>({data:{request_withdraw:on}})}};w.eval(read('assets/js/hr/workforce-prices.js'));await w.SSMPDLeaveRules.loadRules();const x=(o)=>/request-cancel/.test(w.SSMPDLeaveRules.extra({kind:'leave',leave_type:'annual',id:'q',status:'pending',created_by:'me',...o},(l,a,q)=>'<b '+a+'>'+l+q));
+  assert(!x({}),'switch off: no button');on=true;await w.SSMPDLeaveRules.loadRules();
   assert(x({})&&x({kind:'permission'})&&x({leave_type:'sick'}));assert(!x({status:'approved'})&&!x({created_by:'other'})&&!x({kind:'mission'}));w.close();}
  await db.exec(RB);await as(1);i=await leave(-5,-5,1);await assert.rejects(async()=>lr('request',{id:i,return_date:await D(-5),note:'اشتغل'}),/بعد أول يوم/,'rollback');
  console.log('PASS a leave that did not happen: written by HR, approved by another, balance whole, salary given back; early return as before; waiting requests taken back; rollback.');

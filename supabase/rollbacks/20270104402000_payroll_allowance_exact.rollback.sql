@@ -1,5 +1,6 @@
--- Rollback of 20261231810000_payroll_allowance_exact: the additions are worked out by subtraction again. No data is touched.
+-- Rollback of 20270104402000_payroll_allowance_exact: the additions are worked out by subtraction again. No data is touched.
 begin;
+-- >>> rollback >>>
 set local lock_timeout = '5s';
 do $$ begin
   if to_regprocedure('clinic_people.payroll_before_flex_shifts(uuid,date)') is null or md5(pg_get_functiondef('clinic_people.payroll_before_flex_shifts(uuid,date)'::regprocedure)) <> '90822731dca149ceee15586d33fa6146' then raise exception 'نص الدالة clinic_people.payroll_before_flex_shifts على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
@@ -29,4 +30,6 @@ begin
     'overtime_pay', case when pay_on then round(counted * coalesce(rate, 0), 2) else 0 end,
     'allowance', new_allow, 'salary_deduction', ded, 'pre_tax_net', gross - ded);
 end $function$;
+-- <<< rollback <<<
+notify pgrst, 'reload schema';
 commit;

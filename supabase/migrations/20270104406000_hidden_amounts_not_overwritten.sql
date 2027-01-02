@@ -5,8 +5,9 @@
 -- Now: leave_balance is shown; in the three «update» actions (insurance, custody, tax) an amount that is not sent stays as it is, and the 0
 --   an open old insurance form still sends from such an account is refused with a clear sentence.
 -- Unchanged: who may see amounts, who may change them, creating a row, the reason asked for a changed amount.
--- Rollback: supabase/rollbacks/20261231830000_hidden_amounts_not_overwritten.rollback.sql
+-- Rollback: supabase/rollbacks/20270104406000_hidden_amounts_not_overwritten.rollback.sql
 begin;
+-- >>> body >>>
 set local lock_timeout = '5s';
 do $$ begin
   if to_regprocedure('public.money_strip_keys(jsonb,text)') is null or md5(pg_get_functiondef('public.money_strip_keys(jsonb,text)'::regprocedure)) <> 'f0b1abaf1ca3c6594b568f798901a6b7' then raise exception 'نص الدالة public.money_strip_keys على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
@@ -248,4 +249,7 @@ begin
   insert into clinic_people.audit(actor_id, action, record_id, before_data, after_data) values (me, 'tax_update', v, prior, afterj);
   return v;
 end $function$;
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
+-- <<< body <<<
+notify pgrst, 'reload schema';
 commit;

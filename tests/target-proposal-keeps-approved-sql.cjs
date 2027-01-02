@@ -1,10 +1,10 @@
 // ci:fast
-// 20261231890000: a proposed target leaves the approved one in force until the owner decides. PGlite, the REAL report_targets_admin (old body from the rollback):
+// 20270104418000: a proposed target leaves the approved one in force until the owner decides. PGlite, the REAL report_targets_admin (old body from the rollback):
 // before, a refused proposal left no target; now approve replaces, refuse changes nothing, a second proposal replaces the first one waiting, and a target
 // the owner writes himself replaces at once.
 const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'),N='20261231890000_target_proposal_keeps_approved',MIG=fs.readFileSync(path.join(root,'supabase/migrations',N+'.sql'),'utf8'),RB=fs.readFileSync(path.join(root,'supabase/rollbacks',N+'.rollback.sql'),'utf8');
-const OLD=RB.slice(RB.indexOf('create unique index'),RB.lastIndexOf('commit;')),O='00000000-0000-4000-8000-000000000001',E='00000000-0000-4000-8000-000000000002';
+const root=path.resolve(__dirname,'..'),N='20270104418000_target_proposal_keeps_approved',MIG=fs.readFileSync(path.join(root,'supabase/migrations',N+'.sql'),'utf8'),RB=fs.readFileSync(path.join(root,'supabase/rollbacks',N+'.rollback.sql'),'utf8');
+const OLD=RB.match(/create unique index.*\n/)[0]+fs.readFileSync(path.join(__dirname,'helpers/report-targets-admin-before.sql'),'utf8'),O='00000000-0000-4000-8000-000000000001',E='00000000-0000-4000-8000-000000000002';
 (async()=>{const db=new PGlite();try{
  await db.exec(`create schema clinic_reception;create function clinic_reception.business_day(t timestamptz) returns date language sql stable as $$select t::date$$;create table public.admins(id uuid primary key,name text,role text,active boolean default true);insert into public.admins values('${O}','المالك','super_admin'),('${E}','موظف','reception');
  create function public.my_admin_id() returns uuid language sql stable as $$select nullif(current_setting('t.me',true),'')::uuid$$;create function public.report_target_is_approver() returns boolean language sql stable as $$select public.my_admin_id()='${O}'$$;create function public.report_target_can_propose() returns boolean language sql stable as $$select true$$;create function public.report_metric_meta(m text) returns jsonb language sql stable as $$select '{"label":"x"}'::jsonb$$;

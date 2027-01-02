@@ -1,16 +1,39 @@
--- Rollback of 20261231820000_shift_times_from_day: one set of hours per shift again (the ones in force today), for every day, past days too.
--- The kept hours of past days are removed with their table; clinic_people.audit still holds every edit.
+-- Editing the hours of a shift starts from a day and never rewrites the days before it (check of the staff area, fault F-F05).
+-- Before: «أنواع الورديات» ← «تعديل» changed the one row of the shift, and the attendance of every past day is worked out from that row.
+--   A 09:00 shift moved to 08:00 at the end of a month made every past day of it «late», and the salary of the month was cut for it.
+-- Now: the hours that were in force are kept with the last day they were in force (clinic_people.shift_template_past), and each day is
+--   read with its own hours. template_save takes an optional «valid_from» (today when it is missing). How far back it may start is a switch
+--   (staff_rule_switches.shift_past_days, 0 = not before today until HR's rule is chosen). A change that has not started yet is replaced by the next edit. A name, a colour or «متوقفة» alone keeps the hours.
+-- Attendance already prepared or approved is not touched: it keeps the hours written on it.
+-- Rollback: supabase/rollbacks/20270104404000_shift_times_from_day.rollback.sql
 begin;
+-- >>> body >>>
 set local lock_timeout = '5s';
 do $$ begin
-  if to_regprocedure('clinic_people.attendance_eval_before_day_shifts(date,timestamptz)') is null or md5(pg_get_functiondef('clinic_people.attendance_eval_before_day_shifts(date,timestamptz)'::regprocedure)) <> '0295a0e7c43a975cefc3738106003e6a' then raise exception 'نص الدالة clinic_people.attendance_eval_before_day_shifts على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
-  if to_regprocedure('clinic_people.swap_first_start(clinic_people.shift_swaps)') is null or md5(pg_get_functiondef('clinic_people.swap_first_start(clinic_people.shift_swaps)'::regprocedure)) <> '2dab9378b6b2c932e3ed7ef5fb16338a' then raise exception 'نص الدالة clinic_people.swap_first_start على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
-  if to_regprocedure('public.hr_shift_swaps_list()') is null or md5(pg_get_functiondef('public.hr_shift_swaps_list()'::regprocedure)) <> 'f385c4b110bcd2b7cff16857be5fd639' then raise exception 'نص الدالة public.hr_shift_swaps_list على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
-  if to_regprocedure('public.hr_shifts_workspace()') is null or md5(pg_get_functiondef('public.hr_shifts_workspace()'::regprocedure)) <> 'f55714adde04673ce482f9792ca8a998' then raise exception 'نص الدالة public.hr_shifts_workspace على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
-  if to_regprocedure('public.hr_shifts_command(text,jsonb)') is null or md5(pg_get_functiondef('public.hr_shifts_command(text,jsonb)'::regprocedure)) <> '266636f6adfbcf926b03d9cdc9038c27' then raise exception 'نص الدالة public.hr_shifts_command على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
+  if to_regprocedure('clinic_people.attendance_eval_before_day_shifts(date,timestamptz)') is null or md5(pg_get_functiondef('clinic_people.attendance_eval_before_day_shifts(date,timestamptz)'::regprocedure)) <> 'c4bf974dee34ceb4ce7a277f228ac242' then raise exception 'نص الدالة clinic_people.attendance_eval_before_day_shifts على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
+  if to_regprocedure('clinic_people.swap_first_start(clinic_people.shift_swaps)') is null or md5(pg_get_functiondef('clinic_people.swap_first_start(clinic_people.shift_swaps)'::regprocedure)) <> '40c8f09a74d69cde3ac4fee378187996' then raise exception 'نص الدالة clinic_people.swap_first_start على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
+  if to_regprocedure('public.hr_shift_swaps_list()') is null or md5(pg_get_functiondef('public.hr_shift_swaps_list()'::regprocedure)) <> '12cb5d2274b75e54ab0ee4c518800d12' then raise exception 'نص الدالة public.hr_shift_swaps_list على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
+  if to_regprocedure('public.hr_shifts_workspace()') is null or md5(pg_get_functiondef('public.hr_shifts_workspace()'::regprocedure)) <> 'be48df21fa794525708dabad5e8201a8' then raise exception 'نص الدالة public.hr_shifts_workspace على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
+  if to_regprocedure('public.hr_shifts_command(text,jsonb)') is null or md5(pg_get_functiondef('public.hr_shifts_command(text,jsonb)'::regprocedure)) <> '90d7b57c8d9fe9255afcc2daf02d6ad8' then raise exception 'نص الدالة public.hr_shifts_command على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
 end $$;
-update clinic_people.shift_templates t set start_time = d.start_time, end_time = d.end_time, grace_minutes = d.grace_minutes
-  from clinic_people.shift_templates_on((now() at time zone 'Africa/Cairo')::date) d where d.id = t.id and row(d.start_time, d.end_time, d.grace_minutes) is distinct from row(t.start_time, t.end_time, t.grace_minutes);
+create table clinic_people.shift_template_past(
+  template_id uuid not null references clinic_people.shift_templates(id),
+  valid_to date not null,                 -- the last day these hours were in force
+  start_time time not null, end_time time not null, grace_minutes integer not null,
+  created_by uuid references public.admins(id), created_at timestamptz not null default now(),
+  primary key (template_id, valid_to));
+alter table clinic_people.shift_template_past enable row level security;
+revoke all on clinic_people.shift_template_past from public, anon, authenticated;
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
+
+-- the shifts with the hours that are (or were, or will be) in force on one day
+create function clinic_people.shift_templates_on(p_day date) returns setof clinic_people.shift_templates
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select t.id, t.name, coalesce(h.start_time, t.start_time), coalesce(h.end_time, t.end_time), coalesce(h.grace_minutes, t.grace_minutes), t.color, t.active, t.created_by, t.created_at
+    from clinic_people.shift_templates t
+    left join lateral (select p.* from clinic_people.shift_template_past p where p.template_id = t.id and p.valid_to >= p_day order by p.valid_to limit 1) h on true
+$$;
+revoke all on function clinic_people.shift_templates_on(date) from public, anon, authenticated;
 -- grant-decision: clinic_people.attendance_eval_before_day_shifts
 -- grant-decision: clinic_people.swap_first_start
 -- grant-decision: public.hr_shift_swaps_list
@@ -45,7 +68,7 @@ AS $function$
       case when pat.swap_off then 'إجازة بتبديل' else t.name end as template_name, t.color, t.grace_minutes as grace,
       ((p_day + t.start_time) at time zone 'Africa/Cairo') as exp_start,
       ((p_day + t.end_time + case when t.end_time <= t.start_time then interval '1 day' else interval '0' end) at time zone 'Africa/Cairo') as exp_end
-    from pat join clinic_people.shift_templates t on t.id = pat.template_id),
+    from pat join clinic_people.shift_templates_on(p_day) t on t.id = pat.template_id),
   joined as (
     select s.*, m.device_user_id,
       (select min(d.ts) from clinic_people.device_punches d
@@ -80,7 +103,7 @@ AS $function$
   select min((x.day + t.start_time) at time zone 'Africa/Cairo')
   from (select p.person_id, p.day, p.template_id as tid from clinic_people.swap_plan(s) p
         union all select p.person_id, p.day, (clinic_people.weekly_slot(p.person_id, p.day)).template_id from clinic_people.swap_plan(s) p) x
-  join clinic_people.shift_templates t on t.id = x.tid
+  cross join lateral clinic_people.shift_templates_on(x.day) t where t.id = x.tid
 $function$;
 CREATE OR REPLACE FUNCTION public.hr_shift_swaps_list()
  RETURNS jsonb
@@ -98,7 +121,7 @@ begin
     'swaps', (select coalesce(jsonb_agg(to_jsonb(x) || jsonb_build_object(
         'requester_name', r.full_name, 'partner_name', q.full_name, 'partner_admin', q.admin_id, 'requester_admin', r.admin_id,
         'plan', (select coalesce(jsonb_agg(jsonb_build_object('person_id', o.person_id, 'day', o.day, 'off', o.template_id is null,
-                   'shift', (select t.name || ' ' || to_char(t.start_time, 'HH24:MI') || '–' || to_char(t.end_time, 'HH24:MI') from clinic_people.shift_templates t where t.id = o.template_id))
+                   'shift', (select t.name || ' ' || to_char(t.start_time, 'HH24:MI') || '–' || to_char(t.end_time, 'HH24:MI') from clinic_people.shift_templates_on(o.day) t where t.id = o.template_id))
                    order by o.day), '[]'::jsonb) from clinic_people.shift_overrides o where o.swap_id = x.id))
         order by x.created_at desc), '[]'::jsonb)
        from clinic_people.shift_swaps x join clinic_people.people r on r.id = x.requester_id left join clinic_people.people q on q.id = x.partner_id
@@ -119,9 +142,12 @@ begin
   if not clinic_people.manage() then raise exception 'تحتاج إدارة الموارد البشرية'; end if;
   return jsonb_build_object(
     'can_manage', true,
-    'today', (now() at time zone 'Africa/Cairo')::date,
+    'today', (now() at time zone 'Africa/Cairo')::date, 'past_days', public.staff_rules()->'shift_past_days',
     'templates', (select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name, 'start_time', to_char(t.start_time, 'HH24:MI'), 'end_time', to_char(t.end_time, 'HH24:MI'),
-        'grace_minutes', t.grace_minutes, 'color', t.color, 'active', t.active, 'overnight', t.end_time <= t.start_time) order by t.start_time, t.name), '[]'::jsonb) from clinic_people.shift_templates t),
+        'grace_minutes', t.grace_minutes, 'color', t.color, 'active', t.active, 'overnight', t.end_time <= t.start_time,
+        'next', (select jsonb_build_object('from', h.valid_to + 1, 'start_time', to_char(l.start_time, 'HH24:MI'), 'end_time', to_char(l.end_time, 'HH24:MI'), 'grace_minutes', l.grace_minutes)
+                   from clinic_people.shift_template_past h join clinic_people.shift_templates l on l.id = h.template_id
+                  where h.template_id = t.id and h.valid_to >= (now() at time zone 'Africa/Cairo')::date)) order by t.start_time, t.name), '[]'::jsonb) from clinic_people.shift_templates_on((now() at time zone 'Africa/Cairo')::date) t),
     'people', (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'code', p.code, 'full_name', p.full_name, 'department', p.department, 'job_title', p.job_title,
         'since', cur.since, 'days', coalesce(cur.days, '{}'::jsonb), 'flex', exists (select 1 from clinic_people.flex_links fl where fl.person_id = p.id and (fl.valid_to is null or fl.valid_to >= (now() at time zone 'Africa/Cairo')::date))) order by p.department nulls last, p.full_name), '[]'::jsonb)
       from clinic_people.people p
@@ -138,7 +164,7 @@ CREATE OR REPLACE FUNCTION public.hr_shifts_command(p_action text, p_payload jso
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public'
 AS $function$
-declare me uuid := public.my_admin_id(); tid uuid; pid uuid; today date := (now() at time zone 'Africa/Cairo')::date; from_d date; k text; v text; nm text; st time; en time; gr integer; colr text;
+declare me uuid := public.my_admin_id(); tid uuid; pid uuid; today date := (now() at time zone 'Africa/Cairo')::date; from_d date; k text; v text; nm text; st time; en time; gr integer; colr text; cur record; lst record; keep_to date; back_days integer;
 begin
   if me is null then raise exception 'سجل الدخول'; end if;
   if not clinic_people.manage() then raise exception 'تحتاج إدارة الموارد البشرية'; end if;
@@ -157,9 +183,30 @@ begin
     if tid is null then
       insert into clinic_people.shift_templates(name, start_time, end_time, grace_minutes, color, created_by) values (nm, st, en, gr, colr, me) returning id into tid;
     else
-      update clinic_people.shift_templates set name = nm, start_time = st, end_time = en, grace_minutes = gr, color = colr,
-        active = coalesce((p_payload->>'active')::boolean, active) where id = tid;
+      update clinic_people.shift_templates set name = nm, color = colr, active = coalesce((p_payload->>'active')::boolean, active) where id = tid
+        returning start_time, end_time, grace_minutes into lst;
       if not found then raise exception 'الوردية غير موجودة'; end if;
+      select t.start_time, t.end_time, t.grace_minutes into cur from clinic_people.shift_templates_on(today) t where t.id = tid;
+      from_d := nullif(p_payload->>'valid_from', '')::date;
+      -- new hours: named with a first day, or different from both the ones in force and the ones already waiting to start
+      if from_d is not null or (row(st, en, gr) is distinct from row(cur.start_time, cur.end_time, cur.grace_minutes)
+                                and row(st, en, gr) is distinct from row(lst.start_time, lst.end_time, lst.grace_minutes)) then
+        from_d := coalesce(from_d, today);
+        back_days := (public.staff_rules()->>'shift_past_days')::integer;
+        if from_d < today - back_days then
+          if back_days = 0 then raise exception 'المواعيد الجديدة تبدأ من اليوم أو بعده'; end if;
+          raise exception 'لا يمكن أن تبدأ المواعيد الجديدة قبل أكثر من % يوم', back_days;
+        end if;
+        if from_d > today + 366 then raise exception 'راجع تاريخ «يسري من»'; end if;
+        keep_to := least(today, from_d - 1);
+        select t.start_time, t.end_time, t.grace_minutes into cur from clinic_people.shift_templates_on(keep_to) t where t.id = tid;
+        delete from clinic_people.shift_template_past where template_id = tid and valid_to >= keep_to;
+        if row(st, en, gr) is distinct from row(cur.start_time, cur.end_time, cur.grace_minutes) then
+          insert into clinic_people.shift_template_past(template_id, valid_to, start_time, end_time, grace_minutes, created_by)
+            values (tid, from_d - 1, cur.start_time, cur.end_time, cur.grace_minutes, me);
+        end if;
+        update clinic_people.shift_templates set start_time = st, end_time = en, grace_minutes = gr where id = tid;
+      end if;
     end if;
     insert into clinic_people.audit(actor_id, action, record_id, after_data) values (me, 'shift_template', tid, p_payload);
     return tid;
@@ -184,6 +231,6 @@ begin
   else raise exception 'إجراء غير متاح';
   end if;
 end $function$;
-drop function clinic_people.shift_templates_on(date);
-drop table clinic_people.shift_template_past;
+-- <<< body <<<
+notify pgrst, 'reload schema';
 commit;

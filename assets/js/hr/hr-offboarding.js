@@ -36,7 +36,7 @@
 
   function mount(shell, active) {
     if (!shell || !active) return;
-    var U = w.SSMPDWorkforceUtils, owner = w.SSMPDAuth && w.SSMPDAuth.currentAdmin && w.SSMPDAuth.currentAdmin.id, data = null, sel = null, serial = 0;
+    var U = w.SSMPDWorkforceUtils, owner = w.SSMPDAuth && w.SSMPDAuth.currentAdmin && w.SSMPDAuth.currentAdmin.id, data = null, rules = {}, sel = null, serial = 0;
     var host = document.createElement('div');
     host.dataset.hrOffboarding = '';
     shell.append(host);
@@ -51,9 +51,10 @@
     function load() {
       var n = ++serial;
       host.innerHTML = '<p role="status">جاري تحميل إجراءات إنهاء الخدمة…</p>';
-      return U.rpc('hr_offboarding_workspace', {}).then(function (d) {
-        if (!live() || n !== serial) return;
-        data = d; if (sel && !item(sel)) sel = null; draw();
+      // staff_rules(): the switches still waiting for a decision (all off = as today)
+      return Promise.all([U.rpc('hr_offboarding_workspace', {}), U.rpc('staff_rules', {}).catch(function () { return {}; })]).then(function (r) {
+        var d = r[0]; if (!live() || n !== serial) return;
+        rules = r[1] || {}; data = d; if (sel && !item(sel)) sel = null; draw();
         // locks the dashboard account of anyone whose closed file has reached its last day (idempotent)
         if (d.can_manage || d.can_prepare) U.rpc('hr_offboarding_lock_due', {}).catch(function (err) { if (live() && n === serial) fail({ message: 'حساب موظف خلصت خدمته لسه مفتوح على النظام وما اتقفلش: ' + (err && err.message || '') }); });
       }).catch(function (err) {
@@ -212,7 +213,8 @@
           U.field('deadline', 'آخر موعد للإخطار (يكتبه المسؤول يدويًا)', 'date', ''), function (v) { return command('stop_insurance', { id: c.id, stopped_on: v.stopped_on, reference: v.reference, deadline: v.deadline }); });
       }
       if (action === 'complete') {
-        return U.modal('إغلاق ملف الموظف', '<p class="wp-wide">سيتم: إنهاء عقوده كطبيب في آخر يوم، وإنهاء ملفه، وإيقاف اشتراكاته، وقفل حسابه على النظام من آخر يوم. لا رجوع تلقائي.</p>', function () { return command('complete', { id: c.id }); });
+        return U.modal('إغلاق ملف الموظف', '<p class="wp-wide">سيتم: إنهاء عقوده كطبيب في آخر يوم، وإنهاء ملفه، وإيقاف اشتراكاته' + (data.is_owner || rules.leaver_lock_by_hr === true ? '، وقفل حسابه على النظام من آخر يوم. لا رجوع تلقائي.' : '. لا رجوع تلقائي. حساب الدخول يقفله السوبر أدمن.') + '</p>' +
+          (Number(c.net_amount) < 0 && !c.paid_on ? '<p class="wp-wide" role="note">عليه ' + money(-Number(c.net_amount)) + ' جنيه في المخالصة، ولم يُسجَّل تحصيلها.</p>' : ''), function () { return command('complete', { id: c.id }); });
       }
     }
 

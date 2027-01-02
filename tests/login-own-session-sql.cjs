@@ -1,9 +1,9 @@
 // ci:fast
-// 20261231900000: a staff sign-in is recorded. PGlite with the rules of login_sessions: the screen writes the row and reads its id back in one request,
+// 20270104420000: a staff sign-in is recorded. PGlite with the rules of login_sessions: the screen writes the row and reads its id back in one request,
 // then writes «last seen» and the sign-out by that id. Before, only managers could read, so the whole request was refused; now a person reads their own
 // rows, nobody else's, and still cannot write a row for another person.
 const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'),N='20261231900000_login_own_session',MIG=fs.readFileSync(path.join(root,'supabase/migrations',N+'.sql'),'utf8'),RB=fs.readFileSync(path.join(root,'supabase/rollbacks',N+'.rollback.sql'),'utf8'),id=n=>'00000000-0000-4000-8000-00000000000'+n;
+const root=path.resolve(__dirname,'..'),N='20270104420000_login_own_session',MIG=fs.readFileSync(path.join(root,'supabase/migrations',N+'.sql'),'utf8'),RB=fs.readFileSync(path.join(root,'supabase/rollbacks',N+'.rollback.sql'),'utf8'),id=n=>'00000000-0000-4000-8000-00000000000'+n;
 (async()=>{const db=new PGlite();try{
  await db.exec(`create role authenticated;create table public.login_sessions(id uuid primary key default gen_random_uuid(),admin_id uuid,login_at timestamptz default now(),last_seen_at timestamptz,logout_at timestamptz);alter table public.login_sessions enable row level security;
  create function public.my_admin_id() returns uuid language sql stable as $$select nullif(current_setting('t.me',true),'')::uuid$$;create function public.is_super() returns boolean language sql stable as $$select public.my_admin_id()='${id(1)}'$$;

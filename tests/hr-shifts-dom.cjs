@@ -52,7 +52,7 @@ const ws = () => ({ can_manage: true, today: '2026-11-12', templates: [
   [...root().querySelectorAll('[data-shifts=tpl]')].find(b => b.dataset.id === T2).click(); f = d.querySelector('.wp-modal form'); assert.equal(f.elements.name.value, 'ليلي'); f.elements.active.value = 'false';
   f.dispatchEvent(new w.Event('submit', { cancelable: true })); await t.tick(); await t.tick();
   assert.deepEqual(calls()[1].p_payload, { id: T2, name: 'ليلي', start_time: '21:00', end_time: '05:00', grace_minutes: 15, color: '#f15a22', active: false });
-  // ---- new hours start from a day (20261231820000): the date is sent only when the hours really change; a waiting change opens in the form
+  // ---- new hours start from a day (20270104404000): the date is sent only when the hours really change; a waiting change opens in the form
   const openT = i => { [...root().querySelectorAll('[data-shifts=tpl]')].find(b => b.dataset.id === i).click(); return d.querySelector('.wp-modal form'); }, send = async () => { f.dispatchEvent(new w.Event('submit', { cancelable: true })); await t.tick(); await t.tick(); return calls().pop().p_payload; };
   const n0 = calls().length; f = openT(T1); assert.equal(f.elements.valid_from.value, '2026-11-12', 'today by default'); f.elements.start_time.value = '08:00'; f.elements.valid_from.value = '2026-12-01';
   wsData = ws(); wsData.templates[0].next = { from: '2026-12-01', start_time: '08:00', end_time: '17:00', grace_minutes: 10 }; const sent = await send(); assert.equal(sent.valid_from, '2026-12-01'); assert.equal(sent.start_time, '08:00');

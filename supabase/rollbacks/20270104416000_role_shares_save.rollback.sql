@@ -1,5 +1,6 @@
--- Rollback of 20261231880000_role_shares_save: the function as it was. No data is touched.
+-- Rollback of 20270104416000_role_shares_save: the function as it was. No data is touched.
 begin;
+-- >>> rollback >>>
 set local lock_timeout = '5s';
 do $$ begin
   if to_regprocedure('public.performance_set_role_allocations(uuid,jsonb)') is null or md5(pg_get_functiondef('public.performance_set_role_allocations(uuid,jsonb)'::regprocedure)) <> 'd23fe34f2810ca47e748aec76ca449ae' then raise exception 'نص الدالة public.performance_set_role_allocations على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
@@ -27,4 +28,6 @@ begin
   insert into public.performance_role_allocations(admin_id,role,allocation_pct,set_by)
   select p_admin,x->>'role',(x->>'allocation_pct')::numeric,public.my_admin_id() from jsonb_array_elements(p_allocations) x;
 end $function$;
+-- <<< rollback <<<
+notify pgrst, 'reload schema';
 commit;

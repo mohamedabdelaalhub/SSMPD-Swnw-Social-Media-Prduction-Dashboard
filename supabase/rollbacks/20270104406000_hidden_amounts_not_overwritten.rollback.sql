@@ -1,5 +1,6 @@
--- Rollback of 20261231830000_hidden_amounts_not_overwritten: the four functions as they were. No data is touched.
+-- Rollback of 20270104406000_hidden_amounts_not_overwritten: the four functions as they were. No data is touched.
 begin;
+-- >>> rollback >>>
 set local lock_timeout = '5s';
 do $$ begin
   if to_regprocedure('public.money_strip_keys(jsonb,text)') is null or md5(pg_get_functiondef('public.money_strip_keys(jsonb,text)'::regprocedure)) <> '4bfb88e179db9b03f3331dd666f7f1be' then raise exception 'نص الدالة public.money_strip_keys على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
@@ -238,4 +239,6 @@ begin
   insert into clinic_people.audit(actor_id, action, record_id, before_data, after_data) values (me, 'tax_update', v, prior, afterj);
   return v;
 end $function$;
+-- <<< rollback <<<
+notify pgrst, 'reload schema';
 commit;

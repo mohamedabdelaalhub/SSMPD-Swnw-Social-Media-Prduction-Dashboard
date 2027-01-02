@@ -1,10 +1,11 @@
--- Rollback of 20261231840000_leaver_file_close: the three functions as they were. No data is touched.
+-- Rollback of 20270104408000_leaver_file_close: the three functions as they were. No data is touched.
 begin;
+-- >>> rollback >>>
 set local lock_timeout = '5s';
 do $$ begin
-  if to_regprocedure('public.guard_admin_changes()') is null or md5(pg_get_functiondef('public.guard_admin_changes()'::regprocedure)) <> '4e7bf95606863c7264c66bd8b93b09e3' then raise exception 'نص الدالة public.guard_admin_changes على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
-  if to_regprocedure('public.hr_offboarding_command(text,jsonb)') is null or md5(pg_get_functiondef('public.hr_offboarding_command(text,jsonb)'::regprocedure)) <> 'f6d22b7cabd57944d6b6f8325a854a56' then raise exception 'نص الدالة public.hr_offboarding_command على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
-  if to_regprocedure('public.hr_offboarding_lock_due()') is null or md5(pg_get_functiondef('public.hr_offboarding_lock_due()'::regprocedure)) <> '7816bea8f3109d407dfa70eff964834c' then raise exception 'نص الدالة public.hr_offboarding_lock_due على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
+  if to_regprocedure('public.guard_admin_changes()') is null or md5(pg_get_functiondef('public.guard_admin_changes()'::regprocedure)) <> '69bff076119ee7787c23548fc5833a3f' then raise exception 'نص الدالة public.guard_admin_changes على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
+  if to_regprocedure('public.hr_offboarding_command(text,jsonb)') is null or md5(pg_get_functiondef('public.hr_offboarding_command(text,jsonb)'::regprocedure)) <> '55c4e41aed79556a261c215ef9f29c39' then raise exception 'نص الدالة public.hr_offboarding_command على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
+  if to_regprocedure('public.hr_offboarding_lock_due()') is null or md5(pg_get_functiondef('public.hr_offboarding_lock_due()'::regprocedure)) <> 'effbe7c5be8d93c41eff77b0dc2cc1b9' then raise exception 'نص الدالة public.hr_offboarding_lock_due على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
 end $$;
 -- grant-decision: public.guard_admin_changes
 -- grant-decision: public.hr_offboarding_command
@@ -245,4 +246,6 @@ begin
   return n;
 end $function$;
 drop function clinic_people.leaver_account(uuid);
+-- <<< rollback <<<
+notify pgrst, 'reload schema';
 commit;

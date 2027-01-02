@@ -12,6 +12,6 @@ In the content dashboard Supabase project SQL Editor, run supabase/migrations/20
 
 JavaScript syntax and actual editor/publish DOM checks passed. PostgreSQL tests passed for atomic schedule cancellation, reapproval, website withdrawal, generic editing, blocked active publishing with rollback, stale-version rejection, patch allowlisting, owner authorization and approver editing. External publication and the live Supabase project were not exercised.
 
-## 2026-12-31: TikTok and YouTube too (20261231860000)
+## 2026-12-31: TikTok and YouTube too (20270104412000)
 
 The same edit cancels the waiting TikTok and YouTube jobs, and is refused when either has started (a TikTok job that waits with a publish_id has already sent its video). The two claim functions skip a due job whose item went back to approval, and both tables allow one waiting or running job per item: a new one replaces an older one that has not started.

@@ -886,8 +886,9 @@
     if (platforms.indexOf("youtube") >= 0 && !validateYouTubeSelection(id)) return;
     if (!when) { notify("حدد معاد النشر المجدول", "error"); return; }
     var whenDate = new Date(when);
-    if (isNaN(whenDate) || whenDate.getTime() < Date.now() - 60000) { notify("الميعاد ده فات. اختار ميعاد في المستقبل، أو استخدم «نشر السوشيال الآن»", "error"); return; }
-    if (!reviewed) { reviewBeforePublishing(id, "تأكيد الجدولة", function () { schedule(id, true); }, "هتنزل " + whenDate.toLocaleString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" }) + " على " + W.platformsLabel(platforms)); return; }
+    if (isNaN(whenDate)) { notify("حدد معاد النشر المجدول", "error"); return; }
+    var late = whenDate.getTime() < Date.now() - 60000;   // not refused here (the server refuses it only when no_past_schedule is on): the review window says it
+    if (!reviewed) { reviewBeforePublishing(id, "تأكيد الجدولة", function () { schedule(id, true); }, (late ? "الميعاد ده فات: المادة هتنزل على طول بعد التأكيد. الميعاد المكتوب: " : "هتنزل ") + whenDate.toLocaleString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" }) + " على " + W.platformsLabel(platforms)); return; }
     var me = window.SSMPDAuth.currentAdmin;
     var whenIso = whenDate.toISOString();
     updateSocialContent(id, {

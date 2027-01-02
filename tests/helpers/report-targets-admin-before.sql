@@ -1,16 +1,3 @@
--- Rollback of 20261231890000_target_proposal_keeps_approved. The old index allows one row for both: a proposal waiting beside an approved target is refused
--- (the approved one stays), as the owner would have to decide it first.
-begin;
-set local lock_timeout = '5s';
-do $$ begin
-  if to_regprocedure('public.report_targets_admin(text,jsonb)') is null or md5(pg_get_functiondef('public.report_targets_admin(text,jsonb)'::regprocedure)) <> 'aa800afc282c89f641c3100962008a1a' then raise exception 'نص الدالة public.report_targets_admin على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
-end $$;
-update public.report_targets p set status = 'rejected', note = left(p.note || ' (رجوع التحديث)', 300) from public.report_targets a
- where p.status = 'pending' and a.status = 'approved' and a.metric = p.metric and a.period = p.period and a.month is not distinct from p.month and a.branch_id is not distinct from p.branch_id
-   and a.admin_id is not distinct from p.admin_id and a.role is not distinct from p.role and a.campaign_code is not distinct from p.campaign_code;
-drop index public.report_targets_uq;
-create unique index report_targets_uq on public.report_targets (coalesce(month, '0001-01-01'::date), coalesce(branch_id::text, ''), coalesce(admin_id::text, ''), coalesce(role, ''), metric, coalesce(campaign_code, ''), period) where status <> 'rejected';
--- grant-decision: public.report_targets_admin
 CREATE OR REPLACE FUNCTION public.report_targets_admin(p_action text, p_payload jsonb DEFAULT '{}'::jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -79,4 +66,3 @@ begin
                   from public.report_target_editors e join public.admins a on a.id = e.admin_id),
     'branches', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'name', name)), '[]'::jsonb) from public.inventory_branches where active));
 end $function$;
-commit;

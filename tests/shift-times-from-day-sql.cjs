@@ -1,12 +1,12 @@
 // ci:fast
-// 20261231820000: new hours of a shift start from a day; the days before it keep the hours they had. PGlite, the REAL bodies of the five functions
+// 20270104404000: new hours of a shift start from a day; the days before it keep the hours they had. PGlite, the REAL bodies of the five functions
 // (old ones from the rollback) over a small schema:
 //  - the fault: 09:00 → 08:00 on the last day of a month made every past day late; now they stay on time and only the new days use 08:00;
 //  - no date sent (an open old screen) = from today; a coming date leaves today alone and shows as «next»; the next edit replaces it;
-//    a date up to 31 days back is a correction from that day; a name / colour / «متوقفة» edit keeps the hours;
+//    a date up to staff_rule_switches.shift_past_days back (0 = today's choice) is a correction from that day; a name / colour / «متوقفة» edit keeps the hours;
 //  - swaps read the hours of their own day; HR only; a second run is refused; the rollback restores the five bodies and today's hours.
 const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'),N='20261231820000_shift_times_from_day',MIG=fs.readFileSync(path.join(root,'supabase/migrations',N+'.sql'),'utf8'),RB=fs.readFileSync(path.join(root,'supabase/rollbacks',N+'.rollback.sql'),'utf8');
+const root=path.resolve(__dirname,'..'),N='20270104404000_shift_times_from_day',RULES=fs.readFileSync(path.join(root,'supabase/migrations/20270104400000_staff_rule_switches.sql'),'utf8'),MIG=fs.readFileSync(path.join(root,'supabase/migrations',N+'.sql'),'utf8'),RB=fs.readFileSync(path.join(root,'supabase/rollbacks',N+'.rollback.sql'),'utf8');
 const OLD=RB.slice(RB.indexOf('-- grant-decision'),RB.indexOf('drop function clinic_people.shift_templates_on'));
 const H='00000000-0000-4000-8000-00000000000a',P='00000000-0000-4000-8000-00000000000b';
 (async()=>{const db=new PGlite();try{
@@ -27,7 +27,7 @@ const H='00000000-0000-4000-8000-00000000000a',P='00000000-0000-4000-8000-000000
  create function clinic_people.swap_plan(s clinic_people.shift_swaps) returns table(person_id uuid,day date,template_id uuid) language sql stable as $$select o.person_id,o.day,o.template_id from clinic_people.shift_overrides o where o.swap_id=s.id$$;
  create function clinic_people.weekly_slot(p uuid,d date) returns clinic_people.person_shifts language sql stable as $$select null::clinic_people.person_shifts$$;
  insert into clinic_people.people(id,full_name) values('${P}','موظف تجربة');insert into clinic_people.device_user_map values('${P}','D',1);`);
- await db.exec(OLD);
+ await db.exec(RULES);await db.exec(OLD);
  const v=async(q,a)=>Object.values((await db.query(q,a)).rows[0])[0],day=n=>v("select ((now() at time zone 'Africa/Cairo')::date+$1::int)::text",[n]);
  const cmd=async(a,p)=>v('select public.hr_shifts_command($1,$2::jsonb)',[a,JSON.stringify(p)]);
  const ws=async()=>(await v('select public.hr_shifts_workspace()')).templates[0];
@@ -54,11 +54,12 @@ const H='00000000-0000-4000-8000-00000000000a',P='00000000-0000-4000-8000-000000
  await edit('08:00','16:00',{valid_from:await day(10)});assert.equal(await seen(),'09:00 from -40, 08:00 from 10','postponed');
  await edit('07:00','15:00',{valid_from:await day(3),grace_minutes:5});assert.equal(await seen(),'09:00 from -40, 07:00 from 3','the next edit replaces the waiting one');assert.equal((await ws()).next.grace_minutes,5);
  await edit('09:00','17:00',{valid_from:await day(3)});assert.equal(await seen(),'09:00 from -40');assert.equal((await ws()).next,null,'cancelled');
- // a correction of past days, then one inside it
+ // a correction of past days: not before today until the switch allows it, then up to that many days back, then one inside it
+ assert.equal((await v('select public.hr_shifts_workspace()')).past_days,0);await assert.rejects(async()=>edit('08:00','16:00',{valid_from:await day(-1)}),/تبدأ من اليوم أو بعده/);await db.exec('update public.staff_rule_switches set shift_past_days=31');
  await edit('08:00','16:00',{valid_from:await day(-10)});assert.equal(await seen(),'09:00 from -40, 08:00 from -10');assert.equal(await late(),10);
  await edit('08:30','16:30',{valid_from:await day(-4)});assert.equal(await seen(),'09:00 from -40, 08:00 from -10, 08:30 from -4');
  await edit('09:00','17:00',{valid_from:await day(-7)});assert.equal(await late(),3,'08:00 stays for three days only');
- await assert.rejects(async()=>edit('06:00','14:00',{valid_from:await day(-32)}),/31 يومًا/);await assert.rejects(async()=>edit('06:00','14:00',{valid_from:await day(900)}),/يسري من/);
+ await assert.rejects(async()=>edit('06:00','14:00',{valid_from:await day(-32)}),/31 يوم/);await assert.rejects(async()=>edit('06:00','14:00',{valid_from:await day(900)}),/يسري من/);
  // a swap reads the hours of its own day
  await edit('11:00','19:00',{valid_from:await day(8)});const s=await v('insert into clinic_people.shift_swaps(requester_id) values($1) returning id',[P]);
  for(const [n,h] of [[7,'09:00'],[8,'11:00']]){await db.query("delete from clinic_people.shift_overrides");await db.query('insert into clinic_people.shift_overrides(person_id,day,template_id,swap_id,active) values($1,$2::date,$3,$4,false)',[P,await day(n),T,s]);

@@ -1,10 +1,18 @@
--- Rollback of 20261231870000_tasks_return_step_archive. No data is touched.
+-- Three faults of the tasks area (check of the content and tasks area, H-F12, H-F11, H-F14).
+-- 1. A second hand-in or a second return of a task on the same day told nobody: notices are one per person, task, kind and day, and the second was dropped.
+--    Now the same notice is refreshed and unread again, as «تم تحديث طلب التعديل» already did. A plain progress note stays one notice a day.
+-- 2. A main task whose step was cancelled could never be handed in: a cancelled step counted as «not approved yet». It no longer counts.
+-- 3. An archived project could not come back: both project rules read only projects that are not archived, so «عرض المؤرشفة» never showed and restoring
+--    changed nothing. Two new functions, for the people who manage the project anyway: list the archived ones, and restore one.
+--    The two project rules stay as they are: nothing can be added to or changed in an archived project.
+-- Rollback: supabase/rollbacks/20270104414000_tasks_return_step_archive.rollback.sql
 begin;
+-- >>> body >>>
 set local lock_timeout = '5s';
 do $$ begin
-  if to_regprocedure('public.task_set_status(uuid,text,text)') is null or md5(pg_get_functiondef('public.task_set_status(uuid,text,text)'::regprocedure)) <> 'ddbbbd3f609bd4a62af93c93b79a3cc8' then raise exception 'نص الدالة public.task_set_status على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
-  if to_regprocedure('public.task_review(uuid,boolean,text)') is null or md5(pg_get_functiondef('public.task_review(uuid,boolean,text)'::regprocedure)) <> '739a0e3181e59b309b3cc6eea3ad043e' then raise exception 'نص الدالة public.task_review على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
-  if to_regprocedure('public.task_submit_work(uuid,uuid,text,text,text,jsonb)') is null or md5(pg_get_functiondef('public.task_submit_work(uuid,uuid,text,text,text,jsonb)'::regprocedure)) <> '9aaa872e5724873ccf241984b68804af' then raise exception 'نص الدالة public.task_submit_work على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
+  if to_regprocedure('public.task_set_status(uuid,text,text)') is null or md5(pg_get_functiondef('public.task_set_status(uuid,text,text)'::regprocedure)) <> 'ae26f33cb407bc99c6f9da998a37c811' then raise exception 'نص الدالة public.task_set_status على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
+  if to_regprocedure('public.task_review(uuid,boolean,text)') is null or md5(pg_get_functiondef('public.task_review(uuid,boolean,text)'::regprocedure)) <> 'e99b73b72aac62f95918d50f1857c04c' then raise exception 'نص الدالة public.task_review على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
+  if to_regprocedure('public.task_submit_work(uuid,uuid,text,text,text,jsonb)') is null or md5(pg_get_functiondef('public.task_submit_work(uuid,uuid,text,text,text,jsonb)'::regprocedure)) <> 'e2ba0745aae4c9971c1a9ec395a5b1b5' then raise exception 'نص الدالة public.task_submit_work على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
 end $$;
 -- grant-decision: public.task_set_status
 -- grant-decision: public.task_review
@@ -38,7 +46,8 @@ begin
       union
       select m.admin_id from public.task_project_members m where m.project_id=v_task.project_id and m.role_name='manager'
     ) recipients where recipients.admin_id<>v_actor
-    on conflict do nothing;
+    on conflict (recipient_id,task_id,kind,reference_date) do update set message=excluded.message,created_at=now(),read_at=null
+      where excluded.kind='review';   -- handed in again the same day: tell the manager again
 end $function$;
 CREATE OR REPLACE FUNCTION public.task_review(p_task_id uuid, p_approve boolean, p_note text)
  RETURNS void
@@ -129,7 +138,8 @@ begin
       case when p_approve then 'status' else 'returned' end,
       case when p_approve then 'تم اعتماد المهمة: ' else 'أُعيدت المهمة للتعديل: ' end||v_task.title
     )
-    on conflict do nothing;
+    on conflict (recipient_id,task_id,kind,reference_date)
+    do update set message=excluded.message,created_at=now(),read_at=null;   -- a second return the same day: tell the employee again
   end if;
 end
 $function$;
@@ -163,7 +173,7 @@ begin
    raise exception 'بيانات المرفق غير صالحة';
   end if;
  end loop;
- if p_status='review' and exists(select 1 from public.tasks where parent_task_id=p_task_id and status<>'done') then raise exception 'سلّم المراحل وانتظر اعتمادها قبل تسليم المهمة الرئيسية';end if;
+ if p_status='review' and exists(select 1 from public.tasks where parent_task_id=p_task_id and status not in ('done','cancelled')) then raise exception 'سلّم المراحل وانتظر اعتمادها قبل تسليم المهمة الرئيسية';end if;
  insert into public.task_work_results(task_id,author_id,request_id,body,link,attachments,status)
  values(p_task_id,actor,p_request_id,body,link,atts,p_status) returning id into result_id;
  summary:=case when p_status='review' then 'تسليم الشغل للمدير' else 'حفظ تقدم العمل' end||E'\n'||left(coalesce(nullif(body,''),'تم إرفاق نتيجة العمل'),1600)
@@ -172,8 +182,37 @@ begin
  perform public.task_set_status(p_task_id,p_status,summary);
  return result_id;
 end$function$;
-drop function public.task_restore_project(uuid);
-drop function public.task_archived_projects();
-drop function public.task_can_restore_project(uuid);
+
+create function public.task_can_restore_project(p_project_id uuid) returns boolean
+language sql stable security definer set search_path to 'public' as $$
+  select exists (
+    select 1 from public.task_projects p
+    where p.id = p_project_id and p.archived_at is not null and public.finance_module_allowed('tasks','view')
+      and (public.has_role('super_admin') or public.has_role('general_manager') or p.manager_id = public.my_admin_id()
+           or exists (select 1 from public.task_project_members m where m.project_id=p.id and m.admin_id=public.my_admin_id() and m.role_name='manager')));
+$$;
+create function public.task_archived_projects()
+ returns table(id uuid, title text, description text, created_by uuid, manager_id uuid, created_at timestamptz, can_manage boolean, members jsonb, archived_at timestamptz, task_count integer)
+language sql stable security definer set search_path to 'public' as $$
+ select p.id,p.title,p.description,p.created_by,p.manager_id,p.created_at,true,
+   coalesce((select jsonb_agg(jsonb_build_object('id',m.admin_id,'name',coalesce(nullif(a.name,''),a.email),'role',m.role_name) order by coalesce(nullif(a.name,''),a.email))
+             from public.task_project_members m join public.admins a on a.id=m.admin_id where m.project_id=p.id),'[]'::jsonb),
+   p.archived_at,(select count(*)::int from public.tasks t where t.project_id=p.id)
+ from public.task_projects p
+ where p.archived_at is not null and public.task_can_restore_project(p.id) order by p.archived_at desc;
+$$;
+create function public.task_restore_project(p_project_id uuid) returns void
+language plpgsql security definer set search_path to 'public' as $$
+begin
+  if not public.finance_module_allowed('tasks','update') or not public.task_can_restore_project(p_project_id) then raise exception 'المشروع مش مؤرشف، أو إرجاعه لمدير المشروع بس'; end if;
+  update public.task_projects set archived_at=null,updated_at=now() where id=p_project_id;
+end $$;
+revoke all on function public.task_can_restore_project(uuid) from public, anon, authenticated;
+revoke all on function public.task_archived_projects() from public, anon;
+revoke all on function public.task_restore_project(uuid) from public, anon;
+grant execute on function public.task_archived_projects() to authenticated;
+grant execute on function public.task_restore_project(uuid) to authenticated;
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
+-- <<< body <<<
 notify pgrst, 'reload schema';
 commit;

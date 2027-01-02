@@ -1,26 +1,30 @@
 -- Closing the file of a person who left (check of the staff area, faults F-F02 and F-F10). Two corrections:
 -- 1. HR can close it. Before: «إغلاق ملف الموظف» on or after the last day switches the account off, and guard_admin_changes() lets only the owner
 --    change an account, so the whole step was refused with «غير مسموح بتغيير الدور أو الحالة»; the automatic lock on the last day failed the same
---    way without a word and the person kept the sign-in. Now the guard accepts exactly one thing from a caller who may see the leavers' files:
---    switching OFF the account of a person whose file is completed and whose last day has come. Nothing else in the account may change with it,
---    and the account of an owner is still switched off by an owner only.
--- 2. The file is not closed while he owes. Before: a settlement below zero was closed with no collection written, and a custody item handed to him
---    after the statement was prepared was not looked at. Now: a settlement that is not zero asks for its reference first (the step that was
---    already asked for when the center owes him), and an item in his name that the statement does not hold stops the closing and is named.
+--    way without a word. Now HR closes the file. Who switches the sign-in off is a choice (staff_rule_switches.leaver_lock_by_hr):
+--      OFF (today's rule): the super admin only, by closing the file himself or by opening the leavers' screen; HR's closing leaves the account as it is;
+--      ON: the guard accepts exactly one thing from a caller who may see the leavers' files: switching OFF the account of a person whose file is
+--      completed, who did not come back, and whose last day has come. Nothing else may change with it; an owner's account is never touched this way.
+--    A person who came back to work after an old closed file is never switched off, whoever opens the screen (before: each visit of the super admin did it).
+-- 2. Nothing in his name is missed. A custody item handed to him after the statement was prepared was not looked at: now it stops the closing and is named.
+--    A settlement below zero: the reference of the collection may be asked for first (staff_rule_switches.leaver_collect_first; OFF = closed as today,
+--    and the closing itself now writes in the log what was still owed).
 -- No new entry, no new right, no old file is touched.
--- Rollback: supabase/rollbacks/20261231840000_leaver_file_close.rollback.sql
+-- Rollback: supabase/rollbacks/20270104408000_leaver_file_close.rollback.sql
 begin;
+-- >>> body >>>
 set local lock_timeout = '5s';
 do $$ begin
   if to_regprocedure('public.guard_admin_changes()') is null or md5(pg_get_functiondef('public.guard_admin_changes()'::regprocedure)) <> '13a1d7ac9704beaf11484123981e037d' then raise exception 'نص الدالة public.guard_admin_changes على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
   if to_regprocedure('public.hr_offboarding_command(text,jsonb)') is null or md5(pg_get_functiondef('public.hr_offboarding_command(text,jsonb)'::regprocedure)) <> 'f38a83dd52993aedf714aa8b97b48737' then raise exception 'نص الدالة public.hr_offboarding_command على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
   if to_regprocedure('public.hr_offboarding_lock_due()') is null or md5(pg_get_functiondef('public.hr_offboarding_lock_due()'::regprocedure)) <> 'e5c397e740182570214cb9c6525582af' then raise exception 'نص الدالة public.hr_offboarding_lock_due على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
 end $$;
--- the account of a person whose file is completed and whose last day has come; never the account of an owner
+-- the account of a person whose file is completed, whose work has ended and whose last day has come; never the account of an owner. Only when the switch is on.
 create function clinic_people.leaver_account(p_admin uuid) returns boolean
 language sql stable security definer set search_path = pg_catalog, public as $$
-  select exists (select 1 from clinic_people.offboarding_cases o join clinic_people.people p on p.id = o.person_id
-                  where p.admin_id = p_admin and o.status = 'completed' and o.last_day <= (now() at time zone 'Africa/Cairo')::date)
+  select coalesce((public.staff_rules()->>'leaver_lock_by_hr')::boolean, false)
+     and exists (select 1 from clinic_people.offboarding_cases o join clinic_people.people p on p.id = o.person_id
+                  where p.admin_id = p_admin and p.status = 'ended' and o.status = 'completed' and o.last_day <= (now() at time zone 'Africa/Cairo')::date)
      and not exists (select 1 from public.admins a where a.id = p_admin and (a.role = 'super_admin'
                        or exists (select 1 from public.admin_extra_roles e where e.admin_id = a.id and e.role = 'super_admin')))
 $$;
@@ -40,7 +44,7 @@ declare
       k text;
       begin
         if public.is_super() then return new; end if;
-          -- one exception: the account of a person who left is switched off when his closed file reaches its last day (20261231840000)
+          -- one exception: the account of a person who left is switched off when his closed file reaches its last day (20270104408000)
           if new.role is distinct from old.role or (new.active is distinct from old.active
              and not (old.active and not new.active and clinic_people.offboarding_view() and clinic_people.leaver_account(new.id))) then
               raise exception 'غير مسموح بتغيير الدور أو الحالة';
@@ -226,7 +230,7 @@ begin
     if c.status not in ('approved', 'signed') then raise exception 'أغلق الملف بعد اعتماد المخالصة'; end if;
     if c.signed_url is null and c.cert_override_reason is null then raise exception 'ارفع المخالصة الموقعة أولًا (أو استثناء مسجّل من المالك)'; end if;
     if c.paid_on is null and coalesce(c.net_amount, 0) > 0 then raise exception 'سجّل صرف صافي المخالصة قبل إغلاق الملف'; end if;
-    if c.paid_on is null and coalesce(c.net_amount, 0) < 0 then
+    if c.paid_on is null and coalesce(c.net_amount, 0) < 0 and (public.staff_rules()->>'leaver_collect_first')::boolean then
       raise exception 'عليه % ج.م في المخالصة ولسه ما اتسجلش تحصيلهم. خلّي الحسابات تسجل مرجع التحصيل الأول، وبعدها اقفل الملف', replace(to_char(-c.net_amount, 'FM999,999,990.00'), '.00', '');
     end if;
     -- handed to him after the statement was prepared: the statement never saw it
@@ -240,8 +244,8 @@ begin
     update clinic_people.insurance_enrollments set status = 'stopped', stopped_on = greatest(c.last_day, started_on), stop_reference = 'أُوقف عند إغلاق ملف الموظف', revision = revision + 1, updated_at = now() where person_id = c.person_id and status = 'active';
     update clinic_people.people set status = 'ended', end_date = c.last_day where id = c.person_id;
     update clinic_people.offboarding_cases set status = 'completed', completed_at = now(), completed_by = me, revision = revision + 1, updated_at = now() where id = c.id;
-    afterj := jsonb_build_object('contracts_closed', n);
-    if c.last_day <= today and p.admin_id is not null then
+    afterj := jsonb_build_object('contracts_closed', n, 'owed_at_closing', case when c.paid_on is null and c.net_amount < 0 then -c.net_amount end);
+    if c.last_day <= today and p.admin_id is not null and (public.is_super() or clinic_people.leaver_account(p.admin_id)) then
       update public.admins set active = false where id = p.admin_id;
       insert into clinic_people.audit(actor_id, action, record_id, before_data, after_data) values (me, 'offboarding_lock_account', c.id, jsonb_build_object('active', true), jsonb_build_object('active', false));
     end if;
@@ -264,7 +268,7 @@ declare n integer := 0; c record; today date := (now() at time zone 'Africa/Cair
 begin
   if public.my_admin_id() is null then raise exception 'سجل الدخول'; end if;
   if not clinic_people.offboarding_view() then raise exception 'ليس لديك صلاحية لهذه العملية' using errcode = '42501'; end if;
-  for c in select o.id, p.admin_id from clinic_people.offboarding_cases o join clinic_people.people p on p.id = o.person_id where o.status = 'completed' and o.last_day <= today and p.admin_id is not null loop
+  for c in select o.id, p.admin_id from clinic_people.offboarding_cases o join clinic_people.people p on p.id = o.person_id where o.status = 'completed' and p.status = 'ended' and o.last_day <= today and p.admin_id is not null loop
     if exists(select 1 from public.admins where id = c.admin_id and active) and (public.is_super() or clinic_people.leaver_account(c.admin_id)) then
       update public.admins set active = false where id = c.admin_id;
       insert into clinic_people.audit(actor_id, action, record_id, before_data, after_data) values (public.my_admin_id(), 'offboarding_lock_account', c.id, jsonb_build_object('active', true), jsonb_build_object('active', false));
@@ -273,4 +277,7 @@ begin
   end loop;
   return n;
 end $function$;
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
+-- <<< body <<<
+notify pgrst, 'reload schema';
 commit;

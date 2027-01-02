@@ -4,8 +4,9 @@
 --   employee was paid piasters nobody approved, although paying overtime is switched off.
 -- Now: additions = approved bonuses + approved commissions + (only when paying overtime is on) the approved overtime hours × rate.
 -- Unchanged: the deductions, the approved overtime hours, the recorded hours shown for information, who may call it. No saved salary is touched.
--- Rollback: supabase/rollbacks/20261231810000_payroll_allowance_exact.rollback.sql
+-- Rollback: supabase/rollbacks/20270104402000_payroll_allowance_exact.rollback.sql
 begin;
+-- >>> body >>>
 set local lock_timeout = '5s';
 do $$ begin
   if to_regprocedure('clinic_people.payroll_before_flex_shifts(uuid,date)') is null or md5(pg_get_functiondef('clinic_people.payroll_before_flex_shifts(uuid,date)'::regprocedure)) <> '3bb95d8c15d5d6c5589c24670f367f70' then raise exception 'نص الدالة clinic_people.payroll_before_flex_shifts على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
@@ -34,4 +35,7 @@ begin
     'overtime_pay', case when pay_on then round(counted * coalesce(rate, 0), 2) else 0 end,
     'allowance', new_allow, 'salary_deduction', ded, 'pre_tax_net', gross - ded);
 end $function$;
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
+-- <<< body <<<
+notify pgrst, 'reload schema';
 commit;

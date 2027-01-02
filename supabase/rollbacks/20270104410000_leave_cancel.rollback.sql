@@ -1,18 +1,11 @@
--- A leave that did not happen (check of the staff area, fault F-F03, the leave part).
--- Before: nobody could undo an approved leave. A person who came to work on the day stayed «on leave» and lost the day's pay; «رجع بدري» refused the
---   first day, so a one-day leave had no way at all. And the person who asked could not take back a request still waiting for its review.
--- Now, with the rule of «رجع بدري من الإجازة» as it is (owner 2026-12-06: HR writes it, another HR person approves, a super admin alone):
---   * «back on the first day» = the leave is cancelled as a whole: all its days go back to the balance, its days are ordinary work days again, and what
---     a sent salary had cut for it comes back as the same addition waiting for review. It keeps its dates and says «cancelled» (it is not deleted).
---   * hr_command('request_cancel'): a request still waiting is taken back by who wrote it or whose it is, or by HR (the rule of hr_mission 'cancel').
--- Not here (an owner decision): cancelling an approved outside mission. Nothing saved is touched.
--- Rollback: supabase/rollbacks/20261231850000_leave_cancel.rollback.sql
+-- Rollback of 20270104410000_leave_cancel: the three functions as they were. A leave cancelled in the meantime stays cancelled.
 begin;
+-- >>> rollback >>>
 set local lock_timeout = '5s';
 do $$ begin
-  if to_regprocedure('public.hr_leave_return(text,jsonb)') is null or md5(pg_get_functiondef('public.hr_leave_return(text,jsonb)'::regprocedure)) <> '2296daeff5ada91c6ee4bf1641bbe2ff' then raise exception 'نص الدالة public.hr_leave_return على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
-  if to_regprocedure('clinic_people.leave_return_apply(uuid,uuid,text)') is null or md5(pg_get_functiondef('clinic_people.leave_return_apply(uuid,uuid,text)'::regprocedure)) <> '7e6d5773fcabfca1625389bb7e2f655b' then raise exception 'نص الدالة clinic_people.leave_return_apply على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
-  if to_regprocedure('public.hr_command(text,jsonb)') is null or md5(pg_get_functiondef('public.hr_command(text,jsonb)'::regprocedure)) <> 'f56790a7f3a4aafc3759beac4abf4743' then raise exception 'نص الدالة public.hr_command على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
+  if to_regprocedure('public.hr_leave_return(text,jsonb)') is null or md5(pg_get_functiondef('public.hr_leave_return(text,jsonb)'::regprocedure)) <> 'd94aadd476dd84b83f922c16ec25ad87' then raise exception 'نص الدالة public.hr_leave_return على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
+  if to_regprocedure('clinic_people.leave_return_apply(uuid,uuid,text)') is null or md5(pg_get_functiondef('clinic_people.leave_return_apply(uuid,uuid,text)'::regprocedure)) <> '2d0c828194fff57097c57516f2da5719' then raise exception 'نص الدالة clinic_people.leave_return_apply على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
+  if to_regprocedure('public.hr_command(text,jsonb)') is null or md5(pg_get_functiondef('public.hr_command(text,jsonb)'::regprocedure)) <> '5156a59d6fa7fa00763feb33813f6ad9' then raise exception 'نص الدالة public.hr_command على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
 end $$;
 -- grant-decision: public.hr_leave_return
 -- grant-decision: clinic_people.leave_return_apply
@@ -50,10 +43,8 @@ begin
     if r.status <> 'approved' then raise exception 'رجع بدري بيتسجل على إجازة معتمدة بس'; end if;
     if r.return_status = 'pending' then raise exception 'فيه طلب رجوع مستني على الإجازة دي'; end if;
     v_ret := nullif(p_payload->>'return_date', '')::date;
-    if v_ret is null or v_ret < r.from_date or v_ret > r.to_date then
-      raise exception 'يوم الرجوع لازم يكون من أول يوم في الإجازة (%) لحد آخر يوم فيها (%)', r.from_date, r.to_date; end if;
-    -- back on the first day = the leave did not happen; the absence deduction already given back for it was given back because of the leave
-    if v_ret = r.from_date and r.refund_adjustment_id is not null then raise exception 'الإجازة دي اترد بسببها خصم غياب في المرتب. راجع البند ده في المرتبات الأول'; end if;
+    if v_ret is null or v_ret <= r.from_date or v_ret > r.to_date then
+      raise exception 'يوم الرجوع لازم يكون بعد أول يوم في الإجازة (%) ولحد آخر يوم فيها (%)', r.from_date, r.to_date; end if;
     if length(v_note) < 3 then raise exception 'اكتب سبب الرجوع'; end if;
     v_max := least(r.units, (r.to_date - v_ret + 1)::numeric);
     v_back := coalesce(nullif(p_payload->>'units_back', '')::numeric, v_max);
@@ -107,7 +98,7 @@ begin
   select * into r from clinic_people.requests where id = p_id for update;
   if r.return_status is distinct from 'pending' then raise exception 'مفيش طلب رجوع مستني على الإجازة دي'; end if;
   if r.status <> 'approved' or r.kind <> 'leave' then raise exception 'الإجازة مش معتمدة'; end if;
-  if r.return_date < r.from_date or r.return_date > r.to_date then raise exception 'يوم الرجوع لازم يكون من أول يوم في الإجازة لحد آخر يوم فيها'; end if;
+  if r.return_date <= r.from_date or r.return_date > r.to_date then raise exception 'يوم الرجوع لازم يكون بعد أول يوم في الإجازة ولحد آخر يوم فيها'; end if;
   new_to := r.return_date - 1; new_units := r.units - r.return_units_back;
   if new_units < 0 or new_units > new_to - r.from_date + 1 then raise exception 'عدد الأيام اللي هترجع للرصيد مش مظبوط'; end if;
   select * into p from clinic_people.people where id = r.person_id;
@@ -127,17 +118,9 @@ begin
       insert into clinic_people.pay_adjustments(person_id, month, kind, amount, reference, note, created_by)
       values (r.person_id, date_trunc('month', now() at time zone 'Africa/Cairo')::date, 'bonus', round(amt, 2),
               'LEAVE-RETURN-' || r.id || '-' || r.return_date,
-              case when r.return_date = r.from_date then 'رد خصم إجازة بدون أجر بعد إلغاء الإجازة (' || r.from_date || ' — ' || r.to_date || ')؛ مرتب الشهر كان اتبعت للحسابات'
-                   else 'رد خصم إجازة بدون أجر بعد الرجوع بدري يوم ' || r.return_date || ' (الإجازة كانت لحد ' || r.to_date || ')؛ مرتب الشهر كان اتبعت للحسابات' end, p_actor)
+              'رد خصم إجازة بدون أجر بعد الرجوع بدري يوم ' || r.return_date || ' (الإجازة كانت لحد ' || r.to_date || ')؛ مرتب الشهر كان اتبعت للحسابات', p_actor)
       returning id into adj;
     end if;
-  end if;
-  if r.return_date = r.from_date then   -- the whole leave: it keeps its dates and stops counting
-    update clinic_people.requests set status = 'cancelled', return_status = 'approved', return_reviewed_by = p_actor, return_review_note = p_note, return_refund_id = adj
-     where id = r.id returning * into a;
-    insert into clinic_people.audit(actor_id, action, record_id, before_data, after_data)
-    values (p_actor, 'leave_cancel', r.id, to_jsonb(r), to_jsonb(a) || jsonb_build_object('refund', round(amt, 2), 'refund_adjustment_id', adj));
-    return jsonb_build_object('id', r.id, 'cancelled', true, 'units', 0, 'units_back', r.return_units_back, 'refund', round(amt, 2), 'refund_months', n_months);
   end if;
   update clinic_people.requests set to_date = new_to, units = new_units,
          original_to_date = coalesce(original_to_date, r.to_date), original_units = coalesce(original_units, r.units),
@@ -195,12 +178,6 @@ declare me uuid:=public.my_admin_id();m boolean:=clinic_people.manage();pid uuid
   end if;
   prior:=to_jsonb(r);update clinic_people.requests set status=p_payload->>'decision',reviewed_by=me,review_note=p_payload->>'review_note',exception_by=case when p_payload->>'decision'='approved' and cardinality(coalesce(brk,'{}'))>0 then me end where id=r.id returning id,to_jsonb(clinic_people.requests.*) into v,afterj;
   if p_payload->>'decision'='approved' and r.kind='leave' then perform clinic_people.leave_refund(r.id,me);select to_jsonb(q) into afterj from clinic_people.requests q where q.id=r.id;end if;
- elsif p_action='request_cancel' then
-  -- taken back before its review, by who wrote it or whose it is, or by HR (the rule of hr_mission 'cancel')
-  select * into r from clinic_people.requests where id=(p_payload->>'id')::uuid for update;
-  if not found or not (m or r.created_by=me or exists(select 1 from clinic_people.people where id=r.person_id and admin_id=me)) then raise exception 'الطلب غير موجود';end if;
-  if r.status<>'pending' then raise exception 'الطلب اتراجع خلاص، فمش هينفع يتسحب. كلّم الموارد البشرية';end if;
-  prior:=to_jsonb(r);update clinic_people.requests set status='cancelled',review_note=coalesce(nullif(left(btrim(coalesce(p_payload->>'note','')),500),''),'اتسحب قبل المراجعة') where id=r.id returning id,to_jsonb(clinic_people.requests.*) into v,afterj;
  elsif p_action='attendance' then
   if not m then raise exception 'تسجيل الحضور للموارد البشرية';end if;
   insert into clinic_people.attendance(person_id,day,scheduled_start,scheduled_end,actual_start,actual_end,note,created_by) values(pid,(p_payload->>'day')::date,(p_payload->>'scheduled_start')::timestamptz,(p_payload->>'scheduled_end')::timestamptz,nullif(p_payload->>'actual_start','')::timestamptz,nullif(p_payload->>'actual_end','')::timestamptz,coalesce(p_payload->>'note',''),me) returning id,to_jsonb(clinic_people.attendance.*) into v,afterj;
@@ -217,4 +194,6 @@ declare me uuid:=public.my_admin_id();m boolean:=clinic_people.manage();pid uuid
  else raise exception 'إجراء غير متاح';end if;
  insert into clinic_people.audit(actor_id,action,record_id,before_data,after_data) values(me,p_action,v,prior,afterj);return v;
 end $function$;
+-- <<< rollback <<<
+notify pgrst, 'reload schema';
 commit;

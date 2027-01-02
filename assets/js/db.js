@@ -1893,7 +1893,7 @@
     taskListUpdates: function (taskId) {
       return handle(client.from("task_updates").select("id,task_id,author_id,body,status_from,status_to,created_at,addressed_to").eq("task_id",taskId).order("created_at",{ascending:false}));
     },
-    // the archived projects of whoever manages them, in the same shape as task_list_projects + archived_at, task_count (20261231870000)
+    // the archived projects of whoever manages them, in the same shape as task_list_projects + archived_at, task_count (20270104414000)
     taskProjectArchives: function () { return handle(client.rpc("task_archived_projects")); },
     taskSetProjectArchived: function (projectId, on) {
       if (!on) return handle(client.rpc("task_restore_project", { p_project_id: projectId }));

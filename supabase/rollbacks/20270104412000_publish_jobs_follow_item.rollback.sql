@@ -1,8 +1,9 @@
--- Rollback of 20261231860000_publish_jobs_follow_item. Jobs cancelled by it stay cancelled.
+-- Rollback of 20270104412000_publish_jobs_follow_item. Jobs cancelled by it stay cancelled.
 begin;
+-- >>> rollback >>>
 set local lock_timeout = '5s';
 do $$ begin
-  if to_regprocedure('public.guard_prepublication_revision()') is null or md5(pg_get_functiondef('public.guard_prepublication_revision()'::regprocedure)) <> '0916fe7b8a22dd37ac7a047e7ac87c1d' then raise exception 'نص الدالة public.guard_prepublication_revision على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
+  if to_regprocedure('public.guard_prepublication_revision()') is null or md5(pg_get_functiondef('public.guard_prepublication_revision()'::regprocedure)) <> '92b9398a3a7fd13cebdd60d73fe381bd' then raise exception 'نص الدالة public.guard_prepublication_revision على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
   if to_regprocedure('public.claim_due_tiktok_publish_jobs(integer)') is null or md5(pg_get_functiondef('public.claim_due_tiktok_publish_jobs(integer)'::regprocedure)) <> 'e068df4319f6fc37b492a9751930f926' then raise exception 'نص الدالة public.claim_due_tiktok_publish_jobs على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
   if to_regprocedure('public.claim_due_youtube_publish_jobs(integer)') is null or md5(pg_get_functiondef('public.claim_due_youtube_publish_jobs(integer)'::regprocedure)) <> '2a069c97b75544700aa353164969b794' then raise exception 'نص الدالة public.claim_due_youtube_publish_jobs على السيرفر مختلف عن المتوقع — لم يُطبَّق أي شيء'; end if;
 end $$;
@@ -75,4 +76,7 @@ drop index public.youtube_publish_jobs_one_active_per_content;
 drop trigger publish_job_supersede on public.tiktok_publish_jobs;
 drop trigger publish_job_supersede on public.youtube_publish_jobs;
 drop function public.publish_job_supersede();
+drop function public.publish_jobs_cut_off(uuid);
+-- <<< rollback <<<
+notify pgrst, 'reload schema';
 commit;
