@@ -20,14 +20,14 @@ function page(opts = {}) {
 ${css().map(c => `<link rel="stylesheet" href="${base}${c}">`).join('\n')}</head><body><main id="view-container" style="padding:12px"></main>
 <script>window.calls=[];window.SSMPDAuth={currentAdmin:{id:'hr',name:'موارد بشرية تجربة',role:${JSON.stringify(role)},has_hr_access:true}};window.SSMPDToast={show(){}};window.SSMPD_CONFIG={};
 window.HRD={can_manage:true,people:${JSON.stringify(people)},requests:[],attendance:[],documents:[],accounts:[],doctor_keys:[],employee_keys:[]};window.CALC=${JSON.stringify(calc)};
-window.SSMPDDb={subscribeTable:()=>null,unsubscribe(){},client:{rpc:async(fn,a)=>{calls.push(fn);
+window.SSMPDDb={subscribeTable:()=>null,unsubscribe(){},client:{rpc:async(fn,a)=>{calls.push(fn);(window.sent=window.sent||{})[fn]=a;
  if(fn==='hr_workspace')return {data:HRD};if(fn==='hr_payroll_calculate')return {data:CALC};
  if(fn==='hr_insurance_deduction')return {data:{insurance:660,items:[{type:'social',number:'S-0001',employee_deduction:660}]}};
  if(fn==='hr_payroll_workspace')return {data:{rules:[],adjustments:[],devices:[],imports:[],services:[]}};
  return {data:null};},from:()=>{const q={select:()=>q,eq:()=>q,in:()=>q,order:()=>q,gte:()=>q,lte:()=>q,limit:()=>q,maybeSingle:async()=>({data:null}),then:(f)=>Promise.resolve({data:[]}).then(f)};return q;}}};</script>
 <script src="${base}assets/js/latin-digits.js"></script><script src="${base}assets/js/roles.js"></script>
 <script>{const R=window.SSMPDRoles,a=R.canModuleAction;R.canModuleAction=(x,m,y)=>m==='accounting'?true:a(x,m,y);}</script>
-<script src="${base}assets/js/hr/workforce-prices.js"></script><script src="${base}assets/js/hr/hr-payroll-workspace.js"></script><script src="${base}assets/js/hr/hr-navigation.js"></script>
+<script src="${base}assets/js/finance/finance-charge-month.js"></script><script src="${base}assets/js/hr/workforce-prices.js"></script><script src="${base}assets/js/hr/hr-payroll-workspace.js"></script><script src="${base}assets/js/hr/hr-navigation.js"></script>
 <script>SSMPDHumanResources.render(document.querySelector('main'));${auto}</script></body></html>`;
 }
 module.exports = { page, ROOT };

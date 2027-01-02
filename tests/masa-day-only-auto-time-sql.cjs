@@ -24,7 +24,7 @@ const body=`
    if coalesce((p_payload->>'manual_time')::boolean,false) then update clinic_reception.appointments set manual_time=true where id=(r->>'id')::uuid;end if;
    return r;end $f$;\`);
  const day2=(await one("select ((now() at time zone 'Africa/Cairo')::date+2)::text d")).d,day3=(await one("select ((now() at time zone 'Africa/Cairo')::date+3)::text d")).d;
- const z=(d,h)=>d+'T'+h+':00+02:00';
+ const z=(d,h)=>d+'T'+h+':00'+new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',timeZoneName:'longOffset'}).format(new Date(d+'T12:00:00Z')).slice(-6); // Cairo is +03:00 in summer
  // doctor prov: 22:00-23:00 on day2 (3 × 20 min) and day3; day-only rows already waiting (needs_time) from before
  await q("insert into clinic_reception.availability(workspace_id,provider_id,starts_at,ends_at) values($1,$2,$3,$4),($1,$2,$5,$6)",[ws,prov,z(day2,'22:00'),z(day2,'23:00'),z(day3,'22:00'),z(day3,'23:00')]);
  await q("insert into patients(full_name,phone,age) values('سارة علي حسن','01000000001',30),('هالة مصطفى أحمد','01000000002',30),('كريم عادل محمود','01000000003',30),('منى سامي فؤاد','01000000004',30)");

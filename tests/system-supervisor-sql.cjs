@@ -51,7 +51,7 @@ const MIG = rd('supabase/migrations/' + MIG_FILE), RB = rd('supabase/rollbacks/2
   assert.deepEqual(bad, [], "a migration that creates a table must end with: do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$; (system supervisor write wall)"); }
 // the key is mentioned by no other migration, and by no edge function allow-list
 { const dir = path.join(ROOT, 'supabase/migrations');
-  assert.deepEqual(fs.readdirSync(dir).filter(f => f !== MIG_FILE && /system_supervisor/.test(fs.readFileSync(path.join(dir, f), 'utf8'))), [], 'key in no other migration');
+  assert.deepEqual(fs.readdirSync(dir).filter(f => f !== MIG_FILE && f !== '20270103530000_supervisor_one_entity.sql' && /system_supervisor/.test(fs.readFileSync(path.join(dir, f), 'utf8'))), [], 'key in no other migration');
   const fdir = path.join(ROOT, 'supabase/functions'), hits = [];
   for (const d of fs.readdirSync(fdir)) { const p = path.join(fdir, d); if (!fs.statSync(p).isDirectory()) continue;
     for (const f of fs.readdirSync(p)) if (/\.(ts|js)$/.test(f) && /system_supervisor/.test(fs.readFileSync(path.join(p, f), 'utf8'))) hits.push(d + '/' + f); }

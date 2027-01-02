@@ -61,8 +61,8 @@ var PLAN5=[
 function nameStep5(el){var ns=el.querySelectorAll?Array.prototype.slice.call(el.querySelectorAll('[name]')):[];if(el.name)ns.unshift(el);for(var i=0;i<ns.length;i++){var n=ns[i].name;
   if(/^(patient_id|x_note)$/.test(n))return 1;if(/^(payer_total|payer_claim|service_|quantity$|continuation_of$|external_|discount_|rbd_)/.test(n))return 3;if(/^(payer_|package_|source|lead_id$|referrer_|patient_owner_|ad_code$|make_lead$)/.test(n))return 2;}return 4;}
 /* the entity's papers (reception-booking-documents.js): live workspaces only, behind their own switch, in both orders */
-function docsReady(ws,mode){if(!docsOn(ws)||mode!=='live'||!W.SSMPDLazy)return Promise.resolve(null);W.SSMPDLazy.css('assets/css/reception-booking-documents.css?v=1').catch(function(){});
- return W.SSMPDLazy.script(['assets/js/reception/reception-booking-documents.js?v=1']).then(function(){var D=W.SSMPDBookingDocs;return D?D.available(ws).then(function(ok){return ok?D:null;}):null;}).catch(function(){return null;});}
+function docsReady(ws,mode){if(!docsOn(ws)||mode!=='live'||!W.SSMPDLazy)return Promise.resolve(null);W.SSMPDLazy.css('assets/css/reception-booking-documents.css?v=h-cc9ab0bcc7e5').catch(function(){});
+ return W.SSMPDLazy.script(['assets/js/reception/reception-booking-documents.js?v=h-7cfecbdd82a1']).then(function(){var D=W.SSMPDBookingDocs;return D?D.available(ws).then(function(ok){return ok?D:null;}):null;}).catch(function(){return null;});}
 var PLATFORMS=['vezeeta','akshef','clinidu','kafaret'],TYPE_NAME={cash:'كاش',contract:'جهة تعاقد',direct:'خصم مباشر',card:'كارت خصم','package':'باكج'},WAY_NAME={entity_cash:'كاش بخصم الجهة',letter:'بجواب موافقة',coupon:'كوبون',percent:'نسبة تحمّل',name:'اسم مكتوب'};
 
 function enhance(root,form,ctx){

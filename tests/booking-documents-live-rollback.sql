@@ -131,7 +131,17 @@ begin
   foreach k in array array['desk:reception', 'nurse:nursing', 'boss:general_manager', 'boss2:general_manager', 'root:super_admin', 'other:designer', 'sup:system_supervisor'] loop
     r := split_part(k, ':', 2); u := gen_random_uuid();
     insert into auth.users(id, aud, role, email, created_at, updated_at) values (u, 'authenticated', 'authenticated', 'bd-' || left(u::text, 8) || '@invalid.test', now(), now());
-    insert into public.admins(user_id, email, name, role, active) values (u, 'bd-' || left(u::text, 8) || '@invalid.test', 'تجربة ' || k, r, true) returning id into i;
+    insert into public.admins(user_id, email, name, role, active) values (u, 'bd-' || left(u::text, 8) || '@invalid.test', 'تجربة ' || k, case when r = 'system_supervisor' then 'reception' else r end, true) returning id into i;
+    if r = 'system_supervisor' then   -- his one entity first, then the role (20270103530000 refuses the role without it; before that file the order does not matter)
+      if to_regclass('public.admin_branches') is not null then
+        execute 'delete from public.admin_branches where admin_id = $1' using i;
+        execute 'insert into public.admin_branches(admin_id, branch_id) select $1, coalesce(x.branch_id, public.default_branch_id()) from clinic_reception.workspaces x where x.id = $2' using i, w;
+      end if;
+      -- a role is changed by a signed-in super admin only: the throwaway one made above
+      perform set_config('request.jwt.claims', jsonb_build_object('sub', x.user_id, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', x.user_id::text, true) from public.admins x where x.id = pg_temp.g('root')::uuid;
+      update public.admins set role = r where id = i;
+      perform set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+    end if;
     insert into bd_ctx values (split_part(k, ':', 1), i);
   end loop;
   foreach k in array array['adult', 'child', 'filekid'] loop

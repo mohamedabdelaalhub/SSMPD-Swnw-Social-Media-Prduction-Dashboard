@@ -37,7 +37,7 @@ function env(st){const w=new JSDOM('<div id="tabs"><button data-fc-tab="doctors"
  w.SSMPDPeerHandover={openSend(){seen.send++;}};
  w.URL.createObjectURL=()=>'blob:x';w.HTMLAnchorElement.prototype.click=function(){seen.csv++;};
  w.SSMPDFinanceControls={panel:()=>'<p>other</p>',act(){},due(){},ledger(){}};
- w.eval(R('assets/js/finance/finance-intermediate.js'));
+ w.eval(R('assets/js/finance/finance-charge-month.js'));w.eval(R('assets/js/finance/finance-intermediate.js'));
  return {w,d,calls,seen};}
 async function mount(e){const h=e.d.getElementById('host');h.innerHTML=e.w.SSMPDFinanceControls.panel('intermediate',{},{});await tick();return h.querySelector('[data-intermediate]');}
 
@@ -64,14 +64,15 @@ async function mount(e){const h=e.d.getElementById('host');h.innerHTML=e.w.SSMPD
  box.querySelector('[data-int-doctor]').click();assert.deepEqual(e.seen.tab,['doctors']);
  box.querySelector('[data-int-supplier]').click();assert.deepEqual(e.seen.tab,['doctors','suppliers']);
  // any expense category: the internet bill (other)
- box.querySelector('[data-int-elec]').click();{const m0=e.d.querySelector('.int-modal'),f0=m0.querySelector('form');f0.elements.category.value='other';f0.elements.amount.value='550';f0.elements.reason.value='فاتورة النت';f0.elements.evidence.value='فاتورة 9';
+ box.querySelector('[data-int-elec]').click();await tick();{const m0=e.d.querySelector('.int-modal'),f0=m0.querySelector('form');
+ f0.elements.amount.value='550';f0.dispatchEvent(new e.w.Event('submit'));await tick();assert.match(m0.querySelector('.int-err').textContent,/عن شهر إيه/,'no request without its month (owner 2027-01-01)');const mb=m0.querySelector('[data-chm-q=for] button[data-m]');var MONTH=mb.dataset.m;mb.click();f0.elements.category.value='other';f0.elements.amount.value='550';f0.elements.reason.value='فاتورة النت';f0.elements.evidence.value='فاتورة 9';
  f0.dispatchEvent(new e.w.Event('submit'));await tick();const r0=e.calls.filter(c=>c[0]==='clinic_finance_request').pop();assert.equal(r0[1].p_payload.category,'other');assert.equal(r0[1].p_payload.amount,550);
  e.calls.splice(e.calls.indexOf(r0),1);box=e.d.querySelector('[data-intermediate]');}
  // electricity
  box.querySelector('[data-int-elec]').click();let m=e.d.querySelector('.int-modal');assert.ok(m.querySelector('.modal-close'),'electricity window has ✕');
- let f=m.querySelector('form');f.elements.amount.value='500';f.elements.reason.value='شحن كارت الكهربا';f.elements.evidence.value='كارت 123';f.dispatchEvent(new e.w.Event('submit'));await tick();
+ await tick();m.querySelector('[data-chm-q=for] button[data-m]').click();let f=m.querySelector('form');f.elements.amount.value='500';f.elements.reason.value='شحن كارت الكهربا';f.elements.evidence.value='كارت 123';f.dispatchEvent(new e.w.Event('submit'));await tick();
  let rq=e.calls.find(c=>c[0]==='clinic_finance_request');assert.ok(rq,'electricity request sent');
- assert.deepEqual(J(rq[1].p_payload),{kind:'general_expense',category:'electricity',method:'cash',shift_id:SH,amount:500,reason:'شحن كارت الكهربا',evidence:'كارت 123'});
+ assert.deepEqual(J(rq[1].p_payload),{kind:'general_expense',category:'electricity',method:'cash',shift_id:SH,amount:500,reason:'شحن كارت الكهربا',evidence:'كارت 123',month_for:MONTH,month_to:null,month_charge:MONTH});
  assert.match(rq[1].p_token,/^[0-9a-f-]{36}$/,'a request token is sent');assert.ok(!e.d.querySelector('.int-modal'),'window closed after sending');
  // over the cash → refused in the window
  box=e.d.querySelector('[data-intermediate]');box.querySelector('[data-int-elec]').click();m=e.d.querySelector('.int-modal');f=m.querySelector('form');

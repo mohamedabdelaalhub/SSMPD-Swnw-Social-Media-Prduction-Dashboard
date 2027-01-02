@@ -320,6 +320,7 @@ assets/js/finance/month-end-accounts.js
 assets/js/finance/multi-payment-note.js
 assets/js/finance/partner-accounts.js
 assets/js/finance/payment-proof.js
+assets/js/finance/receipt-check.js
 assets/js/finance/render-accounting.js
 assets/js/finance/tax-status.js
 assets/js/finance/treasury-accordion.js
