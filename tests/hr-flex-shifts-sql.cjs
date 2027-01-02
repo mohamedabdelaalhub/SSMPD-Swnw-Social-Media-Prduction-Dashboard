@@ -46,7 +46,7 @@ await db.exec(M('20261127130000_hr_flex_shifts'));
 const T=(await owner("select ((now() at time zone 'Africa/Cairo')::date)::text d, extract(hour from now() at time zone 'Africa/Cairo')::int h"))[0];const today=T.d;
 const add=n=>{const d=new Date(today+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const dow=s=>new Date(s+'T12:00:00Z').getUTCDay();
-const at=(d,hm)=>d+'T'+hm+':00+02:00';
+const at=(d,hm)=>d+'T'+hm+':00'+new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',timeZoneName:'longOffset'}).format(new Date(d+'T12:00:00Z')).slice(-6); // Cairo is +03:00 in summer
 const refused=async(p,re,msg)=>{await assert.rejects(p,re,msg);};
 for(const n of [5,6,7])await owner("insert into admins(id,name,role) values($1,$2,'nursing')",[id(n),'ممرضة '+n]);
 await as(1);

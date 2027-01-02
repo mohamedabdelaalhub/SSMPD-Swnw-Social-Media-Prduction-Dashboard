@@ -10,7 +10,7 @@ const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./help
   await db.exec(`create schema if not exists storage; create table if not exists storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
    create table if not exists storage.objects(bucket_id text,name text); alter table storage.objects enable row level security;`);await db.exec(mig('20261119030000'));
   const M=mig('20261122280000');await db.exec(M);await assert.rejects(()=>db.exec(M),/تم تطبيق هذا الملف من قبل/);await db.exec('rollback');
-  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date()),yest=new Date(Date.now()-864e5).toISOString().slice(0,10),old='2026-01-05';
+  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date()),yest=new Date(Date.now()-864e5).toISOString().slice(0,10),old=new Date(Date.now()-300*864e5).toISOString().slice(0,10);
   // fixture documents (FKs off): live workspace, 2 visits today (patient + doctor fees), 1 old visit, 1 finance invoice, 1 purchase invoice
   await db.exec("set session_replication_role=replica");
   const ws=(await owner("insert into clinic_reception.workspaces(name,mode,owner_id) values('live','live',$1) returning id",[id(1)]))[0].id;
