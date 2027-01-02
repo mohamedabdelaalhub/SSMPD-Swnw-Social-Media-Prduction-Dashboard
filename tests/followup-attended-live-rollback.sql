@@ -10,6 +10,11 @@ create function pg_temp.defs() returns table(f text, h text) language sql as $f$
    where p.prokind = 'f' and n.nspname in ('public', 'clinic_reception', 'clinic_finance') and not exists (select 1 from pg_depend x where x.objid = p.oid and x.deptype = 'e') $f$;
 create temp table _defs on commit drop as select * from pg_temp.defs();
 create function pg_temp.changed() returns text language sql as $f$ select coalesce(string_agg(split_part(coalesce(a.f, b.f), '(', 1), ', ' order by coalesce(a.f, b.f)), '') from _defs a full join pg_temp.defs() b using (f) where a.h is distinct from b.h $f$;
+-- the changed functions against the expected ones, as sets (the server sorts names in another order than a local copy): '' = exactly these; +name = not expected, -name = missing
+create function pg_temp.odd(p_expected text[]) returns text language sql as $f$
+  select coalesce(string_agg(case when e.f is null then '+' || c.f else '-' || e.f end, ', '), '')
+    from (select distinct split_part(coalesce(a.f, b.f), '(', 1) f from _defs a full join pg_temp.defs() b using (f) where a.h is distinct from b.h) c
+    full join (select distinct x f from unnest(p_expected) x) e using (f) where c.f is null or e.f is null $f$;
 create function pg_temp.acl() returns text language sql as $f$ select md5(string_agg(f || substr(h, 33), '|' order by f)) from pg_temp.defs() $f$;
 create temp table _acl on commit drop as select pg_temp.acl() a;
 create temp table _v(k text primary key, v uuid default gen_random_uuid()) on commit drop;
@@ -75,7 +80,7 @@ do $$ begin
 end $$;
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
-insert into _r(step, ok, detail) select '01 only what should change did; owners and rights as before', pg_temp.changed() = 'refresh_overdue_followups' and pg_temp.acl() = (select a from _acl), pg_temp.changed();
+insert into _r(step, ok, detail) select '01 only what should change did; owners and rights as before', pg_temp.odd(array['refresh_overdue_followups']) = '' and pg_temp.acl() = (select a from _acl), pg_temp.odd(array['refresh_overdue_followups']);
 do $t$
 declare at text := 'fixture'; s text; c record; n int; n2 int; h text; h2 text; j jsonb; begin begin
   perform pg_temp.person('nurse', 'nursing');
