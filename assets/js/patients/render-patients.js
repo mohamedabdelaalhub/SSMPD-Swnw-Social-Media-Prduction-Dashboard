@@ -976,6 +976,12 @@
     if (!window.SSMPDLazy || typeof window.SSMPDDb.rxFormContext !== "function") return old();
     return withRxForm().then(function (F) { F.open(patient, existingRx, onSaved, rxKit(old)); }).catch(function (e) { T.show(e && e.message || "تعذّر فتح الروشتة", "error"); });
   }
+  // «أسماء الأدوية» (owner 2027-01-01): the manager approves the names the doctors typed; patient-rx-names.js, loaded when opened
+  function canRxNames() { return !!window.SSMPDLazy && (window.SSMPDRoles.hasRole(me, "general_manager") || window.SSMPDRoles.hasRole(me, "super_admin")); }
+  function openRxNames() {
+    window.SSMPDLazy.css("assets/css/rx-names.css?v=1").catch(function () { /* works without its styles */ });
+    return window.SSMPDLazy.script(["assets/js/patients/patient-rx-names.js?v=1"]).then(function () { window.SSMPDRxNames.open(); }).catch(function (e) { T.show(e && e.message || "تعذّر فتح أسماء الأدوية", "error"); });
+  }
   // «التزام المريض بالروشتة» (owner 2026-12-22): the doses the patient recorded in the portal
   function openRxAdherence(patient, rxId, onSaved) {
     window.SSMPDLazy.css("assets/css/rx-form.css?v=h-0500b6695bbb").catch(function () { /* works without its styles */ });
@@ -3237,7 +3243,7 @@
         var html = '<div class="section">';
         html += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">' +
           '<input id="pt-search" placeholder="بحث بالاسم / الهاتف / كود المريض" value="' + escapeHtml(state.browseSearch) + '" style="flex:1;min-width:220px;padding:9px 12px;border-radius:10px;border:1px solid var(--c-border);">' +
-          "<button class=\"btn ghost sm\" id=\"pt-search-btn\"> <!--ssmpd-i18n:%D8%A8%D8%AD%D8%AB-->بحث</button></div>";
+          "<button class=\"btn ghost sm\" id=\"pt-search-btn\"> <!--ssmpd-i18n:%D8%A8%D8%AD%D8%AB-->بحث</button>" + (canRxNames() ? '<button class="btn ghost sm" id="pt-rx-names">أسماء الأدوية</button>' : '') + '</div>';
         html += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;padding:10px;background:var(--c-bg-alt,#f7f8fa);border-radius:10px;">' +
           '<span style="font-size:12px;color:var(--c-muted);">فلترة بالتاريخ:</span>' +
           '<select id="pt-date-field" style="padding:6px 8px;border-radius:8px;border:1px solid var(--c-border);">' +
@@ -3296,6 +3302,7 @@
         html += '</div>';
         view.innerHTML = html;
 
+        if (document.getElementById("pt-rx-names")) document.getElementById("pt-rx-names").onclick = openRxNames;
         document.getElementById("pt-search-btn").onclick = function () {
           state.browseSearch = document.getElementById("pt-search").value.trim();
           state.browsePage = 1;
