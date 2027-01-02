@@ -19,6 +19,9 @@ let f=doc.querySelector('.rx-modal'),box=f.querySelector('[data-package-quote]')
 assert.equal(JSON.stringify(calls[0]),JSON.stringify(['clinic_reception_package_cancel_quote',{p_workspace:'ws1',p_package:'pk1'}]));
 assert(box&&box.textContent.includes('عرض مشروط')&&box.textContent.includes('300.00')&&box.textContent.includes('400.00')&&box.textContent.includes('100.00'),'both numbers shown');
 assert.equal(f.querySelector('[name="amount"]').value,'300');assert.equal(f.querySelector('[name="amount"]').readOnly,true);
+// check N-F01: the window of one package saves the same server action as the general one («إجراء غير معروف» before)
+f.querySelector('[name="reason"]').value='سبب';f.querySelector('[name="evidence"]').value='REQ-1';f.onsubmit({preventDefault(){}});
+assert.equal(sent[0],'request');assert.equal(sent[1].kind,'package_cancel');assert.equal(sent[1].subject_id,'pk1');
 f.querySelector('[name="kind"]').value='refund';f.querySelector('[name="kind"]').onchange();f.querySelector('[name="subject_id"]').dispatchEvent(new w.Event('change'));await new Promise(r=>setTimeout(r,10));
 assert(!f.querySelector('[data-package-quote]'),'quote removed for other kinds');assert.equal(f.querySelector('[name="amount"]').readOnly,false);
 f.remove();

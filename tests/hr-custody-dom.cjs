@@ -60,7 +60,7 @@ const tick = () => new Promise(r => setTimeout(r, 25));
 
   // ---- transfer: list excludes the current holder, sends revision
   trs()[0].querySelector('[data-custody=transfer]').click(); f = d.querySelector('.wp-modal form');
-  assert.deepEqual([...f.elements.holder_id.options].map(o => o.value), ['p2'], 'current holder not offered');
+  assert.deepEqual([...f.elements.holder_id.options].map(o => o.value), ['', 'p2'], 'current holder not offered, nobody picked'); assert(f.elements.holder_id.required); f.elements.holder_id.value = 'p2';
   f.dispatchEvent(new w.Event('submit', { cancelable: true })); await tick(); await tick();
   assert.deepEqual([calls[1].p_action, calls[1].p_payload.id, calls[1].p_payload.revision, calls[1].p_payload.holder_id], ['transfer', 'i1', 2, 'p2']);
 

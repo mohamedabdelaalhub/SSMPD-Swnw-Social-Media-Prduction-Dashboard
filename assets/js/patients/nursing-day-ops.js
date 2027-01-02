@@ -252,7 +252,12 @@ function back(){var c=cur;if(!c||!c.trail.length){toList();return;}var n=c.trail
 /* ---------------- triage form */
 function val(v){return v==null?'':esc(v);}
 function yesno(name,label,noteName,notePh){var v=form.t[name];return '<div class="nd-fld in"><span>'+label+'</span><div class="nd-seg" role="group" aria-label="'+label+'" data-nd-yn="'+name+'"><button type="button" data-nd="yn" data-name="'+name+'" data-v="1" aria-pressed="'+(v===true)+'">نعم</button><button type="button" data-nd="yn" data-name="'+name+'" data-v="0" aria-pressed="'+(v===false)+'">لا</button></div>'+(v===true?'<input class="calm-input" name="'+noteName+'" value="'+val(form.t[noteName])+'" placeholder="'+notePh+'" aria-label="'+notePh+'" maxlength="500">':'')+'</div>';}
-function vsOf(k){var st=form.vs&&form.vs[k];if(st)return st;var f=VIT.filter(function(x){return x[0]===k;})[0][2];return f.some(function(n){return form.t[n]!=null&&String(form.t[n])!=='';})?'measured':'';}
+/* the server writes «متعملش» on every vital nobody touched, so on a check with nothing in it that word is not her answer */
+function blank(p){return !RANGES.some(function(r){return p[r[0]]!=null&&p[r[0]]!=='';})&&!['chronic_other','chronic_meds','surgery_note','allergies','chief_complaint','nursing_note'].some(function(k){return String(p[k]||'').trim();})&&!(p.chronic_diseases||[]).length&&p.on_chronic_meds==null&&p.recent_surgery==null;}
+function unsaid(p){for(var i=0;i<VIT.length;i++){var v=VIT[i],bp=v[0]==='bp';if(p.vital_states[v[0]]==='measured'&&v[2].some(function(n){return p[n]==null;}))return (bp?'اكتب رقمين ضغط الدم، الانقباضي والانبساطي':'اكتب رقم '+v[1])+'، أو اختار «رفض» أو «متعملش».';}
+ return blank(p)&&!Object.keys(p.vital_states).length?'لسه ما كتبتش أي قياس أو إجابة. اكتب القياسات، أو اختار «رفض» أو «متعملش».':'';}
+function saveRecorded(){if(busy||!form)return;syncText();var m=unsaid(readForm());if(m)toast(m,'error');else saveTriage('recorded');}
+function vsOf(k){var st=form.vs&&form.vs[k];if(form.blank==null)form.blank=blank(form.t);if(st==='not_done'&&form.blank&&!(form.said||{})[k])st='';if(st)return st;var f=VIT.filter(function(x){return x[0]===k;})[0][2];return f.some(function(n){return form.t[n]!=null&&String(form.t[n])!=='';})?'measured':'';}
 function vin(name,label,ph,step,off){return '<input class="calm-input" type="number" inputmode="decimal" step="'+(step||'1')+'" name="'+name+'" value="'+(off?'':val(form.t[name]))+'" aria-label="'+label+'" placeholder="'+ph+'"'+(off?' disabled':'')+'>';}
 function vitalRow(v){var k=v[0],st=vsOf(k),off=st==='refused'||st==='not_done',inp;
  if(k==='bp')inp='<div class="v">'+vin('bp_sys','ضغط الدم الانقباضي','انقباضي','1',off)+'<b>/</b>'+vin('bp_dia','ضغط الدم الانبساطي','انبساطي','1',off)+'</div>';
@@ -295,7 +300,8 @@ function readForm(){var f=root().querySelector('[data-nd-form]'),e=f.elements,t=
  out.on_chronic_meds=t.on_chronic_meds==null?null:t.on_chronic_meds;out.chronic_meds=out.on_chronic_meds?s('chronic_meds'):null;
  out.recent_surgery=t.recent_surgery==null?null:t.recent_surgery;out.surgery_note=out.recent_surgery?s('surgery_note'):null;
  out.allergies=s('allergies');out.chief_complaint=s('chief_complaint');out.nursing_note=s('nursing_note');
- out.vital_states={};VIT.forEach(function(v){var st=form.vs&&form.vs[v[0]];if(!st)st=v[2].some(function(n){return out[n]!=null;})?'measured':'not_done';out.vital_states[v[0]]=st;if(st!=='measured')v[2].forEach(function(n){out[n]=null;});});
+ var said=form.said||{};out.vital_states={};   // «متعملش» is sent only when she pressed it now: a vital nobody touched is not an answer
+ VIT.forEach(function(v){var st=form.vs&&form.vs[v[0]];if(!st)st=v[2].some(function(n){return out[n]!=null;})?'measured':'not_done';if(st!=='not_done'||said[v[0]])out.vital_states[v[0]]=st;if(st!=='measured')v[2].forEach(function(n){out[n]=null;});});
  if(form.kit&&form.kit.locations&&form.kit.locations.length)out.kit_location_id=form.kitLoc||form.kit.locations[0].id;return out;}
 function syncText(){var f=root()&&root().querySelector('[data-nd-form]');if(!f||!form)return;var e=f.elements,t=form.t;['chronic_other','chronic_meds','surgery_note','allergies','chief_complaint','nursing_note','bp_sys','bp_dia','pulse','temp_c','spo2','weight_kg','sugar_mgdl'].forEach(function(k){if(e[k])t[k]=e[k].value;});}
 function validate(p){for(var i=0;i<RANGES.length;i++){var r=RANGES[i],v=p[r[0]];if(v!=null&&(isNaN(v)||v<r[2]||v>r[3])){toast(r[1]+' لازم يكون بين '+r[2]+' و'+r[3],'error');return false;}}return true;}
@@ -371,11 +377,11 @@ function act(b){if(busy&&!/^(tab|chronic|other|yn|vs)$/.test(b.dataset.nd))retur
  else if(k==='smoking')openSmoking();
  else if(k==='smoking_retry')loadSmoking(form);
  else if(k==='save_draft')saveTriage('draft');
- else if(k==='save_rec')saveTriage('recorded');
+ else if(k==='save_rec')saveRecorded();
  else if(k==='chronic'){syncText();var d=form.t.chronic_diseases=form.t.chronic_diseases||[],i=d.indexOf(b.dataset.name);if(i>=0)d.splice(i,1);else d.push(b.dataset.name);paint();}
  else if(k==='other'){syncText();form.otherOn=!form.otherOn;paint();}
  else if(k==='yn'){syncText();form.t[b.dataset.name]=b.dataset.v==='1';paint();}
- else if(k==='vs'){syncText();form.vs=form.vs||{};form.vs[b.dataset.k]=b.dataset.v;if(b.dataset.v!=='measured')VIT.filter(function(x){return x[0]===b.dataset.k;})[0][2].forEach(function(n){form.t[n]='';});paint();}
+ else if(k==='vs'){syncText();form.vs=form.vs||{};form.vs[b.dataset.k]=b.dataset.v;(form.said=form.said||{})[b.dataset.k]=1;if(b.dataset.v!=='measured')VIT.filter(function(x){return x[0]===b.dataset.k;})[0][2].forEach(function(n){form.t[n]='';});paint();}
  else if(k==='performer'||k==='kit'||k==='openpack'||k==='myuse'){from=view;view=k;form=null;paint();}
  else if(k==='nh'&&STORES[b.dataset.act]){from=view;view=b.dataset.act;form=null;paint();}
  else if(k==='nh'&&b.dataset.act==='vitals'){var w=ranked(secRows(sel).filter(function(a){return group(a)==='now';}));w=w.filter(function(a){return a.triage!=='recorded';})[0]||w[0];if(w)openTriage(w.id);else toast('لا يوجد مريض في الانتظار حاليًا','error');}

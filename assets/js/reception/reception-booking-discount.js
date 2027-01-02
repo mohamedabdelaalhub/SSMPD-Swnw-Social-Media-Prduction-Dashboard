@@ -159,7 +159,12 @@ function enhance(form,ctx){if(!form||form.querySelector('[data-rbd]')||!form.ele
   lb.querySelector('[data-rbd-rel-go]').onclick=function(){var rid=lb.querySelector('[data-rbd-rel-p]').value,rel=(lb.querySelector('input[name="rbd_relation"]:checked')||{}).value;
    if(!rid){upl.textContent='اختار القريب';return;}if(!proof){upl.textContent='ارفع مستند إثبات القرابة';return;}var bt=this;bt.disabled=true;
    rpc('link',{patient_id:pid,relative_id:rid,relation:rel,proof_path:proof}).then(function(){loadFam(true);}).catch(function(err){bt.disabled=false;upl.textContent=(err&&err.message)||'تعذر الربط';});};}
- function paint(){var pk=form.getAttribute('data-payer'),p=pkg()||(payer&&pk!=='cash');box.hidden=p;if(p&&on.checked)on.checked=false;body.hidden=!on.checked;body.disabled=!on.checked;
+ /* the discount (a pasted «فيزيتا شامل» message fills it before anyone picked who pays) waits while «المريض بيدفع» is not picked, and comes back with it;
+    when another payer or a package is picked it is off, and the screen says so — it used to go for good without a word (check L-F02) */
+ var kept=false,told=false;
+ function keep(p,pk){var picked=pkg()||(pk&&pk!=='none');if(p&&on.checked){on.checked=false;kept=true;}else if(!p&&kept){kept=told=false;if(!on.disabled&&!on.checked)on.checked=true;syncClear();}
+  if(p&&kept&&picked&&!told){told=true;if(w.SSMPDToast)w.SSMPDToast.show('الخصم اتشال من الحجز ده: بيتطبق مع «المريض بيدفع» بس'+(pkg()?'، ومن غير باكج':'')+'. لو رجعت لها هيرجع لوحده.','warning');}}
+ function paint(){var pk=form.getAttribute('data-payer'),p=pkg()||(payer&&pk!=='cash');box.hidden=p;keep(p,pk);body.hidden=!on.checked;body.disabled=!on.checked;
   nyPaint();var kind=val('discount_kind')||(payer?'vezeeta':'syndicate'),isSyn=kind==='syndicate',isVz=kind==='vezeeta',isFam=kind==='family',isNy=kind==='new_year',card=isSyn||isVz,mx=isNy?(+(nyNow()||{}).max||50):kind==='special'&&canAsk?ASK:(KMAX[kind]||MAX);
   var isStaff=kind==='staff',proof=isVz&&vzCheck();card=isSyn;proofEl.disabled=!on.checked||!isVz;proofEl.required=isVz&&!legacyVz;vzBox.hidden=!isVz;box.querySelector('[data-rbd-proofnote]').hidden=!proof;syn.hidden=!card;reason.hidden=kind!=='special';famBox.hidden=!isFam;staffBox.hidden=!isStaff;staffSel.disabled=!on.checked||!isStaff;if(on.checked&&isStaff)loadStaff(false);
   Array.prototype.forEach.call(syn.querySelectorAll('input'),function(i){i.disabled=!on.checked||!card;});

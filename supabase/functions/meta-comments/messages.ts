@@ -87,7 +87,7 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
     const gapMs = lastPage >= 0 && msgs[lastPage]?.created_time && latest.created_time ? Date.parse(latest.created_time) - Date.parse(msgs[lastPage].created_time) : undefined;   // silence since the page's last message
     // Did a PERSON answer after the hand-off? A page message after handoff_at that is not one of the bot's own replies (their ids are stored as reply_platform_id) and not the hand-off line itself (first 2 minutes).
     let staffReplied = false;
-    if (st?.stage === "handoff" && st.handoff_at) {
+    if ((st?.stage === "handoff" || st?.stage === "ready") && st.handoff_at) {
       const since = Date.parse(st.handoff_at);
       const { data: botRows } = await db.from("social_messages").select("reply_platform_id").eq("conversation_id", conv.id).limit(300);
       const botIds = new Set((botRows || []).map((r: any) => r.reply_platform_id).filter(Boolean));
@@ -102,7 +102,8 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
       const { data: rr } = await db.from("messenger_referrals").select("ref").eq("sender_id", recipient).eq("page_id", pageId).maybeSingle(); referral = parseRef(rr?.ref);
     }
     const flow = advance(st, waitingText, { sonoPageId, referral, staffReplied, parts: waiting.map((m: any) => String(m.message || "")), category: decision.category, firstContact: !st && lastPage < 0, gapMs, brand, seed: conv.id, defaultService: brand === "sono" ? "physiotherapy" : undefined, profileName: latest.from?.name });
-    if (flow.silent) { await db.from("social_messages").update({ status: "skipped", category: "handoff", updated_at: now }).in("id", ids); return; }
+    // silent: the bot stays out and a PERSON answers — «handoff» keeps the thread under «محتاج رد» in the inbox; a thank-you or spam line needs nobody
+    if (flow.silent) { await db.from("social_messages").update({ status: "skipped", category: decision.category === "thanks" || decision.category === "spam" ? decision.category : "handoff", updated_at: now }).in("id", ids); return; }
     if (flow.passthrough) { /* thanks: keep decideReply's text, no state change */ }
     else {
       let reply = flow.reply;
@@ -113,19 +114,24 @@ async function processConversation(db: any, c: ConvCtx, conv: any) {
       const row = { conversation_id: conv.id, platform: plat, brand, sender_id: recipient, stage: s.stage, name: s.name, name_source: s.name_source || null, phone: s.phone, service: s.service,
         preferred_time: s.preferred_time, expect: s.expect, unclear: s.unclear, handoff_reason: s.handoff_reason, updated_at: now,
         ...((flow.handoff || flow.ready) && (!st?.handoff_at || flow.reopened) ? { handoff_at: now } : flow.reopened ? { handoff_at: null } : {}) };
-      let leadId = st?.lead_id || null;
+      let leadId = flow.restarted ? null : st?.lead_id || null;   // a new request after a finished booking is a new lead
       const where = platform === "messenger" ? "ماسنجر" : "انستجرام";
-      const leadMsg = `حجز ${serviceLabel(s.service)}${s.preferred_time ? " — الوقت المفضل: " + s.preferred_time : ""}`;
+      let leadMsg = `حجز ${serviceLabel(s.service)}${s.preferred_time ? " — الوقت المفضل: " + s.preferred_time : ""}`;
       // The lead is created the moment the phone arrives (flow.leadNow), not at the end of the questions.
       if (flow.leadNow || (flow.ready && !leadId)) {
         // Ad attribution from the webhook referral (if the webhook is live); campaign/adset come from the synced ad rows.
         const { data: ref } = await db.from("messenger_referrals").select("ad_id").eq("sender_id", recipient).eq("page_id", pageId).maybeSingle();
         const { data: adRow } = ref?.ad_id ? await db.from("meta_ads_daily").select("adset_id,campaign_id").eq("ad_id", ref.ad_id).limit(1).maybeSingle() : { data: null };
-        const { data: lead, error: le } = await db.rpc("ingest_lead", { p_event_id: `${plat}:flow:${conv.id}`, p_source: platform, p_name: s.name || LEAD_NAME_PLACEHOLDER, p_phone: s.phone,
+        // one lead per request: the first one of a conversation keeps the plain key; a second request (after a finished booking) gets its own, or it would come back as the old, maybe closed, lead
+        let event = `${plat}:flow:${conv.id}`;
+        if (st) { const { data: used } = await db.from("lead_ingest_events").select("event_id").eq("event_id", event).maybeSingle(); if (used) event += `:${latest.id}`; }
+        const { data: lead, error: le } = await db.rpc("ingest_lead", { p_event_id: event, p_source: platform, p_name: s.name || LEAD_NAME_PLACEHOLDER, p_phone: s.phone,
           p_message: leadMsg, p_ad_id: ref?.ad_id || null, p_adset_id: adRow?.adset_id || null, p_campaign_id: adRow?.campaign_id || null });
         if (le) { report.errors.push(`${brand} ingest_lead: ${le.message}`); return; }
         const leadRow = Array.isArray(lead) ? lead[0] : lead;
         leadId = leadRow?.lead_id;
+        // the same person's open lead comes back for the second request: its text keeps the first one too
+        if (leadId && flow.ready && !leadRow?.was_new) { const { data: old } = await db.from("leads").select("message_text").eq("id", leadId).maybeSingle(); if (old?.message_text && !String(old.message_text).includes(leadMsg)) leadMsg = `${old.message_text}\n${leadMsg}`.slice(0, 1000); }
         // Name from the Facebook/Instagram profile: mark it unconfirmed so reception checks it on the call (only for a lead this flow just created).
         if (leadId && leadRow?.was_new && s.name_source === "facebook") await db.from("leads").update({ customer_name_source: "facebook", updated_at: now }).eq("id", leadId);
         await db.rpc("messenger_flow_notify", { p_message: `ليد جديد من ${where}: ${s.name ? s.name + (s.name_source === "facebook" ? " (الاسم من فيسبوك)" : "") : "بدون اسم لسه"} — ${serviceLabel(s.service)} — ${s.phone}` });

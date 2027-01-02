@@ -119,14 +119,19 @@ function paidOffer(c,ws,v){var AC=w.SSMPDArrivalCollect,cl=client();if(!AC||!AC.
    asked again. A server without it sends no held_by → nothing extra. */
 function heldLine(v){var hb=(v&&v.held_by)||[];if(!(+(v&&v.held)>0)||!hb.length)return '';
  return '<p class="ow-note" data-ow-held>'+hb.filter(function(h){return +h.amount>0;}).map(function(h){return 'ومع '+esc(h.holder_name||'زميل')+' <b>'+money(h.amount)+' ج.م</b> كاش قبل الخدمة (محسوب، مش هيتطلب تاني)';}).join('<br>')+'</p>';}
+/* c.data is the screen as it was when «إنهاء الزيارة» was pressed; the cash taken before the service became a receipt after that. The collection reads the
+   screen's data, so it is loaded again first, or «حصّل» opens on the whole invoice (N-F05). */
+function fresh(c){return Promise.resolve(c&&typeof c.load==='function'?c.load():null).catch(function(){}).then(function(){var R=w.SSMPDReception,x=R&&typeof R.ctx==='function'?R.ctx():null;return x&&x.data&&x.workspace===c.workspace?x:c;});}
 function diffCollect(c,ws,v){var AC=w.SSMPDArrivalCollect;if(AC&&AC.expectPrint)AC.expectPrint(ws,v.visit_id,v.patient_id);
  var wait=function(){var t0=Date.now();return new Promise(function(done){(function t(){if(!d.querySelector('.rx-modal')||Date.now()-t0>4000)return done();setTimeout(t,60);})();});};
- return wait().then(function(){if(!collectVisit(c,v.invoice_ids))return null;
+ return Promise.all([fresh(c),wait()]).then(function(r){c=r[0];return wait();}).then(function(){if(!collectVisit(c,v.invoice_ids))return null;
   var root=d.querySelector('.rx-modal'),f=root&&root.querySelector('form');if(!f)return root;css();
   var h=root.querySelector('#rx-title');if(h)h.textContent='تحصيل الفرق — '+(v.patient_name||'');
   var p=d.createElement('div');p.className='ow-diff';p.setAttribute('data-ow-diff','');p.setAttribute('data-wide','');
   p.innerHTML='<p class="ow-note">الزيارة اتقفلت. المبلغ ده هو <b>الفرق بس</b> (اللي اتضاف جوه العيادة ومتدفعش): <b>'+money(v.due)+' ج.م</b>. بعد التحصيل بيطلع إيصال واحد للزيارة كلها.</p>'+heldLine(v)+'<button type="button" class="btn" data-ow-later>الباقي يتأجل</button>';
   f.insertBefore(p,f.firstChild);
+  /* cash of this visit still with a colleague is counted already, so it is not asked for again */
+  var am=f.elements.amount;if(am&&+am.value>+v.due){am.value=String(v.due);am.dispatchEvent(new Event('input',{bubbles:true}));}
   p.querySelector('[data-ow-later]').onclick=function(){root.remove();if(AC)AC.state.printFor=null;
    wait().then(function(){return rpc(ws,'followers',{}).catch(function(){return {rows:[]};});}).then(function(fl){openOwed(c,ws,v,(fl&&fl.rows)||[]);});};
   return root;});}
@@ -144,7 +149,7 @@ function openOwed(c,ws,v,followers){css();var today=cairoToday(),fu=v.follow_up|
    if(!x.due_on)throw new Error('اختار هيدفع إمتى');if(!x.follower_id)throw new Error('اختار مين من خدمة العملاء يتابع');
    return rpc(ws,'defer',{visit_id:v.visit_id,due_on:x.due_on,follower_id:x.follower_id,note:x.note||undefined}).catch(function(e){
      if(e&&e.hint==='held_covers')throw new Error('الكاش اللي اتحصّل قبل الخدمة بيغطي الباقي — مفيش حاجة تتأجل.');throw e;});
-  },function(r){if(r&&r.collect){setTimeout(function(){collectVisit(c,v.invoice_ids);},0);return;}toast('اتسجّل — هيظهر في «مبالغ على المرضى»');if(state.ctx&&state.ws)load();},{ok:'حفظ',cancel:'بعدين'});
+  },function(r){if(r&&r.collect){fresh(c).then(function(x){collectVisit(x,v.invoice_ids);});return;}toast('اتسجّل — هيظهر في «مبالغ على المرضى»');if(state.ctx&&state.ws)load();},{ok:'حفظ',cancel:'بعدين'});
  if(!root)return null;
  var seg=root.querySelector('.ow-seg'),def=root.querySelector('[data-ow-defer]'),ok=root.querySelector('footer [type=submit]');
  seg.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ow-choice]');if(!b)return;choice=b.getAttribute('data-ow-choice');
