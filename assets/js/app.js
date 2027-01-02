@@ -28,7 +28,7 @@
     org_legal: window.SSMPDRenderOrgLegal,
     reports: window.SSMPDRenderReports,
     // «عيادتي اليوم» (owner 2026-12-21): its own tab; the cards file stays lazy (assets/js/management/doctor-day.js)
-    doctor_day: { render: function (c) { var go = function () { window.SSMPDDoctorDay.render(c, { onBack: function () { switchTab("reports"); } }); }; if (window.SSMPDDoctorDay) { go(); return; } c.innerHTML = '<div class="section">جارٍ التحميل…</div>'; Promise.resolve(window.SSMPDLazy ? window.SSMPDLazy.script(["assets/js/management/doctor-day.js?v=h-9efa49056b40"]) : null).then(function () { if (c.isConnected && window.SSMPDDoctorDay) go(); }).catch(function () { c.innerHTML = '<div class="section">تعذر تحميل الشاشة. أعد المحاولة.</div>'; }); } },
+    doctor_day: { render: function (c) { var go = function () { window.SSMPDDoctorDay.render(c, { onBack: function () { switchTab("reports"); } }); }; if (window.SSMPDDoctorDay) { go(); return; } c.innerHTML = '<div class="section">جارٍ التحميل…</div>'; Promise.resolve(window.SSMPDLazy ? window.SSMPDLazy.script(["assets/js/management/doctor-day.js?v=h-34b684b4233d"]) : null).then(function () { if (c.isConnected && window.SSMPDDoctorDay) go(); }).catch(function () { c.innerHTML = '<div class="section">تعذر تحميل الشاشة. أعد المحاولة.</div>'; }); } },
     // «حسابي» (owner 2026-12-21 «وحسابي كمان علشان يعرف حسابه»): the doctor's own account, lazy (assets/js/management/doctor-account.js)
     doctor_account: { render: function (c) { var go = function () { window.SSMPDDoctorAccount.render(c, { onBack: function () { switchTab("doctor_day"); } }); }; if (window.SSMPDDoctorAccount) { go(); return; } c.innerHTML = '<div class="section">جارٍ التحميل…</div>'; Promise.resolve(window.SSMPDLazy ? window.SSMPDLazy.script(["assets/js/management/doctor-account.js?v=h-dfa202407a4b"]) : null).then(function () { if (c.isConnected && window.SSMPDDoctorAccount) go(); }).catch(function () { c.innerHTML = '<div class="section">تعذر تحميل الشاشة. أعد المحاولة.</div>'; }); } },
     // «الأسئلة والقرارات» (owner 2026-12-26): one account only (roles.js); its files load with it
@@ -397,6 +397,8 @@
     if(window.SSMPDDashboardHelp)window.SSMPDDashboardHelp.mount({tab:function(){return currentTab;},tabs:function(){var a=window.SSMPDAuth.currentAdmin;return a?Object.keys(TAB_LABELS).filter(function(t){return R.canSeeTab(a,t);}):[];},navigate:switchTab});
     setupNotifications(admin);
     setupKudos(admin);
+    /* «مشرف النظام (اطّلاع فقط)» (owner 2026-12-18): his screen layer loads only for him (lazy — nobody else downloads it) */
+    if (R.isSupervisor && R.isSupervisor(admin) && window.SSMPDLazy) window.SSMPDLazy.script('assets/js/system-supervisor.js?v=h-684872b8c36f').then(function () { if (window.SSMPDSupervisor) window.SSMPDSupervisor.mount(admin); }).catch(function () {});
 
     // نرجّع آخر تاب كان مفتوح (لو لسه موجود ومسموح للدور ده) بدل ما نرجع دايماً للشاشة الافتراضية
     // — كده الريفريش/رجوع للصفحة (F5) ما يرجعش المستخدم للرئيسية من غير داعي
@@ -909,6 +911,7 @@
     if(type==='meeting'){if(window.SSMPDMeetings&&window.SSMPDMeetings.openInvite)window.SSMPDMeetings.openInvite(id);return;}  // «الاجتماعات» الدعوة والتذكير (owner 2026-12-15)
     if(type==='rq_decision'){if(window.SSMPDRequestDecisions)window.SSMPDRequestDecisions.open(id);return;}  // «طلبك اتقبل / اترفض» (owner 2026-12-05)
     if(type==='sys_alert'){if(window.SSMPDSystemAlerts)window.SSMPDSystemAlerts.open(id);return;}  // «تنبيه النظام» — الربط مع ماسا (owner 2026-12-09)
+    if(type==='purchase_cycle'){if(window.SSMPDApprovalsBanner&&window.SSMPDApprovalsBanner.purchase)window.SSMPDApprovalsBanner.purchase(id);return;}  // «دورة الشراء» (draft 2026-12-31)
     if(type==='claude_ask'){if(window.SSMPDModRequest&&window.SSMPDModRequest.ask)window.SSMPDModRequest.ask('mine');return;}  // «كلود بيسألك» — تذكير (owner 2026-12-24)
     if(type==='modreq_msg'){if(window.SSMPDModRequest&&window.SSMPDModRequest.openAt)window.SSMPDModRequest.openAt(id);return;}  // a new comment under «طلب تعديل» (owner 2026-12-26)
     if(type==='claude_decisions'){if(!R.canSeeTab(admin,'questions_decisions'))return;var ready=!!window.SSMPDDecisions;switchTab('questions_decisions');if(id){if(ready)window.SSMPDDecisions.open(id);else var qd=0,qt=setInterval(function(){if(window.SSMPDDecisions&&document.querySelector('.qd')){clearInterval(qt);window.SSMPDDecisions.open(id);}else if(++qd>50)clearInterval(qt);},100);}return;}  // «الأسئلة والقرارات»: the owner's morning line, or a comment (owner 2026-12-26)

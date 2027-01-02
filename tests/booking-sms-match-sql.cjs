@@ -28,7 +28,7 @@ const AR = s => s.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   await as(1); const ws = await rpc('clinic_reception_bootstrap');
   const cmd = (a, p) => rpc('clinic_reception_command', { p_workspace: ws, p_action: a, p_payload: p, p_token: randomUUID() });
   const cairo = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(ms));
-  const today = cairo(Date.now()), tomorrow = cairo(Date.now() + 86400000), at = (day, hm) => new Date(day + 'T' + hm + ':00+02:00').toISOString();
+  const today = cairo(Date.now()), tomorrow = cairo(Date.now() + 86400000), at = (day, hm) => new Date(day + 'T' + hm + ':00' + new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',timeZoneName:'longOffset'}).format(new Date(day+'T12:00:00Z')).slice(-6)).toISOString();
   let s = await rpc('clinic_reception_snapshot', { p_workspace: ws, p_from: today, p_to: today });
   const prov = s.providers[0].id, dept = s.providers[0].department, svc = (await cmd('service', { code: 'CHK', name: 'كشف', department: dept, price: 300, minutes: 15, bom: [] })).id;
   await db.exec('reset role');

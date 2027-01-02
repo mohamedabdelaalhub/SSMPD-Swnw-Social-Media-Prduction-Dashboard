@@ -1,0 +1,24 @@
+/* «مستندات الحجز» (owner 2026-12-24, reception-booking-documents.js): step 2 of the new booking order, the booking's papers window, its card and the manager's list */
+.bdx{border:1px solid var(--calm-line);border-radius:var(--calm-r-inner);padding:14px;background:#fff;display:grid;gap:10px;min-width:0}
+.bdx[hidden],.bdx-body [hidden]{display:none!important}
+.bdx .bw-sec{margin:0}.bdx [data-bdx-rows]{display:grid;gap:10px;min-width:0}
+.bdx-row{border:1px solid var(--calm-line);border-radius:12px;padding:12px;display:grid;gap:10px;min-width:0}
+.bdx-row.is-ok{border-color:var(--c-positive)}
+.bdx-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bdx-h b{font-size:14px;color:var(--calm-ink)}.bdx-h small{font-size:12px;color:var(--calm-ink-3)}
+.bdx-chip{margin-inline-start:auto;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:var(--calm-sunk);color:var(--calm-ink-2)}
+.bdx-chip.is-ok{background:var(--c-positive-tint);color:var(--c-positive)}.bdx-chip.is-no{background:var(--calm-orange-tint);color:var(--calm-orange-ink)}.bdx-chip.is-go{background:var(--calm-blue-tint);color:var(--calm-blue)}
+.bdx-row .bdx-exp{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;font-size:13px;color:var(--calm-ink-2)}
+.bdx-exp input{min-height:44px;flex:1;min-width:0;max-width:220px;border:1px solid var(--calm-line);border-radius:12px;padding:0 12px;font:inherit}
+.bdx-row input[type=file]{max-width:100%;font-size:13px}
+.rx-modal.bdx-modal .modal{width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden;padding:0}
+.bdx-body{padding:16px;display:grid;gap:12px;overflow:auto;min-width:0}
+.bdx-body p{margin:0;font-size:13px;line-height:1.7;overflow-wrap:anywhere}.bdx-quiet{color:var(--calm-ink-2)}.bdx-fail{color:var(--calm-red);font-weight:700}.bdx-okline{color:var(--c-positive);font-weight:700}
+.bdx-body .bdx-top{font-weight:700;font-size:14px;padding:10px 12px;border-radius:12px}.bdx-top.is-no{background:var(--calm-orange-tint);color:var(--calm-orange-ink)}.bdx-top.is-ok{background:var(--c-positive-tint);color:var(--c-positive)}
+.bdx-body .btn{min-height:44px;justify-self:start}.bdx-fail .btn{min-height:36px;margin-inline-start:6px}.bdx-body .btn.is-busy{opacity:.6}
+.bdx-ex{border-top:1px solid var(--calm-line);padding-top:12px;display:grid;gap:10px}.bdx-ex label,.bdx-un label{display:grid;gap:6px;font-size:13px;color:var(--calm-ink-2)}
+.bdx-ex textarea,.bdx-un input{width:100%;box-sizing:border-box;min-height:44px;border:1px solid var(--calm-line);border-radius:12px;padding:8px 12px;font:inherit}
+.bdx-acts{display:flex;gap:8px;flex-wrap:wrap}.bdx-un summary{cursor:pointer;font-size:13px;color:var(--calm-ink-3);min-height:32px;display:inline-flex;align-items:center}.bdx-un[open]{display:grid;gap:8px}
+.bdx-badge{font:inherit;font-size:13px;font-weight:700;min-height:36px;padding:4px 12px;border:0;border-radius:999px;cursor:pointer;margin:4px 0;text-align:start;max-width:100%}
+.bdx-badge.is-no{background:#FEF1EB;color:#B8410F}.bdx-badge.is-ok{background:var(--c-positive-tint);color:var(--c-positive)}.bdx-badge.is-q{background:#EEF2FB;color:#0F369D}
+.bdx-wait{background:var(--calm-surface);border-radius:var(--calm-r-card);box-shadow:var(--calm-shadow);padding:16px 20px;margin:0 0 16px;display:grid;gap:10px}
+.bdx-wait h3{margin:0;font-size:16px}.bdx-wait article{display:flex;align-items:center;gap:12px;border:1px solid var(--calm-line);border-radius:12px;padding:10px 14px}.bdx-wait article>div{flex:1;min-width:0}.bdx-wait b,.bdx-wait small{display:block;overflow-wrap:anywhere}.bdx-wait small{font-size:12px;color:var(--calm-ink-2)}.bdx-wait .btn{min-height:40px;flex:none}

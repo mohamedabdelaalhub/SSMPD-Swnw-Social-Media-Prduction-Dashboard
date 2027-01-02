@@ -6,7 +6,7 @@
 const {JSDOM}=require('./helpers/page-jsdom.cjs'),fs=require('fs'),assert=require('node:assert/strict');const tick=(ms=20)=>new Promise(r=>setTimeout(r,ms));
 function page(st,rpcErr){const w=new JSDOM('<div id="host"></div>',{runScripts:'outside-only',url:'https://x.test/'}).window,d=w.document,calls=[],sends=[];
  w.SSMPDDb={client:{rpc:async(fn,a)=>{calls.push([fn,a]);if(fn==='clinic_finance_intermediate')return {data:st};if(rpcErr&&fn===rpcErr[0])return {error:rpcErr[1]};return {data:{}};}}};
- w.SSMPDToast={show(){}};w.SSMPDPeerHandover={openSend:o=>sends.push(o)};w.SSMPDFinanceControls={panel:()=>''};w.eval(fs.readFileSync('assets/js/finance/finance-intermediate.js','utf8'));
+ w.SSMPDToast={show(){}};w.SSMPDPeerHandover={openSend:o=>sends.push(o)};w.SSMPDFinanceControls={panel:()=>''};w.eval(fs.readFileSync('assets/js/finance/finance-charge-month.js','utf8'));w.eval(fs.readFileSync('assets/js/finance/finance-intermediate.js','utf8'));
  return {w,d,calls,sends,q:s=>d.querySelector(s)};}
 const base={register:{name:'خزينة مريم',cashier:'مريم'},me:{cashier:true,approver:false},alert_amount:3000,week:{},receipts:[],payouts:[],deposits:[],reminders:[]};
 (async()=>{
@@ -19,7 +19,7 @@ const base={register:{name:'خزينة مريم',cashier:'مريم'},me:{cashier
  P.q('[data-int-main]').click();assert.equal(JSON.stringify(P.sends.pop()),'{"only":"main"}','«سلّم للرئيسية» → main only');
  // refusal hint, in the expense window; ✕ closes
  P=page(st,['clinic_finance_request',{message:'x',hint:'pending_payouts'}]);await P.w.SSMPDFinanceIntermediate.load(P.d.getElementById('host'));
- P.q('[data-int-elec]').click();let m=P.q('.int-modal');assert.match(m.textContent,/المتاح للصرف من خزينتك/);const f=m.querySelector('form');f.elements.amount.value='100';f.elements.reason.value='كارت الكهرباء';f.elements.evidence.value='12';
+ P.q('[data-int-elec]').click();let m=P.q('.int-modal');assert.match(m.textContent,/المتاح للصرف من خزينتك/);const f=m.querySelector('form');f.elements.amount.value='100';f.elements.reason.value='كارت الكهرباء';f.elements.evidence.value='12';await tick();m.querySelector('[data-chm-q=for] button[data-m]').click();
  f.dispatchEvent(new P.w.Event('submit',{cancelable:true}));await tick(30);assert.match(m.querySelector('.int-err').textContent,/اعتمد أو ارفض الطلبات المنتظرة أولًا/);
  m.querySelector('.modal-close').click();assert.ok(!P.q('.int-modal'),'✕ closes');
  // reviewer sees in_drawer + incoming amount

@@ -172,13 +172,27 @@
     return load().then(function () { return root; });
   }
   function show(r) { var R = w.SSMPDReception; return R && R.openAppointment ? Promise.resolve(R.openAppointment(r.id, r.day)) : Promise.reject(new Error('افتح الحجز من «خدمات العيادات الخارجية»')); }
+  /* a booking of before midnight answered after it: its visit belongs to today, so the booking's own day does not carry it. Bring that one visit
+     (with its services and invoices) from today's list into the open screen; only what is missing is added, and the next refresh replaces it */
+  function bring(c, visit) {
+    var day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    return Promise.resolve(w.SSMPDDb.receptionSnapshot(c.workspace, day, day)).then(function (t) {
+      var mine = ((t && t.visits) || []).filter(function (v) { return v.id === visit; }), orders = ((t && t.orders) || []).filter(function (o) { return o.visit_id === visit; });
+      if (!mine.length) return;
+      var ids = orders.map(function (o) { return o.id; }), put = function (k, rows) {
+        var list = c.data[k] || (c.data[k] = []); rows.forEach(function (x) { if (!list.some(function (y) { return y.id === x.id; })) list.push(x); });
+      };
+      put('orders', orders); put('invoices', ((t && t.invoices) || []).filter(function (i) { return i.visit_id === visit || ids.indexOf(i.order_id) !== -1; })); put('visits', mine);
+    });
+  }
   /* the usual collect window needs the visit loaded: open the booking on its day, then press its own «حصّل» */
   function collect(r, visit) {
     return show(r).then(function () {
-      var end = Date.now() + 12000;
+      var end = Date.now() + 12000, asked = null;
       return new Promise(function (ok) { (function tick() {
-        var c = w.SSMPDReception.ctx && w.SSMPDReception.ctx(), A = w.SSMPDArrivalCollect;
-        if (!d.querySelector('.rx-modal') && c && A && A.collectVisit && ((c.data && c.data.visits) || []).some(function (v) { return v.id === visit; })) { ok(A.collectVisit(c, visit)); return; }
+        var c = w.SSMPDReception.ctx && w.SSMPDReception.ctx(), A = w.SSMPDArrivalCollect, has = function (k, id) { return ((c.data && c.data[k]) || []).some(function (x) { return x.id === id; }); };
+        if (c && asked !== c.data && has('appointments', r.id) && !has('visits', visit)) { asked = c.data; bring(c, visit).catch(function () {}).then(function () { end = Date.now() + 12000; tick(); }); return; }
+        if (!d.querySelector('.rx-modal') && c && A && A.collectVisit && has('visits', visit)) { ok(A.collectVisit(c, visit)); return; }
         if (Date.now() > end) { toast('الزيارة اتفتحت. دوس «حصّل» من هناك.', 'info'); ok('none'); return; } setTimeout(tick, 150);
       })(); });
     }).catch(function (e) { toast(e.message || 'الزيارة ما اتفتحتش. جرّب تاني.', 'error'); return 'none'; });

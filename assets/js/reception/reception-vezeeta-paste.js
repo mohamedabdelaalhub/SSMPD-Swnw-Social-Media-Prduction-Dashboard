@@ -98,6 +98,7 @@ function wire(form,ctx){if(!form||(ctx&&ctx.appointment)||form.querySelector('[d
   [st,el.custom_time].forEach(function(x){if(x)x.addEventListener('change',function(){if(!self){mine=false;note.hidden=true;}});});
   watch=new MutationObserver(put);watch.observe(st,{childList:true});put();}
  apply.onclick=function(){var r=cur;if(!r)return;var doc=pick||sure(matchDoctors(r.doctor,data.providers));if(!doc)return;var el=form.elements,pt=patientByPhone(r.phone);
+  if(form._bwPaste)form._bwPaste();/* the new booking order: a platform patient is cash */
   if(el.source){el.source.value='vezeeta';fire(el.source);var det=el.source.closest('details');if(det)det.open=true;}
   if(pt&&el.patient_id){el.patient_id.value=pt.id;fire(el.patient_id);}
   else{var s=form.querySelector('[data-archive-search]');if(s){s.value=r.phone;fire(s,'input');}}

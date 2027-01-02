@@ -52,6 +52,10 @@ const vals=f=>[...f.elements.shift_id.options].map(o=>o.value);
  t.S.ensure=()=>({data:{enabled:true,shift_id:'s9',opened:false}});t.S.pay=()=>({data:null,error:{message:'اتدفعت قبل كده'}});r=await t.rpc('collect',{method:'cash',shift_id:'auto'},'k2');assert.ok(r.error);t.S.pay=()=>({data:{ok:2}});r=await t.rpc('collect',{method:'cash',shift_id:'auto'},'k2');assert.equal(r.data.ok,2);
  // an open shift is still picked as today; the trial workspace never gets "auto"
  t.c.data.shifts=[{id:'s3',register_id:'r',cashier_id:'me',status:'open'}];t.form.elements.shift_id.innerHTML='';t.w.paint(t.c,t.form,null);assert.deepEqual(vals(t.form),['','s3']);assert.equal(t.form.elements.shift_id.value,'s3');
+ // my shift left open from another work day is not offered: «auto» lets the server close it and open today's. A colleague's stays; OFF keeps it as today
+ {const old=new Date(Date.now()-30*36e5).toISOString(),list=[{id:'s3',register_id:'r',cashier_id:'me',status:'open',opened_at:old},{id:'s4',register_id:'r2',cashier_id:'you',status:'open',opened_at:old}];
+  t.c.data.shifts=list;t.form.elements.shift_id.innerHTML='';t.w.paint(t.c,t.form,null);assert.deepEqual(vals(t.form),['','auto','s4']);assert.equal(t.form.elements.shift_id.value,'auto');
+  const f=await boot(false,{shifts:list});f.w.paint(f.c,f.form,null);assert.equal(f.form.elements.shift_id.value,'s3');}
  t.c.data={workspace:{mode:'trial'},registers:[],shifts:[]};t.form.elements.shift_id.innerHTML='';t.w.paint(t.c,t.form,null);assert.deepEqual(vals(t.form),['']);
  assert.match(split,/autoShift\(c\.data\.workspace\)&&\/\^\(cash\|pos\)\$\/\.test\(v\['method_'\+n\]\)\?'auto':null/,'the split window uses the same rule');
  console.log('PASS simple shifts auto-open screens: OFF unchanged; opens before the payment; one opening for two payments; wallet untouched; failures send nothing; retry pays');

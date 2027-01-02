@@ -14,7 +14,7 @@ window.HIN={state:{uncounted:[]},inbox:{incoming:[]}};
 window.SSMPDDb={client:{rpc:(n,a)=>{if(n!=='clinic_finance_overview')calls.push({n,...a});if(FAIL&&n!=='clinic_finance_overview'){const m=FAIL;FAIL='';return Promise.resolve({error:{message:m}});}
  if(n==='clinic_finance_overview')return Promise.resolve({data:{can_review:true,needs:[],cash_on_hand:{amount:15850,registers:3,trend7:[1,2,3,4,5,6,7]}}});
  if(n==='clinic_finance_cash_on_way')return WAY?Promise.resolve({data:WAY}):Promise.resolve({error:{message:'no function'}});
- if(n==='clinic_finance_simple_shifts_switch'){if(a.p_action!=='check'){SW.enabled=a.p_action==='on';SW.blind=SW.enabled;SW.can_turn_on=!SW.enabled;SW.changed_at=ago(0);DATA.enabled=OPT.enabled=SW.enabled;}return Promise.resolve({data:JSON.parse(JSON.stringify(SW))});}
+ if(n==='clinic_finance_simple_shifts_switch'){if(a.p_action!=='check'){SW.enabled=a.p_action==='on';SW.can_turn_on=!SW.enabled;SW.changed_at=ago(0);DATA.enabled=OPT.enabled=SW.enabled;}return Promise.resolve({data:JSON.parse(JSON.stringify(SW))});}
  if(n==='clinic_finance_money_holders'){if(a.p_action==='remind'){DATA.items.forEach(i=>i.reminded_at=ago(0));return Promise.resolve({data:{reminded:['هند','رامي']}});}return Promise.resolve({data:a.p_action==='options'?OPT:DATA});}
  if(n==='clinic_finance_hand_in')return Promise.resolve({data:HIN[a.p_action]||{}});return Promise.resolve({data:null});}}};
 ${route}
@@ -34,7 +34,7 @@ await page.click('[data-sw-how]');await page.waitForSelector('[data-ss-how]');aw
 await go(()=>{DATA.enabled=false;DATA.items=[];SW.checks=SW.checks.filter(c=>c.level!=='stop');SW.can_turn_on=true;SW.unknown_on_way=40;});await setup();t=await text('[data-sw]');assert.match(t,/من غير اسم[\s\S]*40/);assert.doesNotMatch(t,/لازم يخلص/);
 await page.click('[data-sw-go="on"]');assert.deepEqual(await sw(),['check'],'one tap turns nothing on');assert.match(await text('[data-sw-sure]'),/لكل الفروع[\s\S]*محتاجة مراجعة/);await page.click('[data-sw-no]');assert.equal(await page.locator('[data-sw-sure]').isVisible(),false);await page.click('[data-sw-go="on"]');await shot('26-owner-switch-ready',1240);
 await page.evaluate(()=>{FAIL='النت قطع';});await page.click('[data-sw-yes]');await page.waitForFunction(()=>/النت قطع/.test(document.querySelector('[data-sw] [data-ss-err]').textContent));await page.click('[data-sw-yes]');await page.waitForSelector('[data-sw-go="off"]');assert.ok((await page.evaluate(()=>hits)).includes('toast:الورديات البسيطة اشتغلت'));
-t=await text('[data-sw]');assert.match(t,/شغّالة/);assert.match(t,/4 الفجر لسه ما اشتغلش/);assert.equal(await has('[data-sw-blind]'),0);
+t=await text('[data-sw]');assert.match(t,/شغّالة/);assert.match(t,/4 الفجر لسه ما اشتغلش/);assert.doesNotMatch(t,/العدّ الأعمى|من غير ما يشوف/,'the switch says nothing about hiding, it hides nothing');
 // closing the list refreshes the settings under it
 await page.click('[data-sw] [data-ss-x]');await page.waitForFunction(()=>/شغّالة\. أي تغيير/.test((document.querySelector('[data-mh-set]')||{}).innerText||''));assert.equal(await has('[data-mh-set]'),1);
 // back to the old system: what is still on its way is said first
