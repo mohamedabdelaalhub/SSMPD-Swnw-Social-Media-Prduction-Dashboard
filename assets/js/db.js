@@ -1747,6 +1747,13 @@
     receptionBootstrap: function(){return handle(client.rpc("clinic_reception_bootstrap",{}));},
     receptionCatalogIssues: function(){return handle(client.rpc("clinic_reception_catalog_issues",{}));},
     receptionSnapshot: function(workspace,from,to){return handle(client.rpc("clinic_reception_snapshot",{p_workspace:workspace,p_from:from,p_to:to}));},
+    /* «شاشة الاستقبال الخفيفة»: the same period without the price list, the other patients and the old messages (mig 20270103460000) */
+    receptionDay: function(workspace,from,to){return handle(client.rpc("clinic_reception_day",{p_workspace:workspace,p_from:from,p_to:to}));},
+    /* one doctor's services, the doctors of one service, a search, or a patient (mig 20270103450000); one patient's money and the packages for sale of one service (mig 20270103460000) */
+    receptionNeed: function(workspace,what,payload){return handle(client.rpc("clinic_reception_need",{p_workspace:workspace,p_what:what,p_payload:payload||{}}));},
+    /* who works on the light screen, and his own way back (mig 20270103470000) */
+    receptionLightScreen: function(on){return handle(client.rpc("clinic_reception_light_screen",{p_on:on==null?null:!!on}));},
+    receptionPatientsMoney: function(workspace,payload){return handle(client.rpc("clinic_reception_patients_money",{p_workspace:workspace,p_payload:payload}));},
     receptionExternalEnabled: function(){return handle(client.rpc('clinic_reception_external_enabled',{}));},
     receptionPatientBasic: function(workspace,action,payload){return handle(client.rpc("clinic_reception_patient_basic",{p_workspace:workspace,p_action:action,p_payload:payload}));},
     /* «ملف أرشيف من غير تليفون» (2026-12-08): the mobile the member typed for that file (reception-patient-search.js / patient-actions.js)

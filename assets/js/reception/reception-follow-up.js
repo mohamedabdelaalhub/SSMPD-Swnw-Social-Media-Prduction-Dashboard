@@ -49,7 +49,7 @@ var api={},TABS=[['book','احجز متابعة'],['ext','طلبات المدّ'
  [].forEach.call(ov.querySelectorAll('[data-fu-tab]'),function(b){b.onclick=function(){tab(b.getAttribute('data-fu-tab'));};});
  tab(opts.tab||'book');var x=ov.querySelector('[data-fu-close]');if(x.focus)x.focus();api._ov=ov;return Promise.resolve(true);};
 
-function bookTab(body,c,close,opts){var pats=(c&&c.data&&c.data.patients)||[];
+function bookTab(body,c,close,opts){if(w.SSMPDReceptionNeed&&w.SSMPDReceptionNeed.gate(c,function(){if(body.isConnected)bookTab(body,c,close,opts);})){body.innerHTML='<p class="fu-note" role="status">جاري التحميل…</p>';return;}var pats=(c&&c.data&&c.data.patients)||[];
  body.innerHTML='<label class="fu-f">المريض<input type="search" data-fu-q placeholder="اكتب الاسم أو رقم الملف أو التليفون" aria-label="دوّر على المريض"></label><div class="fu-pat" data-fu-pats></div><div data-fu-src></div>';
  var q=body.querySelector('[data-fu-q]'),list=body.querySelector('[data-fu-pats]');
  function paint(){var v=norm(q.value.trim());var rows=(v?pats.filter(function(p){return norm([p.name,p.file_no,p.phone].join(' ')).indexOf(v)>=0;}):[]).slice(0,20);

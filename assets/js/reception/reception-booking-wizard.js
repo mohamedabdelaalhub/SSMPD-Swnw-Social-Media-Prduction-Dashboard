@@ -420,5 +420,5 @@ function decorate(ctx,section){cardCtx={ctx:ctx,section:section};var ws0=ctx&&ct
     rpc({p_workspace:ctx.workspace,p_action:'delete',p_payload:{id:dd.id}}).then(refreshCards,function(err){W.alert('ما اتمسحتش: '+(err&&err.message||err));});}};
  }).catch(function(){});}
 
-W.SSMPDBookingWizard={orderOn:orderOn,switches:switches,enhance:enhance,decorate:decorate,_setPending:function(d){pending=d;}};
+W.SSMPDBookingWizard={orderOn:orderOn,needsAll:function(ws){return orderOn(ws)||docsOn(ws);},switches:switches,enhance:enhance,decorate:decorate,_setPending:function(d){pending=d;}};
 })();
