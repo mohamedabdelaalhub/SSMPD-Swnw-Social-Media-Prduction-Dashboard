@@ -254,12 +254,12 @@
     /* owner 2026-12-07: no register picker — ONE separate register «عهدة المنصات»; the setup only changes who is in charge of it */
     W.body.innerHTML = '<div class="pcu-l">خزنة العهدة<p class="pcu-note" data-pcu-reg-auto>' +
         'خزنة واحدة منفصلة اسمها «عهدة المنصات»، ينشئها النظام أول مرة ولا تُربط بخزنة أي موظف. تغيير المسؤول يتم على الخزنة نفسها بعد إغلاق ورديته عليها.</p></div>' +
-      '<label class="pcu-l">صاحب العهدة<select class="pcu-in" data-pcu-holder>' + (s.people || []).map(function (a) { return '<option value="' + esc(a.id) + '"' + (a.id === c.holder_id ? ' selected' : '') + '>' + esc(a.name) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="pcu-l">صاحب العهدة<select class="pcu-in" data-pcu-holder><option value="">— اختار الموظف —</option>' + (s.people || []).map(function (a) { return '<option value="' + esc(a.id) + '"' + (a.id === c.holder_id ? ' selected' : '') + '>' + esc(a.name) + '</option>'; }).join('') + '</select></label>' +
       '<label class="pcu-l">تاريخ البداية<input class="pcu-in" type="date" data-pcu-start value="' + esc(c.start_date || today()) + '"></label>' +
       '<p class="pcu-note">اعتبارًا من هذا التاريخ تُحوَّل نسبة المنصات من النقد في كل درج إلى العهدة في نهاية يوم الدرج.</p>' + foot('<button type="button" class="btn" data-pcu-send>حفظ</button>');
     W.body.querySelector('[data-pcu-cancel]').onclick = W.close;
     var send = W.body.querySelector('[data-pcu-send]');
-    send.onclick = function () { send.disabled = true;
+    send.onclick = function () { if (!W.body.querySelector('[data-pcu-holder]').value) return fail(W, Error('اختار صاحب العهدة')); send.disabled = true;
       rpc('settings', { holder_id: W.body.querySelector('[data-pcu-holder]').value, start_date: W.body.querySelector('[data-pcu-start]').value })
         .then(function () { toast('تم الحفظ ✓'); W.close(); load(box); }, function (e) { send.disabled = false; fail(W, e); }); };
   }

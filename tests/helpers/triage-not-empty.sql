@@ -5,7 +5,7 @@
 -- Unchanged: a draft may stay half written, who may save, the ranges, the log, the measuring supplies, signature, grants, search_path. No row is changed here.
 -- The rule sits in the innermost layer (clinic_reception.nursing_before_vitals), on one exact anchor: it holds whether or not 20261231950000
 --   (two nurses on one check, which patches public.nursing_before_cost) has run, and it then judges the merged check.
--- Rollback: supabase/rollbacks/20270101100000_triage_not_empty.rollback.sql — test: tests/triage-not-empty-sql.cjs
+-- Rollback: supabase/rollbacks/20270104140000_triage_not_empty.rollback.sql — test: tests/triage-not-empty-sql.cjs
 begin;
 -- >>> body >>>
 set local lock_timeout = '5s';

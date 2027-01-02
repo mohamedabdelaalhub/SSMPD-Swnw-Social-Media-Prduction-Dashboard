@@ -85,7 +85,7 @@ for(const [w,h] of [[1280,900],[390,844]]){
  await p.selectOption('[data-nd-kitloc]','L-M');assert(await fit(p),'no sideways scroll on the triage form at '+w);
  if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'vitals-'+w+'.png'),fullPage:true});
  await p.click('[data-nd="save_rec"]');await p.waitForSelector('.nd-stp [aria-current][data-v="3"]');await p.click('.calm-top [data-nd="list"]');await p.waitForSelector('.nd-pc');
- c=(await calls(p,'triage_save'))[0];assert.deepEqual(c[2].vital_states,{bp:'measured',pulse:'not_done',temp:'measured',spo2:'not_done',weight:'not_done',sugar:'refused'});
+ c=(await calls(p,'triage_save'))[0];assert.deepEqual(c[2].vital_states,{bp:'measured',temp:'measured',spo2:'not_done',sugar:'refused'});
  assert.equal(c[2].sugar_mgdl,null);assert.equal(c[2].temp_c,37.2);assert.equal(c[2].bp_sys,120);assert.equal(c[2].kit_location_id,'L-M');assert.equal(c[2].status,'recorded');
  assert((await toasts(p)).some(t=>t[1]==='warning'&&/متخصمتش: مفيش رصيد/.test(t[0])),'stock warning shown');
  assert.deepEqual(p.errors,[]);await p.close();

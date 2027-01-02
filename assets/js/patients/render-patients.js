@@ -3390,7 +3390,7 @@
       if (!doctors.length) {
         html += '<p style="color:var(--c-muted);font-size:13px;">مفيش حالياً أي حساب مفعّل عليه دور "طبيب سونو". فعّله من شاشة المستخدمين والصلاحيات الأول.</p>';
       } else {
-        html += '<div class="field"><label>اختر الطبيب</label><select id="ad-doctor">' +
+        html += '<div class="field"><label>اختر الطبيب</label><select id="ad-doctor" required><option value="">— اختار الطبيب —</option>' +
           doctors.map(function (d) { return '<option value="' + d.id + '">' + escapeHtml(d.name || d.email) + '</option>'; }).join("") +
           '</select></div><button class="btn" id="ad-confirm">تحويل</button>';
       }
@@ -3399,7 +3399,8 @@
       backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
       var confirmBtn = document.getElementById("ad-confirm");
       if (confirmBtn) confirmBtn.onclick = function () {
-        var doctorId = document.getElementById("ad-doctor").value;
+        var pick = document.getElementById("ad-doctor"), doctorId = pick.value;
+        if (!pick.reportValidity()) return;
         confirmBtn.disabled = true;
         window.SSMPDDb.assignPatientToDoctor(patientId, doctorId, me.id).then(function () {
           T.show("اتحوّلت الحالة للطبيب");

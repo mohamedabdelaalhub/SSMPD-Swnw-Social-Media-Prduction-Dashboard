@@ -59,7 +59,7 @@
       if (action === 'retry') return load();
       if (action === 'new') {
         var requestId = w.crypto.randomUUID();
-        return U.modal('تسجيل ضريبة مرتب — ' + month, U.select('person_id', 'الموظف', data.people.map(function (p) { return [p.id, p.full_name + ' — ' + p.code]; }), '') + amountFields(), function (v) {
+        return U.modal('تسجيل ضريبة مرتب — ' + month, U.person('person_id', 'الموظف', data.people.map(function (p) { return [p.id, p.full_name + ' — ' + p.code]; }), '') + amountFields(), function (v) {
           return command('create', { request_id: requestId, person_id: v.person_id, month: month + '-01', tax_type: 'salary_income', amount: v.amount, taxable_base: v.taxable_base, reference: v.reference });
         });
       }

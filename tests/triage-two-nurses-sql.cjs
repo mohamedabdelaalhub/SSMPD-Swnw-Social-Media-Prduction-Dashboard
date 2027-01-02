@@ -1,6 +1,6 @@
 // ci:fast
 // 20261231950000: two nurses on one pre-examination check. Real triage_save chain (nursing_before_cost → nursing_before_vitals), invented rows. Everything is run
-// alone and together with «no empty check» (20270101100000), applied before it and after it.
+// alone and together with «no empty check» (20270104140000), applied before it and after it.
 const assert=require('node:assert/strict'),{mig,rollback,N1,N2}=require('./helpers/patient-safety-db.cjs'),{makeTriage,NOT_EMPTY,id,WS}=require('./helpers/triage-db.cjs');
 const M='triage_two_nurses',F='public.nursing_before_cost(uuid,text,jsonb)',N3=id(13),DESK=id(14);
 const VF={bp:['bp_sys','bp_dia'],pulse:['pulse'],temp:['temp_c'],spo2:['spo2'],weight:['weight_kg'],sugar:['sugar_mgdl']};

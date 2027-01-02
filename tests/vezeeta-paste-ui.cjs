@@ -74,6 +74,23 @@ const cairoDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:
  await page.waitForFunction(()=>/مفيش ملف بالرقم ده/.test(document.querySelector('.rx-modal [data-vzp-out]').textContent));assert.match(await page.locator('.rx-modal [data-vzp-out]').textContent(),/7:30 م/);
  await page.locator('.rx-modal [data-vzp-cancel]').click();assert.equal(await page.locator('.rx-modal [data-vzp-panel]').isHidden(),true,'رجوع closes the panel');
  await page.locator('.rx-modal [data-rx-cancel]').click();
+ // (4) check L-F01: the hour of the message is kept when the service is picked after the paste; it used to become the nearest free time
+ const hm=t=>new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'}).format(new Date(t));
+ const paste=async(phone,time)=>{await page.locator('.rx-tl-book').first().click();await page.waitForSelector('.rx-modal [data-vzp]');await page.locator('.rx-modal [data-vzp-open]').click();
+  await page.fill('.rx-modal [data-vzp-text]','Dear Doctor Dina Hosny,  You received a new booking Hany Samir - '+phone+' Tomorrow '+tomorrow.slice(8,10)+'/'+tomorrow.slice(5,7)+' - '+time+' - Hadayek El-Ahram');
+  await page.waitForFunction(()=>{const b=document.querySelector('.rx-modal [data-vzp-apply]');return b&&!b.disabled;});await page.locator('.rx-modal [data-vzp-apply]').click();await page.waitForTimeout(300);
+  await page.selectOption('.rx-modal [name="service_id"]',service);await page.waitForTimeout(400);
+  return page.evaluate(()=>{const f=document.querySelector('.rx-modal form')||document.querySelector('.rx-modal'),n=f.querySelector('[data-vzp-time]');return {v:f.querySelector('[name="starts_at"]').value,c:(f.querySelector('[name="custom_time"]')||{}).value,note:n&&!n.hidden?n.textContent:''};});};
+ const at5=await paste('01000000002','5:00 PM'),kept=at5.v==='__custom__'?at5.c:at5.v&&hm(at5.v);assert.equal(kept,'17:00','the hour of the message, not the nearest free one');assert.equal(at5.note,'');
+ await page.locator('.rx-modal button[type="submit"]').click();await page.waitForSelector('.rx-modal',{state:'detached',timeout:8000});
+ s=await snapNow();assert.ok(s.appointments.some(x=>x.patient_id===p2&&x.starts_at.slice(0,10)===tomorrow&&hm(x.starts_at)==='17:00'),'saved at the hour of the message');
+ // an hour that is already taken is said, and nothing else is chosen in its place
+ const busy=await paste('01000000003','5:00 PM');assert.equal(busy.v,'');assert.match(busy.note,/ميعاد فيزيتا 5:00 م مشغول/);
+ // the user's own choice after that stays his when the list is drawn again
+ const other=await page.$$eval('.rx-modal [name="starts_at"] option',os=>os.filter(o=>o.value&&o.value!=='__custom__').pop().value);await page.selectOption('.rx-modal [name="starts_at"]',other);
+ assert.equal(await page.locator('.rx-modal [data-vzp-time]').isHidden(),true);await page.selectOption('.rx-modal [name="service_id"]',service);await page.waitForTimeout(300);
+ assert.equal(await page.locator('.rx-modal [data-vzp-time]').isHidden(),true,'the message no longer decides');await page.locator('.rx-modal [data-rx-cancel]').click();
+
  assert(!errors.length,errors.join('\n'));
  console.log('PASS vezeeta paste UI (reception, live, real server functions): «لصق رسالة فيزيتا» ✕/رجوع close; unreadable and other-branch messages blocked; Shamel SMS → doctor + patient + tomorrow + first free slot + «فيزيتا شامل» 40% with the message as proof (no card fields) → saved source vezeeta, proof stored; same SMS again → duplicate warning ('+dupShown+'); normal SMS with an unknown phone → «مفيش ملف», time 7:30 م.');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});

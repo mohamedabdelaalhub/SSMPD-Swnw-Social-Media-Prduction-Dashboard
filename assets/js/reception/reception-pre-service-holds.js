@@ -98,9 +98,9 @@
     if (w.SSMPDSelectSearch && w.SSMPDSelectSearch.scan) try { w.SSMPDSelectSearch.scan(row); } catch (e) {}
     row.querySelector('[data-ph-x]').onclick = function () { row.remove(); };
     f.onsubmit = function (e) {
-      e.preventDefault(); err.textContent = '';
+      e.preventDefault(); if (f._busy) return; err.textContent = ''; var ok = f.querySelector('[type=submit]'); f._busy = ok.disabled = true;
       var p = kind === 'return' ? rpc(ws, 'return', { id: id, reason: f.elements.reason.value }) : rpc(ws, 'handover', { ids: [id], to_admin_id: f.elements.to.value, note: f.elements.note.value });
-      p.then(function () { toast(kind === 'return' ? 'اتسجّل إن الفلوس رجعت — من غير أي قيد' : 'اتبعت التسليم — مستني زميلك يأكد إنه استلم'); done(); reload(c); }).catch(function (e2) { err.textContent = msg(e2); });
+      p.then(function () { toast(kind === 'return' ? 'اتسجّل إن الفلوس رجعت — من غير أي قيد' : 'اتبعت التسليم — مستني زميلك يأكد إنه استلم'); done(); reload(c); }).catch(function (e2) { f._busy = ok.disabled = false; err.textContent = msg(e2); });
     };
   }
 
@@ -127,11 +127,13 @@
         m.body.querySelector('[data-ph-back]').onclick = m.close;
         var f = m.body.querySelector('[data-ph-take]'); if (!f) return;
         f.onsubmit = function (e) {
-          e.preventDefault(); var err = f.querySelector('[data-ph-err]'), a = r2(f.elements.amount.value); err.textContent = '';
+          e.preventDefault(); var err = f.querySelector('[data-ph-err]'), a = r2(f.elements.amount.value), ok = f.querySelector('[type=submit]'); if (f._busy) return; err.textContent = '';
           if (!(a > 0)) { err.textContent = 'اكتب المبلغ'; return; }
+          /* locked from the first press until the window is drawn again: a second press before that took the same cash twice (N-F04) */
+          f._busy = ok.disabled = true;
           rpc(ws, 'take', { patient_id: v.patient_id, visit_id: visitId, amount: a, note: f.elements.note.value || undefined }, token)
             .then(function () { token = uuid(); toast('اتسجّل — ' + money(a) + ' ج.م معاك لحد «إنهاء الزيارة»'); draw(); reload(c); })
-            .catch(function (e2) { err.textContent = msg(e2); });
+            .catch(function (e2) { f._busy = ok.disabled = false; err.textContent = msg(e2); });
         };
       }).catch(function (e) { m.body.innerHTML = '<p class="dp-error" role="alert">' + esc(msg(e)) + '</p>'; });
     }

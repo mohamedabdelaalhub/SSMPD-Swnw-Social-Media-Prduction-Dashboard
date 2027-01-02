@@ -120,7 +120,7 @@ function draw(c,v,list,pulseCodes){var e=esc,data=c.data||{},ap=(data.appointmen
    return '<label class="xall-pick" data-xall-row="'+e(o.id)+'"><input type="checkbox" data-xall-on value="'+e(o.id)+'" checked><span><b>'+e(nameOf(o))+'</b><small>'+e((o.snapshot&&o.snapshot.minutes||'')+(o.snapshot&&o.snapshot.minutes?' د':''))+(isPulse(o)?' · بالنبضة':'')+'</small></span><span>'+num(netOf(o))+'</span></label>';}).join('')+'</div>'+
    '<p class="rbm-hint">شيل العلامة من أي خدمة مش هتتعمل دلوقتي، وهتفضل «مستنية تنفيذ».</p>';
  var docs=depts.map(function(dp){var first=list.filter(function(o){return (o.snapshot&&o.snapshot.department||'')===dp;})[0];
-   return '<label>الطبيب المنفذ'+(depts.length>1?' — '+e(dp):'')+'<select name="provider_'+e(dp)+'" data-xall-doc="'+e(dp)+'">'+provs(dp).map(function(p){return '<option value="'+e(p.id)+'"'+(first&&first.provider_id===p.id?' selected':'')+'>'+e(p.name)+'</option>';}).join('')+'</select></label>';}).join('');
+   return '<label>الطبيب المنفذ'+(depts.length>1?' — '+e(dp):'')+'<select name="provider_'+e(dp)+'" data-xall-doc="'+e(dp)+'"><option value="">اختار الطبيب</option>'+provs(dp).map(function(p){return '<option value="'+e(p.id)+'"'+(first&&first.provider_id===p.id?' selected':'')+'>'+e(p.name)+'</option>';}).join('')+'</select></label>';}).join('');
  var devList=data.devices||[],du=(data.device_uses||[]).filter(function(u){return list.some(function(o){return o.id===u.order_id;});})[0],
   defDev=ap.device_id||(du&&du.device_id)||(list.some(function(o){return o.snapshot&&o.snapshot.requires_device;})&&devList.length===1?devList[0].id:'');
  var devs=devList.map(function(x){return '<option value="'+e(x.id)+'"'+(defDev===x.id?' selected':'')+'>'+e(x.name)+'</option>';}).join('');
@@ -185,6 +185,7 @@ function draw(c,v,list,pulseCodes){var e=esc,data=c.data||{},ap=(data.appointmen
   checks(f,needDev?{snapshot:{requires_device:true}}:null,c,{hasMaterials:hasMat,count:p.cnt&&!p.nm,none:p.nm,countName:'session_pulses'}).forEach(function(x){bad.push(x);});
   if(p.meter&&p.pulse.length)p.pulse.forEach(function(o){var x=root.querySelector('[data-xall-pc="'+o.id+'"]');if(blank(x.value)||!(+x.value>0))bad.push([x,'اكتب عدد نبضات البند ده (أكبر من صفر)']);});
   if(p.meter&&p.haveTotal&&p.T<0)bad.push([p.cnt?f.session_pulses:f.meter_after,'إجمالي الجلسة أقل من نبضات البنود اللي بالنبضة']);
+  root.querySelectorAll('[data-xall-doc]').forEach(function(x){if(!x.value&&p.sel.some(function(o){return (o.snapshot&&o.snapshot.department||'')===x.getAttribute('data-xall-doc');}))bad.push([x,'اختار الطبيب المنفذ']);});
   var short=Object.keys(mats).some(function(k){var m=mats[k],bs=Object.keys(m.bom).reduce(function(t,x){return t+m.bom[x];},0);return bs>0&&m.qty<bs;});
   if(short&&blank(f.material_note.value))bad.push([f.material_note,'اكتب سبب إن المستلزمات أقل من المكونات']);
   var extra=Object.keys(mats).some(function(k){var m=mats[k],bs=Object.keys(m.bom).reduce(function(t,x){return t+m.bom[x];},0);return m.qty>bs&&((+itemOf(k).sale_price||0)>0||!!itemOf(k).billable_priced);});
