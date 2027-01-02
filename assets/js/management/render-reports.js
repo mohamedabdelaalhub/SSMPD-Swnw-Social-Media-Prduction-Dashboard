@@ -264,13 +264,18 @@
       cols: [C("section", "القسم", "status", SECTION), C("group", "المجموعة"), C("account", "الحساب"), C("name", "اسم الحساب"),
         C("current", "الفترة", "money"), C("previous", "الفترة السابقة", "money")],
       totalKeys: {},
-      load: function (f) { return rpc("report_branch_pnl", { p_from: f.from, p_to: f.to, p_branch: f.branch || null }); },
+      load: function (f) {
+        // owner 2027-01-01: expenses approved in one month and carried by another (mig 20270101500000); without them the report is as it was
+        return Promise.all([rpc("report_branch_pnl", { p_from: f.from, p_to: f.to, p_branch: f.branch || null }),
+          Promise.resolve().then(function () { return rpc("clinic_finance_charge_month", { p_action: "report", p: { from: f.from, to: f.to, branch: f.branch || null } }); }).catch(function () { return null; })])
+          .then(function (r) { if (r[0]) r[0].carried = r[1]; return r[0]; });
+      },
       tiles: function (d) {
         var t = d.totals || {};
         return [{ l: "صافي الربح", v: money(t.net), hero: true, neg: num(t.net) < 0, sub: "الفترة السابقة: " + money(t.net_prev) },
           { l: "الإيرادات", v: money(t.revenue), sub: "السابقة: " + money(t.revenue_prev) },
           { l: "مجمل الربح", v: money(t.gross), sub: "بعد تكلفة الخدمات " + money(t.cost) },
-          { l: "المصروفات الإدارية والأخرى", v: money(num(t.gna) + num(t.other)) }];
+          { l: "المصروفات الإدارية والأخرى", v: money(num(t.gna) + num(t.other)), sub: carriedText(d.carried) }];
       },
       extraFoot: function (d) { var t = d.totals || {}; return [["إجمالي الإيرادات", t.revenue, t.revenue_prev], ["تكلفة الخدمات", t.cost, t.cost_prev], ["مجمل الربح", t.gross, t.gross_prev],
         ["مصروفات إدارية وعمومية", t.gna, t.gna_prev], ["مصروفات أخرى", t.other, t.other_prev], ["صافي الربح", t.net, t.net_prev]]; }
@@ -754,6 +759,13 @@
     var last = pts[pts.length - 1];
     return '<svg viewBox="0 0 ' + w + " " + h + '" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="' +
       pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ") + '"/><circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="3.5"/></svg>';
+  }
+  function carriedText(c) {
+    var M = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+    var say = function (list, before) { return (list || []).map(function (x) { return money(x.amount) + " " + before + " " + M[+String(x.month).slice(5, 7) - 1] + " " + String(x.month).slice(0, 4); }); };
+    if (!c) return "";
+    var a = say(c["in"], "اتوافق عليها في"), b = say(c.out, "محسوبة على");
+    return (a.length ? "منها " + a.join("، و") + "." : "") + (a.length && b.length ? " " : "") + (b.length ? (a.length ? "و" : "") + "مش منها " + b.join("، و") + "." : "");
   }
   function tilesHtml(tiles) {
     return '<div class="rc-tiles">' + tiles.map(function (t) {
