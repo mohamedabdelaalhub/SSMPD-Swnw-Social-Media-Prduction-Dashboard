@@ -88,6 +88,7 @@ var HOW={list:['يمر كل مريض بثلاث خطوات: الاستلام، �
  wait:['تُسجَّل المستلزمات مع تنفيذ الخدمة، وتفتح هذه الخطوة تلقائيًا عند دخول المريض للكشف.','الخدمة التي ينفذها التمريض تُسجَّل مباشرة.','إذا تمت الخدمة والمريض ما زال في الانتظار، اضغط «تسجيل المستلزمات».']};
 function openHow(k){win('شرح','<div class="calm-dlg-b"><ul class="nd-how">'+HOW[k].map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></div>');}
 var STORES={stmoves:'moves',stwaste:'waste',stexpiry:'expiry'};
+function isNurse(){var R=window.SSMPDRoles,A=window.SSMPDAuth;return !!(R&&A&&A.currentAdmin&&R.hasAnyRole&&R.hasAnyRole(A.currentAdmin,['nursing','head_nursing']));}
 function kitManager(){var R=window.SSMPDRoles,A=window.SSMPDAuth;return !!(R&&A&&A.currentAdmin&&R.hasAnyRole&&R.hasAnyRole(A.currentAdmin,['head_nursing','super_admin','general_manager']));}
 /* ---------------- where each patient stands */
 function secRows(k){return ((data&&data.appointments)||[]).filter(function(a){return a.section===k;});}
@@ -130,7 +131,7 @@ function openMore(a){if(!a)return;var N=window.SSMPDPatientActionsNursing,id=' d
 function openDraftFor(a){var D=window.SWNWClinicalDrafts;if(!D){toast('تعذر فتح المسودة','error');return;}if(!a||(a.section!=='dental'&&a.section!=='physio'))return;D.open({kind:a.section,appointmentId:a.id,patientId:a.archive_patient_id,patientLabel:a.patient_name+(a.service?' — '+a.service:'')});}
 function notesHtml(){var items=(notes&&notes.items)||[];
  return subTop('التنبيهات',esc((notes&&notes.unread)||0)+' تنبيهات جديدة')+'<section class="calm-card" data-nd-notes>'+(items.length?items.slice(0,30).map(function(n){return line2(at('note',n.id,' data-appt="'+esc(n.appointment_id||'')+'" data-kind="'+esc(n.kind||'')+'"'),esc(n.title)+(n.read?'':' <span class="calm-word wait">جديد</span>'),'من الاستقبال · '+esc(ago(n.created_at)));}).join(''):'<p class="nd-line">لا توجد تنبيهات</p>')+'</section>';}
-function storesHtml(){var P=window.SSMPDPerformerSupplies,H=window.SSMPDNursingHome,b=(P?line2(at('performer'),'تنفيذ وتسجيل المستلزمات','كل خدمات القسم اليوم'):'')+(P&&kitManager()?line2(at('kit'),'طقم الفيتلة','مستلزمات قياس العلامات الحيوية'):'')+(P&&window.SSMPDOpenPack?line2(at('openpack'),'العبوة المفتوحة','المتبقي في العبوات والهالك منها'):'')+(window.SSMPDLazy?line2(at('myuse'),'استهلاكي اليوم وأمس','ما سجّلته من مستلزمات، والخدمات التي لم تُسجَّل بعد'):'');
+function storesHtml(){var P=window.SSMPDPerformerSupplies,H=window.SSMPDNursingHome,b=(P?line2(at('performer'),'تنفيذ وتسجيل المستلزمات','كل خدمات القسم اليوم'):'')+(P&&kitManager()?line2(at('kit'),'طقم الفيتلة','مستلزمات قياس العلامات الحيوية'):'')+(P&&window.SSMPDOpenPack?line2(at('openpack'),'العبوة المفتوحة','المتبقي في العبوات والهالك منها'):'')+(window.SSMPDLazy&&isNurse()?line2(at('nurwaste'),'تسجيل هالك القسم','صنف تالف أو منتهي الصلاحية من مخزن قسمك'):'')+(window.SSMPDLazy?line2(at('myuse'),'استهلاكي اليوم وأمس','ما سجّلته من مستلزمات، والخدمات التي لم تُسجَّل بعد'):'');
  return subTop('المستلزمات والمخزن','')+(b?'<section class="calm-card">'+b+'</section>':'')+(H?H.html({performer:!!P,kit:kitManager(),triage:true,stores:kitManager()&&!!window.SSMPDLazy}):'');}
 function secs(){return data.sections||[];}
 function match(a){var t=norm(q0);return (!only||stepOf(a)===only)&&(!t||norm(a.patient_name+' '+(a.file_no||'')).indexOf(t)>=0);}
@@ -199,6 +200,11 @@ function paint(){var r=root();if(!r)return;if(view==='steps'&&cur){paintSteps(r)
   window.SSMPDLazy.css('assets/css/inventory-nursing-stores.css?v=h-83b50b6aa08f').catch(function(){});
   window.SSMPDLazy.script(['assets/js/patients/nursing-my-use.js?v=h-2c193ef1e98b']).then(function(){if(em.isConnected)window.SSMPDNursingMyUse.mount(em,{back:home,record:window.SSMPDPerformerSupplies?function(){view='performer';paint();}:null});})
    .catch(function(e){if(!em.isConnected)return;toast((e&&e.message)||'تعذر فتح الشاشة','error');home();});return;}
+ if(view==='nurwaste'){/* «تسجيل هالك القسم» (request 63, mig 20270103100000): nursing and head nursing, loaded on the first press */
+  if(r.querySelector('[data-nd-sub="nurwaste"]'))return;r.innerHTML='<div data-nd-sub="nurwaste"></div>';var ew=r.querySelector('[data-nd-sub]');
+  window.SSMPDLazy.css('assets/css/inventory-nursing-stores.css?v=h-83b50b6aa08f').catch(function(){});
+  window.SSMPDLazy.script(['assets/js/inventory/inventory-nurse-waste.js?v=1']).then(function(){if(ew.isConnected)window.SSMPDNurseWaste.mount(ew,{back:home});})
+   .catch(function(e){if(!ew.isConnected)return;toast((e&&e.message)||'تعذر فتح الشاشة','error');home();});return;}
  if(STORES[view]){/* «حركة المخازن»، «الهالك»، «صلاحية الأدوية» (request 63, mig 20261227190000): head nursing and the managers, loaded on the first press */
   if(r.querySelector('[data-nd-sub="'+view+'"]'))return;var which=view;r.innerHTML='<div data-nd-sub="'+which+'"></div>';var es=r.querySelector('[data-nd-sub]');
   window.SSMPDLazy.css('assets/css/inventory-nursing-stores.css?v=h-83b50b6aa08f').catch(function(){});
@@ -376,7 +382,7 @@ function act(b){if(busy&&!/^(tab|chronic|other|yn|vs)$/.test(b.dataset.nd))retur
  else if(k==='other'){syncText();form.otherOn=!form.otherOn;paint();}
  else if(k==='yn'){syncText();form.t[b.dataset.name]=b.dataset.v==='1';paint();}
  else if(k==='vs'){syncText();form.vs=form.vs||{};form.vs[b.dataset.k]=b.dataset.v;if(b.dataset.v!=='measured')VIT.filter(function(x){return x[0]===b.dataset.k;})[0][2].forEach(function(n){form.t[n]='';});paint();}
- else if(k==='performer'||k==='kit'||k==='openpack'||k==='myuse'){from=view;view=k;form=null;paint();}
+ else if(k==='performer'||k==='kit'||k==='openpack'||k==='myuse'||k==='nurwaste'){from=view;view=k;form=null;paint();}
  else if(k==='nh'&&STORES[b.dataset.act]){from=view;view=b.dataset.act;form=null;paint();}
  else if(k==='nh'&&b.dataset.act==='vitals'){var w=ranked(secRows(sel).filter(function(a){return group(a)==='now';}));w=w.filter(function(a){return a.triage!=='recorded';})[0]||w[0];if(w)openTriage(w.id);else toast('لا يوجد مريض في الانتظار حاليًا','error');}
  else if(k==='nh'&&window.SSMPDNursingHome)window.SSMPDNursingHome.act(b.dataset.act,root());}
