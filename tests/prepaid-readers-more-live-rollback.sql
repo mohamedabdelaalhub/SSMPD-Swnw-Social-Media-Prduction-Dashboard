@@ -1,4 +1,4 @@
--- LIVE dry-run of 20270104600500_prepaid_receipt_readers_more: ONE transaction ending in ROLLBACK. Throwaway people (@invalid.test) and invented rows only; nothing real is printed. Expect 25 rows, all ok.
+-- LIVE dry-run of 20270104600500_prepaid_receipt_readers_more: ONE transaction ending in ROLLBACK. Throwaway people (@invalid.test) and invented rows only; nothing real is printed. Expect 26 rows, all ok.
 -- The same visit paid BEFORE its service is posted and paid AFTER it, with posting at «إنهاء» off and on: the department's net, the refund quote, the work day, the report of a mistake, «على حساب الموظف».
 -- The body and the way back are the files themselves, word for word. It stops itself after 48 seconds.
 begin;
@@ -214,6 +214,15 @@ create function pg_temp.fixed() returns text language sql as $f$ select concat_w
   (select md5(z::text) || coalesce(' ' || (z->>'error'), '') from pg_temp.rpc('desk1', 'select public.clinic_reception_doctor_payout(''detail'', $1)', jsonb_build_object('workspace_id', pg_temp.g('ws'), 'provider_id', pg_temp.g('doc'))) z)) $f$;
 create function pg_temp.inv(p text) returns uuid language sql as $f$ select i.id from clinic_reception.invoices i where i.visit_id = pg_temp.g(p || '.v') order by i.created_at, i.id limit 1 $f$;
 create function pg_temp.net(d date default current_date) returns numeric[] language plpgsql as $f$ declare r record; begin select * into r from clinic_finance.dept_net_month(d) x where x.dept = 'reception'; return array[r.revenue, r.performer_fees, r.supplies, r.cuts]; end $f$;
+-- the month without the invented receipts: they are moved out of it, read, and put back
+create function pg_temp.net_rest() returns numeric[] language plpgsql as $f$ declare v numeric[]; begin
+  begin execute 'set local session_replication_role = replica'; update clinic_reception.payments set created_at = '2020-03-15 12:00+02' where created_by = pg_temp.g('desk1'); v := pg_temp.net(); raise exception 'undo' using errcode = 'ZZ001'; exception when sqlstate 'ZZ001' then null; end; return v; end $f$;
+-- what the real receipts of this month that were taken before posting should add, worked out from the tables and not from the list of the file: income, fees, supplies, cuts
+create function pg_temp.real_first() returns numeric[] language sql as $f$ select array[0, coalesce(sum(q.part * c.fees), 0), coalesce(sum(q.part * (c.supplies + clinic_reception.supply_sale_cost(q.id))), 0), coalesce(sum(q.part * c.cuts), 0)]
+  from (select i.id, i.order_id, least(u.amount / nullif(i.amount, 0), 1) part from clinic_reception.payments y join clinic_reception.workspaces w on w.id = y.workspace_id and w.mode = 'live' join clinic_reception.credit_uses u on u.payment_id = y.id
+          join clinic_reception.allocations a on a.id = u.allocation_id join clinic_reception.invoices i on i.id = a.invoice_id
+         where y.created_by <> pg_temp.g('desk1') and public.staff_target_dept(y.created_by) = 'reception' and y.created_at >= public.staff_bd_lo(date_trunc('month', current_date)::date) and y.created_at < public.staff_bd_lo(clinic_reception.business_day(now()) + 1)) q
+  cross join lateral clinic_finance.order_direct_costs(q.order_id) c $f$;
 create function pg_temp.minus(a numeric[], b numeric[]) returns text language sql as $f$ select string_agg(trim_scale(x - y)::text, ' ' order by o) from unnest(a, b) with ordinality z(x, y, o) $f$;
 -- the refund quote: where the money came in, and whether it is the same shift
 create function pg_temp.quote(p text) returns text language sql as $f$ select concat_ws(' ', q->>'timing', q#>>'{origin,method}', case when q#>>'{origin,shift_id}' = pg_temp.g('sh1')::text then 'her drawer' else 'no drawer' end, q->>'refundable') from clinic_reception.refund_settlement_quote(pg_temp.g('ws'), jsonb_build_object('invoice_id', pg_temp.inv(p), 'channel', 'shift', 'shift_id', pg_temp.g('sh1'), 'paid_by', pg_temp.g('desk1'))) q $f$;
@@ -254,7 +263,7 @@ foreach s in array array['off', 'on'] loop perform pg_temp.sw(s = 'on');
 end loop;
 -- an earlier month: the same receipt moved to January 2020
 perform pg_temp.visit('past', array['A']); z := pg_temp.take('past', 400) || ' ' || pg_temp.exfin('past'); execute 'set local session_replication_role = replica'; update clinic_reception.payments set created_at = '2020-01-15 12:00+02' where id = pg_temp.g('past.r'); execute 'set local session_replication_role = origin';
-insert into was values ('past', z, pg_temp.net('2020-01-10')), ('now', null, pg_temp.net());
+insert into was values ('past', z, pg_temp.net('2020-01-10')), ('now', null, pg_temp.net()), ('rest', null, pg_temp.net_rest());
 insert into was values ('fixed', pg_temp.fixed());
 end $b$;
 -- >>> body >>>
@@ -307,8 +316,10 @@ do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perfo
 -- <<< body <<<
 do $b$ declare s text; i int := 0; z text; a text; f text; n0 numeric[]; n1 numeric[]; begin
 perform pg_temp.say(100, 'the drawers, what can be paid from them, the doctor''s dues, statement and payout at the desk read exactly as before the file', pg_temp.fixed() = (select w.x from was w where w.p = 'fixed'), pg_temp.fixed());
-n0 := (select n from was where p = 'now'); n1 := pg_temp.net();
-perform pg_temp.say(101, 'the month now: same income; the fee and the supply of the two receipts taken first are in, once', pg_temp.minus(n1, n0) = (select concat_ws(' ', '0', trim_scale(2 * split_part(x, ' ', 2)::numeric), trim_scale(2 * split_part(x, ' ', 3)::numeric), '0') from was where p = 'ona') , pg_temp.minus(n1, n0));
+n1 := pg_temp.net_rest(); n0 := (select n from was where p = 'rest'); f := pg_temp.minus((select n from was where p = 'now'), n0); z := pg_temp.minus(pg_temp.net(), n1);
+perform pg_temp.say(101, 'the invented receipts alone, this month with them less this month without them: before the file the costs of two of the four, now of all four, once', f = '920 200 40 0' and z = '920 400 80 0', f || ' / ' || z);
+select string_agg(trim_scale(round(x, 2))::text, ' ' order by o), coalesce(bool_and(abs(x - (n1[o] - n0[o])) < 0.03), false)::text into a, f from unnest(pg_temp.real_first()) with ordinality r(x, o);
+perform pg_temp.say(98, 'the rest of the month: same income, and the costs grow by exactly those of the real receipts taken before posting', f = 'true', 'moved ' || pg_temp.minus(n1, n0) || ' / expected ' || a);
 perform pg_temp.say(102, 'an earlier month reads exactly as before, although its receipt has the same fault', (select w.x = 'ok ok' and w.n = pg_temp.net('2020-01-10') and w.n[1] >= 400 from was w where w.p = 'past'), (select w.n::text from was w where w.p = 'past'));
 foreach s in array array['off', 'on'] loop perform pg_temp.sw(s = 'on');
   a := concat_ws(' | ', pg_temp.quote(s || 'a'), pg_temp.wday(s || 'a'), pg_temp.report(s || 'a'), pg_temp.offered(s || 'a')); f := concat_ws(' | ', pg_temp.quote(s || 'f'), pg_temp.wday(s || 'f'), pg_temp.report(s || 'f'), pg_temp.offered(s || 'f'));
