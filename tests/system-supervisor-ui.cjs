@@ -94,7 +94,7 @@ const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
 
   // ---------------- app.js loads it lazily, only for the supervisor
   { const app = fs.readFileSync('assets/js/app.js', 'utf8');
-    assert.match(app, /if \(R\.isSupervisor && R\.isSupervisor\(admin\) && window\.SSMPDLazy\) window\.SSMPDLazy\.script\('assets\/js\/system-supervisor\.js\?v=1'\)/);
+    assert.match(app, /if \(R\.isSupervisor && R\.isSupervisor\(admin\) && window\.SSMPDLazy\) window\.SSMPDLazy\.script\('assets\/js\/system-supervisor\.js\?v=[\w-]+'\)/);
     assert.ok(!fs.readFileSync('index.html', 'utf8').includes('system-supervisor.js'), 'not on the first page load');
     assert.ok(!fs.existsSync('assets/index/system-supervisor.js.json'), 'lazy, no index entry'); }
 
