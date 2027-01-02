@@ -82,7 +82,12 @@
         }).join('') + '</div>' : '<p class="fc-empty">مفيش حركات بين الفروع لسه.</p>');
       var nb = slot.querySelector('[data-ib-new]'); if (nb) nb.onclick = function () { openRequest(ctx, data); };
       Array.prototype.forEach.call(slot.querySelectorAll('[data-ib-review]'), function (b) { b.onclick = function () { var m = list.filter(function (x) { return x.id === b.getAttribute('data-ib-review'); })[0]; if (m) openReview(m, names); }; });
-    }).catch(function () { if (slot.isConnected) { slot.hidden = true; slot.innerHTML = ''; } });
+    }).catch(function (e) {
+      if (!slot.isConnected) return;
+      if (e && e.code === '42501') { slot.hidden = true; slot.innerHTML = ''; return; }   // not for this person: nothing to show
+      slot.hidden = false; slot.innerHTML = '<h3>الحساب الجاري بين الفروع</h3><p class="fc-empty" role="status">تعذر تحميل القسم ده. <button type="button" class="btn ghost sm" data-ib-retry>جرّب تاني</button></p>';
+      slot.querySelector('[data-ib-retry]').onclick = function () { fill(slot); };
+    });
   }
   function refresh() { Array.prototype.forEach.call(d.querySelectorAll('[data-ib-slot]'), fill); }
 

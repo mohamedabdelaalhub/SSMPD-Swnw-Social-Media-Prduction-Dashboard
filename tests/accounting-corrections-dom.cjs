@@ -113,6 +113,14 @@ function change(w,el){el.dispatchEvent(new w.Event('change',{bubbles:true}));}
   const e3=env('accountant',(fn,a)=>a.p_action==='list'?{counts:{new:1},rows:[row()]}:a.p_action==='context'?{age_days:40,invoices:[],receipts:[]}:null);
   const b3=await mount(e3);b3.querySelector('[data-cr-edit]').click();await tick(40);assert.ok(e3.d.querySelector('[data-cr-old]'),'older than 30 days → owner');}
 
+ // ------------------------------------------------------------------ «الفلوس هترجع»: refused while the money is still credit, the tick appears only then
+ {const e=env('accountant',(fn,a)=>{const p=a.p_payload||{};if(a.p_action==='list')return {counts:{refund:1},rows:[row({id:'r1',status:'refund_due',settle:'refund',can_close:true,can_prepare:false})]};
+   if(a.p_action==='close'){if(!p.keep_credit)return Error('الفلوس لسه ما اترجعتش: 1000 جنيه لسه رصيد للمريض');return {id:p.id,status:'done'};}return null;});
+  e.w.SSMPDFinanceCorrections._state.group='refund';const box=await mount(e);box.querySelector('[data-cr-close]').click();const W=e.d.querySelector('[data-cr-win]'),keep=W.querySelector('[data-cr-keep]'),b=W.querySelector('[data-cr-done]');
+  assert.equal(W.querySelector('[data-cr-keepl]').hidden,true);input(e.w,W.querySelector('[data-cr-cnote]'),'تمام');b.click();await tick(40);
+  assert.deepEqual(last(e,'close')[1].p_payload,{id:'r1',note:'تمام'});assert.match(W.textContent,/ما اترجعتش/);assert.equal(W.querySelector('[data-cr-keepl]').hidden,false);
+  keep.checked=true;b.click();await tick(40);assert.equal(last(e,'close')[1].p_payload.keep_credit,true);assert.equal(e.d.querySelector('[data-cr-win]'),null,'closed');}
+
  // ------------------------------------------------------------------ Mahmoud: approve / reject with the impact
  {const e=env('financial_manager',(fn,a)=>{const p=a.p_payload||{};
    if(a.p_action==='list')return {counts:{new:0,pending:2},rows:[row({id:'r1',status:'sent',correction_kind:'service_void',impact:IMP,settle:'refund',handled_by:'Mariam',reason:'استشارة مش كشف',can_prepare:false,can_close:false,can_decide:true}),

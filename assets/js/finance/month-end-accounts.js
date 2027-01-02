@@ -124,7 +124,7 @@ function load(box){box.setAttribute('aria-busy','true');var m=state.month||thisM
 function wire(box,s){
  var f=box.querySelector('[data-mea-month]');if(f)f.onsubmit=function(e){if(e&&e.preventDefault)e.preventDefault();state.month=f.elements.month.value;load(box);};
  box.querySelectorAll('[data-mea-rate]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-mea-rate'),p=(s.parties||[]).find(function(x){return x.key===k;})||{};
-   modal('نسبة '+p.name,fld('percent','النسبة %','number',p.percent==null?'':p.percent,'required min="0" max="100" step="0.001" inputmode="decimal"')+'<p class="rse-note" data-wide>'+(k==='tahera'?'نسبتنا من اللي المريض بيدفعه في مركز الطاهرة.':'نسبة المنصة من سعر الكشف المتنفذ (بعد الخصم). بتتطبق على الشهر كله.')+'</p>',
+   modal('نسبة '+p.name,fld('percent','النسبة %','number',p.percent==null?'':p.percent,'required min="0" max="100" step="0.001" inputmode="decimal"')+'<p class="rse-note" data-wide>'+(k==='tahera'?'نسبتنا من اللي المريض بيدفعه في مركز الطاهرة.':'نسبة المنصة من سعر الكشف المتنفذ (بعد الخصم).')+' بتتطبق على كل الشهور اللي لسه ما اتسددتش'+(p.rate_from?' (من شهر '+esc(String(p.rate_from).slice(0,7))+')':'')+'. الشهر اللي اتسدد أو اتراجع بيفضل بنسبته.</p>',
     async function(v){await rpc('set_rate',{party:k,percent:v.percent});toast('النسبة اتحفظت');load(box);});};});
  box.querySelectorAll('[data-mea-audit]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-mea-audit'),p=(s.parties||[]).find(function(x){return x.key===k;})||{},go=function(a){auditModal(k,p.name||k,s.month,a,function(){load(box);});};
    if(box._a)go(box._a);else rpc('audits',{}).then(go,function(e){toast(e.message||'تعذر','error');});};});
@@ -145,7 +145,12 @@ function itemModal(party,pct,done){var t=party==='tahera';
  var body=fld('ref','رقم الزيارة أو الحالة','text','','required minlength="1" maxlength="60"')+fld('description',t?'الأشعة اللي اتحوّلت':'الشغل (مثلاً: زيركون — اسم الدكتور)','text','','required minlength="2" maxlength="200"')+
   fld('amount',t?'المريض بيدفع هناك كام (جنيه)':'فاتورة المعمل (جنيه)','number','','required min="1" step="0.01" inputmode="decimal"')+
   '<p class="rse-note" data-wide>'+(t?'نسبتنا '+esc(pct==null?30:pct)+'% بتتحسب لوحدها وبتتحصل آخر الشهر.':'المبلغ بيتسدد للمعمل آخر الشهر من الخزينة الرئيسية.')+'</p>';
- modal(t?'تحويل أشعة لمركز الطاهرة':'فاتورة معمل أسنان',body,async function(v,k){var amt=+v.amount;if(!(amt>0))throw new Error('اكتب المبلغ');await rpc('add_item',{party:party,ref:v.ref,description:v.description,amount:amt,token:k});toast('اتسجل');if(done)done();},'سجّل');}
+ var again=false,root=modal(t?'تحويل أشعة لمركز الطاهرة':'فاتورة معمل أسنان',body,async function(v,k){var amt=+v.amount;if(!(amt>0))throw new Error('اكتب المبلغ');
+  // the server found the same number with the same amount: ask, and only a tick sends it again
+  var it={party:party,ref:v.ref,description:v.description,amount:amt,token:k};if(again)it.again=true;
+  await rpc('add_item',it).catch(function(e){if(/متسجلة قبل كده/.test(e&&e.message||''))askAgain();throw e;});toast('اتسجل');if(done)done();},'سجّل');
+ function askAgain(){if(!root||root.querySelector('[data-mea-again]'))return;var l=d.createElement('label');l.setAttribute('data-wide','');l.className='mea-again';l.style.cssText='display:flex;flex-direction:row;align-items:center;gap:8px';l.innerHTML='<input type="checkbox" data-mea-again style="width:auto;margin:0"> دي حالة تانية فعلًا، مش نفس الورقة';
+  root.querySelector('[data-mea-status]').after(l);l.querySelector('input').onchange=function(){again=this.checked;};}}
 function decorate(c,section){if(!c||!c.host||!c.data||!c.data.workspace||c.data.workspace.mode!=='live')return;if(section&&section!=='operations'&&section!=='appointments')return;
  var host=c.host;if(host.querySelector('[data-mea-card]'))return;
  rpc('my_items',{}).then(function(r){if(!r||!host.isConnected||host.querySelector('[data-mea-card]'))return;var wrap=d.createElement('div');wrap.innerHTML=cardHtml(r);var card=wrap.firstElementChild;

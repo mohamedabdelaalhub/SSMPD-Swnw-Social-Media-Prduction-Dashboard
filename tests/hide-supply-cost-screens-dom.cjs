@@ -30,7 +30,7 @@ const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
   const src = fs.readFileSync('assets/js/inventory/render-inventory.js', 'utf8');
   assert.match(src, /function noCost\(\)\{return !!\(state\.data&&state\.data\.can_see_cost===false\);\}/);
   assert.match(src, /concat\(noCost\(\)\?\['سعر البيع'\]:\['التكلفة','سعر البيع','الربح'\]/);
-  assert.match(src, /\(noCost\(\)\?'':'<td>'\+fmt\(m\.unit_cost\)\+'<\/td>'\)/);
+  assert.match(src, /\(noCost\(\)\?'':'<td>'\+fmt4\(m\.unit_cost\)\+'<\/td>'\)/);
   assert.match(src, /\(noCost\(\)\?'':' — '\+\(r\.request_type==='purchase'\?'سعر شراء':'تكلفة تقديرية'\)/);
   console.log('PASS cost hidden on screens: supplies / medicines / nursing-variance reports for head nursing (no cost column, tile or per-service cost table; quantities stay), accountant still sees cost; store movements / requests without cost for staff.');
 })().catch(e => { console.error(e); process.exit(1); });

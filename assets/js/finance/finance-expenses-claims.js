@@ -12,7 +12,7 @@
    edge functions ec-sync («↻ تحديث الآن») and ec-message. */
 (function(w,d){'use strict';
 var SST={pending:['مستني الاعتماد','wait'],approved:['اتسجل','ok'],rejected:['اترفض','bad']};
-var CLS={partner_card:['بطاقة محمد','me'],center_card:['بطاقة المركز','ct'],payment:['سداد','ok'],dashboard_payment:['سداد من الداشبورد','ok']};
+var CLS={partner_card:['بطاقة محمد','me'],center_card:['بطاقة المركز','ct'],center_refund:['بطاقة المركز','ct'],payment:['سداد','ok'],dashboard_payment:['سداد من الداشبورد','ok']};
 var VER={first:['أول مرة ✓','ok'],repeat:['جه قبل كده','rep'],absent:['ما جاش','no'],review:['محتاج مراجعة','rev']};
 var MET={cash:'كاش من الخزينة الرئيسية',bank:'تحويل بنكي'};
 var MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -82,7 +82,7 @@ function postHtml(o){var p=o.post||{},s=o.settings||{},bs=p.batches||[];
 function movementRows(o){var q=norm(S.q),cc=(o.settings||{}).center_card;
  return (o.movements||[]).filter(function(m){
   if(S.filter==='partner'&&m.class!=='partner_card')return false;
-  if(S.filter==='center'&&m.class!=='center_card')return false;
+  if(S.filter==='center'&&m.class!=='center_card'&&m.class!=='center_refund')return false;
   if(S.filter==='unclassified'&&!((m.class==='partner_card'||m.class==='center_card')&&!m.debit_account&&!m.posted))return false;
   if(S.filter==='payments'&&!(m.class==='payment'||m.class==='dashboard_payment'))return false;
   if(S.month&&m.month!==S.month)return false;
@@ -97,10 +97,10 @@ function movementsHtml(o){var all=movementRows(o),rows=all.slice(0,S.limit),mont
   '<select data-ec-month aria-label="شهر السحوبات"><option value="">كل الشهور</option>'+months.map(function(m){return '<option value="'+esc(m)+'"'+(S.month===m?' selected':'')+'>'+esc(ym(m))+'</option>';}).join('')+'</select>'+
   '<input type="search" data-ec-q placeholder="دوّر بالجهة أو الكود أو المبلغ…" value="'+esc(S.q)+'" aria-label="بحث في السحوبات"></div>'+
   '<div class="table-wrap"><table class="data-table ec-mv"><thead><tr><th>التاريخ</th><th>الجهة</th><th>البطاقة</th><th>القيمة</th><th>على مين</th><th>الحساب</th></tr></thead><tbody>'+
-  (rows.length?rows.map(function(m){var c=CLS[m.class]||[m.class,'g'],isPay=m.class==='payment'||m.class==='dashboard_payment';
-   var who=m.class==='center_card'?'مصروف المركز':m.class==='partner_card'?'دين للمركز لمحمد':'سداد لمحمد';
-   var st=isPay?'':(m.posted?chip(m.changed?'اترحّل — اتغيّر في الفايل':'اترحّل','ok'):m.pending_batch?chip('في دفعة مستنية','late'):!m.debit_account?'<button type="button" class="btn sm" data-ec-classify="'+esc(m.vendor||'')+'">صنّف</button>':(m.day&&from&&m.day<from)?chip('قبل يوم البدء','g'):chip('جاهز','g'));
-   return '<tr><td dir="ltr">'+esc(m.day||m.month||'')+'</td><td>'+esc(m.vendor||'')+'<br><small>'+esc(m.description||'')+(m.op_code?' · '+esc(m.op_code):'')+'</small></td><td>'+(m.card_last4?chip(c[0]+' '+m.card_last4,c[1]):chip(isPay?c[0]:'من غير رقم','g'))+'</td><td>'+(isPay?'<span class="ec-pos" dir="ltr">'+money(m.amount)+'</span>':neg(m.amount))+'</td><td>'+who+'</td><td>'+(m.debit_account?'<small>'+esc(acc[m.debit_account]||m.debit_account)+'</small><br>':'')+st+'</td></tr>';}).join(''):'<tr><td colspan="6">مفيش سطور بالفلتر ده</td></tr>')+
+  (rows.length?rows.map(function(m){var c=CLS[m.class]||[m.class,'g'],isPay=m.class==='payment'||m.class==='dashboard_payment',isBack=m.class==='center_refund';
+   var who=isBack?'استرداد للمركز':m.class==='center_card'?'مصروف المركز':m.class==='partner_card'?'دين للمركز لمحمد':'سداد لمحمد';
+   var st=isPay||isBack?'':(m.posted?chip(m.changed?'اترحّل — اتغيّر في الفايل':'اترحّل','ok'):m.pending_batch?chip('في دفعة مستنية','late'):!m.debit_account?'<button type="button" class="btn sm" data-ec-classify="'+esc(m.vendor||'')+'">صنّف</button>':(m.day&&from&&m.day<from)?chip('قبل يوم البدء','g'):chip('جاهز','g'));
+   return '<tr><td dir="ltr">'+esc(m.day||m.month||'')+'</td><td>'+esc(m.vendor||'')+'<br><small>'+esc(m.description||'')+(m.op_code?' · '+esc(m.op_code):'')+'</small></td><td>'+(m.card_last4?chip(c[0]+' '+m.card_last4,c[1]):chip(isPay?c[0]:'من غير رقم','g'))+'</td><td>'+(isPay||isBack?'<span class="ec-pos" dir="ltr">'+money(m.amount)+'</span>':neg(m.amount))+'</td><td>'+who+'</td><td>'+(m.debit_account?'<small>'+esc(acc[m.debit_account]||m.debit_account)+'</small><br>':'')+st+'</td></tr>';}).join(''):'<tr><td colspan="6">مفيش سطور بالفلتر ده</td></tr>')+
   '</tbody></table></div>'+(all.length>rows.length?'<button type="button" class="btn ghost" data-ec-more>اعرض أكتر ('+(all.length-rows.length)+')</button>':'')+'</section>';}
 
 function remaining(c){var paid=Math.max(+c.file_paid||0,+c.our_paid||0);return Math.max((+c.amount||0)-paid,0);}

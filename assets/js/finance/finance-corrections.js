@@ -295,11 +295,13 @@
     var refund = r.status === 'refund_due', W = win(refund ? 'الفلوس اترجعت للمريض؟' : 'مفيش غلطة؟', (r.patient || '') + ' · ' + visitLine(r));
     W.body.innerHTML = '<p class="cr-desc"><b>البلاغ:</b> ' + esc(r.description) + '</p>' +
       '<label class="cr-l" for="cr-cn">' + (refund ? 'اكتب اترجعت إزاي (رقم إيصال الاسترداد)' : 'اكتب ليه مفيش غلطة') + ' <em>(إجباري)</em></label><textarea id="cr-cn" class="cr-in" data-cr-cnote rows="2" maxlength="500"></textarea>' +
+      (refund ? '<label class="cr-check" data-cr-keepl hidden><input type="checkbox" data-cr-keep> المريض سايب الفلوس رصيد عندنا، مش هياخدها</label>' : '') +
       foot('<button type="button" class="btn" data-cr-done disabled>' + (refund ? 'اترجعت — اقفل البلاغ' : 'اقفل البلاغ') + '</button>');
     var note = W.body.querySelector('[data-cr-cnote]'), b = W.body.querySelector('[data-cr-done]');
     W.body.querySelector('[data-cr-cancel]').onclick = W.close;
     note.oninput = function () { b.disabled = String(note.value || '').trim().length < 3; };
-    b.onclick = function () { b.disabled = true; rpc('close', { id: r.id, note: String(note.value || '').trim() }).then(function () { toast('اتقفل ✓'); W.close(); load(box); }, function (e) { fail(W, e); b.disabled = false; }); };
+    b.onclick = function () { b.disabled = true; var keep = W.body.querySelector('[data-cr-keep]'), p = { id: r.id, note: String(note.value || '').trim() }; if (keep && keep.checked) p.keep_credit = true; rpc('close', p).then(function () { toast('اتقفل ✓'); W.close(); load(box); }, function (e) {
+      fail(W, e); b.disabled = false; if (keep && /ما اترجعتش/.test(e && e.message || '')) W.body.querySelector('[data-cr-keepl]').hidden = false; }); };
   }
 
   function fill() { d.querySelectorAll('[data-corrections]:not([data-ready])').forEach(function (b) { b.setAttribute('data-ready', ''); load(b); }); }

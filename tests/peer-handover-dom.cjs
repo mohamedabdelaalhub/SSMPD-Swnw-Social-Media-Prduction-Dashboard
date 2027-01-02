@@ -34,7 +34,8 @@ assert(!q('[data-peer-expected]'));calls.length=0;expected=300;await w.SSMPDPeer
 // incoming: reject needs a reason, accept sends counted
 calls.length=0;inbox={incoming:[{id:'h9',from_name:'دينا',amount:700,note:''}],outgoing:[]};w.SSMPDPeerHandover.poll();await wait(()=>q('[data-peer-in]'));
 assert.match(q('[data-peer-in]').textContent,/دينا/);q('[data-peer-reject]').click();assert.match(q('[data-peer-in] .peer-status').textContent,/سبب الرفض/);
-const h=q('[data-peer-in] form');h.elements.counted.value='700';h.dispatchEvent(new w.Event('submit',{cancelable:true}));await wait(()=>calls.some(c=>c[0]==='accept'));
+const h=q('[data-peer-in] form');h.elements.counted.value='7000';h.dispatchEvent(new w.Event('submit',{cancelable:true}));await new Promise(r=>setTimeout(r,20));assert.ok(!calls.some(c=>c[0]==='accept'),'a different number is asked about first');assert.match(q('[data-peer-in] .peer-status').textContent,/زميلك بعت/);
+h.elements.counted.value='700';h.dispatchEvent(new w.Event('submit',{cancelable:true}));await wait(()=>calls.some(c=>c[0]==='accept'));
 r=calls.find(c=>c[0]==='accept');assert.deepEqual([r[1].id,r[1].counted],['h9',700]);await wait(()=>!q('[data-peer-in]'));
 assert.deepEqual(errors,[]);console.log('PASS peer handover UI: send part / end of shift with counts, pending cancel shown, incoming accept with counted amount, reject needs a reason.');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});
