@@ -4,7 +4,9 @@
    credit + the cash he handed before the service), a small window asks for a short reason (5+ characters) and «كمّل التنفيذ». The server NEVER blocks an execution: the
    reason is stored after the execution as an audit row per service. No window for: a contract / insurance payer, a package
    entitlement, the doctor's own case, a trial workspace, or when the check itself fails (never stops the work).
-   Wraps SSMPDDb.receptionCommand (like nurse-performer.js). ✕ / «رجوع» = nothing executed. */
+   Wraps SSMPDDb.receptionCommand (like nurse-performer.js). ✕ / «رجوع» = nothing executed.
+   «السداد قبل الفحص» (owner 2026-12-29, 20270103500000): where the branch has it on, a service that must be paid first gets its own window (pay-first.js: «تحصيل» /
+   «حالة طارئة») instead of the reason; a refusal of the server opens the same window. Off, or a server without it: exactly as before. */
 (function (w, d) {
   'use strict';
   if (w.SSMPDUnpaidExecute) return;
@@ -51,6 +53,17 @@
     });
   }
   function cancelled() { var e = new Error('ما اتنفذتش — اكتب سبب التنفيذ من غير تحصيل أو حصّل الأول'); e.hint = 'unpaid_cancelled'; return e; }
+  function payFirst(ws, ids) {   // the services that must be paid first → their window; null = none (off, or no answer)
+    var c = w.SSMPDDb && w.SSMPDDb.client; if (!c || typeof c.rpc !== 'function' || !w.SSMPDLazy) return Promise.resolve(null);
+    return Promise.resolve(c.rpc('clinic_reception_pay_first', { p_action: 'check', p_payload: { workspace_id: ws, order_ids: ids } })).then(function (r) {
+      var a = r && !r.error && r.data; if (!a || !a.on || !(a.rows || []).some(function (x) { return x.state === 'unpaid'; })) return null;
+      return w.SSMPDLazy.script(['assets/js/pay-first.js?v=h-f1419344ef25']).then(function () { return w.SSMPDPayFirst.ask(a).then(function (go) { return { go: go, rows: w.SSMPDPayFirst.waiting(a) }; }); });
+    }).catch(function () { return null; });
+  }
+  function stopped(p) {   // «تحصيل» opens once the window of «تنفيذ» is out of the way; nothing was performed
+    if (p.go === 'collect') setTimeout(function () { w.SSMPDPayFirst.collect(w.SSMPDReception && w.SSMPDReception.ctx && w.SSMPDReception.ctx(), p.rows[0].visit_id, p.rows); }, 0);
+    var e = new Error('لم تُنفَّذ الخدمة: بانتظار السداد.'); e.hint = 'unpaid_cancelled'; return e;
+  }
   function wrapDb() {
     var D = w.SSMPDDb; if (!D || typeof D.receptionCommand !== 'function') return false; if (D.__ueWrapped) return true;
     var orig = D.receptionCommand; D.__ueWrapped = true;
@@ -58,9 +71,16 @@
       var self = this, args = arguments;
       if ((a !== 'execute' && a !== 'execute_many') || !p || p.unpaid_checked) return orig.apply(self, args);
       var ids = orderIds(a, p); if (!ids.length) return orig.apply(self, args);
+      function run() {   // the server may still refuse (money taken for something else): the same window, then the same call
+        return Promise.resolve(orig.apply(self, args)).catch(function (e) {
+          if (!/بانتظار السداد/.test(e && e.message || '')) throw e;
+          return payFirst(ws, ids).then(function (p) { if (!p) throw e; if (p.go !== 'emergency') throw stopped(p); return orig.apply(self, args); });
+        });
+      }
       return rpc(ws, 'execute_check', { order_ids: ids }).catch(function () { return null; }).then(function (chk) {
-        if (!chk || !chk.needs_reason) return orig.apply(self, args);
-        return ask(chk).then(function (reason) {
+        if (!chk || !chk.needs_reason) return run();
+        return payFirst(ws, ids).then(function (p) { if (!p) return ask(chk); if (p.go !== 'emergency') throw stopped(p); return true; }).then(function (reason) {
+          if (reason === true) return run();   // «حالة طارئة» is recorded with the name of who decided: no second reason
           if (!reason) throw cancelled();
           return Promise.resolve(orig.apply(self, args)).then(function (res) {
             return rpc(ws, 'unpaid_reason', { order_ids: ids, reason: reason, uncovered: chk.uncovered, context: a }).catch(function () { return null; }).then(function () { return res; });

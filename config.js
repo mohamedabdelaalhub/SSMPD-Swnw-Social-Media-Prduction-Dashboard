@@ -123,14 +123,14 @@ window.SSMPD_CONFIG = {
     loadOnce("__SWNWHRAccountLinkingFix","assets/js/hr/hr-account-linking-fix.js?v=h-f4312119b1d4","hr-account-linking-fix");
     loadOnce("SWNJourneySandbox","assets/js/today/today-operations-sandbox.js?v=h-7bc7b3809a20","journey-sandbox");
     loadOnce("__SWNWTodayOperationsV1","assets/js/today/today-operations.js?v=h-0984d77e4441","today-operations");
-    loadOnce("__SWNWTodayOperationsConsistency","assets/js/today/today-operations-consistency.js?v=h-67554925df5a","today-operations-consistency");
+    loadOnce("__SWNWTodayOperationsConsistency","assets/js/today/today-operations-consistency.js?v=h-72b1e75b14dc","today-operations-consistency");
     loadOnce("__SWNWTodayOperationsDisplayV1","assets/js/today/today-operations-display.js?v=h-22e43812329c","today-operations-display");
     loadOnce("__SWNWTodayOperationsUnifiedV1","assets/js/today/today-operations-unified.js?v=h-552984c0a669","today-operations-unified");
     loadOnce("__SWNWTodayOperationsFinalizeV1","assets/js/today/today-operations-finalize.js?v=h-f625eb77dd41","today-operations-finalize");
     loadOnce("__SWNWTodayOperationsQueueV1","assets/js/today/today-operations-queue.js?v=h-228b8b22e268","today-operations-queue");
     loadOnce("__SWNWNursingHomeV1","assets/js/patients/nursing-home.js?v=h-84144a58614f","nursing-home");
-    loadOnce("__SWNWNursingDayOpsV1","assets/js/patients/nursing-day-ops.js?v=h-4d05dcfeab4c","nursing-day-ops");
-    loadOnce("__SWNWPerformerSuppliesV1","assets/js/inventory/performer-supplies.js?v=h-7f3db8ad0d83","performer-supplies");
+    loadOnce("__SWNWNursingDayOpsV1","assets/js/patients/nursing-day-ops.js?v=h-03b9e3c68f86","nursing-day-ops");
+    loadOnce("__SWNWPerformerSuppliesV1","assets/js/inventory/performer-supplies.js?v=h-43e48364bc7d","performer-supplies");
     loadOnce("__SWNWNursingTriageStripV1","assets/js/patients/nursing-triage-strip.js?v=h-8f556e17366d","nursing-triage-strip");
     loadOnce("__SWNWClinicalDraftsV1","assets/js/patients/clinical-drafts.js?v=h-93bd476f540f","clinical-drafts");
   });

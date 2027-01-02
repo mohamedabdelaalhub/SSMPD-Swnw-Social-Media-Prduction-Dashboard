@@ -30,7 +30,9 @@
   var DECISION = { correct_records: 'طلب تصحيح السجلات', further_investigation: 'استكمال التحقيق', refer_management: 'إحالة للإدارة', no_employee_charge: 'عدم تحميل الموظف' };
   /* todo 'settle' (owner 2026-12-23): the decision was taken; only its settlement is missing — no new decision, only the kinds the server accepts */
   function settleOnly(it) { return it.todo === 'settle'; }
-  function choices(it) {
+  /* 20270103305000: he refused its settlement → somebody else asks, he approves; so the owner himself is not offered a choice that files one */
+  function choices(it) { var k = allChoices(it); return it.owner_refused && it.owner_refused.me ? k.filter(function (x) { return x === 'platform' || x === 'needs_review'; }) : k; }
+  function allChoices(it) {
     if (settleOnly(it)) return Number(it.difference) > 0 ? (it.platform ? ['platform'] : []).concat(['center_surplus']) : ['center_short'].concat((it.kinds || []).indexOf('shortage_employee') >= 0 ? ['employee'] : []);
     if (Number(it.difference) > 0) return (it.platform ? ['platform'] : []).concat(['center_surplus', 'needs_review']);   /* platform (20261224460000): part of this surplus is the platforms' money, still in no one's hands */
     var emp = !Array.isArray(it.kinds) || it.kinds.indexOf('shortage_employee') >= 0;

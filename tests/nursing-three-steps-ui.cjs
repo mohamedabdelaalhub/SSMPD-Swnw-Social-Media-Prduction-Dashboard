@@ -46,6 +46,7 @@ async function open(b, width, o = {}) {
     if (k === 'triage_get') return { data: { triage: ap.triage === 'none' ? null : { bp_sys: 120, bp_dia: 80, vital_states: { bp: 'measured', sugar: 'refused' }, allergies: 'بنسلين' }, vitals_kit: KIT } };
     if (k === 'triage_save') { ap.triage = p.status; return { data: { ok: true, status: p.status } }; }
     if (k === 'open_file') return { data: { ok: true } };
+    if (k === 'hold_take') return { error: { message: 'إجراء غير معروف' } };   // a server without 20261231990000: as before (with it: nurse-holds-patient-ui.cjs)
     return { error: { message: 'مش مسموح' } };
   });
   await page.goto('https://nd.test/');

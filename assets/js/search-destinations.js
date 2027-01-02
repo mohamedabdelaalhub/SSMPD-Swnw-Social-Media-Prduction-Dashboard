@@ -17,6 +17,7 @@ var features=[
  ['cash-invoices','الخدمات والفواتير','فاتورة فواتير مديونية invoices billing','cash','invoices'],
  ['cash-payments','التحصيل','تحصيل دفع مدفوعات payments collections','cash','payments'],
  ['cash-requests','طلبات الصرف والاسترداد','صرف استرداد رد مستحقات refund disbursement','cash','requests'],
+ ['cash-owe','اللي علينا واللي لينا','ديون الموردين مطالبات التأمين مستحقات الجهات متأخرة اعمار الديون owe debts receivables claims','cash','owe'],
  ['cash-suppliers','الموردون والمرتجعات','مورد موردين توريد مرتجع suppliers returns','cash','suppliers'],
  ['cash-payroll','المرتبات والسلف','مرتب رواتب راتب سلفة سلف payroll salaries','cash','payroll'],
  ['cash-advances','مقدمات الحجز والتأكيد','مقدم عربون تأكيد حجز booking advances','cash','advances'],

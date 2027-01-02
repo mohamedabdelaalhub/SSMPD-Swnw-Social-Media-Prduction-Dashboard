@@ -105,7 +105,7 @@
     debt_amount: 'على حساب الموظف', employee_debt: 'على حساب الموظف', charge_employee: 'على حساب الموظف', on_employee: 'على حساب الموظف', refund_now: 'اترجع كاش للمريض دلوقتي',
     visit_void: 'الزيارة كلها اتسجلت غلط', supplier: 'المورد', lines: 'البنود', items: 'البنود' };
   var MONEYK = /^(amount|salary|gross|net|deductions|allowances|new_amount|old_amount|paid_amount|installment|installment_amount|recovery|cost|residual|debt_amount|employee_debt)$|_amount$/;
-  var METHOD = { cash: 'كاش', bank: 'تحويل بنكي', instapay: 'إنستا باي', wallet: 'محفظة', card: 'فيزا', vodafone_cash: 'فودافون كاش' };
+  var METHOD = { cash: 'كاش', bank: 'تحويل بنكي', instapay: 'إنستا باي', wallet: 'محفظة', card: 'فيزا', vodafone_cash: 'فودافون كاش', outside: 'من خارج الخزينة' };
   var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   function valText(k, v) {
     if (v == null || v === '') return null;
@@ -439,6 +439,21 @@
   var SUP_SAY = { supplier_payment: 'سداد', supplier_refund: 'استرداد من المورد', supplier_return: 'مرتجع للمورد', patient_return: 'مرتجع من مريض', supplier_opening: 'رصيد افتتاحي' };
   /* owner 2026-12-16 اعمله زي العينة (رصيد افتتاحي لمورد): its direction and date, and the balance after approval */
   var OPEN_DIR = { payable: 'علينا للمورد', receivable: 'لينا عند المورد' };
+  /* paid from outside the safe (mig 20270103303000): who paid, the day, who recorded it, the photo, and anything that looks like the same money */
+  function outsideBox(a) {
+    if (a.method !== 'outside') return Promise.resolve('');
+    return rpc('clinic_finance_supplier_outside', { p_action: 'detail', p: { id: a.id } }).then(function (x) {
+      var dd = function (v) { return '<bdi dir="ltr">' + esc(String(v || '').slice(0, 10).split('-').reverse().join('/')) + '</bdi>'; };
+      return box('سداد من خارج الخزينة', kv('دفعه', esc(x.payer_name)) + kv('تاريخ الدفع', dd(x.paid_on)) + kv('سجّله', esc(x.by)) + arr(x.debts).map(function (l) { return kv('يسدد ' + esc((l.kind === 'invoice' ? 'فاتورة ' : '') + l.label), num(l.amount, '')); }).join('') + kv('الخزينة', 'لا تتغير') +
+        arr(x.twins).map(function (t) { return line('يوجد تسجيل مشابه: ' + esc(t.what) + ' · ' + dd(t.day) + (t.ref ? ' · ' + esc(t.ref) : '') + '. راجعه حتى لا يُحسب المبلغ مرتين.', 'bad'); }).join('') +
+        '<button type="button" class="btn btn-ghost btn-sm" data-rvd-proof="' + esc(x.proof) + '">افتح صورة الفاتورة أو الإيصال</button>', 'data-rvd-outside');
+    }, function (e) { return box('سداد من خارج الخزينة', muted(e.message)); });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-rvd-proof]'); if (!b) return;
+    var v = window.open('', '_blank');
+    Promise.resolve(window.SSMPDDb.client.storage.from('payment-proofs').createSignedUrl(b.getAttribute('data-rvd-proof'), 120)).then(function (r) { if (r.error) throw r.error; if (v) { v.opener = null; v.location.href = r.data.signedUrl; } else window.location.assign(r.data.signedUrl); }).catch(function () { if (v) v.close(); b.textContent = 'تعذر فتح الصورة. حاول مرة أخرى'; });
+  });
   function supplier(it, ctx) {
     return finSnap(it.at).then(function (s) {
       s = obj(s) || {};
@@ -463,7 +478,7 @@
         first = box('رصيد المورد مش مكفّي', line('⛔ رصيد «' + esc(name) + '» عندنا ' + esc(money(owed)) + '، والمطلوب ' + esc(money(amount)) + '، ناقص ' + esc(money(amount - owed)) + '.', 'bad') +
           muted('يمكن الفاتورة اتسددت قبل كده، أو فيه فاتورة لسه ما اتسجلتش. راجع كشف حساب المورد.'), 'data-rvd-supplier-short');
       }
-      return { block: block, html: first + box('المورد', out, 'data-rvd-supplier') + (own ? box('تفاصيل الفاتورة', own, 'data-rvd-req') : '') + cash };
+      return outsideBox(a).then(function (o) { return { block: block, html: first + o + box('المورد', out, 'data-rvd-supplier') + (own ? box('تفاصيل الفاتورة', own, 'data-rvd-req') : '') + cash }; });
     }, function (e) { return { html: fallback(it) + muted('تفاصيل الحركة مش ظاهرة هنا (' + e.message + ').') }; });
   }
   function finRequest(it, ctx) {

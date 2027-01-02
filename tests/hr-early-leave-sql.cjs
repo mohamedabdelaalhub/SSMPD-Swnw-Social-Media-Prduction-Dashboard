@@ -79,9 +79,10 @@ const person=async(name,admin)=>{const p=await call('hr_command',['person',{full
 const pE=await person('ممرضة مشيت بدري',id(6)),pN=await person('ممرضة عشر دقايق',id(7));
 for(const p of [pE,pN])for(let k=0;k<7;k++)await owner('insert into clinic_people.person_shifts(person_id,dow,template_id,valid_from,created_by) values($1,$2,$3,$4,$5)',[p,k,k===5?null:tpl,add(-30),id(1)]);
 for(const [p,u] of [[pE,41],[pN,42]])await owner("insert into clinic_people.device_user_map(device_id,device_user_id,person_id) values('DEV1',$1,$2)",[u,p]);
+const off=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',timeZoneName:'longOffset'}).format(new Date(d+'T12:00:00Z')).slice(-6); // Cairo is +03:00 in summer
 const punch=(u,ts,k)=>owner("insert into clinic_people.device_punches(device_id,device_user_id,ts,punch) values('DEV1',$1,$2::timestamptz,$3)",[u,ts,k]);
-await punch(41,d+'T08:58:00+02:00',0);await punch(41,d+'T12:00:00+02:00',1);await punch(41,d+'T12:20:00+02:00',0);await punch(41,d+'T15:37:00+02:00',1);
-await punch(42,d+'T08:55:00+02:00',0);await punch(42,d+'T16:50:00+02:00',1);
+await punch(41,d+'T08:58:00'+off,0);await punch(41,d+'T12:00:00'+off,1);await punch(41,d+'T12:20:00'+off,0);await punch(41,d+'T15:37:00'+off,1);
+await punch(42,d+'T08:55:00'+off,0);await punch(42,d+'T16:50:00'+off,1);
 const el=(a,p)=>call('hr_early_leave',[a,p||{}]);
 let L=await el('list',{from:d,to:d});
 const rE=L.rows.find(r=>r.person_id===pE);assert.ok(rE,'83 min early is listed');

@@ -1,0 +1,94 @@
+/* «دورة الشراء» (20270103200000, assets/js/inventory/inventory-purchase-cycle.js). The pieces come from swnw-calm.css (.calm-one). */
+.pur-open{overflow:hidden}
+.pur-full{position:fixed;inset:0;z-index:8000;overflow-y:auto;background:var(--calm-canvas);color:var(--calm-ink)}
+.pur-busy{cursor:progress}
+.pur bdi{direction:ltr;unicode-bidi:isolate}
+.calm-one.pur [hidden]{display:none!important}
+.pur .pur-tt{flex:1;min-width:0}
+.pur .pur-tt h2{overflow-wrap:anywhere}
+.pur .pur-tt small{display:block;font-size:13px;color:var(--calm-mut)}
+.pur em{font-style:normal;color:var(--calm-orange-ink);font-weight:700}
+.pur label>span,.pur label i{font-style:normal}
+.pur .pur-pad label,.pur .pur-rec label,.pur .pur-price label,.pur .pur-review label{display:grid;gap:4px;font-size:13px;color:var(--calm-mut);min-width:0;align-content:start}
+.pur :is(input,select).calm-input{border:1px solid var(--calm-line);min-width:0}
+.pur .pur-pad{padding:16px 20px 18px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.pur .pur-narrow{width:min(560px,100%);margin-inline:auto}
+.pur-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pur .pur-pad .pur-check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;color:var(--calm-ink)}
+.pur-check input{width:20px;height:20px;flex:none;accent-color:var(--calm-blue)}
+.pur-seg{display:flex;border-bottom:1px solid var(--calm-line)}
+.pur-seg button{flex:1;min-height:44px;border:0;border-bottom:2px solid transparent;background:none;font:inherit;font-size:14px;color:var(--calm-mut);cursor:pointer}
+.pur-seg [aria-pressed=true]{color:var(--calm-ink);font-weight:700;border-bottom-color:var(--calm-ink)}
+.pur-cols,.pur-cols>div{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start}
+.pur-ln{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:12px 20px;border-top:1px solid var(--calm-line)}
+.pur-ln>div{min-width:0;overflow-wrap:anywhere}
+.pur-ln>div>b{font-size:16px}
+.pur-ln small,.pur-rec small,.pur-id small{display:block;font-size:13px;color:var(--calm-mut)}
+.pur-ln>b{white-space:nowrap;font-size:16px;min-width:76px}
+.pur-sum{display:flex;justify-content:space-between;align-items:baseline;padding:12px 20px 16px;border-top:1px solid var(--calm-ink-4)}
+.pur-sum b{font-size:20px;font-weight:800}
+.pur .pur-line{padding:4px 20px 14px;font-size:13px;color:var(--calm-mut)}
+.pur-pad .pur-line,.pur-price .pur-line{padding:0;min-height:21px}
+.pur>.pur-line{padding-block:0}
+.pur .pur-warn{color:var(--calm-orange-ink);font-weight:700;font-size:13px}
+.pur .pur-err{color:var(--calm-red);font-weight:700;font-size:14px}
+.pur-main{display:flex;flex-wrap:wrap;gap:8px}
+.pur-main .primary{flex:1 1 100%;min-height:48px}
+.pur-main .outline{flex:1 1 40%}
+.pur-pad>.primary{min-height:48px}
+.pur-price{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:16px 20px 8px;border-top:1px solid var(--calm-line)}
+.pur-price:first-child{border-top:0}
+.pur-price h4,.pur-rec h4{font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.pur-three{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px}
+.pur-three small,.pur-gain small,.pur-total small{display:block;font-size:13px;color:var(--calm-mut)}
+.pur-three b{font-size:16px;white-space:nowrap}
+.pur-three .pur-big{font-size:20px;font-weight:800}
+.pur-gain{align-self:end;padding-bottom:8px}
+.pur-price .calm-acts{display:flex;justify-content:space-between}
+.pur-rec{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:8px 12px;align-items:end;padding:14px 20px;border-top:1px solid var(--calm-line)}
+.pur-rec:first-child{border-top:0}
+.pur-rec>div:first-child{align-self:center}
+.pur-rec>.pur-two,.pur-rec>[data-pur-why]{grid-column:1/-1}
+.pur-total b{font-size:28px;font-weight:800;line-height:1.35}
+.pur-facts{margin:0;display:grid;gap:6px}
+.pur-facts div{display:grid;grid-template-columns:118px minmax(0,1fr);gap:8px;font-size:14px}
+.pur-facts dt{color:var(--calm-mut);font-size:13px}
+.pur-facts dd{margin:0;overflow-wrap:anywhere}
+.pur-track{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font-size:12px;color:var(--calm-mut)}
+.pur-track li{position:relative;text-align:center;padding-top:20px}
+.pur-track li::before{content:"";position:absolute;top:6px;inset-inline-start:-50%;width:100%;height:1px;background:var(--calm-line)}
+.pur-track li:first-child::before{display:none}
+.pur-track i{position:absolute;z-index:1;top:0;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fff;border:1px dashed var(--calm-ink-3)}
+.pur-track .done i{border:0;background:var(--calm-ink)}
+.pur-track .done{color:var(--calm-ink)}
+.pur-track .on{color:var(--calm-ink);font-weight:700}
+.pur-track .on i{border:3px solid var(--calm-blue)}
+.pur-review{display:grid;gap:10px;width:100%;padding-bottom:8px}
+.pur-review>div{display:flex;gap:8px}
+.pur-review .primary{flex:1}
+.pur .calm-note .calm-acts:empty{display:none}
+.pur-how{margin:0;padding-inline-start:20px;display:grid;gap:8px}
+.pur-supplier.pur{padding:14px 12px 90px}
+/* the line under the tabs, and the way in from the accounts */
+.pur-bar{display:flex;align-items:center;gap:8px;padding:6px 16px;background:#fff;border-bottom:1px solid var(--calm-line);font-size:14px;color:var(--calm-ink)}
+.pur-bar b{flex:1;min-width:0}
+.pur-bar button{min-height:44px;border:0;background:none;font:inherit;font-weight:700;color:var(--calm-ink);white-space:nowrap;cursor:pointer}
+.pur-fin{min-height:44px;margin:8px 0}
+@media(min-width:760px){
+  .pur-cols{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:start}
+  .pur-main{justify-content:flex-start}
+  .pur-main .primary,.pur-main .outline{flex:0 1 auto;min-width:220px}
+  .pur-price{grid-template-columns:minmax(0,1.1fr) 400px minmax(0,1fr);gap:16px;align-items:center}
+  .pur-price>.pur-two{grid-column:1/-1;max-width:560px}
+  .pur-price .calm-acts{justify-content:flex-end}
+  .pur-rec{grid-template-columns:minmax(0,1fr) 160px;padding-block:16px}
+  .pur-list .calm-row .calm-acts{justify-content:flex-end}
+}
+@media(max-width:600px){
+  .pur .pur-pad{padding-inline:16px}
+  .pur-ln,.pur-price,.pur-rec{padding-inline:16px}
+  .pur-sum{padding-inline:16px}
+  .pur .pur-line{padding-inline:16px}
+  .pur-pad .pur-line,.pur-price .pur-line{padding-inline:0}
+  .pur-bar{flex-wrap:wrap}
+}

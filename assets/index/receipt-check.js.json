@@ -1,0 +1,4 @@
+{
+  "src": "assets/js/finance/receipt-check.js",
+  "after": "payment-proof.js"
+}

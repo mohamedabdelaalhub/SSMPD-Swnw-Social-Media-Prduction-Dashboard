@@ -1,0 +1,7 @@
+/* «أسماء الأدوية» (patients/patient-rx-names.js), loaded with it. The pieces are in swnw-calm.css under .calm-one. */
+.rxn.modal{width:100%;max-width:640px;max-height:92dvh;overflow-y:auto;background:var(--calm-canvas);border-radius:24px;align-content:start;padding:14px 16px 24px}
+.rxn-pad{padding-inline:20px}.rxn .calm-card{padding-bottom:8px}.rxn [data-rxn-lists]{display:grid;gap:14px}.rxn .calm-row>*{grid-column:1/-1;grid-row:auto}.rxn .calm-row{grid-template-columns:minmax(0,1fr)}.rxn .calm-row bdi{overflow-wrap:anywhere}
+.rxn .calm-acts{display:flex;justify-content:space-between;gap:8px}.rxn-bar{display:flex;flex-wrap:wrap;gap:8px}.rxn-bar .calm-search{flex:1 1 220px;background:#fff}
+.rxn-form{display:grid;gap:10px;padding:4px 0 8px}.rxn-new .rxn-form{padding:16px 20px}.rxn-form label{display:grid;gap:4px;font-size:13px;color:var(--calm-mut)}
+.rxn-how summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;font-size:13px;color:var(--calm-mut);list-style:none;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:600px){.rxn-pad,.rxn-new .rxn-form{padding-inline:16px}}
