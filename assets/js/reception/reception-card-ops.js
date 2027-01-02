@@ -34,6 +34,12 @@ function candidates(){var c=ctx();if(!c||!live(c)||!c.host)return [];var ap=(c.d
   return a&&['arrived','completed'].indexOf(a.status)>=0&&String(a.starts_at||'').length&&new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(a.starts_at))===today;});}
 function scan(){var cards=candidates();if(!cards.length)return;ensure().then(function(ok){if(!ok)return;candidates().forEach(paint);});}
 function later(ms){clearTimeout(timer);timer=setTimeout(scan,ms||60);}
+/* a command saved from the card itself (reception-workspace.js): the hidden board still had the old amount for up to a minute, so «تحصيل 425» stayed after the
+   patient paid. The amount button goes at once and the row is drawn again from fresh data. The board's own screen refreshes itself: not touched. */
+var MONEY=['visit_close','collect','collect_multi','collect_split','credit_apply','execute','order_add','order_cancel'];
+function saved(action){if(MONEY.indexOf(action)<0||!T()||!T().reload||!d.querySelector('[data-bco-holder] [data-journey-root]'))return;
+ var job=T().reload();if(/^(collect|credit)/.test(action))d.querySelectorAll('[data-bco-press="collect_due"]').forEach(function(b){b.remove();});
+ Promise.resolve(job).then(function(){later(60);});}
 d.addEventListener('click',function(e){
  var b=e.target.closest&&e.target.closest('[data-bco-press]');
  if(b){e.preventDefault();var done=T()&&T().press(b.getAttribute('data-bco-press'),b.getAttribute('data-bco-id'),!!b.getAttribute('data-bco-v2'));
@@ -43,5 +49,5 @@ d.addEventListener('click',function(e){
  if(e.target.closest&&e.target.closest('[data-tl-open]'))later(60);
 },false);
 if(w.MutationObserver)new MutationObserver(function(recs){if(recs.some(function(r){return !(r.target.closest&&r.target.closest('[data-bco],[data-bco-holder]'));}))later(250);}).observe(d.documentElement,{childList:true,subtree:true});
-w.SSMPDBookingCardOps={scan:scan,ensure:ensure,KEEP:KEEP.slice()};
+w.SSMPDBookingCardOps={scan:scan,saved:saved,ensure:ensure,KEEP:KEEP.slice()};
 })(window,document);

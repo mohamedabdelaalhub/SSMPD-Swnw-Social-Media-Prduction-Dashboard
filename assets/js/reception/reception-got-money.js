@@ -52,6 +52,7 @@
   }
   function repaint(c) {
     var L = w.SSMPDReceptionLook; if (!L || !L.gmBlock) return;
+    if (L.owePaint) L.owePaint(c);   /* the visits list: what each waiting visit still owes */
     d.querySelectorAll('[data-gm-host]').forEach(function (h) {
       var v = (data(c).visits || []).filter(function (x) { return x.id === h.getAttribute('data-gm-host'); })[0], html = v && L.gmBlock(c, v, v.status === 'open', h.getAttribute('data-gm-due'));
       if (!v || html === h.outerHTML) return;
