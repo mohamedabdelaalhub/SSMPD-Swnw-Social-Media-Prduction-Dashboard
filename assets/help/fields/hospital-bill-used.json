@@ -1,0 +1,9 @@
+{
+  "match": "استُخدم",
+  "title": "استُخدم",
+  "text": "ما استخدمه المريض فعلًا. الباقي من المصروف يرجع.",
+  "article": "hospital-bill",
+  "tabs": [
+    "inpatient_services"
+  ]
+}

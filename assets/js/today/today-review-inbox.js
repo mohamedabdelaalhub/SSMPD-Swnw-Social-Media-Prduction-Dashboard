@@ -1013,12 +1013,15 @@
        (today-review-details.js, read-only), and the window has a ✕ (rule 10) */
     /* a supplier paid from a drawer: no approval without the invoice it settles (owner 2026-12-24, finance-drawer-invoices.js) */
     var picks = approve && it.source === 'drawer' && it.kind === 'supplier', pick = null, pickErr = 'استنى لحظة، الفواتير لسه بتتحمّل';
+    /* the two months of an expense or a salary, and the profit after the approval (owner 2027-01-01, finance-charge-month.js) */
+    var chm = approve && ((it.source === 'fin_request' && it.kind === 'general_expense') || (it.source === 'business' && it.kind === 'payroll')), months = null;
     var rvd = !!(w.SSMPDReviewDetails && w.SSMPDReviewDetails.mount);
     var m = modal('<div class="tri-ch tri-dh"><h3>' + verb + ' — ' + esc(it.group === 'shift' ? 'وردية ' + (it.cashier || '') : it.group === 'handover' ? 'تسليم للرئيسية' : title(it)) + '</h3><button type="button" class="tri-x" data-tri-x aria-label="قفل">✕</button></div>' +
       '<p class="tri-muted">' + esc(it.group === 'request' ? subject(it) : (it.register || it.reference || '')) + (noAmount(it) ? '' : ' · ' + money(it.amount != null ? it.amount : it.counted)) + (it.by ? ' · ' + esc(it.by) : '') + '</p>' +
       (it.reason ? '<div class="tri-why">السبب: «' + esc(it.reason) + '»</div>' : '') +
       (approve ? '<p class="tri-note">اللي هيحصل: ' + esc(effect(it)) + '</p>' : it.source === 'error_report' ? '<p class="tri-note">اللي هيحصل: ' + esc(REPORT_REJECT) + '</p>' : '') +
       (rvd ? '<section class="rvd" data-rvd aria-live="polite"></section>' : '') +
+      (chm ? '<section data-chm-slot></section>' : '') +
       (picks ? '<section data-tri-invoices><p class="rse-note" role="status">بنجيب فواتير المورد…</p></section>' : '') +
       '<form data-tri-form><label>' + (it.source === 'rx_cross_payment' ? (approve ? 'تعليقك (إجباري)' : 'الملاحظة (إجباري)') : approve ? 'سبب القرار (إجباري)' : 'سبب الرفض (إجباري)') + '<input name="note" maxlength="300" required placeholder="مثلاً: راجعت الفاتورة"></label>' +
       '<p class="tri-err" data-tri-err hidden></p><div class="tri-acts"><button type="submit" class="btn ' + (approve ? 'tri-ok' : 'tri-no') + '">' + verb + '</button><button type="button" class="btn" data-tri-cancel>رجوع</button></div></form>');
@@ -1027,6 +1030,8 @@
     m.querySelector('[data-tri-x]').onclick = function () { m.remove(); }; /* rule 10: ✕ always (owner 2026-12-08) */
     if (rvd) { m.querySelector('.tri-box').classList.add('has-rvd'); w.SSMPDReviewDetails.mount(m.querySelector('[data-rvd]'), it, { data: state.data, onBlock: approve ? stop : null }); }
     if (picks) loadPick();
+    if (chm && w.SSMPDLazy) w.SSMPDLazy.script(['assets/js/finance/finance-charge-month.js?v=h-b20d88fabca2']).then(function () {
+      return w.SSMPDChargeMonth.review(m.querySelector('[data-chm-slot]'), { source: it.source === 'business' ? 'business' : 'request', id: it.id }); }).then(function (x) { months = x; }, function () {});
     function loadPick() {
       var L = w.SSMPDLazy, h = m.querySelector('[data-tri-invoices]');
       (w.SSMPDDrawerInvoices ? Promise.resolve() : L ? L.script(['assets/js/finance/finance-drawer-invoices.js?v=h-cc3f317dc975']) : Promise.reject(new Error('حدّث الصفحة وجرّب تاني')))
@@ -1050,7 +1055,8 @@
       var inv = null;
       if (picks) { try { if (!pick) throw new Error(pickErr); inv = pick.value(); } catch (e1) { err.hidden = false; err.textContent = e1.message; return; } }
       var btn = f.querySelector('[type=submit]'); btn.disabled = true; err.hidden = true;
-      decide(inv ? Object.assign({}, it, { invoices: inv }) : it, approve, note).then(function () {
+      var go; try { go = months ? months.decide(approve, note, uuid()) : decide(inv ? Object.assign({}, it, { invoices: inv }) : it, approve, note); } catch (e0) { go = Promise.reject(e0); }
+      go.then(function () {
         m.remove(); state.hidden[key(it)] = Date.now(); paint();
         decided('inbox', it.source || it.group);
         toast(it.group === 'shift' ? 'اتسلمت الوردية ✓' : it.source === 'rx_cross_payment' ? (approve ? 'اتسجل إنك اطّلعت ✓' : 'اتسجلت الملاحظة ✓') : (approve ? 'اتعتمد ✓ — الطلب اتشال من القايمة' : 'اترفض — الطلب اتشال من القايمة'));

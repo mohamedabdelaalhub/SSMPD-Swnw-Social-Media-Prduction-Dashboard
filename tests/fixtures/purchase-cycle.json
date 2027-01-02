@@ -1,0 +1,696 @@
+{
+ "tables": [
+  "CREATE SEQUENCE clinic_finance.inventory_sku_sequence\n    START WITH 1\n    INCREMENT BY 1\n    NO MINVALUE\n    NO MAXVALUE\n    CACHE 1;",
+  "CREATE TABLE clinic_finance.account_config (\n    code text NOT NULL,\n    parent_code text,\n    is_system boolean DEFAULT false NOT NULL,\n    active boolean DEFAULT true NOT NULL,\n    archived boolean DEFAULT false NOT NULL,\n    revision integer DEFAULT 1 NOT NULL,\n    is_postable boolean DEFAULT true NOT NULL,\n    CONSTRAINT account_config_check CHECK ((code IS DISTINCT FROM parent_code))\n);\nALTER TABLE ONLY clinic_finance.account_config ADD CONSTRAINT account_config_pkey PRIMARY KEY (code);\nALTER TABLE clinic_finance.account_config ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_finance.accounts (\n    code text NOT NULL,\n    name text NOT NULL,\n    kind text NOT NULL,\n    CONSTRAINT accounts_kind_check CHECK ((kind = ANY (ARRAY['asset'::text, 'liability'::text, 'equity'::text, 'income'::text, 'expense'::text])))\n);\nALTER TABLE ONLY clinic_finance.accounts ADD CONSTRAINT accounts_pkey PRIMARY KEY (code);\nALTER TABLE clinic_finance.accounts ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_finance.audit (\n    id bigint NOT NULL,\n    actor uuid NOT NULL,\n    action text NOT NULL,\n    entity_id uuid,\n    detail jsonb DEFAULT '{}'::jsonb NOT NULL,\n    created_at timestamp with time zone DEFAULT now() NOT NULL\n);\nALTER TABLE ONLY clinic_finance.audit ADD CONSTRAINT audit_pkey PRIMARY KEY (id);\nALTER TABLE clinic_finance.audit ENABLE ROW LEVEL SECURITY;\nALTER TABLE clinic_finance.audit ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (\n    SEQUENCE NAME clinic_finance.audit_id_seq\n    START WITH 1\n    INCREMENT BY 1\n    NO MINVALUE\n    NO MAXVALUE\n    CACHE 1\n);\n",
+  "CREATE TABLE clinic_finance.cash_accounts (\n    code text NOT NULL\n);\nALTER TABLE ONLY clinic_finance.cash_accounts ADD CONSTRAINT cash_accounts_pkey PRIMARY KEY (code);\nALTER TABLE clinic_finance.cash_accounts ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_finance.entries (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    source text NOT NULL,\n    source_id uuid NOT NULL,\n    description text NOT NULL,\n    shift_id uuid,\n    business_date date DEFAULT ((now() AT TIME ZONE 'Africa/Cairo'::text))::date NOT NULL,\n    created_by uuid NOT NULL,\n    created_at timestamp with time zone DEFAULT now() NOT NULL,\n    event_no bigint NOT NULL,\n    branch_id uuid NOT NULL\n);\nALTER TABLE ONLY clinic_finance.entries ADD CONSTRAINT entries_pkey PRIMARY KEY (id);\nALTER TABLE ONLY clinic_finance.entries ADD CONSTRAINT entries_source_source_id_key UNIQUE (source, source_id);\nCREATE UNIQUE INDEX fin_event_no ON clinic_finance.entries USING btree (event_no);\nALTER TABLE clinic_finance.entries ENABLE ROW LEVEL SECURITY;\nALTER TABLE clinic_finance.entries ALTER COLUMN event_no ADD GENERATED ALWAYS AS IDENTITY (\n    SEQUENCE NAME clinic_finance.entries_event_no_seq\n    START WITH 1\n    INCREMENT BY 1\n    NO MINVALUE\n    NO MAXVALUE\n    CACHE 1\n);\n",
+  "CREATE TABLE clinic_finance.inventory_pricing_settings (\n    id boolean DEFAULT true NOT NULL,\n    configured boolean DEFAULT false NOT NULL,\n    markup_percent numeric(12,4) DEFAULT 0 NOT NULL,\n    updated_by uuid,\n    updated_at timestamp with time zone DEFAULT now() NOT NULL,\n    CONSTRAINT inventory_pricing_settings_id_check CHECK (id),\n    CONSTRAINT inventory_pricing_settings_markup_percent_check CHECK (((markup_percent >= (0)::numeric) AND (markup_percent <= (10000)::numeric)))\n);\nALTER TABLE ONLY clinic_finance.inventory_pricing_settings ADD CONSTRAINT inventory_pricing_settings_pkey PRIMARY KEY (id);\nALTER TABLE clinic_finance.inventory_pricing_settings ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_finance.lines (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    entry_id uuid NOT NULL,\n    account text NOT NULL,\n    debit numeric(14,2) DEFAULT 0 NOT NULL,\n    credit numeric(14,2) DEFAULT 0 NOT NULL,\n    branch_id uuid NOT NULL,\n    CONSTRAINT lines_check CHECK ((((debit > (0)::numeric) AND (credit = (0)::numeric)) OR ((credit > (0)::numeric) AND (debit = (0)::numeric))))\n);\nALTER TABLE ONLY clinic_finance.lines ADD CONSTRAINT lines_pkey PRIMARY KEY (id);\nALTER TABLE clinic_finance.lines ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_finance.periods (\n    closed_through date NOT NULL,\n    created_by uuid NOT NULL,\n    created_at timestamp with time zone DEFAULT now() NOT NULL\n);\nALTER TABLE ONLY clinic_finance.periods ADD CONSTRAINT periods_pkey PRIMARY KEY (closed_through);\nALTER TABLE clinic_finance.periods ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_finance.shifts (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    register_id uuid NOT NULL,\n    cashier_id uuid NOT NULL,\n    token uuid NOT NULL,\n    opened_at timestamp with time zone DEFAULT now() NOT NULL,\n    closed_at timestamp with time zone,\n    status text DEFAULT 'open'::text NOT NULL,\n    opening_book numeric(14,2) NOT NULL,\n    counted numeric(14,2),\n    denominations jsonb,\n    note text DEFAULT ''::text NOT NULL,\n    review_note text,\n    reviewed_by uuid,\n    reviewed_at timestamp with time zone,\n    close_event_no bigint,\n    is_main boolean DEFAULT false NOT NULL,\n    ended_at timestamp with time zone,\n    end_counted numeric(14,2),\n    end_expected numeric(14,2),\n    end_counts jsonb,\n    branch_id uuid NOT NULL,\n    CONSTRAINT shifts_status_check CHECK ((status = ANY (ARRAY['open'::text, 'submitted'::text, 'reviewed'::text])))\n);\nALTER TABLE ONLY clinic_finance.shifts ADD CONSTRAINT shifts_cashier_id_token_key UNIQUE (cashier_id, token);\nALTER TABLE ONLY clinic_finance.shifts ADD CONSTRAINT shifts_pkey PRIMARY KEY (id);\nCREATE UNIQUE INDEX fin_cashier_collection_open ON clinic_finance.shifts USING btree (cashier_id) WHERE ((status = 'open'::text) AND (ended_at IS NULL) AND (NOT is_main));\nCREATE UNIQUE INDEX fin_cashier_main_open ON clinic_finance.shifts USING btree (cashier_id) WHERE ((status = 'open'::text) AND is_main);\nCREATE UNIQUE INDEX fin_register_collection_open ON clinic_finance.shifts USING btree (register_id) WHERE ((status = 'open'::text) AND (ended_at IS NULL) AND (NOT is_main));\nCREATE UNIQUE INDEX fin_register_main_open ON clinic_finance.shifts USING btree (register_id) WHERE ((status = 'open'::text) AND is_main);\nALTER TABLE clinic_finance.shifts ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_finance.simple_shift_settings (\n    id boolean DEFAULT true NOT NULL,\n    enabled boolean DEFAULT false NOT NULL,\n    deadline_time time without time zone DEFAULT '12:00:00'::time without time zone NOT NULL,\n    updated_by uuid,\n    updated_at timestamp with time zone,\n    auto_close_ran_at timestamp with time zone,\n    blind_before boolean,\n    CONSTRAINT simple_shift_settings_id_check CHECK (id)\n);\nALTER TABLE ONLY clinic_finance.simple_shift_settings ADD CONSTRAINT simple_shift_settings_pkey PRIMARY KEY (id);\nALTER TABLE clinic_finance.simple_shift_settings ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_finance.supplier_actions (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    kind text NOT NULL,\n    supplier_id uuid,\n    movement_id uuid,\n    refund_id uuid,\n    quantity numeric(14,3),\n    amount numeric(14,2) DEFAULT 0 NOT NULL,\n    cost numeric(14,2) DEFAULT 0 NOT NULL,\n    method text,\n    shift_id uuid,\n    reference text NOT NULL,\n    note text NOT NULL,\n    payload jsonb NOT NULL,\n    created_by uuid NOT NULL,\n    token uuid NOT NULL,\n    created_at timestamp with time zone DEFAULT now() NOT NULL,\n    status text DEFAULT 'pending'::text NOT NULL,\n    reviewed_by uuid,\n    reviewed_at timestamp with time zone,\n    review_note text,\n    CONSTRAINT supplier_actions_kind_check CHECK ((kind = ANY (ARRAY['supplier_payment'::text, 'supplier_refund'::text, 'supplier_return'::text, 'patient_return'::text, 'supplier_opening'::text]))),\n    CONSTRAINT supplier_actions_method_check CHECK ((method = ANY (ARRAY['cash'::text, 'bank'::text, 'instapay'::text, 'cheque'::text]))),\n    CONSTRAINT supplier_actions_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])))\n);\nALTER TABLE ONLY clinic_finance.supplier_actions ADD CONSTRAINT supplier_actions_created_by_token_key UNIQUE (created_by, token);\nALTER TABLE ONLY clinic_finance.supplier_actions ADD CONSTRAINT supplier_actions_pkey PRIMARY KEY (id);\nCREATE UNIQUE INDEX supplier_one_opening ON clinic_finance.supplier_actions USING btree (supplier_id) WHERE ((kind = 'supplier_opening'::text) AND (status = ANY (ARRAY['pending'::text, 'approved'::text])));\nCREATE UNIQUE INDEX supplier_payment_ref ON clinic_finance.supplier_actions USING btree (kind, method, reference) WHERE ((status = 'approved'::text) AND (kind = ANY (ARRAY['supplier_payment'::text, 'supplier_refund'::text])));\nALTER TABLE clinic_finance.supplier_actions ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_finance.supplier_events (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    supplier_id uuid NOT NULL,\n    movement_id uuid,\n    amount numeric(14,2) NOT NULL,\n    description text NOT NULL,\n    created_at timestamp with time zone DEFAULT now() NOT NULL\n);\nALTER TABLE ONLY clinic_finance.supplier_events ADD CONSTRAINT supplier_events_movement_id_key UNIQUE (movement_id);\nALTER TABLE ONLY clinic_finance.supplier_events ADD CONSTRAINT supplier_events_pkey PRIMARY KEY (id);\nALTER TABLE clinic_finance.supplier_events ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_finance.supplier_receipts (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    supplier_id uuid NOT NULL,\n    order_id uuid NOT NULL,\n    reference text NOT NULL,\n    payload jsonb NOT NULL,\n    created_by uuid NOT NULL,\n    token uuid NOT NULL,\n    created_at timestamp with time zone DEFAULT now() NOT NULL,\n    invoice_date date,\n    document_url text DEFAULT ''::text NOT NULL,\n    invoice_total numeric(14,2),\n    CONSTRAINT supplier_receipts_invoice_total_check CHECK ((invoice_total >= (0)::numeric))\n);\nALTER TABLE ONLY clinic_finance.supplier_receipts ADD CONSTRAINT supplier_receipts_created_by_token_key UNIQUE (created_by, token);\nALTER TABLE ONLY clinic_finance.supplier_receipts ADD CONSTRAINT supplier_receipts_pkey PRIMARY KEY (id);\nALTER TABLE ONLY clinic_finance.supplier_receipts ADD CONSTRAINT supplier_receipts_supplier_id_reference_key UNIQUE (supplier_id, reference);\nALTER TABLE clinic_finance.supplier_receipts ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_finance.supplier_return_batches (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    receipt_id uuid NOT NULL,\n    reason text NOT NULL,\n    created_by uuid NOT NULL,\n    token uuid NOT NULL,\n    created_at timestamp with time zone DEFAULT now() NOT NULL,\n    CONSTRAINT supplier_return_batches_reason_check CHECK (((length(btrim(reason)) >= 3) AND (length(btrim(reason)) <= 500)))\n);\nALTER TABLE ONLY clinic_finance.supplier_return_batches ADD CONSTRAINT supplier_return_batches_created_by_token_key UNIQUE (created_by, token);\nALTER TABLE ONLY clinic_finance.supplier_return_batches ADD CONSTRAINT supplier_return_batches_pkey PRIMARY KEY (id);\nALTER TABLE clinic_finance.supplier_return_batches ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_finance.supply_price_reviews (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    item_id uuid NOT NULL,\n    unit_cost numeric(14,4) NOT NULL,\n    quantity numeric(14,3) NOT NULL,\n    held_price numeric(14,2) NOT NULL,\n    per_big numeric(14,3),\n    status text DEFAULT 'pending'::text NOT NULL,\n    created_by uuid,\n    created_at timestamp with time zone DEFAULT now() NOT NULL,\n    mode text,\n    percent numeric(8,3),\n    price numeric(14,2),\n    approved_cost numeric(14,4),\n    approved_by uuid,\n    approved_at timestamp with time zone,\n    CONSTRAINT supply_price_reviews_mode_check CHECK ((mode = ANY (ARRAY['percent'::text, 'fixed'::text]))),\n    CONSTRAINT supply_price_reviews_per_big_check CHECK (((per_big IS NULL) OR (per_big >= (1)::numeric))),\n    CONSTRAINT supply_price_reviews_quantity_check CHECK ((quantity > (0)::numeric)),\n    CONSTRAINT supply_price_reviews_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text]))),\n    CONSTRAINT supply_price_reviews_unit_cost_check CHECK ((unit_cost > (0)::numeric))\n);\nALTER TABLE ONLY clinic_finance.supply_price_reviews ADD CONSTRAINT supply_price_reviews_pkey PRIMARY KEY (id);\nCREATE UNIQUE INDEX supply_price_review_pending ON clinic_finance.supply_price_reviews USING btree (item_id) WHERE (status = 'pending'::text);\nALTER TABLE clinic_finance.supply_price_reviews ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_finance.supply_price_tiers (\n    min_cost numeric(14,2) NOT NULL,\n    percent numeric(8,3) NOT NULL,\n    CONSTRAINT supply_price_tiers_min_cost_check CHECK ((min_cost >= (0)::numeric)),\n    CONSTRAINT supply_price_tiers_percent_check CHECK (((percent >= (0)::numeric) AND (percent <= (1000)::numeric)))\n);\nALTER TABLE ONLY clinic_finance.supply_price_tiers ADD CONSTRAINT supply_price_tiers_pkey PRIMARY KEY (min_cost);\nALTER TABLE clinic_finance.supply_price_tiers ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_prices.unit_rounding (\n    only_row boolean DEFAULT true NOT NULL,\n    direction text NOT NULL,\n    changed_at timestamp with time zone DEFAULT now() NOT NULL,\n    CONSTRAINT unit_rounding_direction_check CHECK ((direction = ANY (ARRAY['nearest'::text, 'up'::text]))),\n    CONSTRAINT unit_rounding_only_row_check CHECK (only_row)\n);\nALTER TABLE ONLY clinic_prices.unit_rounding ADD CONSTRAINT unit_rounding_pkey PRIMARY KEY (only_row);\nALTER TABLE clinic_prices.unit_rounding ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_reception.items (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    workspace_id uuid NOT NULL,\n    code text NOT NULL,\n    name text NOT NULL,\n    unit text NOT NULL,\n    markup numeric(8,4) NOT NULL,\n    sale_price numeric(14,2) DEFAULT 0 NOT NULL,\n    highest_cost numeric(14,4) DEFAULT 0 NOT NULL,\n    track_expiry boolean DEFAULT false NOT NULL,\n    inventory_item_id uuid,\n    patient_billable boolean DEFAULT false NOT NULL,\n    CONSTRAINT items_markup_check CHECK (((markup >= (0)::numeric) AND ((markup)::text <> ALL (ARRAY['NaN'::text, 'Infinity'::text, '-Infinity'::text]))))\n);\nALTER TABLE ONLY clinic_reception.items ADD CONSTRAINT items_pkey PRIMARY KEY (id);\nALTER TABLE ONLY clinic_reception.items ADD CONSTRAINT items_workspace_id_code_key UNIQUE (workspace_id, code);\nCREATE UNIQUE INDEX reception_live_item_map ON clinic_reception.items USING btree (workspace_id, inventory_item_id) WHERE (inventory_item_id IS NOT NULL);\nALTER TABLE clinic_reception.items ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_reception.settings (\n    id boolean DEFAULT true NOT NULL,\n    live_enabled boolean DEFAULT false NOT NULL,\n    cutover_at timestamp with time zone,\n    communications_enabled boolean DEFAULT false NOT NULL,\n    pilot_only boolean DEFAULT false NOT NULL,\n    business_day_cutoff time without time zone DEFAULT '04:00:00'::time without time zone NOT NULL,\n    follow_up_fee numeric(14,2) DEFAULT 100 NOT NULL,\n    doctor_contract_rule text DEFAULT 'off'::text NOT NULL,\n    CONSTRAINT settings_business_day_cutoff_check CHECK (((business_day_cutoff >= '00:00:00'::time without time zone) AND (business_day_cutoff <= '08:00:00'::time without time zone))),\n    CONSTRAINT settings_check CHECK (((NOT live_enabled) OR (cutover_at IS NOT NULL))),\n    CONSTRAINT settings_doctor_contract_rule_check CHECK ((doctor_contract_rule = ANY (ARRAY['off'::text, 'refuse'::text]))),\n    CONSTRAINT settings_follow_up_fee_check CHECK ((follow_up_fee >= (0)::numeric)),\n    CONSTRAINT settings_id_check CHECK (id)\n);\nALTER TABLE ONLY clinic_reception.settings ADD CONSTRAINT settings_pkey PRIMARY KEY (id);\nALTER TABLE clinic_reception.settings ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_reception.workspaces (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    name text NOT NULL,\n    mode text DEFAULT 'trial'::text NOT NULL,\n    owner_id uuid NOT NULL,\n    created_at timestamp with time zone DEFAULT now() NOT NULL,\n    booking_gap_minutes integer DEFAULT 5 NOT NULL,\n    branch_id uuid,\n    training boolean DEFAULT false NOT NULL,\n    training_archived_at timestamp with time zone,\n    training_owner uuid,\n    CONSTRAINT workspaces_booking_gap_minutes_check CHECK (((booking_gap_minutes >= 0) AND (booking_gap_minutes <= 60))),\n    CONSTRAINT workspaces_mode_check CHECK ((mode = ANY (ARRAY['trial'::text, 'live'::text])))\n);\nALTER TABLE ONLY clinic_reception.workspaces ADD CONSTRAINT workspaces_pkey PRIMARY KEY (id);\nCREATE UNIQUE INDEX reception_single_live_workspace ON clinic_reception.workspaces USING btree (mode) WHERE (mode = 'live'::text);\nCREATE UNIQUE INDEX workspaces_owner_mode_personal ON clinic_reception.workspaces USING btree (owner_id, mode) WHERE (NOT training);\nALTER TABLE clinic_reception.workspaces ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.admin_active_branch (\n    admin_id uuid NOT NULL,\n    branch_id uuid,\n    updated_at timestamp with time zone DEFAULT now() NOT NULL\n);\nALTER TABLE ONLY public.admin_active_branch ADD CONSTRAINT admin_active_branch_pkey PRIMARY KEY (admin_id);\nALTER TABLE public.admin_active_branch ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.admin_branches (\n    admin_id uuid NOT NULL,\n    branch_id uuid NOT NULL\n);\nALTER TABLE ONLY public.admin_branches ADD CONSTRAINT admin_branches_pkey PRIMARY KEY (admin_id, branch_id);\nALTER TABLE public.admin_branches ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.admin_extra_roles (\n    admin_id uuid NOT NULL,\n    role text NOT NULL,\n    added_at timestamp with time zone DEFAULT now() NOT NULL,\n    added_by uuid,\n    CONSTRAINT admin_extra_roles_role_check CHECK ((role = ANY ('{accountant,approver,comments_replier,contract_manager,customer_service,designer,doctor_assistant,financial_manager,general_manager,head_nursing,nursing,page_manager,psychology_specialist,reception,sono_doctor,super_admin,system_supervisor}'::text[])))\n);\nALTER TABLE ONLY public.admin_extra_roles ADD CONSTRAINT admin_extra_roles_pkey PRIMARY KEY (admin_id, role);\nALTER TABLE public.admin_extra_roles ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.admins (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    user_id uuid,\n    email text NOT NULL,\n    name text,\n    role text DEFAULT 'page_manager'::text NOT NULL,\n    active boolean DEFAULT true NOT NULL,\n    created_at timestamp with time zone DEFAULT now() NOT NULL,\n    has_archive_access boolean DEFAULT false NOT NULL,\n    has_archive_review_access boolean DEFAULT false NOT NULL,\n    has_archive_view_only boolean DEFAULT false NOT NULL,\n    can_delete_leads boolean DEFAULT false NOT NULL,\n    has_verification_management_access boolean DEFAULT false NOT NULL,\n    can_delete_nutrition_visits boolean DEFAULT false NOT NULL,\n    has_investment_dashboard_access boolean DEFAULT false NOT NULL,\n    has_hr_access boolean DEFAULT false NOT NULL,\n    has_price_lists_access boolean DEFAULT false NOT NULL,\n    has_leads_archive_access boolean DEFAULT false NOT NULL,\n    is_system_identity boolean DEFAULT false NOT NULL,\n    can_approve_doctor_payouts boolean DEFAULT false NOT NULL,\n    has_archive_reception_access boolean DEFAULT false NOT NULL,\n    sup_money boolean DEFAULT false NOT NULL,\n    sup_patients boolean DEFAULT false NOT NULL,\n    CONSTRAINT admins_role_check CHECK ((role = ANY ('{accountant,ai_assistant,approver,comments_replier,contract_manager,customer_service,designer,digital_agent,doctor_assistant,financial_manager,general_manager,head_nursing,nursing,page_manager,psychology_specialist,reception,sono_doctor,super_admin,system_supervisor}'::text[])))\n);\nALTER TABLE ONLY public.admins ADD CONSTRAINT admins_email_key UNIQUE (email);\nALTER TABLE ONLY public.admins ADD CONSTRAINT admins_pkey PRIMARY KEY (id);\nALTER TABLE ONLY public.admins ADD CONSTRAINT admins_user_id_key UNIQUE (user_id);\nALTER TABLE public.admins ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.branch_settings (\n    branch_id uuid NOT NULL,\n    kind text DEFAULT 'branch'::text NOT NULL,\n    license_label text DEFAULT 'رقم الترخيص'::text NOT NULL,\n    doc_prefix text,\n    is_default boolean DEFAULT false NOT NULL,\n    sort integer DEFAULT 50 NOT NULL,\n    CONSTRAINT branch_settings_doc_prefix_check CHECK ((doc_prefix ~ '^[A-Z]{1,4}$'::text)),\n    CONSTRAINT branch_settings_kind_check CHECK ((kind = ANY (ARRAY['branch'::text, 'group_office'::text, 'holding'::text])))\n);\nALTER TABLE ONLY public.branch_settings ADD CONSTRAINT branch_settings_pkey PRIMARY KEY (branch_id);\nCREATE UNIQUE INDEX branch_settings_doc_prefix ON public.branch_settings USING btree (doc_prefix) WHERE (doc_prefix IS NOT NULL);\nCREATE UNIQUE INDEX branch_settings_one_default ON public.branch_settings USING btree (is_default) WHERE is_default;\nALTER TABLE public.branch_settings ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.inventory_audit_events (\n    id bigint NOT NULL,\n    entity_id uuid NOT NULL,\n    kind text NOT NULL,\n    actor_id uuid NOT NULL,\n    detail text DEFAULT ''::text NOT NULL,\n    created_at timestamp with time zone DEFAULT now() NOT NULL\n);\nALTER TABLE ONLY public.inventory_audit_events ADD CONSTRAINT inventory_audit_events_pkey PRIMARY KEY (id);\nALTER TABLE public.inventory_audit_events ENABLE ROW LEVEL SECURITY;\nALTER TABLE public.inventory_audit_events ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (\n    SEQUENCE NAME public.inventory_audit_events_id_seq\n    START WITH 1\n    INCREMENT BY 1\n    NO MINVALUE\n    NO MAXVALUE\n    CACHE 1\n);\n",
+  "CREATE TABLE public.inventory_branches (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    name text NOT NULL,\n    active boolean DEFAULT true NOT NULL,\n    created_at timestamp with time zone DEFAULT now() NOT NULL,\n    CONSTRAINT inventory_branches_name_check CHECK (((length(TRIM(BOTH FROM name)) >= 2) AND (length(TRIM(BOTH FROM name)) <= 120)))\n);\nALTER TABLE ONLY public.inventory_branches ADD CONSTRAINT inventory_branches_name_key UNIQUE (name);\nALTER TABLE ONLY public.inventory_branches ADD CONSTRAINT inventory_branches_pkey PRIMARY KEY (id);\nALTER TABLE public.inventory_branches ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.inventory_items (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    sku text,\n    name text NOT NULL,\n    category text DEFAULT 'عام'::text NOT NULL,\n    base_unit text DEFAULT 'وحدة'::text NOT NULL,\n    units_per_pack numeric(14,3) DEFAULT 1 NOT NULL,\n    minimum_quantity numeric(14,3) DEFAULT 0 NOT NULL,\n    markup_percent numeric(8,3) DEFAULT 0 NOT NULL,\n    current_sale_price numeric(14,2) DEFAULT 0 NOT NULL,\n    active boolean DEFAULT true NOT NULL,\n    created_by uuid DEFAULT public.my_admin_id() NOT NULL,\n    created_at timestamp with time zone DEFAULT now() NOT NULL,\n    updated_at timestamp with time zone DEFAULT now() NOT NULL,\n    track_lots boolean DEFAULT false NOT NULL,\n    use_standard_markup boolean DEFAULT true NOT NULL,\n    pack_unit text DEFAULT 'عبوة'::text NOT NULL,\n    pricing_kind text DEFAULT 'supply'::text NOT NULL,\n    patient_billable boolean DEFAULT false NOT NULL,\n    fixed_sale_price numeric(14,2),\n    pending_review boolean DEFAULT false NOT NULL,\n    max_sale_price numeric(14,2),\n    CONSTRAINT inventory_items_current_sale_price_check CHECK ((current_sale_price >= (0)::numeric)),\n    CONSTRAINT inventory_items_fixed_has_price CHECK (((pricing_kind <> 'fixed'::text) OR (fixed_sale_price IS NOT NULL))),\n    CONSTRAINT inventory_items_fixed_sale_price_check CHECK (((fixed_sale_price IS NULL) OR ((fixed_sale_price >= (0)::numeric) AND (fixed_sale_price <= (1000000)::numeric)))),\n    CONSTRAINT inventory_items_markup_percent_check CHECK (((markup_percent >= (0)::numeric) AND (markup_percent <= (1000)::numeric))),\n    CONSTRAINT inventory_items_max_sale_price_check CHECK (((max_sale_price IS NULL) OR (max_sale_price >= (0)::numeric))),\n    CONSTRAINT inventory_items_minimum_quantity_check CHECK ((minimum_quantity >= (0)::numeric)),\n    CONSTRAINT inventory_items_name_check CHECK (((length(TRIM(BOTH FROM name)) >= 2) AND (length(TRIM(BOTH FROM name)) <= 180))),\n    CONSTRAINT inventory_items_pack_unit_check CHECK (((length(TRIM(BOTH FROM pack_unit)) >= 1) AND (length(TRIM(BOTH FROM pack_unit)) <= 60))),\n    CONSTRAINT inventory_items_pricing_kind_check CHECK ((pricing_kind = ANY (ARRAY['supply'::text, 'medicine'::text, 'shortage'::text, 'fixed'::text]))),\n    CONSTRAINT inventory_items_units_per_pack_check CHECK ((units_per_pack > (0)::numeric))\n);\nALTER TABLE ONLY public.inventory_items ADD CONSTRAINT inventory_items_pkey PRIMARY KEY (id);\nALTER TABLE ONLY public.inventory_items ADD CONSTRAINT inventory_items_sku_key UNIQUE (sku);\nALTER TABLE public.inventory_items ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.inventory_location_staff (\n    location_id uuid NOT NULL,\n    admin_id uuid NOT NULL,\n    responsibility text NOT NULL,\n    CONSTRAINT inventory_location_staff_responsibility_check CHECK ((responsibility = ANY (ARRAY['senior_nursing'::text, 'storekeeper'::text, 'manager'::text, 'receiver'::text, 'counter'::text])))\n);\nALTER TABLE ONLY public.inventory_location_staff ADD CONSTRAINT inventory_location_staff_pkey PRIMARY KEY (location_id, admin_id, responsibility);\nALTER TABLE public.inventory_location_staff ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.inventory_locations (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    branch_id uuid,\n    name text NOT NULL,\n    kind text NOT NULL,\n    active boolean DEFAULT true NOT NULL,\n    created_at timestamp with time zone DEFAULT now() NOT NULL,\n    is_main boolean DEFAULT false NOT NULL,\n    CONSTRAINT inventory_locations_check CHECK ((((kind = 'central'::text) AND (branch_id IS NULL)) OR ((kind = 'substore'::text) AND (branch_id IS NOT NULL)))),\n    CONSTRAINT inventory_locations_kind_check CHECK ((kind = ANY (ARRAY['central'::text, 'substore'::text]))),\n    CONSTRAINT inventory_locations_name_check CHECK (((length(TRIM(BOTH FROM name)) >= 2) AND (length(TRIM(BOTH FROM name)) <= 120)))\n);\nALTER TABLE ONLY public.inventory_locations ADD CONSTRAINT inventory_locations_pkey PRIMARY KEY (id);\nCREATE UNIQUE INDEX inventory_location_name ON public.inventory_locations USING btree (branch_id, name) WHERE (branch_id IS NOT NULL);\nCREATE UNIQUE INDEX inventory_one_central ON public.inventory_locations USING btree (kind) WHERE (kind = 'central'::text);\nALTER TABLE public.inventory_locations ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.inventory_lots (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    item_id uuid NOT NULL,\n    lot_number text DEFAULT ''::text NOT NULL,\n    expiry_date date,\n    received_quantity numeric(14,3) NOT NULL,\n    unit_cost numeric(14,2) DEFAULT 0 NOT NULL,\n    supplier_name text DEFAULT ''::text NOT NULL,\n    received_at timestamp with time zone DEFAULT now() NOT NULL,\n    created_by uuid,\n    production_date date,\n    shelf_life_months integer,\n    lot_code_missing boolean DEFAULT false NOT NULL,\n    CONSTRAINT inventory_lots_received_quantity_check CHECK ((received_quantity > (0)::numeric)),\n    CONSTRAINT inventory_lots_shelf_life_months_check CHECK (((shelf_life_months >= 1) AND (shelf_life_months <= 1200))),\n    CONSTRAINT inventory_lots_unit_cost_check CHECK ((unit_cost >= (0)::numeric))\n);\nALTER TABLE ONLY public.inventory_lots ADD CONSTRAINT inventory_lots_pkey PRIMARY KEY (id);\nCREATE UNIQUE INDEX inventory_internal_code_unique ON public.inventory_lots USING btree (lot_number) WHERE lot_code_missing;\nALTER TABLE public.inventory_lots ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.inventory_movements (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    item_id uuid NOT NULL,\n    movement_type text NOT NULL,\n    quantity_delta numeric(14,3) NOT NULL,\n    unit_cost numeric(14,2) DEFAULT 0 NOT NULL,\n    unit_sale_price numeric(14,2) DEFAULT 0 NOT NULL,\n    margin_percent numeric(8,3) DEFAULT 0 NOT NULL,\n    profit_amount numeric(14,2) DEFAULT 0 NOT NULL,\n    reference_type text DEFAULT ''::text NOT NULL,\n    reference_id uuid,\n    patient_invoice_ref text DEFAULT ''::text NOT NULL,\n    payment_method text DEFAULT ''::text NOT NULL,\n    note text DEFAULT ''::text NOT NULL,\n    created_by uuid NOT NULL,\n    created_at timestamp with time zone DEFAULT now() NOT NULL,\n    lot_id uuid,\n    location_id uuid DEFAULT '00000000-0000-4000-8000-000000000001'::uuid NOT NULL,\n    occurred_at timestamp with time zone DEFAULT now() NOT NULL,\n    CONSTRAINT inventory_movements_movement_type_check CHECK ((movement_type = ANY (ARRAY['receipt'::text, 'issue'::text, 'sale'::text, 'count_adjustment'::text, 'return'::text, 'opening_balance'::text, 'waste'::text, 'expired'::text, 'transfer_out'::text, 'transfer_in'::text]))),\n    CONSTRAINT inventory_movements_quantity_delta_check CHECK ((quantity_delta <> (0)::numeric)),\n    CONSTRAINT inventory_movements_unit_cost_check CHECK ((unit_cost >= (0)::numeric)),\n    CONSTRAINT inventory_movements_unit_sale_price_check CHECK ((unit_sale_price >= (0)::numeric)),\n    CONSTRAINT inventory_occurred_migrated CHECK ((occurred_at IS NOT NULL))\n);\nALTER TABLE ONLY public.inventory_movements ADD CONSTRAINT inventory_movements_pkey PRIMARY KEY (id);\nALTER TABLE public.inventory_movements ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.inventory_price_history (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    item_id uuid NOT NULL,\n    previous_price numeric(14,2) NOT NULL,\n    new_price numeric(14,2) NOT NULL,\n    previous_markup numeric(8,3) NOT NULL,\n    new_markup numeric(8,3) NOT NULL,\n    changed_by uuid NOT NULL,\n    changed_at timestamp with time zone DEFAULT now() NOT NULL\n);\nALTER TABLE ONLY public.inventory_price_history ADD CONSTRAINT inventory_price_history_pkey PRIMARY KEY (id);\nALTER TABLE public.inventory_price_history ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.inventory_request_lines (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    request_id uuid NOT NULL,\n    item_id uuid NOT NULL,\n    quantity numeric(14,3) NOT NULL,\n    package_cost numeric(14,2) DEFAULT 0 NOT NULL,\n    received_quantity numeric(14,3) DEFAULT 0 NOT NULL,\n    fulfilled_quantity numeric(14,3) DEFAULT 0 NOT NULL,\n    requested_unit_cost numeric(14,4),\n    expiry_date date,\n    lot_number text DEFAULT ''::text NOT NULL,\n    lot_id uuid,\n    production_date date,\n    shelf_life_months integer,\n    lot_code_missing boolean DEFAULT false NOT NULL,\n    CONSTRAINT inventory_request_lines_fulfilled_quantity_check CHECK ((fulfilled_quantity >= (0)::numeric)),\n    CONSTRAINT inventory_request_lines_package_cost_check CHECK ((package_cost >= (0)::numeric)),\n    CONSTRAINT inventory_request_lines_quantity_check CHECK ((quantity > (0)::numeric)),\n    CONSTRAINT inventory_request_lines_received_quantity_check CHECK ((received_quantity >= (0)::numeric)),\n    CONSTRAINT inventory_request_lines_shelf_life_months_check CHECK (((shelf_life_months >= 1) AND (shelf_life_months <= 1200)))\n);\nALTER TABLE ONLY public.inventory_request_lines ADD CONSTRAINT inventory_request_lines_pkey PRIMARY KEY (id);\nALTER TABLE ONLY public.inventory_request_lines ADD CONSTRAINT inventory_request_lines_request_id_item_id_key UNIQUE (request_id, item_id);\nALTER TABLE public.inventory_request_lines ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.inventory_requests (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    request_type text NOT NULL,\n    status text DEFAULT 'pending'::text NOT NULL,\n    requester_id uuid NOT NULL,\n    reviewer_id uuid,\n    supplier_name text DEFAULT ''::text NOT NULL,\n    note text DEFAULT ''::text NOT NULL,\n    review_note text DEFAULT ''::text NOT NULL,\n    requested_at timestamp with time zone DEFAULT now() NOT NULL,\n    reviewed_at timestamp with time zone,\n    completed_at timestamp with time zone,\n    staff_supply boolean DEFAULT false NOT NULL,\n    supply_location_id uuid,\n    supply_token uuid,\n    supply_dispatched_by uuid,\n    supply_received_at timestamp with time zone,\n    stage_changed_at timestamp with time zone,\n    supply_missing boolean DEFAULT false NOT NULL,\n    supply_needed text,\n    CONSTRAINT inventory_requests_request_type_check CHECK ((request_type = ANY (ARRAY['purchase'::text, 'issue'::text]))),\n    CONSTRAINT inventory_requests_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'partial'::text, 'completed'::text, 'cancelled'::text]))),\n    CONSTRAINT inventory_requests_supply_needed_check CHECK ((supply_needed = ANY (ARRAY['today'::text, 'week'::text, 'normal'::text])))\n);\nALTER TABLE ONLY public.inventory_requests ADD CONSTRAINT inventory_requests_pkey PRIMARY KEY (id);\nCREATE UNIQUE INDEX inventory_supply_token_unique ON public.inventory_requests USING btree (requester_id, supply_token) WHERE (supply_token IS NOT NULL);\nALTER TABLE public.inventory_requests ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.inventory_suppliers (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    name text NOT NULL,\n    phone text DEFAULT ''::text NOT NULL,\n    notes text DEFAULT ''::text NOT NULL,\n    active boolean DEFAULT true NOT NULL,\n    created_by uuid,\n    created_at timestamp with time zone DEFAULT now() NOT NULL,\n    tax_registration_no text DEFAULT ''::text NOT NULL,\n    CONSTRAINT inventory_suppliers_name_check CHECK (((length(TRIM(BOTH FROM name)) >= 2) AND (length(TRIM(BOTH FROM name)) <= 160)))\n);\nALTER TABLE ONLY public.inventory_suppliers ADD CONSTRAINT inventory_suppliers_name_key UNIQUE (name);\nALTER TABLE ONLY public.inventory_suppliers ADD CONSTRAINT inventory_suppliers_pkey PRIMARY KEY (id);\nALTER TABLE public.inventory_suppliers ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.performance_evidence (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    admin_id uuid NOT NULL,\n    role text,\n    category text NOT NULL,\n    metric text NOT NULL,\n    source_type text NOT NULL,\n    source_id text NOT NULL,\n    severity text DEFAULT 'medium'::text NOT NULL,\n    status text DEFAULT 'open'::text NOT NULL,\n    affects_score boolean DEFAULT true NOT NULL,\n    title text NOT NULL,\n    detail text DEFAULT ''::text NOT NULL,\n    suggested_action text DEFAULT ''::text NOT NULL,\n    evidence jsonb DEFAULT '{}'::jsonb NOT NULL,\n    detected_at timestamp with time zone DEFAULT now() NOT NULL,\n    due_at timestamp with time zone,\n    fixed_at timestamp with time zone,\n    fixed_by uuid,\n    reviewed_at timestamp with time zone,\n    reviewed_by uuid,\n    review_note text,\n    CONSTRAINT performance_evidence_category_check CHECK ((category = ANY (ARRAY['data_quality'::text, 'task_quality'::text, 'clinical_documentation'::text, 'workflow'::text, 'patient_experience'::text, 'other'::text]))),\n    CONSTRAINT performance_evidence_evidence_check CHECK ((jsonb_typeof(evidence) = 'object'::text)),\n    CONSTRAINT performance_evidence_severity_check CHECK ((severity = ANY (ARRAY['info'::text, 'low'::text, 'medium'::text, 'high'::text, 'critical'::text]))),\n    CONSTRAINT performance_evidence_status_check CHECK ((status = ANY (ARRAY['open'::text, 'fixed_by_employee'::text, 'fixed_by_other'::text, 'confirmed'::text, 'dismissed'::text])))\n);\nALTER TABLE ONLY public.performance_evidence ADD CONSTRAINT performance_evidence_admin_id_source_type_source_id_metric_key UNIQUE (admin_id, source_type, source_id, metric);\nALTER TABLE ONLY public.performance_evidence ADD CONSTRAINT performance_evidence_pkey PRIMARY KEY (id);\nALTER TABLE public.performance_evidence ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.personal_home_unread_daily (\n    admin_id uuid NOT NULL,\n    day date NOT NULL,\n    unread integer NOT NULL,\n    recorded_at timestamp with time zone DEFAULT now() NOT NULL,\n    CONSTRAINT personal_home_unread_daily_unread_check CHECK ((unread >= 0))\n);\nALTER TABLE ONLY public.personal_home_unread_daily ADD CONSTRAINT personal_home_unread_daily_pkey PRIMARY KEY (admin_id, day);\nALTER TABLE public.personal_home_unread_daily ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.personal_notice_reads (\n    admin_id uuid NOT NULL,\n    notice_key text NOT NULL,\n    read_at timestamp with time zone DEFAULT now() NOT NULL,\n    CONSTRAINT personal_notice_reads_notice_key_check CHECK (((length(notice_key) >= 1) AND (length(notice_key) <= 220)))\n);\nALTER TABLE ONLY public.personal_notice_reads ADD CONSTRAINT personal_notice_reads_pkey PRIMARY KEY (admin_id, notice_key);\nALTER TABLE public.personal_notice_reads ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.pricing_supplies (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    name text NOT NULL,\n    unit_type text,\n    units_per_package numeric,\n    package_price numeric DEFAULT 0 NOT NULL,\n    consumption_per_patient numeric,\n    category text,\n    active boolean DEFAULT true NOT NULL,\n    created_by uuid,\n    created_at timestamp with time zone DEFAULT now() NOT NULL,\n    updated_at timestamp with time zone DEFAULT now() NOT NULL,\n    inventory_item_id uuid,\n    inventory_quantity_per_unit numeric(14,4),\n    CONSTRAINT pricing_supplies_inventory_quantity_per_unit_check CHECK ((inventory_quantity_per_unit > (0)::numeric))\n);\nALTER TABLE ONLY public.pricing_supplies ADD CONSTRAINT pricing_supplies_pkey PRIMARY KEY (id);\nALTER TABLE public.pricing_supplies ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.report_target_approvers (\n    admin_id uuid NOT NULL,\n    added_at timestamp with time zone DEFAULT now() NOT NULL\n);\nALTER TABLE ONLY public.report_target_approvers ADD CONSTRAINT report_target_approvers_pkey PRIMARY KEY (admin_id);\nALTER TABLE public.report_target_approvers ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.request_decision_notices (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    recipient_admin_id uuid NOT NULL,\n    source text NOT NULL,\n    source_id uuid NOT NULL,\n    decision text NOT NULL,\n    kind_label text NOT NULL,\n    subject text,\n    decided_by uuid,\n    decided_by_name text,\n    note text,\n    visit_id uuid,\n    appointment_id uuid,\n    appointment_day date,\n    created_at timestamp with time zone DEFAULT now() NOT NULL,\n    read_at timestamp with time zone,\n    CONSTRAINT request_decision_notices_decision_check CHECK ((decision = ANY (ARRAY['approved'::text, 'rejected'::text])))\n);\nALTER TABLE ONLY public.request_decision_notices ADD CONSTRAINT request_decision_notices_pkey PRIMARY KEY (id);\nALTER TABLE ONLY public.request_decision_notices ADD CONSTRAINT request_decision_notices_source_source_id_decision_key UNIQUE (source, source_id, decision);\nALTER TABLE public.request_decision_notices ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE public.system_alert_notices (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    recipient_admin_id uuid NOT NULL,\n    kind text NOT NULL,\n    message text NOT NULL,\n    created_at timestamp with time zone DEFAULT now() NOT NULL,\n    read_at timestamp with time zone,\n    CONSTRAINT system_alert_notices_kind_check CHECK ((kind = ANY (ARRAY['bridge_down'::text, 'bridge_up'::text, 'bridge_reminder'::text]))),\n    CONSTRAINT system_alert_notices_message_check CHECK (((length(message) >= 1) AND (length(message) <= 300)))\n);\nALTER TABLE ONLY public.system_alert_notices ADD CONSTRAINT system_alert_notices_pkey PRIMARY KEY (id);\nALTER TABLE public.system_alert_notices ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_finance.requests (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    kind text NOT NULL,\n    shift_id uuid,\n    payment_id uuid,\n    invoice_id uuid,\n    amount numeric(14,2) NOT NULL,\n    reason text NOT NULL,\n    evidence text NOT NULL,\n    payload jsonb NOT NULL,\n    created_by uuid NOT NULL,\n    token uuid NOT NULL,\n    created_at timestamp with time zone DEFAULT now() NOT NULL,\n    status text DEFAULT 'pending'::text NOT NULL,\n    reviewed_by uuid,\n    reviewed_at timestamp with time zone,\n    review_note text,\n    post_review text,\n    post_reviewed_by uuid,\n    post_reviewed_at timestamp with time zone,\n    post_review_note text,\n    branch_id uuid NOT NULL,\n    CONSTRAINT requests_amount_check CHECK ((amount > (0)::numeric)),\n    CONSTRAINT requests_evidence_check CHECK (((length(TRIM(BOTH FROM evidence)) >= 2) AND (length(TRIM(BOTH FROM evidence)) <= 200))),\n    CONSTRAINT requests_kind_check CHECK ((kind = ANY (ARRAY['refund'::text, 'expense'::text, 'general_expense'::text, 'fund'::text, 'deposit'::text, 'opening'::text, 'void'::text]))),\n    CONSTRAINT requests_post_review_check CHECK ((post_review = ANY (ARRAY['pending'::text, 'ok'::text, 'rejected'::text]))),\n    CONSTRAINT requests_reason_check CHECK (((length(TRIM(BOTH FROM reason)) >= 3) AND (length(TRIM(BOTH FROM reason)) <= 1000))),\n    CONSTRAINT requests_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])))\n);\nALTER TABLE ONLY clinic_finance.requests ADD CONSTRAINT requests_created_by_token_key UNIQUE (created_by, token);\nALTER TABLE ONLY clinic_finance.requests ADD CONSTRAINT requests_pkey PRIMARY KEY (id);\nALTER TABLE clinic_finance.requests ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_reception.journal (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    workspace_id uuid NOT NULL,\n    source text NOT NULL,\n    source_id uuid NOT NULL,\n    description text NOT NULL,\n    dimensions jsonb DEFAULT '{}'::jsonb NOT NULL,\n    actor_id uuid NOT NULL,\n    created_at timestamp with time zone DEFAULT now() NOT NULL,\n    finance_entry_id uuid,\n    event_no bigint NOT NULL,\n    business_date date DEFAULT clinic_reception.business_day(now()) NOT NULL\n);\nALTER TABLE ONLY clinic_reception.journal ADD CONSTRAINT journal_pkey PRIMARY KEY (id);\nALTER TABLE ONLY clinic_reception.journal ADD CONSTRAINT journal_workspace_id_source_source_id_key UNIQUE (workspace_id, source, source_id);\nALTER TABLE clinic_reception.journal ENABLE ROW LEVEL SECURITY;\nALTER TABLE clinic_reception.journal ALTER COLUMN event_no ADD GENERATED ALWAYS AS IDENTITY (\n    SEQUENCE NAME clinic_reception.journal_event_no_seq\n    START WITH 1\n    INCREMENT BY 1\n    NO MINVALUE\n    NO MAXVALUE\n    CACHE 1\n);\n",
+  "CREATE TABLE clinic_reception.journal_lines (\n    entry_id uuid NOT NULL,\n    account text NOT NULL,\n    debit numeric(14,2) NOT NULL,\n    credit numeric(14,2) NOT NULL,\n    CONSTRAINT journal_lines_check CHECK (((debit = (0)::numeric) OR (credit = (0)::numeric))),\n    CONSTRAINT journal_lines_credit_check CHECK ((credit >= (0)::numeric)),\n    CONSTRAINT journal_lines_debit_check CHECK ((debit >= (0)::numeric))\n);\nALTER TABLE clinic_reception.journal_lines ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE TABLE clinic_reception.suppliers (\n    id uuid DEFAULT gen_random_uuid() NOT NULL,\n    workspace_id uuid NOT NULL,\n    name text NOT NULL,\n    inventory_supplier_id uuid\n);\nALTER TABLE ONLY clinic_reception.suppliers ADD CONSTRAINT suppliers_pkey PRIMARY KEY (id);\nALTER TABLE ONLY clinic_reception.suppliers ADD CONSTRAINT suppliers_workspace_id_name_key UNIQUE (workspace_id, name);\nCREATE UNIQUE INDEX reception_live_supplier_map ON clinic_reception.suppliers USING btree (workspace_id, inventory_supplier_id) WHERE (inventory_supplier_id IS NOT NULL);\nALTER TABLE clinic_reception.suppliers ENABLE ROW LEVEL SECURITY;\n",
+  "CREATE VIEW clinic_finance.branch_list AS\n SELECT b.id,\n    b.name AS name_ar,\n    b.active,\n    COALESCE(s.kind, 'branch'::text) AS kind,\n    COALESCE(s.license_label, 'رقم الترخيص'::text) AS license_label,\n    s.doc_prefix,\n    COALESCE(s.is_default, false) AS is_default,\n    COALESCE(s.sort, 50) AS sort\n   FROM (public.inventory_branches b\n     JOIN public.branch_settings s ON ((s.branch_id = b.id)));"
+ ],
+ "triggers": [
+  "CREATE TRIGGER aa_stamp_branch BEFORE INSERT OR UPDATE OF branch_id ON clinic_finance.entries FOR EACH ROW EXECUTE FUNCTION clinic_finance.stamp_branch();",
+  "CREATE TRIGGER aa_stamp_branch BEFORE INSERT OR UPDATE OF branch_id ON clinic_finance.lines FOR EACH ROW EXECUTE FUNCTION clinic_finance.stamp_branch();",
+  "CREATE TRIGGER aa_stamp_branch BEFORE INSERT OR UPDATE OF branch_id ON clinic_finance.requests FOR EACH ROW EXECUTE FUNCTION clinic_finance.stamp_branch();",
+  "CREATE TRIGGER aa_stamp_branch BEFORE INSERT OR UPDATE OF branch_id ON clinic_finance.shifts FOR EACH ROW EXECUTE FUNCTION clinic_finance.stamp_branch();",
+  "CREATE TRIGGER clinic_finance_inventory_purchase AFTER INSERT ON public.inventory_movements FOR EACH ROW EXECUTE FUNCTION clinic_finance.post_purchase();",
+  "CREATE TRIGGER clinic_finance_inventory_usage AFTER INSERT ON public.inventory_movements FOR EACH ROW EXECUTE FUNCTION clinic_finance.post_inventory_usage();",
+  "CREATE TRIGGER clinic_finance_inventory_waste AFTER INSERT ON public.inventory_movements FOR EACH ROW EXECUTE FUNCTION clinic_finance.post_waste();",
+  "CREATE TRIGGER inventory_assign_sku BEFORE INSERT OR UPDATE OF sku ON public.inventory_items FOR EACH ROW EXECUTE FUNCTION clinic_finance.inventory_assign_sku();",
+  "CREATE TRIGGER inventory_fixed_price_history BEFORE INSERT ON public.inventory_price_history FOR EACH ROW EXECUTE FUNCTION public.inventory_fixed_price_history_guard();",
+  "CREATE TRIGGER inventory_items_billable_mirror AFTER INSERT OR UPDATE OF patient_billable ON public.inventory_items FOR EACH ROW EXECUTE FUNCTION public.inventory_items_billable_mirror();",
+  "CREATE TRIGGER inventory_medicine_history BEFORE INSERT ON public.inventory_price_history FOR EACH ROW EXECUTE FUNCTION public.inventory_medicine_history_guard();",
+  "CREATE TRIGGER inventory_medicine_no_markup BEFORE INSERT OR UPDATE ON public.inventory_items FOR EACH ROW EXECUTE FUNCTION public.inventory_medicine_no_markup();",
+  "CREATE TRIGGER inventory_request_stage_clock BEFORE INSERT OR UPDATE OF status ON public.inventory_requests FOR EACH ROW EXECUTE FUNCTION clinic_finance.inventory_stage_clock();",
+  "CREATE TRIGGER inventory_standard_markup BEFORE INSERT OR UPDATE OF markup_percent, use_standard_markup ON public.inventory_items FOR EACH ROW EXECUTE FUNCTION clinic_finance.inventory_apply_standard();",
+  "CREATE TRIGGER inventory_supply_reference AFTER INSERT ON public.inventory_movements FOR EACH ROW EXECUTE FUNCTION clinic_finance.sync_supply_purchase_reference();",
+  "CREATE TRIGGER reception_fixed_price_follow AFTER UPDATE OF fixed_sale_price, pricing_kind ON public.inventory_items FOR EACH ROW WHEN (((old.fixed_sale_price IS DISTINCT FROM new.fixed_sale_price) OR (old.pricing_kind IS DISTINCT FROM new.pricing_kind))) EXECUTE FUNCTION clinic_reception.fixed_price_follow();",
+  "CREATE TRIGGER zz_inventory_fixed_price BEFORE INSERT OR UPDATE ON public.inventory_items FOR EACH ROW EXECUTE FUNCTION public.inventory_fixed_price_guard();",
+  "CREATE TRIGGER zzz_inventory_max_sale_price BEFORE INSERT OR UPDATE ON public.inventory_items FOR EACH ROW EXECUTE FUNCTION public.inventory_max_sale_price_guard();",
+  "CREATE TRIGGER zzzz_inventory_price_keep BEFORE UPDATE ON public.inventory_items FOR EACH ROW EXECUTE FUNCTION clinic_reception.price_keep_inventory();",
+  "CREATE TRIGGER zzzzz_inventory_price_round BEFORE INSERT OR UPDATE ON public.inventory_items FOR EACH ROW EXECUTE FUNCTION clinic_reception.price_round_inventory();"
+ ],
+ "functions": [
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.allowed(p_action text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "e12a3fba28590f4236353e1a0559a9a3",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261218610000_system_supervisor.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.allowed_before_supervisor(p_action text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "2401074ee298c6cd2bb2f74b299210a6",
+   "grant": [],
+   "file": "20261017003349_clinic_cash_control.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.catalog_name_key(v text)\n RETURNS text\n LANGUAGE sql\n IMMUTABLE\n SET search_path TO 'pg_catalog'",
+   "md5": "ef5c20e8c635b68cb11d1c144d78de35",
+   "grant": [],
+   "file": "20261018003127_inventory_catalog_bulk_units.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.inventory_apply_standard()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "b148a36bc9b2875d5c34097fbec574d3",
+   "grant": [],
+   "file": "20261017190930_inventory_standard_markup_batch_codes.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.inventory_assign_sku()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog'",
+   "md5": "70be080c682c230531bf3310d1cf8af4",
+   "grant": [],
+   "file": "20261018003127_inventory_catalog_bulk_units.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.inventory_batch_dates(p_lines jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "2fe14262f7bf7c6b79c26eecd9d7e5da",
+   "grant": [],
+   "body": "declare r jsonb;v jsonb:='[]';prod date;exp date;months integer;calculated date;begin\n if jsonb_typeof(p_lines) is distinct from 'array' then raise exception 'راجع بنود الطلب';end if;\n for r in select * from jsonb_array_elements(p_lines) loop\n  prod:=nullif(r->>'production_date','')::date;exp:=nullif(r->>'expiry_date','')::date;months:=nullif(r->>'shelf_life_months','')::integer;\n  if prod>(now() at time zone 'Africa/Cairo')::date or months is not null and (months not between 1 and 1200 or prod is null) then raise exception 'راجع تاريخ الإنتاج ومدة الصلاحية بالشهور';end if;\n  if prod is not null and months is not null then calculated:=(prod+make_interval(months=>months))::date;if exp is not null and exp<>calculated then raise exception 'تاريخ الانتهاء لا يطابق الإنتاج ومدة الصلاحية؛ راجع بيانات العبوة';end if;exp:=calculated;end if;\n  if exp<prod or exp<(now() at time zone 'Africa/Cairo')::date then raise exception 'راجع تاريخ انتهاء التشغيلة؛ لا تستلم صنفًا منتهيًا';end if;\n  if coalesce((r->>'lot_code_missing')::boolean,false) then r:=r||jsonb_build_object('lot_number','INT-'||gen_random_uuid()::text);end if;v:=v||jsonb_build_array(r||jsonb_build_object('production_date',prod,'shelf_life_months',months,'expiry_date',exp));\n end loop;return v;\nend "
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.inventory_catalog_before_pricing(p_location uuid, p_action text, p_payload jsonb)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'",
+   "md5": "9526cf74f23e4c9747809d1c716de84e",
+   "grant": [
+    "service_role"
+   ],
+   "file": "202610160003_inventory_locations_transfers.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.inventory_catalog_before_standard(p_location uuid, p_action text, p_payload jsonb)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "c86eb899f3ea0f7a1f23a8d8f054856d",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261017182845_inventory_invoice_expiry_pricing.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.inventory_catalog_before_units(p_location uuid, p_action text, p_payload jsonb)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "1fcd7e802d54eb44b605fb690831a913",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261017190930_inventory_standard_markup_batch_codes.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.inventory_direct_invoice_before_pharmacy(p_action text, p_payload jsonb DEFAULT '{}'::jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "63b59a98e8908457249709cd08cf70b9",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261122270000_inventory_supplies_flow.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.inventory_document_before_header(p_order uuid, p_lines jsonb, p_reference text, p_token uuid)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "f18d5db80c28084dfa376c4a90c484ca",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261017024141_inventory_accounting_links.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.inventory_highest_purchase(p_item uuid)\n RETURNS numeric\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "c2af41b1d4bb7ff60accc9c399c0cb41",
+   "grant": [],
+   "file": "20261017182845_inventory_invoice_expiry_pricing.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.inventory_receive_before_dates(p_id uuid, p_lines jsonb, p_note text)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "410e7548221ce2b2b3b6d6ef8a1ae221",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261017024141_inventory_accounting_links.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.inventory_request_before_dates(p_type text, p_note text, p_supplier_name text, p_lines jsonb)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "6473b448027c41d518db93f8e05115b8",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261017024141_inventory_accounting_links.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.inventory_set_pricing_kind_before_fixed(p_item uuid, p_kind text, p_markup numeric DEFAULT NULL::numeric)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "c56cefeeb3dcf54892c2870ce2567ce7",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261122300000_medicines_pricing_discount.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.inventory_stage_clock()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "997a7f94988f1328c0e84d2e058563eb",
+   "grant": [],
+   "file": "20261017184857_inventory_request_stage_inbox.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.is_cash_account(p_code text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "72542b7237b6e1ce7a3638b2db415d1a",
+   "grant": [],
+   "file": "20261018205000_accountant_chart_treasury.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.legacy_supplier_balance(p_id uuid)\n RETURNS numeric\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "b7ea4ad30cb7e8f417d3ae0fce002540",
+   "grant": [],
+   "file": "20261017011033_clinic_supplier_finance.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.lock_day()\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "5619d8b97071d53f7c9662319fa148e6",
+   "grant": [],
+   "file": "20261017003349_clinic_cash_control.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.post(p_source text, p_source_id uuid, p_description text, p_shift uuid, p_debit text, p_credit text, p_amount numeric)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "f560e5cd4c898132c533763996a6da65",
+   "grant": [],
+   "body": "declare v_id uuid;begin\nperform clinic_finance.lock_day();if public.my_admin_id() is null or p_amount is null or p_amount<=0 or p_amount::text in ('NaN','Infinity','-Infinity') or p_amount<>round(p_amount,2) then raise exception 'المبلغ أو المستخدم غير صالح';end if;\nif p_debit='1111' or p_credit='1111' then perform clinic_finance.check_shift(p_shift,false);end if;\n-- Opening/funding and bank deposits move custody, while operational receipts/payouts follow the register direction.\nif p_shift is not null then\nif p_source in ('collection','advance_receipt') or p_debit='1111' and p_source not in ('opening','fund') then perform clinic_finance.register_direction(p_shift,'receive');end if;\nif p_credit='1111' and p_source<>'deposit' and not (p_source='pharmacy_purchase' and clinic_finance.pharmacy_drawer_ok(p_source_id,p_shift,p_amount)) and not (p_source='drawer_payout' and clinic_finance.drawer_payout_ok(p_source_id,p_shift,p_amount)) and not (p_source='shift_instapay_deposit' and clinic_finance.instapay_deposit_ok(p_source_id,p_shift,p_amount)) and not (p_source='float_refill' and clinic_finance.float_refill_ok(p_source_id,p_shift,p_amount)) and not clinic_finance.intermediate_pay_ok(p_source,p_source_id,p_shift,p_amount) and not clinic_finance.platform_custody_pay_ok(p_source,p_source_id,p_shift,p_amount) and p_source<>'shift_expense' and not (p_source='doctor_payment' and clinic_finance.desk_payout_from_collection(p_source_id,p_shift)) then perform clinic_finance.register_direction(p_shift,'pay');end if;end if;\nif p_credit='1111' and p_amount>clinic_finance.cash_limit(p_shift) then raise exception '%',clinic_finance.cash_short_text(p_shift,p_amount);end if;\ninsert into clinic_finance.entries(source,source_id,description,shift_id,created_by) values(p_source,p_source_id,p_description,p_shift,public.my_admin_id()) returning id into v_id;\ninsert into clinic_finance.lines(entry_id,account,debit,credit) values(v_id,p_debit,p_amount,0),(v_id,p_credit,0,p_amount);return v_id;end "
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.post_inventory_usage()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "9ca0c6793403a3357a3c021a6b357de8",
+   "grant": [],
+   "body": "\ndeclare a numeric;\nbegin if new.reference_type='reception' then return new;end if;\n if new.movement_type='issue' and coalesce(new.reference_type,'') not in ('supplier_return','asset_classification') then\n  a:=round(-new.quantity_delta*new.unit_cost,2);\n  if a>0 then perform clinic_finance.post('inventory_usage',new.id,'استهلاك مستلزمات — '||coalesce(new.note,''),null,'5123','1131',a);end if;\n elsif new.movement_type='count_adjustment' then\n  a:=round(abs(new.quantity_delta*new.unit_cost),2);\n  if a>0 then perform clinic_finance.post('inventory_count',new.id,'تسوية جرد معتمدة — '||coalesce(new.note,''),null,\n   case when new.quantity_delta>0 then '1131' else '5226' end,\n   case when new.quantity_delta>0 then '4117' else '1131' end,a);end if;\n end if;\n return new;\nend "
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.post_purchase()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "f44281dc3459be5d95eb2669bfb9d302",
+   "grant": [],
+   "file": "20261017011033_clinic_supplier_finance.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.post_waste()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "0dae92aa7c44a3ae8814fe976cf6a536",
+   "grant": [],
+   "body": "\ndeclare a numeric;\nbegin if new.reference_type='reception' then return new;end if; if new.movement_type in ('waste','expired') then\n if new.quantity_delta>=0 or public.my_admin_id() is null then raise exception 'حركة الهالك غير صالحة';end if;\n a:=round(-new.quantity_delta*new.unit_cost,2);if a>0 then perform clinic_finance.post('inventory_waste',new.id,'هالك مستلزمات — '||new.note,null,'5217','1131',a);end if;end if;return new;end "
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.require_access(p_action text)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "c42f04c8d61bc2888c156cf2c05fa6f9",
+   "grant": [],
+   "file": "20261017003349_clinic_cash_control.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.stamp_branch()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "8384d0dbccf2491bb99c669524f8895d",
+   "grant": [],
+   "body": "\ndeclare b uuid; s uuid; r uuid;\nbegin\n  if tg_op = 'UPDATE' then\n    if new.branch_id is distinct from old.branch_id and coalesce(current_setting('ssmpd.branch_move', true), '') <> 'on' then\n      raise exception 'فرع الحركة ثابت ولا يتغير'; end if;\n    return new; end if;\n  case tg_table_name\n    when 'registers' then\n      if to_jsonb(new)->>'parent_register_id' is not null then select branch_id into b from clinic_finance.registers where id = (to_jsonb(new)->>'parent_register_id')::uuid; end if;\n      if b is not null and new.branch_id is not null and new.branch_id <> b then raise exception 'الخزنة الفرعية لازم تتبع الخزينة الرئيسية بتاعة نفس الفرع'; end if;\n      new.branch_id := coalesce(b, new.branch_id, public.write_branch_id());\n    when 'shifts' then\n      select branch_id into strict b from clinic_finance.registers where id = new.register_id; new.branch_id := b;\n    when 'entries' then\n      if new.shift_id is not null then select r.branch_id into b from clinic_finance.shifts s join clinic_finance.registers r on r.id = s.register_id where s.id = new.shift_id; end if;\n      new.branch_id := coalesce(b, new.branch_id, clinic_finance.try_uuid(current_setting('clinic_finance.entry_branch', true)), public.write_branch_id());\n    when 'lines' then\n      if new.branch_id is null then select branch_id into strict b from clinic_finance.entries where id = new.entry_id; new.branch_id := b; end if;\n    when 'invoices' then\n      new.branch_id := coalesce(new.branch_id, public.write_branch_id());\n    when 'payments' then\n      select branch_id into strict r from clinic_finance.invoices where id = new.invoice_id;\n      if new.shift_id is not null then select x.branch_id into b from clinic_finance.shifts s join clinic_finance.registers x on x.id = s.register_id where s.id = new.shift_id;\n        if b is distinct from r then raise exception 'الفاتورة تخص فرع تاني؛ التحصيل لازم يكون من خزنة نفس الفرع'; end if; end if;\n      new.branch_id := r;\n    when 'requests' then\n      if new.shift_id is not null then select x.branch_id into b from clinic_finance.shifts s join clinic_finance.registers x on x.id = s.register_id where s.id = new.shift_id; end if;\n      if b is null and new.invoice_id is not null then select branch_id into b from clinic_finance.invoices where id = new.invoice_id; end if;\n      new.branch_id := coalesce(b, new.branch_id, public.write_branch_id());\n    when 'treasury_transfers' then\n      select x.branch_id into strict b from clinic_finance.shifts s join clinic_finance.registers x on x.id = s.register_id where s.id = new.from_shift;\n      select branch_id into strict r from clinic_finance.registers where id = new.to_register;\n      if b <> r then raise exception 'التحويل بين خزن فرعين مختلفين يتم من «الحساب الجاري بين الفروع»'; end if;\n      new.branch_id := b;\n    else new.branch_id := coalesce(new.branch_id, public.write_branch_id());\n  end case;\n  if new.branch_id is null then new.branch_id := public.default_branch_id(); end if;\n  return new;\nend "
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.supplier_action_rows()\n RETURNS TABLE(id uuid, kind text, no text, supplier_id uuid, movement_id uuid, quantity numeric, amount numeric, method text, reference text, note text, status text, created_at timestamp with time zone, reviewed_at timestamp with time zone, created_by text, reviewed_by text)\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "7fdc32cc14dc04ef30f5b3f97bc6f5a6",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261216430000_supplier_return_by_invoice.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.supplier_balance(p_id uuid)\n RETURNS numeric\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "e8699ea5c37070a1a1f08e7230a17bc6",
+   "grant": [],
+   "file": "20261017044739_reception_system_bridge.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.supplier_command_pre_opening(p_action text, p_payload jsonb, p_token uuid)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "19bed8488b54d022c9cf472812ef62b9",
+   "grant": [
+    "service_role"
+   ],
+   "body": "\ndeclare me uuid;v uuid;r clinic_finance.supplier_actions%rowtype;m public.inventory_movements%rowtype;sup uuid;k text:=p_payload->>'kind';qty numeric;amount numeric;v_cost numeric;credit numeric;approval boolean;refund clinic_finance.requests%rowtype;\nbegin perform clinic_finance.lock_day();\n if p_action='request' then me:=clinic_finance.require_access('create');select * into r from clinic_finance.supplier_actions where created_by=me and token=p_token;if found then if r.payload is distinct from p_payload then raise exception 'مفتاح طلب مختلف';end if;return r.id;end if;\n if k is null or k not in ('supplier_payment','supplier_refund','supplier_return','patient_return') or length(trim(coalesce(p_payload->>'reference','')))<2 or length(trim(coalesce(p_payload->>'note','')))<3 then raise exception 'راجع نوع الطلب ومرجعه وسببه';end if;\n if k in ('supplier_payment','supplier_refund') then if k='supplier_payment' and coalesce(current_setting('clinic_finance.supplier_pay',true),'')<>'on' then raise exception 'سداد المورد بقى من «طلب سداد مورد» — لازم تختار الفواتير';end if;if coalesce(p_payload->>'method','') not in ('cash','bank','instapay') and not (k='supplier_payment' and p_payload->>'method'='cheque') then raise exception 'حدد طريقة السداد';end if;\n  sup:=(p_payload->>'supplier_id')::uuid;amount:=(p_payload->>'amount')::numeric;\n  if amount is null or amount<=0 or amount::text in ('NaN','Infinity','-Infinity') or amount<>round(amount,2) or not exists(select 1 from public.inventory_suppliers where id=sup and active) then raise exception 'المورد أو المبلغ غير صالح';end if;\n  if p_payload->>'method'='cash' then perform clinic_finance.check_shift((p_payload->>'shift_id')::uuid);perform clinic_finance.register_direction((p_payload->>'shift_id')::uuid,case when k='supplier_refund' then 'receive' else 'pay' end);end if;\n else\n  select * into m from public.inventory_movements where id=(p_payload->>'movement_id')::uuid;qty:=(p_payload->>'quantity')::numeric;\n  if not found or qty is null or qty<=0 or qty::text in ('NaN','Infinity','-Infinity') or qty<>round(qty,3) or not public.inventory_location_can(m.location_id,'manage') then raise exception 'راجع الحركة والكمية وصلاحية إدارة المخزن';end if;\n  if k='supplier_return' then\n   select supplier_id into sup from clinic_finance.supplier_events where movement_id=m.id;if sup is null or m.movement_type<>'receipt' then raise exception 'اختر توريدا مربوطا بمورد';end if;\n  else\n   select * into refund from clinic_finance.requests where id=(p_payload->>'refund_id')::uuid and kind='refund' and status='approved';\n   if not found or m.movement_type<>'sale' or m.reference_type<>'clinic_invoice' or refund.invoice_id<>m.reference_id or not exists(select 1 from clinic_finance.invoices where id=m.reference_id and (created_by=me or clinic_finance.allowed('review'))) then raise exception 'المرتجع يحتاج صرف فاتورة واستردادا ماليا معتمدا لنفس الفاتورة';end if;\n   if qty*m.unit_sale_price+coalesce((select sum(quantity*x.unit_sale_price) from clinic_finance.supplier_actions a join public.inventory_movements x on x.id=a.movement_id where a.refund_id=refund.id and a.status in ('pending','approved')),0)>refund.amount then raise exception 'الكمية تتجاوز مبلغ الاسترداد المعتمد';end if;\n  end if;\n  if qty+coalesce((select sum(quantity) from clinic_finance.supplier_actions where movement_id=m.id and status in ('pending','approved')),0)>abs(m.quantity_delta) then raise exception 'المرتجع يتجاوز الكمية الأصلية';end if;amount:=0;\n end if;\n insert into clinic_finance.supplier_actions(kind,supplier_id,movement_id,refund_id,quantity,amount,method,shift_id,reference,note,payload,created_by,token) values(k,sup,case when k in ('supplier_return','patient_return') then m.id end,case when k='patient_return' then refund.id end,qty,amount,case when k in ('supplier_payment','supplier_refund') then p_payload->>'method' end,case when p_payload->>'method'='cash' and k in ('supplier_payment','supplier_refund') then (p_payload->>'shift_id')::uuid end,trim(p_payload->>'reference'),p_payload->>'note',p_payload,me,p_token) returning id into v;\n elsif p_action='review' then me:=clinic_finance.require_access('review');select * into r from clinic_finance.supplier_actions where id=(p_payload->>'id')::uuid for update;approval:=(p_payload->>'approve')::boolean;\n if not found or r.created_by=me or r.status<>'pending' or approval is null or length(trim(coalesce(p_payload->>'note','')))<3 then raise exception 'الطلب غير متاح أو لا يمكنك اعتماد طلبك';end if;\n if approval then\n  if r.kind='supplier_payment' then if r.amount>clinic_finance.supplier_balance(r.supplier_id) then raise exception '%',clinic_finance.supplier_pay_problem(r.supplier_id,r.amount,false);end if;perform clinic_finance.post('supplier_payment',r.id,'سداد مورد — '||r.reference,r.shift_id,'2111',case when r.method='cash' then '1111' when r.method='cheque' then '2113' else '1112' end,r.amount-clinic_finance.supplier_wht_amount(r.id));perform clinic_finance.supplier_wht_post(r.id);\n  elsif r.kind='supplier_refund' then if r.amount> -clinic_finance.supplier_balance(r.supplier_id) then raise exception 'المبلغ يتجاوز المسترد من المورد';end if;perform clinic_finance.post('supplier_refund',r.id,'رد مورد — '||r.reference,r.shift_id,case when r.method='cash' then '1111' else '1112' end,'2111',r.amount);\n  else\n   select * into m from public.inventory_movements where id=r.movement_id;perform 1 from public.inventory_items where id=m.item_id for update;\n   if not public.inventory_location_can(m.location_id,'manage') then raise exception 'المراجعة تحتاج صلاحية إدارة المخزن';end if;\n   if r.kind='supplier_return' then\n    if public.inventory_location_balance(m.location_id,m.item_id,m.lot_id,false)<r.quantity then raise exception 'رصيد التشغيلة لا يكفي للمرتجع';end if;\n    v_cost:=round(public.inventory_location_cost(m.location_id,m.item_id,m.lot_id,false),2);credit:=round(r.quantity*m.unit_cost,2);\n    insert into public.inventory_movements(item_id,location_id,lot_id,movement_type,quantity_delta,unit_cost,reference_type,reference_id,note,created_by) values(m.item_id,m.location_id,m.lot_id,'issue',-r.quantity,v_cost,'supplier_return',r.id,r.note,me);\n    insert into clinic_finance.supplier_events(supplier_id,amount,description) values(r.supplier_id,-credit,'مرتجع للمورد — '||r.reference);\n    if credit>0 then perform clinic_finance.post('supplier_return_credit',r.id,r.note,null,'2111','1131',credit);end if;\n    amount:=round(r.quantity*v_cost,2)-credit;if amount<>0 then perform clinic_finance.post('supplier_return_variance',r.id,r.note,null,case when amount>0 then '5122' else '1131' end,case when amount>0 then '1131' else '5122' end,abs(amount));end if;\n   else\n    if exists(select 1 from public.inventory_lots where id=m.lot_id and expiry_date<current_date) or coalesce((r.payload->>'sealed')::boolean,false) is not true then raise exception 'لا يعود للمخزون إلا صنف صالح غير مفتوح بعد الفحص';end if;\n    v_cost:=round(r.quantity*m.unit_cost,2);insert into public.inventory_movements(item_id,location_id,lot_id,movement_type,quantity_delta,unit_cost,reference_type,reference_id,note,created_by) values(m.item_id,m.location_id,m.lot_id,'return',r.quantity,m.unit_cost,'patient_return',r.id,r.note,me);\n    if v_cost>0 then perform clinic_finance.post('patient_stock_return',r.id,r.note,null,'1131','5121',v_cost);end if;\n   end if;\n  end if;\n end if;\n update clinic_finance.supplier_actions set status=case when approval then 'approved' else 'rejected' end,reviewed_by=me,reviewed_at=now(),review_note=p_payload->>'note',cost=case when kind='patient_return' then coalesce(v_cost,0) when kind='supplier_return' then coalesce(round(quantity*v_cost,2),0) else 0 end where id=r.id;v:=r.id;\n if approval and r.kind='patient_return' then\n  update clinic_finance.doctor_allocations a set returned_deduction=coalesce((select sum(case a.terms->>'deduction' when 'cost' then x.cost when 'sale' then x.quantity*sm.unit_sale_price else 0 end) from clinic_finance.supplier_actions x join public.inventory_movements sm on sm.id=x.movement_id where x.kind='patient_return' and x.status='approved' and sm.reference_id=a.invoice_id),0) where a.invoice_id=m.reference_id;\n  perform clinic_finance.doctor_sync(m.reference_id);\n end if;\n else raise exception 'إجراء غير معروف';end if;\n insert into clinic_finance.audit(actor,action,entity_id,detail) values(me,'supplier_'||p_action,v,jsonb_build_object('note',p_payload->>'note'));return v;\nend "
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.supplier_receive_base(p_id uuid, p_lines jsonb, p_note text)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'",
+   "md5": "ad58234c2b4d8d47368bc07f0ee53907",
+   "grant": [
+    "service_role"
+   ],
+   "body": "\ndeclare req public.inventory_requests%rowtype; r jsonb; ln public.inventory_request_lines%rowtype; i public.inventory_items%rowtype; q numeric; cost numeric; price numeric; lid uuid;\nbegin\n if not public.inventory_location_can('00000000-0000-4000-8000-000000000001','manage') then raise exception 'التوريد لمسؤول المخزن الرئيسي'; end if;\n select * into req from public.inventory_requests where id=p_id for update;\n if not found or req.request_type<>'purchase' or req.status not in ('approved','partial') then raise exception 'طلب التوريد يحتاج موافقة'; end if;\n if jsonb_array_length(coalesce(p_lines,'[]'))=0 then raise exception 'أدخل الكميات'; end if;\n for r in select * from jsonb_array_elements(p_lines) order by value->>'item_id' loop\n  select * into ln from public.inventory_request_lines where request_id=p_id and item_id=(r->>'item_id')::uuid for update;\n  if not found then raise exception 'صنف خارج الطلب'; end if;\n  q:=(r->>'quantity')::numeric;\n  if q is null or q<=0 or ln.received_quantity+q>ln.quantity then raise exception 'الكمية تتجاوز المتبقي'; end if;\n  select * into i from public.inventory_items where id=ln.item_id for update;\n  cost:=coalesce((r->>'package_cost')::numeric,ln.package_cost)/i.units_per_pack;\n  if cost is null or cost<0 then raise exception 'راجع تكلفة العبوة'; end if;\n  perform clinic_finance.supply_price_hold(ln.item_id, cost, q);\n  if i.track_lots and (nullif(r->>'expiry_date','') is null or nullif(r->>'lot_number','') is null) then raise exception 'رقم التشغيلة والصلاحية مطلوبان'; end if;\n  lid:=null;\n  if i.track_lots or nullif(r->>'lot_number','') is not null or nullif(r->>'expiry_date','') is not null or nullif(r->>'production_date','') is not null then\n   insert into public.inventory_lots(item_id,lot_number,expiry_date,received_quantity,unit_cost,supplier_name,created_by,production_date,shelf_life_months,lot_code_missing)\n    values(i.id,coalesce(r->>'lot_number',''),nullif(r->>'expiry_date','')::date,q,cost,req.supplier_name,public.my_admin_id(),nullif(r->>'production_date','')::date,nullif(r->>'shelf_life_months','')::integer,coalesce((r->>'lot_code_missing')::boolean,false)) returning id into lid;\n  end if;\n  price:=round(greatest(cost,coalesce(clinic_finance.inventory_highest_purchase(i.id),0))*(1+i.markup_percent/100),2);\n  if price<>i.current_sale_price then insert into public.inventory_price_history(item_id,previous_price,new_price,previous_markup,new_markup,changed_by) values(i.id,i.current_sale_price,price,i.markup_percent,i.markup_percent,public.my_admin_id()); end if;\n  update public.inventory_items set current_sale_price=price,updated_at=now() where id=i.id;\n  insert into public.inventory_movements(item_id,lot_id,movement_type,quantity_delta,unit_cost,unit_sale_price,margin_percent,reference_type,reference_id,note,created_by)\n   values(i.id,lid,'receipt',q,cost,price,i.markup_percent,'purchase',p_id,coalesce(p_note,''),public.my_admin_id());\n  update public.inventory_request_lines set received_quantity=received_quantity+q where id=ln.id;\n end loop;\n update public.inventory_requests set status=case when exists(select 1 from public.inventory_request_lines where request_id=p_id and received_quantity<quantity) then 'partial' else 'completed' end,completed_at=now() where id=p_id;\nend "
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.supply_price_hold(p_item uuid, p_cost numeric, p_qty numeric)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "535766cceff9ee591c72e4f137dbf512",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261228180000_supplies_price_review.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.supply_price_is_dental(p_item uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "957b17010d95bc2bf6ab0167e7b9729b",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261228180000_supplies_price_review.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.sync_supply_purchase_reference()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "dc4d6d99e090324616058ce41ca8c69a",
+   "grant": [],
+   "file": "20261017182845_inventory_invoice_expiry_pricing.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_prices.round_unit(v numeric)\n RETURNS numeric\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog'",
+   "md5": "baa053b5cc73e401b8f573bf647ae3dd",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261223100000_unit_price_rounding.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_reception.business_day_cutoff()\n RETURNS time without time zone\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "65507dd4bac4ea1bb81b1d7f4a0ee215",
+   "grant": [
+    "authenticated"
+   ],
+   "file": "20261127340000_business_day.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_reception.business_day_cutoff_cached()\n RETURNS time without time zone\n LANGUAGE plpgsql\n STABLE",
+   "md5": "1f459c71b74370fd4ba2210ce1228ab6",
+   "grant": [
+    "authenticated"
+   ],
+   "file": "20261215530000_reception_today_fast.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_reception.fixed_price_follow()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "5a6381e6315fb38d9db4daf20b9446b2",
+   "grant": [],
+   "file": "20261202120000_reception_fixed_price.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_reception.price_keep_inventory()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "c4de6295cadedf8965a0856a7418c13a",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261220090000_zero_price_guard.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_reception.price_round_inventory()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "7df716821baa19fb4deec276a6096ca8",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261223100000_unit_price_rounding.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_reception.stores_name(p_admin uuid)\n RETURNS text\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "7b8f5861273ab60a287fe0f9ea6e9c56",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261227190000_head_nurse_stores.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.active_branch_id()\n RETURNS uuid\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "5f650b353f0433c81473ee5a018b06f7",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "20261224070000_branch_check_speed.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.clinic_finance_supplier_command(p_action text, p_payload jsonb, p_token uuid)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "2a937317fd2ff9bf6bfa32a3230639b0",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "20261216830000_supplier_opening_balance.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.clinic_finance_supplier_return(p_action text, p jsonb DEFAULT '{}'::jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "ff4ebb34a12466a08c6a74c7f857a64f",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "20261216430000_supplier_return_by_invoice.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.default_branch_id()\n RETURNS uuid\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "a086fd4e38708c44ac1d58c2fb81b852",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "20261204230000_branches_foundation.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.finance_module_allowed(p_module text, p_action text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'",
+   "md5": "409f0261d4f1a98985d5bf1681fda212",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "202610130002_financial_roles_permissions.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.has_role(p_role text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'",
+   "md5": "126b7cec29c40238739a9e80d853e679",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "body": "\n  select exists (\n    select 1 from public.admins\n    where user_id = auth.uid() and active and role = p_role\n  ) or exists (\n    select 1 from public.admin_extra_roles r\n    join public.admins a on a.id = r.admin_id\n    where a.user_id = auth.uid() and a.active and r.role = p_role\n  );\n"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_can_manage()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'",
+   "md5": "a0644a942b5fcb408daa8b845df14773",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "202610130003_inventory_module.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_can_view()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'",
+   "md5": "dff802e705d947470a6b4fda29401fcf",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "202610160005_inventory_staff_supplies.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_create_request(p_type text, p_note text, p_supplier_name text, p_lines jsonb)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "09f0ef91404a5678d59e53a4131c4870",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "body": "declare v uuid;r jsonb;lines jsonb:=p_lines;begin\n if p_type='purchase' then lines:=clinic_finance.inventory_batch_dates(p_lines);end if;\n v:=clinic_finance.inventory_request_before_dates(p_type,p_note,p_supplier_name,lines);\n if p_type='purchase' then for r in select * from jsonb_array_elements(lines) loop update public.inventory_request_lines set lot_code_missing=coalesce((r->>'lot_code_missing')::boolean,false),production_date=(r->>'production_date')::date,shelf_life_months=(r->>'shelf_life_months')::integer where request_id=v and item_id=(r->>'item_id')::uuid;end loop;end if;return v;\nend "
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_direct_invoice(p_action text, p_payload jsonb DEFAULT '{}'::jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "3d1576f3648126b9f912a41663292d66",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "20261219360000_pharmacy_discount_invoice.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_fixed_price_guard()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "6ee0fb01486b48799eff34f44afca972",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261127280000_inventory_fixed_sale_price.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_fixed_price_history_guard()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "e087ed1611777f47b62e2806cb93d644",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261127280000_inventory_fixed_sale_price.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_is_manager()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'",
+   "md5": "88e600964b21e0685a973f3efc001088",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "202610130003_inventory_module.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_items_billable_mirror()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "86468deb6cf3917ff2d4216a27b8b38e",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261125200000_supplies_billable_at_service.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_location_balance(p_location uuid, p_item uuid, p_lot uuid DEFAULT NULL::uuid, p_all_lots boolean DEFAULT true)\n RETURNS numeric\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'",
+   "md5": "c127a1b5d08169eec05aebc5f73b6901",
+   "grant": [
+    "service_role"
+   ],
+   "file": "202610160003_inventory_locations_transfers.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_location_can(p_location uuid, p_action text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'",
+   "md5": "a30deef94c8390ac48ce81ec6822b750",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "202610160003_inventory_locations_transfers.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_location_cost(p_location uuid, p_item uuid, p_lot uuid DEFAULT NULL::uuid, p_all_lots boolean DEFAULT true)\n RETURNS numeric\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'",
+   "md5": "ad4283f325069214de86c5407321cde8",
+   "grant": [
+    "service_role"
+   ],
+   "file": "202610160003_inventory_locations_transfers.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_max_sale_price_guard()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "477ee95e80670eb78889ebedaeb47494",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261219360000_pharmacy_discount_invoice.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_medicine_history_guard()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "d52a62515046762ffa20cfe68b1b8d01",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261127320000_medicine_apply_all_no_markup.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_medicine_no_markup()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "2f9e046ad90c95c7afa5f3049801250b",
+   "grant": [
+    "service_role"
+   ],
+   "file": "20261127320000_medicine_apply_all_no_markup.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_my_access()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'",
+   "md5": "a76c2618f2d73822d3ef15006dd1957f",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "202610160003_inventory_locations_transfers.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_receive_invoice(p_order uuid, p_lines jsonb, p_reference text, p_invoice_date date, p_document_url text, p_token uuid)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "35375e770a3f27ae9c0fcc6b3d9db13e",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "20261017182845_inventory_invoice_expiry_pricing.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_receive_request(p_id uuid, p_lines jsonb, p_note text)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "f05e8714c1071b1aa9b2b340f741ce66",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "20261017182845_inventory_invoice_expiry_pricing.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_save_catalog(p_location uuid, p_action text, p_payload jsonb)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "4502313e8e94e74e893ec02a080fdc19",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "20261018003127_inventory_catalog_bulk_units.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_set_fixed_price(p_item uuid, p_price numeric)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "1f5e17672810310adc1ae4dbe8e9b96a",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "body": "\ndeclare me uuid := public.my_admin_id(); i public.inventory_items%rowtype; cost numeric;\nbegin\n  if me is null or not (public.inventory_is_manager() or public.inventory_location_can('00000000-0000-4000-8000-000000000001', 'manage') or coalesce(current_setting('inventory.price_review_approval', true), '') = '1') then\n    raise exception 'تسعير الأصناف لمسؤول المخزن' using errcode = '42501';\n  end if;\n  if p_price is null or p_price < 0 or p_price > 1000000 or p_price::text in ('NaN', 'Infinity', '-Infinity') or p_price <> round(p_price, 2) then\n    raise exception 'اكتب سعر البيع (رقم من 0 لـ 1000000)'; end if;\n  select * into i from public.inventory_items where id = p_item and active for update;\n  if not found then raise exception 'الصنف غير موجود'; end if;\n  perform set_config('inventory.fixed_price_change', '1', true);\n  if i.current_sale_price is distinct from p_price or i.pricing_kind <> 'fixed' then\n    insert into public.inventory_price_history(item_id, previous_price, new_price, previous_markup, new_markup, changed_by)\n      values (i.id, i.current_sale_price, p_price, i.markup_percent, i.markup_percent, me);\n  end if;\n  update public.inventory_items set pricing_kind = 'fixed', fixed_sale_price = p_price, updated_at = now() where id = i.id returning * into i;\n  perform set_config('inventory.fixed_price_change', '', true);\n  insert into public.inventory_audit_events(entity_id, kind, actor_id, detail) values (i.id, 'fixed_price', me, 'سعر بيع ثابت ' || p_price);\n  cost := clinic_finance.inventory_highest_purchase(i.id);\n  return jsonb_build_object('id', i.id, 'pricing_kind', i.pricing_kind, 'sale_price', i.current_sale_price, 'markup_percent', i.markup_percent,\n    'purchase_price', cost, 'effective_margin', case when coalesce(cost, 0) > 0 then round((p_price - cost) / cost * 100, 2) end, 'below_cost', cost is not null and p_price < cost);\nend "
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_set_pricing_kind(p_item uuid, p_kind text, p_markup numeric DEFAULT NULL::numeric)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "713ddd73f334171b4745628796f19ba3",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "20261127280000_inventory_fixed_sale_price.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.inventory_set_track_lots(p_item_id uuid, p_track boolean)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'",
+   "md5": "b235a2ed97d67fbb6348b57a93fe968f",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "202610160001_inventory_lots_suppliers.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.is_controlled_finance()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'",
+   "md5": "36190e1ede23ae9807beb24b8dab3342",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "202610130002_financial_roles_permissions.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.is_supervisor()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "b65934a12e33fc8a8a28a1cf239c9764",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "20261218610000_system_supervisor.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.my_admin_id()\n RETURNS uuid\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'",
+   "md5": "038341ece8f4c1fe58c4e5203f93f7be",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "20261124200000_instinct_assistant.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.my_branch_ids()\n RETURNS uuid[]\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "f0f269e35d076b3048281345fcf235a1",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "20261224070000_branch_check_speed.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.my_role()\n RETURNS text\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'",
+   "md5": "2c4eef95454913b8c69db21a2b149f9c",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "body": "\n  select role from public.admins where user_id = auth.uid() and active limit 1;\n"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.sees_all_branches()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "7a6fe7d5c13e3faa70624da39eb9eb1d",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "20261210120000_branch_visibility.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.supply_price_review(p_action text, p_payload jsonb DEFAULT '{}'::jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "33dbe7243e44071ab5365f4baf6ef9c0",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "20261228180000_supplies_price_review.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.write_branch_id()\n RETURNS uuid\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "d1ff86d909c0639881d5eafff8e2a1bf",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "20261204230000_branches_foundation.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.sup_money()\n RETURNS boolean\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "216d89ff52c31a40fa4057c7794838f2",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "20261218610000_system_supervisor.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.try_uuid(p text)\n RETURNS uuid\n LANGUAGE sql\n IMMUTABLE",
+   "md5": "ae69c999eba0dcc52fe41e6dd4566a0c",
+   "grant": [],
+   "file": "20261214240000_business_date.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_finance.cash_limit(p_shift uuid)\n RETURNS numeric\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "7661482b0fcc0d932cb3f2f227dc9839",
+   "grant": [],
+   "file": "20261224300000_one_cash_figure.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION public.personal_home_inbox()\n RETURNS jsonb\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'",
+   "md5": "3851a53ce7f4b841225b17a06844fc0a",
+   "grant": [
+    "authenticated",
+    "service_role"
+   ],
+   "file": "20261224290000_claude_asks.sql"
+  },
+  {
+   "head": "CREATE OR REPLACE FUNCTION clinic_reception.business_day(p_at timestamp with time zone DEFAULT now())\n RETURNS date\n LANGUAGE sql\n STABLE",
+   "md5": "4b4363ef4988751bbe316f5c40ef2d15",
+   "grant": [
+    "authenticated"
+   ],
+   "file": "20261215530000_reception_today_fast.sql"
+  }
+ ]
+}

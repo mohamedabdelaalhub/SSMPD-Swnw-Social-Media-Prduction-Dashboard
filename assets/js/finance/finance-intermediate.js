@@ -87,13 +87,17 @@ function modal(title,body,save,label){var root=d.createElement('div');root.class
  root.querySelectorAll('[data-int-close]').forEach(function(b){b.onclick=close;});
  var key=uuid(),f=root.querySelector('form');f.onsubmit=function(e){e.preventDefault();var v={};new FormData(f).forEach(function(val,k){v[k]=val;});var btn=f.querySelector('[type=submit]');btn.disabled=true;
    Promise.resolve().then(function(){return save(v,key);}).then(function(){close();},function(er){btn.disabled=false;f.querySelector('.int-err').textContent=er.message||'تعذر';});};return root;}
-function elecModal(box,s){return modal('مصروف — من خزنتي','<p>'+(s.shift.pending_payouts!=null?'المتاح للصرف من خزينتك':'من الكاش اللي في خزنتك')+' (<b dir="ltr">'+money(s.shift.cash)+'</b>). الصرف بيحصل لما محمود أو المدير العام أو المالك يعتمد.</p>'+
+/* owner 2027-01-01: «عن شهر» and «يتخصم من إيراد شهر» (finance-charge-month.js) */
+function elecModal(box,s){var months=null,root=modal('مصروف — من خزنتي','<p>'+(s.shift.pending_payouts!=null?'المتاح للصرف من خزينتك':'من الكاش اللي في خزنتك')+' (<b dir="ltr">'+money(s.shift.cash)+'</b>). الصرف بيحصل لما محمود أو المدير العام أو المالك يعتمد.</p>'+
   '<label>المبلغ<input name="amount" type="number" min="0.01" step="0.01" max="'+esc(s.shift.cash)+'" required inputmode="decimal"></label>'+
   '<label>البند<select name="category" required>'+CAT.map(function(c){return '<option value="'+c[0]+'">'+esc(c[1])+'</option>';}).join('')+'</select></label>'+
   '<label>البيان<input name="reason" required minlength="3" maxlength="300" placeholder="مثلاً: شحن كارت الكهربا / فاتورة النت"></label>'+
-  '<label>رقم الإيصال / الكارت<input name="evidence" required minlength="2" maxlength="200"></label>',
+  '<div data-chm-slot></div><label>رقم الإيصال / الكارت<input name="evidence" required minlength="2" maxlength="200"></label>',
   function(v,key){var amt=+v.amount;if(!(amt>0))throw new Error('اكتب المبلغ');if(amt>+s.shift.cash)throw new Error('المبلغ أكبر من الكاش اللي في الخزينة');
-   return call('clinic_finance_request',{p_payload:{kind:'general_expense',category:v.category||'electricity',method:'cash',shift_id:s.shift.id,amount:amt,reason:(v.reason||'').trim(),evidence:(v.evidence||'').trim()},p_token:key}).then(function(){toast('اتبعت طلب المصروف للاعتماد');load(box);});});}
+   if(!w.SSMPDChargeMonth)throw new Error('اختيار الشهر ما اتحمّلش. حدّث الصفحة وجرّب تاني.');
+   return call('clinic_finance_request',{p_payload:Object.assign({kind:'general_expense',category:v.category||'electricity',method:'cash',shift_id:s.shift.id,amount:amt,reason:(v.reason||'').trim(),evidence:(v.evidence||'').trim()},w.SSMPDChargeMonth.payload(months)),p_token:key}).then(function(){toast('اتبعت طلب المصروف للاعتماد');load(box);});});
+ var slot=root.querySelector('[data-chm-slot]'),inp=root.querySelector('[name=amount]');
+ (w.SSMPDChargeMonth?Promise.resolve():w.SSMPDLazy?w.SSMPDLazy.script(['assets/js/finance/finance-charge-month.js?v=h-b20d88fabca2']):Promise.reject(new Error('حدّث الصفحة وجرّب تاني'))).then(function(){months=w.SSMPDChargeMonth.mount(slot,{multi:true,paid:'الفلوس بتخرج من خزنتك يوم الموافقة زي ما هي.',amount:function(){return inp.value;}});inp.addEventListener('input',months.refresh);},function(e){slot.textContent=e.message;});return root;}
 function platformModal(box,s){var m=today().slice(0,7)+'-01';return modal('سداد منصة — من خزنتي','<p>بعد اعتماد «مراجعة الفترة» بس — المبلغ مايعدّيش المستحق المعتمد للمنصة. الصرف بيحصل لما شخص تاني يعتمد.</p>'+
   '<label>المنصة<select name="party" required>'+PLAT.map(function(p){return '<option value="'+p[0]+'">'+esc(p[1])+'</option>';}).join('')+'</select></label>'+
   '<label>الشهر<input name="month" type="month" required value="'+esc(m.slice(0,7))+'"></label>'+

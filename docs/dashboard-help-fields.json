@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2871,
-    "labels": 2094,
-    "files": 295,
-    "groups": 2208
+    "definitions": 2885,
+    "labels": 2100,
+    "files": 298,
+    "groups": 2216
   },
   "fields": [
     {
@@ -2108,6 +2108,96 @@
       "tab": "price_lists",
       "article": "price-lists",
       "text_sha256": "c76e67e674ce727189fc397ba8bc21d7b854593fc6dd093632e469a1bf255683"
+    },
+    {
+      "file": "contracting-bonus.js",
+      "label": "تبدأ من شهر",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "contracting-bonus",
+      "text_sha256": "83f77d8b866507b68c8686cb4aed9baaaf8b457c233decd2b55cb32a21be1dda"
+    },
+    {
+      "file": "contracting-bonus.js",
+      "label": "تحديد مبلغ المكافأة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "contracting-bonus",
+      "text_sha256": "d6f378e4cb8c267da99d8188dd861fe2812b14bb9d184f52696c48a5c4d97402"
+    },
+    {
+      "file": "contracting-bonus.js",
+      "label": "بحث باسم الجهة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "contracting-bonus",
+      "text_sha256": "ad4bb62e908d2d6a6d6bd800fc19771e1af45a3099fbd39bc6702b0590913a0a"
+    },
+    {
+      "file": "contracting-bonus.js",
+      "label": "ابحث باسم الجهة",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "entity-kinds-discounts",
+      "text_sha256": "be1d1e599282e4bedf1d8817cf0afaf0fe5494cf82990b86a03807f114fdf177"
+    },
+    {
+      "file": "contracting-bonus.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "contracting-bonus.js",
+      "label": "سبب الرفض",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "patient-records",
+      "text_sha256": "a21ad9d28e2191e6557244226e39fd526699de2cecda568291a4f8dceb372f43"
+    },
+    {
+      "file": "contracting-bonus.js",
+      "label": "يبدأ من شهر",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "contracting-bonus",
+      "text_sha256": "a015d037887978b7b00a055aeae6d6066b3d2d1f0e951f2451a44048df6b7ede"
+    },
+    {
+      "file": "contracting-bonus.js",
+      "label": "الموظف",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "payroll",
+      "text_sha256": "0bebb1d1c5ab3b012283d97c05868f2efdf999e5577aad040d7d7e49bca4524c"
+    },
+    {
+      "file": "contracting-bonus.js",
+      "label": "من يوم",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "head-nurse-stores",
+      "text_sha256": "6cdb47f29fad2494a6b9fd3a076eb7e621eed12dc3330a3f70e0fe64c8242418"
     },
     {
       "file": "count-check.js",
@@ -5328,16 +5418,6 @@
       "tab": "accounting",
       "article": "payroll",
       "text_sha256": "0bebb1d1c5ab3b012283d97c05868f2efdf999e5577aad040d7d7e49bca4524c"
-    },
-    {
-      "file": "finance-business.js",
-      "label": "مرتب شهر",
-      "name": "month",
-      "kind": "helper",
-      "forms": [],
-      "tab": "accounting",
-      "article": "finance-request-plain",
-      "text_sha256": "176b07036c94bb57fe5b6b0cc928cc99f676fb887aef928057d381e7b200c4b4"
     },
     {
       "file": "finance-business.js",
@@ -9990,6 +10070,26 @@
       "text_sha256": "63604ef1eec243d8f5b782cd541154812077ed4594b0d23e16b6e04dada03039"
     },
     {
+      "file": "hospital-bill.js",
+      "label": "بحث في باقي المرضى",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "hospital-bill",
+      "text_sha256": "726a6c1a8c5dd859c167562ab12104f942d00177bb83f536e7eff3dfa5962a9e"
+    },
+    {
+      "file": "hospital-bill.js",
+      "label": "اسم المريض أو رقم الملف أو السرير",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "production",
+      "article": "zamzam-bed-board",
+      "text_sha256": "be1de7cbc53dfb31074e8b6226e9222b18dd4703d24b304e64fabe6c19fe85fb"
+    },
+    {
       "file": "hospital-kitchen.js",
       "label": "عدد الوجبات",
       "name": "",
@@ -13479,6 +13579,46 @@
       "tab": "inventory",
       "article": "personal",
       "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "inventory-stores.js",
+      "label": "اسم المخزن",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "inventory-count",
+      "text_sha256": "e122379738ad3d6afb3e24b51be69e2a0279dc6d4ec7ce5089532ae9d80bf4ad"
+    },
+    {
+      "file": "inventory-stores.js",
+      "label": "الفرع",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "inventory-count",
+      "text_sha256": "14cfdaf767928f9bc93bd051469bc4360f9c6c34a1aa4ed381628bf5d6de0e0e"
+    },
+    {
+      "file": "inventory-stores.js",
+      "label": "نوع المخزن",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "stores-screens",
+      "text_sha256": "d5bc722f597688d791aac442e4328bfefa1693a2c7717500745b441cf362ddbb"
+    },
+    {
+      "file": "inventory-stores.js",
+      "label": "ملاحظات على المخزن",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "stores-screens",
+      "text_sha256": "0fe00a95b033b21c45c49a9ae6ef7a1c741ec5589b4f11819a362cdd2b7783bc"
     },
     {
       "file": "inventory-supplies-price.js",
@@ -26148,6 +26288,16 @@
     },
     {
       "file": "render-reports.js",
+      "label": "الفرع",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reports",
+      "article": "inventory-count",
+      "text_sha256": "14cfdaf767928f9bc93bd051469bc4360f9c6c34a1aa4ed381628bf5d6de0e0e"
+    },
+    {
+      "file": "render-reports.js",
       "label": "اليوم",
       "name": "",
       "kind": "html",
@@ -26185,16 +26335,6 @@
       "tab": "reports",
       "article": "personal",
       "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
-    },
-    {
-      "file": "render-reports.js",
-      "label": "الفرع",
-      "name": "",
-      "kind": "html",
-      "forms": [],
-      "tab": "reports",
-      "article": "inventory-count",
-      "text_sha256": "14cfdaf767928f9bc93bd051469bc4360f9c6c34a1aa4ed381628bf5d6de0e0e"
     },
     {
       "file": "render-reports.js",
