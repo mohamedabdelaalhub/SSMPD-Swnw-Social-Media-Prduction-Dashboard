@@ -87,6 +87,10 @@ var HOW={list:['يمر كل مريض بثلاث خطوات: الاستلام، �
  supplies:['ما هو «في سعر الخدمة» يُخصم من المخزن كتكلفة فقط.','ما «يُحاسب» أو يزيد عن المقرر يُضاف إلى فاتورة المريض قبل التحصيل، ويلزم موافقة المريض على الزيادة.','«نفّذت ✓» يسجل الخدمة ومستلزماتها معًا.'],
  wait:['تُسجَّل المستلزمات مع تنفيذ الخدمة، وتفتح هذه الخطوة تلقائيًا عند دخول المريض للكشف.','الخدمة التي ينفذها التمريض تُسجَّل مباشرة.','إذا تمت الخدمة والمريض ما زال في الانتظار، اضغط «تسجيل المستلزمات».']};
 function openHow(k){win('شرح','<div class="calm-dlg-b"><ul class="nd-how">'+HOW[k].map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></div>');}
+/* «مستلزمات المريض» (request 63, mig 20270103110000): offered only while the server says the switch is on; asked once */
+var psup=null;function askPsup(){if(psup)return;psup={};window.SSMPDDb.client.rpc('nurse_supplies',{p_workspace:ws(),p_action:'state',p:{}}).then(function(r){if(r&&!r.error&&r.data){psup=r.data;if(psup.on||psup.parked)paintIfIdle();psupLink();}},function(){});}
+function parkedLink(r){var f=psup&&psup.parked&&r.querySelector('.calm-card');if(f)f.insertAdjacentHTML('beforeend',line2(at('parked'),'أصناف بلا سعر',psup.parked+' سجّلها التمريض ولم تُضَف إلى حساب'));}
+function psupLink(){var r=root(),f=r&&view==='steps'&&cur&&cur.step===3&&psup&&psup.on&&psup.record&&(cur.a.status==='arrived')&&!r.querySelector('[data-nd="psup"]')&&r.querySelector('.nd-foot,[data-nd-sup]');if(f)f.insertAdjacentHTML('beforebegin','<section class="calm-card">'+line2(at('psup',cur.id),'مستلزمات المريض','سجّل ما استخدمته الآن ليصل إلى الاستقبال')+'</section>');}
 var STORES={stmoves:'moves',stwaste:'waste',stexpiry:'expiry'};
 function isNurse(){var R=window.SSMPDRoles,A=window.SSMPDAuth;return !!(R&&A&&A.currentAdmin&&R.hasAnyRole&&R.hasAnyRole(A.currentAdmin,['nursing','head_nursing']));}
 function kitManager(){var R=window.SSMPDRoles,A=window.SSMPDAuth;return !!(R&&A&&A.currentAdmin&&R.hasAnyRole&&R.hasAnyRole(A.currentAdmin,['head_nursing','super_admin','general_manager']));}
@@ -191,7 +195,7 @@ function shell(h){return '<div class="calm calm-one nd" dir="rtl">'+h+'</div>';}
 function toList(){view=null;form=null;cur=null;from=null;paint();up();}
 function up(){var r=root(),t=r&&r.querySelector('.calm-top');if(t&&t.getBoundingClientRect().top<0&&t.scrollIntoView)t.scrollIntoView();}
 function paint(){var r=root();if(!r)return;if(view==='steps'&&cur){paintSteps(r);return;}
- if(view==='notes'||view==='staff'||view==='stores'){r.innerHTML=shell(!data?'':view==='notes'?notesHtml():view==='staff'?staffHtml():storesHtml());return;}
+ if(view==='notes'||view==='staff'||view==='stores'){r.innerHTML=shell(!data?'':view==='notes'?notesHtml():view==='staff'?staffHtml():storesHtml());if(view==='stores')parkedLink(r);return;}
  var home=function(){view=from;from=null;paint();refresh(true);};
  if(view==='openpack'){/* «العبوة المفتوحة» (mig 20261214120000, inventory-open-pack.js) */if(r.querySelector('[data-nd-sub="openpack"]'))return;r.innerHTML='<div data-nd-sub="openpack"></div>';var eo=r.querySelector('[data-nd-sub]');
   if(window.SSMPDOpenPack)window.SSMPDOpenPack.mount(eo,{workspace:ws(),back:home});else home();return;}
@@ -210,6 +214,9 @@ function paint(){var r=root();if(!r)return;if(view==='steps'&&cur){paintSteps(r)
   window.SSMPDLazy.css('assets/css/inventory-nursing-stores.css?v=h-83b50b6aa08f').catch(function(){});
   window.SSMPDLazy.script(['assets/js/inventory/inventory-nursing-stores.js?v=h-76a1425de5a6']).then(function(){if(es.isConnected)window.SSMPDNursingStores.mount(es,STORES[which],{back:home});})
    .catch(function(e){if(!es.isConnected)return;toast((e&&e.message)||'تعذر فتح الشاشة','error');home();});return;}
+ if(view==='psup'||view==='parked'){if(r.querySelector('[data-nd-sub="'+view+'"]'))return;var pk=view==='parked',pid=cur&&cur.id;r.innerHTML='<div data-nd-sub="'+view+'"></div>';var ep=r.querySelector('[data-nd-sub]'),bk=pk?home:function(){view='steps';r.innerHTML='';paint();up();refresh(true);};
+  Promise.all([window.SSMPDLazy.css('assets/css/nurse-supplies.css?v=1').catch(function(){}),window.SSMPDLazy.script(['assets/js/patients/nursing-patient-supplies.js?v=1'])]).then(function(){if(ep.isConnected)window.SSMPDNursePatientSupplies[pk?'parked':'mount'](ep,{workspace:ws(),id:pid,back:bk});})
+   .catch(function(e){if(!ep.isConnected)return;toast((e&&e.message)||'تعذر فتح الشاشة','error');bk();});return;}
  if(view==='performer'||view==='kit'){if(r.querySelector('[data-nd-sub="'+view+'"]'))return;var P=window.SSMPDPerformerSupplies;r.innerHTML='<div data-nd-sub="'+view+'"></div>';var el=r.querySelector('[data-nd-sub]');
   if(P)P[view==='kit'?'mountKit':'mount'](el,{workspace:ws(),back:function(){perfAt=0;home();}});else home();return;}
  r.innerHTML=shell(data?listHtml():failed?top('تشغيل اليوم — التمريض','','','leave')+note('no','bad','تعذر فتح <em>تشغيل اليوم</em>',esc(failed),go('retry','إعادة المحاولة')):'<p class="calm-card calm-empty" role="status">جاري التحميل…</p>');}
@@ -226,7 +233,7 @@ function step3Read(){var r=root();if(r&&!r.querySelector('[data-nd-sup]'))loadPe
 function paintSteps(r){var a=appt(cur.id)||cur.a;cur.a=a;
  if(cur.step===2&&form){r.innerHTML=frame(a,2,sub(a,2),triageHtml());if(form.ro)r.querySelectorAll('[data-nd-prep] input,[data-nd-form] :is(input,textarea,select,.nd-seg button,.nd-chs button,[data-nd-smoking] button)').forEach(function(x){x.disabled=true;});else if(form.snap==null)form.snap=JSON.stringify(readForm());return;}
  if(cur.step===1){r.innerHTML=frame(a,1,'الخطوة 1 من 3',receiveHtml(a));return;}
- paintSupplies(r,a);}
+ paintSupplies(r,a);psupLink();}
 function receiveHtml(a){var g=group(a),w=word(a),ok=received(a),mark=(a.prep||[]).indexOf(RECEIVED)>=0;
  return '<section class="calm-card nd-pad"><h3>استلام المريض</h3><p class="nd-mut">'+(ok?'تم استلام المريض.':g==='later'?'لم يصل المريض بعد. يُسجَّل الوصول من الاستقبال أولًا.':'تأكد من هوية المريض ثم أكّد الاستلام.')+'</p><dl class="nd-kv">'+
   [['رقم الدور',a.ticket_no!=null?esc(a.ticket_no):''],['رقم الملف',a.file_no?'<bdi dir="ltr">'+esc(a.file_no)+'</bdi>':''],['الميعاد',esc(tm(a.starts_at))],['الخدمة',esc(a.service||'')],['الدكتور',esc(a.doctor||'')],['القسم',esc(secLabel(a.section))],['الحالة','<span class="calm-word '+w[1]+'">'+w[0]+'</span>'],['التحصيل',paidMark(a)],['مع التمريض العام',esc(a.taken_by||'')]].map(function(x){return x[1]?'<dt>'+x[0]+'</dt><dd>'+x[1]+'</dd>':'';}).join('')+'</dl></section>'+
@@ -336,7 +343,7 @@ function load(){return q('day',{}).then(function(d){data=d;failed='';if(q0&&!vie
 /* which services are still to be recorded: once when the screen opens, when step 3 opens, and after each save (the form reads it itself); never on a timer */
 function loadPerf(force){if(!window.SSMPDPerformerSupplies||perfOff||(!force&&perfAt))return Promise.resolve();perfAt=Date.now();return window.SSMPDDb.client.rpc('clinic_reception_performer',{p_workspace:ws(),p_action:'today',p_payload:{}}).then(function(r){if(r.error)throw r.error;perf=r.data||null;paintIfIdle();}).catch(function(e){if(e&&e.code==='42501')perfOff=true;perf=null;});}
 function loadStaff(){return q('staff_today',{}).then(function(r){staff=r&&r.nurses?r:null;paintIfIdle();}).catch(function(){staff=null;});}
-function loadNotes(){return q('notifications',{}).then(function(n){notes=n;paintIfIdle();});}
+function loadNotes(){askPsup();return q('notifications',{}).then(function(n){notes=n;paintIfIdle();});}
 function refresh(force){if(!ctx||!ws()||trial()||!root()||(document.hidden&&!force))return Promise.resolve();if(loading)return Promise.resolve();loading=true;
  return Promise.all([load(),loadNotes().catch(function(){}),loadStaff(),loadPerf()]).then(function(){if(force){syncText();paint();}}).catch(function(e){if(!data){failed=/[\u0600-\u06FF]/.test((e&&e.message)||'')?e.message:'انقطع الاتصال أو لم يستجب الخادم.';paint();}if(force||!data)toast((e&&e.message)||'تعذر تحميل تشغيل اليوم','error');}).then(function(){loading=false;});}
 function onClick(e){var b=e.target.closest('[data-nd]');if(b)act(b);}
@@ -365,6 +372,8 @@ function act(b){if(busy&&!/^(tab|chronic|other|yn|vs)$/.test(b.dataset.nd))retur
  else if(k==='retry'){failed='';paint();refresh(true);}
  else if(k==='notes'||k==='staff'){view=k;paint();up();}
  else if(k==='tools'){view='stores';paint();up();}
+ else if(k==='psup'){view='psup';paint();up();}
+ else if(k==='parked'){from=view;view='parked';paint();up();}
  else if(k==='open_file')openFile(id);
  else if(k==='triage')openTriage(id);
  else if(k==='details')openDetails(id);
