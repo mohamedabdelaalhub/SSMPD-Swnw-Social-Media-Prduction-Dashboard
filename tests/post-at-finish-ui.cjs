@@ -36,6 +36,8 @@ async function stubs(db){const has=async sig=>(await db.query('select to_regproc
  assert.equal(await row.locator('[data-rx-action="order_swap"]').count(),1,'«غيّر الخدمة» stays');assert.equal(await row.locator('[data-rx-action="order_provider"]').count(),1,'«دكتور تاني» stays');
  if(process.env.PAF_SHOTS){await row.scrollIntoViewIfNeeded();await page.waitForTimeout(300);await page.screenshot({path:process.env.PAF_SHOTS+'/paf-kept-'+width+'.png'});}
  await page.locator('.rv-modal .modal-close, .rv-modal [data-rx-close], .rx-modal .modal-close').first().click().catch(()=>{});
+ // the list of visits: done and still open, not «مستنية تنفيذ» (20270103810000)
+ {const s=await page.evaluate(v=>{const c=SSMPDReception.ctx(),d=document.createElement('div');d.innerHTML=SSMPDReceptionLook.visits(c);const f=k=>{const b=d.querySelector('[data-rv-filter="'+k+'"] i');return b&&b.textContent;};return {wait:f('wait'),done:f('done'),tile:d.querySelector('[data-rv-tile=wait] b').textContent,card:!!d.querySelector('.rv-vcard.done')};},F.visit);assert.deepEqual(s,{wait:'0',done:'1',tile:'0',card:true},'kept = done, still open');}
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no overflow '+width);assert.deepEqual(errors,[]);await page.close();}
  console.log('PASS «التسجيل عند إنهاء الزيارة» on the real reception screen (reception, 1280/390): kept «تنفيذ» shows «✓ اتعملت — لسه ما اتقفلتش», no second «تنفيذ», nothing invoiced, «غيّر الخدمة» / «دكتور تاني» stay');
 }finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
