@@ -144,7 +144,7 @@ Deno.serve(async (req) => {
     (prescriptionsByPatient[rx.patient_id] ||= []).push(rx);
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
   const records = (patientsRes.data || []).map((patient: any) => {
     const profile = profilesByPatient[patient.id] || {};
     const visits = visitsByPatient[patient.id] || [];
@@ -157,7 +157,8 @@ Deno.serve(async (req) => {
         follow_up_status_at: v.follow_up_status_at, follow_up_reschedule_reason: v.follow_up_reschedule_reason,
         follow_up_patient_message: v.follow_up_patient_message, follow_up_rescheduled_at: v.follow_up_rescheduled_at,
       }))
-      .filter((v: any) => v.follow_up_date && (v.follow_up_status === "pending" || v.follow_up_status === "rescheduled" || v.follow_up_date >= today))
+      // the NEXT follow-up: a date that has passed is never it, whatever its status
+      .filter((v: any) => v.follow_up_date && v.follow_up_date >= today && v.follow_up_status !== "attended")
       .sort((a: any, b: any) => String(a.follow_up_date).localeCompare(String(b.follow_up_date)));
 
     const chronicConditions = Array.isArray(profile.chronic_conditions)

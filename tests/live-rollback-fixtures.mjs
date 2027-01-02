@@ -47,6 +47,10 @@ const LEGACY = {
   "whatsapp-template-requests-live-rollback.sql": 1,
 };
 
+// This file's ROLLBACK puts back, letter for letter (md5 checked), an old function that has exactly this mistake: the migration under test is its fix.
+// Only that section is left out of rule 2; the migration and the test's own blocks are still checked.
+const OLD_TEXT_PUT_BACK = new Set(['screen-qr-checkin-live-rollback.sql']);
+
 // statements that pick ONE account of a non-privileged role from admins without excluding privileged extra roles
 export function unsafePicks(sql) {
   const t = sql.replace(/--[^\n]*/g, '');
@@ -101,7 +105,7 @@ for (const f of files) {
   const picks = unsafePicks(sql), allowed = LEGACY[f] || 0;
   if (picks.length > allowed) fail.push(f + ': picks a plain-role account without excluding privileged extra roles (copy the snippet in docs/LIVE-TESTS.md):\n    ' + picks.join('\n    '));
   else if (picks.length) warn.push(f + ' (' + picks.length + ')');
-  const clash = aliasClashes(sql);
+  const clash = aliasClashes(OLD_TEXT_PUT_BACK.has(f) ? sql.replace(/-- >>> rollback >>>[\s\S]*?-- <<< rollback <<</, '') : sql);
   if (clash.length) fail.push(f + ': query alias named like a record variable of the same block: ' + clash.join(', ') + ' (use another alias, e.g. xr_' + clash[0] + ')');
 }
 if (warn.length) console.log('live-rollback-fixtures: WARNING, older files still pick a plain-role account without excluding extra roles (fix with docs/LIVE-TESTS.md): ' + warn.join(', '));

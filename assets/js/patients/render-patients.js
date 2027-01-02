@@ -57,6 +57,29 @@
       btn.onclick = function () { openPatientModal(view, container, btn.getAttribute("data-open")); };
     });
   }
+  // Every form of the file (2026-12-31): ✕, Esc or a click outside asks before typed text is thrown away (patient-profile-ui.js guardForm)
+  function guardForm(backdrop) {
+    if (window.SSMPDPatientUI && window.SSMPDPatientUI.guardForm) { window.SSMPDPatientUI.guardForm(backdrop); return; }
+    backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
+    backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+  }
+  // one press = one save: the button is off until the save it started has answered
+  function onSave(backdrop, sel, run) {
+    var btn = backdrop.querySelector(sel);
+    btn.onclick = function (e) {
+      if (btn.disabled) return;
+      var p = run.call(btn, e); if (!p || !p.then) return;
+      btn.disabled = true;
+      var free = function () { btn.disabled = false; };
+      p.then(free, free);
+    };
+  }
+  // which record this save is about: the opened row as it was read, or the one new row of this form (db.js saveRecord)
+  function identify(patch, existing, backdrop) {
+    if (existing) { patch.id = existing.id; patch.expected_updated_at = existing.updated_at; }
+    else patch.new_id = backdrop.dataset.newId = backdrop.dataset.newId || (window.crypto && crypto.randomUUID ? crypto.randomUUID() : "");
+    return patch;
+  }
   // the doctor's account reads formal Arabic, everybody else the usual wording: one switch, SSMPDRoles.say (roles.js)
   function say(egyptian, formal) { var R = window.SSMPDRoles; return R && R.say ? R.say(egyptian, formal) : egyptian; }
   // a server message in a doctor's window: shown as it came when it is formal already, else a formal sentence (Roles.sayError)
@@ -385,8 +408,7 @@
       '<div class="field"><label>جهة التعاقد (اختياري)</label><select id="np-contract"><option value="">مريض مباشر — بدون جهة</option></select><small style="display:block;margin-top:4px;color:var(--c-muted);">الربط يحسب فواتير المريض القادمة ضمن العقد، بدون كشف أي بيانات طبية للجهة.</small></div>' +
       "<button class=\"btn block\" id=\"np-save\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button></div>";
     document.body.appendChild(backdrop);
-    backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
-    backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    guardForm(backdrop);
 
     var known=document.createElement('div'),lookupVersion=0;known.setAttribute('data-known-patients','');backdrop.querySelector('[data-phone-owner]').after(known);wirePhoneOwner(backdrop);
     backdrop.querySelector('#np-phone').onchange=function(){var phone=this.value,n=++lookupVersion;known.replaceChildren();if(!window.SSMPDDb.psychologyLookup||phone.replace(/[^0-9٠-٩]/g,'').length<8)return;window.SSMPDDb.psychologyLookup(phone).then(function(rows){if(n!==lookupVersion||!backdrop.isConnected)return;markPhoneOwnerRequired(backdrop,rows.length>0);known.innerHTML=(rows.length?'<p>ملفات مسجلة بنفس التليفون — لو ده نفس المريض افتح ملفه، ولو شخص تاني اختار «صاحب الرقم» فوق</p>':'')+rows.map(function(p,i){return '<button class="btn ghost" type="button" data-known="'+i+'">'+escapeHtml(p.full_name)+' — '+escapeHtml(p.patient_code)+'</button>';}).join('');known.querySelectorAll('[data-known]').forEach(function(b){b.onclick=function(){var p=rows[+b.dataset.known];backdrop.remove();if(onCreated)onCreated(p);else window.SSMPDRenderPatients.openPatientById(p.id);};});}).catch(function(){known.textContent='تعذر فحص الملفات الحالية. نراجع التكرار أيضًا عند الحفظ.';});};
@@ -401,7 +423,7 @@
       });
     }).catch(function () { /* المريض يبقى مباشرًا لو الموديول لم يُفعّل بعد */ });
 
-    document.getElementById("np-save").onclick = function () {
+    onSave(backdrop, "#np-save", function () {
       var full_name = cleanPatientName(document.getElementById("np-name").value);
       var phone = document.getElementById("np-phone").value.trim();
       var email = document.getElementById("np-email").value.trim().toLowerCase();
@@ -416,7 +438,7 @@
       var po=readPhoneOwner(backdrop),poBox=backdrop.querySelector('[data-phone-owner]');
       if(poBox&&poBox.dataset.required&&!po.phone_owner){markPhoneOwnerRequired(backdrop,true);T.show("الرقم ده عليه ملف تاني — اختار صاحب الرقم","error");return;}
       if(po.phone_owner==="other"&&!po.phone_owner_note){T.show(say("اكتب صاحب الرقم مين (مثلاً: الأخ)", "اكتب صلة صاحب الرقم بالمريض (مثلًا: الأخ)"),"error");return;}
-      window.SSMPDDb.createPatientArchive({
+      return window.SSMPDDb.createPatientArchive({
         phone_owner: po.phone_owner || undefined, phone_owner_note: po.phone_owner_note || undefined,
         full_name: full_name, phone: phone, email: email || undefined, national_id: national_id || undefined,
         age: age || undefined, gender: gender || undefined, medical_record_no: medical_record_no || undefined,
@@ -429,7 +451,7 @@
           var created = { id: savedPatient.id, full_name: full_name, patient_code: savedPatient.patient_code };
           if (onCreated) onCreated(created);
         }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
-    };
+    });
   }
 
   // «صاحب الرقم» (owner 2026-11-21): who the phone belongs to — required when the phone is already on another file.
@@ -485,8 +507,7 @@
       '<div class="field"><label>تاريخ آخر زيارة</label><input id="ep-visit" type="date" value="' + escapeHtml(patient.last_visit_date || "") + '"></div>' +
       "<button class=\"btn block\" id=\"ep-save\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button></div>";
     document.body.appendChild(backdrop);
-    backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
-    backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    guardForm(backdrop);
 
     wirePhoneOwner(backdrop);
     function readDetails() {
@@ -497,7 +518,7 @@
         last_visit_date: document.getElementById("ep-visit").value || null, phone_owner: po.phone_owner, phone_owner_note: po.phone_owner_note };
     }
     var opened = readDetails();
-    document.getElementById("ep-save").onclick = function () {
+    onSave(backdrop, "#ep-save", function () {
       var full_name = cleanPatientName(document.getElementById("ep-name").value);
       var phone = document.getElementById("ep-phone").value.trim();
       var email = document.getElementById("ep-email").value.trim().toLowerCase();
@@ -522,13 +543,13 @@
       Object.keys(patch).forEach(function (k) { if (now[k] === opened[k]) delete patch[k]; });
       if ("phone" in patch || "phone_owner" in patch || "phone_owner_note" in patch) { patch.phone_owner = epo.phone_owner; patch.phone_owner_note = epo.phone_owner_note; }
       if (!Object.keys(patch).length) { T.show(say("مفيش تعديل يتحفظ", "لا يوجد تعديل لحفظه")); backdrop.remove(); return; }
-      window.SSMPDDb.updatePatientRecord(patient.id, patch)
+      return window.SSMPDDb.updatePatientRecord(patient.id, patch)
         .then(function () {
           T.show(say("اتحدثت بيانات المريض", "حُدِّثت بيانات المريض"));
           backdrop.remove();
           if (onSaved) onSaved();
         }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
-    };
+    });
   }
 
   // ---------- تعديل التاريخ الصحي الثابت (الأمراض المزمنة/العمليات/تاريخ العائلة) ----------
@@ -592,8 +613,7 @@
     html += "<button class=\"btn block\" id=\"mp-save\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button></div>";
     backdrop.innerHTML = html;
     document.body.appendChild(backdrop);
-    backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
-    backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    guardForm(backdrop);
 
     if (SM) { readSmoke = SM.fields(backdrop.querySelector("[data-mp-smoking]"), smokeWas); smokeStart = JSON.stringify(readSmoke()); }
     var surgeriesList = backdrop.querySelector("[data-surgeries-list]");
@@ -638,7 +658,7 @@
     backdrop.querySelector("[data-add-surgery-row]").onclick = function () { addSurgeryRow("", ""); };
     backdrop.querySelector("[data-add-family-row]").onclick = function () { addFamilyRow(""); };
 
-    document.getElementById("mp-save").onclick = function () {
+    onSave(backdrop, "#mp-save", function () {
       var state = function (key) {
         var on = backdrop.querySelector('[data-chronic-check="' + key + '"]').checked;
         return { has: on, medication: on ? backdrop.querySelector('[data-chronic-med="' + key + '"]').value.trim() : "" };
@@ -672,12 +692,12 @@
         family_history: familyOut
       };
       if (JSON.stringify([chronic_conditions, surgeriesOut, familyOut]) === JSON.stringify([chronicWas, surgeriesWas, familyWas])) { T.show(say("مفيش تعديل يتحفظ", "لا يوجد تعديل لحفظه")); backdrop.remove(); return; }
-      window.SSMPDDb.savePatientMedicalProfile(patient.id, patch, me && me.id).then(function () {
+      return window.SSMPDDb.savePatientMedicalProfile(patient.id, patch, me && me.id, profile.updated_at || null).then(function () {
         T.show(say("اتحدثت البيانات الطبية", "حُدِّثت البيانات الطبية"));
         backdrop.remove();
         if (onSaved) onSaved();
       }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
-    };
+    });
   }
 
   // ---------- إضافة/تعديل زيارة في سجل الزيارات ----------
@@ -722,8 +742,7 @@
       '<input id="vs-referred-doctor" placeholder="اسم الطبيب المحوّل له" value="' + escapeHtml(v.referred_doctor_name || '') + '" style="margin-top:8px;' + (v.referred_to_other_doctor ? "" : "display:none;") + '"></div>' +
       "<button class=\"btn block\" id=\"vs-save\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button></div>";
     document.body.appendChild(backdrop);
-    backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
-    backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    guardForm(backdrop);
 
     var contractSelect = backdrop.querySelector("#vs-contract");
     if (v.contract_id) { var kept = document.createElement("option"); kept.value = v.contract_id; kept.textContent = "جهة التعاقد المسجّلة على الزيارة"; contractSelect.appendChild(kept); contractSelect.value = v.contract_id; }
@@ -823,7 +842,7 @@
     }
     var visitOpened = visitInputs();
 
-    document.getElementById("vs-save").onclick = function () {
+    onSave(backdrop, "#vs-save", function () {
       if (isEdit && medsOpened === null) { T.show(medsFailed ? say("أدوية الزيارة ما اتحمّلتش. دوس «إعادة المحاولة» الأول.", "لم تُحمَّل أدوية الزيارة. اضغط «إعادة المحاولة» أولًا.") : say("استنى تحميل أدوية الزيارة", "انتظر تحميل أدوية الزيارة"), "error"); return; }
       var medicationResult = collectMedications();
       var referred = referredBox.checked;
@@ -889,9 +908,9 @@
         if (same("referred") && same("referred_doctor_name")) { delete patch.referred_to_other_doctor; delete patch.referred_doctor_name; }
         if (medsSame && !Object.keys(patch).length) { T.show(say("مفيش تعديل يتحفظ", "لا يوجد تعديل لحفظه")); backdrop.remove(); return; }
       }
-      var req = !isEdit ? window.SSMPDDb.addPatientVisit(patient.id, patch, me && me.id) :
+      var req = !isEdit ? window.SSMPDDb.addPatientVisit(patient.id, identify(patch, null, backdrop), me && me.id) :
         Object.keys(patch).length ? window.SSMPDDb.updatePatientVisit(existingVisit.id, patch) : Promise.resolve(existingVisit);
-      req.then(function (savedVisit) {
+      return req.then(function (savedVisit) {
         if (medsSame) return savedVisit;
         return window.SSMPDDb.setVisitMedications(savedVisit.id, medicationResult.medications).then(function () { return savedVisit; });
       }).then(function () {
@@ -907,7 +926,7 @@
         backdrop.remove();
         if (onSaved) onSaved();
       }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
-    };
+    });
   }
 
   // ---------- فورم "تقرير طبي" (إنشاء/تعديل) — نص حر، بيتطبع بشكل الفورم الرسمي ----------
@@ -931,10 +950,9 @@
       '<p style="font-size:11px;color:var(--c-muted);">' + say('هيتطبع باسم', 'سيُطبع باسم') + ' "المدير الطبي: ' + escapeHtml(r.doctor_name || 'د.دينا حسني') + '" ' + say('تلقائي في نهاية التقرير.', 'تلقائيًا في نهاية التقرير.') + '</p>' +
       "<button class=\"btn block\" id=\"mr-save\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button></div>";
     document.body.appendChild(backdrop);
-    backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
-    backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    guardForm(backdrop);
 
-    document.getElementById("mr-save").onclick = function () {
+    onSave(backdrop, "#mr-save", function () {
       var body = document.getElementById("mr-body").value.trim();
       if (!body) { T.show(say("اكتب نص التقرير الأول", "اكتب نص التقرير أولًا"), "error"); return; }
       var patch = {
@@ -943,13 +961,13 @@
         body_text: body,
         doctor_name: r.doctor_name || "د.دينا حسني"
       };
-      if (isEdit) patch.id = existingReport.id;
-      window.SSMPDDb.saveMedicalReport(patient.id, patch, me && me.id).then(function () {
+      identify(patch, existingReport, backdrop);
+      return window.SSMPDDb.saveMedicalReport(patient.id, patch, me && me.id).then(function () {
         T.show(isEdit ? say("اتحدث التقرير", "حُدِّث التقرير") : say("اتحفظ التقرير", "حُفظ التقرير"));
         backdrop.remove();
         if (onSaved) onSaved();
       }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
-    };
+    });
   }
 
   // ---------- كود ICD-11 على خانة التشخيص (المالك 2026-12-04) — icd11-picker.js ----------
@@ -1002,11 +1020,10 @@
       '<div class="field"><label>الروشتة</label><textarea id="rx-body" rows="10" placeholder="' + say('اكتب تفاصيل الروشتة كاملة زي ما هتتطبع بالظبط...', 'اكتب تفاصيل الروشتة كاملة كما ستُطبع...') + '">' + escapeHtml(r.rx_text || '') + '</textarea></div>' +
       "<button class=\"btn block\" id=\"rx-save\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button></div>";
     document.body.appendChild(backdrop);
-    backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
-    backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    guardForm(backdrop);
     var rxIcd = attachIcd11("rx-diagnosis", r.diagnosis_icd_code);
 
-    document.getElementById("rx-save").onclick = function () {
+    onSave(backdrop, "#rx-save", function () {
       var body = document.getElementById("rx-body").value.trim();
       if (!body) { T.show(say("اكتب تفاصيل الروشتة الأول", "اكتب تفاصيل الروشتة أولًا"), "error"); return; }
       var patch = {
@@ -1017,13 +1034,13 @@
         rx_text: body
       };
       Object.assign(patch, icd11Patch(rxIcd));
-      if (isEdit) patch.id = existingRx.id;
-      window.SSMPDDb.savePrescription(patient.id, patch, me && me.id).then(function () {
+      identify(patch, existingRx, backdrop);
+      return window.SSMPDDb.savePrescription(patient.id, patch, me && me.id).then(function () {
         T.show(isEdit ? say("اتحدثت الروشتة", "حُدِّثت الروشتة") : say("اتحفظت الروشتة", "حُفظت الروشتة"));
         backdrop.remove();
         if (onSaved) onSaved();
       }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
-    };
+    });
   }
 
   // ---------- طباعة الروشتة — نفس نموذج الروشتة الرسمي اللي بعته المستخدم
@@ -1103,11 +1120,10 @@
       "<button class=\"btn block\" id=\"lr-save\" style=\"margin-top:10px;\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button></div>";
     backdrop.innerHTML = html;
     document.body.appendChild(backdrop);
-    backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
-    backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    guardForm(backdrop);
     var lrIcd = attachIcd11("lr-diagnosis", r.diagnosis_icd_code);
 
-    document.getElementById("lr-save").onclick = function () {
+    onSave(backdrop, "#lr-save", function () {
       var tests = [];
       backdrop.querySelectorAll("[data-lr-item]").forEach(function (cb) {
         if (cb.checked) tests.push(cb.getAttribute("data-lr-item"));
@@ -1120,13 +1136,13 @@
         others_text: document.getElementById("lr-others").value.trim()
       };
       Object.assign(patch, icd11Patch(lrIcd));
-      if (isEdit) patch.id = existingLr.id;
-      window.SSMPDDb.saveLabRequest(patient.id, patch, me && me.id).then(function () {
+      identify(patch, existingLr, backdrop);
+      return window.SSMPDDb.saveLabRequest(patient.id, patch, me && me.id).then(function () {
         T.show(isEdit ? say("اتحدث طلب التحاليل", "حُدِّث طلب التحاليل") : say("اتحفظ طلب التحاليل", "حُفظ طلب التحاليل"));
         backdrop.remove();
         if (onSaved) onSaved();
       }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
-    };
+    });
   }
 
   // بيطبع البنود المختارة (اللي عليها تشيك) بس — مش القائمة كاملة — عشان
@@ -1161,7 +1177,7 @@
     win.document.open();
     win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Lab Request — ' + escapeHtml(patient.full_name) + '</title>' +
       '<style>' + PRINT_FONT_FACE_CSS + '@page{size:A4;margin:0;}body{margin:0;font-size:14px;line-height:1.5;}</style></head>' +
-      '<body>' + letterheadPageHtml("rtl", body) + '</body></html>');
+      '<body>' + letterheadPageHtml("rtl", body, patient) + '</body></html>');
     win.document.close();
     waitForImagesThenPrint(win, 3000);
   }
@@ -1208,11 +1224,10 @@
       "<button class=\"btn block\" id=\"rr-save\" style=\"margin-top:10px;\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button></div>";
     backdrop.innerHTML = html;
     document.body.appendChild(backdrop);
-    backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
-    backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    guardForm(backdrop);
     var rrIcd = attachIcd11("rr-diagnosis", r.diagnosis_icd_code);
 
-    document.getElementById("rr-save").onclick = function () {
+    onSave(backdrop, "#rr-save", function () {
       var items = [];
       backdrop.querySelectorAll("[data-rr-item]").forEach(function (cb) {
         if (cb.checked) items.push(cb.getAttribute("data-rr-item"));
@@ -1225,13 +1240,13 @@
         others_text: document.getElementById("rr-others").value.trim()
       };
       Object.assign(patch, icd11Patch(rrIcd));
-      if (isEdit) patch.id = existingRr.id;
-      window.SSMPDDb.saveRadiologyRequest(patient.id, patch, me && me.id).then(function () {
+      identify(patch, existingRr, backdrop);
+      return window.SSMPDDb.saveRadiologyRequest(patient.id, patch, me && me.id).then(function () {
         T.show(isEdit ? say("اتحدث طلب الأشعة", "حُدِّث طلب الأشعة") : say("اتحفظ طلب الأشعة", "حُفظ طلب الأشعة"));
         backdrop.remove();
         if (onSaved) onSaved();
       }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
-    };
+    });
   }
 
   // بيطبع البنود المختارة (اللي عليها تشيك) بس — نفس سبب طلب التحاليل بالظبط
@@ -1275,7 +1290,7 @@
     win.document.open();
     win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Diagnostic Imaging Request — ' + escapeHtml(patient.full_name) + '</title>' +
       '<style>' + PRINT_FONT_FACE_CSS + '@page{size:A4;margin:0;}body{margin:0;font-size:14px;line-height:1.5;}</style></head>' +
-      '<body>' + letterheadPageHtml("rtl", body) + '</body></html>');
+      '<body>' + letterheadPageHtml("rtl", body, patient) + '</body></html>');
     win.document.close();
     waitForImagesThenPrint(win, 3000);
   }
@@ -1313,10 +1328,9 @@
       '<button class="btn block" id="er-save" style="margin-top:12px;">حفظ التقييم</button></div>';
     backdrop.innerHTML = html;
     document.body.appendChild(backdrop);
-    backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
-    backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    guardForm(backdrop);
 
-    document.getElementById("er-save").onclick = function () {
+    onSave(backdrop, "#er-save", function () {
       var ratings = [];
       for (var i = 0; i < window.SSMPDExperienceQuestions.length; i++) {
         var checked = backdrop.querySelector('input[name="er-q' + i + '"]:checked');
@@ -1329,7 +1343,7 @@
         comment: document.getElementById("er-comment").value.trim()
       };
       var curAdmin = (window.SSMPDAuth && window.SSMPDAuth.currentAdmin) || me;
-      window.SSMPDDb.saveExperienceRating(patient.id, patch, curAdmin && curAdmin.id).then(function () {
+      return window.SSMPDDb.saveExperienceRating(patient.id, identify(patch, null, backdrop), curAdmin && curAdmin.id).then(function () {
         // البيانات اتحفظت خلاص في قاعدة البيانات — دلوقتي بس بنعرض رسالة شكر
         // ثم نقفل الشاشة تلقائيًا (أو المستخدم يقفلها بنفسه بالضغط على "إغلاق")
         backdrop.querySelector(".modal").innerHTML =
@@ -1348,7 +1362,7 @@
         backdrop.onclick = function (e) { if (e.target === backdrop) closeNow(); };
         setTimeout(closeNow, 4000);
       }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
-    };
+    });
   }
 
   function experienceRatingAvg(r) {
@@ -1478,8 +1492,7 @@
       "<button class=\"btn block\" id=\"er-save\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button></div>";
     backdrop.innerHTML = html;
     document.body.appendChild(backdrop);
-    backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
-    backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    guardForm(backdrop);
 
     if (isEdit) {
       loadEchoImages(existingReport.id, document.getElementById("er-images-list"));
@@ -1523,7 +1536,7 @@
       };
     }
 
-    document.getElementById("er-save").onclick = function () {
+    onSave(backdrop, "#er-save", function () {
       var newDims = {};
       backdrop.querySelectorAll("[data-echo-dim]").forEach(function (inp) {
         var v = inp.value.trim();
@@ -1538,8 +1551,8 @@
         conclusion_text: document.getElementById("er-conclusion").value.trim(),
         doctor_name: document.getElementById("er-doctor").value.trim() || "Dr. Haytham Shaaban (MSc)"
       };
-      if (isEdit) patch.id = existingReport.id;
-      window.SSMPDDb.saveEchoReport(patient.id, patch, me && me.id).then(function (saved) {
+      identify(patch, existingReport, backdrop);
+      return window.SSMPDDb.saveEchoReport(patient.id, patch, me && me.id).then(function (saved) {
         if (onSaved) onSaved();
         if (!isEdit) {
           // تقرير جديد: بدل ما نقفل المودال، نفتحه تاني في وضع التعديل فورًا
@@ -1552,7 +1565,7 @@
           backdrop.remove();
         }
       }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
-    };
+    });
   }
 
   // ---------- جدول جلسات ديناميكي (إضافة/حذف صف) — مشترك بين تقرير الأسنان والعلاج الطبيعي ----------
@@ -1754,8 +1767,7 @@
       '<button type="button" class="btn ghost sm" id="dr-add-session">+ إضافة جلسة</button></div>' +
       "<button class=\"btn block\" id=\"dr-save\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button></div>";
     document.body.appendChild(backdrop);
-    backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
-    backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    guardForm(backdrop);
 
     if (isEdit) {
       loadDentalImages(existingReport.id, document.getElementById("dr-images-list"));
@@ -1839,7 +1851,7 @@
     };
     renderToothMarks();
 
-    document.getElementById("dr-save").onclick = function () {
+    onSave(backdrop, "#dr-save", function () {
       var sessions = Array.prototype.slice.call(sessionsContainer.querySelectorAll(".session-row")).map(function (row) {
         return {
           date: row.querySelector("[data-sess-date]").value,
@@ -1860,8 +1872,8 @@
         tooth_marks: toothMarks,
         sessions: sessions
       };
-      if (isEdit) patch.id = existingReport.id;
-      window.SSMPDDb.saveDentalReport(patient.id, patch, me && me.id).then(function (saved) {
+      identify(patch, existingReport, backdrop);
+      return window.SSMPDDb.saveDentalReport(patient.id, patch, me && me.id).then(function (saved) {
         if (onSaved) onSaved();
         if (!isEdit) {
           // تقرير جديد: بدل ما نقفل المودال، نفتحه تاني في وضع التعديل فورًا
@@ -1874,7 +1886,7 @@
           backdrop.remove();
         }
       }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
-    };
+    });
   }
 
   // ---------- فورم "تقرير علاج طبيعي" (إنشاء/تعديل) ----------
@@ -1951,8 +1963,7 @@
       '<button type="button" class="btn ghost sm" id="pr-add-session">+ إضافة جلسة</button></div>' +
       "<button class=\"btn block\" id=\"pr-save\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button></div>";
     document.body.appendChild(backdrop);
-    backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
-    backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    guardForm(backdrop);
 
     if (isEdit) {
       loadPhysioImages(existingReport.id, document.getElementById("pr-images-list"));
@@ -2037,7 +2048,7 @@
     };
     renderPainPoints();
 
-    document.getElementById("pr-save").onclick = function () {
+    onSave(backdrop, "#pr-save", function () {
       var sessions = Array.prototype.slice.call(sessionsContainer.querySelectorAll(".session-row")).map(function (row) {
         var treatments = Array.prototype.slice.call(row.querySelectorAll("[data-sess-treatment]:checked")).map(function (c) { return c.value; });
         var vitals = {
@@ -2069,8 +2080,8 @@
         pain_points: painPoints,
         sessions: sessions
       };
-      if (isEdit) patch.id = existingReport.id;
-      window.SSMPDDb.savePhysioReport(patient.id, patch, me && me.id).then(function (saved) {
+      identify(patch, existingReport, backdrop);
+      return window.SSMPDDb.savePhysioReport(patient.id, patch, me && me.id).then(function (saved) {
         if (onSaved) onSaved();
         if (!isEdit) {
           // تقرير جديد: بدل ما نقفل المودال، نفتحه تاني في وضع التعديل فورًا
@@ -2083,7 +2094,7 @@
           backdrop.remove();
         }
       }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
-    };
+    });
   }
 
   // بيستنى الصور تخلص تحميل فعلياً قبل ما يفتح مربع الطباعة (بدل تأخير ثابت
@@ -2126,7 +2137,7 @@
         return '<div style="page-break-after:always;padding:20px;">' + header + '<p>تعذّرت معاينة الملف "' + escapeHtml(it.name) + '" — نوعه غير مدعوم للطباعة المباشرة.</p></div>';
       }).join("");
       win.document.open();
-      win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>طباعة الملفات</title><style>' + PRINT_FONT_FACE_CSS + '</style></head><body style="margin:0;">' + body + PRINT_FOOTER_HTML + '</body></html>');
+      win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>طباعة الملفات</title><style>' + PRINT_FONT_FACE_CSS + '</style></head><body style="margin:0;">' + body + printFooterHtml() + '</body></html>');
       win.document.close();
       waitForImagesThenPrint(win, 3000);
     }).catch(function (e) {
@@ -2155,7 +2166,9 @@
   // فوتر ثابت (fixed) بيتكرر في أسفل كل صفحة مطبوعة — بديل عملي جوه محتوى الصفحة
   // نفسها لأن هيدر/فوتر المتصفح الافتراضي (اللي فيه "about:blank"/الرابط) إعداد
   // متصفح مش متاح التحكم فيه من الصفحة، فده تكملة داخل الصفحة مش استبدال له
-  var PRINT_FOOTER_HTML = '<div style="position:fixed;bottom:0;left:0;right:0;text-align:center;font-size:10px;color:#888;padding:6px 0;border-top:1px solid #ddd;background:#fff;">التقرير صادر من مركز عيادات سونو التخصصية</div>';
+  function printFooterHtml(patient) {
+    return '<div style="position:fixed;bottom:0;left:0;right:0;text-align:center;font-size:10px;color:#888;padding:6px 0;border-top:1px solid #ddd;background:#fff;">' + (patient ? 'المريض: ' + escapeHtml(patient.full_name) + ' · رقم الملف: <span dir="ltr">' + escapeHtml(patient.patient_code || "—") + '</span> · ' : '') + 'التقرير صادر من مركز عيادات سونو التخصصية</div>';
+  }
 
   function filePrintHeaderHtml(it) {
     var dateLabel = it.issuedAt ? ('تاريخ الإصدار: ' + fmtDate(it.issuedAt)) : ('تاريخ الرفع: ' + fmtDate(it.uploadedAt));
@@ -2166,17 +2179,27 @@
   // إطار صفحة A4 بالهيدر/الفوتر الرسمي (نفس صورة الفورم المطبوع بتاع المركز)،
   // مشترك بين تقرير طبي وEcho — المحتوى بيتحط في المنطقة البيضا النص بينهم
   // الفوتر صورة رسمية جاهزة (بيانات التواصل + الأيقونات مرسومة جوه الصورة نفسها)
-  function letterheadPageHtml(dir, bodyHtml) {
+  function letterheadPageHtml(dir, bodyHtml, patient) {
     // الهيدر والفوتر الاتنين position:fixed (مش absolute) عشان يتكرروا
     // تلقائيًا أعلى/أسفل كل صفحة مطبوعة لو المحتوى طويل وامتد لأكتر من
     // صفحة، مهما كان عدد الصفحات (سلوك موثّق لعناصر fixed عند الطباعة في
-    // Chrome). padding-top مضبوط قد ارتفاع صورة الهيدر (~56mm عند عرض
-    // 210mm) عشان النص يبدأ فورًا تحته من غير فراغ.
-    return '<div style="position:relative;width:210mm;min-height:297mm;margin:0 auto;">' +
+    // Chrome). المحتوى جوه جدول: الـ thead والـ tfoot بيتكرروا في كل ورقة، فبيحجزوا
+    // مكان الهيدر (56mm) والفوتر (58mm) في كل ورقة مش الأولى بس، واسم المريض
+    // ورقم ملفه مكتوبين في كل ورقة (لو الورق اتلخبط، ما تروحش نتيجة مريض لغيره).
+    return '<div style="position:relative;width:210mm;margin:0 auto;">' +
       '<img src="' + PRINT_LETTERHEAD_HEADER_URL + '" style="position:fixed;top:0;left:0;width:210mm;display:block;">' +
       '<img src="' + PRINT_LETTERHEAD_FOOTER_URL + '" style="position:fixed;bottom:0;left:0;width:210mm;display:block;">' +
-      '<div dir="' + dir + '" style="position:relative;padding:56mm 15mm 58mm;box-sizing:border-box;line-height:1.7;' + (dir === "ltr" ? "text-align:left;" : "") + '">' + bodyHtml + '</div>' +
+      '<table data-print-pages style="position:relative;width:210mm;table-layout:fixed;border-collapse:collapse;"><thead><tr><td style="height:56mm;padding:0 15mm 2mm;vertical-align:bottom;">' + sheetOwnerHtml(dir, patient) + '</td></tr></thead>' +
+      '<tbody><tr><td dir="' + dir + '" style="padding:0 15mm;line-height:1.7;' + (dir === "ltr" ? "text-align:left;" : "") + '">' + bodyHtml + '</td></tr></tbody>' +
+      '<tfoot><tr><td style="height:58mm;padding:0;"></td></tr></tfoot></table>' +
       '</div>';
+  }
+  // whose sheet this is: written on every printed page
+  function sheetOwnerHtml(dir, patient) {
+    if (!patient) return "";
+    var code = patient.patient_code ? '<span dir="ltr">' + escapeHtml(patient.patient_code) + '</span>' : "—";
+    return '<div data-sheet-owner dir="' + dir + '" style="font-size:11px;line-height:1.5;font-weight:700;color:#16212E;' + (dir === "ltr" ? "text-align:left;" : "text-align:right;") + '">' +
+      (dir === "ltr" ? "Patient: " : "المريض: ") + '<bdi>' + escapeHtml(patient.full_name) + '</bdi> · ' + (dir === "ltr" ? "File No.: " : "رقم الملف: ") + code + '</div>';
   }
 
   // صور الأشعة المرفقة بتقرير (Echo/أسنان) في صفحات طباعة منفصلة — شبكة
@@ -2205,7 +2228,7 @@
       }).catch(function () { return null; });
     })).then(function (urls) { return urls.filter(Boolean); });
   }
-  function buildXrayImagesPagesHtml(dataUrls, perPage) {
+  function buildXrayImagesPagesHtml(dataUrls, perPage, patient) {
     if (!dataUrls.length || !perPage) return "";
     var rows = Math.ceil(perPage / 2);
     var gapMM = 5;
@@ -2232,6 +2255,7 @@
       var page = '<div style="position:relative;width:210mm;min-height:297mm;margin:0 auto;">' +
         '<img src="' + PRINT_LETTERHEAD_HEADER_URL + '" style="position:fixed;top:0;left:0;width:210mm;display:block;">' +
         '<img src="' + PRINT_LETTERHEAD_FOOTER_URL + '" style="position:fixed;bottom:0;left:0;width:210mm;display:block;">' +
+        '<div style="position:absolute;top:50mm;right:15mm;left:15mm;">' + sheetOwnerHtml("rtl", patient) + '</div>' +
         '<div dir="rtl" style="position:relative;padding:56mm ' + sideMM + 'mm 58mm;box-sizing:border-box;">' + grid + '</div>' +
         '</div>';
       // أول شنك صور مالوش page-break-before إجباري — بيتسيب يكمل تلقائي بعد
@@ -2270,7 +2294,7 @@
     win.document.open();
     win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + escapeHtml(reportTitle) + ' — ' + escapeHtml(patient.full_name) + '</title>' +
       '<style>' + PRINT_FONT_FACE_CSS + '@page{size:A4;margin:0;}body{margin:0;font-size:14px;line-height:1.9;}</style></head>' +
-      '<body>' + letterheadPageHtml("rtl", body) + '</body></html>');
+      '<body>' + letterheadPageHtml("rtl", body, patient) + '</body></html>');
     win.document.close();
     waitForImagesThenPrint(win, 3000);
   }
@@ -2331,7 +2355,7 @@
       win.document.open();
       win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Echocardiography Report — ' + escapeHtml(patient.full_name) + '</title>' +
         '<style>' + PRINT_FONT_FACE_CSS + '@page{size:A4;margin:0;}html,body{direction:ltr;text-align:left;}body{margin:0;font-family:Georgia,\'Times New Roman\',serif;}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;}</style></head>' +
-        '<body>' + letterheadPageHtml("ltr", body) + imagesHtml + '</body></html>');
+        '<body>' + letterheadPageHtml("ltr", body, patient) + imagesHtml + '</body></html>');
       win.document.close();
       waitForImagesThenPrint(win, 4000);
     };
@@ -2339,7 +2363,7 @@
       window.SSMPDDb.listEchoReportImages(report.id).then(function (images) {
         return fetchImagesAsDataUrls(images || []);
       }).then(function (urls) {
-        finishEcho(buildXrayImagesPagesHtml(urls, perPage));
+        finishEcho(buildXrayImagesPagesHtml(urls, perPage, patient));
       }).catch(function () { finishEcho(""); });
     } else {
       finishEcho("");
@@ -2396,7 +2420,7 @@
       win.document.open();
       win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>تقرير أسنان — ' + escapeHtml(patient.full_name) + '</title>' +
         '<style>' + PRINT_FONT_FACE_CSS + '@page{size:A4;margin:0;}body{margin:0;}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;}tr,table{page-break-inside:avoid;}</style></head>' +
-        '<body>' + letterheadPageHtml("rtl", body) + imagesHtml + '</body></html>');
+        '<body>' + letterheadPageHtml("rtl", body, patient) + imagesHtml + '</body></html>');
       win.document.close();
       waitForImagesThenPrint(win, 4000);
     };
@@ -2404,7 +2428,7 @@
       window.SSMPDDb.listDentalReportImages(report.id).then(function (images) {
         return fetchImagesAsDataUrls(images || []);
       }).then(function (urls) {
-        finishDental(buildXrayImagesPagesHtml(urls, perPage));
+        finishDental(buildXrayImagesPagesHtml(urls, perPage, patient));
       }).catch(function () { finishDental(""); });
     } else {
       finishDental("");
@@ -2474,7 +2498,7 @@
       win.document.open();
       win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>تقرير علاج طبيعي — ' + escapeHtml(patient.full_name) + '</title>' +
         '<style>' + PRINT_FONT_FACE_CSS + '@page{size:A4;margin:0;}body{margin:0;}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;}tr,table{page-break-inside:avoid;}</style></head>' +
-        '<body>' + letterheadPageHtml("rtl", body) + imagesHtml + '</body></html>');
+        '<body>' + letterheadPageHtml("rtl", body, patient) + imagesHtml + '</body></html>');
       win.document.close();
       waitForImagesThenPrint(win, 4000);
     };
@@ -2482,7 +2506,7 @@
       window.SSMPDDb.listPhysioReportImages(report.id).then(function (images) {
         return fetchImagesAsDataUrls(images || []);
       }).then(function (urls) {
-        finishPhysio(buildXrayImagesPagesHtml(urls, perPage));
+        finishPhysio(buildXrayImagesPagesHtml(urls, perPage, patient));
       }).catch(function () { finishPhysio(""); });
     } else {
       finishPhysio("");
@@ -2529,22 +2553,21 @@
       '<button type="button" class="btn ghost sm" id="nt-add-meal">+ إضافة وجبة</button></div>' +
       "<button class=\"btn block\" id=\"nt-save\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button></div>";
     document.body.appendChild(backdrop);
-    backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
-    backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    guardForm(backdrop);
     var mealsContainer = document.getElementById("nt-meals");
     (t.meals && t.meals.length ? t.meals : []).forEach(function (m) { addMealRowHtml(m, mealsContainer); });
     document.getElementById("nt-add-meal").onclick = function () { addMealRowHtml(null, mealsContainer); };
-    document.getElementById("nt-save").onclick = function () {
+    onSave(backdrop, "#nt-save", function () {
       var name = document.getElementById("nt-name").value.trim();
       if (!name) { T.show(say("اكتب اسم الجدول الأول", "اكتب اسم الجدول أولًا"), "error"); return; }
       var patch = { name: name, diagnosis_summary: document.getElementById("nt-diagnosis").value.trim(), meals: readMealRows(mealsContainer) };
       if (isEdit) patch.id = t.id;
-      window.SSMPDDb.saveNutritionTemplate(patch, me && me.id).then(function () {
+      return window.SSMPDDb.saveNutritionTemplate(patch, me && me.id).then(function () {
         T.show(say("اتحفظ القالب", "حُفظ القالب"));
         backdrop.remove();
         if (onSaved) onSaved();
       }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
-    };
+    });
   }
 
   function openNutritionTemplateManagerModal(onChange) {
@@ -2650,8 +2673,7 @@
       '</div>' +
       "<button class=\"btn block\" id=\"nv-save\"> <!--ssmpd-i18n:%D8%AD%D9%81%D8%B8-->حفظ</button></div>";
     document.body.appendChild(backdrop);
-    backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
-    backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    guardForm(backdrop);
 
     var mealsContainer = document.getElementById("nv-meals");
     var mealTemplateId = v.template_id || null;
@@ -2765,7 +2787,7 @@
       };
     }
 
-    document.getElementById("nv-save").onclick = function () {
+    onSave(backdrop, "#nv-save", function () {
       var patch = {
         visit_date: document.getElementById("nv-date").value || new Date().toISOString().slice(0, 10),
         visit_time: document.getElementById("nv-time").value || "",
@@ -2778,9 +2800,9 @@
         template_id: mealTemplateId,
         template_name_snapshot: mealTemplateName
       };
-      if (isEdit) patch.id = existingVisit.id;
+      identify(patch, existingVisit, backdrop);
       var isNewWithTemplate = !isEdit && mealTemplateId;
-      window.SSMPDDb.saveNutritionVisit(patient.id, patch, me && me.id).then(function (saved) {
+      return window.SSMPDDb.saveNutritionVisit(patient.id, patch, me && me.id).then(function (saved) {
         var after = function () {
           if (onSaved) onSaved();
           if (!isEdit) {
@@ -2799,7 +2821,7 @@
           }).catch(function () {}).then(after);
         } else { after(); }
       }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
-    };
+    });
   }
 
   function printNutritionVisit(patient, visit) {
@@ -2826,13 +2848,27 @@
     win.document.open();
     win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>تقرير تغذية — ' + escapeHtml(patient.full_name) + '</title>' +
       '<style>' + PRINT_FONT_FACE_CSS + '@page{size:A4;margin:0;}body{margin:0;}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;}</style></head>' +
-      '<body>' + letterheadPageHtml("rtl", body) + '</body></html>');
+      '<body>' + letterheadPageHtml("rtl", body, patient) + '</body></html>');
     win.document.close();
     waitForImagesThenPrint(win, 3000);
   }
 
   // ---------- طباعة بروفايل المريض كامل: صفحة بيانات شخصية/طبية + كل المرفقات كصفحات داخلية ----------
-  function buildProfileCoverHtml(patient, profile, visits) {
+  // the drug allergy as the patient file shows it (patient_allergy_state): not asked is not «none», and a failed read says so
+  function allergyForPrint(patientId) {
+    return Promise.resolve().then(function () { return window.SSMPDDb.patientAllergy(patientId); }).then(function (a) {
+      if (!a || !a.state || !(a.text || a.text_file)) throw 0;
+      return { alert: ["known", "review", "marked"].indexOf(a.state) >= 0, text: a.text || a.text_file };
+    }).catch(function () { return { alert: true, text: "تعذّر تحميل حالة الحساسية. اسأل المريض." }; });
+  }
+  // a file that did not load whole is never printed: «غير مسجَّل» on paper would be read as «nothing»
+  function filePrintable(patient) {
+    var f = patient._failed || {};
+    if (!f.profile && !f.visits) return true;
+    T.show(say("جزء من الملف ما اتحمّلش، فالطباعة هتطلع ناقصة. دوس «حاول تاني» في الملف الأول", "لم يُحمَّل جزء من الملف، فستكون الطباعة ناقصة. اضغط «حاول مرة أخرى» في الملف أولًا"), "error");
+    return false;
+  }
+  function buildProfileCoverHtml(patient, profile, visits, allergy) {
     visits = visits || [];
     var activeChronic = (profile && Array.isArray(profile.chronic_conditions)) ?
       profile.chronic_conditions.filter(function (c) { return c.has && !(window.SSMPDSmoking && window.SSMPDSmoking.isName(c.name)); }) : [];
@@ -2848,6 +2884,8 @@
     html += '<h2 style="font-size:15px;color:#444;margin-top:0;text-align:center;">ملف المريض — ' + escapeHtml(patient.full_name) +
       ' (' + escapeHtml(patient.patient_code || "") + ')</h2>';
 
+    html += '<p data-print-allergy style="border:' + (allergy.alert ? '2px solid #D0402A' : '1px solid #ccc') + ';padding:8px 12px;font-size:14px;"><b>حساسية الأدوية: </b>' + escapeHtml(allergy.text) + '</p>';
+
     html += '<h3 style="font-size:14px;border-bottom:1px solid #ccc;padding-bottom:4px;">البيانات الشخصية</h3>';
     html += '<p>الهاتف: ' + escapeHtml(patient.phone || "—") + phoneOwnerTag(patient) + '<br>' +
       'السن: ' + escapeHtml(patient.age != null ? String(patient.age) : "—") + '<br>' +
@@ -2857,7 +2895,7 @@
 
     html += '<h3 style="font-size:14px;border-bottom:1px solid #ccc;padding-bottom:4px;">البيانات الطبية</h3>';
     if (!profile) {
-      html += '<p>' + say('مفيش بيانات طبية مسجّلة.', 'لا توجد بيانات طبية مسجَّلة.') + '</p>';
+      html += '<p>غير مسجَّلة.</p>';
     } else {
       html += '<p>الطبيب المعالج: ' + escapeHtml(profile.treating_doctor || "—") + '<br>' +
         'التخصص: ' + escapeHtml(profile.specialty || "—") + '<br>' +
@@ -2867,11 +2905,11 @@
       html += '<p><b>الأمراض المزمنة: </b>' + (activeChronic.length ? activeChronic.map(function (c) {
         var lbl = (CHRONIC_CONDITIONS.filter(function (x) { return x.key === c.name; })[0] || {}).label || c.name;
         return escapeHtml(lbl) + (c.medication ? ' (' + escapeHtml(c.medication) + ')' : '');
-      }).join('، ') : 'لا يوجد') + '</p>';
+      }).join('، ') : 'غير مسجَّل') + '</p>';
       html += '<p><b>العمليات الجراحية: </b>' + (activeSurgeries.length ? activeSurgeries.map(function (s) {
         return escapeHtml(s.name || "") + (s.notes ? ' (' + escapeHtml(s.notes) + ')' : '');
-      }).join('، ') : 'لا يوجد') + '</p>';
-      html += '<p><b>تاريخ مرضي بالعائلة: </b>' + (activeFamily.length ? activeFamily.map(function (f) { return escapeHtml(f.disease || ""); }).join('، ') : 'لا يوجد') + '</p>';
+      }).join('، ') : 'غير مسجَّل') + '</p>';
+      html += '<p><b>تاريخ مرضي بالعائلة: </b>' + (activeFamily.length ? activeFamily.map(function (f) { return escapeHtml(f.disease || ""); }).join('، ') : 'غير مسجَّل') + '</p>';
     }
 
     html += '<h3 style="font-size:14px;border-bottom:1px solid #ccc;padding-bottom:4px;">سجل الزيارات (' + visits.length + ')</h3>';
@@ -2896,17 +2934,18 @@
   }
 
   function printPatientProfile(patient, profile, visits, files) {
+    if (!filePrintable(patient)) return;
     files = files || [];
     var win = window.open("", "_blank");
     if (!win) { T.show(say("المتصفح منع فتح نافذة الطباعة — سمح بالنوافذ المنبثقة وحاول تاني", "منع المتصفح فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة ثم حاول مرة أخرى"), "error"); return; }
     win.document.write('<p style="font-family:sans-serif;padding:20px;">' + say('بيجهّز الملف للطباعة…', 'جارٍ تجهيز الملف للطباعة…') + '</p>');
-    var coverHtml = buildProfileCoverHtml(patient, profile, visits);
 
-    Promise.all(files.map(function (f) {
+    Promise.all([allergyForPrint(patient.id)].concat(files.map(function (f) {
       return window.SSMPDDb.downloadPatientFile(f.id).then(function (res) {
         return { name: f.file_name, url: URL.createObjectURL(res.blob), type: res.blob.type || "", category: f.category, issuedAt: f.issued_at, uploadedAt: f.uploaded_at };
       });
-    })).then(function (items) {
+    }))).then(function (items) {
+      var coverHtml = buildProfileCoverHtml(patient, profile, visits, items.shift());
       var filesBody = items.map(function (it) {
         var header = filePrintHeaderHtml(it);
         if (it.type === "application/pdf") {
@@ -2918,7 +2957,7 @@
         return '<div style="page-break-after:always;padding:20px;">' + header + '<p>تعذّرت معاينة الملف "' + escapeHtml(it.name) + '" — نوعه غير مدعوم للطباعة المباشرة.</p></div>';
       }).join("");
       win.document.open();
-      win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>ملف المريض — ' + escapeHtml(patient.full_name) + '</title><style>' + PRINT_FONT_FACE_CSS + '</style></head><body style="margin:0;">' + coverHtml + filesBody + PRINT_FOOTER_HTML + '</body></html>');
+      win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>ملف المريض — ' + escapeHtml(patient.full_name) + '</title><style>' + PRINT_FONT_FACE_CSS + '</style></head><body style="margin:0;">' + coverHtml + filesBody + printFooterHtml(patient) + '</body></html>');
       win.document.close();
       waitForImagesThenPrint(win, 3000);
     }).catch(function (e) {
@@ -2929,12 +2968,15 @@
 
   // ---------- طباعة البيانات الشخصية/الطبية فقط كتقرير نصي (بدون أي مرفقات/صور) ----------
   function printPatientProfileTextOnly(patient, profile, visits) {
+    if (!filePrintable(patient)) return;
     var win = window.open("", "_blank");
     if (!win) { T.show(say("المتصفح منع فتح نافذة الطباعة — سمح بالنوافذ المنبثقة وحاول تاني", "منع المتصفح فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة ثم حاول مرة أخرى"), "error"); return; }
-    var coverHtml = buildProfileCoverHtml(patient, profile, visits);
-    win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>بيانات المريض — ' + escapeHtml(patient.full_name) + '</title><style>' + PRINT_FONT_FACE_CSS + '</style></head><body style="margin:0;">' + coverHtml + PRINT_FOOTER_HTML + '</body></html>');
-    win.document.close();
-    setTimeout(function () { win.focus(); win.print(); }, 400);
+    allergyForPrint(patient.id).then(function (allergy) {
+      var coverHtml = buildProfileCoverHtml(patient, profile, visits, allergy);
+      win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>بيانات المريض — ' + escapeHtml(patient.full_name) + '</title><style>' + PRINT_FONT_FACE_CSS + '</style></head><body style="margin:0;">' + coverHtml + printFooterHtml(patient) + '</body></html>');
+      win.document.close();
+      setTimeout(function () { win.focus(); win.print(); }, 400);
+    });
   }
 
   // ---------- عرض تفاصيل زيارة (قراءة فقط) ----------
@@ -3447,8 +3489,7 @@
     document.body.appendChild(backdrop);
     if (window.SSMPDChildAssessments) window.SSMPDChildAssessments.wireForm(backdrop);
     if (window.SSMPDPatientUI) window.SSMPDPatientUI.organizeSpeechForm(backdrop);
-    backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
-    backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    guardForm(backdrop);
     var issues = backdrop.querySelector("#sp-issues");
     issues.onchange = function () { backdrop.querySelector("#sp-other-wrap").style.display = Array.from(issues.querySelectorAll("input:checked")).some(function (x) { return x.value === "other"; }) ? "block" : "none"; };
     function conditional(name, target) { backdrop.querySelectorAll('input[name="' + name + '"]').forEach(function (x) { x.onchange = function () { backdrop.querySelector(target).style.display = x.value === "yes" ? "" : "none"; }; }); }
@@ -3456,7 +3497,7 @@
     conditional("sp-birth", "#sp-birth-details");
     conditional("sp-previous", "#sp-previous-result");
     function bool(name) { var x = backdrop.querySelector('input[name="' + name + '"]:checked'); return x ? x.value === "yes" : null; }
-    backdrop.querySelector("#sp-save-profile").onclick = function () {
+    onSave(backdrop, "#sp-save-profile", function () {
       var selected = Array.from(issues.querySelectorAll("input:checked")).map(function (x) { return x.value; });
       var planned = Number(backdrop.querySelector("#sp-planned-sessions").value || 0);
       if (planned && (!Number.isInteger(planned) || planned < 1 || planned > 999)) { T.show("راجع عدد الجلسات", "error"); return; }
@@ -3465,8 +3506,8 @@
       if (window.SSMPDChildAssessments) patch.assessment_details = window.SSMPDChildAssessments.collect(backdrop, profile.assessment_details || {});
       patch.created_by = profile.created_by || (me && me.id);
       var saveBtn = backdrop.querySelector('#sp-save-profile'); saveBtn.disabled = true;
-      (saveNew ? saveNew(patch) : window.SSMPDDb.savePatientSpeechProfile(patient.id, patch, me && me.id)).then(function () { T.show("تم حفظ التقييم الأولي للتخاطب"); backdrop.remove(); onSaved(); }).catch(function (e) { saveBtn.disabled = false; T.show("خطأ: " + sayErr(e), "error"); });
-    };
+      return (saveNew ? saveNew(patch) : window.SSMPDDb.savePatientSpeechProfile(patient.id, patch, me && me.id, profile.updated_at || null)).then(function () { T.show("تم حفظ التقييم الأولي للتخاطب"); backdrop.remove(); onSaved(); }).catch(function (e) { saveBtn.disabled = false; T.show("خطأ: " + sayErr(e), "error"); });
+    });
   }
 
   function openSpeechSessionFormModal(patient, sessions, existing, onSaved, saveNew) {
@@ -3487,19 +3528,18 @@
       '<div class="field"><label>موعد الجلسة القادمة</label><input id="ss-next" type="datetime-local" value="' + speechDateTimeLocal(row.next_session_at || "") + '"></div>' +
       '<button class="btn block" id="ss-save">حفظ الجلسة</button></div>';
     document.body.appendChild(backdrop);
-    backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
-    backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    guardForm(backdrop);
     backdrop.querySelector("#ss-type").value = row.session_type || "follow_up";
     backdrop.querySelector("#ss-duration").value = row.duration_minutes || "";
     backdrop.querySelector("#ss-response").value = row.response_level || "";
     (backdrop.querySelector('input[name="speech-attendance"][value="' + (row.attendance_status || "attended") + '"]') || {}).checked = true;
-    backdrop.querySelector("#ss-save").onclick = function () {
+    onSave(backdrop, "#ss-save", function () {
       var number = Number(backdrop.querySelector("#ss-number").value), at = backdrop.querySelector("#ss-at").value;
       if (!Number.isInteger(number) || number < 1 || number > 999 || !at) { T.show("اكتب رقم الجلسة وموعدها", "error"); return; }
       var patch = { session_number:number, session_type:backdrop.querySelector("#ss-type").value, session_at:new Date(at).toISOString(), duration_minutes:Number(backdrop.querySelector("#ss-duration").value) || null, response_level:backdrop.querySelector("#ss-response").value || null, goals:backdrop.querySelector("#ss-goals").value.trim() || null, training_done:backdrop.querySelector("#ss-training").value.trim() || null, homework:backdrop.querySelector("#ss-homework").value.trim() || null, attendance_status:(backdrop.querySelector('input[name="speech-attendance"]:checked') || {}).value || "attended", specialist_notes:backdrop.querySelector("#ss-notes").value.trim() || null, next_session_at:backdrop.querySelector("#ss-next").value ? new Date(backdrop.querySelector("#ss-next").value).toISOString() : null };
-      var req = isEdit ? window.SSMPDDb.updatePatientSpeechSession(row.id, patch, me && me.id) : saveNew ? saveNew(patch) : window.SSMPDDb.addPatientSpeechSession(patient.id, patch, me && me.id);
-      req.then(function () { T.show("تم حفظ جلسة التخاطب"); backdrop.remove(); onSaved(); }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
-    };
+      var req = isEdit ? window.SSMPDDb.updatePatientSpeechSession(row.id, Object.assign(patch, { expected_updated_at: row.updated_at }), me && me.id) : saveNew ? saveNew(patch) : window.SSMPDDb.addPatientSpeechSession(patient.id, identify(patch, null, backdrop), me && me.id);
+      return req.then(function () { T.show("تم حفظ جلسة التخاطب"); backdrop.remove(); onSaved(); }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
+    });
   }
 
   function openPsychologyProfileFormModal(patient, profile, onSaved, saveNew) {
@@ -3524,8 +3564,7 @@
       "<div class=\"field\"><label> <!--ssmpd-i18n:%D9%85%D9%84%D8%A7%D8%AD%D8%B8%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A3%D8%AE%D8%B5%D8%A7%D8%A6%D9%8A-->ملاحظات الأخصائي</label><textarea id=\"pp-notes\" rows=\"3\">" + escapeHtml(profile.specialist_notes || "") + '</textarea></div>' +
       '<button class="btn block" id="pp-save">حفظ التقييم</button></div>';
     document.body.appendChild(backdrop);
-    backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
-    backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    guardForm(backdrop);
     backdrop.querySelector("#pp-session-type").value = profile.session_type || "";
     backdrop.querySelector("#pp-impact").value = profile.life_impact || "";
     var previous = profile.previous_treatment === true ? "yes" : profile.previous_treatment === false ? "no" : "";
@@ -3544,13 +3583,13 @@
     }
     (profile.psychiatric_medications || []).forEach(addMed);
     backdrop.querySelector("#pp-add-med").onclick = function () { addMed(); };
-    backdrop.querySelector("#pp-save").onclick = function () {
+    onSave(backdrop, "#pp-save", function () {
       var medications = Array.from(medList.querySelectorAll(".psych-med-row")).map(function (x) { return { name:x.querySelector("[data-pm-name]").value.trim(), dosage:x.querySelector("[data-pm-dose]").value.trim(), duration:x.querySelector("[data-pm-duration]").value.trim(), use_reason:x.querySelector("[data-pm-use]").value.trim(), stop_reason:x.querySelector("[data-pm-stop]").value.trim() }; }).filter(function (x) { return x.name || x.dosage || x.duration || x.use_reason || x.stop_reason; });
       var selected = Array.from(issues.querySelectorAll("input:checked")).map(function (x) { return x.value; });
       var previousValue = (backdrop.querySelector('input[name="previous-treatment"]:checked') || {}).value;
       var patch = { first_session_date:backdrop.querySelector("#pp-first-date").value || null, session_type:backdrop.querySelector("#pp-session-type").value || null, booking_reason:backdrop.querySelector("#pp-booking-reason").value.trim() || null, main_issues:selected, main_issue_other:selected.indexOf("other") > -1 ? backdrop.querySelector("#pp-other").value.trim() || null : null, presenting_complaint:backdrop.querySelector("#pp-complaint").value.trim() || null, problem_started:backdrop.querySelector("#pp-started").value.trim() || null, current_symptoms:backdrop.querySelector("#pp-symptoms").value.trim() || null, previous_treatment:previousValue === "yes" ? true : previousValue === "no" ? false : null, psychiatric_medications:medications, current_stressors:backdrop.querySelector("#pp-stressors").value.trim() || null, life_impact:backdrop.querySelector("#pp-impact").value || null, treatment_goal:backdrop.querySelector("#pp-goal").value.trim() || null, specialist_notes:backdrop.querySelector("#pp-notes").value.trim() || null };
-      (saveNew ? saveNew(patch) : window.SSMPDDb.savePatientPsychologyProfile(patient.id, patch, me && me.id)).then(function () { T.show("تم حفظ التقييم النفسي"); backdrop.remove(); onSaved(); }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
-    };
+      return (saveNew ? saveNew(patch) : window.SSMPDDb.savePatientPsychologyProfile(patient.id, patch, me && me.id, profile.updated_at || null)).then(function () { T.show("تم حفظ التقييم النفسي"); backdrop.remove(); onSaved(); }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
+    });
   }
 
   function openPsychologySessionFormModal(patient, sessions, existing, onSaved, saveNew) {
@@ -3572,22 +3611,21 @@
       "<div class=\"field\"><label> <!--ssmpd-i18n:%D9%85%D9%84%D8%A7%D8%AD%D8%B8%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A3%D8%AE%D8%B5%D8%A7%D8%A6%D9%8A-->ملاحظات الأخصائي</label><textarea id=\"ps-notes\" rows=\"3\">" + escapeHtml(row.specialist_notes || "") + '</textarea></div>' +
       '<button class="btn block" id="ps-save">حفظ الجلسة</button></div>';
     document.body.appendChild(backdrop);
-    backdrop.querySelector(".modal-close").onclick = function () { backdrop.remove(); };
-    backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
+    guardForm(backdrop);
     backdrop.querySelector("#ps-duration").value = row.duration_minutes || "";
     backdrop.querySelector("#ps-improvement").value = row.improvement_level || "";
     backdrop.querySelector("#ps-adherence").value = row.adherence_level || "";
     (backdrop.querySelector('input[name="psych-attendance"][value="' + (row.attendance_status || "attended") + '"]') || {}).checked = true;
     var interventions = backdrop.querySelector("#ps-interventions");
     interventions.onchange = function () { backdrop.querySelector("#ps-other-wrap").style.display = Array.from(interventions.querySelectorAll("input:checked")).some(function (x) { return x.value === "other"; }) ? "block" : "none"; };
-    backdrop.querySelector("#ps-save").onclick = function () {
+    onSave(backdrop, "#ps-save", function () {
       var number = Number(backdrop.querySelector("#ps-number").value), at = backdrop.querySelector("#ps-at").value;
       if (!Number.isInteger(number) || number < 1 || number > 999 || !at) { T.show("اكتب رقم الجلسة وموعدها", "error"); return; }
       var selected = Array.from(interventions.querySelectorAll("input:checked")).map(function (x) { return x.value; });
       var patch = { session_number:number, session_at:new Date(at).toISOString(), duration_minutes:Number(backdrop.querySelector("#ps-duration").value) || null, improvement_level:backdrop.querySelector("#ps-improvement").value || null, session_goal:backdrop.querySelector("#ps-goal").value.trim() || null, interventions:selected, intervention_other:selected.indexOf("other") > -1 ? backdrop.querySelector("#ps-other").value.trim() || null : null, adherence_level:backdrop.querySelector("#ps-adherence").value || null, attendance_status:(backdrop.querySelector('input[name="psych-attendance"]:checked') || {}).value || "attended", next_session_plan:backdrop.querySelector("#ps-next-plan").value.trim() || null, specialist_notes:backdrop.querySelector("#ps-notes").value.trim() || null };
-      var req = existing ? window.SSMPDDb.updatePatientPsychologySession(row.id, patch, me && me.id) : saveNew ? saveNew(patch) : window.SSMPDDb.addPatientPsychologySession(patient.id, patch, me && me.id);
-      req.then(function () { T.show("تم حفظ الجلسة النفسية"); backdrop.remove(); onSaved(); }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
-    };
+      var req = existing ? window.SSMPDDb.updatePatientPsychologySession(row.id, Object.assign(patch, { expected_updated_at: row.updated_at }), me && me.id) : saveNew ? saveNew(patch) : window.SSMPDDb.addPatientPsychologySession(patient.id, identify(patch, null, backdrop), me && me.id);
+      return req.then(function () { T.show("تم حفظ الجلسة النفسية"); backdrop.remove(); onSaved(); }).catch(function (e) { T.show("خطأ: " + sayErr(e), "error"); });
+    });
   }
 
   // «الملف الطبي» (owner 2026-12-27): what this account may read here (public.patient_file_access); null = a server without it, and the screen stays as it was
@@ -3601,6 +3639,23 @@
     return '<div class="calm calm-one" data-no-access style="padding:0;max-width:none"><p><b>' + say('حسابك مالوش صلاحية يشوف ' + usual + '.', 'لا يملك حسابك صلاحية الاطلاع على ' + formal + '.') + '</b></p>' +
       '<details><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">' + say('إزاي؟', 'كيف؟') + '</summary><p>' + say('بيشوفها الدكتور أو الأخصائي المعالج في نفس القسم والإدارة ومسؤول الأرشيف. مش معنى كده إن مفيش حاجة مسجلة. مواعيد المريض وأسعاره ومدفوعاته زي ما هي في شاشة الاستقبال.',
         'يطّلع عليها الطبيب أو الأخصائي المعالج في القسم نفسه والإدارة ومسؤول الأرشيف. عدم ظهورها هنا لا يعني أنه لا يوجد شيء مسجَّل.') + '</p></details></div>';
+  }
+
+  // Every part of the file in one read (opening it and refreshing it). A part that did not load is named in `failed`, so the screen never says
+  // «مفيش» for something it could not read. A part the server closes to this account (42501) stays as it was.
+  var FILE_PARTS = [
+    ["profile", "التاريخ الصحي", "getPatientMedicalProfile", null], ["visits", "الزيارات", "listPatientVisits"], ["reports", "التقارير الطبية", "listMedicalReports"],
+    ["echo", "تقارير الإيكو", "listEchoReports"], ["dental", "تقارير الأسنان", "listDentalReports"], ["physio", "تقارير العلاج الطبيعي", "listPhysioReports"],
+    ["prescriptions", "الروشتات", "listPrescriptions"], ["labs", "طلبات التحاليل", "listLabRequests"], ["radiology", "طلبات الأشعة", "listRadiologyRequests"],
+    ["ratings", "تقييم التجربة", "listPatientExperienceRatings"], ["nutrition", "التغذية", "listNutritionVisits"], ["speech", null, "getPatientSpeechProfile"],
+    ["speechSessions", "جلسات التخاطب", "listPatientSpeechSessions"], ["psychology", "التقييم النفسي", "getPatientPsychologyProfile", null], ["psychologySessions", "الجلسات النفسية", "listPatientPsychologySessions"]
+  ];
+  function readPatientFile(patientId) {
+    var failed = {};
+    return Promise.all([window.SSMPDDb.getPatientFiles(patientId)].concat(FILE_PARTS.map(function (part) {
+      var read = window.SSMPDDb[part[2]](patientId);
+      return part[1] ? read.catch(function (e) { if (!(e && e.code === "42501")) failed[part[0]] = part[1]; return part.length > 3 ? null : []; }) : read;
+    }), [fileAccess(patientId)])).then(function (results) { results.failed = failed; return results; });
   }
 
   function openPatientModal(view, container, patientId) {
@@ -3621,29 +3676,11 @@
     backdrop.onclick = function (e) { if (e.target === backdrop) backdrop.remove(); };
 
     function reload() {
-      Promise.all([
-        window.SSMPDDb.getPatientFiles(patientId),
-        window.SSMPDDb.getPatientMedicalProfile(patientId).catch(function () { return null; }),
-        window.SSMPDDb.listPatientVisits(patientId).catch(function () { return []; }),
-        window.SSMPDDb.listMedicalReports(patientId).catch(function () { return []; }),
-        window.SSMPDDb.listEchoReports(patientId).catch(function () { return []; }),
-        window.SSMPDDb.listDentalReports(patientId).catch(function () { return []; }),
-        window.SSMPDDb.listPhysioReports(patientId).catch(function () { return []; }),
-        window.SSMPDDb.listPrescriptions(patientId).catch(function () { return []; }),
-        window.SSMPDDb.listLabRequests(patientId).catch(function () { return []; }),
-        window.SSMPDDb.listRadiologyRequests(patientId).catch(function () { return []; }),
-        window.SSMPDDb.listPatientExperienceRatings(patientId).catch(function () { return []; }),
-        window.SSMPDDb.listNutritionVisits(patientId).catch(function () { return []; }),
-        window.SSMPDDb.getPatientSpeechProfile(patientId),
-        window.SSMPDDb.listPatientSpeechSessions(patientId).catch(function () { return []; }),
-        window.SSMPDDb.getPatientPsychologyProfile(patientId).catch(function () { return null; }),
-        window.SSMPDDb.listPatientPsychologySessions(patientId).catch(function () { return []; }),
-        fileAccess(patientId),
-      ]).then(function (results) {
+      readPatientFile(patientId).then(function (results) {
         if (!backdrop.isConnected) return;
         delete backdrop.dataset.ppLoadingPatient;
         var res = results[0], profile = results[1], visits = results[2] || [];
-        res.patient._access = results[16];
+        res.patient._access = results[16]; res.patient._failed = results.failed;
         renderPatientModal(backdrop, view, container, res.patient, res.files || [], profile, visits, results[3] || [], results[4] || [], results[5] || [], results[6] || [], results[7] || [], results[8] || [], results[9] || [], results[10] || [], results[11] || [], results[12] || null, results[13] || [], results[14] || null, results[15] || []);
       }).catch(function (e) {
         if (!backdrop.isConnected) return;
@@ -3663,7 +3700,7 @@
   // سكشن مدموج: مستندات مرفوعة لفئة معيّنة (روشتة/تحاليل/أشعة) + قائمة
   // الفورمات المُنشأة من الداشبورد لنفس الفئة — نفس نمط سكشن "تقرير طبي" بالظبط،
   // عشان الفئة توصف في مكان واحد بدل ما تتكرر في السكشن العام وسكشن منفصل
-  function mergedDocSectionHtml(catKey, catLabel, uploadedList, createdCount, canUp, newBtnAttr, createdList, createdEmptyNoun, createdItemHtml, canCreate) {
+  function mergedDocSectionHtml(catKey, catLabel, uploadedList, createdCount, canUp, newBtnAttr, createdList, createdEmptyNoun, createdItemHtml, canCreate, failed) {
     if (canCreate === undefined) canCreate = canUp; // افتراضيًا نفس صلاحية الرفع — إلا لو اتحدد صراحة (زي الروشتة للطبيب)
     var html = '<div class="section" style="padding:12px 14px;">' +
       '<h3 style="font-size:13px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
@@ -3705,7 +3742,7 @@
     html += '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--c-border);">' +
       '<b style="font-size:12px;">' + catLabel + ' ' + say('المُنشأة من الداشبورد', 'المُنشأة من لوحة العمل') + ' (' + createdList.length + ')</b>';
     if (!createdList.length) {
-      html += '<p style="font-size:12px;color:var(--c-muted);margin-top:6px;">' + say('مفيش ', 'لا توجد ') + createdEmptyNoun + say(' مُنشأة لسه.', ' مُنشأة بعد.') + '</p>';
+      html += '<p style="font-size:12px;color:var(--c-muted);margin-top:6px;">' + (failed ? say('ما اتحمّلتش — دوس «حاول تاني» فوق.', 'لم تُحمَّل. اضغط «حاول مرة أخرى» في الأعلى.') : say('مفيش ', 'لا توجد ') + createdEmptyNoun + say(' مُنشأة لسه.', ' مُنشأة بعد.')) + '</p>';
     } else {
       createdList.forEach(function (r) {
         html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--c-border);font-size:12px;">' + createdItemHtml(r) + '</div>';
@@ -3734,6 +3771,10 @@
     labRequests = labRequests || [];
     radiologyRequests = radiologyRequests || [];
     experienceRatings = experienceRatings || [];
+
+    var failed = patient._failed || {}, failedNames = Object.keys(failed).map(function (k) { return failed[k]; });
+    // «مفيش …» only when the part was really read
+    function none(key, usual, formal) { return failed[key] ? say('ما اتحمّلتش — دوس «حاول تاني» فوق.', 'لم تُحمَّل. اضغط «حاول مرة أخرى» في الأعلى.') : say(usual, formal); }
 
     var html = '<div class="modal"><div class="modal-head"><h3>' + escapeHtml(patient.full_name) +
       ' <span style="font-size:12px;color:var(--c-muted);">(' + escapeHtml(patient.patient_code || "") + ')</span></h3>' +
@@ -3783,7 +3824,7 @@
       (canEditMedical ? "<button class=\"btn ghost sm\" data-edit-medical=\"1\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button>" : '') +
       '</h3>';
     if (!profile) {
-      html += '<p style="font-size:12px;color:var(--c-muted);">' + say('مفيش تاريخ صحي ثابت مسجّل لسه.', 'لا يوجد تاريخ صحي ثابت مسجَّل بعد.') + '</p>';
+      html += '<p style="font-size:12px;color:var(--c-muted);">' + none('profile', 'مفيش تاريخ صحي ثابت مسجّل لسه.', 'لا يوجد تاريخ صحي ثابت مسجَّل بعد.') + '</p>';
     } else {
       if (smokingText) html += '<p style="font-size:12px;margin-top:8px;"><b>التدخين: </b>' + escapeHtml(smokingText) + '</p>';
       html += '<p style="font-size:12px;margin-top:8px;"><b>الأمراض المزمنة: </b>' +
@@ -3805,7 +3846,7 @@
       '<b style="font-size:12px;">سجل الزيارات (' + visits.length + ')</b>' +
       (canVisitWrite ? '<button class="btn ghost sm" data-add-visit="1">+ زيارة جديدة</button>' : '') + '</div>';
     if (!visits.length) {
-      html += '<p style="font-size:12px;color:var(--c-muted);margin-top:6px;">' + say('مفيش زيارات مسجّلة.', 'لا توجد زيارات مسجَّلة.') + '</p>';
+      html += '<p style="font-size:12px;color:var(--c-muted);margin-top:6px;">' + none('visits', 'مفيش زيارات مسجّلة.', 'لا توجد زيارات مسجَّلة.') + '</p>';
     } else {
       html += "<table class=\"simple\" style=\"margin-top:8px;font-size:12px;\"><thead><tr><th> <!--ssmpd-i18n:%D8%A7%D9%84%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE-->التاريخ</th><th>رقم الزيارة</th><th>الشكوى</th><th>خطة العلاج</th><th> <!--ssmpd-i18n:%D9%85%D8%AA%D8%A7%D8%A8%D8%B9%D8%A9-->متابعة</th>" + (canVisitWrite ? '<th></th>' : '') + '</tr></thead><tbody>';
       visits.forEach(function (v) {
@@ -3817,7 +3858,8 @@
           (canVisitWrite ? '<td style="white-space:nowrap;">' +
             '<button class="btn ghost sm" data-view-visit="' + v.id + "\"> <!--ssmpd-i18n:%D8%B9%D8%B1%D8%B6-->عرض</button> " +
             '<button class="btn ghost sm" data-edit-visit="' + v.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button> " +
-            (v.follow_up_date && (!v.follow_up_status || v.follow_up_status === 'pending' || v.follow_up_status === 'rescheduled') ? '<button class="btn ghost sm" data-followup-attended="' + v.id + '">تم الحضور</button> <button class="btn ghost sm" data-followup-no-show="' + v.id + '">لم يتم الحضور</button> ' : '') +
+            (v.follow_up_date && v.follow_up_status !== 'attended' ? '<button class="btn ghost sm" data-followup-attended="' + v.id + '">تم الحضور</button> ' : '') +
+            (v.follow_up_date && v.follow_up_status !== 'attended' && v.follow_up_status !== 'no_show' ? '<button class="btn ghost sm" data-followup-no-show="' + v.id + '">لم يتم الحضور</button> ' : '') +
             (canVisitDelete ? '<button class="btn danger sm" data-del-visit="' + v.id + "\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button>" : '') + '</td>' : '') + '</tr>';
       });
       html += '</tbody></table>';
@@ -3836,7 +3878,7 @@
     html += '<div class="section" style="padding:12px 14px;">' +
       '<h3 style="font-size:14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>الصحة النفسية</span><button class="btn ghost sm" data-specialist-history>جلسات وتقييمات الأخصائيين</button>' + (canEditMedical ? '<span><button class="btn ghost sm" data-edit-psychology-profile="1">التقييم الأولي</button> <button class="btn ghost sm" data-add-psychology-session="1">+ جلسة جديدة</button></span>' : '') + '</h3>' +
       '<div style="font-size:12px;color:var(--c-muted);line-height:1.9;">تاريخ أول جلسة: ' + (psychologyProfile && psychologyProfile.first_session_date ? fmtDate(psychologyProfile.first_session_date) : "—") + '<br>نوع الجلسة: ' + (psychologyProfile && psychologyProfile.session_type ? ({individual:"فردية",family:"أسرية",couple:"زوجية",child:"طفل"}[psychologyProfile.session_type] || "—") : "—") + '<br>المشكلة الأساسية: ' + (psychologyProfile && psychologyProfile.main_issues && psychologyProfile.main_issues.length ? psychologyProfile.main_issues.map(function (x) { return psychologyIssueLabels[x] || x; }).join("، ") + (psychologyProfile.main_issue_other ? " (" + escapeHtml(psychologyProfile.main_issue_other) + ")" : "") : "—") + '<br>عدد الجلسات: ' + psychologySessions.length + '</div>';
-    if (!psychologySessions.length) html += '<p style="font-size:12px;color:var(--c-muted);margin:10px 0 0;">' + say('مفيش جلسات نفسية مسجلة.', 'لا توجد جلسات نفسية مسجَّلة.') + '</p>';
+    if (!psychologySessions.length) html += '<p style="font-size:12px;color:var(--c-muted);margin:10px 0 0;">' + none('psychologySessions', 'مفيش جلسات نفسية مسجلة.', 'لا توجد جلسات نفسية مسجَّلة.') + '</p>';
     else {
       html += "<table class=\"simple\" style=\"margin-top:10px;font-size:12px;\"><thead><tr><th>الجلسة</th><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%85%D9%88%D8%B9%D8%AF-->الموعد</th><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%85%D8%AF%D8%A9-->المدة</th><th>التحسن</th><th>الحضور</th><th>الخطة القادمة</th>" + (canEditMedical ? '<th></th>' : '') + '</tr></thead><tbody>';
       psychologySessions.forEach(function (x) { html += '<tr><td>' + x.session_number + '</td><td>' + fmtDate(x.session_at) + '</td><td>' + (x.duration_minutes ? x.duration_minutes + " دقيقة" : "—") + '</td><td>' + speechLabel(psychologyImprovement, x.improvement_level) + '</td><td>' + speechLabel(psychologyAttendance, x.attendance_status) + '</td><td>' + escapeHtml(x.next_session_plan || "—") + '</td>' + (canEditMedical ? '<td style="white-space:nowrap;"><button class="btn ghost sm" data-edit-psychology-session="' + x.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button> <button class=\"btn danger sm\" data-del-psychology-session=\"" + x.id + "\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button></td>" : '') + '</tr>'; });
@@ -3853,7 +3895,7 @@
     html += '<div class="section" style="padding:12px 14px;">' +
       '<h3 style="font-size:14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>التخاطب</span><button class="btn ghost sm" data-view-speech-assessment>عرض استمارة التقييم</button>' + (canEditMedical ? '<span><button class="btn ghost sm" data-edit-speech-profile="1">التقييم الأولي</button> <button class="btn ghost sm" data-add-speech-session="1">+ جلسة جديدة</button></span>' : '') + '</h3>' +
       '<div style="font-size:12px;color:var(--c-muted);line-height:1.9;">تاريخ أول جلسة: ' + (speechProfile && speechProfile.first_session_date ? fmtDate(speechProfile.first_session_date) : "—") + '<br>نوع المشكلة: ' + (speechProfile && speechProfile.issue_types && speechProfile.issue_types.length ? speechProfile.issue_types.map(function (x) { return speechIssueLabels[x] || x; }).join("، ") + (speechProfile.issue_other ? " (" + escapeHtml(speechProfile.issue_other) + ")" : "") : "—") + '<br>عدد الجلسات: ' + speechSessions.length + (speechProfile && speechProfile.planned_sessions ? " من " + speechProfile.planned_sessions : "") + '</div>';
-    if (!speechSessions.length) html += '<p style="font-size:12px;color:var(--c-muted);margin:10px 0 0;">' + say('مفيش جلسات تخاطب مسجلة.', 'لا توجد جلسات تخاطب مسجَّلة.') + '</p>';
+    if (!speechSessions.length) html += '<p style="font-size:12px;color:var(--c-muted);margin:10px 0 0;">' + none('speechSessions', 'مفيش جلسات تخاطب مسجلة.', 'لا توجد جلسات تخاطب مسجَّلة.') + '</p>';
     else {
       html += "<table class=\"simple\" style=\"margin-top:10px;font-size:12px;\"><thead><tr><th>الجلسة</th><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%85%D9%88%D8%B9%D8%AF-->الموعد</th><th> <!--ssmpd-i18n:%D8%A7%D9%84%D9%86%D9%88%D8%B9-->النوع</th><th>الاستجابة</th><th>الحضور</th><th>الجلسة القادمة</th>" + (canEditMedical ? '<th></th>' : '') + '</tr></thead><tbody>';
       speechSessions.forEach(function (x) { html += '<tr><td>' + x.session_number + '</td><td>' + fmtDate(x.session_at) + '</td><td>' + (x.session_type === "assessment" ? "تقييم" : "متابعة") + '</td><td>' + speechLabel(speechResponse, x.response_level) + '</td><td>' + speechLabel(speechAttendance, x.attendance_status) + '</td><td>' + (x.next_session_at ? fmtDate(x.next_session_at) : "—") + '</td>' + (canEditMedical ? '<td style="white-space:nowrap;"><button class="btn ghost sm" data-edit-speech-session="' + x.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button> <button class=\"btn danger sm\" data-del-speech-session=\"" + x.id + "\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button></td>" : '') + '</tr>'; });
@@ -3957,7 +3999,7 @@
     html += '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--c-border);">' +
       '<b style="font-size:12px;">التقارير ' + say('المُنشأة من الداشبورد', 'المُنشأة من لوحة العمل') + ' (' + reports.length + ')</b>';
     if (!reports.length) {
-      html += '<p style="font-size:12px;color:var(--c-muted);margin-top:6px;">' + say('مفيش تقارير مُنشأة لسه.', 'لا توجد تقارير مُنشأة بعد.') + '</p>';
+      html += '<p style="font-size:12px;color:var(--c-muted);margin-top:6px;">' + none('reports', 'مفيش تقارير مُنشأة لسه.', 'لا توجد تقارير مُنشأة بعد.') + '</p>';
     } else {
       reports.forEach(function (r) {
         html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--c-border);font-size:12px;">' +
@@ -3984,7 +4026,7 @@
           ((r.lines || []).length && window.SSMPDLazy ? '<button class="btn ghost sm" data-rx-adherence="' + r.id + '">الالتزام</button>' : '') +
           '<button class="btn ghost sm" data-print-prescription="' + r.id + '">🖨 طباعة</button>' +
           (canUp ? '<button class="btn danger sm" data-del-prescription="' + r.id + "\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button>" : '') + '</div>';
-      }, canRxWrite);
+      }, canRxWrite, failed.prescriptions);
 
     // -- طلب تحاليل (مدموجة مع فئة رفع "تحاليل") --
     html += mergedDocSectionHtml("lab_result", "تحاليل", byCategory.lab_result || [], labRequests.length, canUp, 'data-new-lab-request="1"',
@@ -3995,7 +4037,7 @@
           '<button class="btn ghost sm" data-edit-lab-request="' + r.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button>" +
           '<button class="btn ghost sm" data-print-lab-request="' + r.id + '">🖨 طباعة</button>' +
           (canUp ? '<button class="btn danger sm" data-del-lab-request="' + r.id + "\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button>" : '') + '</div>';
-      }, canRequestWrite);
+      }, canRequestWrite, failed.labs);
 
     // -- طلب أشعة (مدموجة مع فئة رفع "أشعة") --
     html += mergedDocSectionHtml("radiology", "أشعة", byCategory.radiology || [], radiologyRequests.length, canUp, 'data-new-radiology-request="1"',
@@ -4006,7 +4048,7 @@
           '<button class="btn ghost sm" data-edit-radiology-request="' + r.id + "\"> <!--ssmpd-i18n:%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-->تعديل</button>" +
           '<button class="btn ghost sm" data-print-radiology-request="' + r.id + '">🖨 طباعة</button>' +
           (canUp ? '<button class="btn danger sm" data-del-radiology-request="' + r.id + "\"> <!--ssmpd-i18n:%D8%AD%D8%B0%D9%81-->حذف</button>" : '') + '</div>';
-      }, canRequestWrite);
+      }, canRequestWrite, failed.radiology);
 
     // ---------- Echocardiography Report ----------
     html += '<div class="section" style="padding:12px 14px;">' +
@@ -4015,7 +4057,7 @@
       (canUp ? "<button class=\"btn ghost sm\" data-new-echo-report=\"1\"> <!--ssmpd-i18n:%2B%20%D8%A5%D9%86%D8%B4%D8%A7%D8%A1%20%D8%AC%D8%AF%D9%8A%D8%AF-->+ إنشاء جديد</button>" : '') +
       '</h3>';
     if (!echoReports.length) {
-      html += '<p style="font-size:12px;color:var(--c-muted);">' + say('مفيش تقارير Echo مُنشأة لسه.', 'لا توجد تقارير Echo مُنشأة بعد.') + '</p>';
+      html += '<p style="font-size:12px;color:var(--c-muted);">' + none('echo', 'مفيش تقارير Echo مُنشأة لسه.', 'لا توجد تقارير Echo مُنشأة بعد.') + '</p>';
     } else {
       echoReports.forEach(function (r) {
         html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--c-border);font-size:12px;">' +
@@ -4036,7 +4078,7 @@
       (canUp ? "<button class=\"btn ghost sm\" data-new-dental-report=\"1\"> <!--ssmpd-i18n:%2B%20%D8%A5%D9%86%D8%B4%D8%A7%D8%A1%20%D8%AC%D8%AF%D9%8A%D8%AF-->+ إنشاء جديد</button>" : '') +
       '</h3>';
     if (!dentalReports.length) {
-      html += '<p style="font-size:12px;color:var(--c-muted);">' + say('مفيش تقارير أسنان مُنشأة لسه.', 'لا توجد تقارير أسنان مُنشأة بعد.') + '</p>';
+      html += '<p style="font-size:12px;color:var(--c-muted);">' + none('dental', 'مفيش تقارير أسنان مُنشأة لسه.', 'لا توجد تقارير أسنان مُنشأة بعد.') + '</p>';
     } else {
       dentalReports.forEach(function (r) {
         html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--c-border);font-size:12px;">' +
@@ -4057,7 +4099,7 @@
       (canUp ? "<button class=\"btn ghost sm\" data-new-physio-report=\"1\"> <!--ssmpd-i18n:%2B%20%D8%A5%D9%86%D8%B4%D8%A7%D8%A1%20%D8%AC%D8%AF%D9%8A%D8%AF-->+ إنشاء جديد</button>" : '') +
       '</h3>';
     if (!physioReports.length) {
-      html += '<p style="font-size:12px;color:var(--c-muted);">' + say('مفيش تقارير علاج طبيعي مُنشأة لسه.', 'لا توجد تقارير علاج طبيعي مُنشأة بعد.') + '</p>';
+      html += '<p style="font-size:12px;color:var(--c-muted);">' + none('physio', 'مفيش تقارير علاج طبيعي مُنشأة لسه.', 'لا توجد تقارير علاج طبيعي مُنشأة بعد.') + '</p>';
     } else {
       physioReports.forEach(function (r) {
         html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--c-border);font-size:12px;">' +
@@ -4080,7 +4122,7 @@
       (canUp ? '<button class="btn ghost sm" data-new-nutrition-visit="1">+ زيارة جديدة</button>' : '') +
       '</span></h3>';
     if (!nutritionVisits.length) {
-      html += '<p style="font-size:12px;color:var(--c-muted);">' + say('مفيش زيارات تغذية مُسجّلة لسه.', 'لا توجد زيارات تغذية مسجَّلة بعد.') + '</p>';
+      html += '<p style="font-size:12px;color:var(--c-muted);">' + none('nutrition', 'مفيش زيارات تغذية مُسجّلة لسه.', 'لا توجد زيارات تغذية مسجَّلة بعد.') + '</p>';
     } else {
       nutritionVisits.slice().sort(function(a,b){return String(b.visit_date).localeCompare(String(a.visit_date)) || String(b.created_at||'').localeCompare(String(a.created_at||''));}).forEach(function (r, i) {
         var ui = window.SwnwNutritionView;
@@ -4100,7 +4142,7 @@
       (canUp ? '<button class="btn ghost sm" data-new-experience-rating="1">+ تقييم جديد</button>' : '') +
       '</h3>';
     if (!experienceRatings.length) {
-      html += '<p style="font-size:12px;color:var(--c-muted);">' + say('مفيش تقييمات مُسجّلة لسه.', 'لا توجد تقييمات مسجَّلة بعد.') + '</p>';
+      html += '<p style="font-size:12px;color:var(--c-muted);">' + none('ratings', 'مفيش تقييمات مُسجّلة لسه.', 'لا توجد تقييمات مسجَّلة بعد.') + '</p>';
     } else {
       experienceRatings.forEach(function (r) {
         var avg = experienceRatingAvg(r);
@@ -4141,26 +4183,8 @@
 
     function reloadModal() {
       var refresh = window.SSMPDDb.refreshOverdueFollowups ? window.SSMPDDb.refreshOverdueFollowups().catch(function () { return 0; }) : Promise.resolve(0);
-      return refresh.then(function () { return Promise.all([
-        window.SSMPDDb.getPatientFiles(patient.id),
-        window.SSMPDDb.getPatientMedicalProfile(patient.id).catch(function () { return null; }),
-        window.SSMPDDb.listPatientVisits(patient.id).catch(function () { return []; }),
-        window.SSMPDDb.listMedicalReports(patient.id).catch(function () { return []; }),
-        window.SSMPDDb.listEchoReports(patient.id).catch(function () { return []; }),
-        window.SSMPDDb.listDentalReports(patient.id).catch(function () { return []; }),
-        window.SSMPDDb.listPhysioReports(patient.id).catch(function () { return []; }),
-        window.SSMPDDb.listPrescriptions(patient.id).catch(function () { return []; }),
-        window.SSMPDDb.listLabRequests(patient.id).catch(function () { return []; }),
-        window.SSMPDDb.listRadiologyRequests(patient.id).catch(function () { return []; }),
-        window.SSMPDDb.listPatientExperienceRatings(patient.id).catch(function () { return []; }),
-        window.SSMPDDb.listNutritionVisits(patient.id).catch(function () { return []; }),
-        window.SSMPDDb.getPatientSpeechProfile(patient.id),
-        window.SSMPDDb.listPatientSpeechSessions(patient.id).catch(function () { return []; }),
-        window.SSMPDDb.getPatientPsychologyProfile(patient.id).catch(function () { return null; }),
-        window.SSMPDDb.listPatientPsychologySessions(patient.id).catch(function () { return []; }),
-        fileAccess(patient.id),
-      ]); }).then(function (results) {
-        results[0].patient._access = results[16];
+      return refresh.then(function () { return readPatientFile(patient.id); }).then(function (results) {
+        results[0].patient._access = results[16]; results[0].patient._failed = results.failed;
         renderPatientModal(backdrop, view, container, results[0].patient, results[0].files || [], results[1], results[2] || [], results[3] || [], results[4] || [], results[5] || [], results[6] || [], results[7] || [], results[8] || [], results[9] || [], results[10] || [], results[11] || [], results[12] || null, results[13] || [], results[14] || null, results[15] || []);
       }).catch(function (e) { T.show("تعذر تحديث الملف: " + sayErr(e), "error"); });
     }
@@ -4590,8 +4614,17 @@
       psychologyHidden:psychologyHidden, speechHidden:speechHidden, readOnly:readOnlyFile, patient:patient, profile:profile, files:files, visits:visits, reports:reports,
       speechProfile:speechProfile, speechSessions:speechSessions, psychologyProfile:psychologyProfile, psychologySessions:psychologySessions,
       echoReports:echoReports, dentalReports:dentalReports, physioReports:physioReports, nutritionVisits:nutritionVisits,
-      prescriptions:prescriptions, labRequests:labRequests, radiologyRequests:radiologyRequests, reload:reloadModal
+      prescriptions:prescriptions, labRequests:labRequests, radiologyRequests:radiologyRequests, failed:failed, reload:reloadModal
     });
+    if (failedNames.length) {
+      var note = document.createElement("div"), head = backdrop.querySelector(".modal-head");
+      note.className = "section"; note.setAttribute("role", "alert"); note.dataset.fileFailed = "1";
+      note.style.cssText = "margin-top:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;";
+      note.innerHTML = '<span><b style="color:var(--c-negative,#D0402A);">' + say('ما قدرناش نحمّل: ', 'تعذّر تحميل: ') + escapeHtml(failedNames.join("، ")) + '.</b> ' +
+        say('ده مش معناه إن مفيش حاجة مسجّلة.', 'لا يعني ذلك أنه لا يوجد شيء مسجَّل.') + '</span><button type="button" class="btn sm" data-file-again>' + say('حاول تاني', 'حاول مرة أخرى') + '</button>';
+      note.querySelector("[data-file-again]").onclick = function () { this.disabled = true; reloadModal(); };
+      head.insertAdjacentElement("afterend", note);
+    }
 
   }
 
