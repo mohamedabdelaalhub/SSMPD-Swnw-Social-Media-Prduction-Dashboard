@@ -36,7 +36,7 @@ function scan(){var cards=candidates();if(!cards.length)return;ensure().then(fun
 function later(ms){clearTimeout(timer);timer=setTimeout(scan,ms||60);}
 /* a command saved from the card itself (reception-workspace.js): the hidden board still had the old amount for up to a minute, so «تحصيل 425» stayed after the
    patient paid. The amount button goes at once and the row is drawn again from fresh data. The board's own screen refreshes itself: not touched. */
-var MONEY=['collect','collect_multi','collect_split','credit_apply','execute','order_add','order_cancel'];
+var MONEY=['visit_close','collect','collect_multi','collect_split','credit_apply','execute','order_add','order_cancel'];
 function saved(action){if(MONEY.indexOf(action)<0||!T()||!T().reload||!d.querySelector('[data-bco-holder] [data-journey-root]'))return;
  var job=T().reload();if(/^(collect|credit)/.test(action))d.querySelectorAll('[data-bco-press="collect_due"]').forEach(function(b){b.remove();});
  Promise.resolve(job).then(function(){later(60);});}

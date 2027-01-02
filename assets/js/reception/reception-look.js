@@ -61,10 +61,12 @@ function tiles(c){var d=c.data,visits=d.visits||[],open=visits.filter(function(v
  function tile(k,cls,label,val,sub){return '<button type="button" class="rv-tile '+cls+'" data-rv-tile="'+k+'"><small>'+label+'</small><b>'+val+'</b><span>'+sub+'</span></button>';}
  return '<div class="rv-tiles">'+tile('open','','زيارات مفتوحة',open.length,'المريض لسه في المركز')+tile('wait','warn','خدمات مستنية تنفيذ',waiting.length,oldest?'أقدمها '+since(oldest):'مفيش حاجة مستنية')+tile('done','ok',today?'اتنفذ النهارده':'اتنفذ في الفترة',done.length,'خدمة')+tile('due','',"مستحق على المرضى",amount(c,due).replace(' ج.م',''),'ج.م · '+dueCount+' '+(dueCount===1?'مريض':'مرضى'))+'</div>';}
 /* the amount under a visit. A waiting service has no invoice yet, so «مفيش مستحق» was written on who paid and who did not: the server's answer
-   (SSMPDGotMoney, one call for the list) says which; until it comes, only that the service is not executed yet. */
-function oweHtml(c,v,due){if(due>0)return '<span class="rv-due">على المريض '+amount(c,due)+'</span>';if(state(c,v)!=='wait'||w.SSMPDMoneyHidden)return '<span class="rv-sub">مفيش مستحق</span>';
+   (SSMPDGotMoney, one call for the list) says which; until it comes, only that the service is not on an invoice yet. */
+/* no invoice yet: not executed, or done and waiting for «إنهاء الزيارة». Both may still owe */
+function unposted(c,v){return v.status==='open'&&ordersOf(c,v).some(function(o){return o.status==='ordered';});}
+function oweHtml(c,v,due){if(due>0)return '<span class="rv-due">على المريض '+amount(c,due)+'</span>';if(!unposted(c,v)||w.SSMPDMoneyHidden)return '<span class="rv-sub">مفيش مستحق</span>';
  if(!w.SSMPDGotMoney&&w.SSMPDLazy)w.SSMPDLazy.script(['assets/js/reception/reception-got-money.js?v=h-f2ae4abd96df']).then(function(){owePaint(c);}).catch(function(){});
- var o=w.SSMPDGotMoney?w.SSMPDGotMoney.owes(c,v.id):null,k=' data-rv-owe="'+c.esc(v.id)+'">';if(!o||!o.known)return '<span class="rv-sub"'+k+'لسه ما اتنفذش</span>';
+ var o=w.SSMPDGotMoney?w.SSMPDGotMoney.owes(c,v.id):null,k=' data-rv-owe="'+c.esc(v.id)+'">';if(!o||!o.known)return '<span class="rv-sub"'+k+'لسه ما اتحسبش</span>';
  return o.total>0?'<span class="rv-due"'+k+'على المريض '+amount(c,o.total)+'</span>':o.est>0?'<span class="rv-sub"'+k+'مدفوع مقدّم ✓</span>':o.payer>0?'<span class="rv-sub"'+k+'على الجهة</span>':'<span class="rv-sub"'+k+'مفيش مستحق</span>';}
 function owePaint(c){document.querySelectorAll('[data-rv-owe]').forEach(function(h){var v=(c.data.visits||[]).find(function(x){return x.id===h.getAttribute('data-rv-owe');}),p=v&&patient(c,v.patient_id),html=v?oweHtml(c,v,+p.due||0):'';if(html&&html!==h.outerHTML){var t=document.createElement('div');t.innerHTML=html;h.replaceWith(t.firstElementChild);}});}
 function visitCard(c,v){var p=patient(c,v.patient_id),s=state(c,v),orders=ordersOf(c,v),dr=doctor(c,v),due=+p.due||0;

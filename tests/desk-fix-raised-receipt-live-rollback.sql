@@ -1,5 +1,5 @@
--- LIVE dry-run of 20270104301000_raised_receipt_settles: ONE transaction ending in ROLLBACK. Throwaway people (@invalid.test) and invented rows only; nothing real is printed. Expect 14 rows, all ok.
--- A receipt typed 40 instead of 400 on an invoice of 400, corrected by the accounts.
+-- LIVE dry-run of 20270104301000_raised_receipt_settles: ONE transaction ending in ROLLBACK. Throwaway people (@invalid.test) and invented rows only; nothing real is printed. Expect 32 rows, all ok.
+-- A receipt typed 40 instead of 400, corrected by the accounts or by the cashier; taken before or after «تنفيذ»; posting at «تنفيذ» and posting at «إنهاء».
 -- The body and the way back are the files themselves, word for word.
 begin;
 set local lock_timeout = '5s';
@@ -132,30 +132,62 @@ exception when others then
 end;
 end $$;
 
+-- «التسجيل عند إنهاء الزيارة» is tried both ways inside this transaction; the switch is put back as it was before the last rows
+create temp table t_sw on commit drop as select pg_get_functiondef('clinic_reception.post_at_finish_on()'::regprocedure) d;
+create function pg_temp.sw(p_on boolean) returns void language plpgsql as $f$ begin execute format('create or replace function clinic_reception.post_at_finish_on() returns boolean language sql stable as $b$ select %L::boolean $b$', p_on); end $f$;
+create function pg_temp.sw_back() returns void language plpgsql as $f$ begin execute (select d from t_sw); end $f$;
+-- «تنفيذ» then «إنهاء الزيارة», as the desk does it; the first refusal is the answer
+create function pg_temp.exfin(p text, p_n int default 1, p_more jsonb default '{}') returns text language plpgsql as $f$ declare r jsonb; i int; begin
+  for i in 1..p_n loop r := pg_temp.exec('desk1', p, i, p_more); if r ? 'error' then return r->>'error'; end if; end loop;
+  r := pg_temp.fin('desk1', p, '{"missing_ack": true}'); return coalesce(r->>'error', 'ok'); end $f$;
 do $s$ declare u uuid := gen_random_uuid(); g uuid; begin
   insert into auth.users(id, aud, role, email, created_at, updated_at) values (u, 'authenticated', 'authenticated', 'dsk-' || left(u::text, 8) || '@invalid.test', now(), now());
   insert into public.admins(user_id, email, name, role, active) values (u, 'dsk-' || left(u::text, 8) || '@invalid.test', 'محاسب تجربة استقبال', 'accountant', true) returning id into g; perform pg_temp.put('acc', g);
   insert into public.admin_branches(admin_id, branch_id) values (g, public.default_branch_id()) on conflict do nothing;
   insert into clinic_reception.members(workspace_id, admin_id, capabilities) values (pg_temp.g('ws'), g, array['view', 'collect', 'finance_review']) on conflict do nothing;
 end $s$;
-create function pg_temp.case_(p text) returns text language plpgsql as $f$ declare r jsonb; begin   -- 400 executed, 40 on the receipt
-  perform pg_temp.visit(p, array['A']); r := pg_temp.exec('desk1', p); if r ? 'error' then return r->>'error'; end if;
-  perform pg_temp.put(p || '.i', (select i.id from clinic_reception.invoices i where i.order_id = pg_temp.g(p || '.o1')));
-  r := pg_temp.cmd('desk1', 'collect', jsonb_build_object('patient_id', pg_temp.g(p || '.p'), 'invoice_id', pg_temp.g(p || '.i'), 'method', 'cash', 'amount', '40', 'reference', 'ZZ-DSK-' || p, 'shift_id', pg_temp.g('sh1'))); if r ? 'error' then return r->>'error'; end if;
+-- the service (or two), the receipt of 40 taken before or after «تنفيذ», then «إنهاء»
+create function pg_temp.case_(p text, p_first boolean, p_svcs text[] default array['A'], p_finish boolean default true) returns text language plpgsql as $f$ declare r jsonb; i int; begin
+  perform pg_temp.visit(p, p_svcs);
+  if p_first then r := pg_temp.pay('desk1', p, 40, 'sh1'); if r ? 'error' then return r->>'error'; end if; end if;
+  for i in 1..array_length(p_svcs, 1) loop r := pg_temp.exec('desk1', p, i); if r ? 'error' then return r->>'error'; end if; end loop;
+  if not p_first then
+    r := pg_temp.cmd('desk1', 'collect', jsonb_build_object('patient_id', pg_temp.g(p || '.p'), 'method', 'cash', 'amount', '40', 'reference', 'ZZ-DSK-' || p, 'shift_id', pg_temp.g('sh1'))
+      || coalesce((select jsonb_build_object('invoice_id', i2.id) from clinic_reception.invoices i2 where i2.order_id = pg_temp.g(p || '.o1')), jsonb_build_object('visit_id', pg_temp.g(p || '.v')))); if r ? 'error' then return r->>'error'; end if; end if;
+  if p_finish then r := pg_temp.fin('desk1', p, '{"missing_ack": true}'); if r ? 'error' then return r->>'error'; end if; end if;
   perform pg_temp.put(p || '.r', (select y.id from clinic_reception.payments y where y.patient_id = pg_temp.g(p || '.p'))); return 'ok'; end $f$;
 create function pg_temp.fix(p text, a numeric, ok boolean default true) returns text language plpgsql as $f$ declare r jsonb; begin
   r := pg_temp.cmd('acc', 'request', jsonb_build_object('kind', 'receipt_amount_fix', 'subject_id', pg_temp.g(p || '.r'), 'amount', '0', 'amount_to', a::text, 'reason', 'المريض دفع المبلغ ده', 'evidence', 'RC', 'remaining', 'due')); if r ? 'error' then return 'ask: ' || (r->>'error'); end if;
   r := pg_temp.cmd('boss', 'request_review', jsonb_build_object('id', (select q.id from clinic_reception.requests q where q.subject_id = pg_temp.g(p || '.r') and q.status = 'pending'), 'approve', ok, 'note', 'تمام كده')); return coalesce(r->>'error', 'ok'); end $f$;
--- due on the invoice / the receipt / its credit / the patient's credit
-create function pg_temp.see(p text) returns text language sql as $f$ select concat_ws(' ', trim_scale(clinic_reception.due(pg_temp.g(p || '.i'))), trim_scale(y.amount), trim_scale(y.credit_amount), trim_scale(-clinic_reception.balance(pg_temp.g('ws'), '2150', 'patient_id', pg_temp.g(p || '.p')::text))) from clinic_reception.payments y where y.id = pg_temp.g(p || '.r') $f$;
+create function pg_temp.self_(p text, a numeric) returns text language sql as $f$ select coalesce(r->>'error', 'ok') from pg_temp.rpc('desk1', format('select public.clinic_reception_self_fix(%L, ''amount'', $1, $2)', pg_temp.g('ws')), jsonb_build_object('id', pg_temp.g(p || '.r'), 'amount', a::text, 'reason', 'كتبت المبلغ غلط')) r $f$;
+-- due on the visit / the receipt / the free part of it / the patient's credit in the books
+create function pg_temp.see(p text) returns text language sql as $f$ select concat_ws(' ', trim_scale(coalesce((select sum(clinic_reception.due(i.id)) from clinic_reception.invoices i where i.visit_id = pg_temp.g(p || '.v')), 0)), trim_scale(y.amount), trim_scale(clinic_reception.payment_left(y.id)), trim_scale(-clinic_reception.balance(pg_temp.g('ws'), '2150', 'patient_id', pg_temp.g(p || '.p')::text))) from clinic_reception.payments y where y.id = pg_temp.g(p || '.r') $f$;
 create function pg_temp.view_(p text, a numeric) returns text language sql as $f$ select concat_ws(' ', trim_scale((x->>'credit')::numeric), trim_scale((x->>'unpaid')::numeric), trim_scale((x->>'drawer')::numeric)) from clinic_reception.correction_impact(pg_temp.g('ws'), 'receipt_amount_fix', pg_temp.g(p || '.r'), jsonb_build_object('amount_to', a::text)) x $f$;
-do $b$ declare z text; begin begin z := pg_temp.case_('x') || ' ' || pg_temp.fix('x', 400) || ' ' || pg_temp.see('x'); raise exception '%', z; exception when others then perform pg_temp.say(1, 'before: 360 still owed while the patient holds 360 of credit', sqlerrm = 'ok ok 360 400 360 360', sqlerrm); end; end $b$;
+do $b$ declare z text; m boolean; begin foreach m in array array[false, true] loop perform pg_temp.sw(m);
+  begin z := pg_temp.case_('x', m) || ' ' || pg_temp.fix('x', 400) || ' ' || pg_temp.see('x'); raise exception '%', z; exception when others then
+    perform pg_temp.say(case when m then 2 else 1 end, 'before (' || case when m then 'posting at «إنهاء»' else 'posting at «تنفيذ»' end || '): the accounts raise it, 360 still owed while the patient holds 360 of credit', sqlerrm = 'ok ok 360 400 360 360', sqlerrm); end;
+  begin z := pg_temp.case_('y', true) || ' ' || pg_temp.self_('y', 400) || ' ' || pg_temp.see('y'); raise exception '%', z; exception when others then
+    perform pg_temp.say(case when m then 4 else 3 end, 'before, the cashier''s own correction of money taken before the service: the same fault', sqlerrm = 'ok ok 360 400 360 360', sqlerrm); end;
+end loop; end $b$;
 -- >>> body >>>
 set local lock_timeout = '5s';
+-- the invoices a raised receipt settles first, in turn, each with something still due: those it pays (directly, or through its credit), then the others of the visit it was taken for
+create function clinic_reception.receipt_owes(p_payment uuid) returns table(invoice_id uuid, turn bigint)
+language sql stable security definer set search_path = pg_catalog, public as $$
+  with mine as (select a.invoice_id from clinic_reception.allocations a where a.payment_id = p_payment and a.source = 'payment'
+                union select a.invoice_id from clinic_reception.credit_uses u join clinic_reception.allocations a on a.id = u.allocation_id where u.payment_id = p_payment)
+  select i.id, row_number() over (order by i.id not in (select m.invoice_id from mine m), i.created_at, i.id)
+    from clinic_reception.payments p join clinic_reception.invoices i on i.workspace_id = p.workspace_id
+   where p.id = p_payment and i.package_id is null
+     and (i.id in (select m.invoice_id from mine m) or i.visit_id = (select t.visit_id from clinic_reception.payment_visits t where t.payment_id = p.id and t.visit_id is not null))
+     and clinic_reception.due(i.id) > 0 $$;
+revoke all on function clinic_reception.receipt_owes(uuid) from public, anon, authenticated;
+do $$ begin if exists (select 1 from pg_roles where rolname = 'service_role') then revoke all on function clinic_reception.receipt_owes(uuid) from service_role; end if; end $$;
 do $p$ declare x record; d text; begin
   for x in select * from (values
-    ('clinic_reception.review_operation_before_finance_only(uuid,jsonb,uuid)', array['fce5d1cdf81e11f192253004728ccfc6'], array['db4fe5342f6404a15e5f0786f0f0dea4']),
-    ('clinic_reception.correction_impact(uuid,text,uuid,jsonb)', array['3a657b5f253656d967d4bb1368b34925'], array['5702742deaed73a4c47332e276e52629'])) t(f, was, now_) loop
+    ('clinic_reception.review_operation_before_finance_only(uuid,jsonb,uuid)', array['fce5d1cdf81e11f192253004728ccfc6'], array['994b8d52792752e021154cf4e42e90c1']),
+    ('clinic_reception.correction_impact(uuid,text,uuid,jsonb)', array['3a657b5f253656d967d4bb1368b34925'], array['d1eeb8864b176dfe6285f4d70179f40e']),
+    ('public.clinic_reception_self_fix(uuid,text,jsonb,uuid)', array['947da5ed8d698a60b04d10a2027cc631'], array['842727cca8cf36d63388c4e0d1cf3547'])) t(f, was, now_) loop
     if to_regprocedure(x.f) is null then raise exception 'الدالة % غير موجودة — لم يُطبَّق أي شيء', x.f; end if;
     d := md5(pg_get_functiondef(x.f::regprocedure));
     if d = any(x.now_) then raise exception 'تم تطبيق هذا الملف من قبل'; end if;
@@ -167,11 +199,9 @@ do $p$ declare x record; d text; begin
     update clinic_reception.payments set credit_amount = credit_amount - diff where id = p.id;
   end if;$q$,
      $q$  else
-    -- what the visit still owes first, on the invoices this receipt pays (as clinic_reception_self_fix); the rest is the patient's credit (20270104301000)
+    -- what the visit still owes first, one list for the accounts and the cashier (receipt_owes); the rest is the patient's credit (20270104301000)
     rest := -diff;
-    for a in select i.id, i.patient_id, clinic_reception.due(i.id) due from clinic_reception.invoices i
-              where i.workspace_id = p_workspace and i.package_id is null
-                and i.id in (select x.invoice_id from clinic_reception.allocations x where x.payment_id = p.id and x.source = 'payment') order by i.created_at, i.id for update of i loop
+    for a in select i.id, i.patient_id, clinic_reception.due(i.id) due from clinic_reception.receipt_owes(p.id) q join clinic_reception.invoices i on i.id = q.invoice_id order by q.turn for update of i loop
       exit when rest <= 0;
       take := least(rest, a.due);
       if take > 0 then
@@ -189,10 +219,13 @@ do $p$ declare x record; d text; begin
      $q$credit := greatest(amt - pay.amount, 0); unpaid := greatest(pay.amount - amt, 0);
       -- raised: what the visit still owes is settled first (a minus on «باقي على الزيارة»), the rest is credit (20270104301000)
       if credit > 0 then
-        unpaid := -least(credit, coalesce((select sum(greatest(clinic_reception.due(nv.id), 0)) from clinic_reception.invoices nv where nv.workspace_id = p_workspace and nv.package_id is null
-                    and nv.id in (select al.invoice_id from clinic_reception.allocations al where al.payment_id = pay.id and al.source = 'payment')), 0));
+        unpaid := -least(credit, coalesce((select sum(clinic_reception.due(q.invoice_id)) from clinic_reception.receipt_owes(pay.id) q), 0));
         credit := credit + unpaid;
-      end if;$q$)) t(f, was, now_) loop
+      end if;$q$),
+    ('public.clinic_reception_self_fix(uuid,text,jsonb,uuid)', $q$from clinic_reception.invoices i
+                where i.workspace_id = p_workspace and i.package_id is null
+                  and i.id in (select a.invoice_id from clinic_reception.allocations a where a.payment_id = pay.id and a.source = 'payment') order by i.created_at, i.id for update of i loop$q$,
+     $q$from clinic_reception.receipt_owes(pay.id) w_ join clinic_reception.invoices i on i.id = w_.invoice_id order by w_.turn for update of i loop$q$)) t(f, was, now_) loop
     d := pg_get_functiondef(x.f::regprocedure);
     if (length(d) - length(replace(d, x.was, ''))) / length(x.was) <> 1 then raise exception 'سطر التعديل في الدالة % غير موجود مرة واحدة — لم يُطبَّق أي شيء', x.f; end if;
     execute replace(d, x.was, x.now_);
@@ -200,20 +233,33 @@ do $p$ declare x record; d text; begin
 end $p$;
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
-select pg_temp.put('c0', null);
-create temp table t_cash on commit drop as select 0::numeric v;
-do $b$ declare z text; c numeric; begin
-  z := pg_temp.case_('a'); c := pg_temp.drawer('fs1');
-  perform pg_temp.say(2, 'the preview says it: no credit, 360 off what the visit owes, 360 in the drawer', pg_temp.view_('a', 400) = '0 -360 360', z || ' ' || pg_temp.view_('a', 400));
-  z := pg_temp.fix('a', 400); perform pg_temp.say(3, 'approved: the visit is paid, no credit, the drawer is up by 360 once', z = 'ok' and pg_temp.see('a') = '0 400 0 0' and pg_temp.drawer('fs1') - c = 360, z || ' ' || pg_temp.see('a') || ' ' || (pg_temp.drawer('fs1') - c));
-  z := pg_temp.case_('b'); perform pg_temp.say(4, 'typed 450: 360 on the visit, only 50 is credit', pg_temp.view_('b', 450) = '50 -360 410', z || ' ' || pg_temp.view_('b', 450)); z := pg_temp.fix('b', 450);
-  perform pg_temp.say(5, 'and so it was written', z = 'ok' and pg_temp.see('b') = '0 450 50 50', z || ' ' || pg_temp.see('b'));
-  z := pg_temp.case_('c'); z := z || ' ' || pg_temp.fix('c', 100) || ' ' || pg_temp.see('c'); perform pg_temp.say(6, 'a part: 100 received, 300 still owed', z = 'ok ok 300 100 0 0', z);
-  z := pg_temp.fix('c', 150, false); perform pg_temp.say(7, 'refused: nothing moves', pg_temp.see('c') = '300 100 0 0', z || ' ' || pg_temp.see('c'));
-  z := pg_temp.fix('c', 60); perform pg_temp.say(8, 'a correction downwards is as before', pg_temp.see('c') = '340 60 0 0', z || ' ' || pg_temp.see('c'));
+do $b$ declare z text; c numeric; m boolean; f boolean; n int; w text; p text; begin
+foreach m in array array[false, true] loop foreach f in array array[false, true] loop
+  perform pg_temp.sw(m); n := 100 + (case when m then 100 else 0 end) + (case when f then 20 else 0 end); p := 'k' || n || '.';
+  w := case when m then 'posting at «إنهاء»' else 'posting at «تنفيذ»' end || case when f then ', money taken before the service: ' else ', money taken after it: ' end;
+  z := pg_temp.case_(p || 'a', f); c := pg_temp.drawer('fs1');
+  perform pg_temp.say(n + 1, w || 'the preview says no credit, 360 off what the visit owes, 360 in the drawer', pg_temp.view_(p || 'a', 400) = '0 -360 360', z || ' ' || pg_temp.view_(p || 'a', 400));
+  z := pg_temp.fix(p || 'a', 400); perform pg_temp.say(n + 2, w || 'approved: paid, no credit, the drawer is up by 360 once', z = 'ok' and pg_temp.see(p || 'a') = '0 400 0 0' and pg_temp.drawer('fs1') - c = 360, z || ' ' || pg_temp.see(p || 'a') || ' ' || (pg_temp.drawer('fs1') - c));
+  if m = f then   -- the two everyday ways in full; the two others (advance with posting at «تنفيذ», receipt between «تنفيذ» and «إنهاء») only the main answers
+  z := pg_temp.case_(p || 'b', f) || ' ' || pg_temp.view_(p || 'b', 450) || ' ' || pg_temp.fix(p || 'b', 450); perform pg_temp.say(n + 3, w || 'raised to 450: 360 on the visit, only 50 is credit', z = 'ok 50 -360 410 ok' and pg_temp.see(p || 'b') = '0 450 50 50', z || ' ' || pg_temp.see(p || 'b'));
+  end if;
+  z := pg_temp.case_(p || 'c', f); z := z || ' ' || pg_temp.self_(p || 'c', 400); perform pg_temp.say(n + 4, w || 'the cashier''s own correction gives the same', z = 'ok ok' and pg_temp.see(p || 'c') = '0 400 0 0', z || ' ' || pg_temp.see(p || 'c'));
+  if m = f then
+  z := pg_temp.case_(p || 'd', f, array['A', 'B']); z := z || ' ' || pg_temp.fix(p || 'd', 650); perform pg_temp.say(n + 5, w || 'two services of 650: the whole visit is settled', z = 'ok ok' and pg_temp.see(p || 'd') = '0 650 0 0', z || ' ' || pg_temp.see(p || 'd'));
+  z := pg_temp.case_(p || 'e', f); z := z || ' ' || pg_temp.fix(p || 'e', 100) || ' ' || pg_temp.see(p || 'e') || ' / ' || pg_temp.fix(p || 'e', 150, false) || ' ' || pg_temp.see(p || 'e');
+  perform pg_temp.say(n + 6, w || 'a part: 100 received, 300 owed; a refused one moves nothing', z = 'ok ok 300 100 0 0 / ok 300 100 0 0', z);
+  end if;
+end loop; end loop;
+-- raised while the visit is still open: the finish uses it
+perform pg_temp.sw(true); z := pg_temp.case_('o', true, array['A'], false); c := pg_temp.drawer('fs1'); z := z || ' ' || pg_temp.view_('o', 450) || ' ' || pg_temp.fix('o', 450) || ' ' || pg_temp.see('o');
+perform pg_temp.say(301, 'raised between «تنفيذ» and «إنهاء»: nothing is invoiced yet, so all of it waits for the visit', z = 'ok 410 0 410 ok 0 450 450 450' and pg_temp.drawer('fs1') - c = 410, z || ' ' || (pg_temp.drawer('fs1') - c));
+z := coalesce(pg_temp.fin('desk1', 'o', '{"missing_ack": true}')->>'error', 'ok'); perform pg_temp.say(302, 'and the finish uses it: paid, 50 left as credit, the drawer does not move again', z = 'ok' and pg_temp.see('o') = '0 450 50 50' and pg_temp.drawer('fs1') - c = 410, z || ' ' || pg_temp.see('o'));
+perform pg_temp.sw(false); z := pg_temp.case_('q', false) || ' ' || pg_temp.fix('q', 400) || ' ' || pg_temp.fix('q', 60) || ' ' || pg_temp.see('q'); perform pg_temp.say(303, 'a correction downwards is as before: 340 owed again', z = 'ok ok ok 340 60 0 0', z);
+z := pg_temp.case_('t', true); z := z || ' ' || pg_temp.fix('t', 10) || ' ' || pg_temp.see('t'); perform pg_temp.say(304, 'downwards on money taken before the service: refused today and after this file (not changed here), nothing moves', z like 'ok ask: الفرق أكبر%' and pg_temp.see('t') = '360 40 0 0', z);
+perform pg_temp.sw_back();
 end $b$;
-select pg_temp.say(9, 'every entry of these patients is balanced', count(*) = 0, count(*)::text) from (select j.id from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id = j.id where j.created_at >= now() group by j.id having sum(l.debit) <> sum(l.credit)) z;
-select pg_temp.say(90, 'only the expected functions changed', (select array_agg(split_part(sig, '(', 1) order by sig) from (select coalesce(x.sig, y.sig) sig from t_defs x full join pg_temp.sigs() y using (sig) where x.d is distinct from y.d) z) = (select array_agg(f order by f) from unnest(array['clinic_reception.correction_impact', 'clinic_reception.review_operation_before_finance_only']) f),
+select pg_temp.say(305, 'every entry of these patients is balanced', count(*) = 0, count(*)::text) from (select j.id from clinic_reception.journal j join clinic_reception.journal_lines l on l.entry_id = j.id where j.created_at >= now() group by j.id having sum(l.debit) <> sum(l.credit)) z;
+select pg_temp.say(90, 'only the expected functions changed', (select array_agg(split_part(sig, '(', 1) order by sig) from (select coalesce(x.sig, y.sig) sig from t_defs x full join pg_temp.sigs() y using (sig) where x.d is distinct from y.d) z) = (select array_agg(f order by f) from unnest(array['clinic_reception.correction_impact', 'clinic_reception.receipt_owes', 'clinic_reception.review_operation_before_finance_only', 'clinic_reception_self_fix']) f),
   (select string_agg(coalesce(x.sig, y.sig), ' ') from t_defs x full join pg_temp.sigs() y using (sig) where x.d is distinct from y.d));
 select pg_temp.say(91, 'the open shifts and every entry made before are as they were', not exists (select 1 from t_keep_s k left join clinic_finance.shifts s on s.id = k.id where md5(s::text) is distinct from k.m)
   and (select (count(*), coalesce(sum(l.debit), 0), coalesce(sum(l.credit), 0)) = (k.n, k.d, k.c) from clinic_finance.lines l join clinic_finance.entries e on e.id = l.entry_id where e.event_no <= k.e), k.n || ' lines') from t_keep_l k;
@@ -221,28 +267,30 @@ select pg_temp.say(91, 'the open shifts and every entry made before are as they 
 set local lock_timeout = '5s';
 do $p$ declare x record; d text; begin
   for x in select * from (values
-    ('clinic_reception.correction_impact(uuid,text,uuid,jsonb)', array['5702742deaed73a4c47332e276e52629'], array['3a657b5f253656d967d4bb1368b34925']),
-    ('clinic_reception.review_operation_before_finance_only(uuid,jsonb,uuid)', array['db4fe5342f6404a15e5f0786f0f0dea4'], array['fce5d1cdf81e11f192253004728ccfc6'])) t(f, was, now_) loop
+    ('public.clinic_reception_self_fix(uuid,text,jsonb,uuid)', array['842727cca8cf36d63388c4e0d1cf3547'], array['947da5ed8d698a60b04d10a2027cc631']),
+    ('clinic_reception.correction_impact(uuid,text,uuid,jsonb)', array['d1eeb8864b176dfe6285f4d70179f40e'], array['3a657b5f253656d967d4bb1368b34925']),
+    ('clinic_reception.review_operation_before_finance_only(uuid,jsonb,uuid)', array['994b8d52792752e021154cf4e42e90c1'], array['fce5d1cdf81e11f192253004728ccfc6'])) t(f, was, now_) loop
     if to_regprocedure(x.f) is null then raise exception 'الدالة % غير موجودة — لم يُطبَّق أي شيء', x.f; end if;
     d := md5(pg_get_functiondef(x.f::regprocedure));
     if d = any(x.now_) then raise exception 'الملف مش مطبق'; end if;
     if d <> all(x.was) then raise exception 'الدالة % اتغيّرت بعد هذا الملف (%) — لم يُرجَع أي شيء', x.f, d; end if;
   end loop;
   for x in select * from (values
+    ('public.clinic_reception_self_fix(uuid,text,jsonb,uuid)', $q$from clinic_reception.receipt_owes(pay.id) w_ join clinic_reception.invoices i on i.id = w_.invoice_id order by w_.turn for update of i loop$q$,
+     $q$from clinic_reception.invoices i
+                where i.workspace_id = p_workspace and i.package_id is null
+                  and i.id in (select a.invoice_id from clinic_reception.allocations a where a.payment_id = pay.id and a.source = 'payment') order by i.created_at, i.id for update of i loop$q$),
     ('clinic_reception.correction_impact(uuid,text,uuid,jsonb)', $q$credit := greatest(amt - pay.amount, 0); unpaid := greatest(pay.amount - amt, 0);
       -- raised: what the visit still owes is settled first (a minus on «باقي على الزيارة»), the rest is credit (20270104301000)
       if credit > 0 then
-        unpaid := -least(credit, coalesce((select sum(greatest(clinic_reception.due(nv.id), 0)) from clinic_reception.invoices nv where nv.workspace_id = p_workspace and nv.package_id is null
-                    and nv.id in (select al.invoice_id from clinic_reception.allocations al where al.payment_id = pay.id and al.source = 'payment')), 0));
+        unpaid := -least(credit, coalesce((select sum(clinic_reception.due(q.invoice_id)) from clinic_reception.receipt_owes(pay.id) q), 0));
         credit := credit + unpaid;
       end if;$q$,
      $q$credit := greatest(amt - pay.amount, 0); unpaid := greatest(pay.amount - amt, 0);$q$),
     ('clinic_reception.review_operation_before_finance_only(uuid,jsonb,uuid)', $q$  else
-    -- what the visit still owes first, on the invoices this receipt pays (as clinic_reception_self_fix); the rest is the patient's credit (20270104301000)
+    -- what the visit still owes first, one list for the accounts and the cashier (receipt_owes); the rest is the patient's credit (20270104301000)
     rest := -diff;
-    for a in select i.id, i.patient_id, clinic_reception.due(i.id) due from clinic_reception.invoices i
-              where i.workspace_id = p_workspace and i.package_id is null
-                and i.id in (select x.invoice_id from clinic_reception.allocations x where x.payment_id = p.id and x.source = 'payment') order by i.created_at, i.id for update of i loop
+    for a in select i.id, i.patient_id, clinic_reception.due(i.id) due from clinic_reception.receipt_owes(p.id) q join clinic_reception.invoices i on i.id = q.invoice_id order by q.turn for update of i loop
       exit when rest <= 0;
       take := least(rest, a.due);
       if take > 0 then
@@ -265,6 +313,7 @@ do $p$ declare x record; d text; begin
     execute replace(d, x.was, x.now_);
   end loop;
 end $p$;
+drop function clinic_reception.receipt_owes(uuid);
 -- <<< rollback <<<
 select pg_temp.say(99, 'the way back: every function as it was', not exists (select 1 from t_defs x full join pg_temp.sigs() y using (sig) where x.d is distinct from y.d));
 select pg_temp.say(999, 'all checks', (select bool_and(ok) from t_out), (select count(*) filter (where ok) || ' of ' || count(*) from t_out));

@@ -1,4 +1,4 @@
--- LIVE dry-run of 20270104303000_external_extra_at_arrival: ONE transaction ending in ROLLBACK. Throwaway people (@invalid.test) and invented rows only; nothing real is printed. Expect 12 rows, all ok.
+-- LIVE dry-run of 20270104303000_external_extra_at_arrival: ONE transaction ending in ROLLBACK. Throwaway people (@invalid.test) and invented rows only; nothing real is printed. Expect 17 rows, all ok.
 -- A booking with 150 extra for an outside service, two services of 400 and 250.
 -- The body and the way back are the files themselves, word for word.
 begin;
@@ -132,6 +132,14 @@ exception when others then
 end;
 end $$;
 
+-- «التسجيل عند إنهاء الزيارة» is tried both ways inside this transaction; the switch is put back as it was before the last rows
+create temp table t_sw on commit drop as select pg_get_functiondef('clinic_reception.post_at_finish_on()'::regprocedure) d;
+create function pg_temp.sw(p_on boolean) returns void language plpgsql as $f$ begin execute format('create or replace function clinic_reception.post_at_finish_on() returns boolean language sql stable as $b$ select %L::boolean $b$', p_on); end $f$;
+create function pg_temp.sw_back() returns void language plpgsql as $f$ begin execute (select d from t_sw); end $f$;
+-- «تنفيذ» then «إنهاء الزيارة», as the desk does it; the first refusal is the answer
+create function pg_temp.exfin(p text, p_n int default 1, p_more jsonb default '{}') returns text language plpgsql as $f$ declare r jsonb; i int; begin
+  for i in 1..p_n loop r := pg_temp.exec('desk1', p, i, p_more); if r ? 'error' then return r->>'error'; end if; end loop;
+  r := pg_temp.fin('desk1', p, '{"missing_ack": true}'); return coalesce(r->>'error', 'ok'); end $f$;
 create function pg_temp.est(p text) returns text language sql as $f$ select string_agg(trim_scale(clinic_reception.order_patient_estimate(o.id))::text, ' ' order by o.created_at) from clinic_reception.orders o where o.visit_id = pg_temp.g(p || '.v') $f$;
 create function pg_temp.back(p text, variadic o text[]) returns numeric language sql as $f$ select (clinic_reception.cancel_refund_state(pg_temp.g('ws'), pg_temp.g(p || '.v'), pg_temp.g('desk1'), (select array_agg(pg_temp.g(p || '.' || z)) from unnest(o) z))#>>'{quote,amount}')::numeric $f$;
 select pg_temp.visit('a', array['A', 'B']), pg_temp.visit('n', array['A']), pg_temp.visit('e', array['A'], '{"cover": 80}');
@@ -194,8 +202,20 @@ do $b$ declare r jsonb := pg_temp.pay('desk1', 'a', 800, 'sh1'); z text; begin z
   perform pg_temp.say(5, '800 paid in advance: both services back = all of it; one of them = the extra stays for the other', not r ? 'error' and z = '800.00 / 400.00 / 250.00', coalesce(r->>'error', z)); end $b$;
 update clinic_reception.orders set status = 'cancelled' where id = pg_temp.g('a.o1');
 select pg_temp.say(6, 'the first one cancelled: the extra moves to the one that waits', pg_temp.est('a') = '0 400', pg_temp.est('a'));
-do $b$ declare r jsonb := pg_temp.exec('desk1', 'a', 2); z numeric; begin select i.amount into z from clinic_reception.invoices i where i.order_id = pg_temp.g('a.o2');
-  perform pg_temp.say(7, 'executed: it is on the invoice as today, and asked for no more', not r ? 'error' and pg_temp.est('a') = '0 0' and z = 400, coalesce(r->>'error', z::text)); end $b$;
+-- from the arrival to the end of the visit, posting at «تنفيذ» and posting at «إنهاء»: 400 + 250 + 150 extra, 800 paid at arrival
+create function pg_temp.bill(p text) returns text language sql as $f$ select coalesce(string_agg(trim_scale(i.amount)::text, ' ' order by o.created_at), '-') || ' due ' || trim_scale(coalesce(sum(clinic_reception.due(i.id)), 0)) || case when (select x.applied_invoice_id from clinic_reception.appointment_external x where x.appointment_id = pg_temp.g(p || '.a')) is null then ' not applied' else ' applied' end
+  from clinic_reception.invoices i join clinic_reception.orders o on o.id = i.order_id where i.visit_id = pg_temp.g(p || '.v') $f$;
+do $b$ declare m boolean; z text; n int; w text; p text; r jsonb; begin foreach m in array array[false, true] loop
+  perform pg_temp.sw(m); n := case when m then 200 else 100 end; p := 'm' || n; w := case when m then 'posting at «إنهاء»: ' else 'posting at «تنفيذ»: ' end;
+  perform pg_temp.visit(p, array['A', 'B']); insert into clinic_reception.appointment_external(appointment_id, workspace_id, external_extra, created_by) values (pg_temp.g(p || '.a'), pg_temp.g('ws'), 150, pg_temp.g('desk1'));
+  z := pg_temp.est(p); r := pg_temp.pay('desk1', p, 800, 'sh1'); z := z || coalesce(' ' || (r->>'error'), ''); r := pg_temp.exec('desk1', p, 1); z := z || ' / ' || coalesce(r->>'error', pg_temp.est(p) || ' | ' || pg_temp.bill(p));
+  perform pg_temp.say(n + 1, w || 'after «تنفيذ» of the first: ' || case when m then 'still inside what the visit waits for, on no invoice yet' else 'on its invoice, and asked for no more' end,
+    z = case when m then '550 250 / 550 250 | - due 0 not applied' else '550 250 / 0 250 | 550 due 0 applied' end, z);
+  r := pg_temp.exec('desk1', p, 2); z := coalesce(r->>'error', '') || coalesce(pg_temp.fin('desk1', p, '{"missing_ack": true}')->>'error', 'ok') || ' ' || pg_temp.est(p) || ' | ' || pg_temp.bill(p);
+  perform pg_temp.say(n + 2, w || 'after «إنهاء»: charged once, 800 in all, nothing owed', z = 'ok 0 0 | 550 250 due 0 applied', z);
+  perform pg_temp.visit(p || 'n', array['A']); insert into clinic_reception.appointment_external(appointment_id, workspace_id, external_extra, created_by) values (pg_temp.g(p || 'n.a'), pg_temp.g('ws'), 150, pg_temp.g('desk1'));
+  z := pg_temp.exfin(p || 'n') || ' | ' || pg_temp.bill(p || 'n'); perform pg_temp.say(n + 3, w || 'nothing paid at arrival: 550 owed after «إنهاء»', z = 'ok | 550 due 550 applied', z);
+end loop; perform pg_temp.sw_back(); end $b$;
 create or replace function clinic_reception.external_extra_at_arrival_on() returns boolean language sql stable set search_path = pg_catalog as $$ select false $$;
 select pg_temp.say(90, 'only the expected functions changed', (select array_agg(split_part(sig, '(', 1) order by sig) from (select coalesce(x.sig, y.sig) sig from t_defs x full join pg_temp.sigs() y using (sig) where x.d is distinct from y.d) z) = (select array_agg(f order by f) from unnest(array['clinic_reception.cancel_refund_state', 'clinic_reception.external_extra_at_arrival_on', 'clinic_reception.order_external_extra', 'clinic_reception.order_patient_estimate', 'clinic_reception.order_share']) f),
   (select string_agg(coalesce(x.sig, y.sig), ' ') from t_defs x full join pg_temp.sigs() y using (sig) where x.d is distinct from y.d));

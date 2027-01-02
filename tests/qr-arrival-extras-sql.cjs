@@ -2,11 +2,11 @@
 // 20270104302000: a patient's own QR arrival (nobody signed in) puts the booking's other services on the visit; reception's arrival still uses the full command.
 const assert=require('node:assert/strict'),{make,def,mig,rollback,id,WS}=require('./helpers/desk-money-db.cjs'),N='qr_arrival_extras',OWNER=id(5);
 (async()=>{const R='clinic_reception.',{rows,val,fns,file}=await make(`
- create table t_me(id uuid); create function public.my_admin_id() returns uuid language sql stable as $$select id from t_me limit 1$$;
+ create sequence t_seq; create table t_me(id uuid); create function public.my_admin_id() returns uuid language sql stable as $$select id from t_me limit 1$$;
  alter table ${R}workspaces add column owner_id uuid; update ${R}workspaces set owner_id='${OWNER}';
  create table ${R}appointments(id uuid primary key,workspace_id uuid); create table ${R}visits(id uuid primary key,workspace_id uuid,appointment_id uuid,status text default 'open');
  create table ${R}orders(id uuid primary key default gen_random_uuid(),visit_id uuid,service_id uuid,quantity numeric,created_by uuid,how text,created_at timestamptz default now());
- create table ${R}appointment_extra_lines(id uuid primary key default gen_random_uuid(),workspace_id uuid,appointment_id uuid,service_id uuid,provider_id uuid,quantity numeric,added_order_id uuid,added_at timestamptz,add_error text,created_at timestamptz default clock_timestamp());
+ create table ${R}appointment_extra_lines(id uuid primary key default gen_random_uuid(),workspace_id uuid,appointment_id uuid,service_id uuid,provider_id uuid,quantity numeric,added_order_id uuid,added_at timestamptz,add_error text,created_at timestamptz default timestamptz '2026-01-01'+nextval('t_seq')*interval '1 second');
  create table ${R}audit(workspace_id uuid,actor_id uuid not null,action text,entity_id uuid,detail jsonb);
  create table ${R}services(id uuid primary key,workspace_id uuid,code text,version int default 1,active boolean default true,pricing_service_id uuid default gen_random_uuid(),placeholder boolean default false,price numeric default 200);
  insert into ${R}services(id,workspace_id,code) values('${id(71)}','${WS}','S71'),('${id(72)}','${WS}','S72'),('${id(99)}','${WS}','S99');

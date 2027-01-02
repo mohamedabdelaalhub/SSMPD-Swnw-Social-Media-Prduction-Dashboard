@@ -1,4 +1,4 @@
--- LIVE dry-run of 20270104306000_included_supplies_at_cost: ONE transaction ending in ROLLBACK. Throwaway people (@invalid.test) and invented rows only; nothing real is printed. Expect 11 rows, all ok.
+-- LIVE dry-run of 20270104306000_included_supplies_at_cost: ONE transaction ending in ROLLBACK. Throwaway people (@invalid.test) and invented rows only; nothing real is printed. Expect 18 rows, all ok.
 -- A service with one piece in its price, executed with more pieces of it.
 -- The body and the way back are the files themselves, word for word.
 begin;
@@ -132,15 +132,27 @@ exception when others then
 end;
 end $$;
 
+-- «التسجيل عند إنهاء الزيارة» is tried both ways inside this transaction; the switch is put back as it was before the last rows
+create temp table t_sw on commit drop as select pg_get_functiondef('clinic_reception.post_at_finish_on()'::regprocedure) d;
+create function pg_temp.sw(p_on boolean) returns void language plpgsql as $f$ begin execute format('create or replace function clinic_reception.post_at_finish_on() returns boolean language sql stable as $b$ select %L::boolean $b$', p_on); end $f$;
+create function pg_temp.sw_back() returns void language plpgsql as $f$ begin execute (select d from t_sw); end $f$;
+-- «تنفيذ» then «إنهاء الزيارة», as the desk does it; the first refusal is the answer
+create function pg_temp.exfin(p text, p_n int default 1, p_more jsonb default '{}') returns text language plpgsql as $f$ declare r jsonb; i int; begin
+  for i in 1..p_n loop r := pg_temp.exec('desk1', p, i, p_more); if r ? 'error' then return r->>'error'; end if; end loop;
+  r := pg_temp.fin('desk1', p, '{"missing_ack": true}'); return coalesce(r->>'error', 'ok'); end $f$;
 create function pg_temp.ex(p text, q numeric, ok boolean) returns text language plpgsql as $f$ declare r jsonb; begin
   r := pg_temp.exec('desk1', p, 1, jsonb_build_object('location_id', pg_temp.g('st'), 'materials', jsonb_build_array(jsonb_build_object('item_id', pg_temp.g('it'), 'quantity', q)), 'additional_confirmed', ok));
-  return coalesce('no: ' || (r->>'error'), (select trim_scale(i.amount)::text from clinic_reception.invoices i where i.order_id = pg_temp.g(p || '.o1')) || ' / ' || (select string_agg(m.kind || ' ' || trim_scale(-m.quantity), ', ' order by m.kind) from clinic_reception.movements m where m.source_id = pg_temp.g(p || '.o1')) || ' / ' || (select trim_scale(o.cost) from clinic_reception.orders o where o.id = pg_temp.g(p || '.o1'))); end $f$;
+  if r ? 'error' then return 'no: ' || (r->>'error'); end if;   -- asked at «تنفيذ»
+  r := pg_temp.fin('desk1', p, '{"missing_ack": true}'); if r ? 'error' then return 'at the finish: ' || (r->>'error'); end if;
+  return coalesce((select trim_scale(i.amount)::text from clinic_reception.invoices i where i.order_id = pg_temp.g(p || '.o1')) || ' / ' || (select string_agg(m.kind || ' ' || trim_scale(-m.quantity), ', ' order by m.kind) from clinic_reception.movements m where m.source_id = pg_temp.g(p || '.o1')) || ' / ' || (select trim_scale(o.cost) from clinic_reception.orders o where o.id = pg_temp.g(p || '.o1'))); end $f$;
 create function pg_temp.mode(p_inc boolean, p_bill boolean, p_price numeric) returns void language plpgsql as $f$ begin execute 'set local session_replication_role = replica';
   update clinic_reception.services set supplies_included = p_inc where id = pg_temp.g('s.C'); update clinic_reception.items set patient_billable = p_bill, sale_price = p_price where id = pg_temp.g('it'); update public.inventory_items set current_sale_price = p_price where id = pg_temp.g('iv');
   execute 'set local session_replication_role = origin'; end $f$;
 create function pg_temp.m(p text, p_inc boolean, p_bill boolean, p_price numeric, q numeric, ok boolean) returns text language plpgsql as $f$ begin perform pg_temp.visit(p, array['C']); perform pg_temp.mode(p_inc, p_bill, p_price); return pg_temp.ex(p, q, ok); end $f$;
 -- what the server does before the file: included without / with the consent; not included without / with it; a marked item in an included service; no price
-create temp table t_was on commit drop as select pg_temp.m('a1', true, false, 30, 3, false) a1, pg_temp.m('a2', true, false, 30, 3, true) a2, pg_temp.m('a3', false, false, 30, 3, false) a3, pg_temp.m('a4', false, true, 30, 3, true) a4, pg_temp.m('a5', true, true, 30, 3, true) a5, pg_temp.m('a6', false, false, 0, 2, true) a6;
+create function pg_temp.six(p text) returns text[] language sql as $f$ select array[pg_temp.m(p || '1', true, false, 30, 3, false), pg_temp.m(p || '2', true, false, 30, 3, true), pg_temp.m(p || '3', false, false, 30, 3, false), pg_temp.m(p || '4', false, true, 30, 3, true), pg_temp.m(p || '5', true, true, 30, 3, true), pg_temp.m(p || '6', false, false, 0, 2, true)] $f$;
+create temp table t_was(k boolean, w text[]) on commit drop;
+do $b$ declare m boolean; begin foreach m in array array[false, true] loop perform pg_temp.sw(m); insert into t_was values (m, pg_temp.six('w' || m::text)); end loop; end $b$;
 -- >>> body >>>
 set local lock_timeout = '5s';
 -- false = as today: pieces above the components of an included service need «وافق المريض» and are charged
@@ -174,19 +186,26 @@ do $p$ declare x record; d text; begin
 end $p$;
 do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
-select pg_temp.say(1, 'both settings off: all six cases as before the file', (w.a1, w.a2, w.a3, w.a4, w.a5, w.a6) = (n.a1, n.a2, n.a3, n.a4, n.a5, n.a6), concat_ws(' | ', n.a1, n.a2, n.a3, n.a4, n.a5, n.a6))
-  from t_was w, (select pg_temp.m('b1', true, false, 30, 3, false) a1, pg_temp.m('b2', true, false, 30, 3, true) a2, pg_temp.m('b3', false, false, 30, 3, false) a3, pg_temp.m('b4', false, true, 30, 3, true) a4, pg_temp.m('b5', true, true, 30, 3, true) a5, pg_temp.m('b6', false, false, 0, 2, true) a6) n;
-select pg_temp.say(2, 'and these are the two that wait for a word: the consent and the charge in an included service, and the stop on a piece with no price', a1 like 'no: أكد موافقة المريض%' and a2 = '260 / included 1, sale 2 / 60' and a6 like 'no: أكد موافقة المريض%') from t_was;
-create or replace function clinic_reception.included_extra_at_cost_on() returns boolean language sql stable set search_path = pg_catalog as $$ select true $$;
-select pg_temp.say(3, 'the first on: an included service charges 200 only, all 3 pieces at cost, no consent asked', x = '200 / included 3 / 60', x) from pg_temp.m('c1', true, false, 30, 3, false) x;
-select pg_temp.say(4, 'every other case is as before', (w.a3, w.a4, w.a5, w.a6) = (n.a3, n.a4, n.a5, n.a6), concat_ws(' | ', n.a3, n.a4, n.a5, n.a6))
-  from t_was w, (select pg_temp.m('c3', false, false, 30, 3, false) a3, pg_temp.m('c4', false, true, 30, 3, true) a4, pg_temp.m('c5', true, true, 30, 3, true) a5, pg_temp.m('c6', false, false, 0, 2, true) a6) n;
-create or replace function clinic_reception.included_extra_at_cost_on() returns boolean language sql stable set search_path = pg_catalog as $$ select false $$;
-create or replace function clinic_reception.unpriced_item_at_cost_on() returns boolean language sql stable set search_path = pg_catalog as $$ select true $$;
-select pg_temp.say(5, 'the second on: a piece with no price goes out at cost and the patient pays the service only', x = '200 / included 2 / 40', x) from pg_temp.m('d1', false, false, 0, 2, false) x;
-select pg_temp.say(6, 'priced pieces are as before', (w.a1, w.a2, w.a3, w.a4, w.a5) = (n.a1, n.a2, n.a3, n.a4, n.a5), concat_ws(' | ', n.a1, n.a2, n.a3, n.a4, n.a5))
-  from t_was w, (select pg_temp.m('e1', true, false, 30, 3, false) a1, pg_temp.m('e2', true, false, 30, 3, true) a2, pg_temp.m('e3', false, false, 30, 3, false) a3, pg_temp.m('e4', false, true, 30, 3, true) a4, pg_temp.m('e5', true, true, 30, 3, true) a5) n;
-create or replace function clinic_reception.unpriced_item_at_cost_on() returns boolean language sql stable set search_path = pg_catalog as $$ select false $$;
+select pg_temp.say(1, 'before the file both ways of posting give the same six answers; the consent is asked at «تنفيذ», never at the finish', count(distinct w) = 1 and bool_and(w::text not like '%at the finish%'), min(w::text)) from t_was;
+select pg_temp.say(2, 'the two that wait for a word: the consent and the charge in an included service, and the stop on a piece with no price', bool_and(w[1] like 'no: أكد موافقة المريض%' and w[2] = '260 / included 1, sale 2 / 60' and w[6] like 'no: أكد موافقة المريض%')) from t_was;
+create function pg_temp.set_(p_fn text, p_on boolean) returns void language plpgsql as $f$ begin execute format('create or replace function clinic_reception.%I() returns boolean language sql stable set search_path = pg_catalog as $x$ select %L::boolean $x$', p_fn, p_on); end $f$;
+do $b$ declare m boolean; n int; w text; old text[]; x text[]; z text; r jsonb; begin foreach m in array array[false, true] loop
+  perform pg_temp.sw(m); n := case when m then 200 else 100 end; w := case when m then 'posting at «إنهاء»: ' else 'posting at «تنفيذ»: ' end; select t.w into old from t_was t where t.k = m;
+  x := pg_temp.six('o' || n); perform pg_temp.say(n + 1, w || 'both settings off: all six cases as before the file', x = old, x::text);
+  perform pg_temp.set_('included_extra_at_cost_on', true); x := pg_temp.six('a' || n);
+  perform pg_temp.say(n + 2, w || 'the first on: an included service charges 200 only, all 3 pieces at cost, no consent asked', x[1] = '200 / included 3 / 60' and x[2] = '200 / included 3 / 60', x[1] || ' | ' || x[2]);
+  perform pg_temp.say(n + 3, w || 'every other case is as before', x[3:6] = old[3:6], x[3:6]::text);
+  perform pg_temp.set_('included_extra_at_cost_on', false); perform pg_temp.set_('unpriced_item_at_cost_on', true); x := pg_temp.six('b' || n); z := pg_temp.m('c' || n, false, false, 0, 2, false);
+  perform pg_temp.say(n + 4, w || 'the second on: a piece with no price goes out at cost and the patient pays the service only', z = '200 / included 2 / 40' and x[6] = z, z || ' | ' || x[6]);
+  perform pg_temp.say(n + 5, w || 'priced pieces are as before', x[1:5] = old[1:5], x[1:5]::text);
+  perform pg_temp.set_('unpriced_item_at_cost_on', false);
+end loop;
+-- the consent given at «تنفيذ» is kept until «إنهاء»: nothing is asked again and the stock moves once, at the finish
+perform pg_temp.sw(true); perform pg_temp.visit('keep', array['C']); perform pg_temp.mode(true, false, 30);
+r := pg_temp.exec('desk1', 'keep', 1, jsonb_build_object('location_id', pg_temp.g('st'), 'materials', jsonb_build_array(jsonb_build_object('item_id', pg_temp.g('it'), 'quantity', 3)), 'additional_confirmed', true));
+z := coalesce(r->>'error', 'ok') || ' ' || (select count(*) from clinic_reception.movements v where v.source_id = pg_temp.g('keep.o1')) || ' / '; z := z || coalesce(pg_temp.fin('desk1', 'keep', '{"missing_ack": true}')->>'error', 'ok'); z := z || ' ' || (select trim_scale(sum(-v.quantity)) from clinic_reception.movements v where v.source_id = pg_temp.g('keep.o1'));
+perform pg_temp.say(301, 'the consent given at «تنفيذ» is kept: no stock before the finish, 3 pieces once at it, no second question', z = 'ok 0 / ok 3', z);
+perform pg_temp.sw_back(); end $b$;
 select pg_temp.say(90, 'only the expected functions changed', (select array_agg(split_part(sig, '(', 1) order by sig) from (select coalesce(x.sig, y.sig) sig from t_defs x full join pg_temp.sigs() y using (sig) where x.d is distinct from y.d) z) = (select array_agg(f order by f) from unnest(array['clinic_reception.command_before_home_split', 'clinic_reception.included_extra_at_cost_on', 'clinic_reception.service_operation', 'clinic_reception.unpriced_item_at_cost_on']) f),
   (select string_agg(coalesce(x.sig, y.sig), ' ') from t_defs x full join pg_temp.sigs() y using (sig) where x.d is distinct from y.d));
 select pg_temp.say(91, 'the open shifts and every entry made before are as they were', not exists (select 1 from t_keep_s k left join clinic_finance.shifts s on s.id = k.id where md5(s::text) is distinct from k.m)

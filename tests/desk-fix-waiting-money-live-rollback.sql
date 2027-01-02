@@ -1,4 +1,4 @@
--- LIVE dry-run of 20270104304000_waiting_money_in_windows: ONE transaction ending in ROLLBACK. Throwaway people (@invalid.test) and invented rows only; nothing real is printed. Expect 17 rows, all ok.
+-- LIVE dry-run of 20270104304000_waiting_money_in_windows: ONE transaction ending in ROLLBACK. Throwaway people (@invalid.test) and invented rows only; nothing real is printed. Expect 23 rows, all ok.
 -- What the two windows say before the execution, and a patient with two open visits and one credit.
 -- The body and the way back are the files themselves, word for word.
 begin;
@@ -180,6 +180,14 @@ exception when others then
 end;
 end $$;
 
+-- «التسجيل عند إنهاء الزيارة» is tried both ways inside this transaction; the switch is put back as it was before the last rows
+create temp table t_sw on commit drop as select pg_get_functiondef('clinic_reception.post_at_finish_on()'::regprocedure) d;
+create function pg_temp.sw(p_on boolean) returns void language plpgsql as $f$ begin execute format('create or replace function clinic_reception.post_at_finish_on() returns boolean language sql stable as $b$ select %L::boolean $b$', p_on); end $f$;
+create function pg_temp.sw_back() returns void language plpgsql as $f$ begin execute (select d from t_sw); end $f$;
+-- «تنفيذ» then «إنهاء الزيارة», as the desk does it; the first refusal is the answer
+create function pg_temp.exfin(p text, p_n int default 1, p_more jsonb default '{}') returns text language plpgsql as $f$ declare r jsonb; i int; begin
+  for i in 1..p_n loop r := pg_temp.exec('desk1', p, i, p_more); if r ? 'error' then return r->>'error'; end if; end loop;
+  r := pg_temp.fin('desk1', p, '{"missing_ack": true}'); return coalesce(r->>'error', 'ok'); end $f$;
 create function pg_temp.win(p text) returns text language plpgsql as $f$ declare a jsonb; b jsonb; begin   -- collected, remaining (details) | owed (collection review)
   a := pg_temp.rpc('desk1', format('select public.clinic_reception_booking_details(%L, %L)', pg_temp.g('ws'), pg_temp.g(p || '.a'))); b := pg_temp.rpc('desk1', format('select public.clinic_reception_collect_review(%L, %L)', pg_temp.g('ws'), pg_temp.g(p || '.p')));
   return coalesce(a->>'error', concat_ws(' ', trim_scale((a#>>'{totals,collected}')::numeric), trim_scale((a#>>'{totals,remaining}')::numeric))) || ' | ' || coalesce(b->>'error', trim_scale((b#>>'{totals,owed}')::numeric)::text); end $f$;
@@ -191,7 +199,7 @@ create function pg_temp.more(p text, p_svc text, p_of text) returns void languag
 create function pg_temp.credit(p text, a numeric) returns text language sql as $f$ select coalesce(r->>'error', 'ok') from pg_temp.cmd('desk1', 'collect', jsonb_build_object('patient_id', pg_temp.g(p || '.p'), 'method', 'cash', 'amount', a::text, 'reference', 'ZZ-DSK-CR-' || p, 'shift_id', pg_temp.g('sh1'))) r $f$;
 select pg_temp.visit('owes', array['A']), pg_temp.visit('paid', array['A']), pg_temp.visit('part', array['A', 'B']), pg_temp.visit('ent', array['A'], '{"cover": 80}'), pg_temp.visit('two', array['A']), pg_temp.visit('done', array['B']);
 select pg_temp.say(1, 'before: 400 is owed and both windows say 0', pg_temp.win('owes') = '0 0 | 0', pg_temp.win('owes'));
-select pg_temp.say(2, 'the advances of the trial are taken', bool_and(x = 'ok'), string_agg(x, ' ')) from (select coalesce(pg_temp.pay('desk1', 'paid', 400, 'sh1')->>'error', 'ok') x union all select coalesce(pg_temp.pay('desk1', 'part', 150, 'sh1')->>'error', 'ok') union all select coalesce(pg_temp.exec('desk1', 'done')->>'error', 'ok')) z;
+select pg_temp.say(2, 'the advances of the trial are taken', bool_and(x = 'ok'), string_agg(x, ' ')) from (select coalesce(pg_temp.pay('desk1', 'paid', 400, 'sh1')->>'error', 'ok') x union all select coalesce(pg_temp.pay('desk1', 'part', 150, 'sh1')->>'error', 'ok') union all select pg_temp.exfin('done')) z;
 create temp table t_done on commit drop as select pg_temp.win('done') w;
 -- >>> body >>>
 set local lock_timeout = '5s';
@@ -264,7 +272,7 @@ do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perfo
 select pg_temp.say(3, 'after: nothing paid = 400 still owed, in both windows', pg_temp.win('owes') = '0 400 | 400', pg_temp.win('owes'));
 select pg_temp.say(4, 'paid in advance: collected 400, 0 left; a part of 150 of 650: 500 left', pg_temp.win('paid') = '400 0 | 0' and pg_temp.win('part') = '150 500 | 500', pg_temp.win('paid') || ' / ' || pg_temp.win('part'));
 select pg_temp.say(5, 'on an entity: the patient''s 80 only', pg_temp.win('ent') = '0 80 | 80', pg_temp.win('ent'));
-select pg_temp.say(6, 'an executed service is as before', pg_temp.win('done') = w, w) from t_done;
+select pg_temp.say(6, 'a finished visit is as before', pg_temp.win('done') = w and w = '0 250 | 250', w || ' / ' || pg_temp.win('done')) from t_done;
 -- two open visits: 400 and 250, with 250 of credit that belongs to neither
 select pg_temp.more('two2', 'B', 'two'); select pg_temp.put('c', null);
 select pg_temp.say(7, 'two open visits with no money: 650 owed', pg_temp.win('two') like '% | 650', pg_temp.win('two'));
@@ -276,6 +284,18 @@ do $b$ declare z text := pg_temp.credit('two', 250); begin
 end $b$;
 update clinic_reception.visits set status = 'completed', closed_at = now() where id = pg_temp.g('owes.v');
 select pg_temp.say(11, 'a closed visit: a service that never happened is not owed', pg_temp.win('owes') = '0 0 | 0', pg_temp.win('owes'));
+-- one visit from the payment to the end, posting at «تنفيذ» and posting at «إنهاء»: both windows say the same at every step
+do $b$ declare m boolean; z text; n int; w text; p text; begin foreach m in array array[false, true] loop
+  perform pg_temp.sw(m); n := case when m then 200 else 100 end; p := 'm' || n; w := case when m then 'posting at «إنهاء»: ' else 'posting at «تنفيذ»: ' end;
+  perform pg_temp.visit(p, array['A', 'B']); z := coalesce(pg_temp.pay('desk1', p, 150, 'sh1')->>'error', '') || pg_temp.win(p); z := z || ' / ' || coalesce(pg_temp.exec('desk1', p, 1)->>'error', pg_temp.win(p)); z := z || ' / ' || coalesce(pg_temp.exec('desk1', p, 2)->>'error', pg_temp.win(p));
+  z := z || ' / ' || coalesce(pg_temp.fin('desk1', p, '{"missing_ack": true}')->>'error', pg_temp.win(p));
+  perform pg_temp.say(n + 1, w || '150 of 650 paid: 500 left at arrival, after each «تنفيذ» and after «إنهاء»', z = '150 500 | 500 / 150 500 | 500 / 150 500 | 500 / 150 500 | 500', z);
+  perform pg_temp.visit(p || 'e', array['A'], '{"cover": 80}'); z := pg_temp.win(p || 'e') || ' / ' || coalesce(pg_temp.exec('desk1', p || 'e')->>'error', pg_temp.win(p || 'e')); z := z || ' / ' || coalesce(pg_temp.fin('desk1', p || 'e', '{"missing_ack": true}')->>'error', pg_temp.win(p || 'e'));
+  perform pg_temp.say(n + 2, w || 'on an entity: the patient''s 80 at every step', z = '0 80 | 80 / 0 80 | 80 / 0 80 | 80', z);
+  -- two open visits and one free credit, the older one executed and finished first
+  perform pg_temp.visit(p || 'x', array['A']); perform pg_temp.more(p || 'y', 'B', p || 'x'); z := pg_temp.credit(p || 'x', 250) || ' ' || pg_temp.win(p || 'x'); z := z || ' / ' || pg_temp.exfin(p || 'x') || ' ' || pg_temp.win(p || 'x') || ' / ' || pg_temp.exfin(p || 'y') || ' ' || pg_temp.win(p || 'y');
+  perform pg_temp.say(n + 3, w || 'two visits of 650 and a free credit of 250: 400 owed in all, before and after each is finished', split_part(z, ' / ', 1) like '% | 400' and split_part(z, ' / ', 2) like 'ok % | 400' and split_part(z, ' / ', 3) like 'ok % | 400', z);
+end loop; perform pg_temp.sw_back(); end $b$;
 select pg_temp.say(12, 'nothing was written by reading, and the new function is closed', not has_function_privilege('authenticated', 'clinic_reception.patient_waiting(uuid,uuid)', 'execute'));
 select pg_temp.say(90, 'only the expected functions changed', x is null, x) from (select string_agg(coalesce('+ ' || z.f, '- ' || e.f), ' ') x from (select coalesce(x.sig, y.sig) f from t_defs x full join pg_temp.sigs() y using (sig) where x.d is distinct from y.d) z
   full join unnest(array['clinic_reception.patient_waiting', 'ro_inner.clinic_reception_booking_details', 'ro_inner.clinic_reception_collect_review']) e(f) on e.f = split_part(z.f, '(', 1) where z.f is null or e.f is null) q;
