@@ -14,7 +14,7 @@
   function line(o) {
     var e = o.exam || {}, a = o.approved[0], h = a && L.report.handed(o, a.version), st = { waiting: ['بانتظار الفحص', 'wait'], started: ['على الجهاز الآن', 'ink'], ended: ['بانتظار التقرير', 'wait'], reported: [o.draft ? 'قيد التصحيح' : 'معتمد', o.draft ? 'no' : 'ok'] }[o.status], p = L.orders.pay(o), acts = '';
     if (o.status === 'waiting' && K.can('exam')) acts = K.go('start', 'بدء الفحص', o.id) + K.btn('close-order', 'إلغاء الطلب', 'quiet', o.id);
-    else if (o.status === 'started' && K.can('exam')) acts = K.go('end', 'إنهاء الفحص', o.id) + K.btn('files', 'الصور', 'quiet', o.id);
+    else if (o.status === 'started' && K.can('exam')) acts = K.go('end', 'إنهاء الفحص', o.id) + K.btn('files', 'الصور', 'quiet', o.id) + K.btn('close-order', 'لم يُجرَ الفحص', 'quiet', o.id);
     else if (o.status === 'ended') acts = (K.can('report') ? K.go('write', o.draft ? 'متابعة التقرير' : o.kind === 'echo' ? 'ربط تقرير الإيكو' : 'كتابة التقرير', o.id) : '<span></span>') + K.btn('files', 'الصور', 'quiet', o.id);
     else if (o.status === 'reported') acts = K.go('look', 'عرض التقرير', o.id) + (K.can('exam') && !o.draft ? K.btn('give', 'تسجيل التسليم', 'quiet', o.id) : '') + K.btn('files', 'الصور', 'quiet', o.id);
     return K.row(o.patient, K.KIND[o.kind] + ' · ' + esc(o.test), K.word(st[0], st[1]), [['السن', K.age(o).split(' · ')[0]], ['الطبيب المحوِّل', o.doctor || '—'], ['الجهة', K.PAYER[o.payer]], p, ['الحضور', t(o.at)], ['دخول الجهاز', t(e.started_at)], ['خروج المريض', t(e.ended_at)], ['اعتماد التقرير', t(a && a.approved_at)], a ? ['التسليم', h.w] : null], acts,

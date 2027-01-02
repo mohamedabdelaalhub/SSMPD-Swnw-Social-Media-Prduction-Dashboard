@@ -32,6 +32,7 @@
   function head(o) { return K.kv([['المريض', o.patient], ['رقم الملف', o.file_no], ['السن والنوع', K.age(o)], ['رقم العينة', o.sample.code, 1]]); }
 
   /* ---------- entering ---------- */
+  function noAge(o) { return (o.age_value == null || !o.sex) && o.analytes.some(function (a) { return a.kind === 'number' && !a.range && a.other_ranges; }); }
   function enter(id, fix) {
     var o = find(id), dev = K.view().devices, base = fix ? o.approved[0] : o.result || o.returned, f = { id: id, device_id: base ? base.device_id ? String(base.device_id) : 'hand' : '', note: base && !fix ? base.note : '', reason: base && base.version > 1 ? base.reason : '', skip: {} };
     if (!dev.length) f.device_id = 'hand';
@@ -39,7 +40,7 @@
     K.open(function () {
       var F = K.F, d = {}; dev.forEach(function (x) { d[x.id] = x.name; }); d.hand = 'يدوي'; var st = dev.find(function (x) { return String(x.id) === F.device_id; });
       return { t: esc(o.test), p: o.analytes.length ? ['enter-ok', fix ? 'حفظ التصحيح' : 'حفظ النتيجة'] : null, s: o.analytes.length ? null : ['x', 'رجوع'],
-        b: head(o) + (o.status === 'approved' ? '' : K.btn('age', 'تصحيح السن أو النوع', 'quiet', id)) + (o.returned ? '<p class="warn">أرجعها ' + esc(o.returned.returned_by) + ': ' + esc(o.returned.return_reason) + '</p>' : '') +
+        b: head(o) + (o.status === 'approved' ? '' : K.btn('age', 'تصحيح السن أو النوع', 'quiet', id)) + (o.status !== 'approved' && noAge(o) ? '<p class="warn">سن المريض أو نوعه غير مكتوب، والحد الخطر يختلف بهما. اكتبهما أولًا، ولو كان السن تقديريًا.</p>' : '') + (o.returned ? '<p class="warn">أرجعها ' + esc(o.returned.returned_by) + ': ' + esc(o.returned.return_reason) + '</p>' : '') +
           (dev.length ? K.choice('الجهاز', 'device_id', d, F.device_id) + (st && st.stop ? '<p class="warn">' + esc(st.stop) + '</p>' : '') : '') +
           (o.analytes.length ? '' : '<p class="warn">لا توجد مؤشرات مسجلة لهذا الفحص. يضيفها مدير المعمل من «إعداد المعمل والأشعة» ثم «الفحوصات».</p>') +
           o.analytes.map(function (a) { var g = a.range, off = F['k' + a.id] === 'yes';
@@ -62,7 +63,8 @@
     K.open(function () { return { t: 'نتيجة ' + esc(o.test), b: head(o) + K.kv([['الجهاز', r.device || 'يدوي'], ['النسخة', r.version]]) + table(r) + notices(r) + (r.reason ? '<p>سبب التصحيح: ' + esc(r.reason) + '</p>' : '') + (r.note ? '<p>ملاحظة: ' + esc(r.note) + '</p>' : '') + signs(r) + older(o.approved.filter(function (x) { return x.id !== r.id; })), s: o.status === 'approved' && K.can('result') ? ['fix', 'تسجيل تصحيح'] : o.status === 'entered' && K.can('result') ? ['again', 'إدخال من جديد'] : null }; }, { id: id });
   }
   function approve(id) {
-    var o = find(id), r = o.result; K.open(function () { return { t: 'اعتماد النتيجة', p: ['approve-ok', 'اعتماد النتيجة'], s: ['back-to-tech', 'إرجاع للفني'], off: open(o).length > 0, b: head(o) + K.kv([['الفحص', o.test], ['الجهاز', r.device || 'يدوي']]) + table(r) + notices(r) + (r.reason ? '<p class="warn">تصحيح للنسخة ' + (r.version - 1) + '. السبب: ' + esc(r.reason) + '</p>' : '') + (r.note ? '<p>ملاحظة الفني: ' + esc(r.note) + '</p>' : '') + signs(r) + K.area('ملاحظة على التقرير (اختياري)', 'note', 1000) + older(o.approved), foot: 'بعد الاعتماد لا تُعدَّل النتيجة. أي تصحيح نسخة جديدة بسبب، والنسخة الحالية تبقى ظاهرة.' }; }, { id: id, note: '' });
+    var o = find(id), r = o.result, bare = r.values.filter(function (v) { return v.flag === 'none' && o.analytes.some(function (a) { return a.id === v.analyte_id && a.other_ranges; }); }).map(function (v) { return v.name; }).join('، '), must = bare && K.on('range_note_on');   // a value nobody could compare; the note is asked for only where the laboratory chose it
+    K.open(function () { return { t: 'اعتماد النتيجة', p: ['approve-ok', 'اعتماد النتيجة'], s: ['back-to-tech', 'إرجاع للفني'], off: open(o).length > 0, b: head(o) + K.kv([['الفحص', o.test], ['الجهاز', r.device || 'يدوي']]) + table(r) + notices(r) + (r.reason ? '<p class="warn">تصحيح للنسخة ' + (r.version - 1) + '. السبب: ' + esc(r.reason) + '</p>' : '') + (r.note ? '<p>ملاحظة الفني: ' + esc(r.note) + '</p>' : '') + signs(r) + (bare ? '<p class="warn">لا يوجد مدى مرجعي لسن المريض أو نوعه: ' + esc(bare) + '. ' + (must ? 'راجع القيمة واكتب ملاحظة قبل الاعتماد.' : 'راجع القيمة قبل الاعتماد.') + '</p>' : '') + K.area(must ? 'ملاحظة على التقرير' : 'ملاحظة على التقرير (اختياري)', 'note', 1000) + older(o.approved), foot: 'بعد الاعتماد لا تُعدَّل النتيجة. أي تصحيح نسخة جديدة بسبب، والنسخة الحالية تبقى ظاهرة.' }; }, { id: id, note: '' });
   }
   L.part('results', { read: 'lab_rad_results', act: 'lab_rad_result_act', paint: paint, on: {
     unit: function (id) { unit = id; K.paint(); },
