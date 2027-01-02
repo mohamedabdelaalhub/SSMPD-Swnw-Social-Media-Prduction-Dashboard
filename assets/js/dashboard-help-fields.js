@@ -11107,6 +11107,19 @@
       "reviewed": true
     },
     {
+      "title": "بحث في باقي المرضى",
+      "labels": [
+        "بحث في باقي المرضى"
+      ],
+      "text": "اكتب اسم المريض أو رقم الملف أو السرير.",
+      "article": "hospital-bill",
+      "tabs": [
+        "production"
+      ],
+      "forms": [],
+      "reviewed": true
+    },
+    {
       "title": "عدد الوجبات",
       "labels": [
         "عدد الوجبات"
@@ -31908,9 +31921,9 @@
   ],
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2871,
-    "labels": 2094,
-    "files": 295,
-    "groups": 2208
+    "definitions": 2873,
+    "labels": 2095,
+    "files": 296,
+    "groups": 2209
   }
 };window.SSMPDHelpData.fields=window.SSMPDHelpData.fields.concat(data.fields);window.SSMPDHelpData.fieldCoverage=data.coverage;})();
