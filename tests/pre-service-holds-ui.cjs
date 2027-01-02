@@ -61,6 +61,13 @@ const STUB=`(function(){var C=window.SSMPDDb.client,orig=C.rpc.bind(C);window.__
    await page.evaluate(v=>window.SSMPDPreServiceHolds.open(v,window.SSMPDReception.ctx()),V);await page.waitForSelector('[data-ph-take]');
    await page.locator('[data-ph-take] [name="amount"]').fill('120');await page.locator('[data-ph-take] [type="submit"]').click();await page.waitForFunction(()=>window.__ph.filter(c=>c.action==='take').length===2);
    await page.locator('[data-ph="visit"] [data-ph-close]').click();
+   // no open shift: today's words with the simple shifts OFF; ON = the same form, the shift opens by itself on the server
+   await page.evaluate(()=>{const c=window.SSMPDDb.client,r=c.rpc;window.__rpc0=r;c.rpc=function(n,a){const x=r.apply(c,arguments);return n==='clinic_reception_holds'&&a.p_action==='list'?Promise.resolve(x).then(v=>({...v,data:{...v.data,shift_id:null}})):x;};
+    window.__D=window.SSMPDReceptionDrawer;window.__on=false;window.SSMPDReceptionDrawer=Object.assign({},window.__D,{simpleEnabled:()=>window.__on});});
+   for(const on of [false,true]){await page.evaluate(([v,o])=>{window.__on=o;window.SSMPDPreServiceHolds.open(v,window.SSMPDReception.ctx());},[V,on]);await page.waitForSelector('[data-ph="visit"] .pr-sum');
+    const t=await page.locator('[data-ph="visit"]').textContent();assert.equal(await page.locator('[data-ph-take]').count(),on?1:0);assert.match(t,on?/هتتفتح لوحدها/:/افتح ورديتك الأول/);await noOverflow('no shift '+on);
+    await page.locator('[data-ph="visit"] [data-ph-close]').click();await page.waitForSelector('[data-ph="visit"]',{state:'detached'});}
+   await page.evaluate(()=>{window.SSMPDDb.client.rpc=window.__rpc0;window.SSMPDReceptionDrawer=window.__D;});
    // ── «كاش قبل الخدمة معايا» ──
    await page.evaluate(()=>{window.SSMPDPreServiceHolds._t.state.access=null;window.SSMPDPreServiceHolds.decorate(window.SSMPDReception.ctx(),'operations');});
    const card=page.locator('[data-mini="pre-holds"]');await card.waitFor();await card.click();await page.waitForSelector('[data-ph="mine"] [data-ph-table]');
