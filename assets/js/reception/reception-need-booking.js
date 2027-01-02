@@ -62,7 +62,9 @@ function wire(root,form,api){var E=form.elements,D=function(){return api.data();
   if(e.type==='click'){var b=t.closest&&t.closest('button');if(!b||b._rxNeedPass||b.matches(BUTTONS)||b.closest('[role=listbox]'))return;hold(e,needFull);return;}
   if(t.closest&&t.closest('.rx-combo')&&t.type==='text')return;/* the typing box of a list, not a value */
   if(t===E.patient_id){if(t.value&&!known[t.value])hold(e,function(){return t.value&&!known[t.value]&&light()?needPatient(t.value):null;},'جاري تحميل بيانات المريض…');else if(held.length)hold(e,function(){});return;}
-  if(t===E.service_id){var s=t.value&&(D().services||[]).find(function(x){return x.id===t.value;});if(s&&!s.placeholder&&!s._sl&&!need.doctors[t.value])hold(e,function(){return t.value&&!need.doctors[t.value]&&light()&&has(D().services,t.value)?needService(t.value):null;},'جاري تحميل الأطباء…');else if(held.length)hold(e,function(){});return;}
+  if(t===E.service_id){var s=t.value&&(D().services||[]).find(function(x){return x.id===t.value;});/* a laser session that names its pulses: the package it may belong to is made of ANOTHER service (reception-package-hint.js), which one service's rows do not bring */
+   var H=w.SSMPDPackageHint;if(s&&H&&H._namedPulses&&H._namedPulses(s.name)){hold(e,needFull);return;}
+   if(s&&!s.placeholder&&!s._sl&&!need.doctors[t.value])hold(e,function(){return t.value&&!need.doctors[t.value]&&light()&&has(D().services,t.value)?needService(t.value):null;},'جاري تحميل الأطباء…');else if(held.length)hold(e,function(){});return;}
   if(t===E.provider_id||t.hasAttribute&&t.hasAttribute('data-rx-dept')){if(held.length)hold(e,function(){});return;}
   if(t.name==='payer_kind'&&t.value==='cash')return;
   if(!t.name||FIELDS.indexOf(t.name)<0)hold(e,needFull);}
