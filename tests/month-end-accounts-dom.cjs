@@ -23,8 +23,8 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./h
  const submit=async(vals)=>{const m=d.querySelector('.mea-modal');for(const [k,v] of Object.entries(vals||{}))m.querySelector('[name='+k+']').value=v;m.querySelector('form').onsubmit({preventDefault(){}});await tick();await tick();};
  // FM: rate for vezeeta (no button for the lab)
  let box=await open();assert.match(box.innerHTML,/مركز &lt;الطاهرة&gt;/,'escaped');assert.match(box.textContent,/مش متحددة/);
- assert.ok(!box.querySelector('[data-mea-rate="lab"]'),'lab has no rate');box.querySelector('[data-mea-rate="vezeeta"]').click();assert.equal(d.querySelector('.mea-modal [name=from_month]').value,'2030-02','the first month the server allows');await submit({percent:'20'});
- assert.deepEqual(calls.find(c=>c[1]==='set_rate')[2],{party:'vezeeta',percent:'20',from_month:'2030-02-01'});
+ assert.ok(!box.querySelector('[data-mea-rate="lab"]'),'lab has no rate');box.querySelector('[data-mea-rate="vezeeta"]').click();assert.match(d.querySelector('.mea-modal').textContent,/لسه ما اتسددتش \(من شهر 2030-02\)/,'says which months it covers');await submit({percent:'20'});
+ assert.deepEqual(calls.find(c=>c[1]==='set_rate')[2],{party:'vezeeta',percent:'20'});
  // accountant: no rate button; details + void; settlement request for the lab by bank
  role='acc';box=await open();assert.ok(!box.querySelector('[data-mea-rate]'));assert.ok(!box.querySelector('[data-mea-settle="vezeeta"]'),'nothing left → no request');
  box.querySelector('[data-mea-lines="tahera"]').click();await tick();await tick();let m=d.querySelector('.mea-modal');assert.match(m.textContent,/زيركون/);
@@ -48,12 +48,12 @@ const fs=require('fs'),assert=require('node:assert/strict'),{JSDOM}=require('./h
  let ai=calls.find(c=>c[1]==='add_item')[2];assert.equal(ai.party,'tahera');assert.equal(ai.amount,4500);
  d.querySelector('[data-mea-card]').querySelector('[data-mea-dental]').click();await submit({ref:'زيارة 13',description:'زيركون',amount:'1350'});
  assert.equal(calls.filter(c=>c[1]==='add_item')[1][2].party,'dental_lab');assert.match(d.querySelector('[data-mea-card]').textContent,/رنين ركبة/);
+ const fc=fs.readFileSync('assets/js/finance/finance-cash.js','utf8');assert.match(fc,/\['month-end','حسابات آخر الشهر'\]/);assert.match(fc,/items:\['requests',(?:'drawer-requests',)?'month-end',/);
+ assert.match(fs.readFileSync('assets/js/finance/accounting-shell.js','utf8'),/\['month-end','حسابات آخر الشهر'\]/);
+ const html=fs.readFileSync('index.html','utf8');assert.ok(html.indexOf('reception-shift-expenses.js')<html.indexOf('month-end-accounts.js')&&html.indexOf('month-end-accounts.js')<html.indexOf('finance-cash.js?v='));
  // the same paper again: the window stays, says who recorded it, and only a tick sends it again
  d.querySelector('[data-mea-card]').querySelector('[data-mea-dental]').click();const n0=items.length;m=d.querySelector('.mea-modal');assert.ok(!m.querySelector('[data-mea-again]'),'no tick before the server asks');
  await submit({ref:'زيارة 13',description:'زيركون',amount:'1350'});assert.equal(items.length,n0);assert.match(m.querySelector('[data-mea-status]').textContent,/سجّلها منار/);assert.ok(!calls.at(-1)[2].again);
  const tk=m.querySelector('[data-mea-again]');tk.checked=true;tk.onchange();await submit({});assert.equal(calls.filter(c=>c[1]==='add_item').at(-1)[2].again,true);assert.equal(items.length,n0+1);assert.ok(!d.querySelector('.mea-modal'));
- const fc=fs.readFileSync('assets/js/finance/finance-cash.js','utf8');assert.match(fc,/\['month-end','حسابات آخر الشهر'\]/);assert.match(fc,/items:\['requests',(?:'drawer-requests',)?'month-end',/);
- assert.match(fs.readFileSync('assets/js/finance/accounting-shell.js','utf8'),/\['month-end','حسابات آخر الشهر'\]/);
- const html=fs.readFileSync('index.html','utf8');assert.ok(html.indexOf('reception-shift-expenses.js')<html.indexOf('month-end-accounts.js')&&html.indexOf('month-end-accounts.js')<html.indexOf('finance-cash.js?v='));
  console.log('PASS month-end accounts screens: FM rate, accountant details/void/settle (bank, wallet default for receivable), GM approve/reject, reception Tahera + dental entries, wiring.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,6 +1,6 @@
--- LIVE dry-run of 20261231610000_stock_out_once: ONE transaction ending in ROLLBACK. Throwaway people (@invalid.test) and invented rows only; nothing real is printed. Expect 8 rows, all ok.
+-- LIVE dry-run of 20270104217000_stock_out_once: ONE transaction ending in ROLLBACK. Throwaway people (@invalid.test) and invented rows only; nothing real is printed. Expect 10 rows, all ok.
 -- a second press moves nothing
--- The body and the way back are the files themselves, word for word (tests/check-fix-finance-sql.cjs checks it).
+-- The body and the way back are the files themselves, word for word.
 begin;
 set local lock_timeout = '5s';
 set local statement_timeout = '60s';
@@ -13,20 +13,22 @@ create function pg_temp.val(p_k text) returns text language sql stable as $f$ se
 create function pg_temp.act(p_k text) returns void language sql as $f$ select set_config('request.jwt.claims', jsonb_build_object('sub', u, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', u::text, true) from t_who where k = p_k $f$;
 -- runs one statement as that person: its value, or «no: » and the server's message
 create function pg_temp.try(p_k text, p_sql text) returns text language plpgsql as $f$ declare r text; begin perform pg_temp.act(p_k); execute p_sql into r; return coalesce(r, '-'); exception when others then return 'no: ' || sqlerrm; end $f$;
-create function pg_temp.sigs() returns table(sig text, d text) language sql as $f$ select p.oid::regprocedure::text, md5(pg_get_functiondef(p.oid)) || coalesce(p.proacl::text, '') from pg_proc p join pg_namespace s on s.oid = p.pronamespace where p.prokind = 'f' and s.nspname in ('public', 'clinic_finance', 'clinic_reception', 'clinic_prices') $f$;
+create function pg_temp.sigs() returns table(sig text, d text) language sql as $f$ select p.oid::regprocedure::text, md5(pg_get_functiondef(p.oid)) || coalesce(p.proacl::text, '') from pg_proc p join pg_namespace s on s.oid = p.pronamespace where p.prokind = 'f' and s.nspname in ('public', 'clinic_finance', 'clinic_reception', 'clinic_prices', 'clinic_people', 'clinic_inventory') $f$;
 create temp table t_defs on commit drop as select * from pg_temp.sigs();
 create temp table t_ent on commit drop as select coalesce(max(event_no), 0) n from clinic_finance.entries;
 do $pre$ declare x record; g uuid; b uuid := public.default_branch_id(); uu uuid; begin
   for x in select * from (values ('owner', 'super_admin'), ('gm', 'general_manager'), ('fm', 'financial_manager'), ('acc', 'accountant'), ('desk', 'reception'), ('desk2', 'reception')) t(k, r) loop
     uu := gen_random_uuid();
     insert into auth.users(id, aud, role, email, created_at, updated_at) values (uu, 'authenticated', 'authenticated', 'cf-' || left(uu::text, 8) || '@invalid.test', now(), now());
-    insert into public.admins(user_id, email, name, role, active) values (uu, 'cf-' || left(uu::text, 8) || '@invalid.test', 'تجربة ' || x.k, x.r, true) returning id into g;
+    insert into public.admins(user_id, email, name, role, active) values (uu, 'cf-' || left(uu::text, 8) || '@invalid.test', 'تجربة ' || case x.k when 'owner' then 'مالك' when 'gm' then 'مدير عام' when 'fm' then 'مدير مالي' when 'acc' then 'محاسب' when 'desk' then 'استقبال أول' else 'استقبال ثان' end, x.r, true) returning id into g;
     insert into public.admin_branches(admin_id, branch_id) values (g, b) on conflict do nothing;
     insert into public.admin_active_branch(admin_id, branch_id) values (g, b) on conflict (admin_id) do update set branch_id = excluded.branch_id;
     if x.k in ('fm', 'acc') then insert into public.admin_module_permissions(admin_id, module_key, can_view, can_create, can_update, can_delete) values (g, 'accounting', true, true, true, true); end if;
     insert into t_who values (x.k, g, uu);
   end loop;
 end $pre$;
+create temp table t_keep_s on commit drop as select id, md5(s::text) m from clinic_finance.shifts s where status = 'open';
+create temp table t_keep_l on commit drop as select count(*) n, coalesce(sum(l.debit), 0) d, coalesce(sum(l.credit), 0) c, coalesce(max(e.event_no), 0) e from clinic_finance.lines l join clinic_finance.entries e on e.id = l.entry_id;
 create function pg_temp.sup() returns uuid language sql as $f$ select id from public.inventory_suppliers where name = 'مورد تجربة cf' $f$;
 create function pg_temp.item(p_name text, p_pack numeric, p_lots boolean default false) returns uuid language plpgsql as $f$ declare v uuid; begin
   insert into public.inventory_items(name, category, base_unit, pack_unit, units_per_pack, track_lots, created_by) select 'cf ' || p_name, 'عام', 'قطعة', 'علبة', p_pack, p_lots, id from t_who where k = 'owner' returning id into v; perform pg_temp.put(p_name, v::text); return v; end $f$;
@@ -71,6 +73,7 @@ begin
 end $$;
 revoke all on function public.inventory_stock_out_once(text, jsonb, uuid) from public, anon;
 grant execute on function public.inventory_stock_out_once(text, jsonb, uuid) to authenticated;
+do $$ begin if to_regprocedure('public.ro_wall_attach()') is not null then perform public.ro_wall_attach(); end if; end $$;
 -- <<< body <<<
 create function pg_temp.once(p_who text, p_a text, p jsonb, p_key text) returns text language sql as $f$ select pg_temp.try(p_who, format('select public.inventory_stock_out_once(%L, %L::jsonb, %L)', p_a, p, p_key)) $f$;
 select pg_temp.put('k1', gen_random_uuid()::text), pg_temp.put('k2', gen_random_uuid()::text);
@@ -86,10 +89,13 @@ select pg_temp.say(5, 'the checks of the two functions still hold: reception is 
 select pg_temp.say(6, 'nobody without a sign-in can call it', has_function_privilege('authenticated', 'public.inventory_stock_out_once(text,jsonb,uuid)', 'execute') and not has_function_privilege('anon', 'public.inventory_stock_out_once(text,jsonb,uuid)', 'execute'), null);
 select pg_temp.say(90, 'only the expected functions changed', (select array_agg(split_part(sig, '(', 1) order by sig) from (select coalesce(x.sig, y.sig) sig from t_defs x full join pg_temp.sigs() y using (sig) where x.d is distinct from y.d) z) = (select array_agg(f order by f) from unnest(array['inventory_stock_out_once']) f),
   (select string_agg(coalesce(x.sig, y.sig), ' ') from t_defs x full join pg_temp.sigs() y using (sig) where x.d is distinct from y.d));
+select pg_temp.say(91, 'the open shifts and every entry made before are as they were', not exists (select 1 from t_keep_s k left join clinic_finance.shifts s on s.id = k.id where md5(s::text) is distinct from k.m)
+  and (select (count(*), coalesce(sum(l.debit), 0), coalesce(sum(l.credit), 0)) = (k.n, k.d, k.c) from clinic_finance.lines l join clinic_finance.entries e on e.id = l.entry_id where e.event_no <= k.e), k.n || ' lines') from t_keep_l k;
 -- >>> rollback >>>
 set local lock_timeout = '5s';
 drop function public.inventory_stock_out_once(text, jsonb, uuid);
 -- <<< rollback <<<
 select pg_temp.say(99, 'the way back: every function as it was', not exists (select 1 from t_defs x full join pg_temp.sigs() y using (sig) where x.d is distinct from y.d));
+select pg_temp.say(999, 'all checks', (select bool_and(ok) from t_out), (select count(*) filter (where ok) || ' of ' || count(*) from t_out));
 select n, chk, ok, detail from t_out order by n;
 rollback;

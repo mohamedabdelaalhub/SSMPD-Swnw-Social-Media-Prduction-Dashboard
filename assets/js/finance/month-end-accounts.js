@@ -124,8 +124,8 @@ function load(box){box.setAttribute('aria-busy','true');var m=state.month||thisM
 function wire(box,s){
  var f=box.querySelector('[data-mea-month]');if(f)f.onsubmit=function(e){if(e&&e.preventDefault)e.preventDefault();state.month=f.elements.month.value;load(box);};
  box.querySelectorAll('[data-mea-rate]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-mea-rate'),p=(s.parties||[]).find(function(x){return x.key===k;})||{};
-   modal('نسبة '+p.name,fld('percent','النسبة %','number',p.percent==null?'':p.percent,'required min="0" max="100" step="0.001" inputmode="decimal"')+fld('from_month','من شهر','month',String(p.rate_from||'').slice(0,7)||thisMonth(),'required')+'<p class="rse-note" data-wide>'+(k==='tahera'?'نسبتنا من اللي المريض بيدفعه في مركز الطاهرة.':'نسبة المنصة من سعر الكشف المتنفذ (بعد الخصم).')+' بتتطبق على الشهر ده كله واللي بعده. الشهور اللي قبله بتفضل بنسبتها، والشهر اللي اتسدد أو اتراجع مابيتغيّرش.</p>',
-    async function(v){await rpc('set_rate',{party:k,percent:v.percent,from_month:v.from_month+'-01'});toast('النسبة اتحفظت');load(box);});};});
+   modal('نسبة '+p.name,fld('percent','النسبة %','number',p.percent==null?'':p.percent,'required min="0" max="100" step="0.001" inputmode="decimal"')+'<p class="rse-note" data-wide>'+(k==='tahera'?'نسبتنا من اللي المريض بيدفعه في مركز الطاهرة.':'نسبة المنصة من سعر الكشف المتنفذ (بعد الخصم).')+' بتتطبق على كل الشهور اللي لسه ما اتسددتش'+(p.rate_from?' (من شهر '+esc(String(p.rate_from).slice(0,7))+')':'')+'. الشهر اللي اتسدد أو اتراجع بيفضل بنسبته.</p>',
+    async function(v){await rpc('set_rate',{party:k,percent:v.percent});toast('النسبة اتحفظت');load(box);});};});
  box.querySelectorAll('[data-mea-audit]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-mea-audit'),p=(s.parties||[]).find(function(x){return x.key===k;})||{},go=function(a){auditModal(k,p.name||k,s.month,a,function(){load(box);});};
    if(box._a)go(box._a);else rpc('audits',{}).then(go,function(e){toast(e.message||'تعذر','error');});};});
  box.querySelectorAll('[data-mea-lines]').forEach(function(b){b.onclick=function(){linesModal(box,s,b.getAttribute('data-mea-lines'));};});

@@ -69,10 +69,8 @@ function open(onDone,o){/* o.supplier_id: opened from that supplier's page */var
    if(t.hasAttribute('data-idi-addline')){var id=card.querySelector('[data-idi-item]').value,p=Number(card.querySelector('[data-idi-packs]').value),c=Number(card.querySelector('[data-idi-cost]').value),i=item(id);
     if(!i)return toast('اختار الصنف','error');if(!(p>0))return toast('اكتب عدد العبوات','error');if(!(c>=0)||card.querySelector('[data-idi-cost]').value==='')return toast(st.ph?'اكتب سعر البيع للعبوة':'اكتب سعر العبوة','error');
     var pc=Number(pctIn.value||0);if(st.ph&&!(c>0))return toast('اكتب سعر البيع للعبوة','error');if(st.ph&&!(pc>=0&&pc<100))return toast('يجب أن تكون نسبة الخصم من 0 إلى أقل من 100','error');
-    var lot=card.querySelector('[data-idi-lot]').value.trim(),exp=card.querySelector('[data-idi-exp]').value||null,same=st.lines.filter(function(l){return l.item_id===id;});
-    if(same.some(function(l){return l.lot_number.toLowerCase()===lot.toLowerCase()&&l.expiry_date===exp;}))return toast('الصنف موجود بنفس التشغيلة — شيله وضيفه بالكمية الكاملة، أو اكتب رقم التشغيلة التانية وصلاحيتها','error');
-    if(same.length&&(Number(st.ph?same[0].sale:same[0].package_cost)!==c||(st.ph&&Number(same[0].pct)!==pc)))return toast('نفس الصنف في الفاتورة بسعر تاني — لازم السعر يبقى واحد في التشغيلتين','error');
-    st.lines.push({item_id:id,packs:p,package_cost:st.ph?r2(c*(1-pc/100)):c,sale:st.ph?c:null,pct:st.ph?pc:null,lot_number:lot,expiry_date:exp});
+    if(st.lines.some(function(l){return l.item_id===id;}))return toast('الصنف موجود في الفاتورة — شيله وضيفه بالكمية الكاملة','error');
+    st.lines.push({item_id:id,packs:p,package_cost:st.ph?r2(c*(1-pc/100)):c,sale:st.ph?c:null,pct:st.ph?pc:null,lot_number:card.querySelector('[data-idi-lot]').value.trim(),expiry_date:card.querySelector('[data-idi-exp]').value||null});
     ['[data-idi-packs]','[data-idi-cost]','[data-idi-pct]','[data-idi-lot]','[data-idi-exp]'].forEach(function(s){card.querySelector(s).value='';});hint();return drawLines(card);}
    if(st.busy)return;if(!v('supplier'))return toast('اختار المورد','error');if(v('reference').trim().length<2)return toast('اكتب رقم فاتورة المورد','error');if(!st.lines.length)return toast('ضيف صنف واحد على الأقل','error');
    st.busy=true;t.disabled=true;
@@ -81,7 +79,7 @@ function open(onDone,o){/* o.supplier_id: opened from that supplier's page */var
    .then(function(r){if(r&&r.pharmacy)toast('سُجّلت فاتورة الصيدلية — '+money(r.total)+' ج.م على حساب '+(r.supplier||'الصيدلية')+'، وأصبح سعر الأصناف للمريض هو سعر الصيدلية');else toast('اتسجلت الفاتورة — '+money(r&&r.total)+' ج.م على حساب '+((r&&r.supplier)||'المورد')+' ودخلت «'+((r&&r.location)||'')+'»');
      card.querySelectorAll('input,select,[data-idi-addline],[data-idi-del]').forEach(function(el){el.disabled=true;});t.textContent='اتحفظت ✓';
      var tax=card.querySelector('[data-idi-tax]');if(w.SSMPDTaxStatus&&w.SSMPDTaxStatus.box&&r&&r.id)w.SSMPDTaxStatus.box(tax,'purchase_invoice',r.id,{});if(onDone)onDone(r);})
-   .catch(function(x){st.busy=false;t.disabled=false;toast(/supplier_receipts_supplier_id_reference_key/.test(x&&x.message||'')?'رقم الفاتورة ده متسجل قبل كده لنفس المورد — راجع الفواتير':(x&&x.message)||'تعذر حفظ الفاتورة','error');});});}
+   .catch(function(x){st.busy=false;t.disabled=false;toast((x&&x.message)||'تعذر حفظ الفاتورة','error');});});}
  rpc('context',{}).then(function(c){st.ctx=c;if(!c.locations||!c.locations.length)return toast('مفيش مخزن رئيسي متاح','error');show();}).catch(function(x){toast((x&&x.message)||'تعذر فتح الفاتورة','error');});}
 w.SSMPDInventoryDirectInvoice={open:open};
 })(window,document);
