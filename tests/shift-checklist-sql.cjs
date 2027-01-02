@@ -4,6 +4,7 @@
 // sources read the clinic's own records, manual tick = own row / today / manual tasks only, follow-up + editor = managers only,
 // hidden task leaves the list, anon / authenticated cannot call the internal functions, double apply refused, rollback removes all,
 // live dry-run body == migration body.
+require('./helpers/fixed-day.cjs'); // noon: a shift opened an hour ago must be before the 23:59 cutoff (failed 00:59-01:00 Cairo)
 const fs=require('fs'),assert=require('node:assert/strict'),{PGlite}=require('@electric-sql/pglite');
 const MIG=fs.readFileSync('supabase/migrations/20261218900000_shift_checklist.sql','utf8'),RB=fs.readFileSync('supabase/rollbacks/20261218900000_shift_checklist.rollback.sql','utf8');
 {const L=fs.readFileSync('tests/shift-checklist-live-rollback.sql','utf8');assert.equal(L.split('-- >>> body >>>\n')[1].split('\n-- <<< body <<<')[0],MIG.split('\nbegin;\n')[1].split('\ncommit;')[0],'live dry-run body == migration body');}

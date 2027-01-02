@@ -2,6 +2,7 @@
 // setting), per-invoice override, accountant records the upload (UUID required, unique), FM confirms (another person) or refuses with a
 // reason, review-only «رجوع» with a reason, report totals split uploaded / not, doctor withholding suggestion = one rate × fees on
 // uploaded e-invoices (pending part apart), metadata only (no entries), idempotent, audited, rollback.
+process.env.FIXED_DAY_NOW=process.env.FIXED_DAY_NOW||'2026-12-20T10:00:00Z';require('./helpers/fixed-day.cjs'); // the report below runs from 2026-01-05 to today, and it takes 400 days at most
 const fs=require('fs'),assert=require('node:assert/strict'),boot=require('./helpers/reception-bridge.cjs'),{randomUUID}=require('crypto');
 (async()=>{const b=await boot([]);const {db,as,owner,call,id}=b;
  const mig=n=>fs.readFileSync('supabase/migrations/'+fs.readdirSync('supabase/migrations').find(x=>x.startsWith(n)),'utf8');
