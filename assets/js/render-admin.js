@@ -205,7 +205,7 @@
         sel.onchange = function () {
           /* «مشرف النظام»: one entity for each supervisor (owner 2026-12-29), chosen in its own window; the server gives both in one step */
           if (sel.value === "system_supervisor") { var one = admins.filter(function (x) { return x.id === sel.getAttribute("data-role"); })[0];
-            window.SSMPDLazy.script('assets/js/system-supervisor-entity.js?v=1').then(function () { return window.SSMPDSupervisorEntity.pick(one); }).catch(function (e) { alert("خطأ: " + e.message); }).then(function () { render(container); }); return; }
+            window.SSMPDLazy.script('assets/js/system-supervisor-entity.js?v=h-da0825885ab4').then(function () { return window.SSMPDSupervisorEntity.pick(one); }).catch(function (e) { alert("خطأ: " + e.message); }).then(function () { render(container); }); return; }
           window.SSMPDDb.updateAdmin(sel.getAttribute("data-role"), { role: sel.value }).then(function(){render(container);}).catch(function (e) { alert("خطأ: " + e.message); render(container); });
         };
       });
@@ -225,7 +225,7 @@
             .catch(function (e) { alert("خطأ: " + e.message); render(container); });
         };
       });
-      if (container.querySelector('[data-sup-entity]') && window.SSMPDLazy) window.SSMPDLazy.script('assets/js/system-supervisor-entity.js?v=1').then(function () { window.SSMPDSupervisorEntity.fill(container, admins, function () { render(container); }); }).catch(function () {});
+      if (container.querySelector('[data-sup-entity]') && window.SSMPDLazy) window.SSMPDLazy.script('assets/js/system-supervisor-entity.js?v=h-da0825885ab4').then(function () { window.SSMPDSupervisorEntity.fill(container, admins, function () { render(container); }); }).catch(function () {});
       container.querySelectorAll('[data-sup-switch]').forEach(function(cb){cb.onchange=function(){var patch={};patch[cb.dataset.supKey]=cb.checked;cb.disabled=true;window.SSMPDDb.updateAdmin(cb.dataset.supSwitch,patch).then(function(){render(container);}).catch(function(err){alert('تعذر حفظ المفتاح: '+err.message);render(container);});};});
       container.querySelectorAll('[data-workforce-grant]').forEach(function(cb){cb.onchange=function(){var patch={};patch[cb.dataset.workforceKey]=cb.checked;cb.disabled=true;window.SSMPDDb.updateAdmin(cb.dataset.workforceGrant,patch).then(function(){render(container);}).catch(function(err){alert(err.message);render(container);});};});
       container.querySelectorAll("[data-archive-review]").forEach(function(cb){cb.onchange=function(){

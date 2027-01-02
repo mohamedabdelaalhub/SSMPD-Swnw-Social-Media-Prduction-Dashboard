@@ -36,7 +36,7 @@
   // cls: primary = the one filled button, outline = the others, quiet = a word, go = the next step (a dark word and an arrow)
   function btn(act, text, cls, id) { return '<button type="button" class="' + (cls === 'go' ? 'calm-go' : 'calm-btn ' + (cls || 'quiet')) + '" data-sp="' + act + '"' + (id ? ' data-id="' + esc(id) + '"' : '') + '>' + text + '</button>'; }
   // «سداد من خارج الخزينة» (mig 20270103303000): the two windows, loaded when first pressed. Before the file is on the server, or while its switch is off, nothing of it shows
-  function outside() { return w.SSMPDSupplierOutside ? Promise.resolve(w.SSMPDSupplierOutside) : w.SSMPDLazy.script(['assets/js/finance/finance-supplier-outside.js?v=h-000000000000']).then(function () { return w.SSMPDSupplierOutside; }); }
+  function outside() { return w.SSMPDSupplierOutside ? Promise.resolve(w.SSMPDSupplierOutside) : w.SSMPDLazy.script(['assets/js/finance/finance-supplier-outside.js?v=h-72a244c8ad99']).then(function () { return w.SSMPDSupplierOutside; }); }
   function oops(what, e) { return '<section class="calm-note no" role="alert">' + ic('bad') + '<h3>ما قدرناش نفتح <em>' + what + '</em></h3><p class="sp-err">' + esc(note(e)) + '</p><div class="calm-acts">' + btn('retry', 'جرّب تاني', 'go') + '</div></section>'; }
   function row(a, s, e) { return '<div class="sp-r"><div>' + a + (s || []).filter(Boolean).map(function (x) { return '<small>' + x + '</small>'; }).join('') + '</div><div class="sp-e">' + e + '</div></div>'; }
   function head(title, how) {

@@ -1,10 +1,10 @@
 {
   "coverage": {
     "version": "20261117-1",
-    "definitions": 2885,
-    "labels": 2100,
-    "files": 298,
-    "groups": 2216
+    "definitions": 2921,
+    "labels": 2123,
+    "files": 306,
+    "groups": 2240
   },
   "fields": [
     {
@@ -9092,6 +9092,46 @@
       "text_sha256": "5124563f386757810c60ae86fc95904a13532f1a872fcd3579613f304338e13d"
     },
     {
+      "file": "finance-supplier-outside.js",
+      "label": "المبلغ",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "collections",
+      "text_sha256": "125776655945829a368efb4a81dbc0efc7321372b5cd97b419805d08b8d6744d"
+    },
+    {
+      "file": "finance-supplier-outside.js",
+      "label": "تاريخ الدفع",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-paid-outside",
+      "text_sha256": "98777ee40ff9ee2094f015ee26b71f04f7be04891ccd4e879c9979cdff6c951d"
+    },
+    {
+      "file": "finance-supplier-outside.js",
+      "label": "راجعتها، وهذا سداد آخر",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "supplier-paid-outside",
+      "text_sha256": "47695bb8a6ee8ff8cfbdc2fd07f5661745497024e5b415ee6b5cd42f4aedf574"
+    },
+    {
+      "file": "finance-supplier-outside.js",
+      "label": "سبب الرفض",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "accounting",
+      "article": "ledger-guide",
+      "text_sha256": "a21ad9d28e2191e6557244226e39fd526699de2cecda568291a4f8dceb372f43"
+    },
+    {
       "file": "finance-supplier-page.js",
       "label": "مهلة السداد (يوم)",
       "name": "",
@@ -9358,8 +9398,8 @@
       "kind": "aria",
       "forms": [],
       "tab": "accounting",
-      "article": "supplier-return-by-invoice",
-      "text_sha256": "af4e38f2b838d9076735b52c8e36e5215504fba276ec29c5594f53adb3871a61"
+      "article": "nurse-waste-entry",
+      "text_sha256": "ac450a03043109b44ee4664a17d8d8d21aea1f3f5a1784d81fd0728cb85562e7"
     },
     {
       "file": "finance-supplier-return.js",
@@ -13269,6 +13309,56 @@
       "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
     },
     {
+      "file": "inventory-nurse-waste.js",
+      "label": "التشغيلة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "batch",
+      "text_sha256": "16a3c1a2cf16e676ad8e1a365862e0da72bf663b64a1b7f4403bf2dc1727a154"
+    },
+    {
+      "file": "inventory-nurse-waste.js",
+      "label": "اسم الصنف التالف",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "inventory",
+      "article": "nurse-waste-entry",
+      "text_sha256": "6527179f0049b339c130b87e08419b550a3ac00de6a8b6b2de827bfc2708de2a"
+    },
+    {
+      "file": "inventory-nurse-waste.js",
+      "label": "الكمية",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "inventory",
+      "article": "supply-map",
+      "text_sha256": "89a26556e80b2cc158b89ad8264d242d3351b45abac7977572e474c92dff7499"
+    },
+    {
+      "file": "inventory-nursing-stores.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "inventory",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "inventory-nursing-stores.js",
+      "label": "الكمية المرتجعة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "inventory",
+      "article": "nurse-waste-entry",
+      "text_sha256": "ac450a03043109b44ee4664a17d8d8d21aea1f3f5a1784d81fd0728cb85562e7"
+    },
+    {
       "file": "inventory-nursing-stores.js",
       "label": "من يوم",
       "name": "",
@@ -15214,6 +15304,56 @@
       "text_sha256": "b6fed099a9323b788c1a8eeaaff6aff739696819412ba6ab33edc66b38e7b685"
     },
     {
+      "file": "nursing-patient-supplies.js",
+      "label": "الكمية بعد التصحيح",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "nurse-patient-supplies",
+      "text_sha256": "5cd9fe579e5cfead478ffea235765358910f17e3102eac038f6805e2db3058a0"
+    },
+    {
+      "file": "nursing-patient-supplies.js",
+      "label": "الخدمة",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "booking-flow",
+      "text_sha256": "9de357e91f68d929da65d3983a861523a19c2d8ad7c1d86737871b762e1c0325"
+    },
+    {
+      "file": "nursing-patient-supplies.js",
+      "label": "أُخذ من مخزن",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "nurse-patient-supplies",
+      "text_sha256": "f1b46ea69014705f4949179f92008f8dc86105159de713d5d63171aa5f1d5d9e"
+    },
+    {
+      "file": "nursing-patient-supplies.js",
+      "label": "اسم المستلزم",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "nurse-patient-supplies",
+      "text_sha256": "c35b16f3528bf43de191e157ecb753608d6db3c3daeb7a09b752f0994436e2a5"
+    },
+    {
+      "file": "nursing-patient-supplies.js",
+      "label": "ما الذي تم؟",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "nurse-patient-supplies",
+      "text_sha256": "ef5198898c547ab731d95f6e83f8ceb6a7e60941564640ccf804cad89b085ce5"
+    },
+    {
       "file": "owner-secret-drop.js",
       "label": "نوع المفتاح",
       "name": "",
@@ -15624,6 +15764,86 @@
       "text_sha256": "0b60739d3e248040405b710604845f43fc7e8d66d539bb32e914906acd5a1274"
     },
     {
+      "file": "patient-rx-names.js",
+      "label": "الاسم والتركيز كما يظهر للطبيب",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "aa577c400fff791ada5a7c277df149c13972005ba60979dd745db42e20ad9905"
+    },
+    {
+      "file": "patient-rx-names.js",
+      "label": "اسم الدواء",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "0b60739d3e248040405b710604845f43fc7e8d66d539bb32e914906acd5a1274"
+    },
+    {
+      "file": "patient-rx-names.js",
+      "label": "الاسم التجاري بالعربية",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "953aa3438de22f54c7a4393b12b9c9163772edfbb2dfa7933b9631e350bbccdd"
+    },
+    {
+      "file": "patient-rx-names.js",
+      "label": "الاسم بالعربية (اختياري)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "953aa3438de22f54c7a4393b12b9c9163772edfbb2dfa7933b9631e350bbccdd"
+    },
+    {
+      "file": "patient-rx-names.js",
+      "label": "مثال: أقراص أو شراب",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "e630cb7a9789ebbe263de9621a246d53cdf7b106eaa48e2a47755108aef1c88a"
+    },
+    {
+      "file": "patient-rx-names.js",
+      "label": "الشكل (اختياري)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "e630cb7a9789ebbe263de9621a246d53cdf7b106eaa48e2a47755108aef1c88a"
+    },
+    {
+      "file": "patient-rx-names.js",
+      "label": "بحث",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "fcfcf93d2d0bde74aa0a1934993d34ae9f117562d8c56a3a563761ba68e24990"
+    },
+    {
+      "file": "patient-rx-names.js",
+      "label": "ابحث في أسماء الأدوية",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [],
+      "tab": "patients",
+      "article": "patient-records",
+      "text_sha256": "ca3cc25abd3944657fdaeb5896bdb73ecda161a1b6dc49ea3cb9932f5a959238"
+    },
+    {
       "file": "patient360.js",
       "label": "اكتب المعلومة، ولا تفترض سببًا غير مؤكد.",
       "name": "",
@@ -15682,6 +15902,76 @@
       "tab": "leads",
       "article": "digital-team",
       "text_sha256": "be867fbcea5951a6136f6b76fed06343748ccb711991c52eae45b74965bdd4d7"
+    },
+    {
+      "file": "pay-first.js",
+      "label": "اسم الطبيب صاحب القرار في الحالة الطارئة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "pay-before-exam",
+      "text_sha256": "ed268d24a9a4e1da82ce22deb2963e60866fa4d41a1d132594f05b7023e7a6b8"
+    },
+    {
+      "file": "pay-first.js",
+      "label": "الطبيب صاحب القرار",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "pay-before-exam",
+      "text_sha256": "72e772643f09745ce52e8ab508b552455571046f271f7b2a5a2057d342d4a6b4"
+    },
+    {
+      "file": "pay-first.js",
+      "label": "ملاحظة على الحالة الطارئة",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "pay-before-exam",
+      "text_sha256": "8492d767a81fd80245ae227db7b3de7ca3093586254c18a3b97350f2380ece5e"
+    },
+    {
+      "file": "pay-first.js",
+      "label": "ملاحظة (اختياري)",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "production",
+      "article": "personal",
+      "text_sha256": "08c204de2685df464bdbc0cd0fde7ec98a5877581bd58cbad31890fc6661df06"
+    },
+    {
+      "file": "pay-first.js",
+      "label": "من يسجّل الحالة الطارئة ليلًا",
+      "name": "",
+      "kind": "aria",
+      "forms": [],
+      "tab": "production",
+      "article": "pay-before-exam",
+      "text_sha256": "a221e348385a534d80fcb571bdd743a565e9e0103e68ae7a25693bcec9e038e1"
+    },
+    {
+      "file": "pay-first.js",
+      "label": "بداية ساعات الليل",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "pay-before-exam",
+      "text_sha256": "9b6117ed6cdecbb1c3642c02c3c438276cd3de2ee6fe9287750ec0ddd528f331"
+    },
+    {
+      "file": "pay-first.js",
+      "label": "نهاية ساعات الليل",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "pay-before-exam",
+      "text_sha256": "eb5897f7f7a0718225c6878ef08b15327a396d48ddf42a09e9a9a3effd522db8"
     },
     {
       "file": "peer-handover.js",
@@ -16376,6 +16666,16 @@
       "text_sha256": "997100220e7ad49acfabfd674e1ed96c125d072cf1eb395721b0036bc74b6777"
     },
     {
+      "file": "receipt-check.js",
+      "label": "سبب إن الإيصال من يوم تاني (إجباري)",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "production",
+      "article": "receipt-photo-check",
+      "text_sha256": "4763ff81842b0a1d8e3ec78f643d39a834738a3d4786976bbc71a2c66b6229c0"
+    },
+    {
       "file": "reception-activity-log.js",
       "label": "الموظف",
       "name": "",
@@ -16796,6 +17096,46 @@
       "tab": "reception_services",
       "article": "booking-flow",
       "text_sha256": "9de357e91f68d929da65d3983a861523a19c2d8ad7c1d86737871b762e1c0325"
+    },
+    {
+      "file": "reception-booking-documents.js",
+      "label": "ينتهي في",
+      "name": "",
+      "kind": "html",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "booking-entity-documents",
+      "text_sha256": "8c84f73903becce5c0f12c874239391890c5077834d49b0429686b198b7ef95c"
+    },
+    {
+      "file": "reception-booking-documents.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
+    },
+    {
+      "file": "reception-booking-documents.js",
+      "label": "سبب القرار",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "requests",
+      "text_sha256": "00135b5d6cd282bea537fb8658c57e3e41f428900b403396c1ff4fef0b2d6095"
+    },
+    {
+      "file": "reception-booking-documents.js",
+      "label": "المريض هيحضر من غيرها؟ اكتب السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [],
+      "tab": "reception_services",
+      "article": "booking-entity-documents",
+      "text_sha256": "c0683daab2d6556ecefcd1db419630765d39e0c507646c0f8038a999fc086ead"
     },
     {
       "file": "reception-booking-plus.js",
@@ -18906,6 +19246,30 @@
       "tab": "reception_services",
       "article": "content",
       "text_sha256": "8781afaef1012c14a5b9f99b05513e1852e02bb6c191b2fc0b339518d671a4a9"
+    },
+    {
+      "file": "reception-old-visits.js",
+      "label": "مثال: يكمل العلاج في مكان آخر",
+      "name": "",
+      "kind": "placeholder",
+      "forms": [
+        "المريض لا يريد الموعد"
+      ],
+      "tab": "reception_services",
+      "article": "old-patients-visits",
+      "text_sha256": "2562d4f9e1f3626a127c78bb1a69fd72d6751535080a7d472a1cf907ad69ac74"
+    },
+    {
+      "file": "reception-old-visits.js",
+      "label": "السبب",
+      "name": "",
+      "kind": "label",
+      "forms": [
+        "المريض لا يريد الموعد"
+      ],
+      "tab": "reception_services",
+      "article": "requests",
+      "text_sha256": "80a0c51a0ba10ff7f4fe6f627b68c4e009f932e1abdff544c26e792f5f0e9e49"
     },
     {
       "file": "reception-ops-approval.js",

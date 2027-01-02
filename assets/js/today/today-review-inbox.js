@@ -1035,7 +1035,7 @@
       return w.SSMPDChargeMonth.review(m.querySelector('[data-chm-slot]'), { source: it.source === 'business' ? 'business' : 'request', id: it.id }); }).then(function (x) { months = x; }, function () {});
     function loadPick() {
       var L = w.SSMPDLazy, h = m.querySelector('[data-tri-invoices]');
-      (w.SSMPDDrawerInvoices ? Promise.resolve() : L ? L.script(['assets/js/finance/finance-drawer-invoices.js?v=h-cc3f317dc975']) : Promise.reject(new Error('حدّث الصفحة وجرّب تاني')))
+      (w.SSMPDDrawerInvoices ? Promise.resolve() : L ? L.script(['assets/js/finance/finance-drawer-invoices.js?v=h-8010d9f438c8']) : Promise.reject(new Error('حدّث الصفحة وجرّب تاني')))
         .then(function () { return rpc('clinic_finance_drawer_request', { p_action: 'status', p: {} }); })
         .then(function (s) {
           var x = ((s && s.inbox) || []).filter(function (y) { return y.id === it.id; })[0];
@@ -1090,7 +1090,7 @@
   /* P5: «قرّر» on a cash case → the lazy sheet (clinic_finance_case_decide, Finance 6 #1582); the request leaves this list and comes back as «تسوية فرق خزينة» for the second person */
   function caseSheet(it) {
     var L = w.SSMPDLazy; if (!L) return toast('حدّث الصفحة', true);
-    return L.script(['assets/js/today/today-cash-case.js?v=h-73f1cf41691c']).then(function () {
+    return L.script(['assets/js/today/today-cash-case.js?v=h-36ff68b0aad5']).then(function () {
       w.SSMPDCashCase.open(it, { onDone: function (kind) {
         state.hidden[key(it)] = Date.now(); paint(); decided('inbox', 'cash_case');
         toast(kind === 'platform' ? 'اتطلب رجوع فلوس المنصات. مستنية موافقة شخص تاني.' : it.todo === 'settle' ? 'اتطلبت التسوية — مستنية اعتماد شخص تاني.' : kind === 'needs_review' ? 'اتسجّل السبب — الحالة فاضلة مفتوحة للمراجعة.' : 'اتسجّل القرار — مستني اعتماد شخص تاني.'); load(true);

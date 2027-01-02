@@ -23,7 +23,7 @@ function onCancel(m,fn){if(!m)return;var done=false,once=function(){if(!done){do
 function noteText(chk){return 'تم التنبيه على '+(chk.employee||'الموظف')+' إن فيه مستلزم ناقص '+(chk.missing||[]).map(function(x){return x.item+' قيمته '+money(x.value)+' ج.م';}).join(' و')+' واختار الإنهاء رغم ذلك';}
 /* what the nurses recorded for this visit and reception did not answer yet; null = she closed the window, so the visit stays open. Before 20270103110000 is on the server there is nothing to ask. */
 function nurseLines(ws,payload){return rpc('nurse_supplies',{p_workspace:ws,p_action:'waiting',p:payload}).catch(function(){return null;}).then(function(v){if(!v||!v.lines||!v.lines.length)return {changed:false};
- return Promise.all([w.SSMPDLazy.css('assets/css/nurse-supplies.css?v=1'),w.SSMPDLazy.script(['assets/js/reception/reception-nurse-supplies.js?v=1'])]).then(function(){return w.SSMPDNurseSupplies.review({workspace:ws,data:v});});});}
+ return Promise.all([w.SSMPDLazy.css('assets/css/nurse-supplies.css?v=h-ec0293dbf514'),w.SSMPDLazy.script(['assets/js/reception/reception-nurse-supplies.js?v=h-9b2cb9fc3df2'])]).then(function(){return w.SSMPDNurseSupplies.review({workspace:ws,data:v});});});}
 /* o: {c (has modal), workspace, payload:{appointment_id|visit_id}} → Promise<{ack:boolean}|null> */
 function finishGuard(o){var c=o.c;
  return rpc('clinic_reception_finish_check',{p_workspace:o.workspace,p_payload:o.payload}).then(function(chk){

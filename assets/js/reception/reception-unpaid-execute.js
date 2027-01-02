@@ -57,7 +57,7 @@
     var c = w.SSMPDDb && w.SSMPDDb.client; if (!c || typeof c.rpc !== 'function' || !w.SSMPDLazy) return Promise.resolve(null);
     return Promise.resolve(c.rpc('clinic_reception_pay_first', { p_action: 'check', p_payload: { workspace_id: ws, order_ids: ids } })).then(function (r) {
       var a = r && !r.error && r.data; if (!a || !a.on || !(a.rows || []).some(function (x) { return x.state === 'unpaid'; })) return null;
-      return w.SSMPDLazy.script(['assets/js/pay-first.js?v=1']).then(function () { return w.SSMPDPayFirst.ask(a).then(function (go) { return { go: go, rows: w.SSMPDPayFirst.waiting(a) }; }); });
+      return w.SSMPDLazy.script(['assets/js/pay-first.js?v=h-f1419344ef25']).then(function () { return w.SSMPDPayFirst.ask(a).then(function (go) { return { go: go, rows: w.SSMPDPayFirst.waiting(a) }; }); });
     }).catch(function () { return null; });
   }
   function stopped(p) {   // «تحصيل» opens once the window of «تنفيذ» is out of the way; nothing was performed

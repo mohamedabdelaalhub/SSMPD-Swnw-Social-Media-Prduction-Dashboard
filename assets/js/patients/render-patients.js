@@ -967,7 +967,7 @@
   // while the server has no rx_form_context yet (patient-rx-form.js calls it by itself then).
   function withRxForm() {
     window.SSMPDLazy.css("assets/css/rx-form.css?v=h-0500b6695bbb").catch(function () { /* the form works without its styles */ });
-    return window.SSMPDLazy.script(["assets/js/patients/patient-rx-form.js?v=h-cb32d7a8e01b"]).then(function () { return window.SSMPDRxForm; });
+    return window.SSMPDLazy.script(["assets/js/patients/patient-rx-form.js?v=h-3f6716c46e05"]).then(function () { return window.SSMPDRxForm; });
   }
   function rxKit(fallback) { return { bg: PRINT_RX_FULL_URL, css: PRINT_FONT_FACE_CSS, wait: waitForImagesThenPrint, icd: attachIcd11, me: me, fallback: fallback }; }
   function openPrescriptionFormModal(patient, existingRx, onSaved) {
@@ -979,8 +979,8 @@
   // «أسماء الأدوية» (owner 2027-01-01): the manager approves the names the doctors typed; patient-rx-names.js, loaded when opened
   function canRxNames() { return !!window.SSMPDLazy && (window.SSMPDRoles.hasRole(me, "general_manager") || window.SSMPDRoles.hasRole(me, "super_admin")); }
   function openRxNames() {
-    window.SSMPDLazy.css("assets/css/rx-names.css?v=1").catch(function () { /* works without its styles */ });
-    return window.SSMPDLazy.script(["assets/js/patients/patient-rx-names.js?v=1"]).then(function () { window.SSMPDRxNames.open(); }).catch(function (e) { T.show(e && e.message || "تعذّر فتح أسماء الأدوية", "error"); });
+    window.SSMPDLazy.css("assets/css/rx-names.css?v=h-959c054ddb2e").catch(function () { /* works without its styles */ });
+    return window.SSMPDLazy.script(["assets/js/patients/patient-rx-names.js?v=h-4f87beafdd9d"]).then(function () { window.SSMPDRxNames.open(); }).catch(function (e) { T.show(e && e.message || "تعذّر فتح أسماء الأدوية", "error"); });
   }
   // «التزام المريض بالروشتة» (owner 2026-12-22): the doses the patient recorded in the portal
   function openRxAdherence(patient, rxId, onSaved) {

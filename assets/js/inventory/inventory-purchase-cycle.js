@@ -268,8 +268,8 @@
     if (a === 'ret-ok' || a === 'ret-no') { if (String(v.note || '').trim().length < 3) { v.error = a === 'ret-ok' ? 'اكتب ملاحظة المراجعة (3 حروف على الأقل).' : 'اكتب سبب الرفض.'; return paint(); }
       return send('return_review', { order_id: o.id, return_id: id, approve: a === 'ret-ok', note: v.note.trim() }, a === 'ret-ok' ? 'اعتُمد المرتجع وخُصم من حساب المورد' : 'رُفض المرتجع', done); }
     if (a === 'supplier') { go({ k: 'supplier', id: id }); var host = root().querySelector('[data-pur-supplier]');
-      w.SSMPDLazy.css('assets/css/supplier-page.css?v=h-2febed9005e6').catch(function () {});
-      return w.SSMPDLazy.script(['assets/js/finance/finance-supplier-page.js?v=h-23efd146a6f9']).then(function () { if (host.isConnected) w.SSMPDSupplierPage.mount(host, { only: id, onBack: back }); }, function (x) { toast(said(x), true); back(); }); }
+      w.SSMPDLazy.css('assets/css/supplier-page.css?v=h-ecb1683ba993').catch(function () {});
+      return w.SSMPDLazy.script(['assets/js/finance/finance-supplier-page.js?v=h-347cd6c2ed42']).then(function () { if (host.isConnected) w.SSMPDSupplierPage.mount(host, { only: id, onBack: back }); }, function (x) { toast(said(x), true); back(); }); }
   }
 
   /* ---------- where it is opened from ---------- */

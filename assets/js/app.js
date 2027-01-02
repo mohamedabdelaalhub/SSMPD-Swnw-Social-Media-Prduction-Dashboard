@@ -28,7 +28,7 @@
     org_legal: window.SSMPDRenderOrgLegal,
     reports: window.SSMPDRenderReports,
     // «عيادتي اليوم» (owner 2026-12-21): its own tab; the cards file stays lazy (assets/js/management/doctor-day.js)
-    doctor_day: { render: function (c) { var go = function () { window.SSMPDDoctorDay.render(c, { onBack: function () { switchTab("reports"); } }); }; if (window.SSMPDDoctorDay) { go(); return; } c.innerHTML = '<div class="section">جارٍ التحميل…</div>'; Promise.resolve(window.SSMPDLazy ? window.SSMPDLazy.script(["assets/js/management/doctor-day.js?v=h-9efa49056b40"]) : null).then(function () { if (c.isConnected && window.SSMPDDoctorDay) go(); }).catch(function () { c.innerHTML = '<div class="section">تعذر تحميل الشاشة. أعد المحاولة.</div>'; }); } },
+    doctor_day: { render: function (c) { var go = function () { window.SSMPDDoctorDay.render(c, { onBack: function () { switchTab("reports"); } }); }; if (window.SSMPDDoctorDay) { go(); return; } c.innerHTML = '<div class="section">جارٍ التحميل…</div>'; Promise.resolve(window.SSMPDLazy ? window.SSMPDLazy.script(["assets/js/management/doctor-day.js?v=h-34b684b4233d"]) : null).then(function () { if (c.isConnected && window.SSMPDDoctorDay) go(); }).catch(function () { c.innerHTML = '<div class="section">تعذر تحميل الشاشة. أعد المحاولة.</div>'; }); } },
     // «حسابي» (owner 2026-12-21 «وحسابي كمان علشان يعرف حسابه»): the doctor's own account, lazy (assets/js/management/doctor-account.js)
     doctor_account: { render: function (c) { var go = function () { window.SSMPDDoctorAccount.render(c, { onBack: function () { switchTab("doctor_day"); } }); }; if (window.SSMPDDoctorAccount) { go(); return; } c.innerHTML = '<div class="section">جارٍ التحميل…</div>'; Promise.resolve(window.SSMPDLazy ? window.SSMPDLazy.script(["assets/js/management/doctor-account.js?v=h-dfa202407a4b"]) : null).then(function () { if (c.isConnected && window.SSMPDDoctorAccount) go(); }).catch(function () { c.innerHTML = '<div class="section">تعذر تحميل الشاشة. أعد المحاولة.</div>'; }); } },
     // «الأسئلة والقرارات» (owner 2026-12-26): one account only (roles.js); its files load with it
@@ -398,7 +398,7 @@
     setupNotifications(admin);
     setupKudos(admin);
     /* «مشرف النظام (اطّلاع فقط)» (owner 2026-12-18): his screen layer loads only for him (lazy — nobody else downloads it) */
-    if (R.isSupervisor && R.isSupervisor(admin) && window.SSMPDLazy) window.SSMPDLazy.script('assets/js/system-supervisor.js?v=1').then(function () { if (window.SSMPDSupervisor) window.SSMPDSupervisor.mount(admin); }).catch(function () {});
+    if (R.isSupervisor && R.isSupervisor(admin) && window.SSMPDLazy) window.SSMPDLazy.script('assets/js/system-supervisor.js?v=h-684872b8c36f').then(function () { if (window.SSMPDSupervisor) window.SSMPDSupervisor.mount(admin); }).catch(function () {});
 
     // نرجّع آخر تاب كان مفتوح (لو لسه موجود ومسموح للدور ده) بدل ما نرجع دايماً للشاشة الافتراضية
     // — كده الريفريش/رجوع للصفحة (F5) ما يرجعش المستخدم للرئيسية من غير داعي

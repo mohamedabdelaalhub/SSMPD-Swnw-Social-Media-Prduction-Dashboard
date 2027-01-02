@@ -333,7 +333,7 @@
       var patient = { id: p.archive_patient_id, full_name: p.full_name || p.patient };
       adherence(sh.querySelector('[data-dd-adherence]'), patient);
       // «السداد قبل الفحص» (owner 2026-12-29, pay-first.js): the tests of this visit that wait for their payment; no amount, nothing when the setting is off
-      if (w.SSMPDLazy) w.SSMPDLazy.script(['assets/js/pay-first.js?v=1']).then(function () { return w.SSMPDPayFirst.attach(sh.querySelector('[data-dd-payfirst]'), { appointment_id: id }); }).catch(function () {});
+      if (w.SSMPDLazy) w.SSMPDLazy.script(['assets/js/pay-first.js?v=h-f1419344ef25']).then(function () { return w.SSMPDPayFirst.attach(sh.querySelector('[data-dd-payfirst]'), { appointment_id: id }); }).catch(function () {});
       allergyLoad(sh, p || {}); wirePast(sh, id);
       // the whole file, read only (owner 2026-12-27 «الدكتور المعالج يقراه»); what was typed and not saved keeps the sheet open
       var file = sh.querySelector('[data-dd-file]');

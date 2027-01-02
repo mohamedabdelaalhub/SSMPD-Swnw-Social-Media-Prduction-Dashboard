@@ -21,7 +21,7 @@
     var c = w.SSMPDDb && w.SSMPDDb.client; if (!c) return Promise.reject(new Error('تعذر الاتصال'));
     return Promise.resolve(c.rpc('clinic_reception_pay_first', { p_action: action, p_payload: p || {} })).then(function (r) { if (r && r.error) throw r.error; return r ? r.data : null; });
   }
-  function css() { return w.SSMPDLazy ? w.SSMPDLazy.css('assets/css/pay-first.css?v=1').catch(function () {}) : Promise.resolve(); }
+  function css() { return w.SSMPDLazy ? w.SSMPDLazy.css('assets/css/pay-first.css?v=h-0ed7be354380').catch(function () {}) : Promise.resolve(); }
 
   /* the branch the person is working in: → Promise<id | null>; null = «كل الفروع» */
   function here() {
