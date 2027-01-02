@@ -154,6 +154,14 @@
         (i.executed ? "" : " — لسه ما اتنفذتش") + "</small></li>";
     }).join("") + "</ul></details>";
   }
+  /* done by this doctor, its visit not finished yet (20270103810000): the fee appears after «إنهاء الزيارة», so it is not in today's amount */
+  function notFinishedHtml(r) {
+    var list = r.not_finished || [];
+    if (!list.length) return "";
+    return '<details class="dp-details" data-dp-not-finished open><summary>خدمات نُفّذت ولم تُنهَ زيارتها (' + list.length + ")</summary><p class=\"dp-muted\">أتعابها غير محسوبة في مبلغ اليوم. أنهِ الزيارة أولًا، ثم افتح هذه الشاشة مرة أخرى.</p><ul>" + list.map(function (i) {
+      return "<li><p>" + esc(i.service || "خدمة") + " — ملف " + esc(i.file_no || "—") + " · زيارة " + esc(i.visit_no || "—") + "</p></li>";
+    }).join("") + "</ul></details>";
+  }
   function sumOf(list, k) { return (list || []).reduce(function (t, i) { return t + Number(i[k] || 0); }, 0); }
   function whyBox(r) {
     var held = Number(r.held) || 0, ov = Number(r.overpaid_total) || 0, nt = sumOf(r.not_today, "left_out"), L = r.limit;
@@ -246,7 +254,7 @@
       var inR = function (i) { return !work || !i.work_day || (i.work_day >= rng.from && i.work_day <= rng.to); };
       var cases = all.filter(inR), other = all.filter(function (i) { return !inR(i); }), review = !(r.state === "pending" && cur) && !(r.state === "approved" && cur) && Number(r.payable) > 0 && !r.pending;
       var html = (work ? pickerHtml(r, rng) : "") + '<section class="dp-total is-' + esc(r.state) + '"><span>المستحق للصرف دلوقتي</span><strong>' + ((r.invoices || []).length ? '<button type="button" class="dp-pay-btn" data-dp-payable title="الحالات اللي هتتصرف">' + money(r.payable) + "</button>" : money(r.payable)) + "</strong><small>" + esc(stateLine(r)) + "</small></section>" +
-        whyBox(r) +
+        notFinishedHtml(r) + whyBox(r) +
         '<div class="dp-facts"><span>محجوز لحد ما المرضى يدفعوا: ' + (Number(r.held) > 0 && Array.isArray(r.held_cases) ? '<button type="button" class="dp-held-btn" data-dp-held aria-expanded="false" title="الحالات المحجوزة"><b>' + money(r.held) + "</b> — شوف الحالات (" + r.held_cases.length + ")</button>" : "<b>" + money(r.held) + "</b>") + "</span><span>اتصرف النهارده: <b>" + money(r.paid_today) + "</b></span></div>" +
         '<details class="dp-details"' + (work ? " open" : "") + '><summary>التفاصيل (' + cases.length + " حالة)</summary>" + invoiceTable(cases, r.not_today) + "</details>" +
         (other.length && !review ? '<details class="dp-details" data-dp-other><summary>حالات أيام شغل تانية (' + other.length + " حالة)</summary>" + invoiceTable(other, r.not_today) + "</details>" : "") +
