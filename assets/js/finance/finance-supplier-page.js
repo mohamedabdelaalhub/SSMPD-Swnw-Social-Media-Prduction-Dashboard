@@ -6,7 +6,7 @@
    mount(el, { data: fn → finance snapshot, only: supplier id (no list), onBack: fn }) */
 (function (w, d) {
   'use strict';
-  var METHOD = { cash: 'نقدي', bank: 'تحويل بنكي', instapay: 'إنستاباي', cheque: 'شيك' }, BUCKET = 'payment-proofs', FEW = 6;
+  var METHOD = { cash: 'نقدي', bank: 'تحويل بنكي', instapay: 'إنستاباي', cheque: 'شيك', outside: 'خارج الخزينة' }, BUCKET = 'payment-proofs', FEW = 6;
   var FILE = { contract: 'العقد', register: 'السجل التجاري', tax_card: 'البطاقة الضريبية', other: 'مستند تاني' }, TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
   var OVER = '.sinv-back,.fc-modal,.rx-sheet-back,.ec-overlay';   // the windows of the existing flows: when the last one closes, the page reads again
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -35,6 +35,8 @@
   function tag(c, x) { return '<span class="calm-word' + (WORD[c] || '') + '">' + x + '</span>'; }
   // cls: primary = the one filled button, outline = the others, quiet = a word, go = the next step (a dark word and an arrow)
   function btn(act, text, cls, id) { return '<button type="button" class="' + (cls === 'go' ? 'calm-go' : 'calm-btn ' + (cls || 'quiet')) + '" data-sp="' + act + '"' + (id ? ' data-id="' + esc(id) + '"' : '') + '>' + text + '</button>'; }
+  // «سداد من خارج الخزينة» (mig 20270103303000): the two windows, loaded when first pressed. Before the file is on the server, or while its switch is off, nothing of it shows
+  function outside() { return w.SSMPDSupplierOutside ? Promise.resolve(w.SSMPDSupplierOutside) : w.SSMPDLazy.script(['assets/js/finance/finance-supplier-outside.js?v=h-000000000000']).then(function () { return w.SSMPDSupplierOutside; }); }
   function oops(what, e) { return '<section class="calm-note no" role="alert">' + ic('bad') + '<h3>ما قدرناش نفتح <em>' + what + '</em></h3><p class="sp-err">' + esc(note(e)) + '</p><div class="calm-acts">' + btn('retry', 'جرّب تاني', 'go') + '</div></section>'; }
   function row(a, s, e) { return '<div class="sp-r"><div>' + a + (s || []).filter(Boolean).map(function (x) { return '<small>' + x + '</small>'; }).join('') + '</div><div class="sp-e">' + e + '</div></div>'; }
   function head(title, how) {
@@ -93,9 +95,17 @@
     function load(quiet) {
       var me = ++seq, id = cur; setOpen(!!id);
       if (!quiet) wait(id ? 'صفحة المورد' : 'الموردين');
-      return (id ? call('page', { supplier_id: id }) : call('list')).then(function (r) { if (me !== seq || !el.isConnected) return; if (id) { P = r; drawPage(); if (!quiet) stmt(); else stmt(true); } else { L = r; drawList(); } })
+      return (id ? call('page', { supplier_id: id }) : call('list')).then(function (r) { if (me !== seq || !el.isConnected) return; if (id) { P = r; drawPage(); if (!quiet) stmt(); else stmt(true); readOutside(); } else { L = r; drawList(); } })
         .catch(function (e) { if (me === seq && el.isConnected) fail(e); });
     }
+    // who paid which debt from outside the safe, and whether this person may record one
+    var X = null;
+    function readOutside() {
+      var id = cur, me = seq; X = X && X.sup === id ? X : null;
+      rpc('clinic_finance_supplier_outside', 'context', { supplier_id: id }).then(function (r) { if (me !== seq || !el.isConnected || !r || (!r.can_create && !(r.paid_by || []).length)) return; r.sup = id; var had = X && JSON.stringify(X); X = r; if (JSON.stringify(X) !== had && !edit) { drawPage(); stmt(true); } }).catch(function () { /* not on the server yet */ });
+    }
+    function paidBy(f) { return X && X.sup === cur ? (X.paid_by || []).filter(f) : []; }
+    function byText(a) { return a.length ? 'دفعها ' + a.map(function (y) { return esc(y.name) + ' · ' + n(day(y.day)); }).join('، ') : ''; }
     function show(id) { cur = id; P = null; edit = false; from = to = ''; load(); try { w.scrollTo(0, 0); } catch (e) { /* no window scroll */ } if (w.SSMPDBackNav) w.SSMPDBackNav.repaint(); }
     function back() { if (cur && !o.only) { show(''); return; } if (o.onBack) { o.onBack(); return; } leave(); }
     function leave() { if (w.SSMPDBackNav && w.SSMPDBackNav.back()) return; var h = d.querySelector('[data-acs-go="overview"]'); if (h) h.click(); }
@@ -134,14 +144,14 @@
           'الاستحقاق: ' + (x.due ? n(day(x.due)) : 'مش متسجل')], '<small>الباقي</small><b' + (late ? ' class="calm-amt late"' : '') + '>' + m(x.left) + '</b>');
     }
     function settledRow(x) {
-      return row(invoiceName(x), [x.platforms ? 'اتسددت من حساب المنصات · ' + n(dayOf(x.at)) : x.at ? 'اتسددت ' + n(dayOf(x.at)) + ' · ' + esc(METHOD[x.method] || 'سداد قديم') + (x.no ? ' · ' + n(x.no) : '') + (x.payments > 1 ? ' · على ' + n(x.payments) + ' دفعات' : '') : 'اترجعت كلها'], '<b>' + m(Number(x.total) - Number(x.returns)) + '</b>' + tag('ok', x.at ? 'متسددة' : 'مرتجعة'));
+      return row(invoiceName(x), [x.platforms ? 'اتسددت من حساب المنصات · ' + n(dayOf(x.at)) : x.at ? 'اتسددت ' + n(dayOf(x.at)) + ' · ' + esc(METHOD[x.method] || 'سداد قديم') + (x.no ? ' · ' + n(x.no) : '') + (x.payments > 1 ? ' · على ' + n(x.payments) + ' دفعات' : '') : 'اترجعت كلها', byText(paidBy(function (y) { return y.status === 'approved' && y.debts.indexOf(x.id) >= 0; }))], '<b>' + m(Number(x.total) - Number(x.returns)) + '</b>' + tag('ok', x.at ? 'متسددة' : 'مرتجعة'));
     }
     function freeRow(x) {
       return '<div class="sp-r"><div>' + tag('w', x.can_link ? 'دفعة مش مربوطة بفاتورة' : 'باقي دفعة مش مربوط بفاتورة') + '<small>' + n(dayOf(x.at)) + ' · ' + esc(METHOD[x.method] || x.label) + (x.can_link ? '' : ' · أصلها ' + m(x.full)) + '</small></div><div class="sp-e"><b>' + m(x.amount) + '</b>' +
         (x.can_link && P.can_create ? btn('link', 'اربطها', 'go', x.kind + ':' + x.id) : '') + '</div></div>';
     }
     function payRow(x) {
-      return row('<b>' + (x.cheque ? 'شيك ' + n(x.cheque) : esc(METHOD[x.method] || 'سداد قديم')) + '</b>' + (x.bounced ? ' ' + tag('bad', 'ارتد') : ''), [n(dayOf(x.at)) + (x.no ? ' · إذن <button type="button" class="sp-link" data-sp="voucher" data-id="' + esc(x.id) + '">' + n(x.no) + '</button>' : '') + ' · ' + on(x.for),
+      return row('<b>' + (x.cheque ? 'شيك ' + n(x.cheque) : esc(METHOD[x.method] || 'سداد قديم')) + '</b>' + (x.bounced ? ' ' + tag('bad', 'ارتد') : ''), [n(dayOf(x.at)) + (x.no ? ' · إذن <button type="button" class="sp-link" data-sp="voucher" data-id="' + esc(x.id) + '">' + n(x.no) + '</button>' : '') + ' · ' + on(x.for), byText(paidBy(function (y) { return y.id === x.id; })),
         Number(x.wht) > 0 ? 'منها ضريبة منبع ' + m(x.wht) : ''], '<b>' + m(x.amount) + '</b>');
     }
     var REQ = { supplier_payment: 'طلب سداد', supplier_refund: 'طلب تحصيل من المورد', supplier_return: 'طلب مرتجع', supplier_opening: 'طلب رصيد افتتاحي', drawer: 'طلب صرف من الدرج' };
@@ -180,7 +190,7 @@
       var s = P.supplier, ours = Number(P.balance) < 0, all = P.payments || [], live = all.filter(function (x) { return !x.bounced; }), free = P.free || [], link = free.filter(function (x) { return x.can_link; });
       el.querySelectorAll('[data-fold]').forEach(function (x) { folds[x.getAttribute('data-box')] = x.open; });
       // one filled button on the screen: the first of these, unless the data form is open with its own
-      var acts = [P.can_create && s.active && ['pay', 'سداد'], P.can_invoice && ['new', 'فاتورة جديدة'], P.can_return && ['return', 'مرتجع']].filter(Boolean).map(function (a, i) { return btn(a[0], a[1], i || edit ? 'outline' : 'primary'); }).join('');
+      var acts = [P.can_create && s.active && ['pay', 'سداد'], P.can_invoice && ['new', 'فاتورة جديدة'], P.can_return && ['return', 'مرتجع'], X && X.sup === cur && X.can_create && s.active && Number(P.balance) > 0 && ['outside', 'سداد من خارج الخزينة']].filter(Boolean).map(function (a, i) { return btn(a[0], a[1], i || edit ? 'outline' : 'primary'); }).join('');
       el.innerHTML = '<div class="calm calm-one sp" dir="rtl" data-sp-page="' + esc(s.id) + '">' + head(esc(s.name), 'علينا دلوقتي = الباقي في الفواتير ناقص الدفعات اللي لسه مش مربوطة بفاتورة. الربط ما بيحركش فلوس.') +
         '<section class="calm-card sp-hero"><div class="sp-top">' + ic('pay') + '<div><small>' + (ours ? 'لينا عنده دلوقتي' : 'علينا دلوقتي') + '</small><div class="sp-big" data-balance>' + m(Math.abs(P.balance)) + '</div></div></div><div class="sp-parts"><div class="sp-kv"><small>فواتير مفتوحة</small><b>' + m(P.lines) + '</b></div>' +
         (has(P.free_total) ? '<div class="sp-kv"><small>ناقص دفعة مش مربوطة</small><b>' + m(P.free_total) + '</b></div>' : '') + (has(P.other) ? '<div class="sp-kv"><small>' + (Number(P.other) > 0 ? 'زائد' : 'ناقص') + ' حركات تانية</small><b data-other>' + m(Math.abs(P.other)) + '</b></div>' : '') + '</div>' +
@@ -282,11 +292,12 @@
       var I = w.SSMPDSupplierInvoices, Y = w.SSMPDSupplierPay, k;
       if (a === 'back') back(); else if (a === 'close') { if (cur && !o.only) show(''); else if (o.onBack) o.onBack(); else leave(); }
       else if (a === 'retry') load(); else if (a === 'more') { b.previousElementSibling.hidden = false; b.remove(); }
+      else if (a === 'outside') outside().then(function (O) { O.open(cur, { onDone: function () { load(true); } }); }).catch(function (e) { toast(note(e), 'error'); });
       else if (a === 'pay') Y.openPay({ supplier_id: cur }); else if (a === 'link') { k = id.split(':'); Y.link(cur, k[0], k[1]); }
       else if (a === 'new') w.SSMPDInventoryDirectInvoice.open(function () { over = true; }, { supplier_id: cur }); else if (a === 'return') pickReturn();
       else if (a === 'invoice') I.open({ invoice: id }); else if (a === 'voucher') I._print('print_voucher', { id: id }, I._html.voucher); else if (a === 'note') I._print('print_dn', { id: id }, I._html.dn);
       else if (a === 'wht') Y.printNotice(id); else if (a === 'print') printStmt();
-      else if (a === 'review') { k = id.split(':'); if (k[0] === 'batch') w.SSMPDSupplierReturn.pending(); else w.SSMPDFinanceControls.act('supplier-review', k[1], o.data ? o.data() : {}, w.SSMPDFinanceCash.helpers); }
+      else if (a === 'review') { k = id.split(':'); if (k[0] === 'batch') w.SSMPDSupplierReturn.pending(); else if (paidBy(function (y) { return y.id === k[1]; }).length) outside().then(function (O) { O.review(k[1], { onDone: function () { load(true); } }); }).catch(function (e) { toast(note(e), 'error'); }); else w.SSMPDFinanceControls.act('supplier-review', k[1], o.data ? o.data() : {}, w.SSMPDFinanceCash.helpers); }
       else if (a === 'edit') { edit = true; drawPage(); stmt(true); } else if (a === 'edit-off') { edit = false; drawPage(); stmt(true); }
       else if (a === 'docs-open') { var x = el.querySelector('[data-sp-docs]'); x.hidden = !x.hidden; b.textContent = x.hidden ? 'فتح' : 'اقفل'; }
       else if (a === 'url') { if (/^https?:\/\//i.test(id)) w.open(id, '_blank', 'noopener'); } else if (a === 'file') openFile(id); else if (a === 'upload') upload(id);

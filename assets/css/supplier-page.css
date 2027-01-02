@@ -41,4 +41,7 @@ body:has(.fc-workspace.sp-open){background:var(--calm-canvas)}
 @media(max-width:600px){
  .sp .calm-cir{width:42px;height:42px}.sp-hero{padding:16px 16px 0}.sp-box>.sp-top{padding:16px 16px 12px}.sp :is(.sp-r,.sp-s,.sp-per){padding-inline:16px}.sp-form{padding-inline:16px}.sp-st{width:calc(100% - 32px);margin-inline:16px}.sp :is(.sp-box>.sp-mut,.sp-files){padding-inline:16px}.sp .sp-more{margin-inline:16px}.sp-e .sp-more{margin:0}
  .fc-workspace:not(.sp-open) .sp-host{padding:8px}}
+/* «سداد من خارج الخزينة» */
+.sp-acts{flex-wrap:wrap}.sp-out small{display:block;font-size:13px}.sp-out .sp-r{padding-inline:0}.sp-out .sp-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.sp-out .calm-input{min-width:0;width:100%;box-sizing:border-box}.sp-out .sp-wide{width:100%}.sp-seg{display:flex;gap:8px;flex-wrap:wrap}.sp-seg .calm-btn{flex:1}.sp-seg .calm-btn[aria-pressed=true]{border:2px solid var(--calm-ink)}
+.sp-twin{display:grid;gap:4px}.sp-twin .calm-word{white-space:normal}.sp-twin small{font-size:13px;color:var(--calm-ink);overflow-wrap:anywhere}.sp-out .calm-dlg-b .sp-sure{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;color:var(--calm-ink)}.sp-sure input{width:20px;height:20px}
 @media(prefers-reduced-motion:reduce){.sp *{transition:none!important}}
