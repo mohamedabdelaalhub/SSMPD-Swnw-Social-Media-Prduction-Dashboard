@@ -7,6 +7,6 @@ let n=0;for(const t of fs.readdirSync('tests').filter(x=>/^desk-fix-.*-live-roll
  const mig=rd(`supabase/migrations/${N}.sql`),back=rd(`supabase/rollbacks/${N}.rollback.sql`);
  assert.equal(part(live,'body',t),part(mig,'body',N));assert.equal(part(live,'rollback',t),part(back,'rollback',N));assert.match(live.trim(),/\nrollback;$/);assert.match(live,/\nbegin;\n/);assert.ok(!/\ncommit;/.test(live),t);
  const a=pairs(part(mig,'body',N)),b=pairs(part(back,'rollback',N));assert.deepEqual(b.reverse(),a.map(([f,x,y])=>[f,y,x]),N+' goes back line for line');for(const [f,x,y] of a)assert.ok(x&&y&&x!==y,f);n++;}
-// the waiting-money test carries the file it needs while the server does not have it, word for word
-{const M=rd('supabase/migrations/20270104303000_external_extra_at_arrival.sql'),L=rd('tests/desk-fix-waiting-money-live-rollback.sql');assert.equal(L.split('$file$')[1].trimEnd(),part(M,'body','303000').trimEnd());}
+// a test whose file needs another one carries it while the server does not have it, word for word
+for(const [need,t] of [['20270104303000_external_extra_at_arrival','waiting-money'],['20270104301000_raised_receipt_settles','lowered-receipt']]){const M=rd(`supabase/migrations/${need}.sql`),L=rd(`tests/desk-fix-${t}-live-rollback.sql`);assert.equal(L.split('$file$')[1].trimEnd(),part(M,'body',need).trimEnd(),t);}
 assert.ok(n>=1);console.log(`PASS reception money repairs: ${n} migrations, dry-runs and ways back match.`);
