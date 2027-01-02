@@ -62,7 +62,7 @@
   }
   /* ---------- tick: cheap (reads the inbox state already loaded); sound only when the count goes UP ---------- */
   function tick() {
-    supplyPrices();
+    supplyPrices(); purchase();
     var list = pending(), n = waiting(list).length;
     bar(list); bell(list); paintWindow();
     if (last !== null && n > last) {
@@ -82,8 +82,24 @@
       .then(function () { return w.SSMPDLazy.script('assets/js/inventory/inventory-supplies-price.js?v=h-356b19358895'); })
       .catch(function () { supplies = null; });
   }
+  /* «دورة الشراء» (20270103200000): one question to the server for the roles that can have a step in it; its files load only when it is on for this person in this branch */
+  var buying = { who: null, at: 0, on: null };
+  function purchase(id) {
+    var P = w.SSMPDPurchaseCycle, a = w.SSMPDAuth && w.SSMPDAuth.currentAdmin, ask = id !== undefined;
+    if (P) { if (ask) P.open(id); else P.tick(); return; }
+    var c = w.SSMPDDb && w.SSMPDDb.client; if (!a || !c || !w.SSMPDLazy || buying.on) return;
+    if (!ask && buying.who === a.id && Date.now() - buying.at < 600000) return;
+    var roles = w.SSMPDRoles && w.SSMPDRoles.rolesOf ? w.SSMPDRoles.rolesOf(a) : [a.role];
+    if (!roles.some(function (r) { return /^(super_admin|general_manager|financial_manager|head_nursing)$/.test(r); })) return;
+    buying.who = a.id; buying.at = Date.now();
+    Promise.resolve(c.rpc('purchase_cycle', { p_action: 'status', p: {} })).then(function (r) {
+      if (!r || r.error || !r.data || !r.data.on) { if (ask && r && r.data && r.data.pick_branch && w.SSMPDToast) w.SSMPDToast.show('اختر الفرع أولًا من أعلى الشاشة', 'info'); return; }
+      buying.on = w.SSMPDLazy.css('assets/css/inventory-purchase-cycle.css?v=1').then(function () { return w.SSMPDLazy.script('assets/js/inventory/inventory-purchase-cycle.js?v=1'); })
+        .then(function () { if (ask) w.SSMPDPurchaseCycle.open(id); }).catch(function () { buying.on = null; });
+    }).catch(function () {});
+  }
   var timer = null;
   function start() { if (timer) return; tick(); timer = setInterval(tick, 1500); }
-  w.SSMPDApprovalsBanner = { tick: tick, open: openWindow, close: closeWindow, stop: function () { if (timer) clearInterval(timer); timer = null; } };
+  w.SSMPDApprovalsBanner = { purchase: purchase, tick: tick, open: openWindow, close: closeWindow, stop: function () { if (timer) clearInterval(timer); timer = null; } };
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
 })(window, document);

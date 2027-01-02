@@ -909,6 +909,7 @@
     if(type==='meeting'){if(window.SSMPDMeetings&&window.SSMPDMeetings.openInvite)window.SSMPDMeetings.openInvite(id);return;}  // «الاجتماعات» الدعوة والتذكير (owner 2026-12-15)
     if(type==='rq_decision'){if(window.SSMPDRequestDecisions)window.SSMPDRequestDecisions.open(id);return;}  // «طلبك اتقبل / اترفض» (owner 2026-12-05)
     if(type==='sys_alert'){if(window.SSMPDSystemAlerts)window.SSMPDSystemAlerts.open(id);return;}  // «تنبيه النظام» — الربط مع ماسا (owner 2026-12-09)
+    if(type==='purchase_cycle'){if(window.SSMPDApprovalsBanner&&window.SSMPDApprovalsBanner.purchase)window.SSMPDApprovalsBanner.purchase(id);return;}  // «دورة الشراء» (draft 2026-12-31)
     if(type==='claude_ask'){if(window.SSMPDModRequest&&window.SSMPDModRequest.ask)window.SSMPDModRequest.ask('mine');return;}  // «كلود بيسألك» — تذكير (owner 2026-12-24)
     if(type==='modreq_msg'){if(window.SSMPDModRequest&&window.SSMPDModRequest.openAt)window.SSMPDModRequest.openAt(id);return;}  // a new comment under «طلب تعديل» (owner 2026-12-26)
     if(type==='claude_decisions'){if(!R.canSeeTab(admin,'questions_decisions'))return;var ready=!!window.SSMPDDecisions;switchTab('questions_decisions');if(id){if(ready)window.SSMPDDecisions.open(id);else var qd=0,qt=setInterval(function(){if(window.SSMPDDecisions&&document.querySelector('.qd')){clearInterval(qt);window.SSMPDDecisions.open(id);}else if(++qd>50)clearInterval(qt);},100);}return;}  // «الأسئلة والقرارات»: the owner's morning line, or a comment (owner 2026-12-26)
