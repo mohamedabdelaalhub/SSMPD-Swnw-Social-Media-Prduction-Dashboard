@@ -725,6 +725,18 @@
     return html;
   }
 
+  // A person locked to branches (report_catalog → branch_locked, the server's decision) has no «كل الفروع»: one branch = its name, several = only theirs.
+  function branchField(cat, value, attr, allLabel) {
+    var list = cat.branches || [], locked = cat.branch_locked === true;
+    if (locked && list.length < 2) return '<div class="rc-f" data-branch-fixed><span>الفرع</span><b>' + esc(list.length ? list[0].name : "—") + "</b></div>";
+    return '<label class="rc-f"><span>الفرع</span><select ' + attr + '="branch">' + (locked ? "" : '<option value="">' + esc(allLabel) + "</option>") +
+      list.map(function (b) { return '<option value="' + esc(b.id) + '"' + (value === b.id ? " selected" : "") + ">" + esc(b.name) + "</option>"; }).join("") + "</select></label>";
+  }
+  function branchValue(cat, value) {
+    if (cat.branch_locked !== true) return value || "";
+    var list = cat.branches || [], has = function (id) { return list.some(function (b) { return b.id === id; }); };
+    return has(value) ? value : has(cat.branch_id) ? cat.branch_id : (list[0] || {}).id || "";
+  }
   function filterHtml(code) {
     var def = DEFS[code], f = state.f, h = '<div class="rc-card rc-filters">';
     if (def.doctorDay) {
@@ -739,8 +751,7 @@
     } else {
       h += '<label class="rc-f"><span>' + esc(def.dayLabel || "اليوم") + '</span><input type="date" data-f="day" value="' + esc(f.day) + '"></label>';
     }
-    var br = '<option value="">كل الفروع</option>' + (state.catalog.branches || []).map(function (b) { return '<option value="' + esc(b.id) + '"' + (f.branch === b.id ? " selected" : "") + ">" + esc(b.name) + "</option>"; }).join("");
-    h += '<label class="rc-f"><span>الفرع</span><select data-f="branch">' + br + '</select></label>';
+    h += branchField(state.catalog, f.branch, "data-f", "كل الفروع");
     var o = (state.data && state.data.options) || {};
     // owner 2026-12-17 «بيان الحالات» (20261217100000): a report from the sections plugin adds its own filters (department / doctor / employee …)
     if (def.extraFilters) h += def.extraFilters(f, o, esc);
@@ -784,7 +795,7 @@
   function noticesHtml(d) {
     var n = [];
     if (num(d.unposted) > 0) n.push("فيه " + fmtNum(d.unposted) + " قيد في الاستقبال لسه ماتنقلش لدفتر الحسابات (غير مُرحّل) — الأرقام ناقصاه، بلّغ الحسابات.");
-    if (d.unallocated && (num(d.unallocated.revenue) || num(d.unallocated.expense)))
+    if (state.catalog.branch_locked !== true && d.unallocated && (num(d.unallocated.revenue) || num(d.unallocated.expense)))
       n.push("قيود عامة مش متوزعة على فرع ومش داخلة في الأرقام دي: إيرادات " + money(d.unallocated.revenue) + " ومصروفات " + money(d.unallocated.expense) + ". اختار «كل الفروع» علشان تشوفها.");
     if (num(d.stock_unposted) > 0) n.push("فيه " + fmtNum(d.stock_unposted) + " حركة مخزن في الاستقبال ماتنقلتش لدفتر المخزن — الأرصدة والاستهلاك ناقصينها، بلّغ أمين المخزن.");
     var dn = DEFS[state.code] && DEFS[state.code].notice ? DEFS[state.code].notice(d) : ""; if (dn) n.push(dn);
@@ -820,8 +831,8 @@
 
   function bd(d) { return '<bdi dir="ltr">' + esc(fmtDate(d)) + "</bdi>"; }
   function periodText(code) { var f = state.f; return DEFS[code].range ? bd(f.from) + " ← " + bd(f.to) : bd(f.day); }
-  function branchName() {
-    var b = (state.catalog.branches || []).filter(function (x) { return x.id === state.f.branch; })[0];
+  function branchName(id) {
+    var b = (state.catalog.branches || []).filter(function (x) { return x.id === (id === undefined ? state.f.branch : id); })[0];
     return b ? b.name : "كل الفروع";
   }
   function reportHtml(code) {
@@ -880,7 +891,7 @@
       state.loading = false; state.error = errMsg(e); state.data = null; paintBody(root, code);
     });
   }
-  // Every report opens on «كل الفروع» (owner 2026-12-06, reports audit fix 5): on the first branch the ledger reports dropped
+  // Whoever sees all branches: every report opens on «كل الفروع» (owner 2026-12-06, reports audit fix 5): on the first branch the ledger reports dropped
   // every entry not made at the reception (G&A, payroll, suppliers, treasury) and the stock reports dropped the central store.
   // preset / back (owner 2026-12-17 «بيان الحالات»): a report opened from a section starts on the section's filters and «رجوع» goes back to it.
   // «عيادتي النهارده» (owner 2026-12-21 «ابني الشكل الأول الكروت»): a doctor gets «حالاتي اليوم» as cards with actions
@@ -903,6 +914,7 @@
     state.code = code; state.data = null; state.error = ""; state.optsPainted = false; state.provName = ""; state.back = back || null;
     state.f = { from: monthStart(), to: iso(today()), day: DEFS[code].dayDefault === "today" ? iso(today()) : yesterday(), branch: "", specialty: "", provider: "", payer: "", dockey: "" };
     if (preset) Object.keys(preset).forEach(function (k) { if (preset[k] != null) state.f[k] = preset[k]; });
+    state.f.branch = branchValue(state.catalog, state.f.branch);
     root.innerHTML = reportHtml(code); bindFilters(root, code); wire(root); load(root, code);
   }
   function showHome(root) {
@@ -1059,6 +1071,6 @@
   }
   // the internals the sections plugin (reports-sections.js) uses
   var api = { openReport: openReport, showHome: showHome, rpc: rpc, esc: esc, iso: iso, money: money, fmtNum: fmtNum, num: num, buildCsv: buildCsv,
-    download: download, header: header, ICON: ICON, errMsg: errMsg, defs: DEFS };
+    download: download, header: header, ICON: ICON, errMsg: errMsg, defs: DEFS, branchField: branchField, branchValue: branchValue, branchName: branchName };
   window.SSMPDRenderReports = { render: render, mountAccess: mountAccess, mountTargets: mountTargets, buildCsv: buildCsv, _defs: DEFS, _api: api };
 })();
