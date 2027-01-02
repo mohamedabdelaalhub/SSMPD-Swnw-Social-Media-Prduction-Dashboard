@@ -1,5 +1,5 @@
 // ci:fast
-// 20270101400000 on PGlite (check I-F14): a patient who left more than 30 days ago stays in the list while something is open on his account, and leaves it when nothing is.
+// 20270104480000 on PGlite (check I-F14): a patient who left more than 30 days ago stays in the list while something is open on his account, and leaves it when nothing is.
 const { way, boot, assert, id, ZM } = require('./helpers/hospital-check-fixes.cjs');
 (async () => {
   await way('owing_files_stay');

@@ -1,5 +1,5 @@
 // ci:fast
-// 20270101330000 on PGlite (check O-F20, O-F21): the next patient waits for the cleaning of the operating room, or a written reason for this very cleaning; the cleaning after a case is not worked while a
+// 20270104445000 on PGlite (check O-F20, O-F21): the next patient waits for the cleaning of the operating room, or a written reason for this very cleaning; the cleaning after a case is not worked while a
 // patient is inside; a room with a patient inside is not free.
 const { way, boot, assert, id } = require('./helpers/hospital-check-fixes.cjs');
 (async () => {

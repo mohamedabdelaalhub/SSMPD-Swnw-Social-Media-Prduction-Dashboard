@@ -1,5 +1,5 @@
 // ci:fast
-// 20270101460000 on PGlite (check I-F24): with housekeeping open, the bed board makes no bed ready before its cleaning was started and every step is marked; with it closed, as before.
+// 20270104505000 on PGlite (check I-F24): with housekeeping open, the bed board makes no bed ready before its cleaning was started and every step is marked; with it closed, as before.
 const { way, boot, assert, ZM } = require('./helpers/hospital-check-fixes.cjs');
 (async () => {
   await way('bed_ready_after_steps');

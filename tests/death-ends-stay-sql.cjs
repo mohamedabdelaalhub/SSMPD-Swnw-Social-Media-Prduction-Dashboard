@@ -1,5 +1,5 @@
 // ci:fast
-// 20270101370000 on PGlite (check I-F09): a patient who died on a bed leaves it when the mortuary receives him: the stay ends at the time of death, the bed goes to cleaning, no day is charged after it.
+// 20270104465000 on PGlite (check I-F09): a patient who died on a bed leaves it when the mortuary receives him: the stay ends at the time of death, the bed goes to cleaning, no day is charged after it.
 // The patient is picked from the beds and checked by the end of his file number; a case from outside, or not on a bed, touches no stay.
 const { way, boot, assert, id, ZM } = require('./helpers/hospital-check-fixes.cjs');
 (async () => {

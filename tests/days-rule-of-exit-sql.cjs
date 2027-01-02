@@ -1,5 +1,5 @@
 // ci:fast
-// 20270101420000 on PGlite (check I-F11): a change of the rules for counting days does not touch a patient who has left; who is still inside follows the rule of today.
+// 20270104485000 on PGlite (check I-F11): a change of the rules for counting days does not touch a patient who has left; who is still inside follows the rule of today.
 const { way, boot, assert, id, ZM } = require('./helpers/hospital-check-fixes.cjs');
 (async () => {
   await way('days_rule_of_exit');

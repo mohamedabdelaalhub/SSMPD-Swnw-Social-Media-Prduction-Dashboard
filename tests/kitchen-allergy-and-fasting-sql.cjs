@@ -1,5 +1,5 @@
 // ci:fast
-// 20270101310000 on PGlite (check I-F02, I-F03): the allergy sends every extra order to the doctor and counts as a change of the diet; nothing is given while the patient is in the operating room or
+// 20270104435000 on PGlite (check I-F02, I-F03): the allergy counts as a change of the diet and, where the hospital chose it, sends every extra order to the doctor; nothing is given while the patient is in the operating room or
 // the meal is postponed; the doctor's approval is of the diet he saw.
 const { way, boot, assert, id } = require('./helpers/hospital-check-fixes.cjs');
 (async () => {
@@ -10,7 +10,7 @@ const { way, boot, assert, id } = require('./helpers/hospital-check-fixes.cjs');
   const s1 = await db.admit(1, 1, '2026-12-28T07:00'), s2 = await db.admit(2, 2, '2026-12-28T07:05'); await db.at('2026-12-28T08:00');
   const diet = (s, o) => K(22, 'diet', { stay: s, diet: 'normal', timing: 'normal', ...o }), order = async (s, o) => { const had = new Set((await db.q('select id from hospital.hotel_orders')).map(x => x.id)); b = await K(21, 'order', { stay: s, who: 'patient', item, qty: '1', payer: 'bill', ...o }); return b.orders.find(x => !had.has(x.id)); }, at = t => db.at('2026-12-28T' + t);
   // allergy or forbidden: every order waits for the doctor; «لا يوجد» is nothing; a companion's order is his own
-  await diet(s1, { allergy: 'صنف تجريبي للحساسية' }); await diet(s2, { allergy: 'لا يوجد', forbidden: '-' }); const o1 = await order(s1); assert.deepEqual([o1.state, o1.conflict], ['doctor', 'حساسية أو ممنوع مسجل']); await no(21, 'order_deliver', { id: o1.id }, /موافقة الطبيب/); assert.equal((await order(s2)).state, 'open'); assert.equal((await order(s1, { who: 'companion' })).state, 'open');
+  await diet(s1, { allergy: 'صنف تجريبي للحساسية' }); await diet(s2, { allergy: 'لا يوجد', forbidden: '-' }); assert.equal((await order(s1)).state, 'open', 'not chosen: as today'); await db.me(1); await db.choose('kitchen_allergy_doctor'); const o1 = await order(s1); assert.deepEqual([o1.state, o1.conflict], ['doctor', 'حساسية أو ممنوع مسجل']); await no(21, 'order_deliver', { id: o1.id }, /موافقة الطبيب/); assert.equal((await order(s2)).state, 'open'); assert.equal((await order(s1, { who: 'companion' })).state, 'open');
   // his approval holds on this diet, and not on a later one that the order does not fit
   await at('08:10'); await K(22, 'order_doctor', { id: o1.id, ok: true }); await K(21, 'order_deliver', { id: o1.id }); const o2 = await order(s1); await K(22, 'order_doctor', { id: o2.id, ok: true }); await at('08:20'); await diet(s1, { allergy: 'صنف تجريبي للحساسية', timing: 'fasting', until: '2026-12-28T20:00' }); await no(21, 'order_deliver', { id: o2.id }, /تغيّر النظام الغذائي بعد الطلب/);
   // an allergy that came after the order of the meal: refresh first

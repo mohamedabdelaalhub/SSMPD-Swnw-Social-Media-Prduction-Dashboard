@@ -1,5 +1,5 @@
 // ci:fast
-// 20270101350000 on PGlite (check I-F08): a result of an outside laboratory is returned before its approval, with a reason; the right paper and its critical notice follow; what was returned is kept, and
+// 20270104455000 on PGlite (check I-F08): a result of an outside laboratory is returned before its approval, with a reason; the right paper and its critical notice follow; what was returned is kept, and
 // nothing leaves the record without its copy, whoever writes.
 const { way, boot, assert, id, patient, ZM } = require('./helpers/hospital-check-fixes.cjs'), { rollback } = require('./helpers/hospital-db.cjs');
 (async () => {
@@ -18,6 +18,6 @@ const { way, boot, assert, id, patient, ZM } = require('./helpers/hospital-check
   await assert.rejects(() => db.exec('delete from lab_rad.outside_returns'), /لا يُحذف/); assert.equal(await db.val(`select count(*)::int from public.patient_files where id = '${wrong}'`), 1, 'the archive keeps the file');
   // like every table of the module: the wall, the row security, no client; and the history stops the way back
   assert.deepEqual(await db.q(`select c.relrowsecurity r, exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname = '_ro_wall') w, has_table_privilege('authenticated', c.oid, 'select,insert,update,delete') a from pg_class c where c.oid = 'lab_rad.outside_returns'::regclass`), [{ r: true, w: true, a: false }]);
-  await assert.rejects(() => db.exec(rollback('20270101350000_outside_result_return.sql')), /سجلها/); await db.exec('rollback');
+  await assert.rejects(() => db.exec(rollback('20270104455000_outside_result_return.sql')), /سجلها/); await db.exec('rollback');
   console.log('outside-result-return-sql: ok'); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

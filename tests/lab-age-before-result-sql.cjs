@@ -1,5 +1,5 @@
 // ci:fast
-// 20270101300000 on PGlite (check I-F35, I-F05): a value that has ranges is never judged or approved without the patient's age and sex; an order takes them from his file, and other ones only when confirmed.
+// 20270104430000 on PGlite (check I-F35, I-F05): a value that has ranges is never judged or approved without the patient's age and sex; an order takes them from his file, and other ones only when confirmed.
 const { way, boot, assert, patient } = require('./helpers/hospital-check-fixes.cjs');
 (async () => {
   await way('lab_age_before_result');
@@ -17,8 +17,8 @@ const { way, boot, assert, patient } = require('./helpers/hospital-check-fixes.c
   // no age anywhere: the value waits for it; with it, the same value is critical
   const lost = await order(2, {}); assert.deepEqual(await ages(lost), [{ a: null, u: null, s: null }]); await assert.rejects(() => enter(lost, '85'), /سن المريض/); assert.equal(await db.val(`select count(*)::int from lab_rad.results where order_id = $1`, [lost]), 0);
   await db.call(24, 'lab_rad_result_act', 'age', { id: lost, age_value: '30', age_unit: 'year', sex: 'male' }); await enter(lost, '85'); assert.equal(await flag(lost), 'critical');
-  // the age is known and no range covers it: a written note, or no approval; an indicator without any range is approved as before
-  await enter(baby, '15'); assert.equal(await flag(baby), 'none'); await db.no(25, 'lab_rad_result_act', 'approve', { result_id: await last(baby) }, /لا يوجد مدى مرجعي لسن المريض/); await db.call(25, 'lab_rad_result_act', 'approve', { result_id: await last(baby), note: 'راجعت القيمة' });
+  // the age is known and no range covers it: a written note, or no approval, where the laboratory chose it; an indicator without any range is approved as before
+  await enter(baby, '15'); assert.equal(await flag(baby), 'none'); const baby2 = await order(3, { age_value: '6', age_unit: 'day', sex: 'female' }); await enter(baby2, '15'); await db.call(25, 'lab_rad_result_act', 'approve', { result_id: await last(baby2) }); await db.choose('range_note_on'); await db.no(25, 'lab_rad_result_act', 'approve', { result_id: await last(baby) }, /لا يوجد مدى مرجعي لسن المريض/); await db.call(25, 'lab_rad_result_act', 'approve', { result_id: await last(baby), note: 'راجعت القيمة' });
   const B = (await db.call(25, 'lab_rad_ranges', 'analyte', { test_id: db.t['F-2'], name: 'مؤشر آخر', kind: 'number', unit: 'و' })).analytes[0].id, i = await db.ask(2, 'F-2'); await db.call(24, 'lab_rad_sample_act', 'collect', { id: i }); await db.call(24, 'lab_rad_sample_act', 'receive', { id: i, code: await db.val(`select code from lab_rad.samples where order_id = $1`, [i]) });
   await db.call(24, 'lab_rad_result_act', 'enter', { id: i, by_hand: true, values: [{ analyte_id: B, value: '3' }] }); await db.call(25, 'lab_rad_result_act', 'approve', { result_id: await last(i) });
   // entered before this change without an age: it goes back, it is not approved

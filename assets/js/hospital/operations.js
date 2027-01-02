@@ -166,7 +166,7 @@
       if (!F.starts) return []; var d = F.starts.slice(0, 10), a = +F.starts.slice(11, 13) * 60 + +F.starts.slice(14, 16), z = a + (+F.minutes || 0);
       return [['الجراح', F.surgeon], ['طبيب التخدير', F.anaesthetist]].map(function (w) { var n = String(w[1]).trim(), o = n && B().ops.find(function (x) { return x.id !== F.op && String(x.room_id) !== F.room && !x.left_at && x.state !== 'closed' && [x.surgeon.trim(), x.anaesthetist.trim()].indexOf(n) >= 0 && mins(K.ms(x.starts_at), d) < z && mins(K.ms(x.ends_at), d) > a; }); return o && w[0] + ' ' + n + ' له ' + o.no + ' من ' + K.hm(o.starts_at) + ' إلى ' + K.hm(o.ends_at); }).filter(Boolean);
     }
-    function bothLine(F) { var l = bothWho(F); return l.length ? '<div>' + l.map(function (x) { return K.word(esc(x), 'no'); }).join('<br>') + '</div>' + K.area('سبب الجمع بين العمليتين', 'both') : ''; }
+    function bothLine(F) { var l = bothWho(F); return l.length ? '<div>' + l.map(function (x) { return K.word(esc(x), 'no'); }).join('<br>') + '</div>' + K.area(B().settings.op_both_reason ? 'سبب الجمع بين العمليتين' : 'سبب الجمع بين العمليتين (اختياري)', 'both') : ''; }
     function guideOf(id) { return B().guide.find(function (g) { return String(g.id) === String(id); }); }
 
     var HOW = {
@@ -201,7 +201,7 @@
               K.choice('الغرفة', 'room', rooms('operating_room').reduce(function (m, r) { m[r.id] = r.name; return m; }, {})), K.time('الموعد', 'starts'), K.number('المدة المتوقعة', 'minutes', { u: 'دقيقة' }), K.input('الجراح', 'surgeon', { list: B().doctors }), K.input('طبيب التخدير', 'anaesthetist', { list: B().doctors }), pay ? K.auto('موافقة الجهة', pay === 'cash' ? 'نقدي · لا يحتاج' : PAYER[pay] + ' · لكل غرسة قبل العملية') : '') + '<div data-free>' + busyLine(F) + bothLine(F) + '</div>', { ok: o ? 'حفظ التعديل' : 'تأكيد الحجز', foot: o ? 'تغيير العملية أو الجراح أو التخدير يلغي الإقرار الموقّع، ويُعاد التجهيز. الموعد والغرفة لا يلغيان شيئًا.' : 'المريض من الملفات المفتوحة فقط. الفئة تأتي من دليل العمليات.' });
           },
           save: function (F) {
-            var m = !F.stay ? 'اختر المريض' : !F.guide ? 'اختر العملية من الدليل' : !F.anaesthesia ? 'اختر التخدير' : !F.room ? 'اختر الغرفة' : !F.starts ? 'اكتب الموعد' : !String(F.minutes).trim() ? 'اكتب المدة المتوقعة' : !F.surgeon.trim() ? 'اختر الجراح' : !F.anaesthetist.trim() ? 'اختر طبيب التخدير' : bothWho(F).length && F.both.trim().length < 3 && busyLine(F).indexOf('الغرفة محجوزة') < 0 ? 'اكتب سبب الجمع بين العمليتين، أو غيّر الموعد' : ''; if (m) return m;
+            var m = !F.stay ? 'اختر المريض' : !F.guide ? 'اختر العملية من الدليل' : !F.anaesthesia ? 'اختر التخدير' : !F.room ? 'اختر الغرفة' : !F.starts ? 'اكتب الموعد' : !String(F.minutes).trim() ? 'اكتب المدة المتوقعة' : !F.surgeon.trim() ? 'اختر الجراح' : !F.anaesthetist.trim() ? 'اختر طبيب التخدير' : B().settings.op_both_reason && bothWho(F).length && F.both.trim().length < 3 && busyLine(F).indexOf('الغرفة محجوزة') < 0 ? 'اكتب سبب الجمع بين العمليتين، أو غيّر الموعد' : ''; if (m) return m;
             var d = F.starts.slice(0, 10), op = F.op; K.act('book', { op: op, stay: F.stay, guide: F.guide, room: F.room, starts: F.starts, minutes: F.minutes, anaesthesia: F.anaesthesia, surgeon: F.surgeon, anaesthetist: F.anaesthetist, both: F.both }, op ? 'تم الحفظ' : 'تم حجز العملية').then(function (b) { if (b && !op) { K.S.cal = d; K.view(d > b.today ? 'next' : 'today'); } });
           }
         },

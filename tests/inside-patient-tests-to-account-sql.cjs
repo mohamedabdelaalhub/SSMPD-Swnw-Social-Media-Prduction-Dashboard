@@ -1,5 +1,5 @@
 // ci:fast
-// 20270101390000 on PGlite (check I-F10): a test of a patient who is on a bed reaches his account whatever source was pressed, with the payer of his stay; «الداخلي» for somebody who is not on a bed is refused.
+// 20270104475000 on PGlite (check I-F10): a test of a patient who is on a bed reaches his account whatever source was pressed, with the payer of his stay; «الداخلي» for somebody who is not on a bed is refused.
 const { way, boot, assert, id, ZM, patient } = require('./helpers/hospital-check-fixes.cjs');
 (async () => {
   await way('inside_patient_tests_to_account');

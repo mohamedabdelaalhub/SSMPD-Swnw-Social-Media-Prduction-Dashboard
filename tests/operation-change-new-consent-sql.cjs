@@ -1,5 +1,5 @@
 // ci:fast
-// 20270101320000 on PGlite (check I-F04, I-F26): a booking that changes to another operation, surgeon or anaesthesia needs its forms and its preparation again; a new hour or room does not;
+// 20270104440000 on PGlite (check I-F04, I-F26): a booking that changes to another operation, surgeon or anaesthesia needs its forms and its preparation again; a new hour or room does not;
 // an operation never stays without its surgeon or its anaesthetist.
 const { way, boot, assert } = require('./helpers/hospital-check-fixes.cjs');
 (async () => {

@@ -1,5 +1,5 @@
 // ci:fast
-// 20270101340000 on PGlite (check I-F07): a patient entered the room and the operation was not done: a reason and a signature end it, the room is free for the next one, the account gets marked rows
+// 20270104450000 on PGlite (check I-F07): a patient entered the room and the operation was not done: a reason and a signature end it, the room is free for the next one, the account gets marked rows
 // without a price; after the incision there is no such way; an exam that started may be closed.
 const { way, boot, assert, id, patient, ZM } = require('./helpers/hospital-check-fixes.cjs');
 (async () => {
@@ -20,7 +20,7 @@ const { way, boot, assert, id, patient, ZM } = require('./helpers/hospital-check
   assert.deepEqual((await db.q(`select name, amount from case_file.lines where account_id = '${acc}' and source = 'operation' order by id`)).map(l => [l.name, l.amount]), [['فتح غرفة العمليات · متوسطة · لم تُجرَ العملية', null], ['الجراح · د. تجريبي 1 · لم تُجرَ العملية', null], ['طبيب التخدير · د. تجريبي 2 · لم تُجرَ العملية', null], ['الإفاقة · بالدقيقة', null], ['صنف تجريبي 1', null]]);
   // after the incision, only the case's own steps; the way back is refused while such a case is recorded
   await db.at(D + '10:35'); await T.stage(B, 'in', 29, 'theatre_anaesthetist'); await T.time(B, 'anaesthesia'); await T.stage(B, 'cut', 28, 'theatre_surgeon', { ok: ['0'], gauze: '1', tools: '1' }); await T.time(B, 'incision'); await no(28, 'abort', { ...stop, op: B }, /الشق الجراحي/);
-  await assert.rejects(() => db.exec(require('./helpers/hospital-db.cjs').rollback('20270101340000_operation_not_done.sql')), /لم تُجرَ/); await db.exec('rollback');
+  await assert.rejects(() => db.exec(require('./helpers/hospital-db.cjs').rollback('20270104450000_operation_not_done.sql')), /لم تُجرَ/); await db.exec('rollback');
   // an exam on the machine: closed with a reason, and it leaves the account; one that ended is not
   await db.lab(); const x = await db.ask(1, 'X-1', { source: 'inpatient' }), E = (a, p) => db.call(26, 'lab_rad_exam_act', a, p); await E('start', { id: x, tech_id: id(26), doctor_id: id(27) }); await db.me(21); await db.one(acc); const n = () => db.val(`select count(*)::int from case_file.lines where account_id = '${acc}' and source = 'radiology' and not reversed and reverses is null`), waits = async () => (await db.one(acc)).orders_waiting.length; assert.equal(await n(), 0, 'started only: not on the account yet (20270102100000)'); assert.equal(await waits(), 1);
   await db.no(26, 'lab_rad_exam_act', 'close', { id: x, reason: '' }, /سبب/); await E('close', { id: x, reason: 'المريضة حامل' }); await db.me(21); assert.equal(await waits(), 0); assert.equal(await n(), 0); const y = await db.ask(1, 'X-1', { source: 'inpatient' }); await E('start', { id: y, tech_id: id(26), doctor_id: id(27) }); await E('end', { id: y, films: '0' }); await db.me(21); await db.one(acc); assert.equal(await n(), 1, 'ended: on the account'); await db.no(26, 'lab_rad_exam_act', 'close', { id: y, reason: 'سبب تجريبي' }, /بعد تنفيذه/);

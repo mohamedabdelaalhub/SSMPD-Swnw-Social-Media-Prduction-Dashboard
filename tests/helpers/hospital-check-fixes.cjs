@@ -1,7 +1,7 @@
 // The hospital's check fixes (2027-01-01) over every real hospital, laboratory, case-file and final-bill migration on PGlite (the last three went to main first). boot(['lab_age_before_result', …]) applies those of the fixes, in order, after
 // the modules. up/down = one of them; same() = its functions, tables and constraints read before and after the way back. Every person, price and number is invented.
 const assert = require('node:assert/strict'), fs = require('fs'), C = require('./case-file-db.cjs'), L = require('./lab-rad-db.cjs'), BILL = ['20270102110000_hospital_bill_base.sql', '20270102120000_hospital_bill_leaving.sql'], DIR = 'supabase/migrations/';
-const FIX = fs.readdirSync(DIR).filter(f => /^202701013\d+_|^202701014\d+_/.test(f) && !/_psychology_/.test(f)).sort(), file = n => FIX.find(f => f.endsWith('_' + n + '.sql'));
+const FIX = fs.readdirSync(DIR).filter(f => f >= "20270104425000_" && f < "20270104510000_").sort(), file = n => FIX.find(f => f.endsWith('_' + n + '.sql'));
 const shape = async db => JSON.stringify([
   await db.q(`select p.oid::regprocedure::text f, md5(pg_get_functiondef(p.oid)) d, p.proacl::text a from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prokind = 'f' and n.nspname not in ('pg_catalog', 'information_schema') order by 1`),
   await db.q(`select table_schema, table_name, column_name, data_type, column_default from information_schema.columns where table_schema not in ('pg_catalog', 'information_schema') order by 1, 2, 3`),
@@ -23,6 +23,8 @@ async function boot(name, { on = [], clock = true } = {}) {
   await db.me(1); for (const s of on) await db.admin('service', { service: s, on: true });
   db.call = async (who, fn, action, p) => { await db.me(who); return db.rpc(fn, { p_branch: C.ZM, p_action: action, p }); };
   db.no = async (who, fn, action, p, re) => assert.rejects(() => db.call(who, fn, action, p), re, `${fn} ${action} ${re}`);
+  // a choice of 20270104425000, off until somebody makes it: the two of the services by their own screen, the others by hand
+  db.choose = async k => k in { kitchen_allergy_doctor: 1, op_both_reason: 1 } ? db.admin('setting', { key: k, value: true }) : db.q(`update ${k === 'range_note_on' ? 'lab_rad.settings' : 'case_file.branches'} set ${k} = true where branch_id = '${C.ZM}'`);
   db.val = async (sql, a) => { const r = (await db.q(sql, a))[0]; return r && Object.values(r)[0]; };
   // the laboratory: 1 opens it · 24 technician · 25 manager · three invented tests; db.t = their ids
   db.lab = async () => { const S = (a, p) => db.call(1, 'lab_rad_setup', a, p); for (const k of ['lab_on', 'radiology_on']) await S('part', { part: k, on: true }); for (const [n, d] of [[24, 'lab_tech'], [25, 'lab_manager'], [26, 'rad_tech'], [27, 'rad_doctor']]) await S('staff_add', { admin_id: C.id(n), duty: d });
